@@ -32,7 +32,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     const manifest = await packageCrispBasicCompiler({packageRoot: join(root, 'packages/crisp-basic'), destination: staged});
     const origin = 'https://production.example.invalid';
     const project = JSON.stringify({targets: [{isStage: true, name: 'Retained project', blocks: {}}]});
-    const events = [], responses = [], record = {};
+    const events = [], responses = [], omittedModules = [], record = {};
     const evidence = {requests: [], otherEngines: [], workers: []};
     let authored = '', lang = 'pseudocode', device = '', profile = 'bbc', generated = '', status = '';
     let fileMenu = false, pendingDownload;
@@ -57,7 +57,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                     filename: 'editor.bas', baseURL: pathToFileURL(staged + '/').href});
                 generated = generatedOverride ?? compiled.c;
                 for (const name of Object.keys(manifest.files).filter(name => name.endsWith('.mjs'))) {
-                    if (name === missingModule) continue;
+                    if (name === missingModule) { omittedModules.push(name); continue; }
                     const bytes = await readFile(join(staged, name));
                     const response = {url: () => `${origin}/workbench/static/crispbasic-compiler/${name}`,
                         ok: () => true, body: async () => name === corruptModule ? Buffer.concat([bytes, Buffer.from('\n')]) : bytes};
@@ -102,7 +102,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     const bindings = {assert, createHash, readFile, resolve, pathToFileURL, root, build, artifacts, origin,
         codeTab, openCodeFile, waitForCodeStatus};
     const run = new Function(...Object.keys(bindings), `${script}\nreturn compileBasicInEditor;`)(...Object.values(bindings));
-    return {run: () => run(page, evidence, record), events, record, manifest};
+    return {run: () => run(page, evidence, record), events, omittedModules, record, manifest};
 }
 
 test('Compile BASIC is the mandatory fifteenth complete-editor production scenario', () => {
@@ -145,5 +145,6 @@ for (const [name, options, diagnostic] of [
     test(`the production compiler proof detects ${name}`, async t => {
         const f = await fixture(t, options);
         await assert.rejects(f.run(), diagnostic);
+        assert.deepEqual(f.omittedModules, options.missingModule ? [options.missingModule] : []);
     });
 }
