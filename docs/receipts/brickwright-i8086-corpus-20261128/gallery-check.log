@@ -1,0 +1,15 @@
+node:internal/fs/promises:1668
+  const result = await PromisePrototypeThen(
+                 ^
+
+Error: ENOENT: no such file or directory, scandir '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/.build/sb3-supplier/examples'
+    at async readdir (node:internal/fs/promises:1668:18)
+    at async discoverLocal (file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/scripts/sync-examples.mjs:62:21)
+    at async file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/scripts/sync-examples.mjs:145:32 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'scandir',
+  path: '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/.build/sb3-supplier/examples'
+}
+
+Node.js v24.22.3

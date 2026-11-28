@@ -1,0 +1,298 @@
+{
+  "supplier": "CrispStrobe/sb3-creator",
+  "revision": "e2d9021e746f3bb1de6fe03c8f30bed50437e8ad",
+  "pin": "e2d9021e746f3bb1de6fe03c8f30bed50437e8ad",
+  "filesCompared": 29,
+  "files": [
+    {
+      "name": "cardiac-program.js",
+      "source": "src/utils/cardiacProgram.js",
+      "canonicalBytes": 15572,
+      "canonicalSha256": "61b4ba164b8d9c29327ea727a6e8e515972aff2f4b252e69930d68640f244746",
+      "vendoredBytes": 15572,
+      "vendoredSha256": "61b4ba164b8d9c29327ea727a6e8e515972aff2f4b252e69930d68640f244746",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "cardiac-examples.js",
+      "source": "src/utils/cardiacExamples.js",
+      "canonicalBytes": 4988,
+      "canonicalSha256": "aec2021affaadcb40af54e1a5d74715394530081e67e4e8833d947f4e996afe0",
+      "vendoredBytes": 4988,
+      "vendoredSha256": "aec2021affaadcb40af54e1a5d74715394530081e67e4e8833d947f4e996afe0",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator.js",
+      "source": "src/utils/sb3Creator.js",
+      "canonicalBytes": 1401652,
+      "canonicalSha256": "afb96eb68da156cb1419ea006f10dcecd5438d5c3474e1b0f8e77e6777ea5fb6",
+      "vendoredBytes": 1401683,
+      "vendoredSha256": "122c43bf2fc3628975fb3b91139ad200b3a7100a34ec080f2e9d1097d4c4a4f6",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "procedureParameterConstraints.js",
+      "source": "src/utils/procedureParameterConstraints.js",
+      "canonicalBytes": 5131,
+      "canonicalSha256": "dfa2c40b9b054a0bb3c4a5165110b2f94b25a5b877e7a2e7b8980f9d5475070a",
+      "vendoredBytes": 5131,
+      "vendoredSha256": "dfa2c40b9b054a0bb3c4a5165110b2f94b25a5b877e7a2e7b8980f9d5475070a",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "trace-oracle.js",
+      "source": "src/utils/traceOracle.js",
+      "canonicalBytes": 48335,
+      "canonicalSha256": "5451060a2d1c5b73173d2ac6b9c5cae92402fec4f6850071184ef8bd78774982",
+      "vendoredBytes": 48335,
+      "vendoredSha256": "5451060a2d1c5b73173d2ac6b9c5cae92402fec4f6850071184ef8bd78774982",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-examples.js",
+      "source": "src/utils/examples.js",
+      "canonicalBytes": 85150,
+      "canonicalSha256": "b722e7f05b47cb605a424f0819b1ae90123155d608641edbc91e5fced3871823",
+      "vendoredBytes": 85150,
+      "vendoredSha256": "b722e7f05b47cb605a424f0819b1ae90123155d608641edbc91e5fced3871823",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-python.js",
+      "source": "src/utils/pythonToPseudocode.js",
+      "canonicalBytes": 63000,
+      "canonicalSha256": "64eab4bde66252a49be2576dc7b38c9d9814eb4053c45a791092e11feeaac34f",
+      "vendoredBytes": 63018,
+      "vendoredSha256": "3d035d82e741c17ed49c5456ebfbc4d01b1d4297d89108810dc956b416308bcf",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-micropython.js",
+      "source": "src/utils/micropythonToPseudocode.js",
+      "canonicalBytes": 44946,
+      "canonicalSha256": "5f9ddbde3a1b9673f41f7fbadc85f48aee5cc3cf3f5b8d2159b57cc0360aa66f",
+      "vendoredBytes": 44946,
+      "vendoredSha256": "5f9ddbde3a1b9673f41f7fbadc85f48aee5cc3cf3f5b8d2159b57cc0360aa66f",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-spike3.js",
+      "source": "src/utils/spike3Python.js",
+      "canonicalBytes": 103309,
+      "canonicalSha256": "a73ea04a527949a020ade82740336755c697b2e35a84f54914c3213541cc1fcb",
+      "vendoredBytes": 103309,
+      "vendoredSha256": "9ddb50eae74a9947a7a8dfaa2f031f08111760e5e8e2a1e3d7f27d6488247cff",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "pico-repl.js",
+      "source": "src/utils/picoRepl.js",
+      "canonicalBytes": 10329,
+      "canonicalSha256": "edf99f5a222788fe1cfd143fb8f7504363da92b4cb1a34465d6156faafc13287",
+      "vendoredBytes": 10329,
+      "vendoredSha256": "edf99f5a222788fe1cfd143fb8f7504363da92b4cb1a34465d6156faafc13287",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-javascript.js",
+      "source": "src/utils/javascriptToPseudocode.js",
+      "canonicalBytes": 22701,
+      "canonicalSha256": "7570b76035e720f5a6738fa55395cc90426ac91a67292adf1446c47900854435",
+      "vendoredBytes": 22701,
+      "vendoredSha256": "25b66e91de30fbcef655db2e6355ef1d9ccf8b3e932c61f945386688ba193c55",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-c.js",
+      "source": "src/utils/cToPseudocode.js",
+      "canonicalBytes": 139996,
+      "canonicalSha256": "4d1595803a6d93fa3cf5bd97e9af55b9f71cfa105b7cbb02a9d470f2ed54378f",
+      "vendoredBytes": 139996,
+      "vendoredSha256": "4d1595803a6d93fa3cf5bd97e9af55b9f71cfa105b7cbb02a9d470f2ed54378f",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-runtime.js",
+      "source": "src/utils/runtimeRegistry.generated.js",
+      "canonicalBytes": 165081,
+      "canonicalSha256": "b01f1890b8adb62075f98268346d4dd5950d681c6679ec92c5d62536dd4ead1d",
+      "vendoredBytes": 165081,
+      "vendoredSha256": "b01f1890b8adb62075f98268346d4dd5950d681c6679ec92c5d62536dd4ead1d",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-scratchruntime.js",
+      "source": "src/utils/scratchRuntime.js",
+      "canonicalBytes": 17946,
+      "canonicalSha256": "92b1ae396029c47bcf0f71376c31477fd768986cd0019c2740bfbc8d14f59f2c",
+      "vendoredBytes": 17946,
+      "vendoredSha256": "92b1ae396029c47bcf0f71376c31477fd768986cd0019c2740bfbc8d14f59f2c",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-chostruntime.js",
+      "source": "src/utils/cHostRuntime.js",
+      "canonicalBytes": 37431,
+      "canonicalSha256": "b2f7becf2b10721f9849730ebadd2da53f13b3a946a68ba57df037fc1bc2e60f",
+      "vendoredBytes": 37443,
+      "vendoredSha256": "7e333a55a166fd38e9205a6437c0aef84cf3d1424161336bfaf293f3199876fc",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-chost.js",
+      "source": "src/utils/cHostToPseudocode.js",
+      "canonicalBytes": 24071,
+      "canonicalSha256": "180d30077f8006ecc61c8b0822b062622a6ac56e3c66cf773f67f3144cc5ae00",
+      "vendoredBytes": 24083,
+      "vendoredSha256": "68c6b4d62eebf13c317c4af0c9531e0a63d62319224759e864048cbdc6cc72bb",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-basic.js",
+      "source": "src/utils/basicToPseudocode.js",
+      "canonicalBytes": 62809,
+      "canonicalSha256": "86bbc9a93aa43c4403b4c08de36408837bd7ec2b5ea6f5a8f46a3019b10c43b9",
+      "vendoredBytes": 62822,
+      "vendoredSha256": "2c141d2cb884e747e7ca512e41f8f55ff6cde2957177fa9a70defa459e79a02b",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-crispbasic-mode.js",
+      "source": "src/utils/crispBasicMode.js",
+      "canonicalBytes": 5254,
+      "canonicalSha256": "683d6a5dcf878e0e44fd8c13c20ffdddca36cba93768d78c52c9248958467568",
+      "vendoredBytes": 5254,
+      "vendoredSha256": "683d6a5dcf878e0e44fd8c13c20ffdddca36cba93768d78c52c9248958467568",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "cubeDirections.js",
+      "source": "src/utils/cubeDirections.js",
+      "canonicalBytes": 1243,
+      "canonicalSha256": "7ef997f27d6e8bb15f7c388030bb331a590dc97c8622f36e7d3f6b1740e50184",
+      "vendoredBytes": 1243,
+      "vendoredSha256": "7ef997f27d6e8bb15f7c388030bb331a590dc97c8622f36e7d3f6b1740e50184",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "ev3Dialect.js",
+      "source": "src/utils/ev3Dialect.js",
+      "canonicalBytes": 16240,
+      "canonicalSha256": "ccdeec9bf17bb7283b4f22e46034ac7957078c46709d043704dba4abbd9b6ca5",
+      "vendoredBytes": 16240,
+      "vendoredSha256": "ccdeec9bf17bb7283b4f22e46034ac7957078c46709d043704dba4abbd9b6ca5",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "cpxDialect.js",
+      "source": "src/utils/cpxDialect.js",
+      "canonicalBytes": 7232,
+      "canonicalSha256": "6fc1e8a4d12c6ec1a25b2dadcafe3fcc0766218f8042140b36183b7eae53df10",
+      "vendoredBytes": 7232,
+      "vendoredSha256": "6fc1e8a4d12c6ec1a25b2dadcafe3fcc0766218f8042140b36183b7eae53df10",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "arcadeDialect.js",
+      "source": "src/utils/arcadeDialect.js",
+      "canonicalBytes": 65922,
+      "canonicalSha256": "d2916badecbd6bd2bc2a69c09267f3c51cd2608ba3185223248c6280fdff5cd5",
+      "vendoredBytes": 65922,
+      "vendoredSha256": "d2916badecbd6bd2bc2a69c09267f3c51cd2608ba3185223248c6280fdff5cd5",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "cpxDialect.js",
+      "source": "src/utils/cpxDialect.js",
+      "canonicalBytes": 7232,
+      "canonicalSha256": "6fc1e8a4d12c6ec1a25b2dadcafe3fcc0766218f8042140b36183b7eae53df10",
+      "vendoredBytes": 7232,
+      "vendoredSha256": "6fc1e8a4d12c6ec1a25b2dadcafe3fcc0766218f8042140b36183b7eae53df10",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "pinRoleParts.js",
+      "source": "src/utils/pinRoleParts.js",
+      "canonicalBytes": 3884,
+      "canonicalSha256": "b7534082cf96d1be0a824b49588704609bd501ee4e3b2dbc6bc3d79cb6a90eb3",
+      "vendoredBytes": 3884,
+      "vendoredSha256": "b7534082cf96d1be0a824b49588704609bd501ee4e3b2dbc6bc3d79cb6a90eb3",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-game-model.js",
+      "source": "src/game/model.js",
+      "canonicalBytes": 23358,
+      "canonicalSha256": "66e7823600ccf40d9a95a350d28b0f449158c208ccd342be1d703b1db34e553d",
+      "vendoredBytes": 23358,
+      "vendoredSha256": "66e7823600ccf40d9a95a350d28b0f449158c208ccd342be1d703b1db34e553d",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-game-emit.js",
+      "source": "src/game/emit.js",
+      "canonicalBytes": 25986,
+      "canonicalSha256": "64c299426c1328a33c09764e0d225644aca552715324406cbe040b61fdc29f00",
+      "vendoredBytes": 25986,
+      "vendoredSha256": "64c299426c1328a33c09764e0d225644aca552715324406cbe040b61fdc29f00",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-game-export.js",
+      "source": "src/game/export.js",
+      "canonicalBytes": 14119,
+      "canonicalSha256": "1fb0568ab0eb654a9cfdec1f1d0f4cb56393011c611a3888bb5cba049abbe030",
+      "vendoredBytes": 14169,
+      "vendoredSha256": "04dd64176143719357bf53de80543a4240c9dc3cdffe5d3965f34bd7f3286d6d",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-game-sources.js",
+      "source": "src/game/runtime/sources.generated.js",
+      "canonicalBytes": 163413,
+      "canonicalSha256": "c3238e69f8bc0b921bf2dcb97e77ed8d5c0eddf2e0ba594fd7ca0cbbb45b5a04",
+      "vendoredBytes": 163413,
+      "vendoredSha256": "c3238e69f8bc0b921bf2dcb97e77ed8d5c0eddf2e0ba594fd7ca0cbbb45b5a04",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    },
+    {
+      "name": "sb3-creator-game-raster.js",
+      "source": "src/game/raster.js",
+      "canonicalBytes": 5503,
+      "canonicalSha256": "66799c36ed53139a1635e59d27febe37d8afc2dc0706ee3b304e667abc28fedf",
+      "vendoredBytes": 5503,
+      "vendoredSha256": "66799c36ed53139a1635e59d27febe37d8afc2dc0706ee3b304e667abc28fedf",
+      "overlayMatches": true,
+      "mirrorMatches": true
+    }
+  ]
+}
