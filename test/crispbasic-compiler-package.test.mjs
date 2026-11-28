@@ -14,6 +14,8 @@ async function fixture(t) {
     t.after(() => rm(directory, {recursive: true, force: true}));
     const source = path.join(directory, 'upstream');
     await mkdir(source);
+    // Git creates this isolated source-history fixture for the real packager.
+    // gate-shapes-allow: missing Git fails closed; the tests prove pinned bytes through branch drift and refuse corruption.
     const git = (...args) => execFileSync('git', ['-C', source, ...args], {encoding: 'utf8'}).trim();
     git('init', '--quiet');
     git('config', 'user.name', 'Compiler packaging test');
