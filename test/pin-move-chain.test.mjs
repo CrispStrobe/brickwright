@@ -126,7 +126,7 @@ const HISTORICAL_X86_CURRENT_BOARD = '836867513c3e7fac420ddaa32c17e1c7b6d3e513';
 // the reviewed bodies (historicalSb3Spans) and this declaration may carry.
 const HISTORICAL_X86_SB3 = '1cbaeed325f5a890e43b78a4211acae8f801f2d2';
 // The live supplier identity follows the current pin, separate from consumed F10.
-const LIVE_X86_SB3 = 'e2d9021e746f3bb1de6fe03c8f30bed50437e8ad';
+const LIVE_X86_SB3 = '256ae33cf5cfc9e378adf2963e2d7b4de2561efe';
 // Consumed F10 controllers remain whole-file sealed at this shipped epoch.
 const HISTORICAL_X86_F10_SB3 = '8e53c1621a1b9eeb42e0565f987c4c47ab598961';
 const HISTORICAL_X86_FINITE_V7_PINS = "FINITE_V7_PINS = {'bw-board':'" + HISTORICAL_X86_CURRENT_BOARD + "','bw-circuit-ui':'" + HISTORICAL_X86_V8_CUI + "','sb3-creator':'" + HISTORICAL_X86_SB3 + "'}";
@@ -202,6 +202,17 @@ export const parsePreviousPins = (logText, currentShas = new Set(), allowedKeys 
 };
 
 
+// These four immutable attachments belong to the dated i8086 corpus receipt.
+// They record actual checks at a formerly installed supplier pin. Keep their
+// whole original bytes and the ordinary current/previous-pin receipt rule;
+// this grants no role to other nested files or to never-installed revisions.
+const SEALED_GALLERY_RUN_FILES = Object.freeze({
+    'docs/receipts/brickwright-i8086-corpus-20261128/canonical-producer-identity.json': '867b963bff8360750e624037223be43c859979cb8f847eefd95d628d3252fb53',
+    'docs/receipts/brickwright-i8086-corpus-20261128/canonical-sync-complete.log': '141c6223eb19fac20c14b04c782f06ff1b0c0757c67a3cd1bbc0aae3e228a2e9',
+    'docs/receipts/brickwright-i8086-corpus-20261128/canonical-sync-pinned.log': 'd27dccbac195d876eac37bcbf0126a73fb29cd41e0c7d247864518eb6822d017',
+    'docs/receipts/brickwright-i8086-corpus-20261128/supplier-files-identity.json': '72c7f0f158f512215f61b83d68fec0587fb3ceda9c16fa846a7f27cb77b1578d'
+});
+
 // These two supplier-source captures compare upstream work before adoption;
 // their source identity is deliberately not an installed Brickwright pin.
 // Admit only the reviewed JSON fields in the exact original bytes. They do
@@ -237,6 +248,7 @@ export const historicalSupplierSourceSpans = (file, text, known) => {
 
 /** Role of a tracked file for this test: 'ledger' | 'receipt' | 'docs-prose' | 'skip' | 'code'. */
 export const roleOf = file => {
+    if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_STUDY_FILES, file) || Object.hasOwn(SOURCE_COMPARISON_RECEIPTS, file)) return 'receipt';
     if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file)) return 'ledger';
     if (/^docs\/generated\//.test(file)) return 'code';
@@ -654,6 +666,10 @@ const sealedStudyBody = (file, text) => file === '.github/workflows/reference-qu
 export const judgeFile = (file, text, known, frozenAdmissions = new Map()) => {
     const role = roleOf(file);
     if (role !== 'code' && role !== 'receipt') return [];
+    if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) {
+        assert.equal(createHash('sha256').update(text).digest('hex'), SEALED_GALLERY_RUN_FILES[file],
+            `${file}: frozen gallery run attachment changed; preserve the original measurement`);
+    }
     if (Object.hasOwn(SEALED_STUDY_FILES, file)) {
         assert.equal(studyBeforeConcurrencyPolicy(file, text), sealedStudyBody(file, text),
             'reviewed completed-study projections preserve the same historical bytes');
@@ -841,7 +857,7 @@ const historicalTestKnown = () => ({current: new Set([CURRENT_X86_CUI]),
 const historicalFixtureSpans = f => (file, text, known) =>
     historicalCuiSpansForProfile(file, text, known, f.profiles);
 const historicalJudgeWith = (recognize, recognizeBoard = () => [], recognizeV8 = () => [], recognizeV10 = () => []) => vm.runInNewContext(`(${judgeFile.toString()})`,
-    {roleOf, PROVENANCE, COMMENT, CODE_EXT, HEX40, SEALED_STUDY_FILES, assert, createHash, studyBeforeConcurrencyPolicy, sealedStudyBody,
+    {roleOf, PROVENANCE, COMMENT, CODE_EXT, HEX40, SEALED_STUDY_FILES, SEALED_GALLERY_RUN_FILES, assert, createHash, studyBeforeConcurrencyPolicy, sealedStudyBody,
         historicalSupplierSourceSpans,
         historicalCuiSpans: recognize,
         historicalBoardSpans: recognizeBoard, historicalV8CuiSpans: recognizeV8, historicalV10Spans: recognizeV10});
@@ -1532,6 +1548,55 @@ test('a receipt keeps the previous pin it was measured at; the same sha outside 
         const f = judgeFile(file, receipt, known);
         assert.equal(f.length, 1, `${file} is not a receipt and must not inherit its exemption`);
         assert.match(f[0].was, new RegExp(`the ${meta.repo} pin until lite ${meta.replacedIn}`));
+    }
+});
+
+test('the four original gallery run attachments retain exact receipt bytes and recorded identities', () => {
+    const manifest = JSON.parse(readFileSync(path.join(ROOT,
+        'docs/receipts/brickwright-i8086-corpus-20261128.json'), 'utf8'));
+    assert.equal(Object.keys(SEALED_GALLERY_RUN_FILES).length, 4);
+    for (const [file, sha256] of Object.entries(SEALED_GALLERY_RUN_FILES)) {
+        const bytes = readFileSync(path.join(ROOT, file));
+        const recorded = manifest.artifacts.filter(row => row.path === file);
+        assert.equal(recorded.length, 1, file + ': one original receipt entry');
+        assert.equal(recorded[0].bytes, bytes.length);
+        assert.equal(recorded[0].sha256, sha256);
+        assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256);
+        const stat = lstatSync(path.join(ROOT, file));
+        assert.ok(stat.isFile());
+        assert.equal(stat.mode & 0o111, 0, 'run attachments remain non-executable data');
+        assert.match(git(ROOT, 'ls-files', '--stage', '--', file), /^100644 /);
+        assert.equal(roleOf(file), 'receipt');
+        assert.deepEqual(judgeFile(file, bytes.toString('utf8'), known), []);
+    }
+});
+
+test('gallery attachment roles reject altered bytes, moved paths and never-installed supplier pins', () => {
+    const identity = JSON.parse(readFileSync(path.join(ROOT,
+        'docs/receipts/brickwright-i8086-corpus-20261128/canonical-producer-identity.json'), 'utf8'));
+    const old = identity.upstreamCommit;
+    assert.ok(known.current.has(old) || known.previous.get(old)?.repo === 'sb3-creator',
+        'the immutable receipt records an actually installed supplier pin');
+    // Exercise a later-pin context even after a legitimate rollback to old.
+    const next = old === '0'.repeat(40) ? '1'.repeat(40) : '0'.repeat(40);
+    const later = {...known, current: new Set([...known.current].filter(sha => sha !== old)),
+        previous: new Map([...known.previous, [old, {repo: 'sb3-creator', replacedIn: 'fixture', on: 'fixture'}]])};
+    later.current.add(next);
+    const neverInstalled = {...later, previous: new Map(later.previous),
+        history: new Map([...known.history, [old, 'sb3-creator']])};
+    neverInstalled.previous.delete(old);
+    for (const file of Object.keys(SEALED_GALLERY_RUN_FILES)) {
+        const text = readFileSync(path.join(ROOT, file), 'utf8');
+        assert.throws(() => judgeFile(file, text + '\n', known), /frozen gallery run attachment changed/);
+        assert.throws(() => judgeFile(file, text.replace(old, next), later),
+            /frozen gallery run attachment changed/, 'a historical measurement cannot be restamped');
+        const refused = judgeFile(file, text, neverInstalled);
+        assert.ok(refused.some(row => row.sha === old && /never a pin/.test(row.was)));
+        for (const moved of [file + '.active', 'docs/receipts/unreviewed-run/attachment.json',
+            'scripts/current-gallery-authority.mjs', 'docs/generated/current-gallery.json']) {
+            assert.equal(roleOf(moved), 'code');
+            assert.ok(judgeFile(moved, text, later).some(row => row.sha === old), moved);
+        }
     }
 });
 

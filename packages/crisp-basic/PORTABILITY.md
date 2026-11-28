@@ -201,7 +201,7 @@ integration tests when electrical behavior matters.
 ## BASIC ↔ pseudocode: use the explicit portable subset
 
 The shared producer is `CrispStrobe/sb3-creator` at
-[`e2d9021e746f3bb1de6fe03c8f30bed50437e8ad`](https://github.com/CrispStrobe/sb3-creator/tree/e2d9021e746f3bb1de6fe03c8f30bed50437e8ad).
+[`256ae33cf5cfc9e378adf2963e2d7b4de2561efe`](https://github.com/CrispStrobe/sb3-creator/tree/256ae33cf5cfc9e378adf2963e2d7b4de2561efe).
 Brickwright consumes that exact revision through its compiler sync. The
 converter preserves a qualified source subset; it is not a general equivalence
 claim for every BBC BASIC program or for ordinary Scratch VM execution.
