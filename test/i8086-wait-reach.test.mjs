@@ -265,6 +265,7 @@ test('commented-zero mutation cannot put either timer program back into honest r
             'isolated mutant retained a bare GUI dependency outside test attribution');
         try {
             const dependencies = [
+                'sb3-creator-crispbasic-mode.js',
                 'sb3-creator-runtime.js',
                 'sb3-creator-scratchruntime.js',
                 'sb3-creator-chostruntime.js',

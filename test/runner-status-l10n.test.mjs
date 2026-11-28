@@ -55,6 +55,8 @@ test('names and commands survive into German', () => {
     assert.match(t('de', 'ready.riscv', {label: 'x'}), /RISC-V \(RV32IMA\)/);
     assert.match(t('de', 'ready.free386NoMedia'), /free-386/);
     assert.match(t('de', 'ready.xtBios'), /CGA/);
+    assert.equal(t('en', 'ready.cardiac'), 'CARDIAC · decimal instruction stepping');
+    assert.equal(t('de-DE', 'ready.cardiac'), 'CARDIAC · dezimale Einzelschritte');
     assert.match(t('de', 'ready.free386Floppy', {name: 'a'}), /VGA/);
 });
 

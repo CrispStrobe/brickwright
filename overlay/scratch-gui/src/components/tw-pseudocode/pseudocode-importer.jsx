@@ -6886,17 +6886,24 @@ class PseudocodeImporter extends React.Component {
             const warns = [...parseWarnings, ...creator.warnings];
             if (missing.length) warns.push(`no sprite named: ${missing.join(', ')}`);
             const classified = classifyConversionWarnings(warns);
-            publishEditor(state => ({
-                ...this.withRetainedDrafts(this.codeDocumentState(this.codeDocumentWithBuffers(nb, authoredDocument.lang, languageAtStart,
-                    {changed: classified.changed, unsupported: classified.unsupported}, authoredDocument)), state, lang),
-                basicWarnings, basicGenerationFailed, basicFilename: 'editor.bas',
-                // This flag belongs to the admitted buffer regeneration too.
-                importedPython: false,
-                uploads: state.uploads.filter(upload => !appliedUploads.has(upload)),
-                status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) : this.L.stLoaded,
-                conversionReport: {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
-                    changed: classified.changed, unsupported: classified.unsupported}
-            }));
+            // Document restoration creates the buffers that React actually
+            // publishes. Keep that revision's identity for the load receipt.
+            let publishedBuffers = null;
+            publishEditor(state => {
+                const update = {
+                    ...this.withRetainedDrafts(this.codeDocumentState(this.codeDocumentWithBuffers(nb, authoredDocument.lang, languageAtStart,
+                        {changed: classified.changed, unsupported: classified.unsupported}, authoredDocument)), state, lang),
+                    basicWarnings, basicGenerationFailed, basicFilename: 'editor.bas',
+                    // This flag belongs to the admitted buffer regeneration too.
+                    importedPython: false,
+                    uploads: state.uploads.filter(upload => !appliedUploads.has(upload)),
+                    status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) : this.L.stLoaded,
+                    conversionReport: {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
+                        changed: classified.changed, unsupported: classified.unsupported}
+                };
+                publishedBuffers = update.buffers;
+                return update;
+            });
             // Existing callers may ignore this receipt. Multi-step loaders
             // use it to distinguish an applied conversion from an early
             // cancellation, and to revoke later work when its project/editor
@@ -6906,7 +6913,7 @@ class PseudocodeImporter extends React.Component {
                 this._animationImport === ownedAnimation &&
                 this._makeCodeRequest === ownedMakeCodeRequest &&
                 this.state.lang === languageAtStart &&
-                (this.state.buffers === buffersAtStart || this.state.buffers === nb)};
+                this.state.buffers === (publishedBuffers || buffersAtStart)};
         } catch (e) {
             const failure = conversionFailure(e);
             publishEditor({status: this.L.stError(failure.message), conversionReport: {
