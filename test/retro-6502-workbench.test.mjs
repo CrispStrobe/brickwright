@@ -60,6 +60,7 @@ function consoleMachine(config, startup) {
         waitFor(text) {
             for (let step = 0; step < 160 && !output.includes(text); step++) {
                 adapter.advanceNs(50_000_000);
+                // gate-shapes-allow: the current UART prompt is one line; success below checks the complete output.
                 startup?.answer(output.split('\n').at(-1), value => adapter.sendSerial(value.charCodeAt(0)));
             }
             assert.ok(output.includes(text), output);
