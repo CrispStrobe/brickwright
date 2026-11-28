@@ -54,17 +54,29 @@ test('mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOn
 });
 
 test('CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit', () => {
-    const standalone = entries.filter(e => e.target === 'cardiac' && !e.files?.circuit);
-    assert.ok(standalone.length >= 5, 'the five CARDIAC strip examples are missing');
+    const standalone = entries.filter(e => e.target === 'cardiac' && e.deviceOnly === true);
+    assert.deepEqual(standalone.map(e => e.id).sort(), [
+        'cardiac-add', 'cardiac-bootstrap', 'cardiac-countdown', 'cardiac-echo', 'cardiac-self-modify'
+    ], 'only the five standalone strip examples declare device-only ownership');
     for (const example of standalone) {
-        assert.ok(example.files.cardiac, example.id + ' has no CARDIAC program');
+        assert.equal(typeof example.files.cardiac, 'string', example.id + ' has no CARDIAC program');
+        assert.ok(example.files.cardiac.length > 0, example.id + ' has an empty CARDIAC program');
+        assert.equal(example.files.circuit, undefined, example.id + ' now requires a circuit');
         assert.equal(isDeviceOnlyExample(example), true, example.id);
         assert.match(noCircuitMessage(example).message, /CARDIAC machine.*input and output strips/);
     }
     const wired = entries.find(e => e.id === 'cardiac-night-light');
     assert.ok(wired?.files.circuit, 'the CARDIAC adapter example no longer supplies a circuit');
+    assert.notEqual(wired.deviceOnly, true);
     assert.equal(isDeviceOnlyExample(wired), false);
-    const example = standalone[0];
+    const {circuit, ...missingCircuitFiles} = wired.files;
+    const missingCircuit = {...wired, files: missingCircuitFiles};
+    assert.equal(isDeviceOnlyExample(missingCircuit), false,
+        'losing the night-light circuit must not reclassify it as a standalone example');
+    assert.equal(noCircuitMessage(missingCircuit).deviceOnly, false);
+    assert.match(noCircuitMessage(missingCircuit).message, /lists no circuit file/);
+    const {deviceOnly, ...example} = standalone[0];
+    assert.equal(isDeviceOnlyExample(example), false, 'the CARDIAC target and program do not imply device-only ownership');
     for (const broken of [
         {...example, target: 'unknown-machine'},
         {...example, files: {}},

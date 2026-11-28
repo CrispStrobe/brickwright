@@ -5,8 +5,9 @@
  * IS the board, so there is nothing to place beside it. `test/declared-pins-
  * wired.test.mjs` has always known this — it asserts the equivalence "no
  * circuit if and only if device-only" and computes device-ness from three
- * fields. CARDIAC programs without an external adapter circuit likewise run
- * on their own machine, using its input and output strips.
+ * fields. The five standalone CARDIAC strip examples declare `deviceOnly`
+ * explicitly. A missing circuit must not turn a wired CARDIAC example into
+ * a standalone one.
  *
  * The Circuit tab did not know it. `circuit-tab.jsx`'s loadExample tested only
  * `ex.files.circuit` and, finding none, told the learner:
@@ -33,9 +34,7 @@ export const isDeviceOnlyExample = example =>
     Boolean(example) && (
         example.deviceOnly === true ||
         example.authored === 'microbit' ||
-        example.authored === 'spike' ||
-        (example.target === 'cardiac' && typeof example.files?.cardiac === 'string' &&
-            example.files.cardiac.length > 0 && !example.files.circuit)
+        example.authored === 'spike'
     );
 
 /**
