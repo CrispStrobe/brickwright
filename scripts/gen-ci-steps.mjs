@@ -12,6 +12,9 @@
  *     --baseline-ref HEAD can use committed readings after an uncommitted refresh.
  *     --branch feature/name limits that refresh to the named branch and records
  *     the scope, so another proposal's newer workflow is not adopted as its source.
+ *   node scripts/gen-ci-steps.mjs --retire-workflow removed.yml --reason "Moved upstream"
+ *     Remove a deleted workflow from the current inventory, retaining every
+ *     historical observation. This reads the local workflow directory, not CI.
  *
  * Per (workflow, step name), aggregated over every job instance in a run (a
  * shard's gate that runs in the sibling shard RAN): runs it appeared in, runs
@@ -132,13 +135,35 @@ export const workflowSource = (runs, workflow, fallback, recordedMainSha) => {
 
 export const mergeWorkflowReadings = (previous, fresh, workflow) => {
     if (previous.repo !== fresh.repo || !fresh.workflows[workflow]) throw new Error('Workflow refresh must match the recorded repository and workflow');
+    const retiredWorkflows = {...previous.retiredWorkflows};
+    delete retiredWorkflows[workflow];
     return {
         ...previous,
+        ...(previous.retiredWorkflows ? {retiredWorkflows} : {}),
         generatedAt: fresh.generatedAt,
         runs: [...previous.runs.filter(r => r.workflow !== workflow), ...fresh.runs],
         workflowsInTree: [...new Set([...previous.workflowsInTree, workflow])].sort(),
         workflows: {...previous.workflows, [workflow]: fresh.workflows[workflow]},
         lastRefresh: {workflow, at: fresh.generatedAt, sourceSha: fresh.workflows[workflow].sourceSha}
+    };
+};
+
+/** Retire only a removed declaration; historical run and step data stay intact. */
+export const retireWorkflowReadings = (previous, workflow, {inTree, at, reason}) => {
+    if (!Array.isArray(inTree) || inTree.includes(workflow)) {
+        throw new Error('Cannot retire a workflow that is still in the tree');
+    }
+    if (!previous.workflowsInTree.includes(workflow) || !Object.hasOwn(previous.workflows, workflow)) {
+        throw new Error('Retirement requires a recorded current workflow');
+    }
+    if (typeof reason !== 'string' || !reason.trim()) throw new Error('Retirement needs an explicit reason');
+    if (typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) {
+        throw new Error('Retirement needs a canonical UTC timestamp');
+    }
+    return {
+        ...previous,
+        workflowsInTree: previous.workflowsInTree.filter(name => name !== workflow),
+        retiredWorkflows: {...previous.retiredWorkflows, [workflow]: {at, reason: reason.trim()}}
     };
 };
 
@@ -206,14 +231,28 @@ const fetchAll = (selectedWorkflow, recordedMainSha, selectedBranch) => {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+    const option = flag => {
+        const index = process.argv.indexOf(flag);
+        if (index < 0) return undefined;
+        const value = process.argv[index + 1];
+        if (!value || value.startsWith('--')) throw new Error(`${flag} needs a value`);
+        return value;
+    };
+    const retiredWorkflow = option('--retire-workflow');
+    if (retiredWorkflow) {
+        if (['--fetch', '--workflow', '--branch', '--baseline-ref'].some(flag => process.argv.includes(flag))) {
+            throw new Error('Workflow retirement is separate from fetching observations');
+        }
+        const previousText = readFileSync(READINGS, 'utf8');
+        const body = retireWorkflowReadings(JSON.parse(previousText), retiredWorkflow, {
+            inTree: readdirSync(path.join(ROOT, '.github/workflows')).filter(name => name.endsWith('.yml')),
+            at: new Date().toISOString(), reason: option('--reason')
+        });
+        const indentation = previousText.match(/\n([ \t]+)"/)?.[1] || 1;
+        writeFileSync(READINGS, JSON.stringify(body, null, indentation) + '\n');
+        console.log(`::notice::${path.relative(ROOT, READINGS)} was REWRITTEN to retire ${retiredWorkflow}; historical observations are unchanged.`);
+    }
     if (process.argv.includes('--fetch')) {
-        const option = flag => {
-            const index = process.argv.indexOf(flag);
-            if (index < 0) return undefined;
-            const value = process.argv[index + 1];
-            if (!value || value.startsWith('--')) throw new Error(`${flag} needs a value`);
-            return value;
-        };
         const selectedWorkflow = option('--workflow');
         const baselineRef = option('--baseline-ref');
         const selectedBranch = option('--branch');
