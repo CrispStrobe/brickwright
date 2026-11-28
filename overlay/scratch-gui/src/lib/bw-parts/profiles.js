@@ -226,17 +226,13 @@ export const REFUSED = Object.freeze({
         'arduino_mega', 'arduino_nano', 'arduino_uno', 'attiny85', 'attiny88', 'attiny88_qfn32',
         'eater6502', 'pi_pico', 'stc15_mcu', 'stm32f030', 'w65c02', 'z80',
         'i8086', 'i8088', 'mcu',
-        // Learner instructions run from its Circuits panel; it has no
-        // Code-tab compiler target or emitted peripheral verb.
-        'busch-microtronic',
         // The ESP8266 board (bw-board #580): its own DEVICE ESP8266 program runs on it.
         'esp8266',
         // The ESP32-4848S040 board (bw-board #722): its own firmware runs on it.
         'esp32_4848s040',
-        // Whole-system teaching computers: their own instruction listings run
-        // in the Microtronic/CP1 panels; neither is a Code-tab peripheral verb.
-        // Microtronic classification carried from the reviewed #1846 candidate.
-        'busch-microtronic', 'kosmos-cp1',
+        // Whole-system teaching computers: their instruction listings run
+        // in their own machine panels, rather than as emitted peripheral verbs.
+        'busch-microtronic', 'kosmos-cp1', 'cardiac', 'kim-1',
         // The MakeCode boards (bw-board #44): a MakeCode program drives them
         // from the MakeCode pane's runtime bridge, not from the Code tab.
         'calliopemini', 'circuit_playground_express', 'pybadge',
@@ -246,7 +242,7 @@ export const REFUSED = Object.freeze({
     ],
     'dip-surface': [
         'i8251', 'i8253', 'i8254', 'i8255', 'i8259', 'i8284', 'm6532', 'mc6850',
-        'ns16c550', 'w65c22', 'w65c51', 'ay8912', 'tms9918', 'simplevga_card',
+        'ns16c550', 'w65c22', 'w65c51', 'ay8912', 'tms9918', 'mc6845', 'simplevga_card',
         'ps2', 'ps2mouse', 'um245r', 'um66t', 'kd9561', 'isd1820'
     ],
     passive: [

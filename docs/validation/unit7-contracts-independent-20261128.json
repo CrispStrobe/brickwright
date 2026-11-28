@@ -1,0 +1,367 @@
+{
+  "schema": "brickwright.unit7-independent-review.v1",
+  "observedAt": "2026-11-28T21:44:53.719327+00:00",
+  "repository": "CrispStrobe/brickwright",
+  "reviewedSource": "89ce83956257ed317207d8e71073581327f6217f",
+  "reviewedTree": "b8181f33bb1a780dfc127fe272a24af0d24b8423",
+  "baseSource": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+  "testedNode": "v24.22.3",
+  "sourceMaterialization": "Selected exact Git blobs from reviewedSource into an isolated audit directory. Runtime overlay sources were used directly; no product checkout, feature ref, main ref, gate, skip or accepted test value was edited.",
+  "result": {
+    "tests": 61,
+    "passed": 61,
+    "failed": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "name": "FreeDOS source/provenance controls",
+        "tests": 8
+      },
+      {
+        "name": "Actual part registry/emitter conformance and generated document",
+        "tests": 5
+      },
+      {
+        "name": "Arduino routes and real fixture firmware on pinned simulators",
+        "tests": 23
+      },
+      {
+        "name": "Wave7 bench and runner controls on pinned simulators",
+        "tests": 14
+      },
+      {
+        "name": "Intro/help source controls",
+        "tests": 4
+      },
+      {
+        "name": "Selected controller D14/D33 behavior and source controls",
+        "tests": 5
+      },
+      {
+        "name": "Full in-tree reader corpus regenerated document",
+        "tests": 2
+      }
+    ],
+    "invocations": [
+      {
+        "name": "qualified-suite",
+        "command": [
+          "node",
+          "--test",
+          "--test-reporter=tap",
+          "--import",
+          "./scripts/lib/register-gui-scope.mjs",
+          "test/i80386-freedos-circuits-source.test.mjs",
+          "test/bw-parts-conformance.test.mjs",
+          "test/arduino-sketch-route.test.mjs",
+          "test/intro-panel-readability.test.mjs",
+          "test/lesson-bench-claims-wave7.test.mjs",
+          "test/reader-coverage-doc.test.mjs"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "qualified-controller",
+        "command": [
+          "node",
+          "--test",
+          "--test-reporter=tap",
+          "--import",
+          "./scripts/lib/register-gui-scope.mjs",
+          "--test-name-pattern=D14|D33",
+          "test/wave-open-defects.test.mjs"
+        ],
+        "exit": 0
+      },
+      {
+        "name": "gui-scope",
+        "command": [
+          "node",
+          "scripts/check-gui-scope.mjs",
+          "--log",
+          "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/audit/gui-scope.tsv"
+        ],
+        "exit": 0
+      }
+    ],
+    "guiDependencyScope": {
+      "hookEnabled": true,
+      "redirectsObserved": 0,
+      "judgeExit": 0,
+      "qualification": "The exact scope hook was enabled. No fallback resolution was needed in this prepared environment; this is not proof of the full hosted job dependency graph."
+    }
+  },
+  "historicalFreeDOS": {
+    "originalSource": "327143c40bfd0e0655395ec7c6cdb940de72c305",
+    "originalPath": "scripts/verify-i80386-freedos-real-browser.mjs",
+    "frozenPath": "test/fixtures/i80386-freedos/accepted-browser-2026-10-07.mjs",
+    "bytes": 18395,
+    "sha256": "0cb78e14ac17c882fa4bfe62d65320f5fe27d66891d76ccaa1cd01436d75fc92",
+    "byteIdentical": true,
+    "currentDerivativeQualification": "unqualified-current-ui-derivative",
+    "workflowUnchangedFromBase": true,
+    "liveWorkflowState": "active",
+    "workflowGate": "Same-repository pull request labeled x86-freedos-circuits-actual",
+    "sourceOnlyEvidence": true,
+    "freshGuestAcceptance": false
+  },
+  "profiles": {
+    "programmable": 69,
+    "refused": {
+      "host": 26,
+      "dip-surface": 21,
+      "passive": 65,
+      "instrument": 7,
+      "analog-only": 54,
+      "mechanical": 5,
+      "logic": 60,
+      "bus-peripheral": 26
+    },
+    "refusedDocumented": {
+      "bus-peripheral": 5
+    },
+    "rows": 338,
+    "uniqueRows": 338,
+    "registeredKinds": 304,
+    "documented": 3,
+    "changed": {
+      "busch-microtronic": {
+        "registered": true,
+        "category": "host",
+        "occurrences": 1
+      },
+      "kosmos-cp1": {
+        "registered": true,
+        "category": "host",
+        "occurrences": 1
+      },
+      "cardiac": {
+        "registered": true,
+        "category": "host",
+        "occurrences": 1
+      },
+      "kim-1": {
+        "registered": true,
+        "category": "host",
+        "occurrences": 1
+      },
+      "mc6845": {
+        "registered": true,
+        "category": "dip-surface",
+        "occurrences": 1
+      }
+    }
+  },
+  "readerCoverage": {
+    "clean": 495,
+    "degraded": 396,
+    "refused": 15,
+    "total": 906,
+    "method": "Actual unmodified generator and corpus fixtures re-created the checked-in document; clean/degraded/refused remain separate, without a pass threshold.",
+    "executionCoverageClaimed": false
+  },
+  "dependencies": [
+    {
+      "name": "bw-board",
+      "head": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+      "sourceTree": "1dc1421ecab0315469880923ca3d9c508b76f7a9",
+      "worktreeClean": true,
+      "localSourceFiles": 404,
+      "sortedPathAndSha256Digest": "b4a95d9819bf97e95240b8980f2ea88206ad20d8a82ac22aff4bc7e6b0d41511",
+      "method": "Copied unchanged src plus package.json into this isolated audit directory; byte-compared every copied source file after execution. The lesson ownership gate was retained unchanged."
+    },
+    {
+      "name": "bw-circuit-ui",
+      "head": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+      "sourceTree": "c1d1c0e4a06bcbacfce0d20bdf550f1f04f8d84d",
+      "worktreeClean": true,
+      "localSourceFiles": 861,
+      "sortedPathAndSha256Digest": "dda3def79d7d36301ce2d26f15d805aacb353b60e2b0ae3658bb4e8620a988a4",
+      "method": "Copied unchanged src plus package.json into this isolated audit directory; byte-compared every copied source file after execution. The lesson ownership gate was retained unchanged."
+    }
+  ],
+  "reviewedSourceInputs": {
+    ".github/workflows/i80386-freedos-circuits-direct-actual.yml": {
+      "bytes": 9902,
+      "sha256": "e6aa56a4f5117eaef822a837557e23451722a4f77859ed594a9dffbcce47b9ca"
+    },
+    "docs/I80386-FREEDOS-CIRCUITS-DIRECT.md": {
+      "bytes": 12362,
+      "sha256": "b3c4960accff6cc6e6783bf73bb161b690cbc70d5ee7ee350993857957e49772"
+    },
+    "docs/generated/PART-PROFILES.md": {
+      "bytes": 7793,
+      "sha256": "46cd1acb8661c5442a97070118dddf6f8de02d7e66b7e165e5f231b9299bf84f"
+    },
+    "docs/generated/READER-COVERAGE.md": {
+      "bytes": 62151,
+      "sha256": "44de26bdfa0a7acc442c97875c116015a27addf9669048d9b9dcd8a4aba1f936"
+    },
+    "overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx": {
+      "bytes": 114580,
+      "sha256": "485019a1c9c0f545a1a9f10ec696a07455ea5963f36273cbd202bf98643ad6a6"
+    },
+    "overlay/scratch-gui/src/lib/bw-debug/debug-runner.js": {
+      "bytes": 322261,
+      "sha256": "abf79739b61c435267fbec106eead4cefe286e8a966634c5f82f1d18ae7a6c12"
+    },
+    "overlay/scratch-gui/src/lib/bw-parts/profiles.js": {
+      "bytes": 18704,
+      "sha256": "d4aa5c846fd728fe8b9b200d2a494b934901bd201b0158c693b22adcfa15eef0"
+    },
+    "overlay/scratch-gui/src/lib/controller-machine-faces.js": {
+      "bytes": 1821,
+      "sha256": "5d918585d619deedb765cc4b9e2c4b36c3546e991ce5335b30db8dd652262e51"
+    },
+    "overlay/scratch-gui/src/lib/sb3-creator.js": {
+      "bytes": 1401011,
+      "sha256": "6a5c279963a19f0069c1dc9a5fe99127ff35c365cabc164dc5a0f503ed4d7519"
+    },
+    "package.json": {
+      "bytes": 13656,
+      "sha256": "f83dd8a460e1b58ed2278ebafcdb44117f48645c5db1dd90de6225990493d886"
+    },
+    "packages/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx": {
+      "bytes": 114580,
+      "sha256": "485019a1c9c0f545a1a9f10ec696a07455ea5963f36273cbd202bf98643ad6a6"
+    },
+    "scripts/check-gui-scope.mjs": {
+      "bytes": 4588,
+      "sha256": "57f99b8dea79f98e83662b290949e5237b7f921ea76886e955f9b975f0e26613"
+    },
+    "scripts/gen-part-profiles.mjs": {
+      "bytes": 18740,
+      "sha256": "620ccc58a1ba7b2ed553c81517ad78de4a2193ec426c1a275f32061defe8faaa"
+    },
+    "scripts/gen-reader-coverage.mjs": {
+      "bytes": 12407,
+      "sha256": "ed1bf68b19d325797820e8a042436614adc4713e9bec402ee0152a9e3d46162c"
+    },
+    "scripts/lesson-bench.mjs": {
+      "bytes": 7400,
+      "sha256": "4e0f039f0f0cfdd6417a67657a0de76fb62c6108b83a1a78c6a09a84a78299cf"
+    },
+    "scripts/lib/gui-scope-allowed.json": {
+      "bytes": 39599,
+      "sha256": "88b55d9ac65d2cd071ecf6726174ea7a415478abfccf10b89032d3b2262b0bac"
+    },
+    "scripts/lib/gui-scope-hooks.mjs": {
+      "bytes": 4683,
+      "sha256": "3cde0fc988749cf36ecfca5670516b7b45f9d8808b4ee8c2c8568687708ab0d7"
+    },
+    "scripts/lib/register-gui-scope.mjs": {
+      "bytes": 677,
+      "sha256": "7096f7dfe7eeee6b3ecfc1cc1db7e2e713cb89650d713213e3ad95879f4bf70a"
+    },
+    "scripts/reader-coverage-fixtures.mjs": {
+      "bytes": 9370,
+      "sha256": "b8fe8756055dfc85077ebe4121b20333915eb25c281de12bb381d5862f28c0b6"
+    },
+    "scripts/verify-i80386-freedos-circuits-direct.mjs": {
+      "bytes": 16243,
+      "sha256": "43c9e625a38e50483ad3e8a01207dc8dfaaa8ad960226d05aeeb7f559db4a1de"
+    },
+    "test/arduino-sketch-route.test.mjs": {
+      "bytes": 24988,
+      "sha256": "a9555f09f934c38d155785f1fad1c676cecff0f03b81e2d4c07dac25a55f4552"
+    },
+    "test/bw-parts-conformance.test.mjs": {
+      "bytes": 9961,
+      "sha256": "6d4bfe9cad3bf1eab0fbe84b9b4f6b86ac55445360ce24d3aeebe2faaafa815f"
+    },
+    "test/conversion-failure-diagnostics.test.mjs": {
+      "bytes": 29201,
+      "sha256": "c7233997acfc0f81c62789ebb7e3f883ed590c77555ff58f9e700dd2a8b0d620"
+    },
+    "test/fixtures/arduino-sketch-images.json": {
+      "bytes": 121493,
+      "sha256": "36977433d9f9ca9be5db32c0242bf0c5c62328c9955aa0b9e42bab0941a6177d"
+    },
+    "test/fixtures/i80386-freedos/accepted-browser-2026-10-07.mjs": {
+      "bytes": 18395,
+      "sha256": "0cb78e14ac17c882fa4bfe62d65320f5fe27d66891d76ccaa1cd01436d75fc92"
+    },
+    "test/helpers/js-scope.mjs": {
+      "bytes": 3404,
+      "sha256": "1030ddfcf41d464039079755e00cce9fde92e531b4a8e667100796fc74e3dd3b"
+    },
+    "test/i80386-freedos-circuits-source.test.mjs": {
+      "bytes": 16362,
+      "sha256": "4474dc5e9af828d74d9866e181778e610483a9dcb2ff42ea6450f6d76d89c57c"
+    },
+    "test/intro-panel-readability.test.mjs": {
+      "bytes": 4579,
+      "sha256": "06c536041aadf49089dd6bfee00209277a83fcba83db6815102754739d3a2ab6"
+    },
+    "test/lesson-bench-claims-wave7.test.mjs": {
+      "bytes": 45186,
+      "sha256": "5b32b9cdadcfa3085f47b7293671b74456d111874c58f5ffb63b57a7bb4e11eb"
+    },
+    "test/reader-coverage-doc.test.mjs": {
+      "bytes": 1758,
+      "sha256": "eea33f917390b844ad386ea8e502eb65d885665d2e2c16983c166f9e9958efa5"
+    },
+    "test/wave-open-defects.test.mjs": {
+      "bytes": 20973,
+      "sha256": "c9d2c86fed9b2f4225f995cb9708ff4718ac6cf4bbbb30c01b470002a5f8ecb7"
+    },
+    "vendor-pins.json": {
+      "bytes": 933,
+      "sha256": "9f4eee04bad5110cf2c2c6b7b9c90957b807670321e79ab53dcc91f19a30d8b9"
+    }
+  },
+  "limits": [
+    "These are bounded local checks, not a completed hosted unit shard or production browser suite.",
+    "No current FreeDOS guest/browser run was performed; historical acceptance remains bound to its original immutable source and artifact.",
+    "The full conversion-failure-diagnostics suite could not load because the prepared VM lacks minilog. Its exact failure log is retained, and it is excluded from the 61 passing tests. The changed dismissal test logic was reviewed against the real production method.",
+    "No gallery census, physical hardware, full project build, or unrelated unit tests were run.",
+    "Initial missing-file setup failures were resolved by materializing exact source and fixture inputs; they are excluded from the final test counts."
+  ],
+  "correction": {
+    "path": "docs/I80386-FREEDOS-CIRCUITS-DIRECT.md",
+    "kind": "Factual documentation correction only",
+    "reason": "The live GitHub workflow API returned active, so the claim that it remained disabled was inaccurate. The replacement records the unchanged label opt-in gate and retains the unqualified current-source boundary."
+  },
+  "artifacts": [
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/qualified-suite.log",
+      "bytes": 15004,
+      "sha256": "1dcc4339a66c5fae0d2407d4df94bf9c64512e6e46cf5c4f0828da0468e1e78a"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/qualified-controller.log",
+      "bytes": 1744,
+      "sha256": "331f205fcbb22e0662a77afa75092eacc4bc484cffc85cd770ada32109e5cecd"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/gui-scope.tsv",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/gui-scope-judge.log",
+      "bytes": 253,
+      "sha256": "a176dc58379594213b4eb76c00bcb1bdd4409f7352510fbddf0ec474b13c5129"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/qualified-invocations.json",
+      "bytes": 1003,
+      "sha256": "cb58a67f1341bd65e6b654e1288ec4111a164a65260d77edd239b34d88287799"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/profile-cardinality.json",
+      "bytes": 876,
+      "sha256": "16c31c03e747202e646323cd884828506aa5f57b9cc722a0ea7390e0163eff78"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/freedos-workflow-state.json",
+      "bytes": 906,
+      "sha256": "b609ccd307aac6dc6f03b6237e063983c96585bd968439232aec2b4cb39f8392"
+    },
+    {
+      "path": "docs/validation/unit7-contracts-independent-20261128/conversion-prepared.log",
+      "bytes": 3412,
+      "sha256": "9955831bc178a48bafe25ec8b335d9e5d0e3d2ec1630e9824b5612dbb63e1874"
+    }
+  ]
+}

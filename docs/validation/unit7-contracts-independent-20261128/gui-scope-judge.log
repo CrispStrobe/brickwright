@@ -1,0 +1,1 @@
+check-gui-scope: no redirects were logged at /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/audit/gui-scope.tsv — nothing crossed the boundary in this run (or a parent node_modules answered before the hook; on CI there is none)

@@ -1,0 +1,10 @@
+{
+  "gate": "verify-machine-video-boot.mjs",
+  "classification": "mention",
+  "description": "NAMED in test/fetch-pinning.test.mjs but never executed there, and run by no workflow",
+  "manualEntry": "manual/local: launches the real ELKS lesson and verifies video and fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.",
+  "testSourceFiles": 2246,
+  "gateInventory": 292,
+  "workflowSourceFiles": 43,
+  "registrationStatementsRemoved": 14
+}

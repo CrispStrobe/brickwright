@@ -1,0 +1,32 @@
+{
+  "method": "Reacquired through the unchanged production loader after the CI test runs; actual run buffers were not retained.",
+  "rows": [
+    {
+      "profile": "pico-bbcbasic",
+      "dialect": "bbc",
+      "media": "picobb-rp2040",
+      "sourceRevision": "d6f09f79a6c73a2fcdf7f53b75624aa01f096baf",
+      "license": "Zlib",
+      "bytes": 917504,
+      "sha256": "f0acd59bfd93182c2dcde4af65d36f3d20cf2e8eecc6c6ec760c1ac9654264d8"
+    },
+    {
+      "profile": "pico-piccolo",
+      "dialect": "piccolo",
+      "media": "piccolobasic-rp2040",
+      "sourceRevision": "b1931dbdc0f17978b5db95ac7e9018b19913eaf7",
+      "license": "BSD-3-Clause",
+      "bytes": 178176,
+      "sha256": "96039d676e1cb589cbc0735eed9cec709f6cf300e51412ca241416273791aa24"
+    },
+    {
+      "profile": "pico-stefan",
+      "dialect": "stefan",
+      "media": "stefan-basic-rp2040",
+      "sourceRevision": "ac3da4ed3ba0d79168903062dbef6667c361c614",
+      "license": "BSD-3-Clause AND LGPL-2.1-or-later",
+      "bytes": 246272,
+      "sha256": "a544f1f9c14dfc6595c5367a4471881cb28bbff6a49873d8caa306474d433575"
+    }
+  ]
+}

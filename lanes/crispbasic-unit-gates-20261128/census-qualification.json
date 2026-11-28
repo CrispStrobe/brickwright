@@ -38,5 +38,14 @@
     "workflow-observations.json": "7a750278be2850f5180a24cfadb876c840324da0c9b94d0753b4a0cb61c73727",
     "coverage-and-interim-census.log": "c7755835a6ed2a39872b8040ea3427c22cf93657408a398ce2b60e0b723a86e7",
     "canonical-census.log": "db69baa97f8a897e61ab6122c417efa2450b3775c6dafaf3bed6070f7f7292c9"
+  },
+  "erratum": {
+    "date": "2026-11-28",
+    "supersededField": "gateCoverage.newlyWiredEntryRemoved",
+    "correctedClassification": "manual / mention-only",
+    "reason": "The earlier classifier mistook a source inventory mention beside an unrelated Python child process for execution. No video browser execution was observed.",
+    "correctionSource": "093ffc42bee79c0dff92e41232ea94f93fc983de",
+    "independentReview": "5d93ee3edb82ee31a0bdc32d3f97bded049d26f1",
+    "resolution": "Restore the original manual entry; use the imported child identity and actual Node program argument. Original observations and raw transcripts are retained."
   }
 }

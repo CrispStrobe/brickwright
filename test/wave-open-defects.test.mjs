@@ -21,7 +21,8 @@ import {fileURLToPath} from 'node:url';
 
 import {ControllerPanel, WIDGET_TYPES, WIDGET_DEFAULTS, DECORATION_TYPES}
     from 'bw-board/controller.js';
-import {balancedAfter} from './helpers/js-scope.mjs';
+import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
+import {addKim1Face} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GUI = path.join(REPO, 'overlay/scratch-gui/src');
@@ -197,6 +198,14 @@ test('D14 FIXED: every configurable key of every widget type has an editor or a 
     assert.deepEqual(missing, [],
         'these config keys have no inspector field and no stated reason not to: ' +
         missing.join(', '));
+    // The face is chosen together with its owning machine, not independently.
+    assert.match(view, /\.filter\(type => type !== 'machine'\)/);
+    assert.match(view, /_addMachineWidget\(panel => addKim1Face\(panel, part\.id\)\)/);
+    const panel = new ControllerPanel();
+    addKim1Face(panel, 'owned-kim');
+    const face = panel.getWidgets().find(widget => widget.type === 'machine');
+    assert.deepEqual(face.config, {face: 'kim1', partId: 'owned-kim'});
+
 });
 
 test('D15 FIXED: a widget can be re-bound from the app, to each target the model has', () => {
@@ -310,11 +319,16 @@ test('D33 FIXED: the terminal face is tail-anchored, and the panel renders it', 
     panel.setTerminalText('screen', 'one\ntwo\nthree');
     assert.deepEqual(panel.getTerminalRows('screen'), ['two   ', 'three ']);
     const view = panelView();
-    assert.match(view, /function TerminalWidget\(\{ widget \}\)/, 'the panel has no terminal face');
-    assert.match(view, /<TerminalWidget widget=\{widget\} \/>/, 'the terminal face is never rendered');
-    assert.match(view, /const out = wrapped\.slice\(-rows\)/,
-        'the terminal face is not tail-anchored: a growing transcript anchored at line 0 ' +
-        'freezes on the first screenful');
+    const rows = new Function('text', 'rows', 'cols',
+        scopeAfter(view, 'function makeTerminalRows(').slice(1, -1));
+    assert.deepEqual(rows('one\ntwo\nthree', 2, 6), ['two   ', 'three '],
+        'the actual rendered terminal must follow the transcript tail');
+    assert.deepEqual(rows('abcdefghij', 2, 4), ['efgh', 'ij  '],
+        'wrapped output must retain its last rows too');
+    assert.match(view, /function TerminalWidget\(\{ widget, text = widget\.state\.text \}\)/,
+        'the face must retain bound-widget text as its default');
+    assert.match(view, /<TerminalWidget widget=\{widget\} text=\{serialRoute\?\.text \?\? widget\.state\.text\} \/>/,
+        'a connected serial route supplies current text, with the bound-widget fallback');
     assert.match(view, /widget\.type === 'terminal'/, 'the terminal face is never mounted');
 });
 

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "qualified-suite",
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "--import",
+      "./scripts/lib/register-gui-scope.mjs",
+      "test/i80386-freedos-circuits-source.test.mjs",
+      "test/bw-parts-conformance.test.mjs",
+      "test/arduino-sketch-route.test.mjs",
+      "test/intro-panel-readability.test.mjs",
+      "test/lesson-bench-claims-wave7.test.mjs",
+      "test/reader-coverage-doc.test.mjs"
+    ],
+    "exit": 0
+  },
+  {
+    "name": "qualified-controller",
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "--import",
+      "./scripts/lib/register-gui-scope.mjs",
+      "--test-name-pattern=D14|D33",
+      "test/wave-open-defects.test.mjs"
+    ],
+    "exit": 0
+  },
+  {
+    "name": "gui-scope",
+    "command": [
+      "node",
+      "scripts/check-gui-scope.mjs",
+      "--log",
+      "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/audit/gui-scope.tsv"
+    ],
+    "exit": 0
+  }
+]

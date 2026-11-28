@@ -1,0 +1,44 @@
+TAP version 13
+# Subtest: D14 FIXED: the inspector edits functional config, not only decoration
+ok 1 - D14 FIXED: the inspector edits functional config, not only decoration
+  ---
+  duration_ms: 2.234783
+  type: 'test'
+  ...
+# Subtest: D14 FIXED: every configurable key of every widget type has an editor or a stated reason
+ok 2 - D14 FIXED: every configurable key of every widget type has an editor or a stated reason
+  ---
+  duration_ms: 3.504479
+  type: 'test'
+  ...
+# Subtest: D33 FIXED: every type every shipped layout declares is a type the panel has
+ok 3 - D33 FIXED: every type every shipped layout declares is a type the panel has
+  ---
+  duration_ms: 36.712586
+  type: 'test'
+  ...
+# Subtest: D33 FIXED: one bad widget no longer empties the panel
+ok 4 - D33 FIXED: one bad widget no longer empties the panel
+  ---
+  duration_ms: 1.903212
+  type: 'test'
+  ...
+# Subtest: D33 FIXED: the terminal face is tail-anchored, and the panel renders it
+ok 5 - D33 FIXED: the terminal face is tail-anchored, and the panel renders it
+  ---
+  duration_ms: 0.740728
+  type: 'test'
+  ...
+# (node:82) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/overlay/scratch-gui/src/lib/controller-machine-faces.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 189.682541

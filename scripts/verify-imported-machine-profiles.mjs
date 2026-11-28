@@ -73,6 +73,7 @@ try {
                 assert.equal(JSON.parse(topology).variant, kind === 'i8088' ? '8086' : '80186');
                 const controller = page.locator('[data-bw-stage-dock="controller"]');
                 const screen = controller.getByTestId('bw-machine-canvas');
+                // gate-shapes-allow: canvas readiness precedes real framebuffer and keyboard state assertions.
                 await screen.waitFor();
                 await page.waitForFunction(() => {
                     const canvas = document.querySelector('[data-bw-stage-dock="controller"] [data-testid="bw-machine-canvas"]');
@@ -92,6 +93,7 @@ try {
                 assert.equal(await fullscreen.innerText(), 'Full screen');
             } else {
                 const screen = page.getByTestId('bw-machine-canvas');
+                // gate-shapes-allow: canvas readiness precedes real framebuffer and keyboard state assertions.
                 await screen.waitFor();
                 await page.waitForFunction(() => {
                     const canvas = document.querySelector('[data-testid="bw-machine-canvas"]');

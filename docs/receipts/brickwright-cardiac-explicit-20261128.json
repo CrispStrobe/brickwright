@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "45d8376e198aa1af2960d9ce15991c66295475d2",
+  "sourceTree": "252d0e115fa5372053822fbd48b1c18fdf1ba98a",
+  "baseCommit": "d2f4d14fc2b3e336141214fae4766e42651af011",
+  "nodeVersion": "v24.22.3",
+  "command": "TMPDIR=\"$PWD/.build/tmp\" node --test --test-reporter=tap --import ./scripts/lib/register-gui-scope.mjs test/circuit-preset-roms-resolve.test.mjs test/example-device-only-message.test.mjs test/declared-pins-wired.test.mjs",
+  "result": {
+    "tests": 24,
+    "passed": 24,
+    "failed": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "negativeControl": "Removing cardiac-night-light files.circuit is incorrectly device-only at the base commit and remains a missing-circuit fault at the measured source. All five standalone CARDIAC examples explicitly declare deviceOnly; removing that declaration also leaves a fault.",
+  "sourceFiles": [
+    {
+      "path": "overlay/scratch-gui/examples/index.json",
+      "sha256": "d425265b6e332b04148a2bfb23f347f8b8d33d84c58ace9a87a87a85ea38dcd4"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/example-device-only.js",
+      "sha256": "ee294281714aef20d0ca8c413049a6218a2c7aaf2bd9db17f4855096d4ba7193"
+    },
+    {
+      "path": "test/circuit-preset-roms-resolve.test.mjs",
+      "sha256": "e0df2f3cc71a0f0c189d3de3452264e9c6b82ff108c571db2408ca0f5a5dfa8d"
+    },
+    {
+      "path": "test/example-device-only-message.test.mjs",
+      "sha256": "11c9f71150c0d17ac8a4a4f787459d2e97e0d26bb7d1516ec8c2bc61ddc95eaf"
+    },
+    {
+      "path": "test/declared-pins-wired.test.mjs",
+      "sha256": "0592ecde12277a3a043dd71cbddd3dec6c071c23e123365db3079eee0067439f"
+    },
+    {
+      "path": "scripts/lib/register-gui-scope.mjs",
+      "sha256": "7096f7dfe7eeee6b3ecfc1cc1db7e2e713cb89650d713213e3ad95879f4bf70a"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/receipts/brickwright-cardiac-explicit-20261128/qualification.tap",
+      "sha256": "cb0a0dd0825d8fc17b746a26e87de8b77eca6f6bf37630a31fdcb9613b9b5c3b",
+      "bytes": 6583
+    },
+    {
+      "path": "docs/receipts/brickwright-cardiac-explicit-20261128/negative-control.json",
+      "sha256": "5bb66d83637e6d2529e3bd9514f69572618982d136510549910d89dfe447de82",
+      "bytes": 242
+    }
+  ],
+  "scope": "Complete three named suites were executed against the source commit. This receipt does not assert repository-wide CI success."
+}
