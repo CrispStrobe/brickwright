@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {createCrispBasicEditorHarness} from '../scripts/lib/crispbasic-editor-harness.mjs';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
@@ -25,7 +26,8 @@ function shell (source = generated) {
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/code-source-document.js', documentApi],
-        ['/test-gui/lib/bw-matrix/code-languages.js', profileApi]
+        ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
+        ['/test-gui/lib/sb3-creator-crispbasic-mode.js', portableApi]
     ]);
     const render = source.indexOf('    render() {');
     assert.ok(render > 0, 'generated shell must retain its actual class and constructor');
@@ -82,6 +84,18 @@ test('browser edits retain the target and independent drafts while invalidating 
     assert.equal(editor.state.buffers.python, '');
     assert.equal(editor.state.buffers.asm, 'NOP');
     assert.equal(editor.state.buffers.nqc, 'task main() {}');
+});
+
+test('the browser shell restores a marked source through its actual runtime-profile imports', () => {
+    const editor = shell();
+    const code = '# @crispbasic-portable 1\nDEVICE PICO\nWHEN flag clicked:\n  print 7\n';
+    const document = documentApi.createCodeDocument({lang: 'pseudocode', code});
+    Object.assign(editor.state, editor.codeDocumentState(document));
+    assert.equal(editor.state.basicProfile, 'crispbasic');
+    assert.equal(editor.state.basicEngine, 'crispbasic');
+    assert.equal(editor.state.basicPortableLibrary, true);
+    assert.equal(editor.state.codeDocument.code, code);
+    assert.equal(editor.state.codeDocument.generationOptions.basicMode, 'crispbasic');
 });
 
 test('the browser-shell regression control detects the missing document import', () => {
