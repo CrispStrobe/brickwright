@@ -224,3 +224,51 @@ DONE in this same integration candidate; the selected exact-head hosted suite
 and completed production-editor qualification are still the landing gates.
 Their final outcomes and the guarded main advance are recorded in PR #1866,
 without a later ledger-only successor or duplicate qualification cycle.
+
+
+## Complete imported-history qualification repair
+
+The complete 3f unit matrix exposed inherited source/API, test-fixture and
+provisioning drift. The next implementation candidate preserves the reviewed
+remote checkpoint histories and resolves their overlaps explicitly:
+
+- The editor offers an explicit CrispBASIC browser profile without rewriting
+  the authored board target. Existing native/media profile defaults and Pico
+  standalone drafts retain their separate behavior; optional Circuit GPIO
+  still uses the actual board resolver and ownership refusals.
+- Compile receipts now track the buffer object actually published by the
+  document adapter, while rejecting stale requests and editor revisions.
+- Firmware-dependent Pico CI cases use the real production loader and retain
+  checksum, dialect and machine refusals. Compiled keypad tests distinguish
+  the current lesson's clear action from raw key scanning.
+- Current UI, source-module and gallery fixtures follow the actual component
+  contracts; their refusal and mutation controls remain enforced. The exact
+  gallery cohorts explain analog-only additions, the real HC-SR04 refusal and
+  signed-16 literal boundaries instead of absorbing compiler failures.
+- Canonical sb3-creator PR #268 fixes 8255 electrical output writes at the
+  producer. All three producer workflows passed before normal merge
+  `83b9890e56df052e5cf408a1f3fb421eee76016b`. Consumer checkpoint `e93fcb9d`
+  adopts the exact reviewed `e2d9021e746f3bb1de6fe03c8f30bed50437e8ad`
+  through the canonical pin/sync workflow, with no unrelated producer drift.
+  Both emitter mirrors are blob `1ca29f3d78b93ad7b5838809e35be4d083f92a82`.
+- The original four coupled CAD physics tests have one mandatory built-runtime
+  route, `test/crispbasic-wasm/cad-physics.test.mjs`. Their bodies, deadlines and
+  assertions are unchanged. Current CAD codec provenance reproduces the same
+  canonical DWG bytes and retains the earlier codec identity.
+- Historical FreeDOS acceptance source and its fixed digest are retained.
+  The current-UI derivative is explicitly unqualified; no fresh guest-browser
+  result is inferred from source tests.
+- CI observations come from genuine completed runs and exact workflow sources.
+  The branch-scoped refresh refuses mixed proposal data. New browser budget
+  entries contain zero readings; historical measurements remain unchanged.
+- The strict child-process coverage recognizer checks the actual executed
+  program. The 29 imported manual probes are individually registered with
+  prerequisites and qualification limits, not credited as executed. Existing
+  mandatory routes, shape/wait ratchets and frozen acceptance hashes remain.
+
+Focused results and exact checkpoint/run links are recorded in PR #1866.
+The feature branch's final composed head still requires its selected enabled
+CI set and all fourteen complete-editor scenarios before the guarded main
+advance. This record remains DONE in the same implementation candidate; final
+hosted results and landing are recorded in the PR without a ledger-only
+successor.

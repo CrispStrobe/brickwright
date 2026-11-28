@@ -8147,7 +8147,7 @@ class PseudocodeImporter extends React.Component {
             this.state.kim1Active ? 'kim1' : null;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
-        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', crispbasic: 'CrispBASIC (browser)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
+        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
             'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
         const renderLanguages = menu => (

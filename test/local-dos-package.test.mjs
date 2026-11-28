@@ -16,18 +16,10 @@ const canonicalPath = process.env.BW_DOSBOX_CONFIG_SOURCE || require.resolve('bw
 const canonicalUrl = uri(readFileSync(canonicalPath,'utf8'));
 const packageUrl = uri(source('local-dos-package.js').replace("'bw-board/dosbox-config.js'",JSON.stringify(canonicalUrl))
     .replace("'./local-dosbox.js'",JSON.stringify(localUrl)).replace("'./dos-package-zip.js'",JSON.stringify(zipUrl)));
-const policyUrl = uri(readFileSync(new URL('../overlay/scratch-gui/src/lib/distribution-policy.js',import.meta.url),'utf8'));
-const grayUrl = uri(source('gray-framebuffer.js'));
-const picoFlashUrl = uri(source('pico-basic-flash.js'));
-const picoSourceUrl = uri(source('pico-basic-source.js'));
-const ubasicUrl = uri(source('ubasic-source.js'));
-const activateUrl = uri(source('activate.js').replace("'./machine-config.js'",JSON.stringify(configUrl))
-    .replace("'../distribution-policy.js'",JSON.stringify(policyUrl))
-    .replace("'./gray-framebuffer.js'",JSON.stringify(grayUrl))
-    .replace("'./pico-basic-flash.js'",JSON.stringify(picoFlashUrl)));
-const runUrl = uri(source('run-machine.js').replace("'./activate.js'",JSON.stringify(activateUrl))
-    .replace("'./pico-basic-source.js'",JSON.stringify(picoSourceUrl))
-    .replace("'./ubasic-source.js'",JSON.stringify(ubasicUrl)));
+// The machine dispatcher is framework-free and keeps engines behind its run
+// branches. Resolve its real transitive adapters normally so new machine
+// support cannot leave an incomplete synthetic data: module graph here.
+const runUrl = new URL('../overlay/scratch-gui/src/lib/bw-machines/run-machine.js', import.meta.url).href;
 const {runMachineConfig} = await import(runUrl);
 const {readDosPackageZip,preflightDosPackageZip} = await import(zipUrl);
 const {localDosPackage} = await import(packageUrl);
