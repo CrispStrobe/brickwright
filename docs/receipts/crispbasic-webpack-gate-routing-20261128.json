@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Place real compiler webpack optimizer checks in their mandatory prepared production job without external dependencies in lightweight source jobs.",
+  "observedAtUTC": "2026-11-28 23:31:49 UTC",
+  "repository": "CrispStrobe/brickwright",
+  "sourceCommit": "ccddf5c463bb35c7c9a9ba51a0b5262a8950ce9b",
+  "sourceTree": "7eb3d9ff78e4d5bf4076fdde064f970be1ecf857",
+  "parentCommit": "5bdcbe3fe570daf8315e8263e40305d3c5a15da2",
+  "branch": "fix/crispbasic-webpack-gate-routing-20261129",
+  "sourceFiles": {
+    ".github/workflows/crispbasic.yml": {
+      "bytes": 17896,
+      "sha256": "ab8d5f5d153de7dd28658ffc7f5a4749926d61428cb3cdc23316ce7548cf35db"
+    },
+    "test/crispbasic-compiler-webpack-ci.test.mjs": {
+      "bytes": 7943,
+      "sha256": "c512207c398dde6f561967d9af0bf7168622285fb296056613ed0da967458684"
+    },
+    "test/crispbasic-webpack/emitted-assets.test.mjs": {
+      "bytes": 7056,
+      "sha256": "861f0632f2feaacffb258b9d83087b70d667ed6a1d6b81acd518fc1392cf713b"
+    },
+    "scripts/list-tests.mjs": {
+      "bytes": 4974,
+      "sha256": "7f59fe6df6a00454cd3fa92fac96b7818b0e273d0be0cc8cf9b46a9682cac459"
+    },
+    "scripts/package-crispbasic-compiler.mjs": {
+      "bytes": 8179,
+      "sha256": "95afae2bca211e87aa3928905d152d94d83d8e3cf6dcc7af5e13595345a07df4"
+    },
+    "crispbasic-compiler.lock.json": {
+      "bytes": 863,
+      "sha256": "9e8ec76f384f4432f079909727cc3439427fec92f4bcabd2c90fa9b8e042d367"
+    },
+    "package.json": {
+      "bytes": 14105,
+      "sha256": "cbd99b80b56426ad774815a9499791f80069d8c0decb24bd3a141d122dec48a2"
+    },
+    "overlay/scratch-gui/webpack.config.js": {
+      "bytes": 33029,
+      "sha256": "11ec4967f1a5fd75beef3dd6f6fa31d178788fe292fab49e0723ea4cae171d76"
+    },
+    "packages/scratch-gui/webpack.config.js": {
+      "bytes": 33029,
+      "sha256": "11ec4967f1a5fd75beef3dd6f6fa31d178788fe292fab49e0723ea4cae171d76"
+    },
+    "test/ci-step-census.test.mjs": {
+      "bytes": 12308,
+      "sha256": "118e5b7da103d53ead10bc94ff733545d8541c090643eac6aa5355ceed465b43"
+    },
+    "docs/generated/ci-step-census.json": {
+      "bytes": 300032,
+      "sha256": "826f7434648421435e3cf077e3bf77c36a71f936746984d07b4503b746d2d5b7"
+    }
+  },
+  "hostedFailure": {
+    "repository": "CrispStrobe/brickwright",
+    "sourceCommit": "5bdcbe3fe570daf8315e8263e40305d3c5a15da2",
+    "run": 46200423836,
+    "failures": [
+      {
+        "job": 141151137628,
+        "logCharacters": 321055,
+        "excerpt": "2026-11-28T23:20:01.4582635Z   ...\n2026-11-28T23:20:01.4649106Z 1..109\n2026-11-28T23:20:01.4649340Z # tests 188\n2026-11-28T23:20:01.4649512Z # suites 0\n2026-11-28T23:20:01.4649723Z # pass 188\n2026-11-28T23:20:01.4649874Z # fail 0\n2026-11-28T23:20:01.4650028Z # cancelled 0\n2026-11-28T23:20:01.4650186Z # skipped 0\n2026-11-28T23:20:01.4650334Z # todo 0\n2026-11-28T23:20:01.4650504Z # duration_ms 9465.107387\n2026-11-28T23:20:01.4761770Z ##[group]Run npm run test:parity\n2026-11-28T23:20:02.2073253Z   ...\n2026-11-28T23:20:02.2128355Z 1..11\n2026-11-28T23:20:02.2128622Z # tests 11\n2026-11-28T23:20:02.2128897Z # suites 0\n2026-11-28T23:20:02.2129124Z # pass 11\n2026-11-28T23:20:02.2129324Z # fail 0\n2026-11-28T23:20:02.2129528Z # cancelled 0\n2026-11-28T23:20:02.2129753Z # skipped 0\n2026-11-28T23:20:02.2129964Z # todo 0\n2026-11-28T23:20:02.2130202Z # duration_ms 637.679697\n2026-11-28T23:20:02.2231617Z ##[group]Run npm run test:browser\n2026-11-28T23:20:14.1389793Z   ...\n2026-11-28T23:20:14.1576203Z 1..18\n2026-11-28T23:20:14.1576478Z # tests 18\n2026-11-28T23:20:14.1576692Z # suites 0\n2026-11-28T23:20:14.1576885Z # pass 18\n2026-11-28T23:20:14.1577077Z # fail 0\n2026-11-28T23:20:14.1577273Z # cancelled 0\n2026-11-28T23:20:14.1577491Z # skipped 0\n2026-11-28T23:20:14.1577693Z # todo 0\n2026-11-28T23:20:14.1577906Z # duration_ms 11818.215827\n2026-11-28T23:20:14.1803917Z ##[group]Run npm run package:crispbasic\n2026-11-28T23:20:14.4963713Z \n2026-11-28T23:20:14.4964375Z > test:crispbasic-integration\n2026-11-28T23:20:14.4965031Z > node --test test/crispbasic-*.test.mjs test/crispbasic-integration/*.test.mjs\n2026-11-28T23:20:14.4965736Z \n2026-11-28T23:20:14.5387145Z TAP version 13\n2026-11-28T23:20:14.6357244Z # Subtest: packaging produces a complete relocatable payload and a deterministic byte manifest\n2026-11-28T23:20:22.5941767Z #   const err = new Error(message);\n2026-11-28T23:20:22.5942029Z #               ^\n2026-11-28T23:20:22.5942647Z # Error: Cannot find module 'webpack'\n2026-11-28T23:20:22.5942900Z # Require stack:\n2026-11-28T23:20:22.5943343Z # - /home/runner/work/brickwright/brickwright/packages/scratch-gui/package.json\n2026-11-28T23:20:22.5943912Z #     at Function._resolveFilename (node:internal/modules/cjs/loader:1430:15)\n2026-11-28T23:20:22.5946403Z #     at Module.require (node:internal/modules/cjs/loader:1527:12)\n2026-11-28T23:20:22.5946715Z #     at require (node:internal/modules/helpers:147:16)\n2026-11-28T23:20:22.5947237Z #     at file:///home/runner/work/brickwright/brickwright/test/crispbasic-compiler-emitted-assets.test.mjs:16:17\n2026-11-28T23:20:22.5947753Z #     at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n2026-11-28T23:20:22.5948262Z #     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26) {\n2026-11-28T23:20:22.5948716Z #   code: 'MODULE_NOT_FOUND',\n2026-11-28T23:20:22.5949720Z # }\n2026-11-28T23:20:22.5949866Z # Node.js v22.23.5\n2026-11-28T23:20:22.5950127Z # Subtest: test/crispbasic-compiler-emitted-assets.test.mjs\n2026-11-28T23:20:22.5950490Z not ok 11 - test/crispbasic-compiler-emitted-assets.test.mjs\n2026-11-28T23:20:22.5950899Z   ---\n2026-11-28T23:20:22.5951072Z   duration_ms: 50.37305\n2026-11-28T23:20:22.5951365Z   type: 'test'\n2026-11-28T23:20:22.5951736Z   location: '/home/runner/work/brickwright/brickwright/test/crispbasic-compiler-emitted-assets.test.mjs:1:1'\n2026-11-28T23:20:22.5952136Z   failureType: 'testCodeFailure'\n2026-11-28T23:20:22.5952338Z   exitCode: 1\n2026-11-28T23:20:22.5952488Z   signal: ~\n2026-11-28T23:20:24.1403906Z   ...\n2026-11-28T23:20:24.1404091Z 1..418\n2026-11-28T23:20:24.1404285Z # tests 418\n2026-11-28T23:20:24.1404474Z # suites 0\n2026-11-28T23:20:24.1404687Z # pass 416\n2026-11-28T23:20:24.1404882Z # fail 1\n2026-11-28T23:20:24.1405074Z # cancelled 0\n2026-11-28T23:20:24.1405578Z # skipped 1\n2026-11-28T23:20:24.1405775Z # todo 0\n2026-11-28T23:20:24.1406001Z # duration_ms 9596.081153\n2026-11-28T23:20:24.1452414Z ##[error]Process completed with exit code 1.\n2026-11-28T23:20:24.1544050Z Post job cleanup.\n2026-11-28T23:20:24.2200209Z [command]/usr/bin/git version\n2026-11-28T23:20:24.2244184Z git version 2.56.1"
+      },
+      {
+        "job": 141151138020,
+        "logCharacters": 27059,
+        "excerpt": "2026-11-28T23:20:04.4483842Z \u001b[36;1massert.match(result.c, /int main\\(/);\u001b[0m\n2026-11-28T23:20:04.4484114Z \u001b[36;1mNODE\u001b[0m\n2026-11-28T23:20:04.4484483Z \u001b[36;1mnode --test test/crispbasic-compiler*.test.mjs test/code-device-languages.test.mjs\u001b[0m\n2026-11-28T23:20:04.4508367Z shell: /usr/bin/bash -e {0}\n2026-11-28T23:20:04.4508677Z ##[endgroup]\n2026-11-28T23:20:04.5818229Z TAP version 13\n2026-11-28T23:20:04.6328186Z #   throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);\n2026-11-28T23:20:04.6328790Z #         ^\n2026-11-28T23:20:04.6329706Z # Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'acorn' imported from /home/runner/work/brickwright/brickwright/test/crispbasic-compiler-emitted-assets.test.mjs\n2026-11-28T23:20:04.6330854Z #     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)\n2026-11-28T23:20:04.6331493Z #     at packageResolve (node:internal/modules/esm/resolve:772:81)\n2026-11-28T23:20:04.6332043Z #     at moduleResolve (node:internal/modules/esm/resolve:859:18)\n2026-11-28T23:20:04.6336257Z # }\n2026-11-28T23:20:04.6336859Z # Node.js v22.23.5\n2026-11-28T23:20:04.6337303Z # Subtest: test/crispbasic-compiler-emitted-assets.test.mjs\n2026-11-28T23:20:04.6337900Z not ok 2 - test/crispbasic-compiler-emitted-assets.test.mjs\n2026-11-28T23:20:04.6338373Z   ---\n2026-11-28T23:20:04.6338683Z   duration_ms: 33.269203\n2026-11-28T23:20:04.6338992Z   type: 'test'\n2026-11-28T23:20:04.6339685Z   location: '/home/runner/work/brickwright/brickwright/test/crispbasic-compiler-emitted-assets.test.mjs:1:1'\n2026-11-28T23:20:04.6340353Z   failureType: 'testCodeFailure'\n2026-11-28T23:20:04.6340728Z   exitCode: 1\n2026-11-28T23:20:04.6341000Z   signal: ~\n2026-11-28T23:20:04.7810486Z   ...\n2026-11-28T23:20:04.7810703Z 1..19\n2026-11-28T23:20:04.7810913Z # tests 19\n2026-11-28T23:20:04.7811108Z # suites 0\n2026-11-28T23:20:04.7811373Z # pass 18\n2026-11-28T23:20:04.7811759Z # fail 1\n2026-11-28T23:20:04.7812000Z # cancelled 0\n2026-11-28T23:20:04.7812220Z # skipped 0\n2026-11-28T23:20:04.7812419Z # todo 0\n2026-11-28T23:20:04.7812662Z # duration_ms 270.86552\n2026-11-28T23:20:04.7868067Z ##[error]Process completed with exit code 1.\n2026-11-28T23:20:04.7985140Z Post job cleanup.\n2026-11-28T23:20:04.8642409Z [command]/usr/bin/git version\n2026-11-28T23:20:04.8659164Z git version 2.56.1"
+      }
+    ]
+  },
+  "cause": "The original real-webpack test occupied both lightweight root globs. The dependency-free C99 job could not import acorn; the WASM source job installed root dev dependencies but no GUI webpack. Neither had reached the GUI production job that installs the required locked optimizer packages.",
+  "repair": {
+    "movedFrom": "test/crispbasic-compiler-emitted-assets.test.mjs",
+    "movedTo": "test/crispbasic-webpack/emitted-assets.test.mjs",
+    "oldSHA256": "8e723cb75ea9df6c07a78539a26d5b7f8551c19315ba479890100ae638601956",
+    "newSHA256": "861f0632f2feaacffb258b9d83087b70d667ed6a1d6b81acd518fc1392cf713b",
+    "exactChangeToRealSuite": "Only the package helper import and repository root move one directory upward; all three test bodies and their assertions are unchanged.",
+    "mandatoryOwner": "crispbasic.yml production job, after Install the locked GUI dependencies and staged prerequisite checks, before Build the complete production editor; unconditional step with no continue-on-error.",
+    "realControls": [
+      "All five synthetic compiler records and the manifest retain exact bytes through shipping CopyWebpack pattern and actual production webpack optimizer.",
+      "Omitting the compiler subtree protection must fail the strict emitted index hash check.",
+      "Near-miss neighboring paths remain optimized; Windows slashes are handled; both shipping configuration mirrors agree."
+    ],
+    "lightweightOwner": "test/crispbasic-compiler-webpack-ci.test.mjs uses Node builtins and scripts/list-tests.mjs only; both lightweight globs and Build fast shards run its three tests.",
+    "routingNegativeMutations": 20,
+    "workflowTriggers": "test/crispbasic-webpack/** added to both push and pull_request paths.",
+    "finalArtifactGate": "Existing production check of all five emitted locked compiler files is retained verbatim.",
+    "buildWorkflow": "No change to .github/workflows/build.yml."
+  },
+  "toolVersions": {
+    "node": "v24.22.3",
+    "webpack": {
+      "version": "5.96.1",
+      "packageJSONSHA256": "ebb23a3afea03360536b43b0cc47b03cf06d4e277739845ff447d9b452365b37"
+    },
+    "copy-webpack-plugin": {
+      "version": "6.4.1",
+      "packageJSONSHA256": "d8eec3e08296d893b4aa675deff52069b13c4953630b49918cc666251d2db2fe"
+    },
+    "terser-webpack-plugin": {
+      "version": "5.6.1",
+      "packageJSONSHA256": "39c83fbb9613536d9e443bd7c26287fe019ea41636438c85509aaa2b434c0675"
+    },
+    "acorn": {
+      "version": "8.19.0",
+      "packageJSONSHA256": "04d6fecaafb5e3d20a38fc3b64fed84bb3830a7759a8c00400ebcb87331fec00"
+    }
+  },
+  "validation": {
+    "lightweight": {
+      "command": "node --import ./forbid-external.mjs --test --test-reporter=tap test/crispbasic-compiler*.test.mjs test/code-device-languages.test.mjs",
+      "cwd": "isolated exact source snapshot with no node_modules",
+      "exitCode": 0,
+      "materialization": {
+        "base": "5bdcbe3fe570daf8315e8263e40305d3c5a15da2",
+        "entries": [
+          "test/code-device-languages.test.mjs",
+          "test/crispbasic-compiler-package.test.mjs",
+          "test/crispbasic-compiler-webpack-ci.test.mjs",
+          "test/crispbasic-compiler.test.mjs"
+        ],
+        "materialized": {
+          "test/code-device-languages.test.mjs": {
+            "bytes": 6506,
+            "sha256": "e79599d3eaf6c3d891f680ea063e4869eb662b5d173dc9a17719495c7933ac96"
+          },
+          "overlay/scratch-gui/src/lib/bw-matrix/code-languages.js": {
+            "bytes": 3395,
+            "sha256": "f86aa5bc42b0e9d0018f2118dbf1070b2fc38733d3edc5eaf646cf03921fd39d"
+          },
+          "overlay/scratch-gui/src/lib/bw-matrix/capabilities.js": {
+            "bytes": 53978,
+            "sha256": "6e8e3fac3c7d79e2e1bfabfa0dc757f50e2896597e5b4229dc2588f2393c9cde"
+          },
+          "overlay/scratch-gui/src/lib/bw-matrix/census-snapshot.js": {
+            "bytes": 5573,
+            "sha256": "b6b5552576b106e3d8121ed0a88e0147f32e2872f92d70c98194981c11263cab"
+          },
+          "overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js": {
+            "bytes": 2302,
+            "sha256": "cec183867df2e06f61b2f9e411d7046ff6763ef8af264d6e8a2ef721fa781605"
+          },
+          "test/crispbasic-compiler-package.test.mjs": {
+            "bytes": 4791,
+            "sha256": "307410358cb46fd0e48f5af3c70a98d3512e46d793a9222589c7c63b0a189d68"
+          },
+          "scripts/package-crispbasic-compiler.mjs": {
+            "bytes": 8179,
+            "sha256": "95afae2bca211e87aa3928905d152d94d83d8e3cf6dcc7af5e13595345a07df4"
+          },
+          "test/crispbasic-compiler-webpack-ci.test.mjs": {
+            "bytes": 7943,
+            "sha256": "c512207c398dde6f561967d9af0bf7168622285fb296056613ed0da967458684"
+          },
+          "scripts/list-tests.mjs": {
+            "bytes": 4974,
+            "sha256": "7f59fe6df6a00454cd3fa92fac96b7818b0e273d0be0cc8cf9b46a9682cac459"
+          },
+          ".github/workflows/crispbasic.yml": {
+            "bytes": 17896,
+            "sha256": "ab8d5f5d153de7dd28658ffc7f5a4749926d61428cb3cdc23316ce7548cf35db"
+          },
+          "package.json": {
+            "bytes": 14105,
+            "sha256": "cbd99b80b56426ad774815a9499791f80069d8c0decb24bd3a141d122dec48a2"
+          },
+          "test/crispbasic-compiler.test.mjs": {
+            "bytes": 7543,
+            "sha256": "b581e0e1acdbda130a6031a15471830b1235fa96e81f98a5dfeeceb54aa403e0"
+          },
+          "overlay/scratch-gui/src/lib/crispbasic-compiler.js": {
+            "bytes": 4155,
+            "sha256": "bf04cfa1a1464e6217fb51e8d16da57a766cc79e8ece1963327f6ed0acd035e1"
+          },
+          "overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js": {
+            "bytes": 7863,
+            "sha256": "e05de76126590bf07751c6b8ef0253f922568ba65ae1cdcce62bb7ce9485fc31"
+          },
+          "test/helpers/code-document-editor.mjs": {
+            "bytes": 5723,
+            "sha256": "52859589fd09994590a68bf11c257dd30b378b72299534b787c4efc8a36554f9"
+          },
+          "overlay/scratch-gui/src/lib/code-source-document.js": {
+            "bytes": 11047,
+            "sha256": "e98bee02f2027e9013fc6c71aa53870730a7aebe26ca933033caa65cef7656cf"
+          },
+          "test/helpers/js-scope.mjs": {
+            "bytes": 3404,
+            "sha256": "1030ddfcf41d464039079755e00cce9fde92e531b4a8e667100796fc74e3dd3b"
+          },
+          "overlay/scratch-gui/src/lib/distribution-policy.js": {
+            "bytes": 1589,
+            "sha256": "cfa6a8c9974c9446136c39e222d8272e8fe3b4f13670dd9d843cf8fde614624b"
+          },
+          "overlay/scratch-gui/src/lib/bw-asm/blink-machines.js": {
+            "bytes": 3031,
+            "sha256": "bf433c48678fa89055ba9d4771cebf90ac447c744120cb3fd7789d5a84ee63f1"
+          },
+          "overlay/scratch-gui/src/lib/bw-i18n.js": {
+            "bytes": 3748,
+            "sha256": "37d3ccc06ef37d94f251f313a8942810e25fb0d3f7af480feb954f9d7b63d2cc"
+          },
+          "overlay/scratch-gui/src/lib/bw-asm/examples.js": {
+            "bytes": 20107,
+            "sha256": "df190d5b92b9c92fb2e331711faee65ff3ac19bcb43c53cdb41497c350e5b6bd"
+          },
+          "overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js": {
+            "bytes": 48857,
+            "sha256": "8005568da15f453a4889b10e7a19eaf704c7f665c8e0302824a771e367748752"
+          },
+          "overlay/scratch-gui/src/lib/bw-asm/examples-stc8051.js": {
+            "bytes": 23633,
+            "sha256": "4860e308ba402fc93579db37610ef4a6a9473c1d726459c088cdf161e3862d61"
+          },
+          "overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js": {
+            "bytes": 5254,
+            "sha256": "683d6a5dcf878e0e44fd8c13c20ffdddca36cba93768d78c52c9248958467568"
+          },
+          "overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx": {
+            "bytes": 573014,
+            "sha256": "c891de6d6098a73145458bb8235a0c375b71c329869675d9e859ce88c1d0b5d9"
+          },
+          "scripts/data/unit-test-timings.json": {
+            "bytes": 95955,
+            "sha256": "f00dfe97bff206e4e0b78f774c28ddcb113838e893eb31cd10f46e890b98918f"
+          },
+          "test/crispbasic-webpack/emitted-assets.test.mjs": {
+            "bytes": 7056,
+            "sha256": "861f0632f2feaacffb258b9d83087b70d667ed6a1d6b81acd518fc1392cf713b"
+          },
+          "packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx": {
+            "bytes": 573014,
+            "sha256": "c891de6d6098a73145458bb8235a0c375b71c329869675d9e859ce88c1d0b5d9"
+          },
+          "packages/scratch-gui/src/lib/crispbasic-compiler.js": {
+            "bytes": 4155,
+            "sha256": "bf04cfa1a1464e6217fb51e8d16da57a766cc79e8ece1963327f6ed0acd035e1"
+          },
+          "packages/scratch-gui/src/lib/bw-matrix/code-languages.js": {
+            "bytes": 3395,
+            "sha256": "f86aa5bc42b0e9d0018f2118dbf1070b2fc38733d3edc5eaf646cf03921fd39d"
+          }
+        },
+        "externalStaticImports": [],
+        "noNodeModules": true,
+        "externalImportsBlockedBy": "import {registerHooks,isBuiltin} from 'node:module';\nimport {isAbsolute} from 'node:path';\nregisterHooks({resolve(specifier,context,nextResolve) {\n    if (isBuiltin(specifier) || specifier.startsWith('file:') || specifier.startsWith('.') || isAbsolute(specifier)) return nextResolve(specifier,context);\n    throw new Error('External dependency forbidden in lightweight compiler replay: ' + specifier);\n}});\n"
+      },
+      "log": {
+        "bytes": 6146,
+        "sha256": "67101872a1fda1172776f69ba848385b4c0b9ad4294031e69735bef17595c8c3",
+        "text": "TAP version 13\n# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/overlay/scratch-gui/src/lib/bw-matrix/code-languages.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: the selected machine exposes its native languages and the separate browser BASIC interpreter\nok 1 - the selected machine exposes its native languages and the separate browser BASIC interpreter\n  ---\n  duration_ms: 2.815309\n  type: 'test'\n  ...\n# Subtest: BASIC profiles respect the selected machine and retain a compatible preference\nok 2 - BASIC profiles respect the selected machine and retain a compatible preference\n  ---\n  duration_ms: 0.360544\n  type: 'test'\n  ...\n# Subtest: browser BBC availability makes no native interpreter, compiler or downloadable-media claim\nok 3 - browser BBC availability makes no native interpreter, compiler or downloadable-media claim\n  ---\n  duration_ms: 0.192351\n  type: 'test'\n  ...\n# Subtest: PicoBB receives a complete numbered listing and one RUN command\nok 4 - PicoBB receives a complete numbered listing and one RUN command\n  ---\n  duration_ms: 0.64917\n  type: 'test'\n  ...\n# Subtest: machine filtering keeps authored drafts and lets stale generated views regenerate\nok 5 - machine filtering keeps authored drafts and lets stale generated views regenerate\n  ---\n  duration_ms: 0.2847\n  type: 'test'\n  ...\n# Subtest: PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case\nok 6 - PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case\n  ---\n  duration_ms: 0.374345\n  type: 'test'\n  ...\n# Subtest: Stefan\u2019s BASIC uses numbered lines and respects the UART editor limit\nok 7 - Stefan\u2019s BASIC uses numbered lines and respects the UART editor limit\n  ---\n  duration_ms: 0.157097\n  type: 'test'\n  ...\n# Subtest: the two standalone Pico editors retain independent drafts across conversions\nok 8 - the two standalone Pico editors retain independent drafts across conversions\n  ---\n  duration_ms: 0.288916\n  type: 'test'\n  ...\n# Subtest: default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\nok 9 - default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\n  ---\n  duration_ms: 122.337517\n  type: 'test'\n  ...\n# Subtest: local source overrides and packaged assets must match locked hashes without replacing good assets\nok 10 - local source overrides and packaged assets must match locked hashes without replacing good assets\n  ---\n  duration_ms: 33.269074\n  type: 'test'\n  ...\n# Subtest: mutable revisions are refused before fetching or staging\nok 11 - mutable revisions are refused before fetching or staging\n  ---\n  duration_ms: 25.651056\n  type: 'test'\n  ...\n# Subtest: the real compiler optimizer tests have a mandatory prepared production owner\nok 12 - the real compiler optimizer tests have a mandatory prepared production owner\n  ---\n  duration_ms: 1.985397\n  type: 'test'\n  ...\n# Subtest: the optimizer route refuses omissions, early execution and softened prerequisites\nok 13 - the optimizer route refuses omissions, early execution and softened prerequisites\n  ---\n  duration_ms: 3.077154\n  type: 'test'\n  ...\n# Subtest: both nested path triggers and the final emitted compiler check remain binding\nok 14 - both nested path triggers and the final emitted compiler check remain binding\n  ---\n  duration_ms: 1.665574\n  type: 'test'\n  ...\n# (node:21) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/overlay/scratch-gui/src/lib/crispbasic-compiler.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document\nok 15 - Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document\n  ---\n  duration_ms: 5.848477\n  type: 'test'\n  ...\n# Subtest: source diagnostics keep the BASIC document and highlight the physical source line\nok 16 - source diagnostics keep the BASIC document and highlight the physical source line\n  ---\n  duration_ms: 5.02917\n  type: 'test'\n  ...\n# Subtest: an asynchronous compiler load cannot overwrite an edited or replaced document\nok 17 - an asynchronous compiler load cannot overwrite an edited or replaced document\n  ---\n  duration_ms: 2.487184\n  type: 'test'\n  ...\n# Subtest: compiler adapter maps only exact supported targets and preserves compiler diagnostics\nok 18 - compiler adapter maps only exact supported targets and preserves compiler diagnostics\n  ---\n  duration_ms: 0.723392\n  type: 'test'\n  ...\n# Subtest: Pico SDK output and wrong Uno targets are refused before the hosted route\nok 19 - Pico SDK output and wrong Uno targets are refused before the hosted route\n  ---\n  duration_ms: 0.310208\n  type: 'test'\n  ...\n# Subtest: Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape\nok 20 - Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape\n  ---\n  duration_ms: 0.508667\n  type: 'test'\n  ...\n# Subtest: checked-in editor and compiler adapter mirrors remain exact\nok 21 - checked-in editor and compiler adapter mirrors remain exact\n  ---\n  duration_ms: 0.979949\n  type: 'test'\n  ...\n1..21\n# tests 21\n# suites 0\n# pass 21\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 291.687313\n",
+        "summary": {
+          "tests": 21,
+          "pass": 21,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "setupNote": "The first snapshot omitted three dynamically named package mirrors and passed20/21. Adding those unchanged Git files resolved the ENOENT; no source or expectation was modified. The final exact snapshot contains30files and rejects every bare external-package import.",
+      "initialSnapshotLog": {
+        "bytes": 7146,
+        "sha256": "92a6f6b51254a9f2ae4365927660711c7f51e5b154dd6d9655031edc25dc06c0",
+        "text": "TAP version 13\n# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/overlay/scratch-gui/src/lib/bw-matrix/code-languages.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: the selected machine exposes its native languages and the separate browser BASIC interpreter\nok 1 - the selected machine exposes its native languages and the separate browser BASIC interpreter\n  ---\n  duration_ms: 3.55117\n  type: 'test'\n  ...\n# Subtest: BASIC profiles respect the selected machine and retain a compatible preference\nok 2 - BASIC profiles respect the selected machine and retain a compatible preference\n  ---\n  duration_ms: 0.586986\n  type: 'test'\n  ...\n# Subtest: browser BBC availability makes no native interpreter, compiler or downloadable-media claim\nok 3 - browser BBC availability makes no native interpreter, compiler or downloadable-media claim\n  ---\n  duration_ms: 0.303028\n  type: 'test'\n  ...\n# Subtest: PicoBB receives a complete numbered listing and one RUN command\nok 4 - PicoBB receives a complete numbered listing and one RUN command\n  ---\n  duration_ms: 0.890604\n  type: 'test'\n  ...\n# Subtest: machine filtering keeps authored drafts and lets stale generated views regenerate\nok 5 - machine filtering keeps authored drafts and lets stale generated views regenerate\n  ---\n  duration_ms: 0.40454\n  type: 'test'\n  ...\n# Subtest: PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case\nok 6 - PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case\n  ---\n  duration_ms: 0.663862\n  type: 'test'\n  ...\n# Subtest: Stefan\u2019s BASIC uses numbered lines and respects the UART editor limit\nok 7 - Stefan\u2019s BASIC uses numbered lines and respects the UART editor limit\n  ---\n  duration_ms: 0.273743\n  type: 'test'\n  ...\n# Subtest: the two standalone Pico editors retain independent drafts across conversions\nok 8 - the two standalone Pico editors retain independent drafts across conversions\n  ---\n  duration_ms: 0.342397\n  type: 'test'\n  ...\n# Subtest: default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\nok 9 - default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\n  ---\n  duration_ms: 132.765455\n  type: 'test'\n  ...\n# Subtest: local source overrides and packaged assets must match locked hashes without replacing good assets\nok 10 - local source overrides and packaged assets must match locked hashes without replacing good assets\n  ---\n  duration_ms: 38.736496\n  type: 'test'\n  ...\n# Subtest: mutable revisions are refused before fetching or staging\nok 11 - mutable revisions are refused before fetching or staging\n  ---\n  duration_ms: 25.423051\n  type: 'test'\n  ...\n# Subtest: the real compiler optimizer tests have a mandatory prepared production owner\nok 12 - the real compiler optimizer tests have a mandatory prepared production owner\n  ---\n  duration_ms: 2.784202\n  type: 'test'\n  ...\n# Subtest: the optimizer route refuses omissions, early execution and softened prerequisites\nok 13 - the optimizer route refuses omissions, early execution and softened prerequisites\n  ---\n  duration_ms: 7.89395\n  type: 'test'\n  ...\n# Subtest: both nested path triggers and the final emitted compiler check remain binding\nok 14 - both nested path triggers and the final emitted compiler check remain binding\n  ---\n  duration_ms: 2.347323\n  type: 'test'\n  ...\n# (node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/overlay/scratch-gui/src/lib/crispbasic-compiler.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document\nok 15 - Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document\n  ---\n  duration_ms: 7.358367\n  type: 'test'\n  ...\n# Subtest: source diagnostics keep the BASIC document and highlight the physical source line\nok 16 - source diagnostics keep the BASIC document and highlight the physical source line\n  ---\n  duration_ms: 6.140968\n  type: 'test'\n  ...\n# Subtest: an asynchronous compiler load cannot overwrite an edited or replaced document\nok 17 - an asynchronous compiler load cannot overwrite an edited or replaced document\n  ---\n  duration_ms: 2.271518\n  type: 'test'\n  ...\n# Subtest: compiler adapter maps only exact supported targets and preserves compiler diagnostics\nok 18 - compiler adapter maps only exact supported targets and preserves compiler diagnostics\n  ---\n  duration_ms: 1.165138\n  type: 'test'\n  ...\n# Subtest: Pico SDK output and wrong Uno targets are refused before the hosted route\nok 19 - Pico SDK output and wrong Uno targets are refused before the hosted route\n  ---\n  duration_ms: 0.504862\n  type: 'test'\n  ...\n# Subtest: Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape\nok 20 - Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape\n  ---\n  duration_ms: 0.864194\n  type: 'test'\n  ...\n# Subtest: checked-in editor and compiler adapter mirrors remain exact\nnot ok 21 - checked-in editor and compiler adapter mirrors remain exact\n  ---\n  duration_ms: 0.990635\n  type: 'test'\n  location: '/workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/test/crispbasic-compiler.test.mjs:119:1'\n  failureType: 'testCodeFailure'\n  error: \"ENOENT: no such file or directory, open '/workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'\"\n  code: 'ENOENT'\n  stack: |-\n    Object.openSync (node:fs:621:18)\n    readFileSync (node:fs:487:35)\n    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/compiler-validation/webpack-gate-routing-light/test/crispbasic-compiler.test.mjs:123:24)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n1..21\n# tests 21\n# suites 0\n# pass 20\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 347.325247\n",
+        "summary": {
+          "tests": 21,
+          "pass": 20,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    "optimizerAndPackaging": {
+      "command": "BW_INTEGRATED_ROOT=<existing webpack-deps> TMPDIR=<workspace temp> node --test --test-reporter=tap test/crispbasic-webpack/emitted-assets.test.mjs test/crispbasic-compiler-package.test.mjs test/samd-emitted-assets.test.mjs",
+      "exitCode": 0,
+      "log": {
+        "bytes": 2629,
+        "sha256": "52850d58eec99ce672be5241d97f88f00cd23ef713169a96ed8fe5b54263d1e7",
+        "text": "TAP version 13\n# Subtest: default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\nok 1 - default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\n  ---\n  duration_ms: 178.910072\n  type: 'test'\n  ...\n# Subtest: local source overrides and packaged assets must match locked hashes without replacing good assets\nok 2 - local source overrides and packaged assets must match locked hashes without replacing good assets\n  ---\n  duration_ms: 47.799665\n  type: 'test'\n  ...\n# Subtest: mutable revisions are refused before fetching or staging\nok 3 - mutable revisions are refused before fetching or staging\n  ---\n  duration_ms: 37.704857\n  type: 'test'\n  ...\n# Subtest: production webpack preserves all five compiler files and its manifest byte for byte\nok 4 - production webpack preserves all five compiler files and its manifest byte for byte\n  ---\n  duration_ms: 917.468439\n  type: 'test'\n  ...\n# Subtest: omitting compiler byte preservation reproduces the emitted-source integrity failure\nok 5 - omitting compiler byte preservation reproduces the emitted-source integrity failure\n  ---\n  duration_ms: 249.526469\n  type: 'test'\n  ...\n# Subtest: compiler preservation stays scoped and both shipping webpack configurations agree\nok 6 - compiler preservation stays scoped and both shipping webpack configurations agree\n  ---\n  duration_ms: 1.50409\n  type: 'test'\n  ...\n# Subtest: the SHA-bound LabWired runtime glue retains its bytes through asset optimization\nok 7 - the SHA-bound LabWired runtime glue retains its bytes through asset optimization\n  ---\n  duration_ms: 1.183096\n  type: 'test'\n  ...\n# Subtest: the runtime exception leaves unrelated code and near-miss paths optimized\nok 8 - the runtime exception leaves unrelated code and near-miss paths optimized\n  ---\n  duration_ms: 0.329717\n  type: 'test'\n  ...\n# Subtest: both tracked configurations wire the same exact-byte static-copy hook\nok 9 - both tracked configurations wire the same exact-byte static-copy hook\n  ---\n  duration_ms: 18.318704\n  type: 'test'\n  ...\n# Subtest: omitting the real runtime pathname removes its byte preservation\nok 10 - omitting the real runtime pathname removes its byte preservation\n  ---\n  duration_ms: 2.155173\n  type: 'test'\n  ...\n# Subtest: the pinned CAD SDK preserves manifest hashes through asset optimization\nok 11 - the pinned CAD SDK preserves manifest hashes through asset optimization\n  ---\n  duration_ms: 0.17912\n  type: 'test'\n  ...\n1..11\n# tests 11\n# suites 0\n# pass 11\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1506.428799\n",
+        "summary": {
+          "tests": 11,
+          "pass": 11,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "scope": "3 real optimizer tests,3 unchanged compiler packaging tests,5 unchanged SAMD/CAD/protected-asset source controls; compiler packaging cases also occur in the lightweight group."
+    },
+    "inventory": {
+      "base": "5bdcbe3fe570daf8315e8263e40305d3c5a15da2",
+      "rootSourceTestFiles": 2254,
+      "fastFiles": 2252,
+      "newGuardShard": 7,
+      "guardSelectedOnceByCompilerGlob": true,
+      "guardSelectedOnceByWasmGlob": true,
+      "nestedSelectedByEitherLightGlob": false,
+      "oldTestSelected": false,
+      "compilerSelection": [
+        "test/crispbasic-compiler-package.test.mjs",
+        "test/crispbasic-compiler-webpack-ci.test.mjs",
+        "test/crispbasic-compiler.test.mjs"
+      ],
+      "nestedOwner": "production: node --test test/crispbasic-webpack/emitted-assets.test.mjs",
+      "sourceInventory": "scripts/list-tests.mjs dynamically discovers immediate root *.test.mjs and check-test-run audits the same list; old root file replaced by builtin guard, count unchanged"
+    },
+    "historicalCensus": {
+      "command": "node --test --test-reporter=tap test/ci-step-census.test.mjs",
+      "cwd": "complete48file exact Git snapshot of census sources/readings and all current workflows",
+      "exitCode": 1,
+      "log": {
+        "bytes": 4173,
+        "sha256": "3c560c48d3d725c22dab4cacc86cc7fbfed182b862fb71403c8492b7f4f8bb7c",
+        "text": "TAP version 13\n# Subtest: a scoped workflow refresh preserves unrelated dated evidence and main provenance\nok 1 - a scoped workflow refresh preserves unrelated dated evidence and main provenance\n  ---\n  duration_ms: 1.45041\n  type: 'test'\n  ...\n# Subtest: a new workflow sources its own branch run until main has actually run it\nok 2 - a new workflow sources its own branch run until main has actually run it\n  ---\n  duration_ms: 7.380684\n  type: 'test'\n  ...\n# Subtest: a scoped zero-run declaration keeps recorded main provenance without inventing observations\nok 3 - a scoped zero-run declaration keeps recorded main provenance without inventing observations\n  ---\n  duration_ms: 1.832737\n  type: 'test'\n  ...\n# Subtest: the readings are the generator's: they name their runs and sha, and cover every workflow in the tree\nnot ok 4 - the readings are the generator's: they name their runs and sha, and cover every workflow in the tree\n  ---\n  duration_ms: 1.582609\n  type: 'test'\n  location: '/workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/webpack-route-census/test/ci-step-census.test.mjs:83:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    readings for workflow(s) the tree no longer has \u2014 regenerate (node scripts/gen-ci-steps.mjs --fetch)\n    + actual - expected\n    \n    + [\n    +   'crispbasic-cpu-emulation.yml'\n    + ]\n    - []\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  actual:\n    0: 'crispbasic-cpu-emulation.yml'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/webpack-route-census/test/ci-step-census.test.mjs:87:12)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: every step and job runs somewhere the readings can see; steps younger than the readings are reported\nnot ok 5 - every step and job runs somewhere the readings can see; steps younger than the readings are reported\n  ---\n  duration_ms: 16.999177\n  type: 'test'\n  location: '/workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/webpack-route-census/test/ci-step-census.test.mjs:91:1'\n  failureType: 'testCodeFailure'\n  error: \"ENOENT: no such file or directory, open '/workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/webpack-route-census/.github/workflows/crispbasic-cpu-emulation.yml'\"\n  code: 'ENOENT'\n  stack: |-\n    readFileSync (node:fs:483:20)\n    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/webpack-route-census/test/ci-step-census.test.mjs:97:31)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: mutation: the four shapes that must redden, and a dated pointer that clears one\nok 6 - mutation: the four shapes that must redden, and a dated pointer that clears one\n  ---\n  duration_ms: 0.826358\n  type: 'test'\n  ...\n# Subtest: the census over runs (mutation): a shard's gate that ran one job over RAN; a skip behind a failed job is an upstream failure\nok 7 - the census over runs (mutation): a shard's gate that ran one job over RAN; a skip behind a failed job is an upstream failure\n  ---\n  duration_ms: 1.350209\n  type: 'test'\n  ...\n# Subtest: branch-scoped observations retain failures and refuse another proposal's metadata\nok 8 - branch-scoped observations retain failures and refuse another proposal's metadata\n  ---\n  duration_ms: 0.355086\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 6\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 170.545036\n",
+        "summary": {
+          "tests": 8,
+          "pass": 6,
+          "fail": 2,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "finding": "Inherited compiler5bd has42workflowfiles while its unchanged historical census names43, including absent crispbasic-cpu-emulation.yml. Board889 has all43. This new routing patch does not remove that workflow or edit historical readings; root was notified to resolve it in composition.",
+      "sourceManifest": {
+        "test/ci-step-census.test.mjs": {
+          "bytes": 12308,
+          "sha256": "118e5b7da103d53ead10bc94ff733545d8541c090643eac6aa5355ceed465b43"
+        },
+        "scripts/gen-ci-steps.mjs": {
+          "bytes": 16605,
+          "sha256": "0f51082467b6caa857fe644359af538f9796b48afb8e146b2f822fee098a4c5e"
+        },
+        "scripts/lib/skip-pointers.mjs": {
+          "bytes": 10216,
+          "sha256": "2447f4feebea26eca9c7c52bd91db6f8a4166cfcfd51a145cd07c101cc97605e"
+        },
+        "scripts/lib/workflow-gates.mjs": {
+          "bytes": 5772,
+          "sha256": "2842ead21a0bbb3a3c436d978e3c6002740043c4da2567cb4c8517427870ded7"
+        },
+        "docs/generated/ci-step-census.json": {
+          "bytes": 300032,
+          "sha256": "826f7434648421435e3cf077e3bf77c36a71f936746984d07b4503b746d2d5b7"
+        },
+        "CI-POINTERS.md": {
+          "bytes": 54519,
+          "sha256": "ccaa40fac92026fb952394ed9c77cdce00d5f73adccbf13d79fa2cde522e8bd8"
+        },
+        ".github/workflows/ack-z80-cpm.yml": {
+          "bytes": 6896,
+          "sha256": "b9ea861bfc684cd6762116e106a98e51d0289004af09a6dcdc6fb41eb7179dfc"
+        },
+        ".github/workflows/appstore-screenshots.yml": {
+          "bytes": 6209,
+          "sha256": "032e645dc428594e8c6361d5ecb98c40de8bc2f3b77bfb5a12e29564f8cb0642"
+        },
+        ".github/workflows/arcade-controls.yml": {
+          "bytes": 3561,
+          "sha256": "fa3c7df57766555f61278cfcc9b226755b37e397f293e876240677f7d8953f09"
+        },
+        ".github/workflows/arcade-private-assessment.yml": {
+          "bytes": 1144,
+          "sha256": "ee793a247f9c3923f71984bd1fb7b9e1a713298a13026938bef509b97da42e5d"
+        },
+        ".github/workflows/basic-oracle.yml": {
+          "bytes": 4554,
+          "sha256": "d78bf076c5ca21b75750f750fb8781dad2432d4fd5a152e906a8958d68ec39c0"
+        },
+        ".github/workflows/build.yml": {
+          "bytes": 365578,
+          "sha256": "0744a2d3a541e2e1f89b3a82531f3c6cdb32b4a6a1ee5f96029d52b4610e7080"
+        },
+        ".github/workflows/cardiac-lab.yml": {
+          "bytes": 8561,
+          "sha256": "f0466a2093d5d978a179575ffb1acaa60409af2a6d7918af08f3cbbce70a7e3e"
+        },
+        ".github/workflows/ci-metrics.yml": {
+          "bytes": 1773,
+          "sha256": "48214d076fdbc4644fbab52c004e0c20f950f9fdbebb4bcd245ad47d6fab3148"
+        },
+        ".github/workflows/circuit-instrument-regression.yml": {
+          "bytes": 4067,
+          "sha256": "5283a97674752f2fe7e30de0f08ab966f41d9d4427fc14b39eeee2ea4c234b40"
+        },
+        ".github/workflows/cp1-qualification.yml": {
+          "bytes": 12992,
+          "sha256": "e06fda5add2a819e7a5acb0d1d138798a6313978be55832f40c151a6b229beb4"
+        },
+        ".github/workflows/crispbasic.yml": {
+          "bytes": 17896,
+          "sha256": "ab8d5f5d153de7dd28658ffc7f5a4749926d61428cb3cdc23316ce7548cf35db"
+        },
+        ".github/workflows/cycle-core-qualification.yml": {
+          "bytes": 7210,
+          "sha256": "4789678c763ac201181c5bf236bbb9491fb0526b6d97533ac4bedd8f100a457e"
+        },
+        ".github/workflows/debugger.yml": {
+          "bytes": 5826,
+          "sha256": "8cba1858bd3614a4f1149e722d2cb91174e8d93d9645206c45b81b9eb9e9e329"
+        },
+        ".github/workflows/deploy-daily.yml": {
+          "bytes": 7299,
+          "sha256": "285cc505ddc2cba0133da690dcae6d403867b8f44541c0f99be2b63eb571d79c"
+        },
+        ".github/workflows/deploy-watchdog.yml": {
+          "bytes": 6305,
+          "sha256": "2901277505a32e41e57f428faea576d7b08e1c4aa2fc442872a1d948c3ef5091"
+        },
+        ".github/workflows/i80386-freedos-circuits-direct-actual.yml": {
+          "bytes": 9902,
+          "sha256": "e6aa56a4f5117eaef822a837557e23451722a4f77859ed594a9dffbcce47b9ca"
+        },
+        ".github/workflows/i80386-hdd-gui-actual.yml": {
+          "bytes": 64923,
+          "sha256": "0b45f11e5a02ff1b01bfc5127bcaf9c4603c9e13e279b3d6967356d7dd58d9b7"
+        },
+        ".github/workflows/i80386-native-font-selection.yml": {
+          "bytes": 11039,
+          "sha256": "2d59a0f8e74d2a05742c560c280c74e401d55dd46dfc8fb8584ffa00f9e5770b"
+        },
+        ".github/workflows/i8086-execution.yml": {
+          "bytes": 1986,
+          "sha256": "d4dcc760e7894e79d77bcfb09a0ee73f2f26589b1855be421daed86ab85f0a01"
+        },
+        ".github/workflows/kim1-app.yml": {
+          "bytes": 5949,
+          "sha256": "5eb10385953add63e44217e1432a06799ac1913ded3d75a91a4b076f6ca31485"
+        },
+        ".github/workflows/kim1-prepare.yml": {
+          "bytes": 3163,
+          "sha256": "7d69dc277b0788986b6c391b69da00a8968863aa0e8dfbc2f8cfbcbbfdd08c1f"
+        },
+        ".github/workflows/makecode-arcade-bases.yml": {
+          "bytes": 7575,
+          "sha256": "c7258a64595d7840d44867121c599ecb732bb6e13a6a53b67c7ee304ecea17d2"
+        },
+        ".github/workflows/mobile.yml": {
+          "bytes": 203245,
+          "sha256": "91f3e62c495972f030d0667cfa8a439f5aef3dd766520bdbf9d30dd9859acc43"
+        },
+        ".github/workflows/model-measurements.yml": {
+          "bytes": 9292,
+          "sha256": "d413cad6f94dc5540e7040fa5cc10cf87dfc3475d0b966f6d06c3fec116c18b5"
+        },
+        ".github/workflows/native-installed-qualification.yml": {
+          "bytes": 4684,
+          "sha256": "0641fab7263d3d2d2f3ac77f830577b89b8db8bb9ad6d8879382a73f41f67a7c"
+        },
+        ".github/workflows/nightly-corpus-differential.yml": {
+          "bytes": 3094,
+          "sha256": "58efeee3b8fbdec877bc4178ba71aa8119d4ad7e5cbafa64b840eea0419d0d74"
+        },
+        ".github/workflows/pascal-ack-image.yml": {
+          "bytes": 5618,
+          "sha256": "19983c1417db04aafcd5304fa007880aff3cc1190fa435251b02baa55834be01"
+        },
+        ".github/workflows/production-sw-probe.yml": {
+          "bytes": 6697,
+          "sha256": "92c1e02610a8f3534312666cfebe34bbbad9fbefe6e0488054ffbc427c209dd6"
+        },
+        ".github/workflows/reference-qualified-instrument-controls.yml": {
+          "bytes": 1593,
+          "sha256": "137b6077ef18759e5db069694c906877153ba67ab9b6e121ac3c14052d37463c"
+        },
+        ".github/workflows/reference-qualified-instruments.yml": {
+          "bytes": 8064,
+          "sha256": "be50bcf02a7c6b100d018f8a1f0ed4d96a199c713072bc13111f7d88d74cecea"
+        },
+        ".github/workflows/release.yml": {
+          "bytes": 23047,
+          "sha256": "8ea50f175dd62f58851f2444b3cf58e2a867de9f78005f38f82756f01f8b2d6b"
+        },
+        ".github/workflows/robot-lab-own-firmware.yml": {
+          "bytes": 14240,
+          "sha256": "e62944022a6850dfcc2b323057f5eda96bba09db2447913167d0b823cb0c7f63"
+        },
+        ".github/workflows/robot-model-webkit-comparison.yml": {
+          "bytes": 3832,
+          "sha256": "b8b219fb477f6cd59cdfb651e2b8db6c89e5703693543e7514ec4ed24ff7dcfa"
+        },
+        ".github/workflows/rust-notices.yml": {
+          "bytes": 1860,
+          "sha256": "e39df97ad8a20425f0358444b1f9b6162d507cc1991df71e349ac60c86e81164"
+        },
+        ".github/workflows/samd-native-game-qualification.yml": {
+          "bytes": 6963,
+          "sha256": "450c29e74c4f69c216d49b4a8be85981f0d9c17569e26e69eb12c58f96cb5b22"
+        },
+        ".github/workflows/service-worker-browser.yml": {
+          "bytes": 6316,
+          "sha256": "f616e2e09ead99a6b638ec5552a6f1a0849d0650b9a4630570ad60c2a8357682"
+        },
+        ".github/workflows/spike-linux-package.yml": {
+          "bytes": 4757,
+          "sha256": "fe3a2a6272483fd166b6d8b879bfd89ab8fe6d9d4f79359ca646bd2350b9e209"
+        },
+        ".github/workflows/target-performance.yml": {
+          "bytes": 3317,
+          "sha256": "1fc130cf0a15544874549c379e6972b30c1d5f5abed6042741e3b11088a075d9"
+        },
+        ".github/workflows/tauri.yml": {
+          "bytes": 30827,
+          "sha256": "da86f369b973fa76efe35ad452a7e717d7666ee1d56472b2f8a1b45fffad2d82"
+        },
+        ".github/workflows/testflight-release-audit.yml": {
+          "bytes": 2280,
+          "sha256": "0830a2af0255d98d17979f482e8e629d24672adb2f97682340670bdd48f46e1a"
+        },
+        ".github/workflows/testflight-release-recovery.yml": {
+          "bytes": 1936,
+          "sha256": "a4a30ca29c0adae93e031f26712d5381c8b2b6ca4d61d7d885469568455834d4"
+        },
+        ".github/workflows/vendor-freshness.yml": {
+          "bytes": 11932,
+          "sha256": "12250451ae7219b285571ea9543fca94e4985581b5ff81f6f217501a1f62bebf"
+        }
+      },
+      "noFabricatedObservation": "The new mandatory optimizer step is younger than the recorded census. No historical hosted evidence was regenerated or restamped."
+    }
+  },
+  "unchangedCompilerLock": {
+    "commit": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+    "files": {
+      "src/compiler/index.mjs": {
+        "bytes": 45967,
+        "sha256": "df79d13e51cca8b815861e5c7ad880af465cf3ca5ccf4399d2f82b7aa1f75adf"
+      },
+      "src/compiler/runtime.mjs": {
+        "bytes": 40781,
+        "sha256": "a6544b2483167db9d7534ce8d7739508a613cfd0b72734b9260fbfa78c498887"
+      },
+      "src/compiler/platform.mjs": {
+        "bytes": 10773,
+        "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b"
+      },
+      "src/source.mjs": {
+        "bytes": 6836,
+        "sha256": "5b48812da607a53c7d1f540afb4563e8d597dcbe817e78926cfbd8405ab5ee61"
+      },
+      "LICENSE": {
+        "bytes": 1520,
+        "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+      }
+    },
+    "note": "No compiler semantic source, five-file lock or strict package hash verification changed. Prior authentic550 optimizer replay remains in docs/receipts/crispbasic-compiler-webpack-20261128.json."
+  },
+  "limits": [
+    "The complete WASM integration suite, full GUI production build and Chromium tests were not rerun locally for this routing patch; exact composed-head hosted qualification remains required.",
+    "The additional historical-census check remains red on this standalone branch because of the pre-existing removed workflow; its two failures are retained in full above.",
+    "Local optimizer inputs in the moved3test suite are labeled synthetic packaging fixtures, not a BASIC semantic reference."
+  ],
+  "preparationScript": {
+    "bytes": 3421,
+    "sha256": "47cf6734a788a12f594c8d60bb86d061bf49e79049bb4449286e39b8493f02b3",
+    "text": "import hashlib,json,posixpath,re,subprocess\nfrom pathlib import Path\nrepo=Path.cwd()\nout=repo.parent/'compiler-validation'/'webpack-gate-routing-light'\nchanged={'.github/workflows/crispbasic.yml','test/crispbasic-compiler-webpack-ci.test.mjs','test/crispbasic-webpack/emitted-assets.test.mjs'}\nold='test/crispbasic-compiler-emitted-assets.test.mjs'\ntracked=set(subprocess.check_output(['git','ls-tree','-r','--name-only','HEAD'],text=True).splitlines())\navailable=(tracked-{old})|changed\nentries=sorted(p for p in available if re.fullmatch(r'test/crispbasic-compiler[^/]*\\.test\\.mjs',p) or p=='test/code-device-languages.test.mjs')\nmanifest={}; scanned=set(); bare=set()\ndef content(name):\n return (repo/name).read_bytes() if name in changed else subprocess.check_output(['git','show','HEAD:'+name])\ndef resolve(name,spec):\n target=posixpath.normpath(posixpath.join(posixpath.dirname(name),spec))\n for p in [target,target+'.js',target+'.mjs',target+'/index.js',target+'/index.mjs']:\n  if p in available:return p\n raise RuntimeError('Unresolved local import '+name+' -> '+spec)\ndef materialize(name,scan=True):\n if name not in manifest:\n  b=content(name);dest=out/name;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(b)\n  manifest[name]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}\n if not scan or name in scanned:return\n scanned.add(name);text=content(name).decode()\n for spec in re.findall(r\"^\\s*(?:import|export)\\s+(?:(?!;)[\\s\\S])*?\\bfrom\\s+['\\\"]([^'\\\"]+)['\\\"]\",text,re.M):\n  if spec.startswith('.'): materialize(resolve(name,spec))\n  elif not spec.startswith('node:'): bare.add((name,spec))\n for spec in re.findall(r\"^\\s*import\\s+['\\\"]([^'\\\"]+)['\\\"]\",text,re.M):\n  if spec.startswith('.'):materialize(resolve(name,spec))\n  elif not spec.startswith('node:'):bare.add((name,spec))\n for spec in re.findall(r\"new URL\\(['\\\"]([^'\\\"]+)['\\\"],\\s*import\\.meta\\.url\\)\",text):\n  if spec.startswith('.'):\n   target=posixpath.normpath(posixpath.join(posixpath.dirname(name),spec))\n   if target in available:materialize(target,False)\nfor name in entries:materialize(name)\nfor name in ['.github/workflows/crispbasic.yml','package.json','scripts/data/unit-test-timings.json','test/crispbasic-webpack/emitted-assets.test.mjs', 'packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', 'packages/scratch-gui/src/lib/crispbasic-compiler.js', 'packages/scratch-gui/src/lib/bw-matrix/code-languages.js']:\n materialize(name,False)\nhook=\"\"\"import {registerHooks,isBuiltin} from 'node:module';\nimport {isAbsolute} from 'node:path';\nregisterHooks({resolve(specifier,context,nextResolve) {\n    if (isBuiltin(specifier) || specifier.startsWith('file:') || specifier.startsWith('.') || isAbsolute(specifier)) return nextResolve(specifier,context);\n    throw new Error('External dependency forbidden in lightweight compiler replay: ' + specifier);\n}});\n\"\"\"\n(out/'forbid-external.mjs').write_text(hook)\nassert not (out/'node_modules').exists()\nassert not bare,bare\nreport={'base':'5bdcbe3fe570daf8315e8263e40305d3c5a15da2','entries':entries,'materialized':manifest,'externalStaticImports':sorted(bare),'noNodeModules':True,'externalImportsBlockedBy':hook}\n(out/'materialization.json').write_text(json.dumps(report,indent=2)+'\\n')\nprint(json.dumps({'output':str(out),'entries':entries,'files':len(manifest),'bytes':sum(x['bytes'] for x in manifest.values()),'externalStaticImports':list(bare)},indent=2))\n"
+  }
+}
