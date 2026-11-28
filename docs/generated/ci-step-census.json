@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T21:37:45.284Z",
+  "generatedAt": "2026-11-28T21:47:54.214Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2357,18 +2357,6 @@
       "sha": "fad00127a"
     },
     {
-      "run": 46185229752,
-      "workflow": "crispbasic.yml",
-      "branch": "feature/crispbasic-board-targets-20261128",
-      "sha": "3f1f9a41d"
-    },
-    {
-      "run": 46170346710,
-      "workflow": "crispbasic.yml",
-      "branch": "feature/crispbasic-board-targets-20261128",
-      "sha": "f21c42437"
-    },
-    {
       "run": 45768799855,
       "workflow": "kim1-app.yml",
       "branch": "feat/kim-expansion-brickwright",
@@ -2421,6 +2409,12 @@
       "workflow": "kim1-prepare.yml",
       "branch": "feat/kim1-circuits",
       "sha": "9b5ae3d08"
+    },
+    {
+      "run": 46190837088,
+      "workflow": "crispbasic.yml",
+      "branch": "fix/crispbasic-cad-runtime-gate-20261128",
+      "sha": "7731525f8"
     }
   ],
   "workflowsInTree": [
@@ -9407,7 +9401,7 @@
       "sourceSha": "aa6c41af5"
     },
     "crispbasic.yml": {
-      "runs": 2,
+      "runs": 1,
       "stepsInFile": [
         "Install native build tools",
         "Check source preparation",
@@ -9425,6 +9419,7 @@
         "Verify real browser workers and cleanup",
         "Package and verify the browser runtime assets",
         "Verify source round trips, controller profiles and coupled CAD physics",
+        "Verify real BASIC against the shipped CAD physics worker",
         "Verify shared circuit ownership and existing CAD cancellation",
         "Verify staged assets and Brickwright rendering in Chromium",
         "Restore this exact commit's qualified portable interpreter",
@@ -9444,79 +9439,9 @@
       ],
       "inFileInNoRun": [],
       "steps": {
-        "Install native build tools": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "skippedInFailedRuns": 0,
-          "skippedInGreenRuns": 0,
-          "jobs": [
-            "Native x64",
-            "Native arm64"
-          ],
-          "clause": null,
-          "class": "always"
-        },
-        "Check source preparation": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "skippedInFailedRuns": 0,
-          "skippedInGreenRuns": 0,
-          "jobs": [
-            "Native x64",
-            "Native arm64"
-          ],
-          "clause": null,
-          "class": "always"
-        },
-        "Build the pinned headless core": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "skippedInFailedRuns": 0,
-          "skippedInGreenRuns": 0,
-          "jobs": [
-            "Native x64",
-            "Native arm64"
-          ],
-          "clause": null,
-          "class": "always"
-        },
-        "Run real native runtime and CLI tests": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "skippedInFailedRuns": 0,
-          "skippedInGreenRuns": 0,
-          "jobs": [
-            "Native x64",
-            "Native arm64"
-          ],
-          "clause": null,
-          "class": "always"
-        },
-        "Run the standalone example": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "skippedInFailedRuns": 0,
-          "skippedInGreenRuns": 0,
-          "jobs": [
-            "Native x64",
-            "Native arm64"
-          ],
-          "clause": null,
-          "class": "always"
-        },
         "Check out the pinned SDK installer": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9528,8 +9453,8 @@
           "class": "always"
         },
         "Install the validated Emscripten toolchain": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9541,8 +9466,8 @@
           "class": "always"
         },
         "Install native parity and browser test dependencies": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9554,8 +9479,8 @@
           "class": "always"
         },
         "Install Brickwright source integration dependencies": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9567,8 +9492,8 @@
           "class": "always"
         },
         "Build both real interpreter backends": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9580,8 +9505,8 @@
           "class": "always"
         },
         "Retain the pinned WASM build for integration qualification": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9593,8 +9518,8 @@
           "class": "always"
         },
         "Verify WASM lifecycle and restricted host operations": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9606,8 +9531,8 @@
           "class": "always"
         },
         "Compare both backends against fixed expected results": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9619,8 +9544,8 @@
           "class": "always"
         },
         "Verify real browser workers and cleanup": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9632,8 +9557,8 @@
           "class": "always"
         },
         "Package and verify the browser runtime assets": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9645,8 +9570,21 @@
           "class": "always"
         },
         "Verify source round trips, controller profiles and coupled CAD physics": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify real BASIC against the shipped CAD physics worker": {
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9658,8 +9596,8 @@
           "class": "always"
         },
         "Verify shared circuit ownership and existing CAD cancellation": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9671,8 +9609,8 @@
           "class": "always"
         },
         "Verify staged assets and Brickwright rendering in Chromium": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9683,9 +9621,79 @@
           "clause": null,
           "class": "always"
         },
+        "Install native build tools": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native arm64",
+            "Native x64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check source preparation": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native arm64",
+            "Native x64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build the pinned headless core": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native arm64",
+            "Native x64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run real native runtime and CLI tests": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native arm64",
+            "Native x64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run the standalone example": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native arm64",
+            "Native x64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
         "Restore this run's qualified WASM build": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9697,8 +9705,8 @@
           "class": "always"
         },
         "Install the locked integration and browser dependencies": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9710,8 +9718,8 @@
           "class": "always"
         },
         "Prepare the ordinary production GUI sources": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9723,8 +9731,8 @@
           "class": "always"
         },
         "Install the locked GUI dependencies": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9736,8 +9744,8 @@
           "class": "always"
         },
         "Apply the ordinary VM, paint and render overlays": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9749,8 +9757,8 @@
           "class": "always"
         },
         "Verify the staged interpreter and production source prerequisites": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9762,8 +9770,8 @@
           "class": "always"
         },
         "Install Chromium for the production app": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9775,8 +9783,8 @@
           "class": "always"
         },
         "Build the complete production editor": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9788,8 +9796,8 @@
           "class": "always"
         },
         "Verify the emitted runtime's bytes and production asset boundary": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9801,8 +9809,8 @@
           "class": "always"
         },
         "Verify the emitted CAD SDK and robot project bytes": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9814,8 +9822,8 @@
           "class": "always"
         },
         "Drive the complete editor and Circuit in Chromium": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9827,8 +9835,8 @@
           "class": "always"
         },
         "Retain production qualification evidence": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
@@ -9840,89 +9848,89 @@
           "class": "always"
         },
         "Restore this exact commit's qualified portable interpreter": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
           "skippedInGreenRuns": 0,
           "jobs": [
             "Portable CLI macos-15",
-            "Portable CLI windows-2025",
-            "Portable CLI ubuntu-24.04-arm"
+            "Portable CLI ubuntu-24.04-arm",
+            "Portable CLI windows-2025"
           ],
           "clause": null,
           "class": "always"
         },
         "Qualify capability discovery and real WASM CLI execution": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "skippedInFailedRuns": 0,
           "skippedInGreenRuns": 0,
           "jobs": [
             "Portable CLI macos-15",
-            "Portable CLI windows-2025",
-            "Portable CLI ubuntu-24.04-arm"
+            "Portable CLI ubuntu-24.04-arm",
+            "Portable CLI windows-2025"
           ],
           "clause": null,
           "class": "always"
         }
       },
       "jobs": {
-        "Native x64": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "class": "always"
-        },
         "wasm": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "class": "always"
         },
         "Native arm64": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "Native x64": {
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "class": "always"
         },
         "production": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "class": "always"
         },
         "Portable CLI macos-15": {
-          "existed": 2,
-          "ran": 2,
-          "existedMain": 0,
-          "ranMain": 0,
-          "class": "always"
-        },
-        "Portable CLI windows-2025": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "class": "always"
         },
         "Portable CLI ubuntu-24.04-arm": {
-          "existed": 2,
-          "ran": 2,
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "Portable CLI windows-2025": {
+          "existed": 1,
+          "ran": 1,
           "existedMain": 0,
           "ranMain": 0,
           "class": "always"
         }
       },
-      "sourceSha": "3f1f9a41d",
-      "sourceBranch": "feature/crispbasic-board-targets-20261128"
+      "sourceSha": "7731525f8",
+      "sourceBranch": "fix/crispbasic-cad-runtime-gate-20261128"
     },
     "kim1-app.yml": {
       "runs": 7,
@@ -10259,8 +10267,8 @@
     }
   },
   "lastRefresh": {
-    "workflow": "kim1-prepare.yml",
-    "at": "2026-11-28T21:37:45.284Z",
-    "sourceSha": "2f03d773d"
+    "workflow": "crispbasic.yml",
+    "at": "2026-11-28T21:47:54.214Z",
+    "sourceSha": "7731525f8"
   }
 }
