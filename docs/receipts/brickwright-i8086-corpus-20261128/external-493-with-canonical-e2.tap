@@ -1,0 +1,141 @@
+TAP version 13
+# Subtest: the exact 728-program post-production print census is disjoint and exhaustive
+ok 1 - the exact 728-program post-production print census is disjoint and exhaustive
+  ---
+  duration_ms: 3136.551394
+  type: 'test'
+  ...
+# Subtest: a parsed say is reported as comment-only, never mistaken for emitted device output
+ok 2 - a parsed say is reported as comment-only, never mistaken for emitted device output
+  ---
+  duration_ms: 238.36646
+  type: 'test'
+  ...
+# Subtest: numeric-list dependency follows direct and transitive print inputs but ignores non-feeding lists
+ok 3 - numeric-list dependency follows direct and transitive print inputs but ignores non-feeding lists
+  ---
+  duration_ms: 0.680477
+  type: 'test'
+  ...
+# Subtest: random control-flow dependency follows a printed branch through scalar provenance
+ok 4 - random control-flow dependency follows a printed branch through scalar provenance
+  ---
+  duration_ms: 0.284039
+  type: 'test'
+  ...
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: N2f production holds device 61 and mixed generation 61 without neutralisation
+ok 5 - N2f production holds device 61 and mixed generation 61 without neutralisation
+  ---
+  duration_ms: 3758.148438
+  type: 'test'
+  ...
+# Subtest: the refusal census derives every bucket from production source and an omitted bucket is red
+ok 6 - the refusal census derives every bucket from production source and an omitted bucket is red
+  ---
+  duration_ms: 30.43768
+  type: 'test'
+  ...
+# Subtest: candidate deterministic integer RNG is inclusive, repeatable and normalises reversed bounds
+ok 7 - candidate deterministic integer RNG is inclusive, repeatable and normalises reversed bounds
+  ---
+  duration_ms: 0.751804
+  type: 'test'
+  ...
+# Subtest: hosted CI compile-backs every production DEVICE C body
+ok 8 - hosted CI compile-backs every production DEVICE C body
+  ---
+  duration_ms: 3018.523662
+  type: 'test'
+  ...
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: precondition: the emitted 8086 C says "long" only inside a // comment
+ok 9 - precondition: the emitted 8086 C says "long" only inside a // comment
+  ---
+  duration_ms: 213.263842
+  type: 'test'
+  ...
+# Subtest: both reach scripts count the commented program as reached, not as a long leak
+ok 10 - both reach scripts count the commented program as reached, not as a long leak
+  ---
+  duration_ms: 832.999463
+  type: 'test'
+  ...
+# Subtest: an emitted long token is still a leak: a mutant typing i8086 numbers `long` lands in the bucket
+ok 11 - an emitted long token is still a leak: a mutant typing i8086 numbers `long` lands in the bucket
+  ---
+  duration_ms: 435.769237
+  type: 'test'
+  ...
+# Subtest: the 728-program gallery records the wait/print gains and every emitted program compiles
+ok 12 - the 728-program gallery records the wait/print gains and every emitted program compiles
+  ---
+  duration_ms: 2511.86112
+  type: 'test'
+  ...
+# N2d reach: {"programs":728,"retargetRefused":556,"pastChoke":94,"choke":69,"printRefused":15,"loweringRefused":14,"hostC":0,"waitLiteralPrograms":135,"waitComputedPrograms":4,"waitLiteralRefused":0,"waitComputedRefused":2,"int16Refused":2,"longLeaked":0,"emits":61,"compiled":61,"compileFailed":0,"parseFailed":9}; emitted: ["01-blink","05-counter","06-active-low-high","08-led-chaser-595","09-relay-clicker","11-toggle-button","12-dual-blink","13-sos-morse","14-traffic-light","168p01-blink","18-logic-and-gate","19-logic-or-gate","20-shift-register-binary","24-pwm-fade","25-reaction-timer","26-debounce","27-led-dice","30-multi-led-pattern","32-source-vs-sink","33-inductive-no-flyback","46-port-overcurrent","50-7seg-chase","56-logical-on-pin-level","60-retro-console","arduino-01-blink","arduino-01-digital-read-serial","arduino-02-button","arduino-02-digital-input-pullup","arduino-02-state-change","arduino-04-ascii-table","arduino-05-arrays","arduino-05-for-loop","arduino-05-switch-case-2","arduino-sk-p02-spaceship","arduino-sk-p09-motorized-pinwheel","arduino-sk-p11-crystal-ball","arduino-sk-p13-touch-lamp","arduino-sk-p15-hacking-buttons","aurora65-workstation","avr01-blink","avr05-button-led","binary-counter-buttons","blinkenrocket-pendant","eater6502-bench","eater6502-blink","eater6502-full-build","i8086-blink","idea-generator","mb01-display","mega01-blink","mega03-port-current","morse-buzzer-message","nano01-blink","pico01-blink","pico04-button","reaction-duel","sense-clap-switch","sense-noise-counter","sense-pir-alarm","two-toggle-keys","z80-pd-bench"]; compiled: ["01-blink","05-counter","06-active-low-high","08-led-chaser-595","09-relay-clicker","11-toggle-button","12-dual-blink","13-sos-morse","14-traffic-light","168p01-blink","18-logic-and-gate","19-logic-or-gate","20-shift-register-binary","24-pwm-fade","25-reaction-timer","26-debounce","27-led-dice","30-multi-led-pattern","32-source-vs-sink","33-inductive-no-flyback","46-port-overcurrent","50-7seg-chase","56-logical-on-pin-level","60-retro-console","arduino-01-blink","arduino-01-digital-read-serial","arduino-02-button","arduino-02-digital-input-pullup","arduino-02-state-change","arduino-04-ascii-table","arduino-05-arrays","arduino-05-for-loop","arduino-05-switch-case-2","arduino-sk-p02-spaceship","arduino-sk-p09-motorized-pinwheel","arduino-sk-p11-crystal-ball","arduino-sk-p13-touch-lamp","arduino-sk-p15-hacking-buttons","aurora65-workstation","avr01-blink","avr05-button-led","binary-counter-buttons","blinkenrocket-pendant","eater6502-bench","eater6502-blink","eater6502-full-build","i8086-blink","idea-generator","mb01-display","mega01-blink","mega03-port-current","morse-buzzer-message","nano01-blink","pico01-blink","pico04-button","reaction-duel","sense-clap-switch","sense-noise-counter","sense-pir-alarm","two-toggle-keys","z80-pd-bench"]; compile failures: []
+# (node:16) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commented-zero mutation cannot put either timer program back into honest reach
+ok 13 - commented-zero mutation cannot put either timer program back into honest reach
+  ---
+  duration_ms: 1423.564429
+  type: 'test'
+  ...
+# (node:26) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: C and ASM render every signed-16 boundary as the same exact DOS rows
+ok 14 - C and ASM render every signed-16 boundary as the same exact DOS rows
+  ---
+  duration_ms: 350.005504
+  type: 'test'
+  ...
+# Subtest: all three current numeric candidates render the same first row on C and ASM
+ok 15 - all three current numeric candidates render the same first row on C and ASM
+  ---
+  duration_ms: 233.761825
+  type: 'test'
+  ...
+# Subtest: the real HC-SR04 Ping lesson retains its i8086 refusal instead of the former one-bit approximation
+ok 16 - the real HC-SR04 Ping lesson retains its i8086 refusal instead of the former one-bit approximation
+  ---
+  duration_ms: 14.975213
+  type: 'test'
+  ...
+# Subtest: a loaded INT16_MIN variable initialiser compiles and reaches numeric output
+ok 17 - a loaded INT16_MIN variable initialiser compiles and reaches numeric output
+  ---
+  duration_ms: 23.936789
+  type: 'test'
+  ...
+# Subtest: CRLF removal is visible between consecutive numbers, and unused helpers stay absent
+ok 18 - CRLF removal is visible between consecutive numbers, and unused helpers stay absent
+  ---
+  duration_ms: 66.519578
+  type: 'test'
+  ...
+# Subtest: a numeric-print call with helper injection removed fails by unresolved symbol name
+ok 19 - a numeric-print call with helper injection removed fails by unresolved symbol name
+  ---
+  duration_ms: 29.049795
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7127.730118
