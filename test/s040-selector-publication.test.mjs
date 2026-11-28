@@ -12,7 +12,12 @@ const board = ids => ({parts: [{id: 'other', kind: 'resistor'}, ...ids.map(id =>
 test('published boards update the actual S040 selector only when choices change', () => {
     const match = host.match(/vm\.runtime\.circuitBoard = board;([\s\S]*?)\/\/ Producer-asserts-the-consumer/);
     assert.ok(match, 'actual board-ready callback publishes the selection');
-    const publish = new Function('board', 's040PartIds', 'sameS040PartIds', match[1]);
+    // The same callback also publishes independent KIM-1 and CARDIAC faces.
+    // Execute the actual S040 selection transaction inside that callback;
+    // unrelated machine publication is qualified by its own component tests.
+    const selection = match[1].indexOf('const ids = s040PartIds(board);');
+    assert.ok(selection >= 0, 'the published-board S040 transaction is missing');
+    const publish = new Function('board', 's040PartIds', 'sameS040PartIds', match[1].slice(selection));
     const state = {s040PartIds: []};
     let updates = 0;
     const owner = {state, setState(next) { updates++; Object.assign(state, next); }};
