@@ -1,0 +1,53 @@
+{
+  "skips": [
+    {
+      "file": "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/pico-basic-hardware.test.mjs",
+      "name": "real pico-bbcbasic UART firmware accepts the host hardware protocol",
+      "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media"
+    },
+    {
+      "file": "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/pico-basic-hardware.test.mjs",
+      "name": "real pico-piccolo UART firmware accepts the host hardware protocol",
+      "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media"
+    },
+    {
+      "file": "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/pico-basic-hardware.test.mjs",
+      "name": "real pico-stefan UART firmware accepts the host hardware protocol",
+      "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media"
+    },
+    {
+      "file": "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/pico-basic-hardware.test.mjs",
+      "name": "each hardware firmware download resolves its reviewed hash and dialect",
+      "reason": "set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads"
+    }
+  ],
+  "pointers": [
+    {
+      "file": "test/pico-basic-hardware.test.mjs",
+      "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media",
+      "where": "workflow .github/workflows/build.yml step 'Run unit tests' requires all three reviewed UF2 UART protocols through the production media loader whenever CI is set; local qualification 2026-11-28 crispbasic-platforms used exact bw-board cda715c16d4b733ceb73f7720a236b5ea9e3f21d with all three firmware cases passing and zero skips.",
+      "date": "2026-11-28",
+      "workflow": ".github/workflows/build.yml",
+      "step": "Run unit tests",
+      "line": 8
+    },
+    {
+      "file": "test/pico-basic-hardware.test.mjs",
+      "reason": "set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads",
+      "where": "workflow .github/workflows/build.yml step 'Run unit tests' requires the production manifest, SHA256 and dialect checks whenever CI is set; local qualification 2026-11-28 crispbasic-platforms passed all three actual reviewed downloads with zero skips.",
+      "date": "2026-11-28",
+      "workflow": ".github/workflows/build.yml",
+      "step": "Run unit tests",
+      "line": 9
+    }
+  ],
+  "verdict": {
+    "unpointed": [],
+    "moved": [],
+    "undated": [],
+    "deadWorkflow": [],
+    "orphan": [],
+    "stale": []
+  },
+  "rawStdoutBytes": 0
+}

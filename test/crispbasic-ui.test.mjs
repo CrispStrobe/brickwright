@@ -199,12 +199,43 @@ test('the selected machine resolves a stale BBC preference before Run and portab
     assert.equal(routed.length, 1, 'Uno must not reuse the stale 8086 route');
 
     f.editor.state.libraryTarget = 'arduino-mega';
-    assert.equal(f.editor.selectedBasicProfile(), undefined, 'an unsupported machine does not inherit BBC Run');
-    await f.editor.runBasic();
-    assert.equal(f.created, 0);
+    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic', 'Mega has a browser profile, not an Uno firmware compiler');
+    const pending = f.editor.runBasic(); await f.entered.promise;
+    assert.equal(f.created, 1);
+    assert.equal(f.editor.state.libraryTarget, 'arduino-mega');
+    f.completion.resolve(done); await pending;
     assert.equal(routed.length, 1);
     assert.equal(compiled.length, 1, 'an unsupported machine must not reuse the Uno compiler route');
 });
+
+for (const device of ['arduino-uno', 'pico']) {
+    test(`the explicit browser profile preserves ${device} source ownership and uses the Circuit/CAD WASM route`, async () => {
+        const f = fixture();
+        const source = 'PROCpinMode(13,"output")\nPROCdigitalWrite(13,1)\nEND\n';
+        Object.assign(f.editor.state, f.editor.authoredCodeState('basic', source, device), {
+            basicProfile: 'crispbasic', basicEngine: 'z80', basicPortableLibrary: true,
+            basicConnectCircuit: true, basicConnectCad: true
+        });
+        const document = f.editor.state.codeDocument;
+        const nativeCalls = [];
+        f.editor.runPicoBasic = () => nativeCalls.push('Pico firmware');
+        f.editor.runBasicOn8086 = () => nativeCalls.push('8086 firmware');
+        assert.equal(f.editor.currentDevice(), device);
+        assert.equal(f.editor.selectedBasicProfile().browser, true);
+        assert.equal(f.editor.usesCrispBasicInterpreter(), true,
+            'a stale Z80 engine preference cannot redirect the browser profile');
+        assert.deepEqual(f.editor.basicGenerationOptions(), {profile: 'bbc', lineNumbers: false, mode: 'crispbasic'});
+        const pending = f.editor.runBasic(); await f.entered.promise;
+        assert.equal(f.created, 1);
+        assert.deepEqual(f.calls[0], ['run', source, {filename: 'lesson.bas', interactive: true, timeoutMs: 60000}]);
+        assert.deepEqual(f.runnerOptions.circuit, {runtime: f.editor.props.vm.runtime, cad: true});
+        f.completion.resolve(done); await pending;
+        assert.equal(f.editor.state.codeDocument, document);
+        assert.equal(f.editor.state.codeDocument.target, device);
+        assert.equal(f.editor.activeCode(), source);
+        assert.deepEqual(nativeCalls, []);
+    });
+}
 
 test('standalone Pico BASIC edits and runs its own draft while retaining the BBC source', async () => {
     const f = fixture();
@@ -746,4 +777,21 @@ test('unsupported VDU reports are bounded and duplicate commands do not grow the
     const t = terminal(Array.from({length: 256}, (_, mode) => plot(mode, 0, 0)).join(''));
     assert.equal(t.component.state.unsupported.length, 16);
     assert.equal(new Set(t.component.state.unsupported).size, 16);
+});
+
+
+test('browser and compiled BASIC do not expose the generic Pico MicroPython send action', () => {
+    const rendered = between(editorSource,
+        "{this.currentDevice() === 'pico' && !picoBasicHardware",
+        '<button onClick={this.deployToPico}');
+    const condition = rendered.trim().slice(1).replace(/\?\s*\($/, '').trim();
+    const visible = new Function('picoBasicHardware', `return (${condition});`);
+    for (const [lang, media, expected] of [
+        ['basic', false, false], ['basic', true, false],
+        ['python', false, true], ['pseudocode', false, true], ['c', false, true]
+    ]) {
+        assert.equal(visible.call({state: {lang}, currentDevice: () => 'pico'}, media), expected,
+            `${lang}, native interpreter controls=${media}`);
+    }
+    assert.equal(visible.call({state: {lang: 'python'}, currentDevice: () => 'arduino-uno'}, false), false);
 });

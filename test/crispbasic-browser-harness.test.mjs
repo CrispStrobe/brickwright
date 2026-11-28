@@ -120,8 +120,9 @@ test('the browser-shell regression control detects a missing production adapter'
     assert.equal(editor.activeCode(), 'PRINT "before"\n');
 });
 
-for (const [device, target] of [[null, 'native'], ['arduino-uno', 'arduino-uno']]) {
-    test(`the browser shell binds the actual Compile BASIC method and preserves authored source for ${target}`, async () => {
+for (const [device, target, profile] of [[null, 'native', 'bbc'], ['arduino-uno', 'arduino-uno', 'bbc'],
+    ['arduino-uno', 'arduino-uno', 'crispbasic'], ['pico', 'pico', 'crispbasic']]) {
+    test(`the browser shell binds Compile BASIC and preserves authored source for ${target} with ${profile}`, async () => {
         const requests = [];
         const editor = shell(generated, {prepareCompiledBasic: options => {
             requests.push(options);
@@ -129,6 +130,7 @@ for (const [device, target] of [[null, 'native'], ['arduino-uno', 'arduino-uno']
                 loadCompiler: async () => ({compileSource})});
         }});
         editor.state.libraryTarget = device;
+        editor.state.basicProfile = profile;
         editor.setActiveCode('PRINT "compiled shell"\nEND\n');
         const original = editor.state.codeDocument;
         await editor.compileCrispBasic();

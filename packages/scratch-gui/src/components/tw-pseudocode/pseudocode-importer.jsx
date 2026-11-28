@@ -3345,7 +3345,7 @@ class PseudocodeImporter extends React.Component {
         try {
             const refusal = codeDocumentConversionRefusal(this.state.codeDocument, from, src);
             if (refusal) throw new Error(refusal);
-            const crispEngine = this.selectedBasicProfile()?.id === 'bbc' && this.state.basicEngine === 'crispbasic';
+            const crispEngine = this.usesCrispBasicInterpreter();
             const portableRead = crispEngine && this.state.basicPortableLibrary;
             // A saved portable source carries its runtime requirement with it.
             // Check it before loading a compiler or touching a destination buffer.
@@ -5920,7 +5920,7 @@ class PseudocodeImporter extends React.Component {
     async compileCrispBasic () {
         const profile = this.selectedBasicProfile();
         if (this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
-            this.state.lang !== 'basic' || !(profile?.compiled || (profile?.id === 'bbc' && this.state.basicEngine === 'crispbasic')) ||
+            this.state.lang !== 'basic' || !(profile?.compiled || this.usesCrispBasicInterpreter(profile)) ||
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
@@ -6163,11 +6163,15 @@ class PseudocodeImporter extends React.Component {
     basicGenerationOptions (state = this.state) {
         const profile = basicProfileFor(this.codeDevice(), state.basicProfile);
         return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers,
-            ...(profile?.id === 'bbc' && state.basicEngine === 'crispbasic' && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
+            ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
 
     selectedBasicProfile () {
         return basicProfileFor(this.codeDevice(), this.state.basicProfile);
+    }
+
+    usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
+        return Boolean(profile?.browser || (profile?.id === 'bbc' && state.basicEngine === 'crispbasic'));
     }
 
     standaloneBasicProfile (lang = this.state.lang) {
@@ -6327,7 +6331,7 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
-        if (profile === 'bbc' && this.state.basicEngine !== 'z80') return this.runCrispBasic(code);
+        if (this.usesCrispBasicInterpreter(selection)) return this.runCrispBasic(code);
         if (profile === 'bbc' && this.state.basicEngine === 'z80') {
             // The retro runner types each line at a console prompt. An
             // unnumbered statement would execute while loading, before RUN.
@@ -7731,7 +7735,7 @@ class PseudocodeImporter extends React.Component {
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
-                        {this.currentDevice() === 'pico' && !picoBasicHardware ? (
+                        {this.currentDevice() === 'pico' && !picoBasicHardware && this.state.lang !== 'basic' ? (
                             <button onClick={this.deployToPico} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
@@ -8047,7 +8051,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
-                            (this.selectedBasicProfile()?.id === 'bbc' && this.state.basicEngine === 'crispbasic')) && this.activeCode().trim() ? (
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
@@ -8062,14 +8066,14 @@ class PseudocodeImporter extends React.Component {
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'bbc' && this.state.basicEngine === 'crispbasic' ? (
+                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
                             <button type="button" onClick={() => this.resetCrispBasic()}
                                 disabled={this.state.basicResetting || (this.state.running && !this.state.crispBasicActive)}
                                 style={actionBtn} data-testid="bw-crispbasic-reset">
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
-                        {this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'bbc' && this.state.basicEngine === 'crispbasic' ? (
+                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
                             <label style={{display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'}}>
                                 <input type="checkbox" checked={Boolean(this.state.basicConnectCircuit)}
                                     disabled={this.state.running || this.state.basicResetting}
@@ -8079,8 +8083,8 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.basicConnectCircuit}
                             </label>
                         ) : null}
-                        {process.env.BW_ENABLE_CAD && this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'bbc' &&
-                            this.state.basicEngine === 'crispbasic' && this.state.basicConnectCircuit ? (
+                        {process.env.BW_ENABLE_CAD && this.state.lang === 'basic' && this.usesCrispBasicInterpreter() &&
+                            this.state.basicConnectCircuit ? (
                             <label style={{display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'}}
                                 title={this.L.basicConnectCadHint}>
                                 <input type="checkbox" checked={Boolean(this.state.basicConnectCad)}
@@ -8208,7 +8212,8 @@ class PseudocodeImporter extends React.Component {
             this.state.kim1Active ? 'kim1' : null;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
-        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
+        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
+            crispbasic: 'CrispBASIC (browser)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
             'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
         const renderLanguages = menu => (
@@ -8379,19 +8384,20 @@ class PseudocodeImporter extends React.Component {
                                     <option key={id} value={id}>{basicProfileLabels[id]}</option>)}
                             </select>
                         </label>
-                        {basicProfile.id === 'bbc' ? (
+                        {basicProfile.browser || basicProfile.id === 'bbc' ? (
                             <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                                 {this.L.basicEngine}
-                                <select value={this.state.basicEngine} disabled={this.state.running || this.state.basicResetting}
+                                <select value={basicProfile.browser ? 'crispbasic' : this.state.basicEngine}
+                                    disabled={basicProfile.browser || this.state.running || this.state.basicResetting}
                                     onChange={e => this.setGenOpt({basicEngine: e.target.value})}
                                     style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}
                                     data-testid="bw-basic-engine">
                                     <option value="crispbasic">{this.L.basicCrispEngine}</option>
-                                    <option value="z80">{this.L.basicZ80Engine}</option>
+                                    {!basicProfile.browser && <option value="z80">{this.L.basicZ80Engine}</option>}
                                 </select>
                             </label>
                         ) : null}
-                        {basicProfile.id === 'bbc' && this.state.basicEngine === 'crispbasic' ? (
+                        {this.usesCrispBasicInterpreter(basicProfile) ? (
                             <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
                                 <input type="checkbox" checked={Boolean(this.state.basicPortableLibrary)}
                                     disabled={this.state.running || this.state.basicResetting}
@@ -8409,7 +8415,7 @@ class PseudocodeImporter extends React.Component {
                         </label>}
                     </div>
                 )}
-                {this.state.lang === 'basic' && this.selectedBasicProfile()?.id === 'bbc' && this.state.basicEngine === 'crispbasic' ? (
+                {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
                     <div style={{padding: '6px 12px', fontSize: 12, color: '#475569', flexShrink: 0}}
                         data-testid="bw-crispbasic-capabilities">
                         {this.L.basicCrispScope}

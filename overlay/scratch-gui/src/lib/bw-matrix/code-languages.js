@@ -14,7 +14,18 @@ const basicProfiles = [
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
 ];
 
-export const basicProfilesFor = device => basicProfiles.filter(profile => device ? profile.device === device : profile.device !== 'pico' && !profile.compiled);
+// A browser interpreter executes the authored program on the host. Its
+// optional Circuit connection validates the displayed board separately; this
+// profile does not claim a native interpreter or a firmware toolchain.
+const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
+
+export const basicProfilesFor = device => {
+    const profiles = basicProfiles.filter(profile => device ? profile.device === device :
+        profile.device !== 'pico' && !profile.compiled);
+    // Preserve existing machine/profile defaults. Generic BBC BASIC already
+    // offers CrispBASIC; other targets need a separate public browser choice.
+    return !device || profiles.some(profile => profile.id === 'bbc') ? profiles : [...profiles, browserBasicProfile];
+};
 
 export const basicProfileFor = (device, preferred) => {
     const profiles = basicProfilesFor(device);
