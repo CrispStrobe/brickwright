@@ -52,6 +52,7 @@ on:
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
       - 'test/crispbasic-wasm/**'
+      - 'test/crispbasic-webpack/**'
       - 'test/circuit-cad-cancellation.test.mjs'
       - 'test/circuit-cad-bridge.test.mjs'
       - 'test/b8-one-board-per-run.test.mjs'
@@ -109,6 +110,7 @@ on:
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
       - 'test/crispbasic-wasm/**'
+      - 'test/crispbasic-webpack/**'
       - 'test/circuit-cad-cancellation.test.mjs'
       - 'test/circuit-cad-bridge.test.mjs'
       - 'test/b8-one-board-per-run.test.mjs'
@@ -324,6 +326,9 @@ jobs:
           npm run package:broker-proof-pins:check
           npm run package:broker-assets:check
           node scripts/check-flagged-jsx.mjs
+      - name: Verify compiler asset preservation through production webpack
+        working-directory: .
+        run: node --test test/crispbasic-webpack/emitted-assets.test.mjs
       - name: Install Chromium for the production app
         timeout-minutes: 10
         run: ./node_modules/.bin/playwright install --with-deps chromium

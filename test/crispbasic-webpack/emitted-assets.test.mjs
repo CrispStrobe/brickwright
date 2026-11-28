@@ -8,9 +8,9 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import test from 'node:test';
 import {parse} from 'acorn';
-import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
+import {packageCrispBasicCompiler} from '../../scripts/package-crispbasic-compiler.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = path.resolve(import.meta.dirname, '../..');
 const gui = createRequire(path.join(process.env.BW_INTEGRATED_ROOT ||
     path.join(root, 'packages/scratch-gui'), 'package.json'));
 const webpack = gui('webpack'), CopyWebpackPlugin = gui('copy-webpack-plugin');
