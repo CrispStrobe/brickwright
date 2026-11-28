@@ -1,0 +1,161 @@
+name: Cowgol offline WASM compiler
+
+# Builds Brickwright's offline Cowgol compiler stages as WebAssembly from the
+# exact source, recipe and Debian snapshot the compiler service deploys
+# (stc-compiler scripts/build-cowgol-bundle.py + its Dockerfile stage), then
+# proves every reply byte-identical to the service's own build_cowgol over the
+# service's qualified native bundle. Heavy (emsdk + Cowgol bootstrap): CI only.
+
+on:
+  push:
+    branches: [main, feat/cowgol-wasm-20261128]
+    paths:
+      - '.github/workflows/cowgol-wasm.yml'
+      - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
+      - 'overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js'
+      - 'scripts/verify-cowgol-wasm.mjs'
+      - 'scripts/package-cowgol-wasm.mjs'
+      - 'scripts/lib/cowgol-service-reference.py'
+      - 'test/cowgol-wasm.test.mjs'
+  pull_request:
+    paths:
+      - '.github/workflows/cowgol-wasm.yml'
+      - 'overlay/scratch-gui/src/lib/cowgol-wasm/**'
+      - 'overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js'
+      - 'scripts/verify-cowgol-wasm.mjs'
+      - 'scripts/package-cowgol-wasm.mjs'
+      - 'scripts/lib/cowgol-service-reference.py'
+      - 'test/cowgol-wasm.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: cowgol-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-compare:
+    runs-on: ubuntu-latest
+    # The service's Dockerfile builds its bundle in this image (glibc 2.31).
+    container: python:3.11-bullseye
+    timeout-minutes: 60
+    env:
+      SERVICE_ARTIFACT_ID: '15267035228'
+      SERVICE_ARTIFACT_ZIP_SHA256: 4ba0c315999405c9fd649187e5652537fbdea8976dda07ed49720f4e7f350526
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            overlay/scratch-gui/src/lib
+            scripts
+            test
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Checkout the compiler service at its qualified commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/stc-compiler
+          ref: 597b52f7464313c9774206e570ee8ee47a667a16
+          path: _stc
+          persist-credentials: false
+      - name: Checkout the service's pinned Cowgol source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CrispStrobe/cowgol
+          ref: 89b13e71030f929b40f82018a19b5b3386650342
+          path: _cowgol
+          persist-credentials: false
+      - name: Check out the pinned SDK installer
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: emscripten-core/emsdk
+          ref: a7c808831a666cc903fedb906c171a718cd97341
+          path: _emsdk
+          persist-credentials: false
+      - name: Install the service's frozen Debian build dependencies and sources
+        run: |
+          cp _stc/scripts/cowgol-bullseye.list /etc/apt/sources.list
+          sed 's/^deb /deb-src /' _stc/scripts/cowgol-bullseye.list >> /etc/apt/sources.list
+          rm -f /etc/apt/sources.list.d/debian.sources
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential git ninja-build lua5.4 bison flex gpp moreutils nasm 64tass dpkg-dev xz-utils
+          mkdir -p /tmp/debsrc
+          cd /tmp/debsrc
+          apt-get source --download-only "nasm=$(dpkg-query -W -f '${Version}' nasm)" "64tass=$(dpkg-query -W -f '${Version}' 64tass)"
+          ls -la /tmp/debsrc
+      - name: Build Cowgol natively with the service's own bundle recipe
+        run: |
+          python3 _stc/scripts/build-cowgol-bundle.py --source _cowgol --output /tmp/rebuilt-bundle
+      - name: Fetch the service's qualified bundle (stc-compiler run 46151285102)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            -o /tmp/service-bundle.zip \
+            "https://api.github.com/repos/CrispStrobe/stc-compiler/actions/artifacts/$SERVICE_ARTIFACT_ID/zip"
+          echo "$SERVICE_ARTIFACT_ZIP_SHA256  /tmp/service-bundle.zip" | sha256sum -c -
+          mkdir -p /tmp/service && cd /tmp/service
+          python3 -c "import zipfile; zipfile.ZipFile('/tmp/service-bundle.zip').extractall('.')"
+          tar -xzf cowgol-bundle-linux-x64.tar.gz
+          python3 - <<'PY'
+          import json
+          a = json.load(open('/tmp/service/cowgol/manifest.json'))
+          b = json.load(open('/tmp/rebuilt-bundle/manifest.json'))
+          assert a['source_commit'] == b['source_commit'] == '89b13e71030f929b40f82018a19b5b3386650342'
+          same = sorted(k for k in a['sha256'] if b['sha256'].get(k) == a['sha256'][k])
+          diff = sorted(k for k in a['sha256'] if b['sha256'].get(k) != a['sha256'][k])
+          print('rebuilt bundle files identical to the service artifact:', len(same), 'different:', diff)
+          PY
+      - name: Install the validated Emscripten toolchain
+        run: |
+          _emsdk/emsdk install 3.1.64
+          _emsdk/emsdk activate 3.1.64
+      - name: Build the WASM payloads
+        run: |
+          . _emsdk/emsdk_env.sh
+          bash overlay/scratch-gui/src/lib/cowgol-wasm/build.sh --cowgol _cowgol --sources /tmp/debsrc \
+            --out /tmp/cowgol-wasm-bundled --gpl-out /tmp/cowgol-wasm-gpl --work /tmp/cowgol-wasm-work
+      - name: Retain the permissive payload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cowgol-wasm-bundled
+          path: /tmp/cowgol-wasm-bundled
+          if-no-files-found: error
+      - name: Retain the GPL payload (with its corresponding source)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cowgol-wasm-gpl
+          path: /tmp/cowgol-wasm-gpl
+          if-no-files-found: error
+      - name: Byte-identity against the service's qualified bundle
+        run: |
+          mkdir -p test-results
+          node scripts/verify-cowgol-wasm.mjs --wasm /tmp/cowgol-wasm-bundled --gpl /tmp/cowgol-wasm-gpl \
+            --bundle /tmp/service/cowgol --service _stc --cowgol _cowgol --report test-results/cowgol-wasm-identity.json
+      - name: Byte-identity against the bundle rebuilt here
+        run: |
+          node scripts/verify-cowgol-wasm.mjs --wasm /tmp/cowgol-wasm-bundled --gpl /tmp/cowgol-wasm-gpl \
+            --bundle /tmp/rebuilt-bundle --service _stc --cowgol _cowgol --report test-results/cowgol-wasm-identity-rebuilt.json
+      - name: Offline compiler unit and client tests
+        run: node --test test/cowgol-wasm.test.mjs
+      - name: The committed payload is this build
+        run: |
+          node scripts/package-cowgol-wasm.mjs --check
+          node -e "
+            const a = require('/tmp/cowgol-wasm-bundled/manifest.json').files;
+            const b = require('./overlay/scratch-gui/src/lib/cowgol-wasm/dist/manifest.json').files;
+            const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
+            const diff = keys.filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+            if (diff.length) { console.error('rebuilt payload differs from the committed one:', diff); process.exit(1); }
+            console.log('rebuilt payload is byte-identical to the committed dist (' + keys.length + ' files)');"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: cowgol-wasm-identity
+          path: test-results/
+          if-no-files-found: warn
