@@ -10,6 +10,8 @@
  *   node scripts/gen-ci-steps.mjs --fetch --workflow arcade-controls.yml
  *     Refresh just that workflow; retain every other recorded observation.
  *     --baseline-ref HEAD can use committed readings after an uncommitted refresh.
+ *     --branch feature/name limits that refresh to the named branch and records
+ *     the scope, so another proposal's newer workflow is not adopted as its source.
  *
  * Per (workflow, step name), aggregated over every job instance in a run (a
  * shard's gate that runs in the sibling shard RAN): runs it appeared in, runs
@@ -140,7 +142,14 @@ export const mergeWorkflowReadings = (previous, fresh, workflow) => {
     };
 };
 
-const fetchAll = (selectedWorkflow, recordedMainSha) => {
+/** Refuse mixed-branch metadata for an explicitly scoped refresh. */
+export const assertBranchRuns = (runs, branch) => {
+    if (branch && runs.some(run => run.headBranch !== branch)) {
+        throw new Error(`Branch-scoped readings received a run outside ${branch}`);
+    }
+};
+
+const fetchAll = (selectedWorkflow, recordedMainSha, selectedBranch) => {
     const repo = gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim();
     const inTree = readdirSync(path.join(ROOT, '.github/workflows')).filter(f => f.endsWith('.yml'));
     if (selectedWorkflow && !inTree.includes(selectedWorkflow)) throw new Error(`Unknown workflow: ${selectedWorkflow}`);
@@ -156,12 +165,13 @@ const fetchAll = (selectedWorkflow, recordedMainSha) => {
         // branch. Chicken and egg, with the tooling holding both.
         let list = [];
         try {
-            list = JSON.parse(gh(['run', 'list', '--repo', repo, '--workflow', wf, '--limit', String(wf === 'build.yml' ? BUILD_WINDOW : RUNS_PER_WORKFLOW), '--json', 'databaseId,headSha,headBranch,status,conclusion,createdAt']))
+            list = JSON.parse(gh(['run', 'list', '--repo', repo, '--workflow', wf, ...(selectedBranch ? ['--branch', selectedBranch] : []), '--limit', String(wf === 'build.yml' ? BUILD_WINDOW : RUNS_PER_WORKFLOW), '--json', 'databaseId,headSha,headBranch,status,conclusion,createdAt']))
                 .filter(r => r.status === 'completed' && r.conclusion !== 'cancelled');
         } catch (e) {
             if (!/404|not found/i.test(String(e.stderr || e.message || e))) throw e;
             console.warn(`${wf}: no runs yet (not on the default branch) — declared steps only`);
         }
+        assertBranchRuns(list, selectedBranch);
         // build.yml: the last GREEN_MAIN green main runs plus every branch dispatch in the window
         const picked = wf === 'build.yml' ? [...list.filter(r => r.headBranch === 'main' && r.conclusion === 'success').slice(0, GREEN_MAIN), ...list.filter(r => r.headBranch !== 'main')] : list;
         for (const r of picked) {
@@ -206,14 +216,19 @@ if (isMain) {
         };
         const selectedWorkflow = option('--workflow');
         const baselineRef = option('--baseline-ref');
+        const selectedBranch = option('--branch');
+        if (selectedBranch && !selectedWorkflow) throw new Error('--branch requires --workflow');
         if (baselineRef && !selectedWorkflow) throw new Error('--baseline-ref requires --workflow');
         const previousText = selectedWorkflow ? (baselineRef
             ? execFileSync('git', ['show', `${baselineRef}:docs/generated/ci-step-census.json`], {cwd: ROOT, encoding: 'utf8'})
             : readFileSync(READINGS, 'utf8')) : null;
         const previous = previousText ? JSON.parse(previousText) : null;
-        const {repo, runs, newestMain, yamlAtSha, sourceShas, wfs} = fetchAll(selectedWorkflow, previous?.headSha);
+        const {repo, runs, newestMain, yamlAtSha, sourceShas, wfs} = fetchAll(selectedWorkflow, previous?.headSha, selectedBranch);
         const workflows = census(runs, yamlAtSha);
-        for (const wf of wfs) workflows[wf].sourceSha = sourceShas[wf];
+        for (const wf of wfs) {
+            workflows[wf].sourceSha = sourceShas[wf];
+            if (selectedBranch) workflows[wf].sourceBranch = selectedBranch;
+        }
         const fresh = {generatedAt: new Date().toISOString(), repo, headSha: newestMain?.sha, newestMainRun: newestMain?.run, runs: runs.map(r => ({run: r.run, workflow: r.workflow, branch: r.branch, sha: r.sha})), workflowsInTree: wfs, workflows};
         const body = selectedWorkflow ? mergeWorkflowReadings(previous, fresh, selectedWorkflow) : fresh;
         // A scoped refresh preserves the existing presentation as well as the

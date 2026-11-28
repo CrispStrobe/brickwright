@@ -6,14 +6,18 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
-import {deriveCircuitsProbe,observeDirectCircuitKeys} from '../scripts/verify-i80386-freedos-circuits-direct.mjs';
+import {packageSourceFile} from './helpers/package-source.mjs';
+import {acceptedParentSource,parentSha256,candidateQualification,deriveCircuitsProbe,observeDirectCircuitKeys} from '../scripts/verify-i80386-freedos-circuits-direct.mjs';
 
-test('direct Circuit probe is an exact accepted-browser derivative with a real VDP key route',()=>{
+test('current Circuit proposal is a reversible historical-browser derivative with a real VDP key route',()=>{
  const {generated,generatedSha256}=deriveCircuitsProbe();
  assert.equal(createHash('sha256').update(generated).digest('hex'),generatedSha256);
  assert.match(generated,/page\.locator\('\[data-vdp-screen\]:visible'\)/);
  assert.match(generated,/getByRole\('button',\{name:'Debugger',exact:true\}\)/);
  assert.match(generated,/debuggerView\.click\(\)/);
+ assert.match(generated,/getByTitle\('Move debugger back to instruments',\{exact:true\}\)\.click\(\)/);
+ assert.match(generated,/getByRole\('combobox',\{name:'Machine type'\}\)\.selectOption\('i80386'\)/);
+ assert.doesNotMatch(generated,/FREEDOS_PORTABLE_CANVAS|portableCanvas/,'the accepted raster oracle is not replaced by the newer portable mode');
  assert.match(generated,/debuggerView\.getAttribute\('aria-pressed'\)/);
  assert.match(generated,/vdpCanvas\.click\(\)/);
  assert.match(generated,/vdp\.evaluate\(el=>document\.activeElement===el\)/);
@@ -44,14 +48,38 @@ test('direct Circuit probe is an exact accepted-browser derivative with a real V
  assert.match(stage,/controllerPanel: \{\s*defaultMessage: 'Controller'/);
  assert.match(buttons,/aria-label=\{button\.title\}/);
  assert.match(buttons,/aria-pressed=\{button\.isSelected\}/);
- assert.match(panel,/onMouseDown=\{this\.state\.runner\.mouseIn \? this\._mouseDown : undefined\}/);
- assert.match(panel,/querySelector\('\[data-vdp-screen\]'\)\?\.focus\(\)/);
+ assert.match(panel,/window\.bwMirrorMachineVideo\(\{videoFn: \(\) => runner\.video\(\)/);
+ assert.match(panel,/keyInFn: typeof runner\.keyIn === 'function' \? byte => runner\.keyIn\(byte\) : null/);
+ assert.match(panel,/mouseInFn: typeof runner\.mouseIn === 'function' \? event => runner\.mouseIn\(event\) : null/);
+ const designer=readFileSync(packageSourceFile('bw-circuit-ui/components/CircuitDesigner.jsx'),'utf8');
+ const vdpSource=readFileSync(packageSourceFile('bw-circuit-ui/components/VdpScreen.jsx'),'utf8');
+ const strings=readFileSync(packageSourceFile('bw-circuit-ui/i18n/strings.js'),'utf8');
+ assert.match(designer,/debugDock === 'top'/);
+ assert.match(designer,/<VdpScreen videoFn=\{debugState\.video\}[^\n]+sendScancodeFn=\{debugState\.sendScancode\}/);
+ assert.match(designer,/onClick=\{\(\) => onDebugDockChange\('top'\)\}[\s\S]*?title=\{t\('debuggerToInstrumentsTitle', lang\)\}/);
+ assert.match(strings,/debuggerToInstrumentsTitle: \{ en: 'Move debugger back to instruments'/);
+ assert.match(vdpSource,/const sc = BROWSER_TO_SCANCODE\[e\.code \?\? e\.nativeEvent\?\.code\]/);
+ assert.match(vdpSource,/const handleClick = useCallback\(\(\) => \{\s*wrapRef\.current\?\.focus\(\)/);
  const directory=mkdtempSync(join(process.env.BW_TEST_TMPDIR || tmpdir(),'freedos-circuits-source-'));
  try{
   const generatedPath=join(directory,'probe.mjs');writeFileSync(generatedPath,generated);
   const parsed=spawnSync(process.execPath,['--check',generatedPath],{encoding:'utf8',timeout:5000});
   assert.equal(parsed.status,0,parsed.stderr);
  }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+
+test('the historical parent bytes stay frozen and neither edits nor the current driver can impersonate them',()=>{
+ const parent=readFileSync(new URL('../'+acceptedParentSource,import.meta.url),'utf8');
+ assert.equal(createHash('sha256').update(parent).digest('hex'),parentSha256);
+ assert.equal(parentSha256,'0cb78e14ac17c882fa4bfe62d65320f5fe27d66891d76ccaa1cd01436d75fc92');
+ assert.equal(candidateQualification,'unqualified-current-ui-derivative');
+ assert.equal(deriveCircuitsProbe().candidateQualification,candidateQualification);
+ for(const replacement of [parent+'\\n',parent.replace('PS2 DONE','PS2 LOST'),
+  readFileSync(new URL('../scripts/verify-i80386-freedos-real-browser.mjs',import.meta.url),'utf8')]){
+  assert.notEqual(replacement,parent);
+  assert.throws(()=>deriveCircuitsProbe({parent:replacement}),/exact accepted FreeDOS interaction probe/);
+ }
 });
 
 test('Circuit key observer forwards actual target calls and restores on success and throw',()=>{

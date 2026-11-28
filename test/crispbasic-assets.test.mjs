@@ -43,6 +43,7 @@ async function fixture(t) {
     await write(packageRoot, '.build/wasm/BBCSDL-LICENSE.txt',
         await readFile(join(root, 'packages/crisp-basic/native/BBCSDL-LICENSE.txt')));
     for (const notice of toolchain.notices) {
+        // gate-shapes-allow: output basename only; the full notice path is read and every packaged byte is checked below.
         await write(packageRoot, `.build/wasm/licenses/${notice.path.split('/').at(-1)}`,
             await readFile(join(root, 'packages/crisp-basic', notice.path)));
     }

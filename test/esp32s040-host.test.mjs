@@ -630,7 +630,7 @@ test('the checked host source connects exact owner, input and live video and rel
         node.expression.callee.property.name === 'releaseEsp32S040Input');
     assert.ok(releaseIndex >= 0, 'unmount unconditionally releases the S040 owner');
     assert.ok(statements.slice(0, releaseIndex).every(node => {
-        if (generate(node).code === 'this.galleryArtworkRequest = null;') return true;
+        if (generate(node, {comments: false}).code === 'this.galleryArtworkRequest = null;') return true;
         const call = node.expression;
         return call?.type === 'CallExpression' && call.callee.type === 'MemberExpression' &&
             call.callee.object.name === 'window' && call.callee.property.name === 'removeEventListener';

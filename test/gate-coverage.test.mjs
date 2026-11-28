@@ -26,7 +26,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import path from 'node:path';
-import {directlyExecutesPromisifiedGate} from '../scripts/lib/gate-promisified-exec.mjs';
+import {directlyExecutesPromisifiedGate, directlyExecutesChildProcessGate} from '../scripts/lib/gate-promisified-exec.mjs';
 import {stepReferenceProblems} from '../scripts/lib/workflow-step-refs.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -38,6 +38,154 @@ const ROOT = path.resolve(import.meta.dirname, '..');
  * UI rather than tweaking a selector.
  */
 const KNOWN_UNWIRED = {
+    // Inherited manual probes audited at 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331.
+    // Each entry records purpose, prerequisites, evidence and a real invocation.
+    // Listing is not execution credit or current qualification; mandatory gates stay wired.
+    'verify-6502-animation-browser.mjs': "manual/local: two complete Controller animation loops and every published 100×64 guest frame. "
+        + "Requires served editor, Chromium and the reviewed 65C02 animation media. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, 6502 Animation Lab; introduced by f37945ea92fa418506a1122203b832ffcd1311ba. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-6502-animation-browser.mjs <served-editor-url>`.",
+    'verify-ace-kim-machines.mjs': "manual/local: ACE KIM boot, mouse/keyboard input, memory editing and widget removal/re-addition. "
+        + "Requires served editor, Chromium and the reviewed ACE KIM BIOS/monitor downloads. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, ACE KIM; introduced by c896b680fcd36a1ecbaa054defb492f59f591ec0. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-ace-kim-machines.mjs <served-editor-url>`.",
+    'verify-cad-gallery-workspace.mjs': "manual/local: CAD gallery artwork, workspace defaults/toggles and persistence. "
+        + "Requires served editor built with CAD and FPGA, plus Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:126,135. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-cad-gallery-workspace.mjs <served-editor-url>`.",
+    'verify-circuit-shift-registers.mjs': "manual/local: Code target switching and simulation driving the wired Circuit LEDs. "
+        + "Requires served editor, Chromium and the bundled shift-register lesson. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:108. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-circuit-shift-registers.mjs <served-editor-url>`.",
+    'verify-code-arduboy-python.mjs': "manual/local: Arduboy conversion, language/menu behavior and inline Python execution. "
+        + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:128. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-code-arduboy-python.mjs <served-editor-url>`.",
+    'verify-code-console-browser.mjs': "manual/local: rendered Python/JavaScript input, Stop, sequential replies and restart. "
+        + "Requires served editor with its worker runtimes and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:134. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-code-console-browser.mjs <served-editor-url>`.",
+    'verify-code-conversion-matrix.mjs': "manual/local: all eight two-way Code languages and all 56 directed language switches. "
+        + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit); leave BW_SKIP_LANGUAGE_PAIRS unset for the full form. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:132,138. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-code-conversion-matrix.mjs <served-editor-url>`.",
+    'verify-code-device-languages.mjs': "manual/local: machine-filtered tabs, retained drafts, BASIC profiles, three Pico interpreters and saved/reopened filesystem state. "
+        + "Requires served editor, Chromium and the reviewed Pico UART firmware downloads. "
+        + "Evidence: docs/LANGUAGE-DEVICE-MATRIX-PLAN.md, Code when a machine is selected; latest script change d04e0a0d96c14cdb44e1ecefd5532c1c0064cd65. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-code-device-languages.mjs <served-editor-url>`.",
+    'verify-code-language-readback.mjs': "manual/local: authored Code readback, conversion to blocks and unsupported-source refusal without project replacement. "
+        + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:129,132. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-code-language-readback.mjs <served-editor-url>`.",
+    'verify-code-machine-choices.mjs': "manual/local: on-demand CP1/CARDIAC tabs and the live hosted RISC-V GCC compile/run route. "
+        + "Requires served editor, Chromium and a reachable hosted compiler; this is not an offline compiler fixture. "
+        + "Evidence: introduced by dc7042973689084e5e43571ac5fe272234512fec; hosted response and UART assertions remain in the script. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-code-machine-choices.mjs <served-editor-url>`.",
+    'verify-code-machine-menu.mjs': "manual/local: Code overflow, machine menu names and keyboard launch of CP1. "
+        + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:124. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-code-machine-menu.mjs <served-editor-url>`.",
+    'verify-compact-editor-menus.mjs': "manual/local: help/unread controls, Stage transitions and language/machine menus. "
+        + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:138. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-compact-editor-menus.mjs <served-editor-url>`.",
+    'verify-controller-machine-io.mjs': "manual/local: Controller Linux commands, pane switching, CP/M Sieve and current-Code execution. "
+        + "Requires served editor, Chromium, reviewed machine media and the CP/M compiler route; BW_CPM_TEST_COMPILER can select an explicit test compiler endpoint. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:117,131,135. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-controller-machine-io.mjs <served-editor-url>`.",
+    'verify-dos-forth-machines.mjs': "manual/local: F83/VolksForth launch, notices, interactive word definition and output 49. "
+        + "Requires served editor, Chromium and the checksum-pinned DOS COM downloads. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, F83 and VolksForth; introduced by 86447961d09263d5e1afb0652f59a753433af8e6. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-dos-forth-machines.mjs <served-editor-url>`.",
+    'verify-editor-overflow-style.mjs': "manual/local: overflow interaction across Blocks, Code, Circuit, Robots, CAD and FPGA. "
+        + "Requires served editor built with CAD and FPGA, plus Chromium. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:116,135. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-editor-overflow-style.mjs <served-editor-url>`.",
+    'verify-firmware-cardiac-browser.mjs': "manual/local: CARDIAC deck execution and Controller widget movement/removal/re-addition. "
+        + "Requires served editor and Chromium. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:135. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-firmware-cardiac-browser.mjs <served-editor-url>`.",
+    'verify-imported-machine-profiles.mjs': "manual/local: imported machine firmware, x86 CGA output/fullscreen and Controller keyboard delivery. "
+        + "Requires served editor and Chromium; the script constructs its own small firmware fixtures. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:154. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-imported-machine-profiles.mjs <served-editor-url>`.",
+    'verify-kim1-cpm65-machines.mjs': "manual/local: invalid ZIP refusal and boot/DIR/Stop for all three CP/M-65 drive interfaces. "
+        + "Requires served editor, Chromium and local reviewed kim-1-sdcard.zip, kim-1-sdshield.zip and kim-1-k1013.zip files. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, CP/M-65; introduced by 1d916394151b6ce935fb10120ef04174c204b3c8. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-cpm65-machines.mjs <served-editor-url> <reviewed-cpm65-zip-directory>`.",
+    'verify-kim1-library-machines.mjs': "manual/local: KIM-4 RAM, K-1008 graphics, programmable memory card and both storage interfaces. "
+        + "Requires served editor, Chromium and reviewed lesson media; omit --storage-only to exercise the complete script. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, KIM-1 expansion demos; latest script change 36336c1ecd7fdb02f18afcdee2ffb74d5f7db823. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-library-machines.mjs <served-editor-url>`.",
+    'verify-kim1-xkim-machines.mjs': "manual/local: xKIM clock, file reads, Intel HEX save/reload, ZIP export and FAT image save/remount. "
+        + "Requires served editor, Chromium and a locally built xKIM ROM; supply a compatible FAT image and output path for the image branch. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, Corsham xKIM; latest script change 37a1b4111951a3c71cb0dd9964d03f56f29f5b5a. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-xkim-machines.mjs <served-editor-url> <xkim-rom> <fat-image> <saved-image-path>`.",
+    'verify-kim1-xkim-timer.mjs': "manual/local: xKIM timer protocol and none/IRQ/NMI guest interrupt checks. "
+        + "Requires served editor, Chromium, locally built xKIM ROM and Media Lab TIMER.HEX. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, Corsham xKIM; introduced by f3972355dc8ce74b327f1959133ef5ed2c646dfd. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-xkim-timer.mjs <served-editor-url> <xkim-rom> <TIMER.HEX>`.",
+    'verify-machine-library-launch.mjs': "manual/local: library launches, Controller output, active locale, Night Light reseating and Circuit zoom. "
+        + "Requires served editor, Chromium and reviewed machine media; leave BW_SKIP_ZOOM unset for the full form. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:101,139,153,169,172. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-machine-library-launch.mjs <served-editor-url>`.",
+    'verify-minix-browser.mjs': "manual/local: MINIX boot/login, keyboard/fullscreen and shell directory/command output. "
+        + "Requires served editor, Chromium, the reviewed MINIX 2.0.4 floppy and bundled AT BIOS. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, MINIX 2.0.4; introduced by 7b1b1b9a88c694e1c48d07a04fb555edaa766764. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-minix-browser.mjs <served-editor-url>`.",
+    'verify-native-sieve-machines.mjs': "manual/local: native 386 Sieve Stop/rerun, UART totals and guest halt. "
+        + "Requires served editor, Chromium and the reviewed MIT native Sieve binary. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, TOPBENCH and Native 386 Sieve; introduced by 63521e8664bf5a80f2f87c8b648e132c2e25a641. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-native-sieve-machines.mjs <served-editor-url>`.",
+    'verify-pc-firmware-browser.mjs': "manual/local: virtual PC firmware, Controller displays, compatible wired/virtual Blink and local binary/386 BIOS boot. "
+        + "Requires served editor, Chromium, reviewed machine firmware and the tracked i8086 CGA demo ROM. "
+        + "Evidence: introduced by 44fe96ea224a57dd2e37f78dd85dd3489a9bb1f5; latest script change c1858de36b47cfea490b4563d6262e6577aa2000. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-pc-firmware-browser.mjs <served-editor-url>`.",
+    'verify-pico-basic-hardware.mjs': "manual/local: downloaded Pico UF2 identity and Code/Controller serial controls through a scripted Web Serial adapter. "
+        + "Requires served editor, Chromium and the reviewed Pico firmware download; this script does not exercise a physical Pico. "
+        + "Evidence: docs/LANGUAGE-DEVICE-MATRIX-PLAN.md:103-125 explicitly distinguishes this browser adapter from real UF2 emulation and open physical UART qualification; introduced by c417fd8982d9ecfe2c988724c6fe331a69e2df46. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-pico-basic-hardware.mjs <served-editor-url>`.",
+    'verify-retro-6502-browser.mjs': "manual/local: wired LCD/video, Microsoft BASIC and Tali Forth input, KIM-1 transition and Scratch Stage ownership. "
+        + "Requires served editor, Chromium and bundled 6502 ROMs/lessons. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:130,165. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-retro-6502-browser.mjs <served-editor-url>`.",
+    'verify-tali-framebuffer-browser.mjs': "manual/local: Tali definitions/VIA I/O, all 2,048 framebuffer pixels and dictionary persistence across Controller views. "
+        + "Requires served editor, Chromium and the reviewed Tali Forth framebuffer ROM. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, Tali Forth 2 with framebuffer; introduced by 1930d358defa6c1fe324ab38d54479d8b124ff98. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-tali-framebuffer-browser.mjs <served-editor-url>`.",
+    'verify-x86-debugger-picker.mjs': "manual/local: 8086/80286/80386 debugger BIOS launch, Controller video and fullscreen. "
+        + "Requires served editor, Chromium and bundled BIOS assets. "
+        + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:154. "
+        + "The cited record documents the local probe scope or historical run; no hosted/current-browser qualification was observed for this script in this audit. "
+        + "Run `node scripts/verify-x86-debugger-picker.mjs <served-editor-url>`.",
     'verify-sim-floor-contact.mjs': 'retained historical bw.9 scalar-output reader, not executed by current CI. It binds the historical manifest engine integrity to the checkout pin and rejects a later engine pin; run it only in the matching historical source/pin checkout against its retained original eight-case output. Current affected-engine qualification executes scripts/verify-sim-floor-contact-current.mjs in test/bw-sim-sarrus-lift.test.mjs, including missing-case rejection. The source-equivalence check in test/sim-engine-admission.test.mjs does not execute this historical reader or qualify its retained outputs.',
     'verify-multi-board-radio.mjs': 'manual/local: frames the pinned MakeCode micro:bit and Calliope mini simulators side by side through scripts/makecode/host.html and checks the radio relay and motor report (A held, B held, relay cut). It drives the host pages and message protocol from a plain page, not the built app, so it does not show the React pane; test/multi-board-radio-pair.test.mjs covers the per-board compile it loads. Not wired: it needs both served simulator trees and has no reading in browser-gate-readings.json yet',
     'verify-makecode-assets-roundtrip.mjs': 'opt-in live external editor qualification: imports the GUI-exported duplicate-animation .mkcd into arcade.makecode.com, edits Assets through native controls and returns its PNG to Brickwright. Routine CI must not depend on a mutable external editor/network. Passed four journeys against Arcade4.1.25/PXT13.1.23, zero final page errors, on2026-10-07. Run the wired verify-arcade-animation-resource-browser.mjs first, then node scripts/verify-makecode-assets-roundtrip.mjs --input test-results/arcade-animation-resource-browser/animation-duplicate-libraries.mkcd --out test-results/makecode-assets-roundtrip/current.json --bw-url http://localhost:8617/. The offline native-envelope tests and existing Arcade GUI export/reimport gates remain mandatory.',
@@ -237,16 +385,16 @@ const aliasInvokes = (run, gate, scripts = packageScripts) => Object.entries(scr
  *
  * So: RUN BY A WORKFLOW is a `run:` scalar that invokes it, directly or through
  * an npm alias. EXERCISED BY A TEST is a test that SPAWNS it — the gate's path
- * appearing in the same statement as a child-process call. Anything else is a
+ * is the actual program argument of an imported Node child call. Anything else is a
  * MENTION, which is worth reporting and is not coverage.
  *
- * Statement-bounded rather than a character window: the source is split on `;`
- * and a statement must contain both the spawn and the path. A fixed-width window
- * around the name is the shape audit-gate-shapes flags, and it would be wrong
- * here for the same reason it is wrong there — the distance between a call and
- * its argument is not bounded by a number.
+ * The AST recognizer follows unique immutable path bindings into the program
+ * argument. A source-file inventory plus an unrelated child process is only a
+ * mention: fetch-pinning reads verify-machine-video-boot's source while running
+ * a Python probe, which used to give the browser gate false execution credit.
+ * Imported function identity, shadowing, reassignment and Node's argument
+ * position are checked; unsupported call forms fail closed.
  */
-const SPAWNERS = /\b(?:execFileSync|execSync|spawnSync|execFile|spawn|fork)\s*\(/;
 const runByWorkflow = gate => workflowRuns.some(run =>
     runInvokesGate(run, gate) || aliasInvokes(run, gate));
 /**
@@ -288,7 +436,8 @@ const exercisedIn = ({text, raw}, gate) => {
     if (/\bpromisify\s*\(\s*execFile\s*\)/.test(raw || '') && raw.includes(`scripts/${gate}`)) {
         return directlyExecutesPromisifiedGate(raw, gate);
     }
-    return importsGate(text, gate) || (referencesGatePath(text, gate) && SPAWNERS.test(text));
+    return importsGate(text, gate) || (referencesGatePath(text, gate) &&
+        directlyExecutesChildProcessGate(raw || text, gate));
 };
 
 /**
@@ -490,13 +639,25 @@ test('the rule reports two facts and does not confuse them', () => {
     const gate = 'verify-example.mjs';
     const scripts = {'verify:example': `node scripts/${gate}`};
     const mentionOnly = [{file: 'a.test.mjs', text: `assert.ok(yml.includes('${gate}'));`}];
-    const exercises = [{file: 'b.test.mjs',
-        text: `const S = join(here, '..', 'scripts', '${gate}'); execFileSync(node, [S]);`}];
+    const executionSource = `import {execFileSync} from 'node:child_process';
+        import {join} from 'node:path';
+        const S = join(import.meta.dirname, '..', 'scripts', '${gate}');
+        execFileSync(process.execPath, [S]);`;
+    const exercises = [{file: 'b.test.mjs', text: executionSource, raw: executionSource}];
 
     assert.equal(classifyGate(gate, {runs: [`node scripts/${gate}`], sources: [], scripts}), 'workflow');
     assert.equal(classifyGate(gate, {runs: ['PROOF_URL=x npm run verify:example'], sources: [], scripts}),
         'workflow', 'an env-prefixed alias is a workflow run, which is the whole point of this lane');
     assert.equal(classifyGate(gate, {runs: [], sources: exercises, scripts}), 'test');
+    for (const source of [
+        `import {execFileSync} from 'node:child_process';
+            const rows = [{file: 'scripts/${gate}'}];
+            execFileSync('/usr/bin/python3', ['-c', probe]);`,
+        `import {execFileSync} from 'node:child_process';
+            execFileSync(process.execPath, ['scripts/other.mjs', 'scripts/${gate}']);`
+    ]) assert.equal(classifyGate(gate, {runs: [], scripts,
+        sources: [{file: 'inventory.test.mjs', text: source, raw: source}]}), 'mention',
+    'path data and arguments to a different program cannot claim child execution');
     assert.equal(classifyGate(gate, {runs: [], sources: mentionOnly, scripts}), 'mention',
         'a gate a test merely NAMES must classify as a mention. If this reads "test", the two '
         + 'facts have been collapsed again and the inventory is counting strings.');

@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
-import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {scopeAfter} from './helpers/js-scope.mjs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
 import {STC_FIRMWARE_EXAMPLES, STC_FIRMWARE_ASSET_ROOT, loadStcFirmwareExample}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-firmware-examples.js';
@@ -249,7 +251,8 @@ function actualCompile (h, {prepareGate = null, parseError = null} = {}) {
         state: {busy: false, lang: 'asm',
             buffers: {pseudocode: 'DEVICE STC12C5A60S2\nCLOCK 12000000\n# previous program\n',
                 asm: '; previous assembly'},
-            uploads: [], basicProfile: 'ms', basicLineNumbers: false},
+            uploads: [], basicProfile: 'ms', basicLineNumbers: false,
+            driverMode: 'shim', asyncMode: false, eventsMode: false},
         L: {...component.L, stCompiling: 'compiling', stLoaded: 'loaded',
             stError: message => message, stWarn: message => message},
         setState (update, done) {
@@ -258,16 +261,15 @@ function actualCompile (h, {prepareGate = null, parseError = null} = {}) {
             done?.();
         },
         activeCode () { return this.state.buffers[this.state.lang]; },
-        lib: async () => ({default: Builder}), genOpts: () => ({}), canLiftAsm: () => false
+        lib: async () => ({default: Builder}), canLiftAsm: () => false
     });
-    const signature = 'async compile ({strict = false, pseudocode = null} = {}) {';
-    const body = balancedFrom(importerSource, importerSource.indexOf(signature) + signature.length - 1, '{', '}');
-    component.compile = new Function('TWO_WAY', 'DOS_LANG', 'window', 'codeArtworkMatches',
-        'captureCodeArtwork', 'classifyConversionWarnings', 'conversionFailure', 'LANG_LABEL',
-        `return async function ({strict = false, pseudocode = null} = {}) ${body}`)(
-        new Set(['pseudocode']), {}, h.window, () => false, () => null,
-        () => ({changed: [], unsupported: []}), error => ({message: error.message, issues: []}),
-        {pseudocode: 'Pseudocode'});
+    const Compiler = codeDocumentEditorClass(importerSource,
+        codeEditorMethod(importerSource,
+            'async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {'),
+        {DOS_LANG: {}, window: h.window, codeArtworkMatches: () => false, captureCodeArtwork: () => null,
+            conversionFailure});
+    Object.setPrototypeOf(component, Compiler.prototype);
+    delete component.compile; // Exercise the real method, not the controlled loader-edge fixture above.
     return {replaceStage () {
         stage = {id: 'newer-stage', isStage: true};
         runtime.targets = [stage];
@@ -281,7 +283,9 @@ test('real compile replaces the canonical source before a firmware example is de
     await h.run();
     assert.equal(h.actions.filter(action => action === 'actual-project-load').length, 1);
     assert.equal(h.component.state.buffers.pseudocode, 'DEVICE STC15W408AS\nCLOCK 11059200\n');
-    assert.equal(h.component.state.buffers.asm, '', 'the previous assembly is no longer advertised');
+    assert.equal(h.component.state.buffers.asm, '; previous assembly', 'independent ASM drafts are retained');
+    assert.equal(h.component.state.codeDocument.lang, 'pseudocode');
+    assert.equal(h.component.state.codeDocument.code, 'DEVICE STC15W408AS\nCLOCK 11059200\n');
     assert.equal(h.runtime.stc.device, 'stc15w408as');
     assert.ok(h.window.events.some(event => event.type === 'bw-asm-rom-ready'));
 });
@@ -313,7 +317,7 @@ test('superseded real compile cannot admit an old same-device project as the fir
     assert.equal(h.component.state.busy, true, 'the newer compile still owns busy');
 });
 
-for (const change of ['conversion', 'stage']) {
+for (const change of ['conversion', 'stage', 'editor', 'edit-revert']) {
     test(`a newer ${change} revokes the real compile receipt while the circuit loads`, async () => {
         const h = importerHost({runtime: {stc: {device: 'stc15w408as', clock: 11059200}}});
         const compiler = actualCompile(h);
@@ -325,7 +329,12 @@ for (const change of ['conversion', 'stage']) {
             h.component._conversionRequest = {};
             h.component.setState({busy: true, status: 'new conversion is compiling'});
         }
-        else compiler.replaceStage();
+        else if (change === 'stage') compiler.replaceStage();
+        else {
+            const original = h.component.state.buffers.asm;
+            h.component.setState({buffers: {...h.component.state.buffers, asm: '; newer draft'}});
+            if (change === 'edit-revert') h.component.setState({buffers: {...h.component.state.buffers, asm: original}});
+        }
         request.detail.onLoaded();
         await loading;
         assert.equal(h.window.events.some(event => event.type === 'bw-asm-rom-ready'), false);

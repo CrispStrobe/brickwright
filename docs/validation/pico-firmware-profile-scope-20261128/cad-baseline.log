@@ -1,0 +1,51 @@
+TAP version 13
+# Subtest: CAD browser inputs retain their canonical source and license bytes
+not ok 1 - CAD browser inputs retain their canonical source and license bytes
+  ---
+  duration_ms: 6.244415
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/cad-browser-fixtures.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '0b577f63d60424ead19e1aaa9cf602f81fee60ff'
+    - '02287df59bdb8ba7f3685a9241dd6b299276b1c3'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '02287df59bdb8ba7f3685a9241dd6b299276b1c3'
+  actual: '0b577f63d60424ead19e1aaa9cf602f81fee60ff'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/cad-browser-fixtures.test.mjs:21:12)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: the canonical DWG reproduces from fresh codec contexts and refuses altered generator inputs
+not ok 2 - the canonical DWG reproduces from fresh codec contexts and refuses altered generator inputs
+  ---
+  duration_ms: 4.684561
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/cad-browser-fixtures.test.mjs:50:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/overlay/scratch-gui/static/cad-sdk/assets/sketch-dwg.worker-FWEoDxb0.js'"
+  code: 'ENOENT'
+  stack: |-
+    Object.openSync (node:fs:621:18)
+    readFileSync (node:fs:487:35)
+    generateCadBrowserDwg (file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/scripts/gen-cad-browser-dwg-fixture.mjs:23:25)
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/cad-browser-fixtures.test.mjs:56:26)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 148.666597

@@ -16,6 +16,7 @@ const app = async () => {
     });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    // gate-shapes-allow: persistent editor readiness; callers assert VM blocks, execution and retained authored source.
     await page.getByTestId('bw-lang-row').waitFor();
     return page;
 };

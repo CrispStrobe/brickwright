@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {blinkFamily, blinkProgramSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {stcRunFor, stcAssemblyFirmware, validate8051Hex, stcFirmwareConfig}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 
@@ -44,12 +46,21 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
             asmSourceError: (_r, e) => e, asmTransportError: (_r, e) => e},
         setState (patch) { Object.assign(this.state, patch); }
     };
-    const method = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'stcRunFor',
-        'stcAssemblyFirmware', 'window', 'localStorage', 'CustomEvent',
-        `return async function () ${scopeAfter(source, 'async assembleAndRun () {')}`)(
-        async () => ({target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []}),
-        d => d, () => 'hosted', stcRunFor, stcAssemblyFirmware, window, localStorage, CustomEvent);
-    await method.call(component);
+    const requests = [];
+    const methods = ['async assembleAndRun (chosenMachine) {', 'deliverAssembly (detail, blink, status) {']
+        .map(signature => codeEditorMethod(source, signature)).join('\n');
+    const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'stcRunFor',
+        'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'window', 'localStorage', 'CustomEvent',
+        `return class {${methods}};`)(
+        async request => {
+            requests.push(request);
+            return {target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []};
+        },
+        d => d, () => 'hosted', stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource,
+        window, localStorage, CustomEvent);
+    Object.setPrototypeOf(component, Compiler.prototype);
+    await component.assembleAndRun();
+    assert.deepEqual(requests, [{source: 'mov a,#42', device: 'stc15w408as', dialect: 'auto'}]);
     assert.equal(component.state.busy, false);
     assert.equal(component.state.status, 'running');
     const delivery = events.find(event => event.type === 'bw-asm-rom-ready');
@@ -64,5 +75,17 @@ test('the debugger consumes firmware identity and oscillator before selecting th
     const runner = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
     assert.match(runner, /device: fw\.device \|\| null/);
     assert.match(runner, /stcFirmwareConfig\(projectStc\(null\), built\)/);
-    assert.match(runner, /part: String\(stc\.device \|\| ''\)\.toLowerCase\(\)/);
+    // Execute the options passed to the real native adapter. An explicit
+    // firmware part wins over the circuit default; the oscillator and all
+    // ports still come from the resolved firmware configuration.
+    const adapterOptions = new Function('built', 'stc', 'fosc',
+        `return (${scopeAfter(runner, 'createEmu8051Adapter(wasm, {')});`);
+    for (const [built, stc, part] of [
+        [{device: 'STC15W408AS'}, {device: 'stc12c5a60s2'}, 'stc15w408as'],
+        [{}, {device: 'STC89C52RC'}, 'stc89c52rc'],
+        [{}, {}, '']
+    ]) {
+        assert.deepEqual(adapterOptions(built, stc, 12000000),
+            {fosc: 12000000, ports: [0, 1, 2, 3, 4, 5], part});
+    }
 });

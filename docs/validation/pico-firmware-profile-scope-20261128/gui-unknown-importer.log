@@ -1,0 +1,3 @@
+  scratch-vm/src/util/bw-procedure-constraint-model.js  <-  test/not-declared.test.mjs
+note: declared but not redirected this run: avr8js, core-js/fn/promise/finally.js, jolt-physics/wasm-compat, jolt-physics/wasm-simd-compat, react-tooltip, rp2040js, three, three/addons/controls/OrbitControls.js (a parent node_modules may have answered first, or the importer is gone — prune when it is)
+::error::test(s) crossed the GUI-scope boundary for a declared specifier but are not listed for it: scratch-vm/src/util/bw-procedure-constraint-model.js <- test/not-declared.test.mjs — add the test to the entry, or stop the import.

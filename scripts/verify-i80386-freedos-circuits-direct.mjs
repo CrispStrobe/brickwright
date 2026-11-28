@@ -6,7 +6,10 @@ import {resolve,dirname,join,isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const parentPath=join(root,'scripts/verify-i80386-freedos-real-browser.mjs');
+// Frozen accepted parent: the current browser driver has a separate qualification history.
+export const acceptedParentSource='test/fixtures/i80386-freedos/accepted-browser-2026-10-07.mjs';
+export const candidateQualification='unqualified-current-ui-derivative';
+const parentPath=join(root,acceptedParentSource);
 const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 export const parentSha256='0cb78e14ac17c882fa4bfe62d65320f5fe27d66891d76ccaa1cd01436d75fc92';
 const circuitAnchor="        await page.getByRole('tab',{name:/Circuit/}).click();\n";
@@ -103,6 +106,7 @@ const circuitBlock=`        let circuitDirect=null;
         const debuggerView=page.getByRole('button',{name:'Debugger',exact:true});
         await debuggerView.click();
         assert.equal(await debuggerView.getAttribute('aria-pressed'),'true','physical Debugger view button is selected');
+        await page.getByTitle('Move debugger back to instruments',{exact:true}).click();
         assert.equal(await page.getByRole('tab',{name:/Circuit/}).getAttribute('aria-selected'),'true','Circuit tab stays selected for direct input');
         const vdp=page.locator('[data-vdp-screen]:visible').first();
         await vdp.waitFor({state:'visible',timeout:30000});
@@ -185,11 +189,25 @@ function replaceOnce(source,old,next,label,edits){
  edits.push({old,next,label});
  return source.replace(old,next);
 }
-export function deriveCircuitsProbe(){
- const parent=readFileSync(parentPath,'utf8');
+export function deriveCircuitsProbe({parent=readFileSync(parentPath,'utf8')}={}){
  assert.equal(sha256(parent),parentSha256,'exact accepted FreeDOS interaction probe');
  const edits=[];
  let generated=replaceOnce(parent,circuitAnchor,circuitAnchor+circuitBlock,'Circuit tab',edits);
+ // Only public control adaptations belong here. The accepted pixel hashes,
+ // guest commands and non-injection assertions remain the frozen parent's.
+ generated=replaceOnce(generated,
+  "    await page.getByTestId('bw-mm-free386-floppy').setInputFiles(",
+  "    await page.getByRole('combobox',{name:'Machine type'}).selectOption('i80386');\n    await page.getByTestId('bw-mm-free386-floppy').setInputFiles(",
+  'explicit machine selection',edits);
+ generated=replaceOnce(generated,
+  "        await page.waitForFunction(() => document.fullscreenElement !== null);",
+  // gate-shapes-allow: the paired generated control-label waits prove both fullscreen entry and exit.
+  "        await page.getByTestId('bw-machine-fullscreen').getByText('Exit full screen',{exact:true}).waitFor();",
+  'entered public full screen control',edits);
+ generated=replaceOnce(generated,
+  "        await page.waitForFunction(() => document.fullscreenElement === null);",
+  "        await page.getByTestId('bw-machine-fullscreen').getByText('Full screen',{exact:true}).waitFor();",
+  'exited public full screen control',edits);
  generated=replaceOnce(generated,returnToCodeAnchor,returnToCodeAnchor+"\n"+
   "        const controllerView=page.getByRole('button',{name:'Controller',exact:true});\n"+
   "        await controllerView.click();\n"+
@@ -197,8 +215,8 @@ export function deriveCircuitsProbe(){
   "        assert.equal(await page.getByRole('tab',{name:'Code',exact:true}).getAttribute('aria-selected'),'true','Code tab stays selected after view switch');",'Code controller view',edits);
  generated=replaceOnce(generated,observedAnchor,observedAnchor+"\n        assert.match(tabText,/^circuitok\\s*$/m,'Circuit guest output survives Code return');",'Code continuity',edits);
  generated=replaceOnce(generated,reportAnchor,reportAnchor.replace('guestMousePacket:','circuitDirect,guestMousePacket:'),'interaction receipt',edits);
- generated=replaceOnce(generated,"schema:'brickwright-lite.i80386-freedos-real-browser.v1'", "schema:'brickwright-lite.i80386-freedos-circuits-direct.v1'",'success schema',edits);
- generated=replaceOnce(generated,"schema:'brickwright-lite.i80386-freedos-real-browser-failure.v1'", "schema:'brickwright-lite.i80386-freedos-circuits-direct-failure.v1'",'failure schema',edits);
+ generated=replaceOnce(generated,"schema:'brickwright-lite.i80386-freedos-real-browser.v1'", "schema:'brickwright-lite.i80386-freedos-circuits-direct.v2'",'success schema',edits);
+ generated=replaceOnce(generated,"schema:'brickwright-lite.i80386-freedos-real-browser-failure.v1'", "schema:'brickwright-lite.i80386-freedos-circuits-direct-failure.v2'",'failure schema',edits);
  generated=replaceOnce(generated,"const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');",'const root = resolve(process.env.FREEDOS_PROBE_REPO_ROOT || process.cwd());','separate generated module root',edits);
  for(const specifier of ['playwright','./lib/i80386-freedos-interaction.mjs','./lib/i80386-vga-text.mjs']){
   const absolute=specifier==='playwright'?new URL('../node_modules/playwright/index.mjs',import.meta.url):new URL(specifier,import.meta.url);
@@ -208,7 +226,7 @@ export function deriveCircuitsProbe(){
  let inverse=generated;
  for(const edit of [...edits].reverse())inverse=replaceOnce(inverse,edit.next,edit.old,'inverse '+edit.label,[]);
  assert.equal(inverse,parent,'exact probe inverse');
- return {parentSha256,generatedSha256:sha256(generated),generated};
+ return {acceptedParentSource,parentSha256,candidateQualification,generatedSha256:sha256(generated),generated};
 }
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
@@ -219,6 +237,8 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const result=deriveCircuitsProbe();
  writeFileSync(output,result.generated,{flag:'wx'});
  writeFileSync(output+'.source.json',JSON.stringify({schema:'brickwright-lite.i80386-freedos-circuits-source.v1',
-  probeHead:expected,parentSha256:result.parentSha256,generatedSha256:result.generatedSha256},null,2)+'\n',{flag:'wx'});
+  probeHead:expected,acceptedParentSource:result.acceptedParentSource,
+  parentSha256:result.parentSha256,candidateQualification:result.candidateQualification,
+  generatedSha256:result.generatedSha256},null,2)+'\n',{flag:'wx'});
  process.stdout.write(JSON.stringify({probeHead:expected,parentSha256:result.parentSha256,generatedSha256:result.generatedSha256})+'\n');
 }

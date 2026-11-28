@@ -204,6 +204,7 @@ try {
     }
     const run = page.locator('[data-debug-panel]:visible [data-debug-run]').first();
     if (!await run.isVisible()) await page.getByRole('button', {name: 'Open debugger', exact: true}).first().click();
+    // gate-shapes-allow: persistent Run control readiness; isEnabled and actual engine execution are checked below.
     await run.waitFor();
     check('the Run control is reachable', await run.isEnabled());
 
