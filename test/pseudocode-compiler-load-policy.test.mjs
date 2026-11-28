@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
@@ -43,7 +44,8 @@ test('bundled examples wait for the no-device Tools menu', () => {
     assert.doesNotMatch(reveal, /loadExamples|_loadBundledExamples/,
         'showing Code must not fetch its optional bundled-example picker');
 
-    const menu = source.slice(source.indexOf('renderActionMenu (csel)'), source.indexOf('render ()'));
+    const menu = scopeAfter(source,
+        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect)');
     assert.match(menu, /onToggle=\{\(\) => this\.setState\(state => \(\{actionsOpen: !state\.actionsOpen\}\)\)\}/,
         'the popup must retain whether Tools is open across device changes');
     assert.match(menu, /onClose=\{\(\) => this\.setState\(\{actionsOpen: false\}\)\}/,
