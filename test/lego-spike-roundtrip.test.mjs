@@ -377,9 +377,12 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 580c70b4 (2026-11-28): game-export runtime fixes (#259); the SPIKE emitter is unchanged.
     // -> b8a8f0b3 (2026-11-28): sb3-creator main with portable CrispBASIC round trips
     // (#262) and Microtronic prose (#263); the SPIKE emitter is unchanged.
+    // -> e2d9021e (2026-11-28): the narrow i8086 electrical pin-write repair
+    // (#268). The range changes only that C emitter branch and its upstream tests;
+    // the complete SPIKE artifact assertions below are re-run at this exact pin.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        'b8a8f0b39ec24a5e6daf0ab08b4ee3979db7179a');
+        'e2d9021e746f3bb1de6fe03c8f30bed50437e8ad');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
