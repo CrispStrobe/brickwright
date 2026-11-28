@@ -1,0 +1,47 @@
+{
+  "programmable": 69,
+  "refused": {
+    "host": 26,
+    "dip-surface": 21,
+    "passive": 65,
+    "instrument": 7,
+    "analog-only": 54,
+    "mechanical": 5,
+    "logic": 60,
+    "bus-peripheral": 26
+  },
+  "refusedDocumented": {
+    "bus-peripheral": 5
+  },
+  "rows": 338,
+  "uniqueRows": 338,
+  "registeredKinds": 304,
+  "documented": 3,
+  "changed": {
+    "busch-microtronic": {
+      "registered": true,
+      "category": "host",
+      "occurrences": 1
+    },
+    "kosmos-cp1": {
+      "registered": true,
+      "category": "host",
+      "occurrences": 1
+    },
+    "cardiac": {
+      "registered": true,
+      "category": "host",
+      "occurrences": 1
+    },
+    "kim-1": {
+      "registered": true,
+      "category": "host",
+      "occurrences": 1
+    },
+    "mc6845": {
+      "registered": true,
+      "category": "dip-surface",
+      "occurrences": 1
+    }
+  }
+}

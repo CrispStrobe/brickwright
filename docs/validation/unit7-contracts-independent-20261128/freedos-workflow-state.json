@@ -1,0 +1,17 @@
+{
+  "observedAt": "2026-11-28T21:43:56.922252+00:00",
+  "request": "https://api.github.com/repos/CrispStrobe/brickwright/actions/workflows/i80386-freedos-circuits-direct-actual.yml",
+  "httpStatus": 200,
+  "body": {
+    "id": 377452354,
+    "node_id": "W_kwDOTQAhvc4Wf3dC",
+    "name": "FreeDOS direct Circuits input actual browser gate",
+    "path": ".github/workflows/i80386-freedos-circuits-direct-actual.yml",
+    "state": "active",
+    "created_at": "2026-10-07T13:18:09.000Z",
+    "updated_at": "2026-10-28T22:30:13.000Z",
+    "url": "https://api.github.com/repos/CrispStrobe/brickwright/actions/workflows/377452354",
+    "html_url": "https://github.com/CrispStrobe/brickwright/blob/main/.github/workflows/i80386-freedos-circuits-direct-actual.yml",
+    "badge_url": "https://github.com/CrispStrobe/brickwright/workflows/FreeDOS%20direct%20Circuits%20input%20actual%20browser%20gate/badge.svg"
+  }
+}
