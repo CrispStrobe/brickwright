@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: production chooses the public browser profile without rewriting a firmware target
+ok 1 - production chooses the public browser profile without rewriting a firmware target
+  ---
+  duration_ms: 2.668447
+  type: 'test'
+  ...
+# Subtest: production completion observes the published status with Info closed and requires idle controls
+ok 2 - production completion observes the published status with Info closed and requires idle controls
+  ---
+  duration_ms: 0.474877
+  type: 'test'
+  ...
+# Subtest: completion retains every Run, Stop and terminal-status combination with Info closed
+ok 3 - completion retains every Run, Stop and terminal-status combination with Info closed
+  ---
+  duration_ms: 1.120131
+  type: 'test'
+  ...
+# Subtest: production refusal waits and result reads use the same current operation status
+ok 4 - production refusal waits and result reads use the same current operation status
+  ---
+  duration_ms: 1.502387
+  type: 'test'
+  ...
+# Subtest: CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board
+ok 5 - CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board
+  ---
+  duration_ms: 0.903033
+  type: 'test'
+  ...
+# Subtest: the CAD gate regression control detects omitting the post-upload Circuit activation
+ok 6 - the CAD gate regression control detects omitting the post-upload Circuit activation
+  ---
+  duration_ms: 0.950374
+  type: 'test'
+  ...
+# Subtest: the CAD gate regression control waits for the rendered post-upload Blocks selection
+ok 7 - the CAD gate regression control waits for the rendered post-upload Blocks selection
+  ---
+  duration_ms: 0.594057
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97.689991
