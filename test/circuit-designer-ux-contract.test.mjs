@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
+import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const read = file => readFileSync(resolve(root, file), 'utf8');
@@ -10,6 +11,19 @@ const requireGui = createRequire(new URL('../packages/scratch-gui/package.json',
 const requireBabel = createRequire(requireGui.resolve('@babel/core'));
 const {parse} = requireBabel('@babel/parser');
 const parseSource = source => parse(source, {sourceType: 'module', plugins: ['jsx']});
+const classMethod = (source, className, name) => {
+    const owner = parseSource(source).program.body.find(node =>
+        node.type === 'ClassDeclaration' && node.id.name === className);
+    const method = owner?.body.body.find(node => node.type === 'ClassMethod' && node.key.name === name);
+    assert.ok(method, `actual ${className}.${name} method exists`);
+    return method;
+};
+const executableMethod = (source, className, name, globals) => {
+    const method = classMethod(source, className, name);
+    const args = method.params.map(param => source.slice(param.start, param.end)).join(', ');
+    return new Function(...Object.keys(globals),
+        `return function (${args}) ${source.slice(method.body.start, method.body.end)};`)(...Object.values(globals));
+};
 function* nodes (node) {
     if (!node || typeof node !== 'object') return;
     if (node.type) yield node;
@@ -145,9 +159,26 @@ test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding",
     const source = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
     const header = read('overlay/scratch-gui/src/components/stage-header/stage-header.jsx');
     const settings = read('overlay/scratch-gui/src/components/menu-bar/settings-menu.jsx');
-    // The solo branch renders before the Designer-chunk gate (the panel has
-    // its own Suspense) and only while portalled into the stage column.
-    assert.match(source, /\(this\.state\.debugDock === 'solo' \|\| this\.state\.debugDock === 'right' \|\|\s*this\._controllerSplitLive\(\)\) && this\._stagePortalOn\(\)/);
+    // Execute the actual pane predicate, including CAD's temporary need for
+    // the Designer. Do not infer scope from a former controller-helper name.
+    const render = classMethod(source, 'CircuitTab', 'render');
+    const solo = render.body.body.find(node => node.type === 'IfStatement' &&
+        [...nodes(node.consequent)].some(child => child.type === 'JSXAttribute' && child.name.name === 'data-debugger-solo-pane'));
+    const loading = render.body.body.find(node => node.type === 'IfStatement' &&
+        node.test.type === 'UnaryExpression' && node.test.operator === '!' && node.test.argument.name === 'Designer');
+    assert.ok(solo && loading && solo.start < loading.start, 'the solo pane precedes the Designer chunk gate');
+    assert.ok([...nodes(solo.consequent)].some(node => node.type === 'CallExpression' &&
+        node.callee.object?.type === 'ThisExpression' && node.callee.property.name === 'renderDebugPanel'),
+    'the pane renders the actual debugger');
+    assert.equal([...nodes(solo.consequent)].some(node => node.type === 'JSXOpeningElement' && node.name.name === 'Designer'), false);
+    const chooseSolo = new Function(`return function () { return ${source.slice(solo.test.start, solo.test.end)}; };`)();
+    for (const debugDock of ['solo', 'right', 'top', 'controller', 'off']) {
+        for (const portal of [false, true]) for (const cadCircuitRequested of [false, true]) {
+            const actual = chooseSolo.call({state: {debugDock, cadCircuitRequested}, _stagePortalOn: () => portal});
+            assert.equal(actual, ['solo', 'right'].includes(debugDock) && portal && !cadCircuitRequested,
+                `${debugDock}, portal=${portal}, CAD=${cadCircuitRequested}`);
+        }
+    }
     // Fresh declarations reach the pane: "To blocks" announces via
     // PROJECT_CHANGED and the tab re-reads runtime.stc.
     assert.match(source, /runtime\.on\('PROJECT_CHANGED', this\.handleProjectChanged\)/);
@@ -170,9 +201,34 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
     // The start event goes out BEFORE the VM starts, synchronously: the designer
     // clears its board on it, and the program's first write must follow the clear
     // (task B7; scripts/verify-green-flag-first-write.mjs is the browser gate).
-    assert.match(controls, /window\.dispatchEvent\(new CustomEvent\('bw-green-flag'\)\);\s*this\.props\.vm\.greenFlag\(\);/);
-    assert.doesNotMatch(controls, /setTimeout\(\(\) => window\.dispatchEvent\(new CustomEvent\('bw-green-flag'\)\)/);
-    assert.match(controls, /setTimeout\(\(\) => window\.dispatchEvent\(new CustomEvent\('bw-stop-all'\)\), 0\)/);
+    for (const activeTabIndex of [0, 1]) {
+        const calls = [], timers = [], events = [];
+        let admit = true;
+        const window = {
+            dispatchEvent (event) { events.push(event); calls.push(event.type); return admit; },
+            setTimeout (callback, delay) { assert.equal(delay, 0); timers.push(callback); }
+        };
+        const host = {props: {activeTabIndex, isStarted: false, vm: {runtime: {},
+            start: () => calls.push('vm-start'), greenFlag: () => calls.push('vm-green-flag'),
+            stopAll: () => calls.push('vm-stop')}}};
+        const green = executableMethod(controls, 'Controls', 'handleGreenFlagClick', {window, CustomEvent});
+        const red = executableMethod(controls, 'Controls', 'handleStopAllClick', {window, CustomEvent});
+        const click = {shiftKey: false, preventDefault () {}};
+        green.call(host, click);
+        assert.deepEqual(calls, ['bw-run-active-code', 'vm-start', 'bw-green-flag', 'vm-green-flag']);
+        assert.equal(events.find(event => event.type === 'bw-green-flag').detail.runMachine, activeTabIndex !== 0);
+        assert.equal(timers.length, 0, 'the board clear is synchronous and precedes the first VM write');
+        calls.length = 0;
+        red.call(host, click);
+        assert.deepEqual(calls, ['vm-stop'], 'the stop event is deferred until after the VM stops');
+        assert.equal(timers.length, 1);
+        timers.shift()();
+        assert.deepEqual(calls, ['vm-stop', 'bw-stop-all']);
+        calls.length = 0;
+        admit = false;
+        green.call(host, click);
+        assert.deepEqual(calls, ['bw-run-active-code'], 'an owning Code action cancels the ordinary VM run');
+    }
     // vm.greenFlag() emits PROJECT_STOP_ALL then PROJECT_START: the VM's own stop
     // is held and dropped when a start follows, or the designer ends in build mode.
     assert.match(source, /runtime\.on\('PROJECT_STOP_ALL', this\.handleVmStopAll\)/);
@@ -183,7 +239,22 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
 test('SIM starts the same MCU program path as Green Flag', () => {
     const tab = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
     const designer = read('node_modules/bw-circuit-ui/src/components/CircuitDesigner.jsx');
-    assert.match(tab, /onSimulationStart=\{this\.handleProjectStart\}/);
+    assert.match(tab, /onSimulationStart=\{this\.handleSimulationStart\}/);
+    const declaration = parseSource(tab).program.body.flatMap(node => node.type === 'VariableDeclaration' ? node.declarations : [])
+        .find(node => node.id.name === 'stcDrives');
+    assert.ok(declaration, 'the actual program-driving predicate exists');
+    const stcDrives = new Function(`return ${tab.slice(declaration.init.start, declaration.init.end)};`)();
+    const calls = [];
+    const window = {dispatchEvent: event => calls.push(event.type)};
+    const simulate = executableMethod(tab, 'CircuitTab', 'handleSimulationStart', {window, CustomEvent, stcDrives, normalizeDeviceId});
+    const host = {props: {vm: {runtime: {}, start: () => calls.push('vm-start'), greenFlag: () => calls.push('vm-green-flag')}},
+        state: {stc: {device: 'stc12c5a60s2', pins: [{name: 'button'}]}},
+        handleProjectStart: () => calls.push('simulation-only')};
+    simulate.call(host);
+    assert.deepEqual(calls, ['vm-start', 'bw-green-flag', 'vm-green-flag']);
+    calls.length = 0;
+    simulate.call({...host, state: {...host.state, circuitData: {fileOnly: true}}});
+    assert.deepEqual(calls, ['simulation-only'], 'a bare circuit does not execute unrelated VM blocks');
     // SAME BLOCK, not the same LINE. The old assertion pinned the exact
     // one-line spelling, so inserting any statement into the block -- which the
     // React update-source work does routinely -- split the line and turned this
