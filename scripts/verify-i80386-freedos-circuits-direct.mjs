@@ -201,6 +201,7 @@ export function deriveCircuitsProbe({parent=readFileSync(parentPath,'utf8')}={})
   'explicit machine selection',edits);
  generated=replaceOnce(generated,
   "        await page.waitForFunction(() => document.fullscreenElement !== null);",
+  // gate-shapes-allow: the paired generated control-label waits prove both fullscreen entry and exit.
   "        await page.getByTestId('bw-machine-fullscreen').getByText('Exit full screen',{exact:true}).waitFor();",
   'entered public full screen control',edits);
  generated=replaceOnce(generated,
