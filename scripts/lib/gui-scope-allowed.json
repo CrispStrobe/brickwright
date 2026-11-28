@@ -201,6 +201,7 @@
       "test/arcade-code-example-controls.test.mjs",
       "test/arcade-code-example-effects.test.mjs",
       "test/arcade-code-example-math-arrays.test.mjs",
+      "test/arcade-code-example-prompt.test.mjs",
       "test/arcade-code-example-pointer.test.mjs",
       "test/arcade-code-example-motion.test.mjs",
       "test/makecode-game-stats-export.test.mjs",
