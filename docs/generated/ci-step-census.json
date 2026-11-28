@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T16:50:00.324Z",
+  "generatedAt": "2026-11-28T21:37:45.284Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2151,6 +2151,276 @@
       "workflow": "service-worker-browser.yml",
       "branch": "codex/lp1-verified-installation-cache-2026-11-28",
       "sha": "a6c82c0c2"
+    },
+    {
+      "run": 46185877586,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/compile-basic-c99",
+      "sha": "a8073ac67"
+    },
+    {
+      "run": 46185229755,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "3f1f9a41d"
+    },
+    {
+      "run": 46184676518,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/compile-basic-c99",
+      "sha": "fd48bb07d"
+    },
+    {
+      "run": 46183640379,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "0f4920cbb"
+    },
+    {
+      "run": 46182157618,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/compile-basic-c99",
+      "sha": "bd2e5e6d1"
+    },
+    {
+      "run": 46181365223,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/compile-basic-c99",
+      "sha": "735b4ca7d"
+    },
+    {
+      "run": 46179137947,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "6d3d685dd"
+    },
+    {
+      "run": 46175419627,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "cd5770a0c"
+    },
+    {
+      "run": 46174967604,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/compile-basic-c99",
+      "sha": "f9d828a9b"
+    },
+    {
+      "run": 46171478656,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "8918704a6"
+    },
+    {
+      "run": 46170355420,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "f21c42437"
+    },
+    {
+      "run": 46169372674,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "6cd147e5a"
+    },
+    {
+      "run": 46168709116,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "92ce0494c"
+    },
+    {
+      "run": 46168284127,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/cowgol-platforms-20261128",
+      "sha": "5b8c0717c"
+    },
+    {
+      "run": 46167441255,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/cowgol-platforms-20261128",
+      "sha": "10f0cbc5b"
+    },
+    {
+      "run": 46166300527,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/cowgol-platforms-20261128",
+      "sha": "b50f566a9"
+    },
+    {
+      "run": 46164623719,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/cowgol-platforms-20261128",
+      "sha": "f67974e92"
+    },
+    {
+      "run": 46164190626,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/cowgol-platforms-20261128",
+      "sha": "c4fb17026"
+    },
+    {
+      "run": 46163200599,
+      "workflow": "cardiac-lab.yml",
+      "branch": "feat/cowgol-platforms-20261128",
+      "sha": "8da072cf2"
+    },
+    {
+      "run": 46162137367,
+      "workflow": "cardiac-lab.yml",
+      "branch": "codex/code-worker-ownership-2026-11-27",
+      "sha": "737eff86e"
+    },
+    {
+      "run": 46190600692,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "fix/crispbasic-cad-runtime-route-20261128",
+      "sha": "aa6c41af5"
+    },
+    {
+      "run": 46185229758,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "3f1f9a41d"
+    },
+    {
+      "run": 46179138088,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "6d3d685dd"
+    },
+    {
+      "run": 46175419620,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "cd5770a0c"
+    },
+    {
+      "run": 46171504265,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "wip/feat/crispbasic-pico-20261128",
+      "sha": "bb9ae4f6e"
+    },
+    {
+      "run": 46171499884,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "wip/feat/crispbasic-compile-20261128",
+      "sha": "c8b0befe3"
+    },
+    {
+      "run": 46171478657,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "8918704a6"
+    },
+    {
+      "run": 46171014773,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "integ/followup-lanes-20261128",
+      "sha": "7367d5455"
+    },
+    {
+      "run": 46169364830,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "6cd147e5a"
+    },
+    {
+      "run": 46169150596,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-profile-api-20261128",
+      "sha": "dc315b6e4"
+    },
+    {
+      "run": 46169067260,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-target-examples-20261128",
+      "sha": "95081a9b7"
+    },
+    {
+      "run": 46168974967,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "feature/crispbasic-board-cli-20261128",
+      "sha": "0998294b4"
+    },
+    {
+      "run": 46166801698,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "integ/followup-lanes-20261128",
+      "sha": "978ac0a53"
+    },
+    {
+      "run": 46146787241,
+      "workflow": "crispbasic-cpu-emulation.yml",
+      "branch": "recovery/crispbasic-finish-20261128",
+      "sha": "fad00127a"
+    },
+    {
+      "run": 46185229752,
+      "workflow": "crispbasic.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "3f1f9a41d"
+    },
+    {
+      "run": 46170346710,
+      "workflow": "crispbasic.yml",
+      "branch": "feature/crispbasic-board-targets-20261128",
+      "sha": "f21c42437"
+    },
+    {
+      "run": 45768799855,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim-expansion-brickwright",
+      "sha": "96603299b"
+    },
+    {
+      "run": 45767676379,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim-expansion-brickwright",
+      "sha": "c9aa34488"
+    },
+    {
+      "run": 45765155730,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim-expansion-brickwright",
+      "sha": "62ad152cf"
+    },
+    {
+      "run": 45762350228,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim-expansion-brickwright",
+      "sha": "3492d53ce"
+    },
+    {
+      "run": 45754056529,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim1-hardware-integration",
+      "sha": "55bd72756"
+    },
+    {
+      "run": 45710572194,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim1-hardware-integration",
+      "sha": "ff3ee75d8"
+    },
+    {
+      "run": 45709736264,
+      "workflow": "kim1-app.yml",
+      "branch": "feat/kim1-circuits",
+      "sha": "1512f923b"
+    },
+    {
+      "run": 45706274340,
+      "workflow": "kim1-prepare.yml",
+      "branch": "feat/kim1-circuits",
+      "sha": "2f03d773d"
+    },
+    {
+      "run": 45702935944,
+      "workflow": "kim1-prepare.yml",
+      "branch": "feat/kim1-circuits",
+      "sha": "9b5ae3d08"
     }
   ],
   "workflowsInTree": [
@@ -2160,9 +2430,12 @@
     "arcade-private-assessment.yml",
     "basic-oracle.yml",
     "build.yml",
+    "cardiac-lab.yml",
     "ci-metrics.yml",
     "circuit-instrument-regression.yml",
     "cp1-qualification.yml",
+    "crispbasic-cpu-emulation.yml",
+    "crispbasic.yml",
     "cycle-core-qualification.yml",
     "debugger.yml",
     "deploy-daily.yml",
@@ -2171,6 +2444,8 @@
     "i80386-hdd-gui-actual.yml",
     "i80386-native-font-selection.yml",
     "i8086-execution.yml",
+    "kim1-app.yml",
+    "kim1-prepare.yml",
     "makecode-arcade-bases.yml",
     "mobile.yml",
     "model-measurements.yml",
@@ -2492,7 +2767,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Replace the App Store screenshot sets": {
           "existed": 5,
@@ -2534,12 +2809,12 @@
         "Parse the flagged JSX",
         "Apply the scratch-paint overlay (extended costume designer)",
         "Apply the scratch-render overlay (lazy render fonts)",
-        "Guard \u2014 bundled stc12 has all emitted opcodes",
-        "Guard \u2014 WASM pin is a descendant of the crash-fix floor",
-        "Guard \u2014 blocks.jsx has the toolbox null-guard",
-        "Guard \u2014 the example execution gates exist and their ratchets have not grown",
-        "Guard \u2014 the fetch-pinning gate exists and can still fail",
-        "Content gates \u2014 faceplates, hub faces, retro console",
+        "Guard — bundled stc12 has all emitted opcodes",
+        "Guard — WASM pin is a descendant of the crash-fix floor",
+        "Guard — blocks.jsx has the toolbox null-guard",
+        "Guard — the example execution gates exist and their ratchets have not grown",
+        "Guard — the fetch-pinning gate exists and can still fail",
+        "Content gates — faceplates, hub faces, retro console",
         "Vendored-repo history for the pin-move gate",
         "Fetch the pinned bw-board tree for the pin-reader tests",
         "Verify pinned installed package bytes and upstream notices",
@@ -2554,15 +2829,15 @@
         "Resolve the path-scoped stc flasher pin",
         "Fetch stc-compiler at the flasher artifact pin",
         "Run unit tests",
-        "Mutation proofs \u2014 every enforcement layer must be able to fail",
-        "Guard \u2014 packaged native broker proof authority is fresh",
-        "Guard \u2014 packaged native broker host and worker assets are fresh",
+        "Mutation proofs — every enforcement layer must be able to fail",
+        "Guard — packaged native broker proof authority is fresh",
+        "Guard — packaged native broker host and worker assets are fresh",
         "Build the editor",
-        "Guard \u2014 emitted native broker proof bytes retain reviewed authority",
-        "Guard \u2014 emitted distribution policy is the requested policy",
-        "Guard \u2014 no GPL payload reaches the build output",
-        "Guard \u2014 the labwired engine stays lazily loaded",
-        "Guard \u2014 the first load stays lean",
+        "Guard — emitted native broker proof bytes retain reviewed authority",
+        "Guard — emitted distribution policy is the requested policy",
+        "Guard — no GPL payload reaches the build output",
+        "Guard — the labwired engine stays lazily loaded",
+        "Guard — the first load stays lean",
         "Fetch stc-compiler (the debugger smoke's disassembly oracle)",
         "Smoke-test the debugger",
         "Require green upstream evidence for the pinned 8086 engine",
@@ -2579,72 +2854,72 @@
         "Restore the sha256-pinned MakeCode runtime tarballs from cache (browser)",
         "Fetch the pinned MakeCode runtime for the browser gates (tolerated absent)",
         "Build the editor",
-        "Guard \u2014 emitted native broker proof bytes retain reviewed authority",
+        "Guard — emitted native broker proof bytes retain reviewed authority",
         "Install Playwright browser",
-        "Browser gate \u2014 native broker packaged assets",
+        "Browser gate — native broker packaged assets",
         "Serve the built app",
-        "Browser gate \u2014 the debugger-only pane and its round trip",
-        "Browser gate \u2014 debugger recording, reverse and fork history",
-        "Browser gate \u2014 the example journey (Lane U)",
-        "Browser gate \u2014 what is wrong with the stage after a load",
-        "Browser gate \u2014 a program's chip refusal reaches the debug panel",
-        "Browser gate \u2014 Machine Loader preset reaches the debugger",
-        "Browser gate \u2014 the Machine Manager library modal",
-        "Browser gate \u2014 a modal is reachable on a phone-sized screen",
-        "Browser gate \u2014 controls are hittable on a phone",
-        "Browser gate \u2014 the editor fits a phone in both orientations",
-        "Browser gate \u2014 CP/M 2.2 boots from the Machine Manager to A>",
-        "Browser gate \u2014 debugger run-to and synchronized inspection",
-        "Browser gate \u2014 service worker failure modes",
-        "Browser gate \u2014 circuit UX",
-        "Browser gate \u2014 render fonts arrive with the first text costume, not before",
-        "Browser gate \u2014 circuit rendering and placement",
-        "Browser gate \u2014 physical 74C922 keypad encoder",
-        "Browser gate \u2014 the DRC can sum chip current",
-        "Browser gate \u2014 view buttons",
-        "Browser gate \u2014 editor",
-        "Browser gate \u2014 unpinned extension sandbox",
-        "Browser gate \u2014 game gallery and hardware examples",
-        "Browser gate \u2014 both BASIC profiles execute on real machines",
-        "Browser gate \u2014 8086 local assembly, CGA, keyboard and 8255",
-        "Browser gate \u2014 386 local DOSBox HDD boot in Widgets",
-        "Browser gate \u2014 machine Widgets keyboard, mouse and fullscreen",
-        "Browser gate \u2014 8086 .COM / .img export (N10)",
-        "Browser gate \u2014 micro:bit WebUSB flash button (N9)",
-        "Browser benchmark \u2014 8086 desktop and mobile",
-        "Browser gate \u2014 declared extension capability broker",
-        "Browser gate \u2014 first-run chooser and guided journeys",
-        "Browser gate \u2014 LEGO SPIKE archive and Code-tab round trip",
-        "Browser gate \u2014 SPIKE Prime German palette renders without a Blockly index error",
-        "Browser gate \u2014 four-surface project save, reopen and vanilla replacement",
-        "Browser gate \u2014 costume artwork survives save/reload and records first-open performance",
-        "Browser gate \u2014 editable pixel source survives save and reopen",
-        "Browser gate \u2014 first Sounds-tab interactivity",
-        "Browser gate \u2014 P21 Code importer activation, retry and state",
-        "Browser gate \u2014 the renderer accepts the table the arrays blocks describe",
-        "Browser gate \u2014 a missing extension chunk costs its blocks, not the project",
-        "Browser gates \u2014 About, intro, interaction, and schematic rendering",
-        "Browser gates \u2014 Code chrome, Controller, faceplates, and Instruments",
-        "Browser gate \u2014 Aurora-65 keyboard, OLED and VGA workstation",
-        "Browser gate \u2014 debugger dock and serial input",
-        "Browser gate \u2014 language x device matrix badge and panel",
-        "Browser gate \u2014 the heavy engine is not downloaded on first load",
-        "Browser gate \u2014 the labwired heavy tier actually executes",
-        "Browser gate \u2014 with no engine artifact, the tier is not offered",
-        "Browser gate \u2014 offline 8051 compile and debugger evidence",
-        "Browser gate \u2014 the DEFAULT route is hosted, and says so (Lane GPL)",
-        "Browser gate \u2014 offline linked 8051 assembly listings",
-        "Browser gate \u2014 an AVR lesson bench starts offline on its shipped image",
-        "Browser gate \u2014 promoted pinned extension worker",
-        "Browser gate \u2014 the native Web Bluetooth shim",
-        "Browser gate \u2014 MakeCode import",
-        "Browser gate \u2014 micro:bit MicroPython tab and simulator",
-        "Browser gate \u2014 Pico MicroPython simulator Run lights the LED (N3c)",
-        "Browser gate \u2014 Pico \u25b6 Run refuses by name with no firmware (N3c)",
-        "Browser gate \u2014 micro:bit debugger, block and line stepping",
-        "Browser gate \u2014 Arduboy console runs a compiled game",
-        "Measure \u2014 time every browser wait (manual runs only)",
-        "Audit \u2014 every browser gate ran",
+        "Browser gate — the debugger-only pane and its round trip",
+        "Browser gate — debugger recording, reverse and fork history",
+        "Browser gate — the example journey (Lane U)",
+        "Browser gate — what is wrong with the stage after a load",
+        "Browser gate — a program's chip refusal reaches the debug panel",
+        "Browser gate — Machine Loader preset reaches the debugger",
+        "Browser gate — the Machine Manager library modal",
+        "Browser gate — a modal is reachable on a phone-sized screen",
+        "Browser gate — controls are hittable on a phone",
+        "Browser gate — the editor fits a phone in both orientations",
+        "Browser gate — CP/M 2.2 boots from the Machine Manager to A>",
+        "Browser gate — debugger run-to and synchronized inspection",
+        "Browser gate — service worker failure modes",
+        "Browser gate — circuit UX",
+        "Browser gate — render fonts arrive with the first text costume, not before",
+        "Browser gate — circuit rendering and placement",
+        "Browser gate — physical 74C922 keypad encoder",
+        "Browser gate — the DRC can sum chip current",
+        "Browser gate — view buttons",
+        "Browser gate — editor",
+        "Browser gate — unpinned extension sandbox",
+        "Browser gate — game gallery and hardware examples",
+        "Browser gate — both BASIC profiles execute on real machines",
+        "Browser gate — 8086 local assembly, CGA, keyboard and 8255",
+        "Browser gate — 386 local DOSBox HDD boot in Widgets",
+        "Browser gate — machine Widgets keyboard, mouse and fullscreen",
+        "Browser gate — 8086 .COM / .img export (N10)",
+        "Browser gate — micro:bit WebUSB flash button (N9)",
+        "Browser benchmark — 8086 desktop and mobile",
+        "Browser gate — declared extension capability broker",
+        "Browser gate — first-run chooser and guided journeys",
+        "Browser gate — LEGO SPIKE archive and Code-tab round trip",
+        "Browser gate — SPIKE Prime German palette renders without a Blockly index error",
+        "Browser gate — four-surface project save, reopen and vanilla replacement",
+        "Browser gate — costume artwork survives save/reload and records first-open performance",
+        "Browser gate — editable pixel source survives save and reopen",
+        "Browser gate — first Sounds-tab interactivity",
+        "Browser gate — P21 Code importer activation, retry and state",
+        "Browser gate — the renderer accepts the table the arrays blocks describe",
+        "Browser gate — a missing extension chunk costs its blocks, not the project",
+        "Browser gates — About, intro, interaction, and schematic rendering",
+        "Browser gates — Code chrome, Controller, faceplates, and Instruments",
+        "Browser gate — Aurora-65 keyboard, OLED and VGA workstation",
+        "Browser gate — debugger dock and serial input",
+        "Browser gate — language x device matrix badge and panel",
+        "Browser gate — the heavy engine is not downloaded on first load",
+        "Browser gate — the labwired heavy tier actually executes",
+        "Browser gate — with no engine artifact, the tier is not offered",
+        "Browser gate — offline 8051 compile and debugger evidence",
+        "Browser gate — the DEFAULT route is hosted, and says so (Lane GPL)",
+        "Browser gate — offline linked 8051 assembly listings",
+        "Browser gate — an AVR lesson bench starts offline on its shipped image",
+        "Browser gate — promoted pinned extension worker",
+        "Browser gate — the native Web Bluetooth shim",
+        "Browser gate — MakeCode import",
+        "Browser gate — micro:bit MicroPython tab and simulator",
+        "Browser gate — Pico MicroPython simulator Run lights the LED (N3c)",
+        "Browser gate — Pico ▶ Run refuses by name with no firmware (N3c)",
+        "Browser gate — micro:bit debugger, block and line stepping",
+        "Browser gate — Arduboy console runs a compiled game",
+        "Measure — time every browser wait (manual runs only)",
+        "Audit — every browser gate ran",
         "Install pinned root packages for the corpus solver",
         "Run the lesson corpus walks",
         "Install root package inputs before the flag-on integration",
@@ -2658,9 +2933,9 @@
         "Build the editor flag-on",
         "Install Playwright browser for the flag-on drive",
         "Serve the flag-on build",
-        "FPGA gate \u2014 builder canvas to Verilog (NO synthesis; not the release receipt)",
-        "FPGA gate \u2014 two fingers pinch the gate canvas",
-        "FPGA gate \u2014 the flag-on surface and the learning path",
+        "FPGA gate — builder canvas to Verilog (NO synthesis; not the release receipt)",
+        "FPGA gate — two fingers pinch the gate canvas",
+        "FPGA gate — the flag-on surface and the learning path",
         "Refuse to publish a tree older than the published one",
         "Deploy to GitHub Pages",
         "Install Playwright",
@@ -2694,7 +2969,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Run bounded source-only tests": {
           "existed": 22,
@@ -2708,7 +2983,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Vendor the pinned permissive Scratch sources": {
           "existed": 22,
@@ -2723,7 +2998,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Integrate the Code tab (sb3-creator)": {
           "existed": 22,
@@ -2738,7 +3013,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the heavy simulation engine (labwired-wasm)": {
           "existed": 22,
@@ -2753,7 +3028,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install": {
           "existed": 22,
@@ -2768,7 +3043,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install the local FPGA toolchain (the deployable build is flag-on)": {
           "existed": 22,
@@ -2782,7 +3057,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Apply the scratch-vm overlay (built-in extensions)": {
           "existed": 22,
@@ -2797,7 +3072,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Parse the flagged JSX": {
           "existed": 22,
@@ -2811,7 +3086,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Apply the scratch-paint overlay (extended costume designer)": {
           "existed": 22,
@@ -2826,7 +3101,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Apply the scratch-render overlay (lazy render fonts)": {
           "existed": 22,
@@ -2841,9 +3116,9 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 bundled stc12 has all emitted opcodes": {
+        "Guard — bundled stc12 has all emitted opcodes": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -2855,9 +3130,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 WASM pin is a descendant of the crash-fix floor": {
+        "Guard — WASM pin is a descendant of the crash-fix floor": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -2869,9 +3144,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 blocks.jsx has the toolbox null-guard": {
+        "Guard — blocks.jsx has the toolbox null-guard": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -2883,9 +3158,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 the example execution gates exist and their ratchets have not grown": {
+        "Guard — the example execution gates exist and their ratchets have not grown": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -2897,9 +3172,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 the fetch-pinning gate exists and can still fail": {
+        "Guard — the fetch-pinning gate exists and can still fail": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -2911,9 +3186,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Content gates \u2014 faceplates, hub faces, retro console": {
+        "Content gates — faceplates, hub faces, retro console": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -2925,7 +3200,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Vendored-repo history for the pin-move gate": {
           "existed": 22,
@@ -2939,7 +3214,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the pinned bw-board tree for the pin-reader tests": {
           "existed": 22,
@@ -2953,7 +3228,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Verify pinned installed package bytes and upstream notices": {
           "existed": 22,
@@ -2967,7 +3242,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' && steps.bwboard_tree.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Restore the sha-pinned ARM toolchain from cache": {
           "existed": 22,
@@ -2981,7 +3256,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the sha-pinned ARM toolchain for the executed-C differential (tolerated absent)": {
           "existed": 22,
@@ -2995,7 +3270,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Restore the sha-pinned Pico MicroPython firmware from cache": {
           "existed": 22,
@@ -3009,7 +3284,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the sha-pinned Pico MicroPython firmware for the unit tests (tolerated absent)": {
           "existed": 22,
@@ -3023,7 +3298,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Restore the sha256-pinned MakeCode runtime tarballs from cache": {
           "existed": 22,
@@ -3037,7 +3312,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the pinned MakeCode runtime (tolerated absent)": {
           "existed": 22,
@@ -3051,7 +3326,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install Pyodide for the FPGA bitstream-packer gate (tolerated absent)": {
           "existed": 22,
@@ -3065,7 +3340,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the GPL SDCC toolchain for the Node consumers (tolerated absent)": {
           "existed": 22,
@@ -3079,7 +3354,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Resolve the path-scoped stc flasher pin": {
           "existed": 22,
@@ -3093,7 +3368,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch stc-compiler at the flasher artifact pin": {
           "existed": 22,
@@ -3107,7 +3382,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' && steps.stc_flasher_pin.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Run unit tests": {
           "existed": 22,
@@ -3121,9 +3396,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' && steps.stc_flasher_pin.outcome == 'success' && steps.stc_flasher_source.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Mutation proofs \u2014 every enforcement layer must be able to fail": {
+        "Mutation proofs — every enforcement layer must be able to fail": {
           "existed": 22,
           "ran": 6,
           "existedMain": 1,
@@ -3135,9 +3410,9 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 packaged native broker proof authority is fresh": {
+        "Guard — packaged native broker proof authority is fresh": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -3149,9 +3424,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 packaged native broker host and worker assets are fresh": {
+        "Guard — packaged native broker host and worker assets are fresh": {
           "existed": 22,
           "ran": 6,
           "existedMain": 1,
@@ -3163,7 +3438,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Build the editor": {
           "existed": 22,
@@ -3178,9 +3453,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' && steps.package_provenance.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 emitted native broker proof bytes retain reviewed authority": {
+        "Guard — emitted native broker proof bytes retain reviewed authority": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3193,9 +3468,9 @@
           ],
           "clause": "${{ !cancelled() && steps.build_editor.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 emitted distribution policy is the requested policy": {
+        "Guard — emitted distribution policy is the requested policy": {
           "existed": 20,
           "ran": 18,
           "existedMain": 1,
@@ -3207,9 +3482,9 @@
           ],
           "clause": "${{ !cancelled() && steps.build_editor.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 no GPL payload reaches the build output": {
+        "Guard — no GPL payload reaches the build output": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3221,9 +3496,9 @@
           ],
           "clause": "${{ !cancelled() && steps.build_editor.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 the labwired engine stays lazily loaded": {
+        "Guard — the labwired engine stays lazily loaded": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -3235,9 +3510,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Guard \u2014 the first load stays lean": {
+        "Guard — the first load stays lean": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -3249,7 +3524,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch stc-compiler (the debugger smoke's disassembly oracle)": {
           "existed": 22,
@@ -3263,7 +3538,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Smoke-test the debugger": {
           "existed": 22,
@@ -3277,7 +3552,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install root package inputs before browser integration": {
           "existed": 22,
@@ -3291,7 +3566,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Verify pinned installed package bytes and upstream notices before browser build": {
           "existed": 22,
@@ -3305,7 +3580,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the Pico MicroPython firmware for the sim gate (tolerated absent)": {
           "existed": 22,
@@ -3319,7 +3594,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Restore the sha256-pinned MakeCode runtime tarballs from cache (browser)": {
           "existed": 22,
@@ -3333,7 +3608,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Fetch the pinned MakeCode runtime for the browser gates (tolerated absent)": {
           "existed": 22,
@@ -3347,7 +3622,7 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install Playwright browser": {
           "existed": 22,
@@ -3361,9 +3636,9 @@
           ],
           "clause": "${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 native broker packaged assets": {
+        "Browser gate — native broker packaged assets": {
           "existed": 22,
           "ran": 21,
           "existedMain": 1,
@@ -3375,7 +3650,7 @@
           ],
           "clause": "${{ !cancelled() && steps.playwright.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Serve the built app": {
           "existed": 22,
@@ -3389,9 +3664,9 @@
           ],
           "clause": "${{ !cancelled() && steps.playwright.outcome == 'success' && steps.build_editor_browser.outcome == 'success' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the debugger-only pane and its round trip": {
+        "Browser gate — the debugger-only pane and its round trip": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3403,9 +3678,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 debugger recording, reverse and fork history": {
+        "Browser gate — debugger recording, reverse and fork history": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3417,9 +3692,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the example journey (Lane U)": {
+        "Browser gate — the example journey (Lane U)": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3431,9 +3706,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 what is wrong with the stage after a load": {
+        "Browser gate — what is wrong with the stage after a load": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3445,9 +3720,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 a program's chip refusal reaches the debug panel": {
+        "Browser gate — a program's chip refusal reaches the debug panel": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3459,9 +3734,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 Machine Loader preset reaches the debugger": {
+        "Browser gate — Machine Loader preset reaches the debugger": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3473,9 +3748,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the Machine Manager library modal": {
+        "Browser gate — the Machine Manager library modal": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3487,9 +3762,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 a modal is reachable on a phone-sized screen": {
+        "Browser gate — a modal is reachable on a phone-sized screen": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3501,9 +3776,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 controls are hittable on a phone": {
+        "Browser gate — controls are hittable on a phone": {
           "existed": 19,
           "ran": 17,
           "existedMain": 1,
@@ -3515,9 +3790,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the editor fits a phone in both orientations": {
+        "Browser gate — the editor fits a phone in both orientations": {
           "existed": 19,
           "ran": 17,
           "existedMain": 1,
@@ -3529,9 +3804,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 CP/M 2.2 boots from the Machine Manager to A>": {
+        "Browser gate — CP/M 2.2 boots from the Machine Manager to A>": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3543,9 +3818,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 debugger run-to and synchronized inspection": {
+        "Browser gate — debugger run-to and synchronized inspection": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3557,9 +3832,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 service worker failure modes": {
+        "Browser gate — service worker failure modes": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3571,9 +3846,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 circuit UX": {
+        "Browser gate — circuit UX": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3585,9 +3860,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 render fonts arrive with the first text costume, not before": {
+        "Browser gate — render fonts arrive with the first text costume, not before": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3599,9 +3874,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 circuit rendering and placement": {
+        "Browser gate — circuit rendering and placement": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3613,9 +3888,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 physical 74C922 keypad encoder": {
+        "Browser gate — physical 74C922 keypad encoder": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3627,9 +3902,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the DRC can sum chip current": {
+        "Browser gate — the DRC can sum chip current": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3641,9 +3916,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 view buttons": {
+        "Browser gate — view buttons": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3655,9 +3930,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 editor": {
+        "Browser gate — editor": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3669,9 +3944,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 unpinned extension sandbox": {
+        "Browser gate — unpinned extension sandbox": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3683,9 +3958,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 game gallery and hardware examples": {
+        "Browser gate — game gallery and hardware examples": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3697,9 +3972,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 both BASIC profiles execute on real machines": {
+        "Browser gate — both BASIC profiles execute on real machines": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3711,9 +3986,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 8086 local assembly, CGA, keyboard and 8255": {
+        "Browser gate — 8086 local assembly, CGA, keyboard and 8255": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3725,9 +4000,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 386 local DOSBox HDD boot in Widgets": {
+        "Browser gate — 386 local DOSBox HDD boot in Widgets": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3739,9 +4014,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 machine Widgets keyboard, mouse and fullscreen": {
+        "Browser gate — machine Widgets keyboard, mouse and fullscreen": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3753,9 +4028,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 8086 .COM / .img export (N10)": {
+        "Browser gate — 8086 .COM / .img export (N10)": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3767,9 +4042,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 micro:bit WebUSB flash button (N9)": {
+        "Browser gate — micro:bit WebUSB flash button (N9)": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3781,9 +4056,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser benchmark \u2014 8086 desktop and mobile": {
+        "Browser benchmark — 8086 desktop and mobile": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3795,9 +4070,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 declared extension capability broker": {
+        "Browser gate — declared extension capability broker": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3809,9 +4084,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 first-run chooser and guided journeys": {
+        "Browser gate — first-run chooser and guided journeys": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3823,9 +4098,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 LEGO SPIKE archive and Code-tab round trip": {
+        "Browser gate — LEGO SPIKE archive and Code-tab round trip": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3837,9 +4112,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 SPIKE Prime German palette renders without a Blockly index error": {
+        "Browser gate — SPIKE Prime German palette renders without a Blockly index error": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3851,9 +4126,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 four-surface project save, reopen and vanilla replacement": {
+        "Browser gate — four-surface project save, reopen and vanilla replacement": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3865,9 +4140,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 costume artwork survives save/reload and records first-open performance": {
+        "Browser gate — costume artwork survives save/reload and records first-open performance": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3879,9 +4154,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 editable pixel source survives save and reopen": {
+        "Browser gate — editable pixel source survives save and reopen": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3893,9 +4168,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 first Sounds-tab interactivity": {
+        "Browser gate — first Sounds-tab interactivity": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3907,9 +4182,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 P21 Code importer activation, retry and state": {
+        "Browser gate — P21 Code importer activation, retry and state": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3921,9 +4196,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the renderer accepts the table the arrays blocks describe": {
+        "Browser gate — the renderer accepts the table the arrays blocks describe": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3935,9 +4210,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 a missing extension chunk costs its blocks, not the project": {
+        "Browser gate — a missing extension chunk costs its blocks, not the project": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3949,9 +4224,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gates \u2014 About, intro, interaction, and schematic rendering": {
+        "Browser gates — About, intro, interaction, and schematic rendering": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3963,9 +4238,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gates \u2014 Code chrome, Controller, faceplates, and Instruments": {
+        "Browser gates — Code chrome, Controller, faceplates, and Instruments": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3977,9 +4252,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 Aurora-65 keyboard, OLED and VGA workstation": {
+        "Browser gate — Aurora-65 keyboard, OLED and VGA workstation": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -3991,9 +4266,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 debugger dock and serial input": {
+        "Browser gate — debugger dock and serial input": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4005,9 +4280,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 language x device matrix badge and panel": {
+        "Browser gate — language x device matrix badge and panel": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4019,9 +4294,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the heavy engine is not downloaded on first load": {
+        "Browser gate — the heavy engine is not downloaded on first load": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4033,9 +4308,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the labwired heavy tier actually executes": {
+        "Browser gate — the labwired heavy tier actually executes": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4047,9 +4322,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 with no engine artifact, the tier is not offered": {
+        "Browser gate — with no engine artifact, the tier is not offered": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4061,9 +4336,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 offline 8051 compile and debugger evidence": {
+        "Browser gate — offline 8051 compile and debugger evidence": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4075,9 +4350,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the DEFAULT route is hosted, and says so (Lane GPL)": {
+        "Browser gate — the DEFAULT route is hosted, and says so (Lane GPL)": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4089,9 +4364,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 offline linked 8051 assembly listings": {
+        "Browser gate — offline linked 8051 assembly listings": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4103,9 +4378,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 an AVR lesson bench starts offline on its shipped image": {
+        "Browser gate — an AVR lesson bench starts offline on its shipped image": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4117,9 +4392,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'heavy' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 promoted pinned extension worker": {
+        "Browser gate — promoted pinned extension worker": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4131,9 +4406,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the native Web Bluetooth shim": {
+        "Browser gate — the native Web Bluetooth shim": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4145,9 +4420,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 MakeCode import": {
+        "Browser gate — MakeCode import": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4159,9 +4434,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 micro:bit MicroPython tab and simulator": {
+        "Browser gate — micro:bit MicroPython tab and simulator": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4173,9 +4448,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 Pico MicroPython simulator Run lights the LED (N3c)": {
+        "Browser gate — Pico MicroPython simulator Run lights the LED (N3c)": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4187,9 +4462,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 Pico \u25b6 Run refuses by name with no firmware (N3c)": {
+        "Browser gate — Pico ▶ Run refuses by name with no firmware (N3c)": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4201,9 +4476,9 @@
           ],
           "clause": "${{ !cancelled() && steps.build_editor_browser.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 micro:bit debugger, block and line stepping": {
+        "Browser gate — micro:bit debugger, block and line stepping": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4215,9 +4490,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 Arduboy console runs a compiled game": {
+        "Browser gate — Arduboy console runs a compiled game": {
           "existed": 22,
           "ran": 20,
           "existedMain": 1,
@@ -4229,9 +4504,9 @@
           ],
           "clause": "${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Measure \u2014 time every browser wait (manual runs only)": {
+        "Measure — time every browser wait (manual runs only)": {
           "existed": 22,
           "ran": 2,
           "existedMain": 1,
@@ -4243,9 +4518,9 @@
           ],
           "clause": "${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.serve.outcome == 'success' && matrix.shard == 'light' }}",
           "class": "sometimes",
-          "why": "trigger \u2014 the clause names the event"
+          "why": "trigger — the clause names the event"
         },
-        "Audit \u2014 every browser gate ran": {
+        "Audit — every browser gate ran": {
           "existed": 22,
           "ran": 22,
           "existedMain": 1,
@@ -4401,7 +4676,7 @@
           "clause": "${{ !cancelled() && steps.build_editor_fpga.outcome == 'success' }}",
           "class": "always"
         },
-        "FPGA gate \u2014 builder canvas to Verilog (NO synthesis; not the release receipt)": {
+        "FPGA gate — builder canvas to Verilog (NO synthesis; not the release receipt)": {
           "existed": 22,
           "ran": 22,
           "existedMain": 1,
@@ -4414,7 +4689,7 @@
           "clause": "${{ !cancelled() && steps.fpga_serve.outcome == 'success' }}",
           "class": "always"
         },
-        "FPGA gate \u2014 two fingers pinch the gate canvas": {
+        "FPGA gate — two fingers pinch the gate canvas": {
           "existed": 22,
           "ran": 22,
           "existedMain": 1,
@@ -4427,7 +4702,7 @@
           "clause": "${{ !cancelled() && steps.fpga_serve.outcome == 'success' }}",
           "class": "always"
         },
-        "FPGA gate \u2014 the flag-on surface and the learning path": {
+        "FPGA gate — the flag-on surface and the learning path": {
           "existed": 22,
           "ran": 22,
           "existedMain": 1,
@@ -4518,7 +4793,7 @@
           "clause": null,
           "class": "always"
         },
-        "Browser gate \u2014 named 386 media reaches Widgets and reports attach failures": {
+        "Browser gate — named 386 media reaches Widgets and reports attach failures": {
           "existed": 14,
           "ran": 12,
           "existedMain": 0,
@@ -4530,9 +4805,9 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
-        "Browser gate \u2014 the controller pane works on a phone": {
+        "Browser gate — the controller pane works on a phone": {
           "existed": 15,
           "ran": 13,
           "existedMain": 0,
@@ -4544,7 +4819,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         }
       },
       "jobs": {
@@ -5014,7 +5289,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "no clause \u2014 skipped by the runner after a failure"
+          "why": "no clause — skipped by the runner after a failure"
         }
       },
       "jobs": {
@@ -5149,12 +5424,12 @@
         "Install the ARM toolchain CODAL builds with",
         "Fetch the pinned MakeCode runtime",
         "Build the Arcade firmware bases from source",
-        "Serve OUR bases \u2014 every buildable pin present and byte-identical to its built pin",
+        "Serve OUR bases — every buildable pin present and byte-identical to its built pin",
         "A game links onto every served base (fails if the test skips)",
         "Install the ARM toolchain CODAL builds with (emulator bases)",
         "Fetch the pinned MakeCode runtime (emulator bases)",
-        "Build the micro:bit emulator bases from source \u2014 the licence gate fails on any Nordic code",
-        "Serve OUR emulator bases \u2014 every pin present and byte-identical",
+        "Build the micro:bit emulator bases from source — the licence gate fails on any Nordic code",
+        "Serve OUR emulator bases — every pin present and byte-identical",
         "A program links onto every emulator base, the official one is refused (fails if the test skips)"
       ],
       "inFileInNoRun": [],
@@ -5198,7 +5473,7 @@
           "clause": null,
           "class": "always"
         },
-        "Serve OUR bases \u2014 every buildable pin present and byte-identical to its built pin": {
+        "Serve OUR bases — every buildable pin present and byte-identical to its built pin": {
           "existed": 20,
           "ran": 20,
           "existedMain": 3,
@@ -5223,7 +5498,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install the ARM toolchain CODAL builds with (emulator bases)": {
           "existed": 20,
@@ -5251,7 +5526,7 @@
           "clause": null,
           "class": "always"
         },
-        "Build the micro:bit emulator bases from source \u2014 the licence gate fails on any Nordic code": {
+        "Build the micro:bit emulator bases from source — the licence gate fails on any Nordic code": {
           "existed": 20,
           "ran": 20,
           "existedMain": 3,
@@ -5264,7 +5539,7 @@
           "clause": null,
           "class": "always"
         },
-        "Serve OUR emulator bases \u2014 every pin present and byte-identical": {
+        "Serve OUR emulator bases — every pin present and byte-identical": {
           "existed": 20,
           "ran": 20,
           "existedMain": 3,
@@ -5370,7 +5645,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Run dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c": {
           "existed": 19,
@@ -5432,7 +5707,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Attach APK to the release": {
           "existed": 19,
@@ -5446,7 +5721,7 @@
           ],
           "clause": "startsWith(github.ref, 'refs/tags/')",
           "class": "sometimes",
-          "why": "tag \u2014 runs on tag refs only"
+          "why": "tag — runs on tag refs only"
         },
         "Build iOS app (simulator, unsigned)": {
           "existed": 19,
@@ -5473,7 +5748,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Build sideloadable IPA": {
           "existed": 9,
@@ -5526,7 +5801,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Validate + upload to App Store Connect": {
           "existed": 10,
@@ -5540,7 +5815,7 @@
           ],
           "clause": "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Send tester notes to App Store Connect": {
           "existed": 10,
@@ -5554,7 +5829,7 @@
           ],
           "clause": "startsWith(github.ref, 'refs/tags/')",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Distribute to TestFlight (internal + external)": {
           "existed": 10,
@@ -5568,7 +5843,7 @@
           ],
           "clause": "startsWith(github.ref, 'refs/tags/')",
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Run android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407": {
           "existed": 6,
@@ -6077,7 +6352,7 @@
           ],
           "clause": "matrix.os == 'macos-latest' && startsWith(github.ref, 'refs/tags/')",
           "class": "sometimes",
-          "why": "tag \u2014 runs on tag refs only"
+          "why": "tag — runs on tag refs only"
         },
         "Run dtolnay/rust-toolchain@stable": {
           "existed": 1,
@@ -6397,7 +6672,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "The frontend the config points at must contain the broker document": {
           "existed": 11,
@@ -6411,7 +6686,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Drive the packaged broker boundary": {
           "existed": 11,
@@ -6425,7 +6700,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Drive remote downloads through the real native WebView": {
           "existed": 11,
@@ -6439,7 +6714,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Keep the boundary evidence": {
           "existed": 11,
@@ -6548,7 +6823,7 @@
         "examples gallery",
         "runtime extension gallery content pins",
         "hosted service targets vs snapshot (report only)",
-        "vendor pin freshness \u2014 bw-board / bw-circuit-ui behind master (report only)"
+        "vendor pin freshness — bw-board / bw-circuit-ui behind master (report only)"
       ],
       "inFileInNoRun": [],
       "steps": {
@@ -6643,7 +6918,7 @@
           "clause": "always()",
           "class": "always"
         },
-        "vendor pin freshness \u2014 bw-board / bw-circuit-ui behind master (report only)": {
+        "vendor pin freshness — bw-board / bw-circuit-ui behind master (report only)": {
           "existed": 15,
           "ran": 15,
           "existedMain": 4,
@@ -6867,7 +7142,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Bind app build, pins, probe and media before guest": {
           "existed": 9,
@@ -6881,7 +7156,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Install bounded Chromium and execute actual Circuit guest input": {
           "existed": 9,
@@ -6895,7 +7170,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Inventory bounded original evidence": {
           "existed": 9,
@@ -7775,7 +8050,7 @@
           ],
           "clause": null,
           "class": "sometimes",
-          "why": "upstream failure \u2014 skipped only in runs where an earlier job failed"
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
         },
         "Preserve comparison originals": {
           "existed": 3,
@@ -8825,11 +9100,1167 @@
         }
       },
       "sourceSha": "a6c82c0c2"
+    },
+    "cardiac-lab.yml": {
+      "runs": 20,
+      "stepsInFile": [
+        "Resolve adopted supplier revisions",
+        "Check out adopted Circuit UI",
+        "Check out adopted engine",
+        "Install locked root inputs",
+        "Install locked Circuit UI browser dependencies",
+        "Install the actual GUI React runtime",
+        "Install Playwright Chromium and system libraries",
+        "Record exact execution inputs",
+        "Verify CARDIAC host, bundle, routing and lesson contracts",
+        "Shared CARDIAC lab with Circuit UI React 18",
+        "Shared CARDIAC lab with GUI React 16",
+        "Preserve browser observations and failure evidence"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Resolve adopted supplier revisions": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check out adopted Circuit UI": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check out adopted engine": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install locked root inputs": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install locked Circuit UI browser dependencies": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the actual GUI React runtime": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install Playwright Chromium and system libraries": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Record exact execution inputs": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify CARDIAC host, bundle, routing and lesson contracts": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Shared CARDIAC lab with Circuit UI React 18": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Shared CARDIAC lab with GUI React 16": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": "${{ !cancelled() }}",
+          "class": "always"
+        },
+        "Preserve browser observations and failure evidence": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "browser"
+          ],
+          "clause": "always()",
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "browser": {
+          "existed": 20,
+          "ran": 20,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "a8073ac67"
+    },
+    "crispbasic-cpu-emulation.yml": {
+      "runs": 14,
+      "stepsInFile": [
+        "Install the cross compiler and CPU emulator",
+        "Verify source, target and launch contracts",
+        "Cross-build the pinned interpreter for the guest CPU",
+        "Execute the actual guest instructions through QEMU",
+        "Run the documented emulator CLI route",
+        "Retain the architecture-verified executable and provenance"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Install the cross compiler and CPU emulator": {
+          "existed": 14,
+          "ran": 14,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-arm64 on cortex-a53",
+            "linux-armv7 on cortex-a7"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify source, target and launch contracts": {
+          "existed": 14,
+          "ran": 14,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-arm64 on cortex-a53",
+            "linux-armv7 on cortex-a7"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Cross-build the pinned interpreter for the guest CPU": {
+          "existed": 14,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-arm64 on cortex-a53",
+            "linux-armv7 on cortex-a7"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Execute the actual guest instructions through QEMU": {
+          "existed": 14,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-arm64 on cortex-a53",
+            "linux-armv7 on cortex-a7"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Run the documented emulator CLI route": {
+          "existed": 14,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-arm64 on cortex-a53",
+            "linux-armv7 on cortex-a7"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Retain the architecture-verified executable and provenance": {
+          "existed": 14,
+          "ran": 13,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "linux-arm64 on cortex-a53",
+            "linux-armv7 on cortex-a7"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        }
+      },
+      "jobs": {
+        "linux-arm64 on cortex-a53": {
+          "existed": 14,
+          "ran": 14,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "linux-armv7 on cortex-a7": {
+          "existed": 14,
+          "ran": 14,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "aa6c41af5"
+    },
+    "crispbasic.yml": {
+      "runs": 2,
+      "stepsInFile": [
+        "Install native build tools",
+        "Check source preparation",
+        "Build the pinned headless core",
+        "Run real native runtime and CLI tests",
+        "Run the standalone example",
+        "Check out the pinned SDK installer",
+        "Install the validated Emscripten toolchain",
+        "Install native parity and browser test dependencies",
+        "Install Brickwright source integration dependencies",
+        "Build both real interpreter backends",
+        "Retain the pinned WASM build for integration qualification",
+        "Verify WASM lifecycle and restricted host operations",
+        "Compare both backends against fixed expected results",
+        "Verify real browser workers and cleanup",
+        "Package and verify the browser runtime assets",
+        "Verify source round trips, controller profiles and coupled CAD physics",
+        "Verify shared circuit ownership and existing CAD cancellation",
+        "Verify staged assets and Brickwright rendering in Chromium",
+        "Restore this exact commit's qualified portable interpreter",
+        "Qualify capability discovery and real WASM CLI execution",
+        "Restore this run's qualified WASM build",
+        "Install the locked integration and browser dependencies",
+        "Prepare the ordinary production GUI sources",
+        "Install the locked GUI dependencies",
+        "Apply the ordinary VM, paint and render overlays",
+        "Verify the staged interpreter and production source prerequisites",
+        "Install Chromium for the production app",
+        "Build the complete production editor",
+        "Verify the emitted runtime's bytes and production asset boundary",
+        "Verify the emitted CAD SDK and robot project bytes",
+        "Drive the complete editor and Circuit in Chromium",
+        "Retain production qualification evidence"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Install native build tools": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native x64",
+            "Native arm64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check source preparation": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native x64",
+            "Native arm64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build the pinned headless core": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native x64",
+            "Native arm64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run real native runtime and CLI tests": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native x64",
+            "Native arm64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Run the standalone example": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Native x64",
+            "Native arm64"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check out the pinned SDK installer": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the validated Emscripten toolchain": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install native parity and browser test dependencies": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install Brickwright source integration dependencies": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build both real interpreter backends": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Retain the pinned WASM build for integration qualification": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify WASM lifecycle and restricted host operations": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Compare both backends against fixed expected results": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify real browser workers and cleanup": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Package and verify the browser runtime assets": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify source round trips, controller profiles and coupled CAD physics": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify shared circuit ownership and existing CAD cancellation": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify staged assets and Brickwright rendering in Chromium": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "wasm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Restore this run's qualified WASM build": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the locked integration and browser dependencies": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Prepare the ordinary production GUI sources": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the locked GUI dependencies": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Apply the ordinary VM, paint and render overlays": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify the staged interpreter and production source prerequisites": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install Chromium for the production app": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build the complete production editor": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify the emitted runtime's bytes and production asset boundary": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": "${{ !cancelled() && steps.build_editor.outcome == 'success' }}",
+          "class": "always"
+        },
+        "Verify the emitted CAD SDK and robot project bytes": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": "${{ !cancelled() && steps.build_editor.outcome == 'success' }}",
+          "class": "always"
+        },
+        "Drive the complete editor and Circuit in Chromium": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": "${{ !cancelled() && steps.build_editor.outcome == 'success' }}",
+          "class": "always"
+        },
+        "Retain production qualification evidence": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "production"
+          ],
+          "clause": "always()",
+          "class": "always"
+        },
+        "Restore this exact commit's qualified portable interpreter": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Portable CLI macos-15",
+            "Portable CLI windows-2025",
+            "Portable CLI ubuntu-24.04-arm"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Qualify capability discovery and real WASM CLI execution": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "Portable CLI macos-15",
+            "Portable CLI windows-2025",
+            "Portable CLI ubuntu-24.04-arm"
+          ],
+          "clause": null,
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "Native x64": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "wasm": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "Native arm64": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "production": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "Portable CLI macos-15": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "Portable CLI windows-2025": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "Portable CLI ubuntu-24.04-arm": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "3f1f9a41d",
+      "sourceBranch": "feature/crispbasic-board-targets-20261128"
+    },
+    "kim1-app.yml": {
+      "runs": 7,
+      "stepsInFile": [
+        "Resolve the exact candidate package inputs",
+        "Install locked root dependencies",
+        "Verify committed source and mirror checks",
+        "Vendor the pinned permissive Scratch sources",
+        "Integrate the owned app and gallery",
+        "Install locked GUI dependencies",
+        "Apply the VM, paint and render overlays",
+        "Verify installed source contents and package evidence",
+        "Build the actual application",
+        "Verify built proof and license assets",
+        "Prepare browser dependencies",
+        "Install Chromium",
+        "Serve the built application",
+        "Exercise KIM-1 through the actual app gallery"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Require green upstream evidence for the exact engine pin": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "upstream_evidence"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Resolve the exact candidate package inputs": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install locked root dependencies": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Verify committed source and mirror checks": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Vendor the pinned permissive Scratch sources": {
+          "existed": 7,
+          "ran": 6,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Integrate the owned app and gallery": {
+          "existed": 7,
+          "ran": 6,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Install locked GUI dependencies": {
+          "existed": 7,
+          "ran": 6,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Apply the VM, paint and render overlays": {
+          "existed": 7,
+          "ran": 6,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Verify installed source contents and package evidence": {
+          "existed": 7,
+          "ran": 6,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Build the actual application": {
+          "existed": 7,
+          "ran": 4,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Verify built proof and license assets": {
+          "existed": 7,
+          "ran": 4,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Prepare browser dependencies": {
+          "existed": 7,
+          "ran": 4,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Install Chromium": {
+          "existed": 7,
+          "ran": 4,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Serve the built application": {
+          "existed": 7,
+          "ran": 4,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        },
+        "Exercise KIM-1 through the actual app gallery": {
+          "existed": 7,
+          "ran": 4,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 3,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "app"
+          ],
+          "clause": null,
+          "class": "sometimes",
+          "why": "upstream failure — skipped only in runs where an earlier job failed"
+        }
+      },
+      "jobs": {
+        "upstream_evidence": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        },
+        "app": {
+          "existed": 7,
+          "ran": 7,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "96603299b"
+    },
+    "kim1-prepare.yml": {
+      "runs": 2,
+      "stepsInFile": [
+        "Resolve exact engine input",
+        "Derive package metadata from the explicit candidate pins",
+        "Derive GUI package metadata and owned mirrors",
+        "Regenerate source-bound package evidence",
+        "Record reviewable generated changes"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Resolve exact engine input": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "derive"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Derive package metadata from the explicit candidate pins": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "derive"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Derive GUI package metadata and owned mirrors": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "derive"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Regenerate source-bound package evidence": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "derive"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Record reviewable generated changes": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "derive"
+          ],
+          "clause": "always()",
+          "class": "always"
+        }
+      },
+      "jobs": {
+        "derive": {
+          "existed": 2,
+          "ran": 2,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "2f03d773d"
     }
   },
   "lastRefresh": {
-    "workflow": "service-worker-browser.yml",
-    "at": "2026-11-28T16:50:00.324Z",
-    "sourceSha": "a6c82c0c2"
+    "workflow": "kim1-prepare.yml",
+    "at": "2026-11-28T21:37:45.284Z",
+    "sourceSha": "2f03d773d"
   }
 }
