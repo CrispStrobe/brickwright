@@ -3223,10 +3223,30 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeDocumentState (document) {
-        const options = document.generationOptions;
+        let options = document.generationOptions;
+        // A bare portable .bw file has its runtime marker, but no editor profile.
+        // Resolve that requirement before BASIC conversion can choose a target's
+        // default (which may be a compiler or a native interpreter). A saved
+        // explicit profile remains authoritative and is still checked on convert.
+        if (document.lang === 'pseudocode' && !options.basicProfile) {
+            let portableSource = false;
+            try { portableSource = validateCrispBasicPseudocode(document.code); }
+            catch (e) { /* Retain invalid source for editing; conversion reports the marker diagnostic. */ }
+            if (portableSource) {
+                const profile = basicProfilesFor(document.target).find(item => item.browser || item.id === 'bbc');
+                if (profile) {
+                    options = {...options, basicProfile: profile.id, basicMode: 'crispbasic'};
+                    document = {...document, generationOptions: options};
+                }
+            }
+        }
+        const profile = basicProfileFor(document.target, options.basicProfile);
+        const portable = options.basicMode === 'crispbasic' &&
+            this.usesCrispBasicInterpreter(profile, {basicEngine: 'crispbasic'});
         return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
             basicProfile: options.basicProfile || 'bbc', basicLineNumbers: options.basicLineNumbers !== false,
+            ...(portable ? {basicEngine: 'crispbasic', basicPortableLibrary: true} : {}),
             jsExecution: options.execution === OWNED_CONSOLE_EXECUTION || document.execution === OWNED_CONSOLE_EXECUTION ||
                 document.projections.javascript?.execution === OWNED_CONSOLE_EXECUTION ? OWNED_CONSOLE_EXECUTION : 'classic'};
     }

@@ -48,11 +48,12 @@ import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {prepareCompiledBasic} from '/test-gui/lib/crispbasic-compiler.js';
 import VduTerminal from '/terminal.js';
-import {basicProfileFor, hiddenCodeDrafts, standaloneBasicDrafts}
+import {basicProfileFor, basicProfilesFor, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION}
     from '/test-gui/lib/code-source-document.js';
+import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
 const process = {env: {BW_ENABLE_CAD: false}};
 ${locale}
