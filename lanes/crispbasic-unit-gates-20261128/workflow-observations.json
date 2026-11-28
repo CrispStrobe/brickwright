@@ -1,0 +1,5717 @@
+{
+ "schemaVersion": 1,
+ "repository": "CrispStrobe/brickwright",
+ "scope": "Independent GitHub API readback of every newly registered run in canonical census commit94b5a444. Historic execution only; does not qualify the current composed candidate.",
+ "runs": [
+  {
+   "run": 46185877586,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/compile-basic-c99",
+   "sha": "a8073ac67107d3ffcc15c479fb524c92832f94c9",
+   "createdAt": "2026-11-28T20:20:25Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46185877586",
+   "jobs": [
+    {
+     "id": 141105536774,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46185229755,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+   "createdAt": "2026-11-28T20:13:12Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46185229755",
+   "jobs": [
+    {
+     "id": 141103527634,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46184676518,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/compile-basic-c99",
+   "sha": "fd48bb07d08d76a15c34cc96f672721a144af147",
+   "createdAt": "2026-11-28T20:07:01Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46184676518",
+   "jobs": [
+    {
+     "id": 141101799601,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46183640379,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "0f4920cbba99214fd5262439e274d0eb67d20210",
+   "createdAt": "2026-11-28T19:55:06Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46183640379",
+   "jobs": [
+    {
+     "id": 141098572567,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46182157618,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/compile-basic-c99",
+   "sha": "bd2e5e6d16150bc6e6147dcdffc1cb5382206a80",
+   "createdAt": "2026-11-28T19:37:38Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46182157618",
+   "jobs": [
+    {
+     "id": 141093913865,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46181365223,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/compile-basic-c99",
+   "sha": "735b4ca7d8558adcaea34d9666b297b9db09c658",
+   "createdAt": "2026-11-28T19:28:41Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46181365223",
+   "jobs": [
+    {
+     "id": 141091436363,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46179137947,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "6d3d685ddc757cd6ee75c51b5ac731dbe246bfdb",
+   "createdAt": "2026-11-28T19:03:23Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46179137947",
+   "jobs": [
+    {
+     "id": 141084499109,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46175419627,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "cd5770a0cf92ab67d75e23b779bbb5236630986d",
+   "createdAt": "2026-11-28T18:21:31Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46175419627",
+   "jobs": [
+    {
+     "id": 141072872452,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46174967604,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/compile-basic-c99",
+   "sha": "f9d828a9b320d26b163c9d4566bf2fa4d933277f",
+   "createdAt": "2026-11-28T18:16:37Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46174967604",
+   "jobs": [
+    {
+     "id": 141071480196,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46171478656,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "8918704a62ba0a5534ed12ec334456c73933a82d",
+   "createdAt": "2026-11-28T17:37:32Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46171478656",
+   "jobs": [
+    {
+     "id": 141060648254,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46170355420,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+   "createdAt": "2026-11-28T17:24:59Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46170355420",
+   "jobs": [
+    {
+     "id": 141057133492,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46169372674,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "6cd147e5a2647e0b9c1196cc8b5ceb0f47b715f2",
+   "createdAt": "2026-11-28T17:13:59Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46169372674",
+   "jobs": [
+    {
+     "id": 141054060717,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46168709116,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "92ce0494c4524551e43660f4608a2581e82fddeb",
+   "createdAt": "2026-11-28T17:06:36Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46168709116",
+   "jobs": [
+    {
+     "id": 141051994138,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46168284127,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/cowgol-platforms-20261128",
+   "sha": "5b8c0717c690d5d90befea2ae973d2f306c4f813",
+   "createdAt": "2026-11-28T17:01:55Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46168284127",
+   "jobs": [
+    {
+     "id": 141050658283,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46167441255,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/cowgol-platforms-20261128",
+   "sha": "10f0cbc5befbeebe2d3fe559d6e1e58b3619ae64",
+   "createdAt": "2026-11-28T16:52:13Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46167441255",
+   "jobs": [
+    {
+     "id": 141047999059,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46166300527,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/cowgol-platforms-20261128",
+   "sha": "b50f566a9feef6b7c27e3618f891660c55dfb5cf",
+   "createdAt": "2026-11-28T16:39:17Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46166300527",
+   "jobs": [
+    {
+     "id": 141044476812,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46164623719,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/cowgol-platforms-20261128",
+   "sha": "f67974e92c0f405e8e6d9cfc64212390a5e5d939",
+   "createdAt": "2026-11-28T16:20:27Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46164623719",
+   "jobs": [
+    {
+     "id": 141039306644,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46164190626,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/cowgol-platforms-20261128",
+   "sha": "c4fb170262690d73f31c0648cfe71bf9d6376f91",
+   "createdAt": "2026-11-28T16:15:39Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46164190626",
+   "jobs": [
+    {
+     "id": 141037959447,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46163200599,
+   "workflow": "cardiac-lab.yml",
+   "branch": "feat/cowgol-platforms-20261128",
+   "sha": "8da072cf227bbf82c0cb458c5c779dddcb8d3116",
+   "createdAt": "2026-11-28T16:04:42Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46163200599",
+   "jobs": [
+    {
+     "id": 141034895068,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46162137367,
+   "workflow": "cardiac-lab.yml",
+   "branch": "codex/code-worker-ownership-2026-11-27",
+   "sha": "737eff86ec419c7ece2b46a26e70257c134eb611",
+   "createdAt": "2026-11-28T15:52:23Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46162137367",
+   "jobs": [
+    {
+     "id": 141031571326,
+     "name": "browser",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve adopted supplier revisions",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked Circuit UI browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the actual GUI React runtime",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Playwright Chromium and system libraries",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record exact execution inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify CARDIAC host, bundle, routing and lesson contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with Circuit UI React 18",
+       "conclusion": "success"
+      },
+      {
+       "name": "Shared CARDIAC lab with GUI React 16",
+       "conclusion": "success"
+      },
+      {
+       "name": "Preserve browser observations and failure evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted engine",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out adopted Circuit UI",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46190600692,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "fix/crispbasic-cad-runtime-route-20261128",
+   "sha": "aa6c41af5062520cb062675f523d69f9f8e45b75",
+   "createdAt": "2026-11-28T21:14:56Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46190600692",
+   "jobs": [
+    {
+     "id": 141120270153,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141120270439,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46185229758,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+   "createdAt": "2026-11-28T20:13:12Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46185229758",
+   "jobs": [
+    {
+     "id": 141103530193,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141103530445,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46179138088,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "6d3d685ddc757cd6ee75c51b5ac731dbe246bfdb",
+   "createdAt": "2026-11-28T19:03:24Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46179138088",
+   "jobs": [
+    {
+     "id": 141084500035,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141084500268,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46175419620,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "cd5770a0cf92ab67d75e23b779bbb5236630986d",
+   "createdAt": "2026-11-28T18:21:31Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46175419620",
+   "jobs": [
+    {
+     "id": 141072872550,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141072872741,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46171504265,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "wip/feat/crispbasic-pico-20261128",
+   "sha": "bb9ae4f6eebac63b8a7eef6027c1fa3c980631a6",
+   "createdAt": "2026-11-28T17:37:50Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46171504265",
+   "jobs": [
+    {
+     "id": 141060729219,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141060729498,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46171499884,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "wip/feat/crispbasic-compile-20261128",
+   "sha": "c8b0befe3b2f356737c50df084ac5f3b7255dd91",
+   "createdAt": "2026-11-28T17:37:47Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46171499884",
+   "jobs": [
+    {
+     "id": 141060715818,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141060716054,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46171478657,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "8918704a62ba0a5534ed12ec334456c73933a82d",
+   "createdAt": "2026-11-28T17:37:32Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46171478657",
+   "jobs": [
+    {
+     "id": 141060651607,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141060651788,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46171014773,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "integ/followup-lanes-20261128",
+   "sha": "7367d5455bdbd3a3c9ff35af4a2387d95ad88567",
+   "createdAt": "2026-11-28T17:32:23Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46171014773",
+   "jobs": [
+    {
+     "id": 141059211694,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141059212589,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46169364830,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "6cd147e5a2647e0b9c1196cc8b5ceb0f47b715f2",
+   "createdAt": "2026-11-28T17:13:53Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46169364830",
+   "jobs": [
+    {
+     "id": 141054039473,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141054039764,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46169150596,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-profile-api-20261128",
+   "sha": "dc315b6e4cb50327fd245574b9913a42a5d5e5b4",
+   "createdAt": "2026-11-28T17:11:27Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46169150596",
+   "jobs": [
+    {
+     "id": 141053354634,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141053354853,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46169067260,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-target-examples-20261128",
+   "sha": "95081a9b71be5a32dfe01666a0ab247562c2031a",
+   "createdAt": "2026-11-28T17:10:33Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46169067260",
+   "jobs": [
+    {
+     "id": 141053094240,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141053094513,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46168974967,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "feature/crispbasic-board-cli-20261128",
+   "sha": "0998294b48082d06a205e84083fba16b0b56d4f4",
+   "createdAt": "2026-11-28T17:09:34Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46168974967",
+   "jobs": [
+    {
+     "id": 141052817148,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141052817354,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46166801698,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "integ/followup-lanes-20261128",
+   "sha": "978ac0a53982843628f6c783d852f508f206d824",
+   "createdAt": "2026-11-28T16:45:00Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46166801698",
+   "jobs": [
+    {
+     "id": 141046036277,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141046036419,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46146787241,
+   "workflow": "crispbasic-cpu-emulation.yml",
+   "branch": "recovery/crispbasic-finish-20261128",
+   "sha": "fad00127a0852412da33538d7045e742f23a4a49",
+   "createdAt": "2026-11-28T12:52:16Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46146787241",
+   "jobs": [
+    {
+     "id": 140984476039,
+     "name": "linux-arm64 on cortex-a53",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 140984476271,
+     "name": "linux-armv7 on cortex-a7",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the cross compiler and CPU emulator",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source, target and launch contracts",
+       "conclusion": "success"
+      },
+      {
+       "name": "Cross-build the pinned interpreter for the guest CPU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Execute the actual guest instructions through QEMU",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the documented emulator CLI route",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the architecture-verified executable and provenance",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46185229752,
+   "workflow": "crispbasic.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+   "createdAt": "2026-11-28T20:13:12Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46185229752",
+   "jobs": [
+    {
+     "id": 141103530476,
+     "name": "Native x64",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install native build tools",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check source preparation",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the pinned headless core",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run real native runtime and CLI tests",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the standalone example",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141103530781,
+     "name": "wasm",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out the pinned SDK installer",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the validated Emscripten toolchain",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install native parity and browser test dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Brickwright source integration dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build both real interpreter backends",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the pinned WASM build for integration qualification",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify WASM lifecycle and restricted host operations",
+       "conclusion": "success"
+      },
+      {
+       "name": "Compare both backends against fixed expected results",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify real browser workers and cleanup",
+       "conclusion": "success"
+      },
+      {
+       "name": "Package and verify the browser runtime assets",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source round trips, controller profiles and coupled CAD physics",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify shared circuit ownership and existing CAD cancellation",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify staged assets and Brickwright rendering in Chromium",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out the pinned SDK installer",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141103530831,
+     "name": "Native arm64",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install native build tools",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check source preparation",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the pinned headless core",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run real native runtime and CLI tests",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the standalone example",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141108243430,
+     "name": "production",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this run's qualified WASM build",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the locked integration and browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Prepare the ordinary production GUI sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the ordinary VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify the staged interpreter and production source prerequisites",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Chromium for the production app",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the complete production editor",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify the emitted runtime's bytes and production asset boundary",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify the emitted CAD SDK and robot project bytes",
+       "conclusion": "success"
+      },
+      {
+       "name": "Drive the complete editor and Circuit in Chromium",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Retain production qualification evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141108243471,
+     "name": "Portable CLI macos-15",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this exact commit's qualified portable interpreter",
+       "conclusion": "success"
+      },
+      {
+       "name": "Qualify capability discovery and real WASM CLI execution",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141108243473,
+     "name": "Portable CLI windows-2025",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this exact commit's qualified portable interpreter",
+       "conclusion": "success"
+      },
+      {
+       "name": "Qualify capability discovery and real WASM CLI execution",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141108243525,
+     "name": "Portable CLI ubuntu-24.04-arm",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this exact commit's qualified portable interpreter",
+       "conclusion": "success"
+      },
+      {
+       "name": "Qualify capability discovery and real WASM CLI execution",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 46170346710,
+   "workflow": "crispbasic.yml",
+   "branch": "feature/crispbasic-board-targets-20261128",
+   "sha": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+   "createdAt": "2026-11-28T17:24:53Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46170346710",
+   "jobs": [
+    {
+     "id": 141057108625,
+     "name": "Native x64",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install native build tools",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check source preparation",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the pinned headless core",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run real native runtime and CLI tests",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the standalone example",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141057108799,
+     "name": "Native arm64",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install native build tools",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check source preparation",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the pinned headless core",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run real native runtime and CLI tests",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run the standalone example",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141057109010,
+     "name": "wasm",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Check out the pinned SDK installer",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the validated Emscripten toolchain",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install native parity and browser test dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Brickwright source integration dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build both real interpreter backends",
+       "conclusion": "success"
+      },
+      {
+       "name": "Retain the pinned WASM build for integration qualification",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify WASM lifecycle and restricted host operations",
+       "conclusion": "success"
+      },
+      {
+       "name": "Compare both backends against fixed expected results",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify real browser workers and cleanup",
+       "conclusion": "success"
+      },
+      {
+       "name": "Package and verify the browser runtime assets",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify source round trips, controller profiles and coupled CAD physics",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify shared circuit ownership and existing CAD cancellation",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify staged assets and Brickwright rendering in Chromium",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Check out the pinned SDK installer",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141062217833,
+     "name": "production",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this run's qualified WASM build",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the locked integration and browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Prepare the ordinary production GUI sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install the locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the ordinary VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify the staged interpreter and production source prerequisites",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Chromium for the production app",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the complete production editor",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify the emitted runtime's bytes and production asset boundary",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify the emitted CAD SDK and robot project bytes",
+       "conclusion": "success"
+      },
+      {
+       "name": "Drive the complete editor and Circuit in Chromium",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Retain production qualification evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141062217877,
+     "name": "Portable CLI windows-2025",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this exact commit's qualified portable interpreter",
+       "conclusion": "success"
+      },
+      {
+       "name": "Qualify capability discovery and real WASM CLI execution",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141062217907,
+     "name": "Portable CLI macos-15",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this exact commit's qualified portable interpreter",
+       "conclusion": "success"
+      },
+      {
+       "name": "Qualify capability discovery and real WASM CLI execution",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 141062217908,
+     "name": "Portable CLI ubuntu-24.04-arm",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Restore this exact commit's qualified portable interpreter",
+       "conclusion": "success"
+      },
+      {
+       "name": "Qualify capability discovery and real WASM CLI execution",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45768799855,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim-expansion-brickwright",
+   "sha": "96603299b48d91c430639057b5dabc55bb2a0eb3",
+   "createdAt": "2026-11-26T06:31:35Z",
+   "conclusion": "success",
+   "attempt": 2,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45768799855",
+   "jobs": [
+    {
+     "id": 139761270643,
+     "name": "upstream_evidence",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139761272898,
+     "name": "app",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "success"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "success"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "success"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45767676379,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim-expansion-brickwright",
+   "sha": "c9aa344884dda5a36b3889d5e3769db88c39e477",
+   "createdAt": "2026-11-26T06:21:54Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45767676379",
+   "jobs": [
+    {
+     "id": 139732435388,
+     "name": "upstream_evidence",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139732435752,
+     "name": "app",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "success"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45765155730,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim-expansion-brickwright",
+   "sha": "62ad152cf75af077312a6c649fe555bbc33cc3fc",
+   "createdAt": "2026-11-26T05:59:45Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45765155730",
+   "jobs": [
+    {
+     "id": 139724211995,
+     "name": "upstream_evidence",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139724212520,
+     "name": "app",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45762350228,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim-expansion-brickwright",
+   "sha": "3492d53ceb5297d3d611435cce3009bdfbf1482f",
+   "createdAt": "2026-11-26T05:33:13Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45762350228",
+   "jobs": [
+    {
+     "id": 139715045637,
+     "name": "upstream_evidence",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139715046032,
+     "name": "app",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "success"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45754056529,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim1-hardware-integration",
+   "sha": "55bd7275668a1d41379616e9354ece6213f7f7d5",
+   "createdAt": "2026-11-26T04:15:30Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45754056529",
+   "jobs": [
+    {
+     "id": 139688380562,
+     "name": "upstream_evidence",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139688380884,
+     "name": "app",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "success"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "success"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "success"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45710572194,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim1-hardware-integration",
+   "sha": "ff3ee75d8e8b13d752abb70955bc622869e8f59b",
+   "createdAt": "2026-11-25T22:08:03Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45710572194",
+   "jobs": [
+    {
+     "id": 139543610311,
+     "name": "app",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "success"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "success"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "success"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139543610805,
+     "name": "upstream_evidence",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45709736264,
+   "workflow": "kim1-app.yml",
+   "branch": "feat/kim1-circuits",
+   "sha": "1512f923b42d64ab13dfdba969ef02fc1591bc8d",
+   "createdAt": "2026-11-25T22:02:23Z",
+   "conclusion": "failure",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45709736264",
+   "jobs": [
+    {
+     "id": 139540746414,
+     "name": "upstream_evidence",
+     "conclusion": "failure",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Require green upstream evidence for the exact engine pin",
+       "conclusion": "failure"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "skipped"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    },
+    {
+     "id": 139540746767,
+     "name": "app",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve the exact candidate package inputs",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked root dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify committed source and mirror checks",
+       "conclusion": "success"
+      },
+      {
+       "name": "Vendor the pinned permissive Scratch sources",
+       "conclusion": "success"
+      },
+      {
+       "name": "Integrate the owned app and gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install locked GUI dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Apply the VM, paint and render overlays",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify installed source contents and package evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Build the actual application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Verify built proof and license assets",
+       "conclusion": "success"
+      },
+      {
+       "name": "Prepare browser dependencies",
+       "conclusion": "success"
+      },
+      {
+       "name": "Install Chromium",
+       "conclusion": "success"
+      },
+      {
+       "name": "Serve the built application",
+       "conclusion": "success"
+      },
+      {
+       "name": "Exercise KIM-1 through the actual app gallery",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45706274340,
+   "workflow": "kim1-prepare.yml",
+   "branch": "feat/kim1-circuits",
+   "sha": "2f03d773db08ee60b12570f84116eb7e0b8abfe7",
+   "createdAt": "2026-11-25T21:39:02Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45706274340",
+   "jobs": [
+    {
+     "id": 139528964715,
+     "name": "derive",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve exact engine input",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Derive package metadata from the explicit candidate pins",
+       "conclusion": "success"
+      },
+      {
+       "name": "Derive GUI package metadata and owned mirrors",
+       "conclusion": "success"
+      },
+      {
+       "name": "Regenerate source-bound package evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record reviewable generated changes",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "run": 45702935944,
+   "workflow": "kim1-prepare.yml",
+   "branch": "feat/kim1-circuits",
+   "sha": "9b5ae3d08d1247b0bd32f800359b61fbde643ed4",
+   "createdAt": "2026-11-25T21:17:15Z",
+   "conclusion": "success",
+   "attempt": 1,
+   "url": "https://github.com/CrispStrobe/brickwright/actions/runs/45702935944",
+   "jobs": [
+    {
+     "id": 139517451265,
+     "name": "derive",
+     "conclusion": "success",
+     "steps": [
+      {
+       "name": "Set up job",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Resolve exact engine input",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Derive package metadata from the explicit candidate pins",
+       "conclusion": "success"
+      },
+      {
+       "name": "Derive GUI package metadata and owned mirrors",
+       "conclusion": "success"
+      },
+      {
+       "name": "Regenerate source-bound package evidence",
+       "conclusion": "success"
+      },
+      {
+       "name": "Record reviewable generated changes",
+       "conclusion": "success"
+      },
+      {
+       "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+       "conclusion": "success"
+      },
+      {
+       "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+       "conclusion": "success"
+      },
+      {
+       "name": "Complete job",
+       "conclusion": "success"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
