@@ -1,0 +1,97 @@
+TAP version 13
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<worktree>/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <worktree>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the browser shell edits BASIC through the actual authored document
+ok 1 - the browser shell edits BASIC through the actual authored document
+  ---
+  duration_ms: 9.094131
+  type: 'test'
+  ...
+# Subtest: browser edits retain the target and independent drafts while invalidating stale projections
+ok 2 - browser edits retain the target and independent drafts while invalidating stale projections
+  ---
+  duration_ms: 5.99359
+  type: 'test'
+  ...
+# Subtest: the browser-shell regression control detects the missing document import
+ok 3 - the browser-shell regression control detects the missing document import
+  ---
+  duration_ms: 3.012489
+  type: 'test'
+  ...
+# Subtest: the browser-shell regression control detects a missing production adapter
+ok 4 - the browser-shell regression control detects a missing production adapter
+  ---
+  duration_ms: 2.872427
+  type: 'test'
+  ...
+# Subtest: the browser shell binds the actual Compile BASIC method and preserves authored source for native
+ok 5 - the browser shell binds the actual Compile BASIC method and preserves authored source for native
+  ---
+  duration_ms: 4.017466
+  type: 'test'
+  ...
+# Subtest: the browser shell binds the actual Compile BASIC method and preserves authored source for arduino-uno
+ok 6 - the browser shell binds the actual Compile BASIC method and preserves authored source for arduino-uno
+  ---
+  duration_ms: 1.580397
+  type: 'test'
+  ...
+# Subtest: the compiled browser-shell control detects a missing production projection import
+ok 7 - the compiled browser-shell control detects a missing production projection import
+  ---
+  duration_ms: 3.428917
+  type: 'test'
+  ...
+# Subtest: batched React state commits the compiled projection before releasing its request
+not ok 8 - batched React state commits the compiled projection before releasing its request
+  ---
+  duration_ms: 2.466163
+  type: 'test'
+  location: '<worktree>/test/crispbasic-browser-harness.test.mjs:160:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Compiling BASIC to C99…
+    
+    'basic' !== 'c'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'c'
+  actual: 'basic'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree>/test/crispbasic-browser-harness.test.mjs:169:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a queued source edit wins over the delayed compiler result
+ok 9 - a queued source edit wins over the delayed compiler result
+  ---
+  duration_ms: 2.433825
+  type: 'test'
+  ...
+# Subtest: a queued target edit wins over the delayed compiler result
+ok 10 - a queued target edit wins over the delayed compiler result
+  ---
+  duration_ms: 3.336848
+  type: 'test'
+  ...
+# Subtest: a queued profile edit wins over the delayed compiler result
+ok 11 - a queued profile edit wins over the delayed compiler result
+  ---
+  duration_ms: 1.55632
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 10
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 161.450956

@@ -5924,13 +5924,15 @@ class PseudocodeImporter extends React.Component {
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
-        const buffers = this.state.buffers;
+        const compileState = {...this.state};
         const document = this.codeDocumentSnapshot();
         const device = this.codeDevice();
         const vm = this.props.vm;
         const request = this._basicCompileRequest = {};
         const owns = () => !this._unmounted && this._basicCompileRequest === request;
-        const current = () => owns() && this.state.buffers === buffers && this.state.lang === 'basic' &&
+        const current = (state = this.state) => owns() && state.buffers === compileState.buffers && state.lang === 'basic' &&
+            state.codeDocument === compileState.codeDocument && state.libraryTarget === compileState.libraryTarget &&
+            state.basicProfile === compileState.basicProfile && state.basicEngine === compileState.basicEngine &&
             this.codeDevice() === device && this.props.vm === vm;
         this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
         try {
@@ -5946,7 +5948,7 @@ class PseudocodeImporter extends React.Component {
             const next = addCodeProjection(document, {lang: 'c', code: built.c,
                 sourceRevision: document.revision, options: this.genOpts('c'),
                 diagnostics: {direction: 'BBC BASIC → C99', preserved: true, changed: [], unsupported: []}});
-            this.setState(state => current() ? {
+            this.setState(state => current(state) ? {
                 ...this.withRetainedDrafts(this.codeDocumentState(next), state, 'c'),
                 lang: 'c', output: null, basicDiagnostic: null,
                 status: built.target === 'pico' ? this.L.basicC99Pico :
@@ -5959,7 +5961,12 @@ class PseudocodeImporter extends React.Component {
                 if (diagnostic.line) this.setHighlightedLine(diagnostic.line);
             }
         } finally {
-            if (owns()) { this._basicCompileRequest = null; this.setState({busy: false}); }
+            // React can batch the projection updater with this completion.
+            // Keep ownership until both have committed; otherwise current()
+            // rejects our own queued result before React evaluates it.
+            if (owns()) this.setState({busy: false}, () => {
+                if (this._basicCompileRequest === request) this._basicCompileRequest = null;
+            });
         }
     }
 
