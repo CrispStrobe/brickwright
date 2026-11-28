@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import JSZip from 'jszip';
+import * as editorOverflow from '../overlay/scratch-gui/src/components/tw-pseudocode/editor-overflow-styles.js';
 import * as cameraPreferences from '../overlay/scratch-gui/src/lib/bw-camera-preferences.js';
 import * as project from '../overlay/scratch-gui/src/lib/bw-cad-project.js';
 import * as sdk from '../overlay/scratch-gui/static/cad-sdk/sdk.js';
@@ -64,6 +65,7 @@ async function fixture ({text = documentText('First project'), loadSDK} = {}) {
     }};
     const module = {exports: {}};
     new Function('require', 'module', 'exports', code)(name => {
+        if (name === './editor-overflow-styles.js') return editorOverflow;
         if (name === './cad-circuit-panel.jsx') return {__esModule: true, default: () => null};
         if (name.endsWith('/bw-cad-robot-catalog.js')) return {CAD_ROBOT_EXAMPLES:[{id:'robot-tt-rover'}]};
         if (name.endsWith('/bw-cad-robot-projects.js')) return {openCadRobotProject:async()=>false};
