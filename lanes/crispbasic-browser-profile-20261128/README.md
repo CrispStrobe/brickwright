@@ -25,7 +25,11 @@ The browser profile always uses the existing WASM interpreter. A stale Z80
 engine setting cannot redirect it. Its optional Circuit/CAD connection still
 passes through the real board/session ownership and pin validation. Choosing
 the profile does not rewrite or retarget the authored document. The existing
-generic BBC/Z80 selector remains available for its original profiles.
+generic BBC/Z80 selector remains available for its original profiles. The
+generic Pico MicroPython-send action is hidden while editing BASIC; native
+Pico BASIC firmware controls keep their separate media-backed route. An
+executable control-predicate test covers the BASIC and ordinary Python/C
+branches.
 
 The production driver selects this public profile before the unchanged
 interpreter/output/pin/CAD assertions. All fourteen scenarios, existing
@@ -47,7 +51,7 @@ node --test --test-reporter=tap test/code-device-languages.test.mjs \
   test/crispbasic-browser-harness.test.mjs test/crispbasic-production-ui.test.mjs
 ```
 
-**91 passed, zero failed or skipped.** See [board-node.tap](board-node.tap).
+**92 passed, zero failed or skipped.** See [board-node.tap](board-node.tap).
 The registry checks distinguish browser execution from native/media claims;
 actual editor-method tests preserve Uno/Pico source ownership and exercise the
 WASM adapter and Circuit/CAD handoff with a stale Z80 preference. Existing

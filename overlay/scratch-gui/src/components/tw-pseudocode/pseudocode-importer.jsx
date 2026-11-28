@@ -7656,7 +7656,7 @@ class PseudocodeImporter extends React.Component {
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
-                        {this.currentDevice() === 'pico' && !picoBasicHardware ? (
+                        {this.currentDevice() === 'pico' && !picoBasicHardware && this.state.lang !== 'basic' ? (
                             <button onClick={this.deployToPico} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
