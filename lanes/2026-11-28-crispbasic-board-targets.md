@@ -272,3 +272,104 @@ CI set and all fourteen complete-editor scenarios before the guarded main
 advance. This record remains DONE in the same implementation candidate; final
 hosted results and landing are recorded in the PR without a ledger-only
 successor.
+
+## Preserve qualification evidence outside the claim registry
+
+The complete lane registry remains one dated Markdown file per claim. Hosted
+Build run 46199315544 at `88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea`
+found misfiled qualification evidence beneath `lanes/`; the unchanged reader
+refused that layout. The following relocations preserve every evidence byte,
+Git blob identity and relative link. The reader, validator, claim filename
+rules and existing negative controls are unchanged. Every valid dated claim
+remains in `lanes/`.
+
+All destinations are under the existing `docs/validation/` directory. JSON,
+TAP and log files retain the ordinary strict source-pin role. Markdown files
+are historical explanatory prose under the existing documentation role; no
+new pin-policy exception is introduced.
+
+Three archived JSON fields still name their original capture locations:
+`crispbasic-concurrent-reconciliation-20261128/census-verification.json`,
+`crispbasic-unit-gates-20261128/census-qualification.json`, and
+`crispbasic-unit-gates-20261128/qualification.json`. Those historical fields
+are preserved verbatim. Resolve their original `lanes/` paths through the map
+below; this relocation does not claim a new measurement or alter an outcome.
+
+| Original path | Current path | Preserved Git blob |
+| --- | --- | --- |
+| `lanes/crispbasic-browser-profile-20261128/README.md` | `docs/validation/crispbasic-browser-profile-20261128/README.md` | `a290f9765236e428a3d4990edaf8840b95aceff3` |
+| `lanes/crispbasic-browser-profile-20261128/board-node.tap` | `docs/validation/crispbasic-browser-profile-20261128/board-node.tap` | `eb7d9e010baee2a6c3125c2fe5c88831e822cb94` |
+| `lanes/crispbasic-browser-profile-20261128/pico-firmware.tap` | `docs/validation/crispbasic-browser-profile-20261128/pico-firmware.tap` | `7e25441183cb9ce06a20894a2af296ff9d339f89` |
+| `lanes/crispbasic-cad-runtime-20261128/README.md` | `docs/validation/crispbasic-cad-runtime-20261128/README.md` | `a31faaf65b540eb2ef99ace1fada528c1cd3e86b` |
+| `lanes/crispbasic-cad-runtime-20261128/physics.log` | `docs/validation/crispbasic-cad-runtime-20261128/physics.log` | `25463df34df50e2d6f93978cf9b35b344052cfbd` |
+| `lanes/crispbasic-cad-runtime-20261128/runtime.json` | `docs/validation/crispbasic-cad-runtime-20261128/runtime.json` | `4ac08824cc4dd2bda9a0daa1d4d1f5d18d25a4d2` |
+| `lanes/crispbasic-cad-runtime-20261128/source-guards.log` | `docs/validation/crispbasic-cad-runtime-20261128/source-guards.log` | `7d2d6e1ba7e822965580e7bbe38a0537f6ca6adb` |
+| `lanes/crispbasic-composed-board-20261128/arcade-checksum-triage.md` | `docs/validation/crispbasic-composed-board-20261128/arcade-checksum-triage.md` | `74f07b8d973be7a7c7e7520165aff344f5fe36d7` |
+| `lanes/crispbasic-composed-board-20261128/combined-board-editor.tap` | `docs/validation/crispbasic-composed-board-20261128/combined-board-editor.tap` | `eb50b7ae3e0d370839bb3094aae2a2ac4e627819` |
+| `lanes/crispbasic-composed-board-20261128/combined-mirrors.json` | `docs/validation/crispbasic-composed-board-20261128/combined-mirrors.json` | `fe51488c7066f6687ef680d6bfaa4f7768ef205c` |
+| `lanes/crispbasic-composed-board-20261128/final-composed-gates.tap` | `docs/validation/crispbasic-composed-board-20261128/final-composed-gates.tap` | `1a3d79af9d5655ff5c242e1e00141aff4e5c4f57` |
+| `lanes/crispbasic-composed-board-20261128/landing-gates.md` | `docs/validation/crispbasic-composed-board-20261128/landing-gates.md` | `a549492b4dbf860153a9c5bac32744d2dce31432` |
+| `lanes/crispbasic-composed-board-20261128/preference-fixed.json` | `docs/validation/crispbasic-composed-board-20261128/preference-fixed.json` | `08825c37a924925f5dc3d5cc233c6c37a0a9d353` |
+| `lanes/crispbasic-composed-board-20261128/preference-fixed.tap` | `docs/validation/crispbasic-composed-board-20261128/preference-fixed.tap` | `9e932e389c3b41233292d9b58e20c189354f62f6` |
+| `lanes/crispbasic-composed-board-20261128/qualification.json` | `docs/validation/crispbasic-composed-board-20261128/qualification.json` | `53dde4e1f72938bdc20b25f1f4386f9d2be05498` |
+| `lanes/crispbasic-concurrent-reconciliation-20261128/census-verification.json` | `docs/validation/crispbasic-concurrent-reconciliation-20261128/census-verification.json` | `ff2cd183c17af0b504b611794dfaca0809fd8061` |
+| `lanes/crispbasic-concurrent-reconciliation-20261128/focused.tap` | `docs/validation/crispbasic-concurrent-reconciliation-20261128/focused.tap` | `e01544423a297a8ed41a224057ea17643aa3a42b` |
+| `lanes/crispbasic-concurrent-reconciliation-20261128/qualification.json` | `docs/validation/crispbasic-concurrent-reconciliation-20261128/qualification.json` | `d4aa560e40a4abe4fc0eae441db0a1988e8c8a21` |
+| `lanes/crispbasic-concurrent-reconciliation-20261128/runtime-workflow-observation.json` | `docs/validation/crispbasic-concurrent-reconciliation-20261128/runtime-workflow-observation.json` | `967a2305725e0989c4ee1b5f69f0e835ad3da8c2` |
+| `lanes/crispbasic-portable-preference-20261128/README.md` | `docs/validation/crispbasic-portable-preference-20261128/README.md` | `f2813554583fa8434b17a8655af3765853d31445` |
+| `lanes/crispbasic-portable-preference-20261128/hosted-before.log` | `docs/validation/crispbasic-portable-preference-20261128/hosted-before.log` | `5bfbb82156fac66b582ac4c099ece48fa0dceaa9` |
+| `lanes/crispbasic-portable-preference-20261128/node.tap` | `docs/validation/crispbasic-portable-preference-20261128/node.tap` | `1b9b53462a08c9df812650d12d11e537cc15680f` |
+| `lanes/crispbasic-pr1868-driver-20261128.tap` | `docs/validation/crispbasic-pr1868-driver-20261128.tap` | `e531a81a59d4cd7a17580bd7d107884d50bf3c14` |
+| `lanes/crispbasic-pr1868-reconciliation-20261128.md` | `docs/validation/crispbasic-pr1868-reconciliation-20261128.md` | `b4aca07baa3c815891013bb83ce2a10ff43756d4` |
+| `lanes/crispbasic-production-composition-20261128.md` | `docs/validation/crispbasic-production-composition-20261128.md` | `9da968cda1ec28bf1054de6a063ec53d06436563` |
+| `lanes/crispbasic-production-ui-20261128.md` | `docs/validation/crispbasic-production-ui-20261128.md` | `983a54c47df5d5245a5f00db62fdef8ad64c8366` |
+| `lanes/crispbasic-unit-gates-20261128/canonical-census.log` | `docs/validation/crispbasic-unit-gates-20261128/canonical-census.log` | `782976ccfe521ea9ba32d7b355d41984d4385a69` |
+| `lanes/crispbasic-unit-gates-20261128/census-qualification.json` | `docs/validation/crispbasic-unit-gates-20261128/census-qualification.json` | `43832670099494e5b60d6abc3e1ac032c1d214cd` |
+| `lanes/crispbasic-unit-gates-20261128/composed-cardiac-locale.tap` | `docs/validation/crispbasic-unit-gates-20261128/composed-cardiac-locale.tap` | `df544454e2b991bdab9e65dd95989241600dce7d` |
+| `lanes/crispbasic-unit-gates-20261128/composed-gate-census.tap` | `docs/validation/crispbasic-unit-gates-20261128/composed-gate-census.tap` | `d77e7adc014d34a2a98ad71ee7ddd2ae5a3d47a0` |
+| `lanes/crispbasic-unit-gates-20261128/composed-harness-qualification.json` | `docs/validation/crispbasic-unit-gates-20261128/composed-harness-qualification.json` | `820a0a91cbcb4a2943aa1105e21f7d20f72d1f72` |
+| `lanes/crispbasic-unit-gates-20261128/composed-i8086-guards.tap` | `docs/validation/crispbasic-unit-gates-20261128/composed-i8086-guards.tap` | `6a2a354be94ea9ad53fa77c17d72feeb32306e42` |
+| `lanes/crispbasic-unit-gates-20261128/composed-shapes-and-freedos.tap` | `docs/validation/crispbasic-unit-gates-20261128/composed-shapes-and-freedos.tap` | `a0fc4a5777f590bbf4a34caeb0929f8fc691d299` |
+| `lanes/crispbasic-unit-gates-20261128/composed-unit3.tap` | `docs/validation/crispbasic-unit-gates-20261128/composed-unit3.tap` | `6e51ad3f82957e6d8989fd1503ebfc75e8fcb876` |
+| `lanes/crispbasic-unit-gates-20261128/composed-ux.tap` | `docs/validation/crispbasic-unit-gates-20261128/composed-ux.tap` | `3649d17265ad9a10ab00757d49abb238db276f5c` |
+| `lanes/crispbasic-unit-gates-20261128/composition-review.json` | `docs/validation/crispbasic-unit-gates-20261128/composition-review.json` | `7121a50bef5dfbc97c13b0fab96bb8fd6151b68d` |
+| `lanes/crispbasic-unit-gates-20261128/coverage-and-interim-census.log` | `docs/validation/crispbasic-unit-gates-20261128/coverage-and-interim-census.log` | `f41b4b56acfe4ef801e86cb7edc880a5c6a1d74f` |
+| `lanes/crispbasic-unit-gates-20261128/focused.log` | `docs/validation/crispbasic-unit-gates-20261128/focused.log` | `2327aceba46cc43286ed8f265194e295154b3d7d` |
+| `lanes/crispbasic-unit-gates-20261128/qualification.json` | `docs/validation/crispbasic-unit-gates-20261128/qualification.json` | `0f165103ed332aca353e527c9a800851cbfc398b` |
+| `lanes/crispbasic-unit-gates-20261128/workflow-observations.json` | `docs/validation/crispbasic-unit-gates-20261128/workflow-observations.json` | `943f88c093e84e99657f446b4b917645afa641cd` |
+| `lanes/crispbasic-unit3-harness-20261128/README.md` | `docs/validation/crispbasic-unit3-harness-20261128/README.md` | `c2e3738edbda7de76161b3f49c35836b156d90c3` |
+| `lanes/crispbasic-unit3-harness-20261128/focused.tap` | `docs/validation/crispbasic-unit3-harness-20261128/focused.tap` | `30efa47580feb26e9ac2ddb6e7c7e97f520151ac` |
+| `lanes/crispbasic-unit3-harness-20261128/wait-mutant-before-census.tap` | `docs/validation/crispbasic-unit3-harness-20261128/wait-mutant-before-census.tap` | `0a4f76282cacc00172956e471cfaf1c9da1349c8` |
+
+## Compiler-side evidence relocation
+
+The compiler composition at `5bdcbe3fe570daf8315e8263e40305d3c5a15da2`
+contains the same 43 original evidence blobs plus these 18 compiler records.
+The board relocation checkpoint is retained as an ancestor. These additional
+relocations likewise preserve every complete evidence blob and relative link.
+Archived captured paths and outcomes are unchanged. The exact supplier-audit
+path bindings in the existing pin-history test move with their files; its
+sealed SHA-256, manifest size/hash checks, installed-pin authority and all
+negative controls remain unchanged. No general directory exception is added
+to the strict lane registry or the supplier-role policy.
+
+| Original path | Current path | Preserved Git blob |
+| --- | --- | --- |
+| `lanes/crispbasic-compiled-batching-20261128/README.md` | `docs/validation/crispbasic-compiled-batching-20261128/README.md` | `811c5607d2c65b0ac6c3c32219894bdb4ac3e0d6` |
+| `lanes/crispbasic-compiled-batching-20261128/after.tap` | `docs/validation/crispbasic-compiled-batching-20261128/after.tap` | `9bdb6faeae247bf7a3a707a3b6fee21d59ab06ad` |
+| `lanes/crispbasic-compiled-batching-20261128/before.tap` | `docs/validation/crispbasic-compiled-batching-20261128/before.tap` | `4b0291bfa7e1f8b0c75c0a50fc9d629bd4d439ff` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/README.md` | `docs/validation/crispbasic-compiled-browser-profile-20261128/README.md` | `14561c1a7694974432b02ce2baf9e3fcf05ec65d` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/hosted-3e-browser.log` | `docs/validation/crispbasic-compiled-browser-profile-20261128/hosted-3e-browser.log` | `94cce6e3f5b5ee8f72d1dbf40ae1cd80314e92e9` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/node.tap` | `docs/validation/crispbasic-compiled-browser-profile-20261128/node.tap` | `a21a5a2959a374623281404076763bd485508a07` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/pico-firmware.tap` | `docs/validation/crispbasic-compiled-browser-profile-20261128/pico-firmware.tap` | `a3ffc551029027a74a14c055f94d4f0c96069693` |
+| `lanes/crispbasic-compiled-harness-20261128.md` | `docs/validation/crispbasic-compiled-harness-20261128.md` | `dd2047f78bfaee970e01684fd61fddb3e39eed6d` |
+| `lanes/crispbasic-compiled-portable-preference-20261128/README.md` | `docs/validation/crispbasic-compiled-portable-preference-20261128/README.md` | `3763dc652e9362566dc7f9e11aa6b0860dbd741a` |
+| `lanes/crispbasic-compiled-portable-preference-20261128/node.tap` | `docs/validation/crispbasic-compiled-portable-preference-20261128/node.tap` | `a21335cd7bacbc616947d8616258f17169deb384` |
+| `lanes/crispbasic-compiled-portable-preference-20261128/parent-hosted-browser.log` | `docs/validation/crispbasic-compiled-portable-preference-20261128/parent-hosted-browser.log` | `79d8ca24ed911012b3b7fca0b7e95e262399f655` |
+| `lanes/crispbasic-composed-compiler-20261128/editor.tap` | `docs/validation/crispbasic-composed-compiler-20261128/editor.tap` | `70fe0be3f8cd7fc0d8cd9b3ce00b5a62d2903441` |
+| `lanes/crispbasic-composed-compiler-20261128/four-supplier-policy.tap` | `docs/validation/crispbasic-composed-compiler-20261128/four-supplier-policy.tap` | `61eab9164efb4fe1f53a816ef5358b4e4801a3bc` |
+| `lanes/crispbasic-composed-compiler-20261128/qualification.json` | `docs/validation/crispbasic-composed-compiler-20261128/qualification.json` | `d5bc6d33f3784b83fd7c991a48de7620c12c594e` |
+| `lanes/crispbasic-composed-compiler-20261128/supplier-audit.json` | `docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json` | `c5bb003fc97eccdb58de46d961db6e5e39adb19c` |
+| `lanes/crispbasic-final-concurrent-20261128/focused.tap` | `docs/validation/crispbasic-final-concurrent-20261128/focused.tap` | `86c3710e121a6411b3c36e6144bd793fba340027` |
+| `lanes/crispbasic-final-concurrent-20261128/identity.tap` | `docs/validation/crispbasic-final-concurrent-20261128/identity.tap` | `676321005282d9709462545f9e85280931844ef1` |
+| `lanes/crispbasic-final-concurrent-20261128/qualification.json` | `docs/validation/crispbasic-final-concurrent-20261128/qualification.json` | `3faa12811f9ffa4b442a6dcb309fa434a41d61af` |

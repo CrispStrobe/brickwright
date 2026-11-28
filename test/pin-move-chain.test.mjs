@@ -112,7 +112,7 @@ export const SEALED_STUDY_FILES = Object.freeze({
     'scripts/read-reference-qualified-instruments.py': 'b4fda49432bfc5cea9ad6ee81fea413c2acaa0dd551aeb48f959e0f35b2c491c',
     'docs/receipts/reference-qualified-v2-ui-package.json': 'aa2e7cdd01c31f9622339ebccf16fcd5c3728d497903b4230fbd1842fd1ddc16',
     // Completed supplier audit attached to the original compiler composition.
-    'lanes/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2'
+    'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2'
 });
 
 const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
@@ -1907,11 +1907,11 @@ for (const file of Object.keys(SEALED_STUDY_FILES)) {
 }
 
 test('the completed compiler supplier audit keeps its original manifest and installed pin authority', () => {
-    const file = 'lanes/crispbasic-composed-compiler-20261128/supplier-audit.json';
+    const file = 'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json';
     const text = readFileSync(path.join(ROOT, file), 'utf8');
     const audit = JSON.parse(text);
     const manifest = JSON.parse(readFileSync(path.join(ROOT,
-        'lanes/crispbasic-composed-compiler-20261128/qualification.json'), 'utf8'));
+        'docs/validation/crispbasic-composed-compiler-20261128/qualification.json'), 'utf8'));
     assert.equal(Buffer.byteLength(text), manifest.artifacts['supplier-audit.json'].bytes);
     assert.equal(createHash('sha256').update(text).digest('hex'), manifest.artifacts['supplier-audit.json'].sha256);
     assert.equal(manifest.artifacts['supplier-audit.json'].sha256, SEALED_STUDY_FILES[file]);
@@ -1928,7 +1928,7 @@ test('the completed compiler supplier audit keeps its original manifest and inst
     assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
     const later = {...neverInstalled, previous: new Map([...known.previous, [old, {repo: 'sb3-creator'}]])};
     for (const active of [file + '.active', 'scripts/current-compiler-audit.json',
-        'lanes/crispbasic-composed-compiler-20261128/unreviewed-audit.json']) {
+        'docs/validation/crispbasic-composed-compiler-20261128/unreviewed-audit.json']) {
         assert.equal(roleOf(active), 'code');
         assert.ok(judgeFile(active, text, later).some(row => row.sha === old));
     }
