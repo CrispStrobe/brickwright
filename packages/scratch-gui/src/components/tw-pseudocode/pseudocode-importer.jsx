@@ -3175,10 +3175,13 @@ class PseudocodeImporter extends React.Component {
     }
 
     codeGenerationOptions (state = this.state) {
+        const basicTarget = state.libraryTarget || state.codeDocument?.target ||
+            codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
+        const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),
             basicProfile: state.basicProfile || 'bbc', basicLineNumbers: state.basicLineNumbers !== false,
-            ...(state.basicEngine === 'crispbasic' && state.basicPortableLibrary ? {basicMode: 'crispbasic'} : {}),
+            ...(this.usesCrispBasicInterpreter(basicProfile, state) && state.basicPortableLibrary ? {basicMode: 'crispbasic'} : {}),
             ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
     }
 
@@ -5236,7 +5239,21 @@ class PseudocodeImporter extends React.Component {
         return {driver: this.state.driverMode, async: this.state.asyncMode, events: this.state.eventsMode};
     }
 
-    // Apply a codegen-option change and regenerate the active code view.
+    // The portable pin library is a preference for the next explicit From
+    // blocks action. Keep both authored text and existing generated views.
+    setBasicPortableLibrary (enabled) {
+        const request = {};
+        this._deriveRequest = request;
+        this.setState(state => {
+            if (this._unmounted || this._deriveRequest !== request) return null;
+            const patch = {basicPortableLibrary: Boolean(enabled)};
+            const document = this.codeDocumentSnapshot(state);
+            return {...patch, busy: false, codeDocument: {...document,
+                generationOptions: this.codeGenerationOptions({...state, ...patch})}};
+        });
+    }
+
+    // Other codegen-option changes regenerate the active code view.
     setGenOpt (patch) {
         const request = {};
         this._deriveRequest = request;
@@ -8311,7 +8328,7 @@ class PseudocodeImporter extends React.Component {
                             <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
                                 <input type="checkbox" checked={Boolean(this.state.basicPortableLibrary)}
                                     disabled={this.state.running || this.state.basicResetting}
-                                    onChange={event => this.setGenOpt({basicPortableLibrary: event.target.checked})}
+                                    onChange={event => this.setBasicPortableLibrary(event.target.checked)}
                                     data-testid="bw-basic-portable-library" />
                                 {this.L.basicPortableLibrary}
                             </label>
