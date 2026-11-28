@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Exercise the shipping browser driver's public-control sequence and refusal
+// assertions. Its DOM/download edges are controlled here; the mandatory full
+// Chromium scenario separately executes the built application and compiler.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import test from 'node:test';
+import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
+import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {balancedFrom} from './helpers/js-scope.mjs';
+
+const root = resolve(import.meta.dirname, '..');
+const source = readFileSync(join(root, 'scripts/verify-crispbasic-production.mjs'), 'utf8');
+const signature = 'async function compileBasicInEditor (page, evidence, record) {';
+const start = source.indexOf(signature);
+assert.ok(start >= 0, 'the production driver must contain the actual compiler scenario');
+const body = start + signature.lastIndexOf('{');
+const method = source.slice(start, body) + balancedFrom(source, body, '{', '}', signature);
+
+async function fixture(t, {script = method, missingModule = null, corruptModule = null,
+    generatedOverride = null, retainedOverride = null} = {}) {
+    const directory = await mkdtemp(join(tmpdir(), 'compiler-production-driver-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const build = join(directory, 'build'), artifacts = join(directory, 'artifacts');
+    const staged = join(build, 'static/crispbasic-compiler');
+    await mkdir(artifacts);
+    const manifest = await packageCrispBasicCompiler({packageRoot: join(root, 'packages/crisp-basic'), destination: staged});
+    const origin = 'https://production.example.invalid';
+    const project = JSON.stringify({targets: [{isStage: true, name: 'Retained project', blocks: {}}]});
+    const events = [], responses = [], omittedModules = [], record = {};
+    const evidence = {requests: [], otherEngines: [], workers: []};
+    let authored = '', lang = 'pseudocode', device = '', profile = 'bbc', generated = '', status = '';
+    let fileMenu = false, pendingDownload;
+    const window = {__brickwrightStore: {getState: () => ({scratchGui: {vm: {toJSON: () => project}}})}};
+    const page = {
+        on(name, callback) { assert.equal(name, 'response'); responses.push(callback); },
+        getByTestId(id) {
+            if (id === 'bw-device-select') return {
+                async selectOption(value) { events.push(`device:${value}`); device = value; },
+                async inputValue() { return device; }
+            };
+            if (id === 'bw-basic-profile') return {
+                async selectOption(value) { events.push(`profile:${value}`); profile = value; },
+                async inputValue() { return profile; }
+            };
+            if (id === 'bw-basic-compile') return {async click() {
+                assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99');
+                events.push('click:Compile BASIC');
+                // The driver's simulated control boundary still executes the
+                // real adapter and exact five-file locked compiler package.
+                const compiled = await prepareCompiledBasic({source: authored, device,
+                    filename: 'editor.bas', baseURL: pathToFileURL(staged + '/').href});
+                generated = generatedOverride ?? compiled.c;
+                for (const name of Object.keys(manifest.files).filter(name => name.endsWith('.mjs'))) {
+                    if (name === missingModule) { omittedModules.push(name); continue; }
+                    const bytes = await readFile(join(staged, name));
+                    const response = {url: () => `${origin}/workbench/static/crispbasic-compiler/${name}`,
+                        ok: () => true, body: async () => name === corruptModule ? Buffer.concat([bytes, Buffer.from('\n')]) : bytes};
+                    for (const callback of responses) callback(response);
+                }
+                lang = 'c'; status = 'C99 source is ready. The original BASIC is retained.';
+            }};
+            if (id === 'bw-crispbasic-diagnostic') return {async count() { return 0; }};
+            if (id === 'bw-code-editor') return {getByRole(role, options) {
+                assert.equal(role, 'button'); assert.deepEqual(options, {name: '📺 BAS', exact: true});
+                return {async click() { assert.equal(lang, 'c'); events.push('tab:BASIC'); lang = 'basic'; }};
+            }};
+            throw new Error(`unexpected control ${id}`);
+        },
+        getByText(text, options) {
+            assert.deepEqual(options, {exact: true});
+            return {async click() {
+                if (text === 'File') { fileMenu = true; return; }
+                assert.equal(text, 'Save code as…'); assert.equal(fileMenu, true); fileMenu = false;
+                assert.equal(typeof pendingDownload, 'function');
+                const extension = lang === 'c' ? '.c' : '.bas';
+                events.push(`save:${extension}`);
+                pendingDownload({suggestedFilename: () => `program${extension}`,
+                    saveAs: filename => writeFile(filename, lang === 'c' ? generated : retainedOverride ?? authored)});
+                pendingDownload = null;
+            }};
+        },
+        waitForEvent(name) {
+            assert.equal(name, 'download');
+            return new Promise(resolve => { pendingDownload = resolve; });
+        },
+        async evaluate(callback) { return new Function('window', `return (${callback.toString()})();`)(window); },
+        async screenshot({path, fullPage}) { assert.equal(fullPage, true); assert.ok(path.endsWith('compiled-basic-retained.png')); }
+    };
+    const codeTab = async (_page, options) => { assert.equal(_page, page); assert.deepEqual(options, {basic: false}); };
+    const openCodeFile = async (_page, name, text) => {
+        assert.equal(_page, page); assert.equal(name, 'compile-basic.bas'); authored = text; lang = 'basic';
+    };
+    const waitForCodeStatus = async (_page, expected) => {
+        assert.equal(_page, page); assert.match(status, expected, 'the public Compile BASIC click must complete first');
+    };
+    const bindings = {assert, createHash, readFile, resolve, pathToFileURL, root, build, artifacts, origin,
+        codeTab, openCodeFile, waitForCodeStatus};
+    const run = new Function(...Object.keys(bindings), `${script}\nreturn compileBasicInEditor;`)(...Object.values(bindings));
+    return {run: () => run(page, evidence, record), events, omittedModules, record, manifest};
+}
+
+test('Compile BASIC is the mandatory fifteenth complete-editor production scenario', () => {
+    assert.match(source, /expectedScenarios: 15\b/);
+    assert.equal((source.match(/^scenario\('/gm) || []).length, 15);
+    assert.ok(source.includes("scenario('production Compile BASIC loads the locked C99 compiler and retains authored BASIC', compileBasicInEditor);"));
+});
+
+test('the public compiler proof checks all loaded locked bytes, complete C download and retained BASIC', async t => {
+    const f = await fixture(t);
+    await f.run();
+    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
+    assert.equal(f.record.compiler.commit, f.manifest.source.commit);
+    assert.deepEqual(f.record.compiler.modules.map(entry => entry.path),
+        Object.keys(f.manifest.files).filter(name => name.endsWith('.mjs')));
+    assert.ok(f.record.generated.bytes > f.record.authored.bytes);
+    assert.notEqual(f.record.generated.sha256, f.record.authored.sha256);
+});
+
+test('the production proof refuses an omitted public compiler click', async t => {
+    const needle = "    await page.getByTestId('bw-basic-compile').click();\n";
+    assert.equal(method.split(needle).length, 2);
+    const f = await fixture(t, {script: method.replace(needle, '')});
+    await assert.rejects(f.run(), /public Compile BASIC click must complete first/);
+});
+
+test('the production proof cannot silently select the browser interpreter instead of C99', async t => {
+    const needle = "await profile.selectOption('bbc-c99');";
+    assert.equal(method.split(needle).length, 2);
+    const f = await fixture(t, {script: method.replace(needle, "await profile.selectOption('crispbasic');")});
+    await assert.rejects(f.run(), /bbc-c99/);
+});
+
+for (const [name, options, diagnostic] of [
+    ['missing compiler module', {missingModule: 'src/compiler/runtime.mjs'}, /load every compiler module/],
+    ['changed emitted compiler bytes', {corruptModule: 'src/compiler/index.mjs'}, /src\/compiler\/index\.mjs/],
+    ['replacement C source', {generatedOverride: 'int main(void) { return 0; }\n'}, /published C must compile/],
+    ['lost authored BASIC', {retainedOverride: 'PRINT "replaced"\n'}, /replaced or regenerated the authored BASIC/]
+]) {
+    test(`the production compiler proof detects ${name}`, async t => {
+        const f = await fixture(t, options);
+        await assert.rejects(f.run(), diagnostic);
+        assert.deepEqual(f.omittedModules, options.missingModule ? [options.missingModule] : []);
+    });
+}

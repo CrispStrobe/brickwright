@@ -2428,7 +2428,6 @@
     "ci-metrics.yml",
     "circuit-instrument-regression.yml",
     "cp1-qualification.yml",
-    "crispbasic-cpu-emulation.yml",
     "crispbasic.yml",
     "cycle-core-qualification.yml",
     "debugger.yml",
@@ -10270,5 +10269,11 @@
     "workflow": "crispbasic.yml",
     "at": "2026-11-28T21:47:54.214Z",
     "sourceSha": "7731525f8"
+  },
+  "retiredWorkflows": {
+    "crispbasic-cpu-emulation.yml": {
+      "at": "2026-11-28T23:45:27.664Z",
+      "reason": "CPU emulation is owned by CrispStrobe/crispbasic at 550f8396fdb652a1a14e3635681244d2d21e59dc in .github/workflows/cpu-emulation.yml; producer runs 46184097011 and 46184091530 passed. Historical Brickwright observations remain unchanged."
+    }
   }
 }

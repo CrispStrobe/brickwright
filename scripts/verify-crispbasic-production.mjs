@@ -24,7 +24,7 @@ const mime = new Map([
 ]);
 const report = {format: 'crispbasic-production-qualification', version: 1,
     commit: process.env.GITHUB_SHA || null, buildDirectory: relative(root, build),
-    serviceWorkers: 'blocked (fresh network qualification)', expectedScenarios: 14,
+    serviceWorkers: 'blocked (fresh network qualification)', expectedScenarios: 15,
     scenarios: [], serverFailures: []};
 let browser, server, origin;
 
@@ -1024,3 +1024,77 @@ scenario('production missing runtime reports the build instruction without silen
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
         await page.screenshot({path: resolve(artifacts, 'missing-runtime.png'), fullPage: true});
     }, {prefix: '/missing-runtime/'});
+
+async function compileBasicInEditor (page, evidence, record) {
+    const compilerRoot = `${origin}/workbench/static/crispbasic-compiler/`;
+    const responses = [];
+    page.on('response', response => {
+        if (response.url().includes('/static/crispbasic-compiler/')) responses.push(response);
+    });
+    await codeTab(page, {basic: false});
+    const authored = 'REM original BASIC stays editable\nPRINT "PRODUCTION C99"\nEND\n';
+    await openCodeFile(page, 'compile-basic.bas', authored);
+    const device = page.getByTestId('bw-device-select');
+    await device.selectOption('arduino-uno');
+    assert.equal(await device.inputValue(), 'arduino-uno');
+    const profile = page.getByTestId('bw-basic-profile');
+    await profile.selectOption('bbc-c99');
+    assert.equal(await profile.inputValue(), 'bbc-c99');
+    assert.equal(responses.length, 0, 'opening BASIC or selecting its compiler fetched compiler code');
+    const project = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
+
+    await page.getByTestId('bw-basic-compile').click();
+    await waitForCodeStatus(page, /^C99 source is ready\./);
+    assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
+    const lock = JSON.parse(await readFile(resolve(root, 'crispbasic-compiler.lock.json'), 'utf8'));
+    const modules = Object.keys(lock.files).filter(name => name.endsWith('.mjs'));
+    assert.equal(responses.length, modules.length, 'the browser must load every compiler module exactly once');
+    record.compiler = {repository: lock.repository, commit: lock.commit, modules: []};
+    for (const name of modules) {
+        const matches = responses.filter(response => response.url() === `${compilerRoot}${name}`);
+        assert.equal(matches.length, 1, `locked compiler module request: ${name}`);
+        const response = matches[0];
+        assert.equal(response.ok(), true, name);
+        const bytes = await response.body();
+        const sha256 = createHash('sha256').update(bytes).digest('hex');
+        assert.deepEqual({bytes: bytes.length, sha256}, lock.files[name], name);
+        record.compiler.modules.push({path: name, bytes: bytes.length, sha256});
+    }
+
+    // Download the complete published source through File. CodeMirror renders
+    // only its visible lines, so its DOM is not a complete generated-C receipt.
+    const saveSource = async (name, extension) => {
+        await page.getByText('File', {exact: true}).click();
+        const pending = page.waitForEvent('download');
+        await page.getByText('Save code as…', {exact: true}).click();
+        const download = await pending;
+        assert.ok(download.suggestedFilename().endsWith(extension));
+        const filename = resolve(artifacts, name);
+        await download.saveAs(filename);
+        return readFile(filename, 'utf8');
+    };
+    const generated = await saveSource('compiled-basic.c', '.c');
+    const {compileSource} = await import(pathToFileURL(resolve(build,
+        'static/crispbasic-compiler/src/compiler/index.mjs')).href);
+    const expected = `/* CrispBASIC C99 target: arduino-uno */\n${
+        compileSource(authored, {filename: 'editor.bas', target: 'arduino-uno'}).c}`;
+    assert.equal(generated, expected, 'the published C must compile the complete original BASIC source');
+    assert.match(generated, /^\/\* CrispBASIC C99 target: arduino-uno \*\//);
+    assert.match(generated, /int main\(void\)/);
+    record.generated = {path: 'compiled-basic.c', bytes: Buffer.byteLength(generated),
+        sha256: createHash('sha256').update(generated).digest('hex')};
+
+    await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+    assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'bbc-c99');
+    assert.equal(await saveSource('compiled-basic-retained.bas', '.bas'), authored,
+        'Compile BASIC replaced or regenerated the authored BASIC document');
+    assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), project);
+    assert.deepEqual(evidence.requests, [], 'C99 compilation loaded the BASIC interpreter');
+    assert.deepEqual(evidence.otherEngines, [], 'C99 compilation loaded another BASIC engine');
+    assert.deepEqual(evidence.workers, [], 'C99 compilation started an interpreter worker');
+    record.authored = {path: 'compiled-basic-retained.bas', bytes: Buffer.byteLength(authored),
+        sha256: createHash('sha256').update(authored).digest('hex')};
+    await page.screenshot({path: resolve(artifacts, 'compiled-basic-retained.png'), fullPage: true});
+}
+
+scenario('production Compile BASIC loads the locked C99 compiler and retains authored BASIC', compileBasicInEditor);
