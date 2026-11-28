@@ -12,6 +12,22 @@ const requireGui = createRequire(new URL('../packages/scratch-gui/package.json',
 const {Terminal} = requireGui('@xterm/xterm');
 const cursor = () => new Terminal({cols: 80, rows: 24, scrollback: 0, allowProposedApi: true});
 
+// Compiled BASIC builds its own firmware through the C toolchain. Only the
+// interpreter profiles have reviewed downloadable UART firmware to qualify.
+const selectFirmwareProfiles = profiles => profiles.filter(profile => profile.media && !profile.compiled);
+const firmwareProfiles = selectFirmwareProfiles(basicProfilesFor('pico'));
+
+test('Pico firmware qualification includes all three interpreters and excludes compiled BASIC', () => {
+    assert.deepEqual(firmwareProfiles.map(({id, dialect, media}) => ({id, dialect, media})), [
+        {id: 'pico-bbcbasic', dialect: 'bbc', media: 'picobb-rp2040'},
+        {id: 'pico-piccolo', dialect: 'piccolo', media: 'piccolobasic-rp2040'},
+        {id: 'pico-stefan', dialect: 'stefan', media: 'stefan-basic-rp2040'}
+    ]);
+    const compiled = {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true};
+    assert.deepEqual(selectFirmwareProfiles([...firmwareProfiles, compiled]), firmwareProfiles,
+        'compiled profiles must not enter either firmware downloads or UART boots');
+});
+
 
 /** Observe actual delivered serial chunks. Timers bound failures; they never
  * stand in for a parser callback or assume a number of event-loop turns. */
@@ -150,7 +166,7 @@ test('disconnect releases a pending startup and its transport', async () => {
 const localMedia = process.env.PICO_BASIC_MEDIA_DIR;
 const firmwareSkip = !(process.env.CI || localMedia) &&
     'set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media';
-for (const profile of basicProfilesFor('pico')) {
+for (const profile of firmwareProfiles) {
     test(`real ${profile.id} UART firmware accepts the host hardware protocol`,
         {skip: firmwareSkip, timeout: 150_000}, async () => {
             const media = localMedia ? readFileSync(`${localMedia}/${profile.id}.uf2`) :
@@ -199,5 +215,5 @@ for (const profile of basicProfilesFor('pico')) {
 test('each hardware firmware download resolves its reviewed hash and dialect',
     {skip: !(process.env.CI || process.env.BW_TEST_LIVE_PICO_DOWNLOAD) &&
         'set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads'}, async () => {
-        for (const profile of basicProfilesFor('pico')) assert.ok((await loadPicoBasicFirmware(profile)).length > 0);
+        for (const profile of firmwareProfiles) assert.ok((await loadPicoBasicFirmware(profile)).length > 0);
     });
