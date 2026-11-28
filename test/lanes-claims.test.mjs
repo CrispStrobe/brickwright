@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync} from 'node:fs';
+import {mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
@@ -60,12 +60,61 @@ test('claim shape: name, date, emptiness and local paths are refused by name', (
     assert.match(claimProblems('2026-10-20-x.md', `at \`/${'mnt'}/volume/x\``)[0], /local machine path/);
 });
 
+test('evidence directories, including Markdown-shaped names, are never read as claims', t => {
+    const root = mkdtempSync(path.join(tmpdir(), 'bw-lanes-evidence-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    mkdirSync(path.join(root, 'lanes'));
+    writeFileSync(path.join(root, 'lanes/2026-11-28-current-claim.md'), '# Current claim\n');
+    for (const name of ['crispbasic-evidence', '2026-11-28-evidence.md']) {
+        mkdirSync(path.join(root, 'lanes', name));
+        writeFileSync(path.join(root, 'lanes', name, 'not-a-claim.tap'), '');
+        writeFileSync(path.join(root, 'lanes', name, '2026-02-30-invalid.md'), '');
+    }
+    assert.deepEqual(listClaims(root).map(claim => claim.file), ['lanes/2026-11-28-current-claim.md']);
+    assert.deepEqual(lanesProblems(root), []);
+    assert.doesNotMatch(lanesIndex(listClaims(root)), /evidence|not-a-claim|invalid/);
+});
+
+test('directory support does not exempt malformed regular files beside the evidence', t => {
+    const root = mkdtempSync(path.join(tmpdir(), 'bw-lanes-invalid-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    mkdirSync(path.join(root, 'lanes/evidence'), {recursive: true});
+    const cases = [
+        ['driver.tap', 'raw evidence\n', /named <YYYY-MM-DD>-<lower-case-slug>\.md/],
+        ['2026-11-28-Bad_Name.md', '# Claim\n', /named <YYYY-MM-DD>-<lower-case-slug>\.md/],
+        ['2026-02-30-invalid-date.md', '# Claim\n', /is not a date/],
+        ['2026-11-28-empty.md', ' \n', /empty claim/],
+        ['2026-11-28-local-path.md', `worktree /${'home'}/someone/wt\n`, /local machine path/]
+    ];
+    for (const [name, content] of cases) writeFileSync(path.join(root, 'lanes', name), content);
+    const problems = lanesProblems(root);
+    assert.equal(problems.length, cases.length);
+    for (const [name, , diagnostic] of cases) {
+        const found = problems.filter(problem => problem.startsWith(`lanes/${name}:`));
+        assert.equal(found.length, 1, name);
+        assert.match(found[0], diagnostic);
+    }
+});
+
+test('nonregular root entries cannot hide behind the evidence-directory distinction', t => {
+    const root = mkdtempSync(path.join(tmpdir(), 'bw-lanes-link-'));
+    t.after(() => rmSync(root, {recursive: true, force: true}));
+    mkdirSync(path.join(root, 'lanes'));
+    writeFileSync(path.join(root, 'target.md'), '# Outside claim\n');
+    symlinkSync('../target.md', path.join(root, 'lanes/2026-11-28-linked-claim.md'));
+    assert.deepEqual(listClaims(root), []);
+    assert.deepEqual(lanesProblems(root), ['lanes/2026-11-28-linked-claim.md: a claim must be a regular file']);
+});
+
 test('a claim-only PR is docs-only, like a LANES.md-only PR was', () => {
     const {entries} = parsePushPaths(readFileSync(path.join(ROOT, '.github/workflows/build.yml'), 'utf8'));
     assert.equal(isDocsOnly(['lanes/2026-10-20-some-claim.md'], entries), true);
     assert.equal(isDocsOnly([POINTERS_FILE], entries), true);
     assert.equal(isDocsOnly(['lanes/2026-10-20-some-claim.md', 'scripts/x.mjs'], entries), false);
     assert.equal(isDocsOnly(['lanes/sub/x.mjs'], entries), false, 'only files directly in lanes/ are claims');
+    assert.equal(isDocsOnly(['lanes/2026-11-28-evidence.md/x.mjs'], entries), false,
+        'a Markdown-shaped directory cannot suppress code qualification');
+    assert.equal(isDocsOnly(['lanes/sub/result.tap'], entries), false, 'nested evidence retains its Build trigger');
 });
 
 // A clean environment: a runner or hook may export GIT_DIR / GIT_INDEX_FILE etc.,
