@@ -1,0 +1,75 @@
+TAP version 13
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/overlay/scratch-gui/src/lib/bw-machines/pico-basic-console.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Pico firmware qualification includes all three interpreters and excludes compiled BASIC
+ok 1 - Pico firmware qualification includes all three interpreters and excludes compiled BASIC
+  ---
+  duration_ms: 1.465803
+  type: 'test'
+  ...
+# Subtest: bbc confirms the runtime, paces listing lines and keeps input interactive
+ok 2 - bbc confirms the runtime, paces listing lines and keeps input interactive
+  ---
+  duration_ms: 20.381441
+  type: 'test'
+  ...
+# Subtest: piccolo confirms the runtime, paces listing lines and keeps input interactive
+ok 3 - piccolo confirms the runtime, paces listing lines and keeps input interactive
+  ---
+  duration_ms: 9.946462
+  type: 'test'
+  ...
+# Subtest: stefan confirms the runtime, paces listing lines and keeps input interactive
+ok 4 - stefan confirms the runtime, paces listing lines and keeps input interactive
+  ---
+  duration_ms: 11.843015
+  type: 'test'
+  ...
+# Subtest: an unexpected firmware prompt does not erase its listing
+ok 5 - an unexpected firmware prompt does not erase its listing
+  ---
+  duration_ms: 31.598303
+  type: 'test'
+  ...
+# Subtest: disconnect releases a pending startup and its transport
+ok 6 - disconnect releases a pending startup and its transport
+  ---
+  duration_ms: 1.915461
+  type: 'test'
+  ...
+# Subtest: real pico-bbcbasic UART firmware accepts the host hardware protocol
+ok 7 - real pico-bbcbasic UART firmware accepts the host hardware protocol
+  ---
+  duration_ms: 6875.240241
+  type: 'test'
+  ...
+# Subtest: real pico-piccolo UART firmware accepts the host hardware protocol
+ok 8 - real pico-piccolo UART firmware accepts the host hardware protocol
+  ---
+  duration_ms: 229.342654
+  type: 'test'
+  ...
+# Write to invalid SIO address: 50, value=ff
+# Subtest: real pico-stefan UART firmware accepts the host hardware protocol
+ok 9 - real pico-stefan UART firmware accepts the host hardware protocol
+  ---
+  duration_ms: 3028.082386
+  type: 'test'
+  ...
+# Subtest: each hardware firmware download resolves its reviewed hash and dialect
+ok 10 - each hardware firmware download resolves its reviewed hash and dialect
+  ---
+  duration_ms: 295.326151
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10626.100846

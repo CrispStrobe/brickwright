@@ -1,0 +1,28 @@
+[
+  {
+    "profileRegistry": "board",
+    "profileSource": "f294d8ddfec65e68dbaa4b8e3d1211b4dbf3685a",
+    "exitStatus": 0,
+    "summary": {
+      "tests": "10",
+      "pass": "10",
+      "fail": "0",
+      "cancelled": "0",
+      "skipped": "0",
+      "todo": "0"
+    }
+  },
+  {
+    "profileRegistry": "integration",
+    "profileSource": "a659a16543dd1441c64bf1efbc7ad6887b424476",
+    "exitStatus": 0,
+    "summary": {
+      "tests": "10",
+      "pass": "10",
+      "fail": "0",
+      "cancelled": "0",
+      "skipped": "0",
+      "todo": "0"
+    }
+  }
+]

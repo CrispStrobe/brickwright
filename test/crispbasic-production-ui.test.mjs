@@ -14,6 +14,33 @@ function section(text, start, end) {
 }
 const statusMethods = section(source, 'async function codeStatus (', 'async function runSource (');
 const cadMethod = section(source, 'async function openCadRobot (', 'async function connectCadSource (');
+const selectBrowserBasic = new Function('assert', section(source,
+    'async function selectBrowserBasic (', 'async function editSource (') + '\nreturn selectBrowserBasic;')(assert);
+
+test('production chooses the public browser profile without rewriting a firmware target', async () => {
+    for (const original of ['bbc-c99', 'pico-bbcbasic', 'crispbasic']) {
+        let selected = original;
+        const calls = [];
+        const profile = {
+            async waitFor(options) { assert.equal(options.state, 'visible'); },
+            locator(selector) {
+                assert.equal(selector, 'option[value="crispbasic"]');
+                return {async count() { return 1; }};
+            },
+            async selectOption(value) { calls.push(value); selected = value; },
+            async inputValue() { return selected; }
+        };
+        await selectBrowserBasic({getByTestId(id) { assert.equal(id, 'bw-basic-profile'); return profile; }});
+        assert.deepEqual(calls, ['crispbasic']);
+        assert.equal(selected, 'crispbasic');
+    }
+    const profile = {async waitFor() {}, locator() { return {async count() { return 0; }}; },
+        async inputValue() { return 'bbc'; }};
+    await selectBrowserBasic({getByTestId: () => profile});
+    profile.inputValue = async () => 'i8086';
+    await assert.rejects(selectBrowserBasic({getByTestId: () => profile}), /bbc/,
+        'the gate cannot silently qualify a different runtime when no browser option exists');
+});
 
 function statusFixture(text = statusMethods) {
     const editor = {dataset: {codeOperationStatus: 'Completed.'}};

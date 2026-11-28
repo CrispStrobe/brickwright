@@ -209,8 +209,23 @@ async function codeTab (page, {basic = true} = {}) {
     await page.getByTestId('bw-code-editor').locator('.cm-content').waitFor({state: 'visible'});
     if (basic) {
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
+    }
+}
+
+async function selectBrowserBasic (page) {
+    const profile = page.getByTestId('bw-basic-profile');
+    await profile.waitFor({state: 'visible'});
+    // Board targets can also expose firmware compilers and native interpreters.
+    // This qualification deliberately chooses the public browser interpreter,
+    // retaining the authored source and the displayed board's target.
+    if (await profile.locator('option[value="crispbasic"]').count()) {
+        await profile.selectOption('crispbasic');
+        assert.equal(await profile.inputValue(), 'crispbasic');
+    } else {
+        assert.equal(await profile.inputValue(), 'bbc');
     }
 }
 
@@ -535,12 +550,14 @@ END
         // Reopen saved source after discarding the checkbox preference and all
         // derived buffers: the marker alone must retain the runtime contract.
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-portable-library').uncheck();
         await openCodeFile(page, 'roundtrip.bw', marked);
         await page.getByRole('button', {name: /To blocks/}).first().click();
         await waitForCodeStatus(page, /To blocks is not qualified/);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
         assert.equal(await page.getByTestId('bw-basic-portable-library').isChecked(), true);
