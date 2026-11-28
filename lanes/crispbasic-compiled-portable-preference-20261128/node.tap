@@ -1,0 +1,1158 @@
+TAP version 13
+# Subtest: the selected machine exposes its native languages and the separate browser BASIC interpreter
+ok 1 - the selected machine exposes its native languages and the separate browser BASIC interpreter
+  ---
+  duration_ms: 2.451971
+  type: 'test'
+  ...
+# Subtest: BASIC profiles respect the selected machine and retain a compatible preference
+ok 2 - BASIC profiles respect the selected machine and retain a compatible preference
+  ---
+  duration_ms: 0.677553
+  type: 'test'
+  ...
+# Subtest: browser BBC availability makes no native interpreter, compiler or downloadable-media claim
+ok 3 - browser BBC availability makes no native interpreter, compiler or downloadable-media claim
+  ---
+  duration_ms: 0.26489
+  type: 'test'
+  ...
+# Subtest: PicoBB receives a complete numbered listing and one RUN command
+ok 4 - PicoBB receives a complete numbered listing and one RUN command
+  ---
+  duration_ms: 0.923905
+  type: 'test'
+  ...
+# Subtest: machine filtering keeps authored drafts and lets stale generated views regenerate
+ok 5 - machine filtering keeps authored drafts and lets stale generated views regenerate
+  ---
+  duration_ms: 1.848149
+  type: 'test'
+  ...
+# Subtest: PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case
+ok 6 - PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case
+  ---
+  duration_ms: 0.622039
+  type: 'test'
+  ...
+# Subtest: Stefan’s BASIC uses numbered lines and respects the UART editor limit
+ok 7 - Stefan’s BASIC uses numbered lines and respects the UART editor limit
+  ---
+  duration_ms: 0.256407
+  type: 'test'
+  ...
+# Subtest: the two standalone Pico editors retain independent drafts across conversions
+ok 8 - the two standalone Pico editors retain independent drafts across conversions
+  ---
+  duration_ms: 0.307905
+  type: 'test'
+  ...
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/bw-matrix/code-languages.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: owned JavaScript is selected explicitly and remains a projection of its untouched author
+ok 9 - owned JavaScript is selected explicitly and remains a projection of its untouched author
+  ---
+  duration_ms: 15.231319
+  type: 'test'
+  ...
+# Subtest: changing the selected JavaScript mode regenerates its view with owned options only for JavaScript
+ok 10 - changing the selected JavaScript mode regenerates its view with owned options only for JavaScript
+  ---
+  duration_ms: 6.765021
+  type: 'test'
+  ...
+# Subtest: editing generated owned JavaScript keeps provenance and refuses both reverse routes before a reader runs
+ok 11 - editing generated owned JavaScript keeps provenance and refuses both reverse routes before a reader runs
+  ---
+  duration_ms: 6.396324
+  type: 'test'
+  ...
+# Subtest: generator controls retain authored JavaScript and BASIC instead of regenerating them
+ok 12 - generator controls retain authored JavaScript and BASIC instead of regenerating them
+  ---
+  duration_ms: 8.405356
+  type: 'test'
+  ...
+# Subtest: an older supplier cannot silently replace a requested owned JavaScript view with classic output
+ok 13 - an older supplier cannot silently replace a requested owned JavaScript view with classic output
+  ---
+  duration_ms: 8.731298
+  type: 'test'
+  ...
+# Subtest: actual source edits and an undo revoke a pending derivation even when source text returns
+ok 14 - actual source edits and an undo revoke a pending derivation even when source text returns
+  ---
+  duration_ms: 3.620004
+  type: 'test'
+  ...
+# Subtest: authored Python keeps explicit target and runtime through editing, saving and reopening
+ok 15 - authored Python keeps explicit target and runtime through editing, saving and reopening
+  ---
+  duration_ms: 6.721695
+  type: 'test'
+  ...
+# Subtest: retargeting Pseudocode while a generated tab is selected changes source and target atomically
+ok 16 - retargeting Pseudocode while a generated tab is selected changes source and target atomically
+  ---
+  duration_ms: 7.174448
+  type: 'test'
+  ...
+# Subtest: oversized live edits remain visible while autosave refuses without replacing the last good record
+ok 17 - oversized live edits remain visible while autosave refuses without replacing the last good record
+  ---
+  duration_ms: 30.068023
+  type: 'test'
+  ...
+# Subtest: future autosave versions remain untouched until an explicit authored replacement
+ok 18 - future autosave versions remain untouched until an explicit authored replacement
+  ---
+  duration_ms: 2.87531
+  type: 'test'
+  ...
+# Subtest: From blocks records canonical source, owned JavaScript provenance and retained diagnostics
+ok 19 - From blocks records canonical source, owned JavaScript provenance and retained diagnostics
+  ---
+  duration_ms: 5.676377
+  type: 'test'
+  ...
+# Subtest: From blocks with another selected language leaves owned JavaScript lazy
+ok 20 - From blocks with another selected language leaves owned JavaScript lazy
+  ---
+  duration_ms: 3.521435
+  type: 'test'
+  ...
+# Subtest: From blocks refuses unsupported owned JavaScript generation and keeps the existing document
+ok 21 - From blocks refuses unsupported owned JavaScript generation and keeps the existing document
+  ---
+  duration_ms: 4.322124
+  type: 'test'
+  ...
+# Subtest: From blocks cannot replace a newer edit while its compiler loads
+ok 22 - From blocks cannot replace a newer edit while its compiler loads
+  ---
+  duration_ms: 4.256595
+  type: 'test'
+  ...
+# Subtest: From blocks cannot replace a newer edit-and-undo while its compiler loads
+ok 23 - From blocks cannot replace a newer edit-and-undo while its compiler loads
+  ---
+  duration_ms: 3.375835
+  type: 'test'
+  ...
+# Subtest: From blocks cannot replace a newer vm while its compiler loads
+ok 24 - From blocks cannot replace a newer vm while its compiler loads
+  ---
+  duration_ms: 3.154681
+  type: 'test'
+  ...
+# Subtest: From blocks cannot replace a newer project while its compiler loads
+ok 25 - From blocks cannot replace a newer project while its compiler loads
+  ---
+  duration_ms: 3.889742
+  type: 'test'
+  ...
+# Subtest: From blocks cannot replace a newer language while its compiler loads
+ok 26 - From blocks cannot replace a newer language while its compiler loads
+  ---
+  duration_ms: 3.149995
+  type: 'test'
+  ...
+# Subtest: From blocks cannot replace a newer unmount while its compiler loads
+ok 27 - From blocks cannot replace a newer unmount while its compiler loads
+  ---
+  duration_ms: 2.978395
+  type: 'test'
+  ...
+# Subtest: queued From blocks publication rechecks the latest editor when React applies its updater
+ok 28 - queued From blocks publication rechecks the latest editor when React applies its updater
+  ---
+  duration_ms: 4.469536
+  type: 'test'
+  ...
+# Subtest: machine-generated assembly registers a view without replacing an authored document
+ok 29 - machine-generated assembly registers a view without replacing an authored document
+  ---
+  duration_ms: 6.323044
+  type: 'test'
+  ...
+# Subtest: current language conversion uses its source snapshot and retains the authored source
+ok 30 - current language conversion uses its source snapshot and retains the authored source
+  ---
+  duration_ms: 13.838827
+  type: 'test'
+  ...
+# Subtest: current failed language conversion retains source and offers the requested empty editor
+ok 31 - current failed language conversion retains source and offers the requested empty editor
+  ---
+  duration_ms: 1.481716
+  type: 'test'
+  ...
+# (node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: current generator-option conversion updates only its admitted active representation
+ok 32 - current generator-option conversion updates only its admitted active representation
+  ---
+  duration_ms: 1.549949
+  type: 'test'
+  ...
+# Subtest: current generator-option failure remains visible without replacing source
+ok 33 - current generator-option failure remains visible without replacing source
+  ---
+  duration_ms: 1.062664
+  type: 'test'
+  ...
+# Subtest: switch: late success cannot replace a newer authored edit
+ok 34 - switch: late success cannot replace a newer authored edit
+  ---
+  duration_ms: 2.243877
+  type: 'test'
+  ...
+# Subtest: switch: edit and revert does not restore an old derivation's ownership (success)
+ok 35 - switch: edit and revert does not restore an old derivation's ownership (success)
+  ---
+  duration_ms: 1.368385
+  type: 'test'
+  ...
+# Subtest: switch: a replacement VM revokes late success publication
+ok 36 - switch: a replacement VM revokes late success publication
+  ---
+  duration_ms: 4.661326
+  type: 'test'
+  ...
+# Subtest: switch: a newer language selection survives late success
+ok 37 - switch: a newer language selection survives late success
+  ---
+  duration_ms: 1.90108
+  type: 'test'
+  ...
+# Subtest: switch: queued success publication rechecks the editor when React applies it
+ok 38 - switch: queued success publication rechecks the editor when React applies it
+  ---
+  duration_ms: 0.701228
+  type: 'test'
+  ...
+# Subtest: switch: late error cannot replace a newer authored edit
+ok 39 - switch: late error cannot replace a newer authored edit
+  ---
+  duration_ms: 0.51686
+  type: 'test'
+  ...
+# Subtest: switch: edit and revert does not restore an old derivation's ownership (error)
+ok 40 - switch: edit and revert does not restore an old derivation's ownership (error)
+  ---
+  duration_ms: 0.398952
+  type: 'test'
+  ...
+# Subtest: switch: a replacement VM revokes late error publication
+ok 41 - switch: a replacement VM revokes late error publication
+  ---
+  duration_ms: 0.295376
+  type: 'test'
+  ...
+# Subtest: switch: a newer language selection survives late error
+ok 42 - switch: a newer language selection survives late error
+  ---
+  duration_ms: 2.275334
+  type: 'test'
+  ...
+# Subtest: switch: queued error publication rechecks the editor when React applies it
+ok 43 - switch: queued error publication rechecks the editor when React applies it
+  ---
+  duration_ms: 0.326352
+  type: 'test'
+  ...
+# Subtest: options: late success cannot replace a newer authored edit
+ok 44 - options: late success cannot replace a newer authored edit
+  ---
+  duration_ms: 0.412283
+  type: 'test'
+  ...
+# Subtest: options: edit and revert does not restore an old derivation's ownership (success)
+ok 45 - options: edit and revert does not restore an old derivation's ownership (success)
+  ---
+  duration_ms: 0.334425
+  type: 'test'
+  ...
+# Subtest: options: a replacement VM revokes late success publication
+ok 46 - options: a replacement VM revokes late success publication
+  ---
+  duration_ms: 0.409138
+  type: 'test'
+  ...
+# Subtest: options: a newer language selection survives late success
+ok 47 - options: a newer language selection survives late success
+  ---
+  duration_ms: 0.317209
+  type: 'test'
+  ...
+# Subtest: options: queued success publication rechecks the editor when React applies it
+ok 48 - options: queued success publication rechecks the editor when React applies it
+  ---
+  duration_ms: 0.264509
+  type: 'test'
+  ...
+# Subtest: options: late error cannot replace a newer authored edit
+ok 49 - options: late error cannot replace a newer authored edit
+  ---
+  duration_ms: 0.323618
+  type: 'test'
+  ...
+# Subtest: options: edit and revert does not restore an old derivation's ownership (error)
+ok 50 - options: edit and revert does not restore an old derivation's ownership (error)
+  ---
+  duration_ms: 0.402767
+  type: 'test'
+  ...
+# Subtest: options: a replacement VM revokes late error publication
+ok 51 - options: a replacement VM revokes late error publication
+  ---
+  duration_ms: 0.464591
+  type: 'test'
+  ...
+# Subtest: options: a newer language selection survives late error
+ok 52 - options: a newer language selection survives late error
+  ---
+  duration_ms: 0.319853
+  type: 'test'
+  ...
+# Subtest: options: queued error publication rechecks the editor when React applies it
+ok 53 - options: queued error publication rechecks the editor when React applies it
+  ---
+  duration_ms: 0.260353
+  type: 'test'
+  ...
+# Subtest: switch: old success cannot clear a newer generator request's busy state
+ok 54 - switch: old success cannot clear a newer generator request's busy state
+  ---
+  duration_ms: 0.442448
+  type: 'test'
+  ...
+# Subtest: switch: newer completed derivation keeps its result after old success
+ok 55 - switch: newer completed derivation keeps its result after old success
+  ---
+  duration_ms: 0.308325
+  type: 'test'
+  ...
+# Subtest: switch: old error cannot clear a newer generator request's busy state
+ok 56 - switch: old error cannot clear a newer generator request's busy state
+  ---
+  duration_ms: 0.276437
+  type: 'test'
+  ...
+# Subtest: switch: newer completed derivation keeps its result after old error
+ok 57 - switch: newer completed derivation keeps its result after old error
+  ---
+  duration_ms: 0.277088
+  type: 'test'
+  ...
+# Subtest: options: old success cannot clear a newer generator request's busy state
+ok 58 - options: old success cannot clear a newer generator request's busy state
+  ---
+  duration_ms: 0.279422
+  type: 'test'
+  ...
+# Subtest: options: newer completed derivation keeps its result after old success
+ok 59 - options: newer completed derivation keeps its result after old success
+  ---
+  duration_ms: 0.582299
+  type: 'test'
+  ...
+# Subtest: options: old error cannot clear a newer generator request's busy state
+ok 60 - options: old error cannot clear a newer generator request's busy state
+  ---
+  duration_ms: 0.505894
+  type: 'test'
+  ...
+# Subtest: options: newer completed derivation keeps its result after old error
+ok 61 - options: newer completed derivation keeps its result after old error
+  ---
+  duration_ms: 0.28524
+  type: 'test'
+  ...
+# Subtest: an already queued completion cannot clear a request started before React applies that completion
+ok 62 - an already queued completion cannot clear a request started before React applies that completion
+  ---
+  duration_ms: 0.416048
+  type: 'test'
+  ...
+# Subtest: console executes the clicked Python snapshot after lazy loading despite later source and language edits
+ok 63 - console executes the clicked Python snapshot after lazy loading despite later source and language edits
+  ---
+  duration_ms: 4.878553
+  type: 'test'
+  ...
+# Subtest: Stop during Python source loading prevents late worker creation
+ok 64 - Stop during Python source loading prevents late worker creation
+  ---
+  duration_ms: 3.210386
+  type: 'test'
+  ...
+# Subtest: current output and ordinary input flow through the owned session
+ok 65 - current output and ordinary input flow through the owned session
+  ---
+  duration_ms: 2.856021
+  type: 'test'
+  ...
+# Subtest: old output, input and result callbacks cannot replace a newer console run
+ok 66 - old output, input and result callbacks cannot replace a newer console run
+  ---
+  duration_ms: 3.787236
+  type: 'test'
+  ...
+# Subtest: queued output state cannot publish after another console run takes ownership
+ok 67 - queued output state cannot publish after another console run takes ownership
+  ---
+  duration_ms: 2.549778
+  type: 'test'
+  ...
+# Subtest: queued input state cannot publish after another console run takes ownership
+ok 68 - queued input state cannot publish after another console run takes ownership
+  ---
+  duration_ms: 3.968459
+  type: 'test'
+  ...
+# Subtest: queued result state cannot publish after another console run takes ownership
+ok 69 - queued result state cannot publish after another console run takes ownership
+  ---
+  duration_ms: 2.53773
+  type: 'test'
+  ...
+# Subtest: input submission rejects another run, a replaced VM, and a disposed session
+ok 70 - input submission rejects another run, a replaced VM, and a disposed session
+  ---
+  duration_ms: 2.438841
+  type: 'test'
+  ...
+# Subtest: Stop while a question is open clears the prompt and rejects a late submitted answer
+ok 71 - Stop while a question is open clears the prompt and rejects a late submitted answer
+  ---
+  duration_ms: 2.656299
+  type: 'test'
+  ...
+# Subtest: a form captured for an old input cannot answer another run
+ok 72 - a form captured for an old input cannot answer another run
+  ---
+  duration_ms: 2.589659
+  type: 'test'
+  ...
+# Subtest: a form captured for an old input cannot answer a later question in the same run
+ok 73 - a form captured for an old input cannot answer a later question in the same run
+  ---
+  duration_ms: 2.21323
+  type: 'test'
+  ...
+# Subtest: VM replacement disposes the old run and moves the project Stop listener
+ok 74 - VM replacement disposes the old run and moves the project Stop listener
+  ---
+  duration_ms: 2.679815
+  type: 'test'
+  ...
+# Subtest: unmount disposes a pending runtime load and removes both Stop listeners
+ok 75 - unmount disposes a pending runtime load and removes both Stop listeners
+  ---
+  duration_ms: 2.386763
+  type: 'test'
+  ...
+# Subtest: project Stop reaches the owned console session
+ok 76 - project Stop reaches the owned console session
+  ---
+  duration_ms: 2.507064
+  type: 'test'
+  ...
+# Subtest: the existing Pico dispatch is retained instead of silently starting a console worker
+ok 77 - the existing Pico dispatch is retained instead of silently starting a console worker
+  ---
+  duration_ms: 4.07463
+  type: 'test'
+  ...
+# Subtest: interactive simulator JavaScript retains its declared legacy board route
+ok 78 - interactive simulator JavaScript retains its declared legacy board route
+  ---
+  duration_ms: 2.168904
+  type: 'test'
+  ...
+# Subtest: the browser shell edits BASIC through the actual authored document
+ok 79 - the browser shell edits BASIC through the actual authored document
+  ---
+  duration_ms: 25.244192
+  type: 'test'
+  ...
+# Subtest: browser edits retain the target and independent drafts while invalidating stale projections
+ok 80 - browser edits retain the target and independent drafts while invalidating stale projections
+  ---
+  duration_ms: 8.273557
+  type: 'test'
+  ...
+# Subtest: the browser-shell regression control detects the missing document import
+ok 81 - the browser-shell regression control detects the missing document import
+  ---
+  duration_ms: 5.814986
+  type: 'test'
+  ...
+# Subtest: the browser-shell regression control detects a missing production adapter
+ok 82 - the browser-shell regression control detects a missing production adapter
+  ---
+  duration_ms: 7.357936
+  type: 'test'
+  ...
+# Subtest: the browser shell binds Compile BASIC and preserves authored source for native with bbc
+ok 83 - the browser shell binds Compile BASIC and preserves authored source for native with bbc
+  ---
+  duration_ms: 8.168749
+  type: 'test'
+  ...
+# Subtest: the browser shell binds Compile BASIC and preserves authored source for arduino-uno with bbc
+ok 84 - the browser shell binds Compile BASIC and preserves authored source for arduino-uno with bbc
+  ---
+  duration_ms: 4.489166
+  type: 'test'
+  ...
+# Subtest: the browser shell binds Compile BASIC and preserves authored source for arduino-uno with crispbasic
+ok 85 - the browser shell binds Compile BASIC and preserves authored source for arduino-uno with crispbasic
+  ---
+  duration_ms: 3.944624
+  type: 'test'
+  ...
+# Subtest: the browser shell binds Compile BASIC and preserves authored source for pico with crispbasic
+ok 86 - the browser shell binds Compile BASIC and preserves authored source for pico with crispbasic
+  ---
+  duration_ms: 3.472221
+  type: 'test'
+  ...
+# Subtest: the compiled browser-shell control detects a missing production projection import
+ok 87 - the compiled browser-shell control detects a missing production projection import
+  ---
+  duration_ms: 3.353371
+  type: 'test'
+  ...
+# Subtest: batched React state commits the compiled projection before releasing its request
+ok 88 - batched React state commits the compiled projection before releasing its request
+  ---
+  duration_ms: 2.988891
+  type: 'test'
+  ...
+# Subtest: a queued source edit wins over the delayed compiler result
+ok 89 - a queued source edit wins over the delayed compiler result
+  ---
+  duration_ms: 1.804173
+  type: 'test'
+  ...
+# Subtest: a queued target edit wins over the delayed compiler result
+ok 90 - a queued target edit wins over the delayed compiler result
+  ---
+  duration_ms: 5.161531
+  type: 'test'
+  ...
+# Subtest: a queued profile edit wins over the delayed compiler result
+ok 91 - a queued profile edit wins over the delayed compiler result
+  ---
+  duration_ms: 1.234533
+  type: 'test'
+  ...
+# (node:21) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document
+ok 92 - Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document
+  ---
+  duration_ms: 7.558939
+  type: 'test'
+  ...
+# Subtest: source diagnostics keep the BASIC document and highlight the physical source line
+ok 93 - source diagnostics keep the BASIC document and highlight the physical source line
+  ---
+  duration_ms: 4.487443
+  type: 'test'
+  ...
+# Subtest: an asynchronous compiler load cannot overwrite an edited or replaced document
+ok 94 - an asynchronous compiler load cannot overwrite an edited or replaced document
+  ---
+  duration_ms: 2.10052
+  type: 'test'
+  ...
+# Subtest: compiler adapter maps only exact supported targets and preserves compiler diagnostics
+ok 95 - compiler adapter maps only exact supported targets and preserves compiler diagnostics
+  ---
+  duration_ms: 0.905887
+  type: 'test'
+  ...
+# Subtest: Pico SDK output and wrong Uno targets are refused before the hosted route
+ok 96 - Pico SDK output and wrong Uno targets are refused before the hosted route
+  ---
+  duration_ms: 0.345502
+  type: 'test'
+  ...
+# Subtest: Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape
+ok 97 - Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape
+  ---
+  duration_ms: 0.520565
+  type: 'test'
+  ...
+# Subtest: checked-in editor and compiler adapter mirrors remain exact
+ok 98 - checked-in editor and compiler adapter mirrors remain exact
+  ---
+  duration_ms: 2.704212
+  type: 'test'
+  ...
+# (node:22) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/crispbasic-compiler.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: To blocks refuses portable source without changing the editor or VM: 300 PROCdigitalWrite(13,1)
+ok 99 - To blocks refuses portable source without changing the editor or VM: 300 PROCdigitalWrite(13,1)
+  ---
+  duration_ms: 4.041591
+  type: 'test'
+  ...
+# Subtest: To blocks refuses portable source without changing the editor or VM: PROCdigitalToggle(13)
+ok 100 - To blocks refuses portable source without changing the editor or VM: PROCdigitalToggle(13)
+  ---
+  duration_ms: 0.369798
+  type: 'test'
+  ...
+# Subtest: To blocks refuses portable source without changing the editor or VM: PRINT FNdigitalRead(2)
+ok 101 - To blocks refuses portable source without changing the editor or VM: PRINT FNdigitalRead(2)
+  ---
+  duration_ms: 0.215836
+  type: 'test'
+  ...
+# Subtest: To blocks refuses portable source without changing the editor or VM: PRINT FNmillis
+ok 102 - To blocks refuses portable source without changing the editor or VM: PRINT FNmillis
+  ---
+  duration_ms: 0.273332
+  type: 'test'
+  ...
+# Subtest: To blocks refuses portable source without changing the editor or VM: ENDPROC
+ok 103 - To blocks refuses portable source without changing the editor or VM: ENDPROC
+  ---
+  duration_ms: 0.295857
+  type: 'test'
+  ...
+# Subtest: To blocks refuses portable source without changing the editor or VM: PROCtone(13,440)
+ok 104 - To blocks refuses portable source without changing the editor or VM: PROCtone(13,440)
+  ---
+  duration_ms: 0.268946
+  type: 'test'
+  ...
+# Subtest: derived languages cannot bypass portable To blocks refusal
+ok 105 - derived languages cannot bypass portable To blocks refusal
+  ---
+  duration_ms: 0.67579
+  type: 'test'
+  ...
+# Subtest: generation-error comments cannot replace blocks or derive another language
+ok 106 - generation-error comments cannot replace blocks or derive another language
+  ---
+  duration_ms: 0.421667
+  type: 'test'
+  ...
+# Subtest: editing a generation-error buffer preserves refusal until its banner is removed
+ok 107 - editing a generation-error buffer preserves refusal until its banner is removed
+  ---
+  duration_ms: 1.923734
+  type: 'test'
+  ...
+# Subtest: reopened or reformatted generation-error banners refuse even without retained UI state
+ok 108 - reopened or reformatted generation-error banners refuse even without retained UI state
+  ---
+  duration_ms: 0.736342
+  type: 'test'
+  ...
+# Subtest: portable generation is explicit and cannot leak into retro profiles
+ok 109 - portable generation is explicit and cannot leak into retro profiles
+  ---
+  duration_ms: 1.240862
+  type: 'test'
+  ...
+# Subtest: explicit portable editor conversion preserves a durable requirement and can regenerate BASIC after reopening
+ok 110 - explicit portable editor conversion preserves a durable requirement and can regenerate BASIC after reopening
+  ---
+  duration_ms: 54.523144
+  type: 'test'
+  ...
+# Subtest: portable editor mode refuses cross-language conversion before a compiler or destination write
+ok 111 - portable editor mode refuses cross-language conversion before a compiler or destination write
+  ---
+  duration_ms: 3.008481
+  type: 'test'
+  ...
+# Subtest: saved portable pseudocode cannot replace blocks, including the explicit pseudocode compile path
+ok 112 - saved portable pseudocode cannot replace blocks, including the explicit pseudocode compile path
+  ---
+  duration_ms: 1.989673
+  type: 'test'
+  ...
+# Subtest: portable marker detection agrees with parser whitespace and UTF-8 BOM admission
+ok 113 - portable marker detection agrees with parser whitespace and UTF-8 BOM admission
+  ---
+  duration_ms: 0.504872
+  type: 'test'
+  ...
+# Subtest: future, duplicate and malformed portable markers refuse before editor parsing
+ok 114 - future, duplicate and malformed portable markers refuse before editor parsing
+  ---
+  duration_ms: 0.37106
+  type: 'test'
+  ...
+# Subtest: Brickwright CLI refuses portable BASIC and saved error banners without overwriting its output
+ok 115 - Brickwright CLI refuses portable BASIC and saved error banners without overwriting its output
+  ---
+  duration_ms: 330.642583
+  type: 'test'
+  ...
+# (node:23) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/sb3-creator-basic.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:39) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: portable preference preserves the current projected BASIC until explicit From blocks
+ok 116 - portable preference preserves the current projected BASIC until explicit From blocks
+  ---
+  duration_ms: 49.324297
+  type: 'test'
+  ...
+# Subtest: portable preference preserves the current authored BASIC until explicit From blocks
+ok 117 - portable preference preserves the current authored BASIC until explicit From blocks
+  ---
+  duration_ms: 11.485264
+  type: 'test'
+  ...
+# Subtest: browser profile saves the portable preference even with an old Z80 engine preference
+ok 118 - browser profile saves the portable preference even with an old Z80 engine preference
+  ---
+  duration_ms: 3.044075
+  type: 'test'
+  ...
+# Subtest: portable preference revokes a delayed option derivation without publishing its source
+ok 119 - portable preference revokes a delayed option derivation without publishing its source
+  ---
+  duration_ms: 7.537667
+  type: 'test'
+  ...
+# Subtest: portable preference revokes a delayed From blocks derivation without publishing its source
+ok 120 - portable preference revokes a delayed From blocks derivation without publishing its source
+  ---
+  duration_ms: 4.475204
+  type: 'test'
+  ...
+# Subtest: queued old derivation and preference updates cannot overwrite a later authored edit
+ok 121 - queued old derivation and preference updates cannot overwrite a later authored edit
+  ---
+  duration_ms: 3.433843
+  type: 'test'
+  ...
+# Subtest: other generation options still regenerate a projected BASIC view
+ok 122 - other generation options still regenerate a projected BASIC view
+  ---
+  duration_ms: 3.221042
+  type: 'test'
+  ...
+# Subtest: the former checkbox handler demonstrably violates the retained-listing contract
+ok 123 - the former checkbox handler demonstrably violates the retained-listing contract
+  ---
+  duration_ms: 3.611751
+  type: 'test'
+  ...
+# Subtest: production chooses the public browser profile without rewriting a firmware target
+ok 124 - production chooses the public browser profile without rewriting a firmware target
+  ---
+  duration_ms: 3.811352
+  type: 'test'
+  ...
+# Subtest: production completion observes the published status with Info closed and requires idle controls
+ok 125 - production completion observes the published status with Info closed and requires idle controls
+  ---
+  duration_ms: 1.346693
+  type: 'test'
+  ...
+# Subtest: completion retains every Run, Stop and terminal-status combination with Info closed
+ok 126 - completion retains every Run, Stop and terminal-status combination with Info closed
+  ---
+  duration_ms: 6.100267
+  type: 'test'
+  ...
+# Subtest: production refusal waits and result reads use the same current operation status
+ok 127 - production refusal waits and result reads use the same current operation status
+  ---
+  duration_ms: 0.778685
+  type: 'test'
+  ...
+# Subtest: CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board
+ok 128 - CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board
+  ---
+  duration_ms: 1.706736
+  type: 'test'
+  ...
+# Subtest: the CAD gate regression control detects omitting the post-upload Circuit activation
+ok 129 - the CAD gate regression control detects omitting the post-upload Circuit activation
+  ---
+  duration_ms: 1.332862
+  type: 'test'
+  ...
+# Subtest: the CAD gate regression control waits for the rendered post-upload Blocks selection
+ok 130 - the CAD gate regression control waits for the rendered post-upload Blocks selection
+  ---
+  duration_ms: 0.806768
+  type: 'test'
+  ...
+# Subtest: BBC Run sends the exact edited source and filename to the interactive WASM adapter
+ok 131 - BBC Run sends the exact edited source and filename to the interactive WASM adapter
+  ---
+  duration_ms: 2.834348
+  type: 'test'
+  ...
+# Subtest: Connect Circuit passes the actual runtime only when explicitly enabled
+ok 132 - Connect Circuit passes the actual runtime only when explicitly enabled
+  ---
+  duration_ms: 0.318461
+  type: 'test'
+  ...
+# Subtest: Connect CAD motors requests the shared clock only with Circuit access enabled
+ok 133 - Connect CAD motors requests the shared clock only with Circuit access enabled
+  ---
+  duration_ms: 0.320584
+  type: 'test'
+  ...
+# Subtest: a CAD connection edit during the cold import revokes the pending BASIC start
+ok 134 - a CAD connection edit during the cold import revokes the pending BASIC start
+  ---
+  duration_ms: 0.423018
+  type: 'test'
+  ...
+# Subtest: PROJECT_STOP_ALL during the cold Circuit import revokes the old BASIC start
+ok 135 - PROJECT_STOP_ALL during the cold Circuit import revokes the old BASIC start
+  ---
+  duration_ms: 0.25814
+  type: 'test'
+  ...
+# Subtest: PROJECT_START during the cold Circuit import revokes the old BASIC start
+ok 136 - PROJECT_START during the cold Circuit import revokes the old BASIC start
+  ---
+  duration_ms: 0.143787
+  type: 'test'
+  ...
+# Subtest: PROJECT_LOADED during the cold Circuit import revokes the old BASIC start
+ok 137 - PROJECT_LOADED during the cold Circuit import revokes the old BASIC start
+  ---
+  duration_ms: 0.113712
+  type: 'test'
+  ...
+# Subtest: a successful external project replacement during Circuit loading cannot start on its replacement board
+ok 138 - a successful external project replacement during Circuit loading cannot start on its replacement board
+  ---
+  duration_ms: 0.230548
+  type: 'test'
+  ...
+# Subtest: the three 8086 BASIC routes retain their explicit selection
+ok 139 - the three 8086 BASIC routes retain their explicit selection
+  ---
+  duration_ms: 0.255876
+  type: 'test'
+  ...
+# Subtest: the selected machine resolves a stale BBC preference before Run and portable generation
+ok 140 - the selected machine resolves a stale BBC preference before Run and portable generation
+  ---
+  duration_ms: 0.418822
+  type: 'test'
+  ...
+# Subtest: the explicit browser profile preserves arduino-uno source ownership and uses the Circuit/CAD WASM route
+ok 141 - the explicit browser profile preserves arduino-uno source ownership and uses the Circuit/CAD WASM route
+  ---
+  duration_ms: 0.952298
+  type: 'test'
+  ...
+# Subtest: the explicit browser profile preserves pico source ownership and uses the Circuit/CAD WASM route
+ok 142 - the explicit browser profile preserves pico source ownership and uses the Circuit/CAD WASM route
+  ---
+  duration_ms: 0.22499
+  type: 'test'
+  ...
+# Subtest: standalone Pico BASIC edits and runs its own draft while retaining the BBC source
+ok 143 - standalone Pico BASIC edits and runs its own draft while retaining the BBC source
+  ---
+  duration_ms: 0.368016
+  type: 'test'
+  ...
+# Subtest: editing BASIC preserves standalone and machine-hidden authored drafts
+ok 144 - editing BASIC preserves standalone and machine-hidden authored drafts
+  ---
+  duration_ms: 0.731695
+  type: 'test'
+  ...
+# Subtest: Z80 refuses unnumbered, mixed or malformed numbering before loading its ROM
+ok 145 - Z80 refuses unnumbered, mixed or malformed numbering before loading its ROM
+  ---
+  duration_ms: 0.786236
+  type: 'test'
+  ...
+# Subtest: valid numbered source still routes to the selected Z80 runner without rewriting it
+ok 146 - valid numbered source still routes to the selected Z80 runner without rewriting it
+  ---
+  duration_ms: 0.783593
+  type: 'test'
+  ...
+# Subtest: a generation refusal cannot execute its explanatory REM placeholder
+ok 147 - a generation refusal cannot execute its explanatory REM placeholder
+  ---
+  duration_ms: 0.135144
+  type: 'test'
+  ...
+# Subtest: BBC generation retains subset warnings and reports failed generation separately from source
+ok 148 - BBC generation retains subset warnings and reports failed generation separately from source
+  ---
+  duration_ms: 1.002623
+  type: 'test'
+  ...
+# Subtest: portable generation follows the resolved profile and selected engine
+ok 149 - portable generation follows the resolved profile and selected engine
+  ---
+  duration_ms: 0.228675
+  type: 'test'
+  ...
+# (node:85) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<workspace>/brickwright-compiled-browser-fix/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <workspace>/brickwright-compiled-browser-fix/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: throws survives disposal failure and the next Run waits for cleanup
+ok 150 - throws survives disposal failure and the next Run waits for cleanup
+  ---
+  duration_ms: 7.46007
+  type: 'test'
+  ...
+# Subtest: BASIC error result survives disposal failure and the next Run waits for cleanup
+ok 151 - BASIC error result survives disposal failure and the next Run waits for cleanup
+  ---
+  duration_ms: 0.62983
+  type: 'test'
+  ...
+# Subtest: Stop during the cold import prevents a late worker from starting
+ok 152 - Stop during the cold import prevents a late worker from starting
+  ---
+  duration_ms: 0.248615
+  type: 'test'
+  ...
+# Subtest: Stop waits for worker disposal before enabling another Run
+ok 153 - Stop waits for worker disposal before enabling another Run
+  ---
+  duration_ms: 0.517461
+  type: 'test'
+  ...
+# Subtest: line and key requests send different byte sequences, including an empty line and Enter
+ok 154 - line and key requests send different byte sequences, including an empty line and Enter
+  ---
+  duration_ms: 0.346884
+  type: 'test'
+  ...
+# Subtest: invalid key input stays visible without sending malformed data
+ok 155 - invalid key input stays visible without sending malformed data
+  ---
+  duration_ms: 0.158239
+  type: 'test'
+  ...
+# Subtest: End input closes the stream and clears the pending request
+ok 156 - End input closes the stream and clears the pending request
+  ---
+  duration_ms: 0.154694
+  type: 'test'
+  ...
+# Subtest: runtime input rejections are displayed beside the preserved input
+ok 157 - runtime input rejections are displayed beside the preserved input
+  ---
+  duration_ms: 0.128664
+  type: 'test'
+  ...
+# Subtest: Reset during import clears output and revokes the old start
+ok 158 - Reset during import clears output and revokes the old start
+  ---
+  duration_ms: 0.217208
+  type: 'test'
+  ...
+# Subtest: Reset waits for disposal and rejects late output and completion
+ok 159 - Reset waits for disposal and rejects late output and completion
+  ---
+  duration_ms: 2.633034
+  type: 'test'
+  ...
+# Subtest: a failed reset still disposes the adapter and reports the error
+ok 160 - a failed reset still disposes the adapter and reports the error
+  ---
+  duration_ms: 0.372763
+  type: 'test'
+  ...
+# Subtest: unmount disposes an active session and all late view updates are ignored
+ok 161 - unmount disposes an active session and all late view updates are ignored
+  ---
+  duration_ms: 0.430319
+  type: 'test'
+  ...
+# Subtest: unmount during import cannot start a worker
+ok 162 - unmount during import cannot start a worker
+  ---
+  duration_ms: 0.107763
+  type: 'test'
+  ...
+# Subtest: queued React view updates recheck ownership after Stop
+ok 163 - queued React view updates recheck ownership after Stop
+  ---
+  duration_ms: 0.171409
+  type: 'test'
+  ...
+# Subtest: React can commit final bytes after the same run has completed
+ok 164 - React can commit final bytes after the same run has completed
+  ---
+  duration_ms: 0.171089
+  type: 'test'
+  ...
+# Subtest: mapped BASIC errors display the original filename and physical editor line
+ok 165 - mapped BASIC errors display the original filename and physical editor line
+  ---
+  duration_ms: 0.110217
+  type: 'test'
+  ...
+# Subtest: an error does not highlight a newer edited source or a different language
+ok 166 - an error does not highlight a newer edited source or a different language
+  ---
+  duration_ms: 0.143016
+  type: 'test'
+  ...
+# Subtest: source errors keep their supplied location without a duplicate prefix
+ok 167 - source errors keep their supplied location without a duplicate prefix
+  ---
+  duration_ms: 0.140622
+  type: 'test'
+  ...
+# Subtest: timeout remains distinct from successful completion
+ok 168 - timeout remains distinct from successful completion
+  ---
+  duration_ms: 0.088523
+  type: 'test'
+  ...
+# Subtest: output-limit remains distinct from successful completion
+ok 169 - output-limit remains distinct from successful completion
+  ---
+  duration_ms: 0.04662
+  type: 'test'
+  ...
+# Subtest: simulation-limit remains distinct from successful completion
+ok 170 - simulation-limit remains distinct from successful completion
+  ---
+  duration_ms: 0.04015
+  type: 'test'
+  ...
+# Subtest: the lazy VDU terminal consumes bytes already present at mount
+ok 171 - the lazy VDU terminal consumes bytes already present at mount
+  ---
+  duration_ms: 0.624443
+  type: 'test'
+  ...
+# Subtest: the VDU terminal keeps partial decoder state across output chunks
+ok 172 - the VDU terminal keeps partial decoder state across output chunks
+  ---
+  duration_ms: 0.836974
+  type: 'test'
+  ...
+# Subtest: a new run redraws an identical byte stream and resets decoder and cursors
+ok 173 - a new run redraws an identical byte stream and resets decoder and cursors
+  ---
+  duration_ms: 0.161093
+  type: 'test'
+  ...
+# Subtest: replaced or shortened output resets even without an explicit run key
+ok 174 - replaced or shortened output resets even without an explicit run key
+  ---
+  duration_ms: 0.217789
+  type: 'test'
+  ...
+# Subtest: the canvas applies ORIGIN to absolute positions and adds relative moves exactly once
+ok 175 - the canvas applies ORIGIN to absolute positions and adds relative moves exactly once
+  ---
+  duration_ms: 0.261955
+  type: 'test'
+  ...
+# Subtest: point, triangle and rectangle PLOT families paint their actual geometry
+ok 176 - point, triangle and rectangle PLOT families paint their actual geometry
+  ---
+  duration_ms: 0.226291
+  type: 'test'
+  ...
+# Subtest: graphics and text background colours remain independent and MODE resets drawing state
+ok 177 - graphics and text background colours remain independent and MODE resets drawing state
+  ---
+  duration_ms: 0.181594
+  type: 'test'
+  ...
+# Subtest: TAB and text cursor controls position text without treating LF as CR
+ok 178 - TAB and text cursor controls position text without treating LF as CR
+  ---
+  duration_ms: 0.133191
+  type: 'test'
+  ...
+# Subtest: text cells erase previous glyphs and use the current text background before each character
+ok 179 - text cells erase previous glyphs and use the current text background before each character
+  ---
+  duration_ms: 0.134553
+  type: 'test'
+  ...
+# Subtest: horizontal VDU cursor controls wrap across both edges before the next character is drawn
+ok 180 - horizontal VDU cursor controls wrap across both edges before the next character is drawn
+  ---
+  duration_ms: 0.100602
+  type: 'test'
+  ...
+# Subtest: DEL backspaces, erases in text background and leaves the cursor at the erased cell
+ok 181 - DEL backspaces, erases in text background and leaves the cursor at the erased cell
+  ---
+  duration_ms: 0.155004
+  type: 'test'
+  ...
+# Subtest: DEL at the start of a row clears the previous row last cell
+ok 182 - DEL at the start of a row clears the previous row last cell
+  ---
+  duration_ms: 0.086641
+  type: 'test'
+  ...
+# Subtest: text outside the fixed preview is diagnosed and cannot erase or paint an unrelated visible cell
+ok 183 - text outside the fixed preview is diagnosed and cannot erase or paint an unrelated visible cell
+  ---
+  duration_ms: 0.146331
+  type: 'test'
+  ...
+# Subtest: unsupported geometry and raster actions are reported instead of painted as lines
+ok 184 - unsupported geometry and raster actions are reported instead of painted as lines
+  ---
+  duration_ms: 0.118018
+  type: 'test'
+  ...
+# Subtest: unsupported VDU reports are bounded and duplicate commands do not grow the list
+ok 185 - unsupported VDU reports are bounded and duplicate commands do not grow the list
+  ---
+  duration_ms: 0.574837
+  type: 'test'
+  ...
+# Subtest: browser and compiled BASIC do not expose the generic Pico MicroPython send action
+ok 186 - browser and compiled BASIC do not expose the generic Pico MicroPython send action
+  ---
+  duration_ms: 0.348826
+  type: 'test'
+  ...
+1..186
+# tests 186
+# suites 0
+# pass 186
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 963.066076
