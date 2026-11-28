@@ -379,9 +379,11 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // (#262) and Microtronic prose (#263); the SPIKE emitter is unchanged.
     // -> e2d9021e (2026-11-28): i8086 electrical pin writes use the 8255 shadow
     // (#268); the SPIKE emitter is unchanged. Re-run every artifact assertion.
+    // -> 256ae33c (2026-11-28): canonical CARDIAC standalone metadata (#269);
+    // every generator source and SPIKE artifact is unchanged. Re-run these assertions.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        'e2d9021e746f3bb1de6fe03c8f30bed50437e8ad');
+        '256ae33cf5cfc9e378adf2963e2d7b4de2561efe');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

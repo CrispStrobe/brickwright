@@ -121,7 +121,7 @@ execution. Current-head hosted build/unit/production gates remain separate.
 ## Current Brickwright generator and CAD test route
 
 Brickwright consumes the shared `sb3-creator` generator at immutable revision
-`e2d9021e746f3bb1de6fe03c8f30bed50437e8ad`. Both tracked generator mirrors and
+`256ae33cf5cfc9e378adf2963e2d7b4de2561efe`. Both tracked generator mirrors and
 the complete gallery are checked against that supplier. This includes the
 qualified 8255 raw-pin write repair and does not change the separately pinned
 CrispBASIC compiler source.
