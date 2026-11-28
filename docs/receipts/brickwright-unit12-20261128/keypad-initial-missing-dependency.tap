@@ -1,0 +1,50 @@
+TAP version 13
+# (node:63) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: compiled C: every one of the sixteen keys is scanned on every chip's 79-a2-sampler bench
+ok 1 - compiled C: every one of the sixteen keys is scanned on every chip's 79-a2-sampler bench
+  ---
+  duration_ms: 3769.273792
+  type: 'test'
+  ...
+# Subtest: compiled C: the unchanged gallery shows key 6 and uses key 12 to clear the display
+ok 2 - compiled C: the unchanged gallery shows key 6 and uses key 12 to clear the display
+  ---
+  duration_ms: 1008.019267
+  type: 'test'
+  ...
+# Subtest: compiled C: show number past 16 bits shows what the stc12 block shows, on every chip
+not ok 3 - compiled C: show number past 16 bits shows what the stc12 block shows, on every chip
+  ---
+  duration_ms: 18.611001
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/test/b18-compiled-keypad-and-show-number.test.mjs:176:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Cannot find module '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/format-message'
+    Require stack:
+    - /workspace/scratch/3cdb117b9e13/brickwright-source-guards/test/helpers/bw-extensions.mjs
+  code: 'MODULE_NOT_FOUND'
+  stack: |-
+    Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    Module._load (node:internal/modules/cjs/loader:1341:5)
+    wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    Module.require (node:internal/modules/cjs/loader:1674:12)
+    require (node:internal/modules/helpers:157:16)
+    shimRequire (file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/test/helpers/bw-extensions.mjs:90:43)
+    file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/test/helpers/bw-extensions.mjs:107:45
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 2
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5273.804961
