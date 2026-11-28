@@ -6,26 +6,44 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import {createCrispBasicEditorHarness} from '../scripts/lib/crispbasic-editor-harness.mjs';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const generated = createCrispBasicEditorHarness(editorSource);
 
-function shell (source = generated) {
+function shell (source = generated, compiler = compilerApi, {batched = false} = {}) {
     // Rendering and actual workers remain covered by verify-crispbasic-browser.
     // Only React's synchronous state boundary is supplied here; the constructor,
     // editing methods, document model and profile lookup are production code.
     const bindings = {React: {Component: class {
-        constructor (props) { this.props = props; }
-        setState (update) {
+        constructor (props) { this.props = props; this.pendingStateUpdates = []; }
+        setState (update, callback) {
+            if (batched) { this.pendingStateUpdates.push({update, callback}); return; }
             const patch = typeof update === 'function' ? update(this.state) : update;
             if (patch) Object.assign(this.state, patch);
+            callback?.();
+        }
+        flushState () {
+            // React evaluates queued updater functions against the pending
+            // state, then publishes this.state and invokes commit callbacks.
+            let state = this.state;
+            const callbacks = [];
+            for (const {update, callback} of this.pendingStateUpdates.splice(0)) {
+                const patch = typeof update === 'function' ? update(state) : update;
+                if (patch) state = {...state, ...patch};
+                if (callback) callbacks.push(callback);
+            }
+            this.state = state;
+            for (const callback of callbacks) callback();
         }
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/code-source-document.js', documentApi],
-        ['/test-gui/lib/bw-matrix/code-languages.js', profileApi]
+        ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
+        ['/test-gui/lib/crispbasic-compiler.js', compiler]
     ]);
     const render = source.indexOf('    render() {');
     assert.ok(render > 0, 'generated shell must retain its actual class and constructor');
@@ -101,3 +119,88 @@ test('the browser-shell regression control detects a missing production adapter'
     assert.throws(() => editor.setActiveCode('PRINT "unreachable"\n'), /codeDocumentSnapshot is not a function/);
     assert.equal(editor.activeCode(), 'PRINT "before"\n');
 });
+
+for (const [device, target, profile] of [[null, 'native', 'bbc'], ['arduino-uno', 'arduino-uno', 'bbc'],
+    ['arduino-uno', 'arduino-uno', 'crispbasic'], ['pico', 'pico', 'crispbasic']]) {
+    test(`the browser shell binds Compile BASIC and preserves authored source for ${target} with ${profile}`, async () => {
+        const requests = [];
+        const editor = shell(generated, {prepareCompiledBasic: options => {
+            requests.push(options);
+            return compilerApi.prepareCompiledBasic({...options, baseURL: 'https://example.invalid/compiler/',
+                loadCompiler: async () => ({compileSource})});
+        }});
+        editor.state.libraryTarget = device;
+        editor.state.basicProfile = profile;
+        editor.setActiveCode('PRINT "compiled shell"\nEND\n');
+        const original = editor.state.codeDocument;
+        await editor.compileCrispBasic();
+        assert.equal(requests.length, 1);
+        assert.equal(requests[0].device, device);
+        assert.equal(requests[0].source, original.code);
+        assert.equal(editor.state.lang, 'c', editor.state.status);
+        assert.equal(editor.state.codeDocument.lang, 'basic');
+        assert.equal(editor.state.codeDocument.code, original.code);
+        assert.equal(editor.state.codeDocument.projections.c.sourceRevision, original.revision);
+        assert.ok(editor.activeCode().startsWith(`/* CrispBASIC C99 target: ${target} */\n`));
+        assert.equal(editor.state.basicDiagnostic, null);
+        assert.equal(editor.state.busy, false);
+    });
+}
+
+test('the compiled browser-shell control detects a missing production projection import', async () => {
+    const missing = generated.replace('selectCodeDocumentLanguage, addCodeProjection,', 'selectCodeDocumentLanguage,');
+    assert.notEqual(missing, generated);
+    const editor = shell(missing, {prepareCompiledBasic: options =>
+        compilerApi.prepareCompiledBasic({...options, baseURL: 'https://example.invalid/compiler/',
+            loadCompiler: async () => ({compileSource})})});
+    await editor.compileCrispBasic();
+    assert.equal(editor.state.lang, 'basic');
+    assert.match(editor.state.status, /addCodeProjection is not defined/);
+    assert.equal(editor.state.buffers.c, '');
+});
+
+test('batched React state commits the compiled projection before releasing its request', async () => {
+    const editor = shell(generated, {prepareCompiledBasic: options =>
+        compilerApi.prepareCompiledBasic({...options, baseURL: 'https://example.invalid/compiler/',
+            loadCompiler: async () => ({compileSource})})}, {batched: true});
+    editor.setActiveCode('PRINT "batched compilation"\nEND\n');
+    editor.flushState();
+    const original = editor.state.codeDocument;
+    await editor.compileCrispBasic();
+    editor.flushState();
+    assert.equal(editor.state.lang, 'c', editor.state.status);
+    assert.equal(editor.state.codeDocument.lang, 'basic');
+    assert.equal(editor.state.codeDocument.code, original.code);
+    assert.equal(editor.state.codeDocument.projections.c.sourceRevision, original.revision);
+    assert.match(editor.activeCode(), /^\/\* CrispBASIC C99 target: native \*\//);
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor._basicCompileRequest, null);
+});
+
+for (const change of ['source', 'target', 'profile']) {
+    test(`a queued ${change} edit wins over the delayed compiler result`, async () => {
+        let release;
+        const gate = new Promise(resolve => { release = resolve; });
+        const editor = shell(generated, {prepareCompiledBasic: options =>
+            compilerApi.prepareCompiledBasic({...options, baseURL: 'https://example.invalid/compiler/',
+                loadCompiler: async () => { await gate; return {compileSource}; }})}, {batched: true});
+        editor.setActiveCode('PRINT "old source"\nEND\n');
+        editor.flushState();
+        const original = editor.state.codeDocument;
+        const pending = editor.compileCrispBasic();
+        editor.flushState();
+        assert.equal(editor.state.busy, true);
+        if (change === 'source') editor.setActiveCode('PRINT "new source"\nEND\n');
+        else if (change === 'target') editor.setState({libraryTarget: 'arduino-uno'});
+        else editor.setState({basicProfile: 'i8086'});
+        release();
+        await pending;
+        editor.flushState();
+        assert.equal(editor.state.lang, 'basic');
+        assert.equal(editor.activeCode(), change === 'source' ? 'PRINT "new source"\nEND\n' : original.code);
+        assert.equal(editor.state.buffers.c, '');
+        assert.equal(editor.state.codeDocument.projections.c, undefined);
+        assert.equal(editor.state.busy, false);
+        assert.equal(editor._basicCompileRequest, null);
+    });
+}

@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-28",
+  "sourceTree": "ff408825cbea9573269f53fd4dae858cc39fcdb1",
+  "portablePreferenceRepair": "a0252e19044eb7e35fd89f65e0900483de9348a7",
+  "passed": 176,
+  "failed": 0,
+  "skipped": 0,
+  "log": "preference-fixed.tap",
+  "scope": "Complete registry/editor/conversion/browser-harness/production-shape/portable-preference/firmware-delivery/localization/source-shape suites on the composed board candidate.",
+  "sourcePreservation": "Portable pin-library selection now updates the saved preference and revokes stale derivation without rewriting the current source. Explicit From blocks performs regeneration. Eight real-adapter/generator regressions retain queued edit ownership.",
+  "hostedQualification": "Required on this final feature head; no completed production-browser result is inferred from these Node executions.",
+  "sha256": "22587390ce33287b745ac27f517f648880f997a1e96857fb8203273d33e09ef0"
+}

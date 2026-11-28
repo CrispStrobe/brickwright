@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-28",
+  "scope": "Intermediate composition checks; current-head hosted qualification remains required.",
+  "correction": "census-qualification.json now explicitly marks the old video-boot execution classification as superseded. The original dated transcript is unchanged.",
+  "gateComposition": {
+    "raw": "composed-gate-census.tap",
+    "coveragePassed": 14,
+    "directChildPassed": 6,
+    "shapePassed": 11,
+    "shapeFailed": 1,
+    "failure": "The newly composed FreeDOS derivative uses two opposite labels on one persistent fullscreen control. It retains the accepted guest and pixel assertions; generation is not browser execution.",
+    "resolution": "Add a site-specific explanation beside the generated control literal. No gate threshold, assertion, timeout or generated probe byte changes."
+  },
+  "shapeAndFreeDosRecheck": {
+    "raw": "composed-shapes-and-freedos.tap",
+    "passed": 20,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cardiacLocaleComposition": {
+    "raw": "composed-cardiac-locale.tap",
+    "passed": 25,
+    "failedModules": 1,
+    "failure": "An additional unrelated MakeCode module could not load absent local scratch-vm dependencies. The25 preset/device-message/declared-pin cases passed. No browser or full MakeCode execution is claimed.",
+    "resolution": "Retain explicit five-example deviceOnly metadata and missing-circuit negative controls while adopting localized helper messages and the actual editor locale."
+  },
+  "artifacts": {
+    "composed-gate-census.tap": "2fae4b08bac396f20ab430284186c1640aad49b5ad45ed7ae86bebf360ed5f9d",
+    "composed-shapes-and-freedos.tap": "a4a2d88499f70827d0315d1dc53e9bf9ba6d697a4cadbb66e5db3d12796ef8c8",
+    "composed-cardiac-locale.tap": "5daaf132f7c9b38d1e05bc11a78f88ff241a65e327f05025224d2bd4c9766587",
+    "composed-i8086-guards.tap": "676ed19b3ccd8bae959ff0d2c755bd407119b1b28a6cc0c26ec8baec2e6b413a"
+  },
+  "composedI8086MutationGuards": {
+    "sourceTree": "ad2d2ff781cda76e1e40ef60b043fabc80a37158",
+    "raw": "composed-i8086-guards.tap",
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0,
+    "resolution": "Keep the actual CrispBASIC generator helper exactly once in each mutation fixture dependency list."
+  }
+}

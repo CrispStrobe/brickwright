@@ -1,0 +1,681 @@
+{
+  "schema": "brickwright.i8086-corpus-adoption.v1",
+  "recordedAt": "2026-11-28T22:05:55.676951+00:00",
+  "qualifiedSourceCommit": "65fa73dc2d0ee8670654ad6aa8c024ec0a6f341f",
+  "qualifiedSourceTree": "2468c8e7b0461d64dfc4340d2b105f373ef692d0",
+  "corpusContractCommit": "4931eca46819043e8ce2efdb423b5274642f07d9",
+  "sourceCheckpoint": "dcaa10ee2d70343977e46956a0f757125fffbc5f",
+  "supplierBefore": "b8a8f0b39ec24a5e6daf0ab08b4ee3979db7179a",
+  "supplierAfter": "e2d9021e746f3bb1de6fe03c8f30bed50437e8ad",
+  "supplierIdentity": {
+    "upstreamCommit": "e2d9021e746f3bb1de6fe03c8f30bed50437e8ad",
+    "canonicalGitBlob": "92da8dec6935b191380a0be5f22ff06b30ea9ff3",
+    "canonicalSha256": "afb96eb68da156cb1419ea006f10dcecd5438d5c3474e1b0f8e77e6777ea5fb6",
+    "bytes": 1401652,
+    "vendoredSha256": "122c43bf2fc3628975fb3b91139ad200b3a7100a34ec080f2e9d1097d4c4a4f6"
+  },
+  "producerMerged": true,
+  "producerMergeEvidence": "producer-merge-observations.md",
+  "sync": {
+    "command": "node scripts/sync-sb3creator.mjs --dir <exact supplier checkout> --pin --allow-stale",
+    "exitCode": 0,
+    "immutablePinModeReason": "The requested narrow supplier fix initially branched from the existing consumer pin while upstream main had unrelated later changes. User-authorized exact pinning uses the sync script documented mode; the complete identity and gallery checks remain mandatory.",
+    "mappedCompilerFilesCompared": 29,
+    "bothMirrorsMatch": true,
+    "galleryFiles": 6140,
+    "galleryDirectories": 812,
+    "galleryChangesRequired": 0,
+    "generatedVocabularyChange": "Only the current pin header; all 446 canonical / 451 alias-inclusive forms unchanged.",
+    "initialAttempts": "The first run refused the non-default source. The second pinned run lacked the sparse supplier examples tree. After materializing all supplier examples, the full unmodified sync completed successfully."
+  },
+  "runs": [
+    {
+      "name": "full 493 corpus and C/ASM differential tests",
+      "tests": 19,
+      "pass": 19,
+      "fail": 0,
+      "skip": 0,
+      "todo": 0,
+      "command": "CI=1 node --test --test-reporter=tap --import ./scripts/lib/register-gui-scope.mjs test/i8086-print-reach.test.mjs test/i8086-wait-reach.test.mjs test/i8086-random-literal-reach.test.mjs test/i8086-reach-long-classifier.test.mjs test/print-i8086-differential.test.mjs",
+      "log": "final-493-canonical-e2.tap",
+      "sourceAtRun": "dcaa10ee2d70343977e46956a0f757125fffbc5f",
+      "qualifiedInputsUnchangedInFinalSource": true
+    },
+    {
+      "name": "exact supplier byte identities",
+      "tests": 4,
+      "pass": 4,
+      "fail": 0,
+      "skip": 0,
+      "todo": 0,
+      "command": "SB3_CREATOR_DIR=<exact e2 checkout> node --test test/sb3-creator-vendor-identity.test.mjs",
+      "log": "supplier-identity-final.tap"
+    },
+    {
+      "name": "pin-history and live/frozen-role negative controls",
+      "tests": 47,
+      "pass": 47,
+      "fail": 0,
+      "skip": 0,
+      "todo": 0,
+      "command": "BW_BOARD_DIR=<retained checkout> BW_CIRCUIT_UI_DIR=<retained checkout> SB3_CREATOR_DIR=<exact e2 checkout> CRISPBASIC_DIR=<retained checkout> node --test test/pin-move-chain.test.mjs",
+      "log": "repaired-pin-history.tap",
+      "scope": "This board-derived version enumerates three global suppliers. All four checkout paths were supplied; CrispBASIC is added by the separate integration branch and is not claimed tested by this version."
+    },
+    {
+      "name": "complete SPIKE executable round-trip artifact",
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skip": 0,
+      "todo": 0,
+      "command": "CI=1 node --test --import ./scripts/lib/register-gui-scope.mjs test/lego-spike-roundtrip.test.mjs",
+      "log": "spike-artifacts-e2.tap",
+      "expectedArtifactAssertionsChanged": false
+    }
+  ],
+  "cohort": {
+    "historicalSource": "9cf06d9b98ba7fd26a55ae870a2f7571250b3c48",
+    "currentSource": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+    "historicalPrograms": 699,
+    "currentPrograms": 728,
+    "addedPrograms": 29,
+    "removedPrograms": 0,
+    "modifiedOriginalPrograms": 20,
+    "historicalSourcesMaterializedFromExactGitBlobs": true,
+    "historicalWithPreviousEmitter": {
+      "programs": 699,
+      "retargetRefused": 527,
+      "pastChoke": 94,
+      "choke": 70,
+      "printRefused": 15,
+      "loweringRefused": 14,
+      "hostC": 0,
+      "waitLiteralPrograms": 135,
+      "waitComputedPrograms": 4,
+      "waitLiteralRefused": 0,
+      "waitComputedRefused": 2,
+      "int16Refused": 1,
+      "longLeaked": 0,
+      "emits": 62,
+      "compiled": 62,
+      "compileFailed": 0,
+      "parseFailed": 8
+    },
+    "currentWithPreviousEmitter": {
+      "programs": 728,
+      "retargetRefused": 556,
+      "pastChoke": 94,
+      "choke": 69,
+      "printRefused": 15,
+      "loweringRefused": 14,
+      "hostC": 0,
+      "waitLiteralPrograms": 135,
+      "waitComputedPrograms": 4,
+      "waitLiteralRefused": 0,
+      "waitComputedRefused": 2,
+      "int16Refused": 2,
+      "longLeaked": 0,
+      "emits": 61,
+      "compiled": 55,
+      "compileFailed": 6,
+      "parseFailed": 9
+    },
+    "currentWithCanonicalEmitter": {
+      "programs": 728,
+      "retargetRefused": 556,
+      "pastChoke": 94,
+      "choke": 69,
+      "printRefused": 15,
+      "loweringRefused": 14,
+      "hostC": 0,
+      "waitLiteralPrograms": 135,
+      "waitComputedPrograms": 4,
+      "waitLiteralRefused": 0,
+      "waitComputedRefused": 2,
+      "int16Refused": 2,
+      "longLeaked": 0,
+      "emits": 61,
+      "compiled": 61,
+      "compileFailed": 0,
+      "parseFailed": 9
+    },
+    "allBucketChanges": {
+      "retarget": {
+        "added": [
+          "lab-cap-two-way-leds: the source has no hardware declarations to retarget",
+          "lab-chopper-tacho: the source has no hardware declarations to retarget",
+          "lab-comp-monoflop: the source has no hardware declarations to retarget",
+          "lab-darlington-delay-on: the source has no hardware declarations to retarget",
+          "lab-fibre-bend-meter: the source has no hardware declarations to retarget",
+          "lab-fibre-pll-music: the source has no hardware declarations to retarget",
+          "lab-hum-counter: the source has no hardware declarations to retarget",
+          "lab-ir-photo-darlington: the source has no hardware declarations to retarget",
+          "lab-knock-flicker: the source has no hardware declarations to retarget",
+          "lab-led-amp-switch: the source has no hardware declarations to retarget",
+          "lab-led-reference-switch: the source has no hardware declarations to retarget",
+          "lab-monoflop-diode-edge: the source has no hardware declarations to retarget",
+          "lab-npn-warm-on: the source has no hardware declarations to retarget",
+          "lab-opamp-chirp: the source has no hardware declarations to retarget",
+          "lab-opamp-key-finder-leds: the source has no hardware declarations to retarget",
+          "lab-pair-heat-balance: the source has no hardware declarations to retarget",
+          "lab-pll-jar-level: the source has no hardware declarations to retarget",
+          "lab-ptc-fibre-pll: the source has no hardware declarations to retarget",
+          "lab-ptc-fibre-tone: the source has no hardware declarations to retarget",
+          "lab-ptc-window-blink: the source has no hardware declarations to retarget",
+          "lab-relax-metronome: the source has no hardware declarations to retarget",
+          "lab-relay-hysteresis: the source has no hardware declarations to retarget",
+          "lab-rf-preamp-radio: the source has no hardware declarations to retarget",
+          "lab-salt-water-probe: the source has no hardware declarations to retarget",
+          "lab-skywave: the source has no hardware declarations to retarget",
+          "lab-torch-toggle: the source has no hardware declarations to retarget",
+          "lab-transistor-and-or: the source has no hardware declarations to retarget",
+          "lab-vhf-superhet: the source has no hardware declarations to retarget",
+          "lab-voice-motor: the source has no hardware declarations to retarget"
+        ],
+        "removed": []
+      },
+      "choke": {
+        "added": [
+          "disp-sevenseg: table"
+        ],
+        "removed": [
+          "disp-led-matrix: devices",
+          "disp-sevenseg: devices"
+        ]
+      },
+      "printRefused": {
+        "added": [],
+        "removed": []
+      },
+      "loweringRefused": {
+        "added": [],
+        "removed": []
+      },
+      "int16": {
+        "added": [
+          "disp-led-matrix: 32768, 65535"
+        ],
+        "removed": []
+      },
+      "emits": {
+        "added": [],
+        "removed": [
+          "arduino-06-ping"
+        ]
+      },
+      "parseFailed": {
+        "added": [
+          "arduino-06-ping: 1 line could not be read, so nothing would be built from it:"
+        ],
+        "removed": []
+      }
+    },
+    "literalAndRandomTransformIdentitiesUnchanged": true,
+    "historicalUniqueDeviceBodies": 65,
+    "currentUniqueDeviceBodies": 64,
+    "sourceReasons": [
+      {
+        "program": "arduino-06-ping",
+        "sourceCommit": "ab87dc9f6e9c57ec980c758602d4e1a0bbd891e2",
+        "change": "The old simplified digital read was replaced by the real HCSR04 declaration; i8086 refuses the unsupported device at parsing. It is the only removed generated-program identity."
+      },
+      {
+        "program": "disp-led-matrix",
+        "sourceCommit": "737ca7fefaea559bde375002d09c4495079b99ef",
+        "change": "Functional MAX7219 register writes require 32768 and 65535, correctly outside the signed-16 emitter contract."
+      },
+      {
+        "program": "disp-sevenseg",
+        "sourceCommit": "737ca7fefaea559bde375002d09c4495079b99ef",
+        "change": "Restored functional display source exposes the exact remaining table refusal instead of the old generic devices choke."
+      }
+    ],
+    "originalCompileFailuresKept": [
+      "09-relay-clicker: no asm",
+      "20-shift-register-binary: no asm",
+      "33-inductive-no-flyback: no asm",
+      "60-retro-console: no asm",
+      "arduino-sk-p09-motorized-pinwheel: no asm",
+      "arduino-sk-p15-hacking-buttons: no asm"
+    ],
+    "canonicalFixReason": "New raw electrical writes had fallen through to an intentionally invalid 8255 lvalue marker. The canonical supplier adds the missing i8086 branch, preserving the port shadow and publishing via bw_outb.",
+    "compiledVariants": {
+      "baseline": {
+        "generated": 61,
+        "compiled": 61,
+        "failures": []
+      },
+      "literalOnly": {
+        "generated": 61,
+        "compiled": 61,
+        "failures": []
+      },
+      "randomOnly": {
+        "generated": 61,
+        "compiled": 61,
+        "failures": []
+      },
+      "randomAndLiteral": {
+        "generated": 61,
+        "compiled": 61,
+        "failures": []
+      }
+    }
+  },
+  "negativeControls": {
+    "source": "4931eca46819043e8ce2efdb423b5274642f07d9",
+    "cohortIdentityMatchesGitDelta": true,
+    "addedPrograms": 29,
+    "baselinePassed": true,
+    "omittedRefusal": {
+      "rejected": true,
+      "message": "lab-cap-two-way-leds: the new analog bench must retain its named retarget refusal"
+    },
+    "hiddenMcuStatement": {
+      "rejected": true,
+      "message": "lab-cap-two-way-leds: the new analog bench must not contain a hidden MCU program\n+ actual - expected\n\n+ [\n+   'DEVICE I8086'\n+ ]\n- []\n"
+    }
+  },
+  "historicalPinContract": {
+    "baseSource": "dcaa10ee2d70343977e46956a0f757125fffbc5f",
+    "unchangedFrozenSources": [
+      {
+        "path": "scripts/run-i80386-hdd-gui-actual.py",
+        "bytes": 352633,
+        "sha256": "48f4a46bad836b352181f5c200e4fd65970e5cd54463aa33a56f1d194d32e0c3",
+        "identicalToPreAdoption": true
+      },
+      {
+        "path": "scripts/read-i80386-hdd-gui-originals.py",
+        "bytes": 468793,
+        "sha256": "d5c7c652549a2bdb1b603f401f8d4af83ee60a8c1e88c76e2cf5812f74aac011",
+        "identicalToPreAdoption": true
+      },
+      {
+        "path": "test/i80386-hdd-gui-actual.test.mjs",
+        "bytes": 655820,
+        "sha256": "bb945b97ed4032f3aba29873c2e5ec3fd25a6a13b5b6dd792e63c14bca9bffef",
+        "identicalToPreAdoption": true
+      },
+      {
+        "path": "docs/receipts/frozen-control-pin-admissions.json",
+        "bytes": 1469,
+        "sha256": "2e54cb8e61bdef219c88cdd06ba9428d9a21ea4c29de62bb39baeb0a062914a5",
+        "identicalToPreAdoption": true
+      }
+    ],
+    "pinPolicyOnlyChange": "one live supplier identity constant; every historical profile, slot rule, literal map and negative control remains byte-identical",
+    "pinPolicySourceSha256": "b109cb8c0be36093b7bcc754ecb169d22e85714bbb4f13b0d6165744f2955d00",
+    "pinPolicyBeforeSha256": "96de99dbfc665ebedcabce04aa56726a77c9ff34dc7afa139dd09c194cc196fc",
+    "spikeArtifactExpectedAssertionsUnchanged": true,
+    "spikeSourceBeforeSha256": "1650a30adbfc66522d486acaf81168cfbd045e742ba27d070f25ad653092f5fe",
+    "spikeSourceAfterSha256": "a2a5317e0aa3387c36b4d497671edc49e6b5f9e8cdf95708eaf4755002d16f92",
+    "historicalExecutionClaim": "F7-F10 remain measured at their original pins. No claim of re-execution or acceptance at e2 is made."
+  },
+  "retainedSupplierHistories": {
+    "bw-board": {
+      "head": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+      "commitsVisible": 6319,
+      "usedByThisBoardDerivedPinPolicy": true
+    },
+    "bw-circuit-ui": {
+      "head": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+      "commitsVisible": 1890,
+      "usedByThisBoardDerivedPinPolicy": true
+    },
+    "sb3-creator": {
+      "head": "e2d9021e746f3bb1de6fe03c8f30bed50437e8ad",
+      "commitsVisible": 2114,
+      "usedByThisBoardDerivedPinPolicy": true
+    },
+    "crispbasic": {
+      "commitsVisible": 77,
+      "usedByThisBoardDerivedPinPolicy": false
+    }
+  },
+  "pinHistoryAfterEvidenceStaged": {
+    "tests": 47,
+    "pass": 47,
+    "fail": 0,
+    "skip": 0,
+    "todo": 0,
+    "log": "evidence-pin-history.tap",
+    "purpose": "Confirm all added receipts, source manifests and retained failure observations obey the unchanged provenance policy."
+  },
+  "inputs": [
+    {
+      "path": "vendor-pins.json",
+      "bytes": 933,
+      "sha256": "9ea8d830ab11d0b2afa31e5f474ddc080729e03fcd935c9f87982f09927958b4",
+      "gitBlob": "38684830ce0e37a1b84578d5f3d18928544c49b0"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 51248,
+      "sha256": "ad94196730f450d72521d808159439e2b9935ee7dd4c25e6e51ed991d1aa7dc5",
+      "gitBlob": "c82b9dc3f0cdfa92d37a01c1fd53453997e8372e"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/sb3-creator.js",
+      "bytes": 1401683,
+      "sha256": "122c43bf2fc3628975fb3b91139ad200b3a7100a34ec080f2e9d1097d4c4a4f6",
+      "gitBlob": "1ca29f3d78b93ad7b5838809e35be4d083f92a82"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/sb3-creator.js",
+      "bytes": 1401683,
+      "sha256": "122c43bf2fc3628975fb3b91139ad200b3a7100a34ec080f2e9d1097d4c4a4f6",
+      "gitBlob": "1ca29f3d78b93ad7b5838809e35be4d083f92a82"
+    },
+    {
+      "path": "docs/generated/ARCADE-AUTHORING-VOCABULARY.md",
+      "bytes": 49029,
+      "sha256": "4ae4ccb3edcf2da55e0be80f51c585b75392c174d4e8ef074fe60859dda8a981",
+      "gitBlob": "87a62e6133a8f944a001941293f2f1f18472e93f"
+    },
+    {
+      "path": "test/helpers/i8086-gallery-cohort.mjs",
+      "bytes": 1830,
+      "sha256": "264ef991ba9560d4985742864e81115adbfe75f4dc6751d61859d68062e611d8",
+      "gitBlob": "ccb1f6feaa69abb1e5e2b080ab0a86e2e2eb9061"
+    },
+    {
+      "path": "test/i8086-print-reach.test.mjs",
+      "bytes": 18292,
+      "sha256": "6d0a2b19ba604993f32382caf63359d69610ceb0580448f42d33a1fe15270a05",
+      "gitBlob": "f2e476e527030796900b60b82330ea1720478667"
+    },
+    {
+      "path": "test/i8086-wait-reach.test.mjs",
+      "bytes": 16206,
+      "sha256": "16f1fd55b023d303f29f1af1a4545de1f91b8d708284978e79f0d90081357ce4",
+      "gitBlob": "fd98e1793377130fe25c238f325623e46c798824"
+    },
+    {
+      "path": "test/i8086-random-literal-reach.test.mjs",
+      "bytes": 20622,
+      "sha256": "0747bf170e2e4d987a80ead5cc1459183b381b490030784d31ff71fcacb07514",
+      "gitBlob": "3e385e3de43d9dfcdc83f4df64a1444354cc2321"
+    },
+    {
+      "path": "test/i8086-reach-long-classifier.test.mjs",
+      "bytes": 6738,
+      "sha256": "957d35e916abba5235f66e8330c5e36f0f738b5f3905fd5c388117069f0e3408",
+      "gitBlob": "ce0dd31a9f09efb7eab3f88587803fefa3f6d92f"
+    },
+    {
+      "path": "test/print-i8086-differential.test.mjs",
+      "bytes": 11316,
+      "sha256": "bd6981b6304cfa637fa71351e55432387e15bf6cd5254202923aaa1d837288cf",
+      "gitBlob": "fa48fa0cc05fb768867c18e74611c3a696e232be"
+    },
+    {
+      "path": "test/pin-move-chain.test.mjs",
+      "bytes": 131608,
+      "sha256": "b109cb8c0be36093b7bcc754ecb169d22e85714bbb4f13b0d6165744f2955d00",
+      "gitBlob": "8d3036bdc3b8914ffee9fdba46b01ad8d44d2048"
+    },
+    {
+      "path": "test/lego-spike-roundtrip.test.mjs",
+      "bytes": 34814,
+      "sha256": "a2a5317e0aa3387c36b4d497671edc49e6b5f9e8cdf95708eaf4755002d16f92",
+      "gitBlob": "402c5792bc495dc560baccb53b6df93100d260ec"
+    },
+    {
+      "path": "test/sb3-creator-vendor-identity.test.mjs",
+      "bytes": 11385,
+      "sha256": "1eb85d5a79b51b91edcd3ed91fd7a76f8a3e9c5e0ab4c4f70ce8a08ff51a6411",
+      "gitBlob": "00e12ecddb2b637d58c74d74bf01374ea84deb65"
+    },
+    {
+      "path": "scripts/lib/vendor-rewrites.mjs",
+      "bytes": 10647,
+      "sha256": "45378e6d901311ebde63cde4107597fb7b62a4fbe5079baab545f59d4199cbe7",
+      "gitBlob": "3c38a9083878b294f62fd0b19525153117e0aaf0"
+    },
+    {
+      "path": "scripts/lib/register-gui-scope.mjs",
+      "bytes": 677,
+      "sha256": "7096f7dfe7eeee6b3ecfc1cc1db7e2e713cb89650d713213e3ad95879f4bf70a",
+      "gitBlob": "2c040a0dea57aa87f3a1564c24e7c90cc3987319"
+    },
+    {
+      "path": "scripts/measure-i8086-numeric-reach.mjs",
+      "bytes": 10147,
+      "sha256": "331fcb3fce80b8f8367bdcda148289e1860c570f2a32d0fd63811bdf679b2c08",
+      "gitBlob": "779e4890db6fcbce96c4862619a2d8426fb3f672"
+    },
+    {
+      "path": "scripts/measure-i8086-print-reach.mjs",
+      "bytes": 14512,
+      "sha256": "d23e8dd30a5832df4087e9165bb647b2be18f2544cc1961a91b1cabb8e8f3924",
+      "gitBlob": "f1d84994378900faf8f04b07701b422d75ef069e"
+    },
+    {
+      "path": "scripts/measure-i8086-random-literal-reach.mjs",
+      "bytes": 17872,
+      "sha256": "6227971af8e50c3b3c137cfdfc9645b64d4ceea34a0f603715a279ba5fea736e",
+      "gitBlob": "d6103e9a9a282333d9877d2429526045c116740b"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/smallerc-wasm/compiler.js",
+      "bytes": 13170,
+      "sha256": "7797c90e8c9dfcd8651f3faf76151509aa9919a7b321f6531512625df59409d3",
+      "gitBlob": "063bb9f3149b9947a362024e203411004d405185"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/smallerc-wasm/dist/headers.js",
+      "bytes": 8114,
+      "sha256": "f3fc4d82f59274a3954cd5273e8d955484441fcff01e269c270f8813a58c0435",
+      "gitBlob": "e7108a2773b3d4ad3b1baa13ab568fd4566de13f"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/smallerc-wasm/dist/smlrc.js",
+      "bytes": 62537,
+      "sha256": "fcbb61ec4936dc8d853a525d515acba6d3338a13be3dbcd019516a0ac51e9505",
+      "gitBlob": "ee933718a7754c91a69f4e6199023d67261ca553"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/smallerc-wasm/dist/smlrc.wasm",
+      "bytes": 153804,
+      "sha256": "14a4cc1d6bab26d1836dd03c8a16e3e1f43e522d9cc61551c63ff7f1f9005bde",
+      "gitBlob": "fac22333f19964ebc4f40a7e745825298958da2a"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/smallerc-wasm/dist/smlrpp.js",
+      "bytes": 66630,
+      "sha256": "80db7a0d138007a47986aac92a9a16dc9408174e85551d6db5c5d7b4ebc01c5c",
+      "gitBlob": "87fdfed6b3eaec1fb26a2f6edbb57efe1f7610cb"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/smallerc-wasm/dist/smlrpp.wasm",
+      "bytes": 93384,
+      "sha256": "7fc55fcea6731aad4d57a5bc5f69f6b9055ce15c64db90a7b4a9b33ea7005d0d",
+      "gitBlob": "c4479b704c59e107732d943b33392e12536984f2"
+    }
+  ],
+  "separateStcReview": {
+    "source": "8ddc4367f05cf0befd061412af5328d6f1fb690b",
+    "path": "test/stc-asm-run.test.mjs",
+    "tests": 4,
+    "pass": 4,
+    "fail": 0,
+    "skip": 0,
+    "todo": 0,
+    "log": "external-stc-asm-8dd.tap",
+    "scope": "Independent run at the named external source, not a claim that this corpus branch contains its assembly-handoff changes."
+  },
+  "limits": [
+    "No hosted CI, production-browser, physical 8086 board, SPIKE hardware or newly executed F7-F10 historical acceptance is claimed by this receipt.",
+    "The separate integration composition must run its four-supplier pin-history policy; this board-derived harness enumerates three.",
+    "The compiler code in this supplier is the block-language producer. No CrispBASIC compiler or interpreter pin is changed by this adoption."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/README.md",
+      "bytes": 5501,
+      "sha256": "a5e4527f1f5a177d54a7a0f70d4e8611c98f96e7e09ad3ce42dedda7c9ac2b04"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/canonical-producer-identity.json",
+      "bytes": 330,
+      "sha256": "867b963bff8360750e624037223be43c859979cb8f847eefd95d628d3252fb53"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/canonical-sync-complete.log",
+      "bytes": 1458,
+      "sha256": "141c6223eb19fac20c14b04c782f06ff1b0c0757c67a3cd1bbc0aae3e228a2e9"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/canonical-sync-pinned.log",
+      "bytes": 1388,
+      "sha256": "d27dccbac195d876eac37bcbf0126a73fb29cd41e0c7d247864518eb6822d017"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/canonical-sync.log",
+      "bytes": 411,
+      "sha256": "82120d110d1ef08af6db5dd4ab0311a1bdf1ee90d14447781b1683b08ff769e0"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/cohort-delta.json",
+      "bytes": 20207,
+      "sha256": "a452bf7a200d47fd2a5bd3c6e89c347a1f7f1e277f67e6a1741991987f0a8f35"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/cohort-negative-controls.json",
+      "bytes": 509,
+      "sha256": "57a9faa684a56fb75aa2f104456ad1489b6146e66024cfb3e47a82540dc161f5"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-manifest.json",
+      "bytes": 183906,
+      "sha256": "39ae066b866fe3f688843699bfbda569494a81216ca3972542630096365a8f23"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-numeric-canonical-e2.json",
+      "bytes": 56478,
+      "sha256": "5bddcd9bad8ea04a58e8eddccefcbeab65e876791a52b9aad0108f49fcaa629b"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-numeric-canonical-e2.stderr",
+      "bytes": 513,
+      "sha256": "85f77cebf165c24ee77052bb65fb3c49a5df01c9f678b47ea75088dd8fff8cfe"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-numeric.json",
+      "bytes": 56527,
+      "sha256": "0fd14724442ed80d32bb40a3013e24891895d938cef3e8ef13e6c13c061427cb"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-print.json",
+      "bytes": 91816,
+      "sha256": "14cf8e282eb760ddcab5f4d893e75168f598ff67508960fb6a0bfc10f25e55a5"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-random-canonical-e2.json",
+      "bytes": 474814,
+      "sha256": "ba0aadd217b552ea08affbfe2e49404ac7d74cbd5396c17d4b392de95760f772"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-random-canonical-e2.stderr",
+      "bytes": 513,
+      "sha256": "85f77cebf165c24ee77052bb65fb3c49a5df01c9f678b47ea75088dd8fff8cfe"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/current-random.json",
+      "bytes": 475030,
+      "sha256": "96077d8e0f895677ff889136b38e775278c7929f341586fede16d0564310ef89"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/evidence-pin-history.tap",
+      "bytes": 11721,
+      "sha256": "f8be430e262113db21c05f6a369cc75badefded2429e577733186bceae140fb6"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/external-493-with-canonical-e2.tap",
+      "bytes": 9556,
+      "sha256": "09dfa88229270b4ca74eab39f2cb9ce99790944ba335d58c8a0f1d7e6f7e4562"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/external-stc-asm-8dd.tap",
+      "bytes": 1516,
+      "sha256": "aa979563b7cfd126aef1e5b21b160e6719aa1da91616124b571ea3eeb3649270"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/final-493-canonical-e2.tap",
+      "bytes": 9556,
+      "sha256": "447b348a1ba3025705cb9b15de1e6b18607f2d1854fe39600a09b9014069562a"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/gallery-check-complete.log",
+      "bytes": 64,
+      "sha256": "0de90ab96066ff472caff028feb0f31edd5e6627d84734b5257b04bd1f67a284"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/gallery-check.log",
+      "bytes": 701,
+      "sha256": "78fe420c93b070878483f5134f11a5df0e04dabe90dac3fddb9493f0ee7a6439"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/generated-vocabulary-check.log",
+      "bytes": 515,
+      "sha256": "35bac66da4f8fe1b0c654f7a7e5e560edd2c32d01497b596112c8512ed38ff70"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/historical-manifest.json",
+      "bytes": 176579,
+      "sha256": "bc8947592c4c3964643069b65e8509465460906807decbd324a3a252a5db13f7"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/historical-numeric-current-emitter.json",
+      "bytes": 54170,
+      "sha256": "2c0e1579402c62aef74ba078301c4d8b26dc428a15de21d209a6fcb15de91828"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/historical-print-current-emitter.json",
+      "bytes": 88791,
+      "sha256": "6f8ee3f0998e87b59e23ab1da1363fd6e41c04d8b9f319f1308181c93bd9aa71"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/historical-random-current-emitter.json",
+      "bytes": 471170,
+      "sha256": "c30161244ba47df3328c796145fb11e349b9c7963643f250f95b7d698cc86fde"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/live-pin-contract.json",
+      "bytes": 1681,
+      "sha256": "bd5aff67c0d60e893217ae0bc6a79ba9062195f689d1ddaaf83fe5e98510d13c"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/pin-history-before-live-bindings.md",
+      "bytes": 56978,
+      "sha256": "a887eee3e1ff5bd34f2296650a5e291b64de7136874569153a70d3b374f79f9c"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/producer-merge-observations.md",
+      "bytes": 6243,
+      "sha256": "2e7a90cf4775e6b4dc5f1d1b08bcea1632d10633657f5ed5d4d8f3ebcacfebc9"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/repaired-pin-history.tap",
+      "bytes": 11719,
+      "sha256": "b7da00f2b50bc2329669a7e820efdc417f36def512368c8f5067f71ab17d1f65"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/spike-artifacts-e2.tap",
+      "bytes": 858,
+      "sha256": "8e094153f6d66076155f99b6ca25048c57f5e48ecc991c8facc0fd9cf626e037"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/supplier-files-identity.json",
+      "bytes": 11860,
+      "sha256": "72c7f0f158f512215f61b83d68fec0587fb3ceda9c16fa846a7f27cb77b1578d"
+    },
+    {
+      "path": "docs/receipts/brickwright-i8086-corpus-20261128/supplier-identity-final.tap",
+      "bytes": 975,
+      "sha256": "170fa29ce2e2f5620daf6f917554220102f5d4a45007ed1a8b574994f66e6499"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-11-28T21:44:04.192823+00:00",
+  "adoptedCanonicalCommit": "94b5a444106163cbe36efcf0e792fb947178ee25",
+  "scope": "Inventory and dated execution evidence only; no current-head browser or firmware qualification is inferred.",
+  "workflowReadback": {
+    "newWorkflows": 5,
+    "newRunRecords": 45,
+    "jobsIndependentlyRead": 78,
+    "allFiveGeneratedRecordsExactlyMatchIndependentAPIReadback": true,
+    "previousWorkflowsPreserved": 38,
+    "previousRunRecordsPreserved": 358,
+    "mainProvenancePreserved": "a87a7b447",
+    "raw": "lanes/crispbasic-unit-gates-20261128/workflow-observations.json"
+  },
+  "gateCoverage": {
+    "tests": 14,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "manualToolsExplicitlyInventoried": 29,
+    "newlyWiredEntryRemoved": "verify-machine-video-boot.mjs",
+    "note": "The complete raw log also includes seven passing interim mixed-branch census checks. Those readings/pointer were not adopted; the canonical eight-test proof is recorded separately."
+  },
+  "canonicalCensusTests": {
+    "tests": 8,
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "fingerprints": {
+    "test/gate-coverage.test.mjs": "2921e1b629e7564f681aa86940018f63192881857acab7104d919bd57a8116d6",
+    "test/ci-step-census.test.mjs": "118e5b7da103d53ead10bc94ff733545d8541c090643eac6aa5355ceed465b43",
+    "scripts/gen-ci-steps.mjs": "0f51082467b6caa857fe644359af538f9796b48afb8e146b2f822fee098a4c5e",
+    "docs/generated/ci-step-census.json": "dd3f06e0a68d5f6c68c5830a94ded7a6eef87ab6b3768846d7966bbff53393d2"
+  },
+  "artifacts": {
+    "workflow-observations.json": "7a750278be2850f5180a24cfadb876c840324da0c9b94d0753b4a0cb61c73727",
+    "coverage-and-interim-census.log": "c7755835a6ed2a39872b8040ea3427c22cf93657408a398ce2b60e0b723a86e7",
+    "canonical-census.log": "db69baa97f8a897e61ab6122c417efa2450b3775c6dafaf3bed6070f7f7292c9"
+  },
+  "erratum": {
+    "date": "2026-11-28",
+    "supersededField": "gateCoverage.newlyWiredEntryRemoved",
+    "correctedClassification": "manual / mention-only",
+    "reason": "The earlier classifier mistook a source inventory mention beside an unrelated Python child process for execution. No video browser execution was observed.",
+    "correctionSource": "093ffc42bee79c0dff92e41232ea94f93fc983de",
+    "independentReview": "5d93ee3edb82ee31a0bdc32d3f97bded049d26f1",
+    "resolution": "Restore the original manual entry; use the imported child identity and actual Node program argument. Original observations and raw transcripts are retained."
+  }
+}

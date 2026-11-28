@@ -1,0 +1,36 @@
+{
+  "baseSource": "dcaa10ee2d70343977e46956a0f757125fffbc5f",
+  "unchangedFrozenSources": [
+    {
+      "path": "scripts/run-i80386-hdd-gui-actual.py",
+      "bytes": 352633,
+      "sha256": "48f4a46bad836b352181f5c200e4fd65970e5cd54463aa33a56f1d194d32e0c3",
+      "identicalToPreAdoption": true
+    },
+    {
+      "path": "scripts/read-i80386-hdd-gui-originals.py",
+      "bytes": 468793,
+      "sha256": "d5c7c652549a2bdb1b603f401f8d4af83ee60a8c1e88c76e2cf5812f74aac011",
+      "identicalToPreAdoption": true
+    },
+    {
+      "path": "test/i80386-hdd-gui-actual.test.mjs",
+      "bytes": 655820,
+      "sha256": "bb945b97ed4032f3aba29873c2e5ec3fd25a6a13b5b6dd792e63c14bca9bffef",
+      "identicalToPreAdoption": true
+    },
+    {
+      "path": "docs/receipts/frozen-control-pin-admissions.json",
+      "bytes": 1469,
+      "sha256": "2e54cb8e61bdef219c88cdd06ba9428d9a21ea4c29de62bb39baeb0a062914a5",
+      "identicalToPreAdoption": true
+    }
+  ],
+  "pinPolicyOnlyChange": "one live supplier identity constant; every historical profile, slot rule, literal map and negative control remains byte-identical",
+  "pinPolicySourceSha256": "b109cb8c0be36093b7bcc754ecb169d22e85714bbb4f13b0d6165744f2955d00",
+  "pinPolicyBeforeSha256": "96de99dbfc665ebedcabce04aa56726a77c9ff34dc7afa139dd09c194cc196fc",
+  "spikeArtifactExpectedAssertionsUnchanged": true,
+  "spikeSourceBeforeSha256": "1650a30adbfc66522d486acaf81168cfbd045e742ba27d070f25ad653092f5fe",
+  "spikeSourceAfterSha256": "a2a5317e0aa3387c36b4d497671edc49e6b5f9e8cdf95708eaf4755002d16f92",
+  "historicalExecutionClaim": "F7-F10 remain measured at their original pins. No claim of re-execution or acceptance at e2 is made."
+}

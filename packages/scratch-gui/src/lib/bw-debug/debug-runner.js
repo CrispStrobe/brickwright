@@ -3116,7 +3116,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // adopt that state, including queued cards, rather than reset it.
         cardiacInitialSnapshot = selected ? target.snapshot() : null;
         delete runner.sendSerial;
-        setStatus('ready', 'CARDIAC · decimal instruction stepping');
+        setStatus('ready', S('ready.cardiac'));
         return session;
     }
 

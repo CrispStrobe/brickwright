@@ -1,0 +1,115 @@
+{
+  "schema": "brickwright.final-four-supplier-pin-audit.v1",
+  "startedAt": "2026-11-28T22:10:43.400202+00:00",
+  "sourceCommit": "dac0f18bdd21a5f63aeaf7ed21d814887bc76657",
+  "sourceTree": "7b268e727bbf84ffb208e32add9bdfc58297ccc8",
+  "sourceInputsSha256": {
+    "vendor-pins.json": "54b944a7a7d273b319e27643f574642ddce02bb802477b0d21c1bd35b40be7f9",
+    "crispbasic-compiler.lock.json": "9e8ec76f384f4432f079909727cc3439427fec92f4bcabd2c90fa9b8e042d367",
+    "test/pin-move-chain.test.mjs": "9b7e7f3ab8c99fd4d7e9a0d1691258fa44e8488283c331b5880c45b2785d5224",
+    ".github/workflows/crispbasic.yml": "eed9babe17d19f0c58d80381a0698a5639ef6666b4868a8bdb57eb91a4f8a745",
+    "package.json": "cbd99b80b56426ad774815a9499791f80069d8c0decb24bd3a141d122dec48a2",
+    "test/helpers/reviewed-concurrency-projections.mjs": "e992ce49f8aa86438e5d2e778ef0b4f4ff8aadc90ba1a85ba732080c6fa9fa83",
+    "test/helpers/reviewed-repository-identity.mjs": "56fc7e9f14d1f0812b7c8ad99bfb083fe0334d875fe1cd994f370a7abbb655fd",
+    "test/helpers/reviewed-basic-oracle-notice.mjs": "05dd9bea4a716902b81a0f306440deadc4b72eaf64b7aacd749146ce71235756",
+    "docs/receipts/frozen-control-pin-admissions.json": "2e54cb8e61bdef219c88cdd06ba9428d9a21ea4c29de62bb39baeb0a062914a5"
+  },
+  "supplierHistories": {
+    "bw-board": {
+      "environmentVariable": "BW_BOARD_DIR",
+      "directory": "/workspace/scratch/3cdb117b9e13/brickwright/.build/deps/bw-board",
+      "commitsVisible": 6319,
+      "sortedRevisionSetSha256": "316926b345c7391944c80cbb8647695c81dc9e3242569647534c3a81851cec2b",
+      "holdsCurrentPin": true,
+      "currentPin": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d"
+    },
+    "bw-circuit-ui": {
+      "environmentVariable": "BW_CIRCUIT_UI_DIR",
+      "directory": "/workspace/scratch/3cdb117b9e13/brickwright/.build/deps/bw-circuit-ui",
+      "commitsVisible": 1890,
+      "sortedRevisionSetSha256": "cd8f1c6eccf60d68df07fc2f5b76a27b49bc9ebc0b5f04d9693318eb03f9f035",
+      "holdsCurrentPin": true,
+      "currentPin": "659431ce46a7b6d4ae472182b069ec301aee0df3"
+    },
+    "sb3-creator": {
+      "environmentVariable": "SB3_CREATOR_DIR",
+      "directory": "/workspace/scratch/3cdb117b9e13/brickwright-source-guards/.build/sb3-supplier",
+      "commitsVisible": 2114,
+      "sortedRevisionSetSha256": "f0bca6bcfbe892d275119e90916ef5409c6e04c49dc4ef7c548bf9fbb91e73a7",
+      "holdsCurrentPin": true,
+      "currentPin": "e2d9021e746f3bb1de6fe03c8f30bed50437e8ad"
+    },
+    "crispbasic": {
+      "environmentVariable": "CRISPBASIC_DIR",
+      "directory": "/workspace/scratch/3cdb117b9e13/crispbasic",
+      "commitsVisible": 77,
+      "sortedRevisionSetSha256": "eb7ead622bbcb9ff54f4645249c3ce65b5234d809ebbc2260896f66d4797d298",
+      "holdsCurrentPin": true,
+      "currentPin": "550f8396fdb652a1a14e3635681244d2d21e59dc"
+    }
+  },
+  "command": "BW_BOARD_DIR=<recorded> BW_CIRCUIT_UI_DIR=<recorded> SB3_CREATOR_DIR=<recorded> CRISPBASIC_DIR=<recorded> node --test --test-reporter=tap test/pin-move-chain.test.mjs",
+  "independentCompositionAudit": {
+    "priorReviewedCommit": "50d3736e0c0b0c0d85fef5f1a8b928782fb2f8fa",
+    "priorSourceTree": "cf8e64bf923b1d7b2587bf8b0ad66ac6a3d82010",
+    "priorWorkflowRuntimeAndCompilerLockObjectsUnchanged": true,
+    "workflowSha256": "eed9babe17d19f0c58d80381a0698a5639ef6666b4868a8bdb57eb91a4f8a745",
+    "workflowExactlyIntegrationPlusTwoPathFiltersAndOneMandatoryCadStep": true,
+    "lockedCompilerJobAndProductionCompilerChecksPreserved": true,
+    "explicitCadExecutions": 1,
+    "oldRootPhysicsFileAbsent": true,
+    "integrationGlobExcludesRelocatedPhysics": true,
+    "sourceAndCompilerPins": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+    "runtimeVendoredFiles": 185,
+    "runtimeBlobAndModeDifferences": [],
+    "compilerLockFiles": [
+      {
+        "path": "src/compiler/index.mjs",
+        "bytes": 45967,
+        "sha256": "df79d13e51cca8b815861e5c7ad880af465cf3ca5ccf4399d2f82b7aa1f75adf"
+      },
+      {
+        "path": "src/compiler/runtime.mjs",
+        "bytes": 40781,
+        "sha256": "a6544b2483167db9d7534ce8d7739508a613cfd0b72734b9260fbfa78c498887"
+      },
+      {
+        "path": "src/compiler/platform.mjs",
+        "bytes": 10773,
+        "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b"
+      },
+      {
+        "path": "src/source.mjs",
+        "bytes": 6836,
+        "sha256": "5b48812da607a53c7d1f540afb4563e8d597dcbe817e78926cfbd8405ab5ee61"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 1520,
+        "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+      }
+    ]
+  },
+  "limits": [
+    "This run qualifies provenance policy and the static merge composition. It makes no new hosted-CI, browser, MCU or physical-hardware execution claim."
+  ],
+  "finishedAt": "2026-11-28T22:10:52.006125+00:00",
+  "exitCode": 0,
+  "result": {
+    "tests": 47,
+    "suites": 0,
+    "pass": 47,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "log": {
+    "path": "/workspace/scratch/3cdb117b9e13/brickwright-source-guards/.build/final-integration-pin-policy/four-supplier-policy.tap",
+    "bytes": 11716,
+    "sha256": "07505702f1e9f1a037707e2ba72973dd54314612304ac3f2f79ec128e551cf36"
+  },
+  "headAfterRun": "dac0f18bdd21a5f63aeaf7ed21d814887bc76657",
+  "sourceInputsUnchanged": true,
+  "trackedChangesAfterRun": []
+}

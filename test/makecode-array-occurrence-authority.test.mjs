@@ -14,13 +14,14 @@ let truth=!!absent
 absent=[5]
 let after=absent+""
 let item=absent[0]`;
-const channels=(value,required)=>{
+const channels=(value,required,expected={})=>{
     const ds=Object.getOwnPropertyDescriptors(value),names=new Set([...required,'unsupported','warnings','errors','unparsed','diagnostics','fetchRefusals','refused','netAttempts',...Reflect.ownKeys(ds).filter(k=>typeof k==='string'&&/unsupported|warn|error|unparsed|diagnostic|refus|netAttempts/i.test(k))]);
-    for(const name of names){const d=ds[name];if(!d){assert.equal(required.includes(name),false,'required channel '+name);continue;}assert.ok(Object.hasOwn(d,'value'),'provided accessor '+name);assert.ok(Array.isArray(d.value),'provided channel '+name);assert.deepEqual(d.value,[],name);}
+    for(const name of names){const d=ds[name];if(!d){assert.equal(required.includes(name),false,'required channel '+name);continue;}assert.ok(Object.hasOwn(d,'value'),'provided accessor '+name);assert.ok(Array.isArray(d.value),'provided channel '+name);assert.deepEqual(d.value,expected[name]||[],name);}
 };
 const current=source=>{const imported=arcadeToPseudocode(source);channels(imported,['unsupported','warnings']);const creator=new Creator();creator.parse(imported.code);channels(creator,['errors','warnings','unparsed']);return {creator,imported};};
 const item=creator=>{for(const target of creator.project.targets)for(const [id,node]of Object.entries(target.blocks))if(node.opcode==='arrays_referenceItem')return {target,id,node};throw Error('missing actual item');};
-const accepted=creator=>{const before=structuredClone(creator.project),result=projectToArcade(creator.project);channels(result,['unsupported','warnings']);assert.deepEqual(creator.project,before,'export does not replace writers or effects');return result;};
+const exported=(creator,expected={})=>{const before=structuredClone(creator.project),result=projectToArcade(creator.project);channels(result,['unsupported','warnings'],expected);assert.deepEqual(creator.project,before,'export does not replace writers or effects');return result;};
+const accepted=creator=>exported(creator);
 const refused=creator=>assert.ok(projectToArcade(creator.project).unsupported.some(s=>s.startsWith('Array reference ')));
 
 test('observed undefined followed by an actual mandatory Array retains all original public operations',()=>{
@@ -234,7 +235,10 @@ test('read-only monitor UI metadata preserves primary Array proof while actual a
     Object.assign(monitor,{visible:true,mode:'default',value:'shown value',x:31,y:47,width:200,height:80,sliderMin:-100,sliderMax:200});
     const proof=createArrayReferenceExportAuthority(creator.project);
     assert.equal(createArrayOccurrenceExportAuthority(creator.project).validateInput(target,node,'ARRAY'),false);
-    assert.equal(proof.validateInput(target,node,'ARRAY').ok,true);accepted(creator);
+    assert.equal(proof.validateInput(target,node,'ARRAY').ok,true);
+    const monitorWarning='Scratch variable monitors use compact labels on the Arcade screen';
+    const shown=exported(creator,{warnings:[monitorWarning]});
+    assert.match(shown.ts,/screen\.print\(label,/, 'the visible read-only monitor is actually rendered');
     monitor.x++;
     assert.equal(proof.validateInput(target,node,'ARRAY').ok,false,'actual read-only metadata is frozen, not exempted');
     monitor.x--;
@@ -250,7 +254,10 @@ test('read-only monitor UI metadata preserves primary Array proof while actual a
     assert.equal(createArrayReferenceExportAuthority(hidden.project).validateInput(hiddenReceiver.target,hiddenReceiver.node).ok,true,'hidden slider is not an active UI writer');accepted(hidden);
     const unrelated=current(source).creator,unrelatedReceiver=item(unrelated),unrelatedId=unrelatedReceiver.node.inputs.ARRAY[1][2];
     const other=unrelated.project.monitors.find(m=>m.id!==unrelatedId);assert.ok(other);other.mode='slider';other.visible=true;
-    assert.equal(createArrayReferenceExportAuthority(unrelated.project).validateInput(unrelatedReceiver.target,unrelatedReceiver.node).ok,true,'an unrelated scalar slider cannot write this Array binding');accepted(unrelated);
+    assert.equal(createArrayReferenceExportAuthority(unrelated.project).validateInput(unrelatedReceiver.target,unrelatedReceiver.node).ok,true,'an unrelated scalar slider cannot write this Array binding');
+    // This proves the Array receiver, not portable interactive slider input.
+    // Keep the unrelated feature's exact diagnostic and every other channel empty.
+    exported(unrelated,{unsupported:['Scratch variable monitor sliders have no portable Arcade input'],warnings:[monitorWarning]});
 });
 
 

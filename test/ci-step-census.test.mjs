@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import {parseStepPointers, judgeSteps, STEP_HEADING} from '../scripts/lib/skip-pointers.mjs';
-import {census, yamlSteps, why, workflowSource, mergeWorkflowReadings, READINGS} from '../scripts/gen-ci-steps.mjs';
+import {census, yamlSteps, why, workflowSource, mergeWorkflowReadings, assertBranchRuns, READINGS} from '../scripts/gen-ci-steps.mjs';
 
 test('a scoped workflow refresh preserves unrelated dated evidence and main provenance', () => {
     const previous = {repo: 'owner/repo', headSha: 'old-main', newestMainRun: 1,
@@ -143,4 +143,14 @@ test('the census over runs (mutation): a shard\'s gate that ran one job over RAN
     assert.equal(w2['w.yml'].steps['gate A'].class, 'never', 'skipped in every shard of every run: never');
     assert.deepEqual(yamlSteps(yaml).map(s => s.name), ['gate A', 'gate B', 'measure']);
     assert.match(why("matrix.os == 'macos-latest'", false), /^matrix/); assert.match(why("startsWith(github.ref, 'refs/tags/')", false), /^tag/); assert.match(why("steps.order.outputs.stale != 'true'", false), /^outcome guard/);
+});
+
+test('branch-scoped observations retain failures and refuse another proposal\'s metadata', () => {
+    const runs = [{headBranch: 'feature/boards', conclusion: 'failure'},
+        {headBranch: 'feature/boards', conclusion: 'success'}];
+    assert.doesNotThrow(() => assertBranchRuns(runs, 'feature/boards'));
+    assert.doesNotThrow(() => assertBranchRuns([], 'feature/boards'));
+    assert.throws(() => assertBranchRuns([...runs, {headBranch: 'other/proposal'}], 'feature/boards'),
+        /outside feature\/boards/);
+    assert.doesNotThrow(() => assertBranchRuns([...runs, {headBranch: 'other/proposal'}]));
 });

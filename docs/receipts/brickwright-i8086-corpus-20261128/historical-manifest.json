@@ -1,0 +1,4200 @@
+{
+  "sourceCommit": "9cf06d9b98ba7fd26a55ae870a2f7571250b3c48",
+  "programs": 699,
+  "files": [
+    {
+      "path": "overlay/scratch-gui/examples/01-blink/program.bw",
+      "gitBlob": "5c7547a36514e3a53ff22aef62851b3d795c533e",
+      "sha256": "b9203df2db5e80a6e70b3dd9eaaf738fb86132cbdd84d647df522b6c0793e759",
+      "bytes": 200
+    },
+    {
+      "path": "overlay/scratch-gui/examples/02-dimmer/program.bw",
+      "gitBlob": "f80070100d7e2c2701562bbe2b93317780b7c43c",
+      "sha256": "fe2301ce61b69ada7382e92fa1fb152c7ec101ba780834d94865a2ec347e63a8",
+      "bytes": 593
+    },
+    {
+      "path": "overlay/scratch-gui/examples/03-night-light/program.bw",
+      "gitBlob": "b2ca8b9dee434699ee4b8f879c0d9c0ba3f8ed6d",
+      "sha256": "3c11fd0393124af0f277e864e569bd3d1404283d49f01d95d2a35ece9136e273",
+      "bytes": 329
+    },
+    {
+      "path": "overlay/scratch-gui/examples/04-thermostat/program.bw",
+      "gitBlob": "da48022b196142bbbfa39f051a9a236307d50f47",
+      "sha256": "de51e9ca7df323d8232ede38541253693e5109d40dc0b6d175ee099eeb6dbc1a",
+      "bytes": 340
+    },
+    {
+      "path": "overlay/scratch-gui/examples/05-counter/program.bw",
+      "gitBlob": "8e27db7657e986850d5e2b4fcd70c1b32f794c57",
+      "sha256": "14004bbfb2ab8426d5d8d8ceacd1f72a880c7bda40f72b256a8e31ee971700f9",
+      "bytes": 419
+    },
+    {
+      "path": "overlay/scratch-gui/examples/06-active-low-high/program.bw",
+      "gitBlob": "a86aa2244814b7c646730bbec2a61bd3e18a0c7a",
+      "sha256": "be164c56e688f0268d59d38eca2ed1bb127ed3c9ab63fbabe1e0087952387011",
+      "bytes": 428
+    },
+    {
+      "path": "overlay/scratch-gui/examples/07-buzzer-siren/program.bw",
+      "gitBlob": "7c3a8f588cde228158b9ffb214859f36132b3e0e",
+      "sha256": "ab0eac864556abb72467462d8e61207eabc1e56b8f6787855ecf6981c94f8904",
+      "bytes": 235
+    },
+    {
+      "path": "overlay/scratch-gui/examples/08-led-chaser-595/program.bw",
+      "gitBlob": "edeae11a08abd99f1d5de6091c3a99ffc29ddcdd",
+      "sha256": "b0eda5a11fa60849f09b41da953113b719c65daf6a5a011a2d216e7dfcb28dee",
+      "bytes": 540
+    },
+    {
+      "path": "overlay/scratch-gui/examples/09-relay-clicker/program.bw",
+      "gitBlob": "3e7430f9def02cfc88544b7721c1a8d233e97ef2",
+      "sha256": "ded6ca429df48457f8f098ab61f46f1bcb3483cba6b4444c5093708a4b7ecd2e",
+      "bytes": 321
+    },
+    {
+      "path": "overlay/scratch-gui/examples/10-motor-speed/program.bw",
+      "gitBlob": "b90da97690a6a60400f6bf7d78e1786b5269160b",
+      "sha256": "3e7be49548c22257f646a86ad816f34bb9fb8124ff30b8f906572838c5b2d628",
+      "bytes": 660
+    },
+    {
+      "path": "overlay/scratch-gui/examples/11-toggle-button/program.bw",
+      "gitBlob": "01ed50aa89eb313a30509806228214dd2c9ec4fb",
+      "sha256": "83d8accd325a0bb8687df56eb3bd7263bb56efd8afac5a62f003b781a53271a3",
+      "bytes": 294
+    },
+    {
+      "path": "overlay/scratch-gui/examples/12-dual-blink/program.bw",
+      "gitBlob": "8090af39473105d1083cfedaf3794a04f286bc85",
+      "sha256": "2b2e6615105626f1aed0008590b113f12eae471f5d12ea269b68a68a8da45f5e",
+      "bytes": 298
+    },
+    {
+      "path": "overlay/scratch-gui/examples/13-sos-morse/program.bw",
+      "gitBlob": "b7331cabf05bed70b13899e2d1175cd2569115c4",
+      "sha256": "f85e12bd29dd9b7b5fbad2b45ab2a0f52033b5618d0b8ab750f0c845c05e8e3c",
+      "bytes": 555
+    },
+    {
+      "path": "overlay/scratch-gui/examples/14-traffic-light/program.bw",
+      "gitBlob": "90f8f8097c5c39da1a3648039e31e30a4b3a1c74",
+      "sha256": "6e9a5911103cf7e278cff4764f9fbc3ef549209874453f995c1436f9db4d6c77",
+      "bytes": 402
+    },
+    {
+      "path": "overlay/scratch-gui/examples/15-voltage-divider/program.bw",
+      "gitBlob": "e96ca1b30c6d1051ebc9f78d15eb8151cbb8d863",
+      "sha256": "e9b88325f342ce98568b7fa08312cfa25e386e9ff1b05b29e568e92fcd8d8b04",
+      "bytes": 289
+    },
+    {
+      "path": "overlay/scratch-gui/examples/16-ldr-bargraph/program.bw",
+      "gitBlob": "d97c5356ca6adef84de6d0d713b515aea2360cc2",
+      "sha256": "a8ce47802936d4bf46ad4d69b4dd0b6451e9691517c537456ed452a38faf54e2",
+      "bytes": 484
+    },
+    {
+      "path": "overlay/scratch-gui/examples/168p01-blink/program.bw",
+      "gitBlob": "29f66aedd01b1024ccea1cf8db0b96e7a56ac7fd",
+      "sha256": "0c90c9ca94a9367a0abfb4eb6a362cea8cd095357b94b14f27930f8378e787b2",
+      "bytes": 196
+    },
+    {
+      "path": "overlay/scratch-gui/examples/17-comparator/program.bw",
+      "gitBlob": "fb4a2c973f75ed1fc516b147c5f19069657ce284",
+      "sha256": "066cdb897ef2168b327f22befdae3cb670fb2262cf6d376e14aac33323fd367e",
+      "bytes": 297
+    },
+    {
+      "path": "overlay/scratch-gui/examples/18-logic-and-gate/program.bw",
+      "gitBlob": "54018aed4a6bb1b7a599849d6f17d443c7983142",
+      "sha256": "3df666bc397c6044afb06b9e8adb1dcfd54623087ccf11499bf0b7d29a182387",
+      "bytes": 310
+    },
+    {
+      "path": "overlay/scratch-gui/examples/19-logic-or-gate/program.bw",
+      "gitBlob": "90269ab5f387e4a89065c9c7ce44536fc6871723",
+      "sha256": "882f7222399333f7c773642cde895f8481847e5839c92c49fa47906f6a8f9f71",
+      "bytes": 307
+    },
+    {
+      "path": "overlay/scratch-gui/examples/20-shift-register-binary/program.bw",
+      "gitBlob": "b7b784722ae3837aa87235f892ad5ca8c593e13c",
+      "sha256": "349a1f66ceb9de7acad78e89fedcf0174a24c2dababe4e5eaebedeebe21d7f8e",
+      "bytes": 555
+    },
+    {
+      "path": "overlay/scratch-gui/examples/21-resistor-led/program.bw",
+      "gitBlob": "d294dc48661ca63d696a3ba2d33f6ea5d1516534",
+      "sha256": "6a222ce8e3f1f8a450b93a183e4245d2d9aa722ed1194cfe8b6b8af39add6cf3",
+      "bytes": 69
+    },
+    {
+      "path": "overlay/scratch-gui/examples/22-series-parallel/program.bw",
+      "gitBlob": "8b124e3474d4d6dddd000d3d25be9406c218013f",
+      "sha256": "8de2fdf2a8a732f8a8d360502b997cab6f787e3544aa3ac6d707c1ca5c22d9c0",
+      "bytes": 88
+    },
+    {
+      "path": "overlay/scratch-gui/examples/23-voltage-regulator/program.bw",
+      "gitBlob": "5d0073e1e870b0caa6d22185dce24f609880af2b",
+      "sha256": "1da8b803f3791e7318495be0114970afa0369fdf9a18aff87303f87e12cb140a",
+      "bytes": 70
+    },
+    {
+      "path": "overlay/scratch-gui/examples/24-pwm-fade/program.bw",
+      "gitBlob": "66db1667abd5db9c13848866987d5c7259805300",
+      "sha256": "40cdccfd32c77c06493def777145e41e4b0d1afa39bb2dbfdc95cb4b1524de97",
+      "bytes": 850
+    },
+    {
+      "path": "overlay/scratch-gui/examples/25-reaction-timer/program.bw",
+      "gitBlob": "cd88e1d8e8b31f8f1a73fac6419fb66a24255765",
+      "sha256": "695cf136f440615f875be8d8cd945f6c1450647f4de784864d14e60f7b663520",
+      "bytes": 825
+    },
+    {
+      "path": "overlay/scratch-gui/examples/26-debounce/program.bw",
+      "gitBlob": "ed6e10578d0bbe771b30264c4d54582af5b97762",
+      "sha256": "59e1383bb62ab88330239546ba1191a30b25fbc423dc570dcdf280f63e8e65ea",
+      "bytes": 355
+    },
+    {
+      "path": "overlay/scratch-gui/examples/27-led-dice/program.bw",
+      "gitBlob": "88eab27c29b028710b52de328c85f0db0aa65e83",
+      "sha256": "a02e605525a1c4dc4574ba177b787dfffdabc4b2460e7c7b5b9f592a2a8e2820",
+      "bytes": 514
+    },
+    {
+      "path": "overlay/scratch-gui/examples/28-diode-polarity/program.bw",
+      "gitBlob": "c9eccfbd179c04660db249862701f1d990b182f9",
+      "sha256": "1355f9c7cd5b36a35cf11ce5715d7c9ed8372760db7f048ffd2cd18593023561",
+      "bytes": 113
+    },
+    {
+      "path": "overlay/scratch-gui/examples/29-capacitor-charge/program.bw",
+      "gitBlob": "12b8f0550f4528fbb1da02298378f9f0d22e375a",
+      "sha256": "ef3ff4a7354ca3ccd2b72e3d0b40c0e34e14a9d567c8b3c8481cdc55d4251a84",
+      "bytes": 96
+    },
+    {
+      "path": "overlay/scratch-gui/examples/30-multi-led-pattern/program.bw",
+      "gitBlob": "89a189967c7f37b8e34d050e1cdec0dea4c66b2c",
+      "sha256": "6e3f4591df6067c13c08c00e2de844d2727f92eb08856ee8de52c1b9fe0a44e2",
+      "bytes": 481
+    },
+    {
+      "path": "overlay/scratch-gui/examples/31-no-resistor-led/program.bw",
+      "gitBlob": "1ab7b0fe48f197a837d983e620d184d7fedf74f8",
+      "sha256": "048a668a4c92489fd94bf6ea504989e7b43e5ed2a1465376afce2f3b8b1ccf49",
+      "bytes": 160
+    },
+    {
+      "path": "overlay/scratch-gui/examples/32-source-vs-sink/program.bw",
+      "gitBlob": "13e4087d6c80554a2f6121d924d02ab9366c48c6",
+      "sha256": "d9882738d4f01a3f42e86ffaca7a360220d3fff1b2cc5167393d9d288b6a5780",
+      "bytes": 430
+    },
+    {
+      "path": "overlay/scratch-gui/examples/33-inductive-no-flyback/program.bw",
+      "gitBlob": "da10f62f1fd3235e9964385e8312e80260031883",
+      "sha256": "71e456faf6cf66d14ee3254192d5502df76dd39f5395a9847528ad468204d6e5",
+      "bytes": 334
+    },
+    {
+      "path": "overlay/scratch-gui/examples/34-ohms-law/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/35-series-resistors/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/36-parallel-leds/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/37-voltage-divider-basic/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/38-npn-switch/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/39-zener-clamp/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/40-led-color-mix/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/41-pot-as-dimmer/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/42-diode-rectifier/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/43-rc-timing/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/44-darlington-motor/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/45-led-current-comparison/program.bw",
+      "gitBlob": "77ee7887d3795e98ffc5f4742930e4448c59cf03",
+      "sha256": "1cf4bf47b90f868388a9ed6d967aba80334763ad4298c2be4a85ffd4e0006c12",
+      "bytes": 25
+    },
+    {
+      "path": "overlay/scratch-gui/examples/46-port-overcurrent/program.bw",
+      "gitBlob": "d2a59adb0dc55614a392f6f8452da86eedebcd7b",
+      "sha256": "1d388b26b2a928f64ac068d065fb17b94809de6bb48b75f07ba8de9d4001316a",
+      "bytes": 866
+    },
+    {
+      "path": "overlay/scratch-gui/examples/47-battery-led/program.bw",
+      "gitBlob": "9b8b91fe4714a744abd4d872ef3f2d464a4045e7",
+      "sha256": "da19b34baea63553b9e4e91615f8927332904473be890ebc870859cf19229802",
+      "bytes": 92
+    },
+    {
+      "path": "overlay/scratch-gui/examples/48-breadboard-basics/program.bw",
+      "gitBlob": "339584a40b925f2c000ae1f20e60348fb98e0a0a",
+      "sha256": "715c48d06cb1000cf69a63082ec5ba077ea080795185991ce18cb4f6a96e0b7a",
+      "bytes": 158
+    },
+    {
+      "path": "overlay/scratch-gui/examples/49-function-generator-sine/program.bw",
+      "gitBlob": "070a3c634864adeaa0b3a18366fed20e8c5b2570",
+      "sha256": "c8b74e26c8b2b52faaabceb7dce2c7de8743390f5223665cb0698aec21de0423",
+      "bytes": 98
+    },
+    {
+      "path": "overlay/scratch-gui/examples/49-lcd-hello/program.bw",
+      "gitBlob": "f983c4e59328f71da4ebac33df3b2a0be44e4f2e",
+      "sha256": "476597e54f43e18d2a3d38252afd8b3ce49b7e5a6c20ebc9df93671acfc37d1f",
+      "bytes": 570
+    },
+    {
+      "path": "overlay/scratch-gui/examples/50-7seg-chase/program.bw",
+      "gitBlob": "8bba9de5b0afbbd41ea0e194b4713893e163d1c6",
+      "sha256": "38221dc29dc59f68efefba36b8476a5d58bfd97d630019d49e4b5b747fec76d4",
+      "bytes": 851
+    },
+    {
+      "path": "overlay/scratch-gui/examples/50-rc-scope/program.bw",
+      "gitBlob": "6d7cdf03efa9d7312d59da85b3761f2a325d8418",
+      "sha256": "a28c5c1f5f392ea7a052529c0162ab9150e955e33c1bc2078a9488f6f15555b8",
+      "bytes": 118
+    },
+    {
+      "path": "overlay/scratch-gui/examples/51-555-astable/program.bw",
+      "gitBlob": "a646330aff9bafd71f130adca88154df3c074b31",
+      "sha256": "fb1c65fc3747fc7a987aa574b5cdb1b8beca862ef5c0140c59598303964622ce",
+      "bytes": 93
+    },
+    {
+      "path": "overlay/scratch-gui/examples/51-tft-pixels/program.bw",
+      "gitBlob": "9a3a69cb83c98eda8e5a4a29d8784c72fefc29d6",
+      "sha256": "a40cb8b8f8b937c9cb9d979a0cac2caffa9630e632784302543aebc5209c0219",
+      "bytes": 661
+    },
+    {
+      "path": "overlay/scratch-gui/examples/52-battery-voltage-divider/program.bw",
+      "gitBlob": "c4ad03d9f093be996f65e2df3049d361fdad9ae7",
+      "sha256": "6fd738aa932a8b8324fff4b531b8b87a2ed559d4e2599f7dc7a454a4bccaebf5",
+      "bytes": 106
+    },
+    {
+      "path": "overlay/scratch-gui/examples/53-servo-sweep/program.bw",
+      "gitBlob": "9cee8490c7a8cb65419c6c071b474de8e5974aa3",
+      "sha256": "8986b57fa716a83ff62a30bd4de7a33baef5fb6587954d9e02b472d0ea98106c",
+      "bytes": 571
+    },
+    {
+      "path": "overlay/scratch-gui/examples/54-motor-driver/program.bw",
+      "gitBlob": "b950aeb93a276a7b610531923ee6b3f11c45c080",
+      "sha256": "270753a62680b389ed21f971d52d22e4f8932e2dd3d09eef2d325a6697992a90",
+      "bytes": 582
+    },
+    {
+      "path": "overlay/scratch-gui/examples/55-oled-hello/program.bw",
+      "gitBlob": "df3bf40d730ff24e16ff453c7c26f2744a2e9244",
+      "sha256": "273d3d1329454e895e1cfdd475f7471230b8a45df8ab44af45459d1c7beb8231",
+      "bytes": 682
+    },
+    {
+      "path": "overlay/scratch-gui/examples/56-logical-on-pin-level/program.bw",
+      "gitBlob": "2377bb98996273e6e2f458efc043f4abd1577a5f",
+      "sha256": "4ee4fa7741f361e73365852aad72d49a0102d58b2bd77dfae0e7e80c3e02d771",
+      "bytes": 250
+    },
+    {
+      "path": "overlay/scratch-gui/examples/60-retro-console/program.bw",
+      "gitBlob": "52931f374e529aff62c84c571acd0b2b636169fc",
+      "sha256": "bbce16295b132ab68f726b986908f711d1c7561e952818f1c6f3c206a408146f",
+      "bytes": 8817
+    },
+    {
+      "path": "overlay/scratch-gui/examples/61-console-pong/program.bw",
+      "gitBlob": "0d61b733609dfa6356800eec1fe30cb74fcd85b7",
+      "sha256": "9064ddfdf2d2747471d085ade81bb0c37f591e650b43800f9455195aaf4c210b",
+      "bytes": 15428
+    },
+    {
+      "path": "overlay/scratch-gui/examples/6502-terminal/program.bw",
+      "gitBlob": "ef539c2825a102b0a44b07047d722c3e546502bf",
+      "sha256": "13442490cd6af4c2c3eb87ed553fbeaa076caf95cd705e9fc256afc8d62a3440",
+      "bytes": 1520
+    },
+    {
+      "path": "overlay/scratch-gui/examples/70-calculator-simple/program.bw",
+      "gitBlob": "556ef94a2e759d6475593f36a308d68ba86f8fb1",
+      "sha256": "743f3faae96639443a11ea0de1bf1f552a6be10a84a170dc37fbacec6bb3188d",
+      "bytes": 4012
+    },
+    {
+      "path": "overlay/scratch-gui/examples/70-calculator/program.bw",
+      "gitBlob": "c19544fe64351ba3827571eedd539b89350dce2c",
+      "sha256": "1629d9de70e36f0600a76dffb28b8dd2d5884cf0e26fbf948e7d07ae82b6f8c1",
+      "bytes": 5217
+    },
+    {
+      "path": "overlay/scratch-gui/examples/71-calculator-pcb/program.bw",
+      "gitBlob": "5ef28d6813866051e234bb6f2d7bb0920219c50b",
+      "sha256": "f034f7f42d76e3c80d25eead521da67c827c07177a6f19661383bf62f63239c3",
+      "bytes": 5944
+    },
+    {
+      "path": "overlay/scratch-gui/examples/72-pico-oled-hello/program.bw",
+      "gitBlob": "11b5075c274eaceff66c163860a16ffeb5d56303",
+      "sha256": "f9241dfbd14cf391996c79d0f72865ab08c09d6d6d47ee362d167c01fa32ee5b",
+      "bytes": 377
+    },
+    {
+      "path": "overlay/scratch-gui/examples/73-voltmeter/program.bw",
+      "gitBlob": "f5c7f69d7ff7ec79bd8301bb53ba065f3a2de070",
+      "sha256": "c1650fa5a5598ab109beeebfa0feff1abf65e15dab1d0d1c616ecdfa7493159b",
+      "bytes": 544
+    },
+    {
+      "path": "overlay/scratch-gui/examples/74-ammeter/program.bw",
+      "gitBlob": "b52c4ebb4e4d84b062a210aa0aaed10ce8bbca26",
+      "sha256": "f784260179c78a6aefd51972fab87a54264f815beb1b9104abab544452d51d09",
+      "bytes": 805
+    },
+    {
+      "path": "overlay/scratch-gui/examples/75-battery-tester/program.bw",
+      "gitBlob": "9668fcee6adb9f4904d9b0a26de508eb1a63a687",
+      "sha256": "12ce0ab4e985eec91bbb9871ec27d90fe85023affdbb890aefe49162f509258a",
+      "bytes": 922
+    },
+    {
+      "path": "overlay/scratch-gui/examples/76-multimeter/program.bw",
+      "gitBlob": "ddda46d82fda1f4b2a4ed1088fe44d63a77ff1c4",
+      "sha256": "38f7778223ec5f2a407e77dff5f03478573936c1e2e17fd54c64fa0ee50f7eb1",
+      "bytes": 5769
+    },
+    {
+      "path": "overlay/scratch-gui/examples/77-keypad-keyshow/program.bw",
+      "gitBlob": "e2b0bfed4ab7b8117736e4d1af7226ec3abc735a",
+      "sha256": "0303c1ad42170d95a505000b75ae28b9f667c3ec4e766f625becb144ce1e677f",
+      "bytes": 1619
+    },
+    {
+      "path": "overlay/scratch-gui/examples/78-a2-calculator/program.bw",
+      "gitBlob": "16e8935e82da2a503fe5be4a8f8fec039e96ce91",
+      "sha256": "98d6cb468ed4c1f0859640d09e493a153aa9d0f9d51ef4ec3182e1a0701946f0",
+      "bytes": 4255
+    },
+    {
+      "path": "overlay/scratch-gui/examples/79-a2-sampler/program.bw",
+      "gitBlob": "bcdcbcde3f3467433d58c88db3d14e19f7ff8b90",
+      "sha256": "8eb5e004dd803e389f7a1c76a6496bb5b8162e4acee3f0ef0596bc5d53db8c6e",
+      "bytes": 836
+    },
+    {
+      "path": "overlay/scratch-gui/examples/80-a2-lcd-moving-text/program.bw",
+      "gitBlob": "d3a5dee5ca5112acaf01f08773ce6c609fede75e",
+      "sha256": "d18a70d12bfec50797dfa753ba647025d89896644b313ee9620caddeeb5075b5",
+      "bytes": 548
+    },
+    {
+      "path": "overlay/scratch-gui/examples/81-8051-lcd1602-parallel/program.bw",
+      "gitBlob": "d1fc95c31ed78268a0a764cba6cae771dbcc8c4b",
+      "sha256": "0a9c2eddc4fbed218641070774ee6d234790e63994920fe9fe6228ab6b796347",
+      "bytes": 308
+    },
+    {
+      "path": "overlay/scratch-gui/examples/82-a2-led-row/program.bw",
+      "gitBlob": "abc7ff03ea72ef8b72fd2065582bf338b81d51fd",
+      "sha256": "bda0fec51857b1602938adb7ccf46f12fe8379ae68a9dbfa4072bea28f24a678",
+      "bytes": 391
+    },
+    {
+      "path": "overlay/scratch-gui/examples/a2-faceplate-calculator/program.bw",
+      "gitBlob": "d175e37395a125b977a555cc58e778ae99af175f",
+      "sha256": "a1f405a261e46a304038bb4bd029fa863589828d15202c6243f188050918a7b6",
+      "bytes": 4378
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-01-analog-read-serial/program.bw",
+      "gitBlob": "38bb665a9af1893dffa51e7465bea7f69ee4ff52",
+      "sha256": "399262935004a83abf5cced7c9f4f4dcd7fa38b57898e1aeadcdc7aa58feb592",
+      "bytes": 238
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-01-blink/program.bw",
+      "gitBlob": "e5c2582c63bccb0a2940ff3c050cc07b613ca009",
+      "sha256": "37351b01629e2ce46b77af3a8f694e4c52a51f7f532220d70ef8ad7254f8efa5",
+      "bytes": 252
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-01-digital-read-serial/program.bw",
+      "gitBlob": "b7eb5025de1c10efb4e242d71f05b757d2660bbc",
+      "sha256": "26d4b86b60da18171b5f050a3f605cb8553b224ce58b6300a59f60b53981dab5",
+      "bytes": 239
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-01-fade/program.bw",
+      "gitBlob": "defe7094364c9d15a079c81540ce385418d06421",
+      "sha256": "b704c22c58a6f30675565ea1b09f6dddb98a424d9241ba87376579778cba1563",
+      "bytes": 408
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-01-read-analog-voltage/program.bw",
+      "gitBlob": "109dc3b6a3ae9287a4cf8d2172b8ca51542f5395",
+      "sha256": "78bba515082ea3e30ea136f6f5d3775e96cb094f8ae2b3e4dad3208d18a493a6",
+      "bytes": 560
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-blink-without-delay/program.bw",
+      "gitBlob": "bcd3f58504357d9e32fc44ebb5d08aac9020b809",
+      "sha256": "f677a6ff721ff0ff317091bd4e09450893032ed3ec85aa738d0aebf63edf10a1",
+      "bytes": 522
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-button/program.bw",
+      "gitBlob": "073f96011836a94abfdb87ff1c9ef7f7c3facf03",
+      "sha256": "12165d3fbd3d6bc1d4f02090da06a6fcf8f98174227cdf752fc2ce36dd4e041f",
+      "bytes": 272
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-debounce/program.bw",
+      "gitBlob": "7625af0ad872c59d7300dbd99ac505789bc4d302",
+      "sha256": "4ba1258cb9ccb751cf7cdbc8d14728532688e3cf35c3a08aa00e90b9848e3c95",
+      "bytes": 814
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-digital-input-pullup/program.bw",
+      "gitBlob": "23707fd479cdfe97d3e2b16510a5f332740c0710",
+      "sha256": "a2c9877960ff31d5762e9ca32e72fdefce2a59121a8348088783f6cd5264acf5",
+      "bytes": 1003
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-state-change/program.bw",
+      "gitBlob": "a60845b09289900acda840b292266e3dda89a32d",
+      "sha256": "1a3c12a2d0d83d08fc642c3eba3300ac3827069bf7dea9d0107a6c42cefc7da9",
+      "bytes": 635
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-tone-keyboard/program.bw",
+      "gitBlob": "2bcbb965492800e8d7404989d38667edba6b7491",
+      "sha256": "66f5ca0bb89bd853e76f225a9deeff1422d5e10749c0f9aa90cbc89d51a46446",
+      "bytes": 447
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-tone-melody/program.bw",
+      "gitBlob": "17df73bbf33117898dc4e67e2172956d39ba081c",
+      "sha256": "6b63a45e4fa6a7e89ec17524f82833646fc0c80efdb54c98c3d37fee4383c126",
+      "bytes": 612
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-tone-multiple/program.bw",
+      "gitBlob": "5bd0b98e94d7ded9f1413d95079f58ee5806c383",
+      "sha256": "a6868c2324477d57d5e229d4b66420f0f41874c8d40af6059189792259b44c9e",
+      "bytes": 437
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-02-tone-pitch-follower/program.bw",
+      "gitBlob": "13fcb0ec7061b9d7eb103cf6a2b201ab4a0c3485",
+      "sha256": "0565ea2085ee09f5786af5a32c736fce829b3bc27123215eff93cf6d47d23a07",
+      "bytes": 606
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-03-analog-in-out-serial/program.bw",
+      "gitBlob": "5cdbcf769e799a6be0bb8563b663ec8ba36070ab",
+      "sha256": "1aa70bd2d8f6895306fe6548000f87c447750cc87f5db10f8f835ab712e61977",
+      "bytes": 386
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-03-analog-input/program.bw",
+      "gitBlob": "e55adf80d63c787296f2246ee9507b216ffffa8f",
+      "sha256": "477dd9bc50b56284beff2108afc9415661c459766a51ffd2676e98d055e1c9ff",
+      "bytes": 356
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-03-analog-write-mega/program.bw",
+      "gitBlob": "2a4ad0d80fd316ea50a9a47d1050f0931cfd8c8d",
+      "sha256": "ee25dca536753a219669a60628ebb602d5c60ab20a6ebc6caa0f39d0f3e67260",
+      "bytes": 1080
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-03-calibration/program.bw",
+      "gitBlob": "424e161932b8ad64a91758ddd6ce0cd47ecacf1a",
+      "sha256": "98c1e2b707d215095ca721c7fcd4a59a5d8689f68021f53b1bd671ab15e6cae5",
+      "bytes": 1963
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-03-fading/program.bw",
+      "gitBlob": "076dc1239dcfe1176424379f2e9bebeb76ae8e5e",
+      "sha256": "e8e25a6fe8ed662750ef3788ed2cd2864d0798986ba645416ddf1abe8e4fab84",
+      "bytes": 444
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-03-smoothing/program.bw",
+      "gitBlob": "484017f37db6d0730aae4df43fdafb2ef274abfd",
+      "sha256": "c13a189b20a0a333606e0b637d7ba54e151818315fc43f5cdf2b8fabd19208ca",
+      "bytes": 731
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-04-ascii-table/program.bw",
+      "gitBlob": "0b5854260fb9f5cbce710bd5f1019664e509ea35",
+      "sha256": "e2ad1b5932ada566e48720917aba9ed11270d1b49256fa4bd031bfe429e0aafe",
+      "bytes": 284
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-04-dimmer/program.bw",
+      "gitBlob": "795e49452cb6dbe1fc314c4b476f90baae5a29a9",
+      "sha256": "66df474bc1d5351346fe43fad1844685215cbad3656cbdd468aa11c64d2e175f",
+      "bytes": 379
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-04-read-ascii-string/program.bw",
+      "gitBlob": "aa9ba917c7b5e748542e7f503c976f6ca20ae03f",
+      "sha256": "b1f93707bf1118721922a8b5ad4a0bf79e2fd2e648ecb849b276cdb0b324f5be",
+      "bytes": 548
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-04-serial-call-response/program.bw",
+      "gitBlob": "e5292a1d6e2ab90c2dab0ad3e00ba9ef6fa93265",
+      "sha256": "98c4833114ddd303d19a7f1f96a7c2a0b35a8a9c15d50ee8299a24eb978140cb",
+      "bytes": 334
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-04-serial-passthrough/program.bw",
+      "gitBlob": "019c7b594974d67ca07d1cf2d48a2ba73635f801",
+      "sha256": "f0def81d20043f02a30d5c6ae4211e230969f0207a7baba474dd44faa84b30a7",
+      "bytes": 326
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-05-arrays/program.bw",
+      "gitBlob": "a40760526ad2fbfb52ab6b1b4120e58d8dea4db3",
+      "sha256": "22e40cab4bd9443523118489e70a0b0e547fb1b38bf4844d827497b450ef9484",
+      "bytes": 601
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-05-for-loop/program.bw",
+      "gitBlob": "09fea163004ad88407924a28a2fdc37ca2917b62",
+      "sha256": "7286282c38bd707ad33a9a3fef7715b8d615d60fedcf32ae41aa378a1cd31da8",
+      "bytes": 1105
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-05-if-statement/program.bw",
+      "gitBlob": "e05ff3c066133fec9506b63dc38836645cab564e",
+      "sha256": "f59093b59d87e82e4bd7756ed36cc71a327f01d88460257d3a6926c90d860d93",
+      "bytes": 427
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-05-switch-case-2/program.bw",
+      "gitBlob": "c75cf4893b3ea1865c03588f2b4d14cb440935ea",
+      "sha256": "1642e918d0efb793b53c6406f89aa4201dce3bb5756cd53371b3e588c4130423",
+      "bytes": 670
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-05-switch-case/program.bw",
+      "gitBlob": "dc5f2edf9c71435ed8005cd451ceca2f615dad5a",
+      "sha256": "303cce5222b8127e093d6a3d388828a79341a52e16b192017ccfbedff5d94310",
+      "bytes": 789
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-05-while-statement/program.bw",
+      "gitBlob": "4740f3776f4476eba4ebb983a865e034f105bd15",
+      "sha256": "2ce4fbd72e3cd4fa4fcd1fdd2787e5d9731b9d9236b594a9767ba63e67e68d6f",
+      "bytes": 888
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-06-knock/program.bw",
+      "gitBlob": "399d79b19709f199b8891b9dd3e56e0ff4fd1e88",
+      "sha256": "799fe845322a6ab450c137cc140ed40a7dee97e84e2ecee7129136f63363bf9b",
+      "bytes": 514
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-06-ping/program.bw",
+      "gitBlob": "b2ad7b5a3fde198c082b51d132bab8e14d7d4fd2",
+      "sha256": "5061e59e6558a111ca6555ce57c1c7a3c5778116a70a4d4df8db80555e98b425",
+      "bytes": 475
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-07-bar-graph/program.bw",
+      "gitBlob": "e5220d46aa3f16790334ce1220794b231f3764b6",
+      "sha256": "1711686b991d59f7f314386b1fd93a9d6226073b71c99983a70d7cecc79ed158",
+      "bytes": 696
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-07-row-column-scanning/program.bw",
+      "gitBlob": "160bca66938753aae9a12acfff2cd07924b36f6c",
+      "sha256": "cc86bab80626ef82389e87fa669ec6c60ffa179094cbf4615f41e567a43fb0aa",
+      "bytes": 447
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-char-analysis/program.bw",
+      "gitBlob": "f582e60e76768afb490aa2095a7766461a389963",
+      "sha256": "63b83d100247e03fee0af1bc6758372ce496a52c77455f3c56cc96b8221a6f8a",
+      "bytes": 280
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-addition/program.bw",
+      "gitBlob": "ea2012b37728efad8a471578f6c38a994c4380d1",
+      "sha256": "73601abfea94d3db830d89df3ac03972fe9038dd5420055626b2a199cbf04c5d",
+      "bytes": 418
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-append/program.bw",
+      "gitBlob": "838fddc6eea6475ad22e9ea363bf99eb10ebf303",
+      "sha256": "00039bc42bf93660e30a8a0a396d6c000975c38f3326d753edafc90631db0eed",
+      "bytes": 286
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-case/program.bw",
+      "gitBlob": "e30d90cbfdc2fbc9fea4899c457de17dd2a884b9",
+      "sha256": "f38886e8148d817b9725be08102cc5519d3edf7d5d619a988f8ed126967c24dd",
+      "bytes": 280
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-chars/program.bw",
+      "gitBlob": "b792c23eb0c8cd42d97a834122b1a5fe306b21a5",
+      "sha256": "c638a6184b76ea273ca463dd8fd02f2a71a281b049c3614b51c8ecd5185230b1",
+      "bytes": 278
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-compare/program.bw",
+      "gitBlob": "c0ecfd60520bd037a1a5435bec398185dbf2f3ac",
+      "sha256": "85ba17389f3630216f2386b24e9845242e4a307797e023d94f21872cc961dc2c",
+      "bytes": 296
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-constructors/program.bw",
+      "gitBlob": "911b71ca012a26c0f4bc1b7eb375931d0fbe5238",
+      "sha256": "ecd9ef15d9453a4de6af0d36fb1c586390f5d4536b75f85dd0763c58847760f4",
+      "bytes": 282
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-indexof/program.bw",
+      "gitBlob": "7e4ed62c140c591ab043e0eec6c1bb36dcccfd65",
+      "sha256": "4cab4e001fc9324d5bd45a1a384de7d8069e11778f6169591e33eb99ed039935",
+      "bytes": 272
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-length-trim/program.bw",
+      "gitBlob": "dd2f83216a57b5629b52fecf70645236eb0ad75d",
+      "sha256": "dfc799624c2f9b746efbb40ddff64d8f7a410080bfff87bc2039c2d94d95bae5",
+      "bytes": 278
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-length/program.bw",
+      "gitBlob": "92bc5519422f4ee71e0cebe8048050f1d331791a",
+      "sha256": "249f58674874d99c9e15584a86e5f162a1948932707ed50b2d2f6d28b73f88a3",
+      "bytes": 270
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-replace/program.bw",
+      "gitBlob": "9fc3b3794c9a36191f5cc2f7f0880dcfc624552d",
+      "sha256": "6e11d4fbef4e89abfb724de16ec2933ea8487c629bcd1cb71ed894c58c7d0f57",
+      "bytes": 272
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-startswith/program.bw",
+      "gitBlob": "eb8a845d0c123cf8fc6d05cc4a8f3c8bc26eb779",
+      "sha256": "72085361337b54746a16d99f56a9ad14f3c07824470f3028bc0df780e9778063",
+      "bytes": 294
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-substring/program.bw",
+      "gitBlob": "74c17d7357a5a1fd70e473c9c812150f6de8a67a",
+      "sha256": "73dda533f4ce036b5e9ed8bad06fd91cb0bfa07e0f4b67fa708f3061d1aa9878",
+      "bytes": 276
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-08-string-toint/program.bw",
+      "gitBlob": "b99a249b8a146ec4053099839db0558ae27a1acd",
+      "sha256": "0fc466605f17c162c509216b883ab4c0b3dea3963cd24f0d8c0ed25bf130d6e5",
+      "bytes": 268
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p02-spaceship/program.bw",
+      "gitBlob": "8b5548b751e69f3c2479dd4324cbcbcc7aa93f6a",
+      "sha256": "8dfce74e8ae1a1e76f2e03042ed95deb945dd4dd277a69eafc9a3644b05f2680",
+      "bytes": 572
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p03-love-o-meter/program.bw",
+      "gitBlob": "adb8cca383e2f16a8b55d12cce11ef4850e567f0",
+      "sha256": "2cc27942e9369d015bd33a12968095bff0fe7bab400928cd93b37e45516a6225",
+      "bytes": 1268
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p04-color-mixing/program.bw",
+      "gitBlob": "27427e68ef3f23019b148e2c6fb7fc22325ce4bf",
+      "sha256": "262e80673026309315f5a716fc408e339a563032fb11dcfd0682ae16e9fc5624",
+      "bytes": 487
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p05-servo-mood/program.bw",
+      "gitBlob": "fde0c13b0fc651aa329435a8e2492416055fcc8b",
+      "sha256": "e21f56ad70456620ac39d58091e5f0c0da9d141e27061001f5c881997c0e4487",
+      "bytes": 310
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p06-light-theremin/program.bw",
+      "gitBlob": "783a632ba0c746c9a08031aaa0e9c5f95fbaddd9",
+      "sha256": "0eb1548992703fdbdec317d9b27ecf4d9a8c46a29b773c532c215548bebf77f4",
+      "bytes": 676
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p07-keyboard/program.bw",
+      "gitBlob": "24b4f446d1ff811b909fcfb01166ab5cfdaf5d0a",
+      "sha256": "68854cb775265a0ce78b4f05dce3f23fafa83bdfd693aa85a5c1b5d1888d3053",
+      "bytes": 619
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p08-hourglass/program.bw",
+      "gitBlob": "7591b4ad55c370627c8c10beb6f2c03e3c8ef09d",
+      "sha256": "b18c38e44c9007c9f463c56b5d74e215b7e86f5ea7c68705429ab7e8cd1de37e",
+      "bytes": 883
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p09-motorized-pinwheel/program.bw",
+      "gitBlob": "2a32d21dc4d9014ceaaff9a258402413e1fc194d",
+      "sha256": "465105a28d21942be00f584d2570cf328727a382f6a8be5f27537dadb6f0f86d",
+      "bytes": 293
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p10-zoetrope/program.bw",
+      "gitBlob": "fa69fe3c62296f9b897ec301f13432ddc60d11ef",
+      "sha256": "eba5eb7c9105d24fce956ac791b17f6df5bd262fd61e7406016be0a5eacd147f",
+      "bytes": 771
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p11-crystal-ball/program.bw",
+      "gitBlob": "824d5edc339b3b6e76afd09ebb5b089ea208d41d",
+      "sha256": "38e772cd94f5cb5294bddab1d5f7a145a38d3ac35b60122e3e234acbd66ef60d",
+      "bytes": 685
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p12-knock-lock/program.bw",
+      "gitBlob": "b550f1dc4d520d654704af73137c7b5b38e4a726",
+      "sha256": "062cbaa1e966fd32557c777885a3af3574a7c0e8ace67389404cc199f4c2c708",
+      "bytes": 978
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p13-touch-lamp/program.bw",
+      "gitBlob": "26b0204f842e590356d66fce74c7d4a5ccd75d6a",
+      "sha256": "15ba6b3355d2fb8f6724c1d2f89630a8e60ae5d0cc63ae0b67adff9c3410dc3e",
+      "bytes": 607
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p14-serial-pot/program.bw",
+      "gitBlob": "60e840c5085d0d7f361405078a0d76dfda88b426",
+      "sha256": "d1443e8d9a203a009ac7715a321202bffabbdf4ea6f636a6a15829940a83455f",
+      "bytes": 309
+    },
+    {
+      "path": "overlay/scratch-gui/examples/arduino-sk-p15-hacking-buttons/program.bw",
+      "gitBlob": "828ceeff0b836fd3d8833824082f6bbc7a9a2020",
+      "sha256": "a0e66e5d44d2524f9c42a917d53fe34333c23fc76d2f11c2daddd1d34a932c13",
+      "bytes": 274
+    },
+    {
+      "path": "overlay/scratch-gui/examples/aurora65-workstation/program.bw",
+      "gitBlob": "bbdd260a4ee7f19a7452316e86d5d3428d9dea68",
+      "sha256": "55294f9a6344be557ea06871da2db5646cb1266db9bea0d58cff2f7858cbb573",
+      "bytes": 401
+    },
+    {
+      "path": "overlay/scratch-gui/examples/avr01-blink/program.bw",
+      "gitBlob": "8bf8c12878463c57c64250017988c3084c97f5d7",
+      "sha256": "22bc8a1c96c3e0d8e3caba3eca64a0cc8e63273920890a2d7c6fabe45c46577a",
+      "bytes": 197
+    },
+    {
+      "path": "overlay/scratch-gui/examples/avr02-dimmer/program.bw",
+      "gitBlob": "6a85f34b7bd73130eee227cdf8ff1aae282f3dd7",
+      "sha256": "46581f9483b339fa3870f13959a81fe59500b9d85de8ee917ee55072d949ff9a",
+      "bytes": 425
+    },
+    {
+      "path": "overlay/scratch-gui/examples/avr03-dual-blink/program.bw",
+      "gitBlob": "34091470d42b37542223346d6c07a4db0e3f9910",
+      "sha256": "01f1a09f0a9be9adaf11e66796e7edc383f37812e45d3f1754deb87e9e20ac38",
+      "bytes": 360
+    },
+    {
+      "path": "overlay/scratch-gui/examples/avr04-serial-pot/program.bw",
+      "gitBlob": "ee62c95b33f78697b413596f0527ab7448c90e3c",
+      "sha256": "1d0efe3c17811db5415adbcd035adeb183cb042d28c0b77db7c8279e5de70a61",
+      "bytes": 186
+    },
+    {
+      "path": "overlay/scratch-gui/examples/avr05-button-led/program.bw",
+      "gitBlob": "0aa5ca85600dab31ad6c6d7eba587ad77e292a3b",
+      "sha256": "2ab62af5bf2b80eb89bc3d87c98a3cc716f343ab7c6662d10447f5ca71bcc343",
+      "bytes": 251
+    },
+    {
+      "path": "overlay/scratch-gui/examples/avr06-blink-and-print/program.bw",
+      "gitBlob": "6d410217c7ed29fc94075b27b1ac3e4d8fd7ab95",
+      "sha256": "f0af940339e50e700c5d44d7569fe3b48fcb265a6f9f30b0a9114da072ab4e90",
+      "bytes": 315
+    },
+    {
+      "path": "overlay/scratch-gui/examples/binary-counter-buttons/program.bw",
+      "gitBlob": "bbbc5fa265edfc1b97a802e08b7cab197957e512",
+      "sha256": "b36e1a24aadede4e001baafec078969323f7188cd9264cd776520fdc62e8f33a",
+      "bytes": 1356
+    },
+    {
+      "path": "overlay/scratch-gui/examples/blinkenrocket-animation/program.bw",
+      "gitBlob": "d121f76d1dc384985bcbf099fbdcdaaa3ff4342d",
+      "sha256": "84f8c0e8ffea1a0ed67a2419f84e21a9b26142d14cd4b6c94cf006eb4b43fc39",
+      "bytes": 2383
+    },
+    {
+      "path": "overlay/scratch-gui/examples/blinkenrocket-pendant/program.bw",
+      "gitBlob": "74b74e35a9252b3459c1a6b3c31443aa2351683e",
+      "sha256": "886a7fc26bae39a4c6c7d3a06e637a3a556494a0c10e9ab269e93aa19a35e780",
+      "bytes": 4521
+    },
+    {
+      "path": "overlay/scratch-gui/examples/boost-faceplate/program.bw",
+      "gitBlob": "03d0f159ff661f43b78568efa6d291fe0c9eeb76",
+      "sha256": "9cd70238bb94b0912cb08e4546a9062d5a0715a76d078c64e0b1fa1765cc03f8",
+      "bytes": 1017
+    },
+    {
+      "path": "overlay/scratch-gui/examples/chip-thermometer/program.bw",
+      "gitBlob": "d4a15f66059b0b2c62e9699f7241a1d5d0cbe0d5",
+      "sha256": "ea6b01ffc0e8aca619272d3ff6aaac19bf7ddc9c5063506e50513c114a4a7d69",
+      "bytes": 578
+    },
+    {
+      "path": "overlay/scratch-gui/examples/clock-ds3231/program.bw",
+      "gitBlob": "d3404363f2f6191f937e3c4377033fd7109933ac",
+      "sha256": "f1a8c16e9c70d985d3d052e5831e9363ad343d324bec303aa0ee469bf03f0bb2",
+      "bytes": 650
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-batch-ticker/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-beacon-code/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-bench-voltmeter/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-bidirectional-beacon/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-blink/program.bw",
+      "gitBlob": "7cea6d3a9976380f3bf70056c6e0eb9a275f19e8",
+      "sha256": "73b290a99bd5fab3f2088346935b67c47bc3ac60220b509f6a59390497465c0f",
+      "bytes": 158
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-button-stopwatch/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-cabinet-panel/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-code-feedback/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-conveyor-controller/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-cp2-sample-logger/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-cp3-cp4-relay-sequence/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-cp4-relay-bank/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-cp4-relay-signals/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-cp5-binary/program.bw",
+      "gitBlob": "3523f29b595adb2f525cfdff9da6efc6d0106ac8",
+      "sha256": "10875285cbfdee9052417b6c2f77513fcd41175c92babe42169c547b99b73c11",
+      "bytes": 106
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-crate-division/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-delay-lab/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-descending-sum/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-descent-challenge/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-display-postcard/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-dual-workbench/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-edge-trigger-capture/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-expansion-step/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-first-display/program.bw",
+      "gitBlob": "7cea6d3a9976380f3bf70056c6e0eb9a275f19e8",
+      "sha256": "73b290a99bd5fab3f2088346935b67c47bc3ac60220b509f6a59390497465c0f",
+      "bytes": 158
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-fixed-point-filter/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-fraction-stream/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-gate-tally/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-gray-indicator/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-greenhouse-schedule/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-grid-escape/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-guarded-output/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-instruction-patch/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-led-route-puzzle/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-lookup-card/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-machine-time-meter/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-number-drill/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-pair-grid/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-pulse-bench/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-pulse-stretcher/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-ring-selector/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-sample-log/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-serial-receive/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-serial-transmit/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-shift-clock/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-signal-melody/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-signal-memory/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-signal-reaction/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-status-dispatch/program.bw",
+      "gitBlob": "3e9437e5db25856d0b509c626814d4e5b93116a6",
+      "sha256": "5b3363fd1c9a4b1f1665b41fbc24c157e14b3465bef82ff0ecd543918076a1b5",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-studio-annunciator/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-switch-input/program.bw",
+      "gitBlob": "7cea6d3a9976380f3bf70056c6e0eb9a275f19e8",
+      "sha256": "73b290a99bd5fab3f2088346935b67c47bc3ac60220b509f6a59390497465c0f",
+      "bytes": 158
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-ticket-draw/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-tile-bundles/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-token-match/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-twin-samples/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-wide-tile-count/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-workshop-capacity/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/cp1-yard-dispatch/program.bw",
+      "gitBlob": "051ecb69d11fd555c80d163e4ca5a63298299458",
+      "sha256": "4cfb9bd022d261bfcd18acc9be8bf26bc4c38c745cf30e4a203654a89d1f6489",
+      "bytes": 72
+    },
+    {
+      "path": "overlay/scratch-gui/examples/dice-pips/program.bw",
+      "gitBlob": "fffb3e424d8a63644a2d73423ada9e89380099a9",
+      "sha256": "42e78fbc1364776a123defe18ccdb37c9e80fb79f745ee50926131add301cf2a",
+      "bytes": 1639
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-bargraph/program.bw",
+      "gitBlob": "0f2263b124a36b3a82b32ac2c1bfffa8fadfe184",
+      "sha256": "7cbbedcbb02f36a33ce3281da9a729a8b0e3c1f2717b9ab33ac144ceaf44d57f",
+      "bytes": 1032
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-lcd/program.bw",
+      "gitBlob": "f995ce7b7b3ff01ce7d88179424ad976fd953edb",
+      "sha256": "a13202ad24216cb7556afce6409923144a86afe50ea9e0fc743d12174639c0ba",
+      "bytes": 473
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-led-matrix/program.bw",
+      "gitBlob": "ab9a18a9dafb32e3aff3dc0478b7a999d3b2e88c",
+      "sha256": "91fbe3cac19f3e786f5c234b758e7ea29f60d54ee26de46cca13dbd39562cef2",
+      "bytes": 610
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-mono-lcd/program.bw",
+      "gitBlob": "8e7f9df8cd19012d4464db3f671107619fd6d74c",
+      "sha256": "0253c961376295da5d7dfe8bb123d9da812dcd21ae26d37772a5464cc6a01ee3",
+      "bytes": 561
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-oled/program.bw",
+      "gitBlob": "6aa6ad634253a8fc2e6547934f94f002ff6c7b2e",
+      "sha256": "0602ab7a6b7c8626a237263d7601462dba7500bd12529660d951e3a47e1f7f52",
+      "bytes": 495
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-rgb-light/program.bw",
+      "gitBlob": "35c7caf6d0f1076e0fc559000c5fa1a2ebe1ee77",
+      "sha256": "2632b79abb32f8927bf4d6e994b7743cb0cd8a2cb12a1fc6299574c913d7ca85",
+      "bytes": 578
+    },
+    {
+      "path": "overlay/scratch-gui/examples/disp-sevenseg/program.bw",
+      "gitBlob": "5474311cd81c9259b9f06e788305f50ec815bf80",
+      "sha256": "09344320b6c1acd58daf3d0a006c80babec7e8877fc1fe78e97140ebbaf715b2",
+      "bytes": 444
+    },
+    {
+      "path": "overlay/scratch-gui/examples/eater6502-bench/program.bw",
+      "gitBlob": "427705316b1a02bebdc7ab4855913cab3c9d22a9",
+      "sha256": "1997af0a8a711072cd61dbfcd437c76a17178104120cf8221bb7cf4be3546670",
+      "bytes": 17
+    },
+    {
+      "path": "overlay/scratch-gui/examples/eater6502-blink/program.bw",
+      "gitBlob": "75d644ece0cc8ef11c894fbd69288c14a2931520",
+      "sha256": "be4a09e7a96b55f433c2bf28f578c100d2a355b29d45f0a5c8fb0366d54d954b",
+      "bytes": 912
+    },
+    {
+      "path": "overlay/scratch-gui/examples/eater6502-full-build/program.bw",
+      "gitBlob": "910c4759a9661857e50251053f08e3a8e304a8b2",
+      "sha256": "54bbe9fe3391cd041290678b1f56234af602d9bb36c5a9257edbb9a11777ccbe",
+      "bytes": 489
+    },
+    {
+      "path": "overlay/scratch-gui/examples/eater6502-vdp-hello/program.bw",
+      "gitBlob": "2ee89da17f7f9f0c3570638fb8c28bb410e4085d",
+      "sha256": "620ba1f73c0640ace163b1c7627fc48e82250e65f86ca62d70bd19909c2f80e9",
+      "bytes": 143
+    },
+    {
+      "path": "overlay/scratch-gui/examples/eeprom-start-counter/program.bw",
+      "gitBlob": "3362596ffe602d91c4a0b15b0de5da289434d31a",
+      "sha256": "659041a61f6bc5289c028eca808c202d030810296f58df9b0edc9574985eae4d",
+      "bytes": 606
+    },
+    {
+      "path": "overlay/scratch-gui/examples/ev3-faceplate/program.bw",
+      "gitBlob": "093fd24f50f846290596d33a4f8c9a2d941f7392",
+      "sha256": "bd24701a698e8882ffd0fa00f08c81cf4993e92ef4cedc8c654f93e97607f7df",
+      "bytes": 1205
+    },
+    {
+      "path": "overlay/scratch-gui/examples/guess-the-number/program.bw",
+      "gitBlob": "2fb140d9448960759b2039364367ba76e6f522ae",
+      "sha256": "8af7e08c8f8802d561cf39bde867dfc9a3d8939561ec28508340a2674cb90851",
+      "bytes": 864
+    },
+    {
+      "path": "overlay/scratch-gui/examples/i2c-scanner/program.bw",
+      "gitBlob": "c0e75c188df3075f34ce4e71baf50cd83f9b40d9",
+      "sha256": "7a7ccfdbbed5c8f9d4303b32eabbb0f0a4c5fdf774fdcc30d435eb8c5b7b6dee",
+      "bytes": 620
+    },
+    {
+      "path": "overlay/scratch-gui/examples/i8086-blink/program.bw",
+      "gitBlob": "d33ac6db0a41ff9fade16a7c80e5f821c42686c8",
+      "sha256": "00b4986162ea4c3438e095cc3ae3bf47acf5bd684b1ceddac90adb4738d4d45d",
+      "bytes": 352
+    },
+    {
+      "path": "overlay/scratch-gui/examples/idea-generator/program.bw",
+      "gitBlob": "d274be36c55c1c8de41a11bc7fd0ff5edc40ad6b",
+      "sha256": "86073267753620fe0ba9ff392c1ad3875b59bfa422bb8bde46b9f5267f235771",
+      "bytes": 1308
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-2bit-adc/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-2bit-dac/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-amp-beats/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-direction-tester/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-fibre-darlington/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-humidity-switch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-hysteresis-feedback/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-mic-fm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-morse-touch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-sound-switch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-touch-timer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-touch-toggle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-trip-latch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-twilight/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-555-wail/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-abs-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ac-voltmeter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-airflow-sensor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-am-detector/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-am-music/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-am-transmitter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-am-voice-dual-gate/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ammeter-overload/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-audiometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-baby-monitor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-classes/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-configurations/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-dc-gain/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-horn/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-applause/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-baby-monitor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-balance/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-beeps/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-chirp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-clap-latch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-coin-toss/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-colour-pitch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-dimmer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-exposure/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-light-organ/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-light-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-pedestrian/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-pot-piano/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-siren/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-spokes/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-ic-ticker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-light-organ/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-metronome/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-midpoint/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-probe-harp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-schmitt-sweep/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-struck-note/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-supply-decoupling/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-amp-touch-latch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-applause-meter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-astable-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-astable-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-auto-dip-beam/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-barcode-pen/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-barrier-counter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-base-current/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-battery-monitor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-battery-threshold/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-beats/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-beeper-diode-check/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-beeper-transistor-check/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-bias-drift/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-bicolor-polarity/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-bird-chirps/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-body-hum/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-bounce-counter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-brake-light-check/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-break-loop-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-bridge-meter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-broadcast-pickup/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-buffered-voltmeter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-button-volume/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-cable-tracer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-capacitive-level/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-cb-button/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ce-audio-bias/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ce-vs-follower/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-charge-pump/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-chopped-spark/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-clap-toggle-relay/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-coil-compass/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-coil-pulse/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-coin-toss/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-colour-amp-comparator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-colour-sensor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-comb-jet-spark/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-common-base/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-counter-timer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-counter-traffic-lights/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-crossing-latch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-crystal-set/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-dawn-mosfet/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-dawn-radio/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-delay-off-timer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-diff-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-diff-comparator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-diff-pair-amp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-diff-pair-charging/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-diff-pair/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-dipole-turn/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-direction-finder/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-discrete-monostable/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-door-chime/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-draught-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-dual-gate/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-dusk-parking-light/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-earphone-click/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-electronic-fuse/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-electroscope/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-eq-preamp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-feedback-howl/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-audio/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-fm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-gap-gauge/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-lens/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-loss-receivers/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-morse-music/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-proximity/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fibre-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-flame-ir-latch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fm-slope/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-freezer-diode-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-function-generator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-fusion-divider/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-gate-pump/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-hall-changeover-pitch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-hall-door-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-hall-tacho/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-hartley-oscillator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-heat-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-heat-watchdog/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-hum-finder/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-humidity-comb/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-hygrometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-inverting-stages/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-barrier-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-beam-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-flash-toggle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-light-meter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-music-link/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-pulse-dimmer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-reflect-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-remote-toggle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ir-tone-link/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-lamp-hum/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-lc-oscillator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-led-colour-blind/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-led-heat-light/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-led-power-curve/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-led-sensor-colours/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-led-tester/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-lens-beam-link/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-lens-focus/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-light-guide/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-light-guitar/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-light-remote/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-light-thyristor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-light-volume-am/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-linear-ohmmeter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-liquid-level/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-log-roots/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-loud-counter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-lux-meter-pnp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-magnet-code-lock/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-magnet-drop/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-meissner-am/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-meissner-squegg/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-metal-detector/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mirror-thermo-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mirror-thermometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mixer-beat-rx/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mixer-diff-amp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mixer-direct-conversion/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mixer-metal-detector/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mixer-points/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mixer-strobe/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-moisture-beeper/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-morse-power-amp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mosfet-current-source/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mosfet-field/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mosfet-nand/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mosfet-regen/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mosfet-tone-key/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-mosfet-vcr/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-motor-speed/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-motor-stall-cutout/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-motor-throttle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-motorboat/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-nand-one-shot/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-nand-pips/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-noise-drum/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-noise-hiss/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-noise-level-meter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-and-gate/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-astable-states/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-diode-horn/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-fade/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-four-tone-keys/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-heat-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-horn-follower/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-police-siren/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-probe-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-shunt-pair/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-swell-siren/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-npn-two-tone-bell/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-octave-divider/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-one-transistor-radio/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-add-subtract/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-adder-subtractor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-ammeter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-baby-monitor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-beats/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-binary-counter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-click-whistle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-crossing/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-doubler/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-flash-adc/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-gated-tones/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-gates/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-hand-astable/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-hearing-limit/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-hysteresis/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-key-finder/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-led-pitch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-meter-stages/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-monoflop/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-plus-minus/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-relay-timer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-sawtooth/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-schmitt/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-shift-register/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-sound-relay/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-staircase/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-toggle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-opamp-touch-latch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-optical-astable/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-optical-bench/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pendulum-kick/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-phototransistor-or-ir-led/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-beats/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-fsk/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-hygrometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-light-gate/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-light-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-lock/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-sound-machine/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pll-vco/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-pnp-npn-relax/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-potato-x10/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-prism-spectrum/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ptc-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ptc-bridge/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ptc-fibre-alarm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ptc-thermometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ptc-tone-bridge/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-push-pull/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-radio-level/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-radio-loudspeaker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-radio-preamp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-radio-whistle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ramp-timer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-reflex-radio/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-regen-receiver/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-relax-tone/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-resistor-heat/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-resistor-heating/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-rf-remote/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ring-relay/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ruler-scale/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-schmitt-clap/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-schmitt-supply-watch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-scr-dimmer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-scr-flash/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-scr-pair/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-shortwave-regen/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-shunt-gates/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-siren-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-siren-canary/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-sliding-winding/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-solar-cell/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-solar-tone-switch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-sound-meter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-spark-transmitter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-static-detector/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-steam-train/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-steered-toggle-toss/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-superhet/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-superregen-fm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-sync-detector/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tail-light-fibre/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tap-integrator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-thermocouple-millivolts/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-thermocouple/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tilt-comparator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-toggle-flip-flop/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tone-control/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tone-mux/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tone-thermometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-tongue-battery/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-touch-darlington/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-touch-morse/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-touch-off/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-touch-paper/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-transistor-curves/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-transistor-flip-flop/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-transistor-phase-shift/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-transistor-thermometer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-transistor-two-diodes/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-transistor-v-to-f/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-trf-mosfet/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-trip-wire-siren/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-two-band-light-organ/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-two-followers/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-two-led-monostable/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-two-tone-horn/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-ultrasonic-sweep/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-v-to-f/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-virtual-ground/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-voice-canceller/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-voice-fm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-warm-stops-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-wet-dry-probe/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-wheatstone-bridge/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-whistle-fm/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-wien-mosfet/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-window-comparator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-wireless-click/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-wobble-astable/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lab-xor-reflect/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/lego-hub-face/program.bw",
+      "gitBlob": "21361090ec7148402e1c7a8cf1218864f151fc99",
+      "sha256": "a38cbb10932bbedb98f08bf6ecebb27c16868b7ebcae83d51ba26faa227a41d6",
+      "bytes": 2237
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb01-display/program.bw",
+      "gitBlob": "94fe07ccc32fbec40ce133a26ca360d770518cf6",
+      "sha256": "778971e3a2b684752cb4b682f9f6b71746679b91008cd7ea45d7f7531f1b4236",
+      "bytes": 244
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb02-sensors/program.bw",
+      "gitBlob": "804a6f58d3515bf52dc3b0a09f5ac0ec477d533b",
+      "sha256": "bb1c063b617d735ad3403440b04c9c2279484af491769ecbaf89d200133858fb",
+      "bytes": 217
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb03-pins/program.bw",
+      "gitBlob": "3596cc30e5b14285af2291afd7e65c0ea8275b39",
+      "sha256": "0a2e411a0d3119a57eaea487ade2cc40b662249725b177909f53ce5a3536b047",
+      "bytes": 230
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb04-radio/program.bw",
+      "gitBlob": "2bc374783ddb2260a1da43599d42491070b158cb",
+      "sha256": "25980c97cc4ac4cd9f170ba6e93b9dcb820a1eb5c2fe5b26888a2ddd22a2fd89",
+      "bytes": 198
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb05-faceplate-calc/program.bw",
+      "gitBlob": "769ab909c702c271642d4348cc2e77b75ddcd62b",
+      "sha256": "fd42d98c6612c85ce40bed8494dff24130b381bdeef47df280a365fbfe166851",
+      "bytes": 5619
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb05-faceplate-matrix/program.bw",
+      "gitBlob": "361e7ec609eb8de6833fe6d1cd8a9af79b760deb",
+      "sha256": "421fc706bb4c797a6da8646ac36f4dfbd303943cac482feeb95ed1a70edf92fd",
+      "bytes": 526
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb05-lesson/program.bw",
+      "gitBlob": "3f47b98696c7eaa3799fa7418dc96f7104aef0d0",
+      "sha256": "d4a5d6a5ae37f53dfe201bf082f3899790c6ff927f31f1553dc5a8d9e715fde9",
+      "bytes": 467
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb06-reaction/program.bw",
+      "gitBlob": "91761a954207c36a2f27b1dde921fdbc4777a2b7",
+      "sha256": "575e6ecb0b603f0f6611385fc6d946d4b83ade6a09905bdae4809b97a7aa9891",
+      "bytes": 366
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb07-stepcounter/program.bw",
+      "gitBlob": "394289f6be2228915afa290f7dfa8fc9f96ccb25",
+      "sha256": "f1031831de5379b85dd0726907d846632c05203f5859e315f694573a31e2acdb",
+      "bytes": 369
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mb08-thermometer/program.bw",
+      "gitBlob": "cd85f21222519315535b352d7c527396b3126e90",
+      "sha256": "730e774c815972809397b12c2fb2b2f8a62289fae6bc524dc3572bc3e1f7b44f",
+      "bytes": 320
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mega01-blink/program.bw",
+      "gitBlob": "4a435dacc8bd2d3e9bfb471133e49eebf882d406",
+      "sha256": "e02eb46cf0179028c06b0333cd0b93174b8b8eb7b216cd33c7fe38cdab462937",
+      "bytes": 198
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mega02-adc-print/program.bw",
+      "gitBlob": "5bc453f1f340ff3d3e5b388f92a8e03d7dd3c8ae",
+      "sha256": "8ae7f0d32f62e20e2daa78b6acb616f9d4700957259d73f7e8297a9cf4aba454",
+      "bytes": 200
+    },
+    {
+      "path": "overlay/scratch-gui/examples/mega03-port-current/program.bw",
+      "gitBlob": "d293a8e48be12e1f87660ef85d79e1aeb9675fe9",
+      "sha256": "c7582164d59bf26fc87d2ffbf2f9f615c9a5e25386a0ccfeab2ece002a0bd4c9",
+      "bytes": 772
+    },
+    {
+      "path": "overlay/scratch-gui/examples/melody-lists/program.bw",
+      "gitBlob": "b4bc2f05342941d7b8aff5b724ec3581ccb9caef",
+      "sha256": "c9e185ddd62d9936914462c36c2bb9fc1bd852175997fe5e382b63bd6cc1d39f",
+      "bytes": 667
+    },
+    {
+      "path": "overlay/scratch-gui/examples/microbit01-hello/program.bw",
+      "gitBlob": "e59a25b70e5c75e4703d9af142c704999fcc3ce5",
+      "sha256": "0ae8973611c3b4535842c872702062a8e60243981ad9bf79c93e283e1a251cf4",
+      "bytes": 726
+    },
+    {
+      "path": "overlay/scratch-gui/examples/morse-buzzer-message/program.bw",
+      "gitBlob": "002718c04bb11d120b208495299cf55ba5f91045",
+      "sha256": "c0aa162df296e3776b306475a374fadb83a44b43d1c7e956ede181ee166336f2",
+      "bytes": 1062
+    },
+    {
+      "path": "overlay/scratch-gui/examples/nano01-blink/program.bw",
+      "gitBlob": "6844e410f562d09d563f73cb7f9a03d452d5b836",
+      "sha256": "6acd24a87e1e3aa73afafb498a15874a4cc0d13dc32d62c7a86fb8ddd2229e3d",
+      "bytes": 198
+    },
+    {
+      "path": "overlay/scratch-gui/examples/nano02-pot-print/program.bw",
+      "gitBlob": "769eb9fad23784cac5576b81033a8c86a7621834",
+      "sha256": "73d87e5b4c5083647326c85cb98b7760ff2ad1810b5e8eb340fa0228040c5b0d",
+      "bytes": 191
+    },
+    {
+      "path": "overlay/scratch-gui/examples/nano03-two-tasks/program.bw",
+      "gitBlob": "6c34412f8e6a0b8db47674646d0d2ad07e4bdd8f",
+      "sha256": "2fc0dbb5dd4b0df4b132ef230c08170c333b819696342c5b66e4b5c3e34789c3",
+      "bytes": 316
+    },
+    {
+      "path": "overlay/scratch-gui/examples/nxt-faceplate/program.bw",
+      "gitBlob": "bd9f19c41c094e61b755015ae84bdd80f60df0c7",
+      "sha256": "f699942c5382c5ffbf746c594f7f9f57d551e7892e93e7a4f6908d5f7f912e11",
+      "bytes": 1011
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc01-led-resistor/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc02-voltage-divider/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc03-series-resistors/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc04-parallel-leds/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc05-npn-switch/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc06-rc-charge/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc07-pot-dimmer/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc08-diode-polarity/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc09-direct-led/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc10-direct-series/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc11-direct-parallel/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc12-direct-divider/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc13-direct-diode/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc14-mini-led/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc15-mini-npn/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc16-mini-rc/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc17-current-compare/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc18-zener-clamp/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc19-buzzer-direct/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc20-rgb-mix/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc21-rc-smoothing/program.bw",
+      "gitBlob": "3895288fee53d0c375f41f96bde9f0bcb9dc3f72",
+      "sha256": "2ddb2f50ea596c552c9dafe02ea9e6df5d4d8ae3499b456d6bebe0bee5ba281b",
+      "bytes": 116
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc22-diode-selector/program.bw",
+      "gitBlob": "f2fe64e059e5c0abb5fc6e03f315fe4e0b5bf0e4",
+      "sha256": "841d7033f477d0541b57e4d385866c08cd4ae8fdf04b48e2764e9a0291e8fdbe",
+      "bytes": 118
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc23-transistor-switch/program.bw",
+      "gitBlob": "8e23b5694e18b96fdddf5169696482bae65b1dcc",
+      "sha256": "89f1ebf558e357102b08ea75c7f7f0e71867bbcd580c7921fe2cdf0f460b403c",
+      "bytes": 97
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc24-light-gate/program.bw",
+      "gitBlob": "cb2d582e6c129b04b6e74cce77e8d6060a58795b",
+      "sha256": "3c16328b8e8427928439f41fa3d55b2e3be75e0bcb2451c27e01b858433637fa",
+      "bytes": 190
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc25-relay-isolator/program.bw",
+      "gitBlob": "de6821891dae119aa616eb11e66a36e944372f7e",
+      "sha256": "09b0ca26ce61a068f5c6c3da1d89f746770e58abd18a6f5c2a70c14dd3b9f795",
+      "bytes": 114
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc26-motor-clamp/program.bw",
+      "gitBlob": "4d2d187728c6dcc78fed6a98da4e48e08aed789a",
+      "sha256": "254c8f751166463e23a0ea056dd2787671bc1d4fc5a036951dfeed7cec7b99cc",
+      "bytes": 112
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc27-timer-pulse/program.bw",
+      "gitBlob": "f610ff4e4c1a0735c08a8e53c14da05b79cfc078",
+      "sha256": "9ea809ef5865bdafd2d309d0cdd54505d3f0dbb69661105874a5c735adba9b58",
+      "bytes": 104
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc28-logic-interlock/program.bw",
+      "gitBlob": "62f82801a58d02800102f5e723e5c9284db24423",
+      "sha256": "39b345b09b7312d85b4f3a4ec4da8451036a97c3fe8af07452a3fa5449330551",
+      "bytes": 119
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc29-capacitor-discharge/program.bw",
+      "gitBlob": "5473bf55d8fbcd71230a715e2668b000a8a5bda6",
+      "sha256": "0f3181e125e515fa49e422fb12c256a57b54a9a867c5b0ee2fdf643c5eeca9b6",
+      "bytes": 118
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc30-resistor-ladder/program.bw",
+      "gitBlob": "5dd7ece13ea8a577645994acb301fbd95a7b8086",
+      "sha256": "271f7d00c4c9e9d8fb9690b88ce05a687c8d6db13ca9746d8c9e052b542feea4",
+      "bytes": 118
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc31-bridge-rectifier/program.bw",
+      "gitBlob": "7cf302e2c81ff11355212d9ef54456325efd7ccd",
+      "sha256": "145bb2c5d54d7665313dc6dae49499fce59bf976ac4429ba01b0b43ba275ca24",
+      "bytes": 121
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc32-pnp-high-side/program.bw",
+      "gitBlob": "20b02ef4873c64fb7be47a0a8cd745fcbca3e6b9",
+      "sha256": "d28f52f12f3d91838d2e44e2d31133f019a675c972ea1afc2ea964a9fb71eaff",
+      "bytes": 124
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc33-thermistor-divider/program.bw",
+      "gitBlob": "fac51b7aa278aba62ff46db0d1989f562f349aa7",
+      "sha256": "7b6159fd0cb9c3146d00b389a33d24f4d5906c7984a46c2d9a395d11046e452d",
+      "bytes": 109
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc34-polarity-protector/program.bw",
+      "gitBlob": "68ae5f0e57b5955eea4fa2cc14894af1a52d0b5d",
+      "sha256": "37a36639b9b10b2dd391be3f4043eeb002e3e7eec3a5a36ee97408fadbdcc67a",
+      "bytes": 119
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc35-capacitor-bypass/program.bw",
+      "gitBlob": "6eb68e2ea5722e1374bccd62ebe4815c56136691",
+      "sha256": "f2f703297e788de42f8a0273ee311fff81e70f8e20653fe5c8661c09ed2a4d70",
+      "bytes": 106
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc36-series-interlock/program.bw",
+      "gitBlob": "175b6f08931e4be7e8191f775700383959743798",
+      "sha256": "5b761cc3d4e535f2eb686277b0e1f4fcc38327b519bc7bf26b1deff2cdd73220",
+      "bytes": 103
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc37-selectable-reference/program.bw",
+      "gitBlob": "ef5c2cf2bdb3bf222cf66e5d65c62449ab4f7b24",
+      "sha256": "f341219ad336023d608acb5cd2f9bb8a76d8729f59d6f93ce6d73cf284ec42d1",
+      "bytes": 118
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc38-relay-changeover/program.bw",
+      "gitBlob": "882ffee919b06e55d940c01923d5081518cbf080",
+      "sha256": "62f986f449e3ce05646e7edb73886c8bb92c70f04ede3e86af39d434af8844d4",
+      "bytes": 90
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc39-nmos-switch/program.bw",
+      "gitBlob": "03de9f5d5e87a1f5724a8d19a8d09f8eb598aa7f",
+      "sha256": "36ee607815e87e37efeee9ba438dc94d7c1f8bd8ba986fe6de5ce7ad1fc37991",
+      "bytes": 89
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc40-opamp-threshold/program.bw",
+      "gitBlob": "96d87fe6399dc9aed429bfd5887681b3dd38af0e",
+      "sha256": "22020bd170223335f1edda99f5b80cfc20e765d1ce42539cdabbe3bea232b062",
+      "bytes": 109
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc41-zener-reference/program.bw",
+      "gitBlob": "09c44819b68c3d52112d788add1ea8b6604d6c07",
+      "sha256": "053e016eec1fa9a1f8a2818336d3ffeede56978cca40e552008ccb3a64a10258",
+      "bytes": 116
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc42-parallel-paths/program.bw",
+      "gitBlob": "61e0de836bccc4d771b602e41c86376929163083",
+      "sha256": "75bd8c21889b06acd212effa91ceae11004ed9ed6c77533de5a3f1be848ff027",
+      "bytes": 115
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc43-bleeder-discharge/program.bw",
+      "gitBlob": "21155f1bd0e835cc817d1f1c1fd60905d98ffa63",
+      "sha256": "849a236af70a96f43b2c0757d92a33788559430db2afbecbf6bbc243c71e186f",
+      "bytes": 112
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc44-push-pull-led/program.bw",
+      "gitBlob": "7b7744db4bc0ca23f99358574ff0cfb5db376230",
+      "sha256": "d3fcc46b2d68b7eaa7d70438f9b481eb627a19932b5d0d691fcdaa2b862bb556",
+      "bytes": 115
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc45-nand-test/program.bw",
+      "gitBlob": "950934be4fdf37960784cda883aae561d7443fb7",
+      "sha256": "79d5086bf397a8d79ef1d66139a8b343c5ce3d95e3025828d34b3fe438eec358",
+      "bytes": 96
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc46-xor-selector/program.bw",
+      "gitBlob": "9168e3bafb8ba622f67f6fea42c1dd7ee406fddd",
+      "sha256": "5135231f84801f98f5348c2cf48903163360b4d6b9ab54c08cec856dacf091a7",
+      "bytes": 99
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc47-555-monostable/program.bw",
+      "gitBlob": "3d41028688c865bafa01585208a6f543d5237ca8",
+      "sha256": "65a6dec8c3507314d703571cdc6922ce196999ac9a89360b8b7ded2ca73d9077",
+      "bytes": 84
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc48-ldr-comparator/program.bw",
+      "gitBlob": "1334faadb90c7254a96ab025eafaba2ba6166f06",
+      "sha256": "928faafb72eda080bce8d360b9d52981cb5f33b3d0b0c8b4d66f4834bc537931",
+      "bytes": 94
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc49-diode-clamp/program.bw",
+      "gitBlob": "21238f8b073d8a1913f01d847574681ee204a14e",
+      "sha256": "7aa2e395b30ad28d98c8b9131d44b3d25761a282fce5fd6cd84ac23fd956ec37",
+      "bytes": 86
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc50-two-stage-rc/program.bw",
+      "gitBlob": "2457fbecf7f600e2c4303c8856a172d29e286e8a",
+      "sha256": "5f826826b42c1902d54defaf426630b565fc6f1a5602cd0e52ed8f0a26570ea8",
+      "bytes": 99
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc51-series-capacitors/program.bw",
+      "gitBlob": "ed65e8cc8f2de94a3a58fdfcf3e77f587e935a22",
+      "sha256": "a49d4ac42176e5a375b85d9e0b1f2b15d3c4682e62255b21177d0e58847c3ad1",
+      "bytes": 111
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc52-inductor-filter/program.bw",
+      "gitBlob": "d56675ea65917e908265171a6a14a675703f4753",
+      "sha256": "6f2affd85648c2e974e66aef94fa5144f2c7766fdb0b16e9ce41ddcf08b2528d",
+      "bytes": 89
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc53-buzzer-switch/program.bw",
+      "gitBlob": "4dd765288b61e73ca9741d494c0934243457a7b4",
+      "sha256": "b107f400b61bd98996a07caed4f94f156a768077525e1c26e01018a3145abd8f",
+      "bytes": 90
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc54-opamp-follower/program.bw",
+      "gitBlob": "ec07479c8833a39980f3eeb9b61135dade91aa10",
+      "sha256": "cfea2c8ccd14282ced88b000ad454c6ca305e25cd34f80998f983edb409179dd",
+      "bytes": 116
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc55-ntc-indicator/program.bw",
+      "gitBlob": "40c327717907c7e81e479a0fd183d79ac27c0bed",
+      "sha256": "a418f5dac10ca46f55c4750cae78f70d3d80367e2ed0b24f033f8a61d3c4dc97",
+      "bytes": 98
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc56-inductor-freewheel/program.bw",
+      "gitBlob": "73c004b9fd9ddb476ce6cf9991277a66187f9f2a",
+      "sha256": "bfa7d7930030dd94d316e1a9407975efe8ebdd776ee2228676c2b3c31d38d04f",
+      "bytes": 113
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc57-inverter-lamp/program.bw",
+      "gitBlob": "8d25ed67f4477f93cf4807513ef6420a89306997",
+      "sha256": "01fca658eb41b3f9cd8fd33034ecde00d12c5ebf1d512b70394a1c2a928d235a",
+      "bytes": 111
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc58-555-audio-pulse/program.bw",
+      "gitBlob": "094bf7b9c1937d876cf616d92c44822ae3abac3f",
+      "sha256": "6c2dd0ad65bd31b8db2d22572ad1509776bac15b6b3b839991758ec589b1d58d",
+      "bytes": 111
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc59-nor-memory/program.bw",
+      "gitBlob": "d71ee69b0ca57d80a8a18fb7183bae1e4a2a6976",
+      "sha256": "91f4cce0d38bc8731dda05801e82e1c7dd45a17c2c20ae5511a57547a19097fc",
+      "bytes": 103
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc60-night-lamp-hardware/program.bw",
+      "gitBlob": "9592088cb5903cf908a70034115b8ba03b87b594",
+      "sha256": "9cd86d318f1feb57b23cfe4d4f8f56b0ba4e9bc23a93d982f672d1ad3470d5a2",
+      "bytes": 114
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc61-diode-or/program.bw",
+      "gitBlob": "c725188ba496f19a039cc6bf2552cdf7777b6ce7",
+      "sha256": "c5621dddbd6e7174225b105e8b3bddca2b8a2fe8feaeb11d6786e0fbc7ac81cd",
+      "bytes": 92
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc62-motor-indicator/program.bw",
+      "gitBlob": "d37e4e6b310243d3ef8ca1e99d56dc0b596d6552",
+      "sha256": "71f3f21b2ae4a7885e782c0a50c81f41be17f264f5542ce1185386107fe725e3",
+      "bytes": 97
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc63-555-bistabil/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc64-555-retrigger/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc65-555-metronom/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc66-555-langzeit/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc67-555-tongenerator/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc68-555-sirene/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc69-nand-inverter/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc70-schmitt-trigger/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc71-nand-entpreller/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc72-tagschaltung/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc73-nachtschaltung/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc74-ldr-555-blinker/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc75-alarmgeber/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc76-alarmschaltung/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc77-klemmenspannung/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc78-belastete-quelle/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc79-indirekte-strommessung/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc80-quellen-vergleich/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc81-led-lauflicht/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc82-mini-roulette/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc83-gluecksrad/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc84-led-herz/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc85-led-lampe-puls/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc86-led-sanduhr/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc87-stroboskop/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc88-lichtorgel/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pc89-rl-step/program.bw",
+      "gitBlob": "37e841ac6ee06bcbdb815adca1021d852de7ce65",
+      "sha256": "5affa643d16c18c259859ee106dd198860181e30d1cc8661940dc48ccdbed29a",
+      "bytes": 177
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pico01-blink/program.bw",
+      "gitBlob": "beec9551f5a09207d087d8b4d262c279f909954d",
+      "sha256": "46e80376e932bd449f2744929ff3b89cb6520e53d1359a2c8c13b280ae468ee7",
+      "bytes": 191
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pico02-pot-print/program.bw",
+      "gitBlob": "fedfa1629b7a0710c2f6987aff20e9ca2b9914ae",
+      "sha256": "1b3415816ada4c07385d831f3451aac8a8d05757802d1c88b77fb0c7477e28c5",
+      "bytes": 191
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pico03-two-tasks/program.bw",
+      "gitBlob": "7d650244e2cdb7bb9ff96c3208182597be27fe17",
+      "sha256": "41a06f30320b5c1f0fe4d5abef707223dd95e1876c9633c1abfcfcf857cdea10",
+      "bytes": 312
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pico04-button/program.bw",
+      "gitBlob": "c5609a2de623fd6ebcf0f1745aea8659e5d6cd32",
+      "sha256": "8049816e2d02c359cc3f4cfa00b43b8877048b37d22ba254f638c2700d8e647e",
+      "bytes": 228
+    },
+    {
+      "path": "overlay/scratch-gui/examples/pybadge01-hello/program.bw",
+      "gitBlob": "6467a16618b608b77247b5dfea4645d5f43d7801",
+      "sha256": "4ea7f04a015e411d7a3d183a518def27a2d0a6a0175ab07cbb32f66e4db9b1a4",
+      "bytes": 2001
+    },
+    {
+      "path": "overlay/scratch-gui/examples/random-lucky-light/program.bw",
+      "gitBlob": "fcd295770b490f8ea95eb8de0b19e3d454a4b11b",
+      "sha256": "b048f363c396d50cbc54b1af88a9e765947e7023241a4cfb0b8afff61cd7412d",
+      "bytes": 902
+    },
+    {
+      "path": "overlay/scratch-gui/examples/reaction-duel/program.bw",
+      "gitBlob": "b5266d317f43de6f1de235b9386a1d3843d31cb3",
+      "sha256": "c3db07bda09bb193eb178c5be2038b8223b76f913d40558551bdb16bc21c1eb0",
+      "bytes": 1630
+    },
+    {
+      "path": "overlay/scratch-gui/examples/retro-console/program.bw",
+      "gitBlob": "a6d46a186fc95cce9dcc88251b32d97e4745b213",
+      "sha256": "8e658c020a492904f23e6c85ef3762147787046da8f2c70321cd0588e5bf7d09",
+      "bytes": 2669
+    },
+    {
+      "path": "overlay/scratch-gui/examples/school-intercom-101455/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/school-led-people-dog/program.bw",
+      "gitBlob": "6ff80fce7143d77bde683f258ccc66422e10c4c1",
+      "sha256": "12fc98e4ec4c27e959425dd3f1cebfc7c58112b784aeef016a7b508736676def",
+      "bytes": 26
+    },
+    {
+      "path": "overlay/scratch-gui/examples/school-miniorgan-107056/program.bw",
+      "gitBlob": "75886fe489c0e466291e1f457375ed07333b376a",
+      "sha256": "823cc96ac3f847c9d5e620309662d355055d0aea922270e1f6e6a71ce16d3e3b",
+      "bytes": 946
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-auto-dimmer/program.bw",
+      "gitBlob": "97bbdbaac44e92c9b9ef12ed00d5ab1d1235241a",
+      "sha256": "429467fb638eddc34ad59ed442e8fd3a299a2109bb782c53386bc72e74edb4b4",
+      "bytes": 977
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-clap-switch/program.bw",
+      "gitBlob": "6148f1e68dd460dc3220b22782f13be6d23c0f6a",
+      "sha256": "6a47d22098dfcb9c69b2985988f019baa33f6ebf0dd74c6b59df32939141a395",
+      "bytes": 591
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-distance-alarm/program.bw",
+      "gitBlob": "84704e93fb855327935a14a0328872d8cb8ea93d",
+      "sha256": "cefbd068d7dc8a65ba4ac4d13bfa62bc0f1420a54640af6bb2bb057434409a10",
+      "bytes": 726
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-light-barrier/program.bw",
+      "gitBlob": "a2a0dbb99240a2fad75e8444c9d1f00278e7593e",
+      "sha256": "416a4c7efd98a43236a836bbb110ce31deed4ae0c759d35eb7ceb125cacb0a58",
+      "bytes": 957
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-noise-counter/program.bw",
+      "gitBlob": "30937ec0cb838d0492e3d9ecdc4408035a9781fd",
+      "sha256": "bd4c7ce314c3a09a7204d7b9c8dfb1a216b20c0956a6a6832a8a95408c1e22c6",
+      "bytes": 785
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-noise-light/program.bw",
+      "gitBlob": "1df102db69d415534743d018d309e5db91024604",
+      "sha256": "70f74310010b357e98c224e344a3e64c126b141aa8e380addb4491ee0dea2bba",
+      "bytes": 735
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-pir-alarm/program.bw",
+      "gitBlob": "67db18bc6d797e45a184f149d08426a22832ec68",
+      "sha256": "ade1085e1c8eef19c46cd7eb763170994155ba3faa17466ad329932b2ac09fd1",
+      "bytes": 824
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-thermometer-1wire/program.bw",
+      "gitBlob": "fa13d51d4794b820a1b2ce539402804f928a0cc8",
+      "sha256": "7ddbd869b349fe41cf083c73bab376cf89673085b7538d08d60d0924d1a5e5df",
+      "bytes": 665
+    },
+    {
+      "path": "overlay/scratch-gui/examples/sense-twilight-switch/program.bw",
+      "gitBlob": "93c15c753939a9ab76f88f460c4ec562a50b361c",
+      "sha256": "1146052f35c58732edecb981406d54a4fffece8906d40d9c98c2d0623bf568da",
+      "bytes": 960
+    },
+    {
+      "path": "overlay/scratch-gui/examples/spike01-obstacle-avoid/program.bw",
+      "gitBlob": "a14df5d40e21c3ced759542552c2e0715c91b395",
+      "sha256": "4d36df93a23fa679280e59bb8e2d899a70fcf330277eb926e626be199632748c",
+      "bytes": 327
+    },
+    {
+      "path": "overlay/scratch-gui/examples/two-toggle-keys/program.bw",
+      "gitBlob": "aecf825aff93eccd38883c37e152ba97d5a8666f",
+      "sha256": "92bc3ef69fe9a47fb07f138b9ef42cc99d01752763864d42c999ca785b59747e",
+      "bytes": 813
+    },
+    {
+      "path": "overlay/scratch-gui/examples/wedo2-faceplate/program.bw",
+      "gitBlob": "c88394ff5b8c434f5263413e55b06dfbadde0230",
+      "sha256": "0b00c69230fca93bfbaae858430f25f67046c17187a7efb775ce035e7c4f8c15",
+      "bytes": 1180
+    },
+    {
+      "path": "overlay/scratch-gui/examples/z80-bench/program.bw",
+      "gitBlob": "1209e3ef46f7318c309dd5e4fb50a734810972bb",
+      "sha256": "6cbbb6e6fe29621bba62029aa8a21ec2999e676718b87c0a3dd1b1267b12017f",
+      "bytes": 1266
+    },
+    {
+      "path": "overlay/scratch-gui/examples/z80-pd-bench/program.bw",
+      "gitBlob": "6eb76ab8d1f122e730b284a6072b57603f6c3653",
+      "sha256": "12e5d3076237bd74bc15f0b79ff938227682b330d5e394504ce75416fa3e7cf8",
+      "bytes": 3263
+    }
+  ]
+}

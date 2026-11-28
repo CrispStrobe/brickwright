@@ -1,0 +1,166 @@
+TAP version 13
+# Subtest: the preset list is actually parsed — a parse that finds nothing cannot pass
+ok 1 - the preset list is actually parsed — a parse that finds nothing cannot pass
+  ---
+  duration_ms: 9.274629
+  type: 'test'
+  ...
+# Subtest: every preset ROM resolves the way the loader builds the path
+ok 2 - every preset ROM resolves the way the loader builds the path
+  ---
+  duration_ms: 12.764305
+  type: 'test'
+  ...
+# Subtest: the loader honors explicit example paths and still checks the default ROM directory
+ok 3 - the loader honors explicit example paths and still checks the default ROM directory
+  ---
+  duration_ms: 7.673592
+  type: 'test'
+  ...
+# Subtest: a generated four-bit LCD preset supplies bytes without a static ROM file
+ok 4 - a generated four-bit LCD preset supplies bytes without a static ROM file
+  ---
+  duration_ms: 2.440824
+  type: 'test'
+  ...
+# Subtest: the vendored demo ROMs carry provenance naming their upstream and bytes
+ok 5 - the vendored demo ROMs carry provenance naming their upstream and bytes
+  ---
+  duration_ms: 0.612334
+  type: 'test'
+  ...
+# Subtest: every vendored i8086 demo ROM is reachable from a preset
+ok 6 - every vendored i8086 demo ROM is reachable from a preset
+  ---
+  duration_ms: 1.418581
+  type: 'test'
+  ...
+# Subtest: INSTRUMENT: the corpus walk actually derived something
+ok 7 - INSTRUMENT: the corpus walk actually derived something
+  ---
+  duration_ms: 10.305624
+  type: 'test'
+  ...
+# \\nTier 2.1 survey: 811 index entries, 191 contain program text, 144 declare pins, 780 have a circuit, 769 resolved a non-empty netlist, 11 validated CP1 listings use only the machine's internal wiring
+# Subtest: an example with no circuit is a deviceOnly board, not a missing circuit
+ok 8 - an example with no circuit is a deviceOnly board, not a missing circuit
+  ---
+  duration_ms: 0.249757
+  type: 'test'
+  ...
+# Subtest: every declared pin is wired to something
+ok 9 - every declared pin is wired to something
+  ---
+  duration_ms: 1.015683
+  type: 'test'
+  ...
+# declared-but-unwired: 0 example(s), 0 ratcheted
+# Subtest: every affordance part is wired to something
+ok 10 - every affordance part is wired to something
+  ---
+  duration_ms: 2.399451
+  type: 'test'
+  ...
+# Subtest: every affordance on a pad is read or driven by the program
+ok 11 - every affordance on a pad is read or driven by the program
+  ---
+  duration_ms: 1.04037
+  type: 'test'
+  ...
+# affordance-not-read: 4, 4 ratcheted
+# Subtest: a declared name matches the kind of part on its pad
+ok 12 - a declared name matches the kind of part on its pad
+  ---
+  duration_ms: 3.022923
+  type: 'test'
+  ...
+# name-vs-kind mismatches: 0, 0 ratcheted
+# Subtest: CANARY: onboard CP1 admission rejects broken metadata, structure and device registration
+ok 13 - CANARY: onboard CP1 admission rejects broken metadata, structure and device registration
+  ---
+  duration_ms: 53.306687
+  type: 'test'
+  ...
+# Subtest: CANARY: CP1 port instructions and stripped peripheral lessons still require external nets
+ok 14 - CANARY: CP1 port instructions and stripped peripheral lessons still require external nets
+  ---
+  duration_ms: 16.034121
+  type: 'test'
+  ...
+# Subtest: CANARY: the PIN extractor reads program declarations and ignores comment-only lessons
+ok 15 - CANARY: the PIN extractor reads program declarations and ignores comment-only lessons
+  ---
+  duration_ms: 0.434666
+  type: 'test'
+  ...
+# Subtest: CANARY: an unwired declared pin is detected
+ok 16 - CANARY: an unwired declared pin is detected
+  ---
+  duration_ms: 0.293453
+  type: 'test'
+  ...
+# Subtest: CANARY: rails are excluded, and excluding them is what makes the pad test meaningful
+ok 17 - CANARY: rails are excluded, and excluding them is what makes the pad test meaningful
+  ---
+  duration_ms: 0.141243
+  type: 'test'
+  ...
+# Subtest: CANARY: an indirect-pad device resolves through the emitter, and an unmappable pad is flagged
+ok 18 - CANARY: an indirect-pad device resolves through the emitter, and an unmappable pad is flagged
+  ---
+  duration_ms: 0.341355
+  type: 'test'
+  ...
+# Subtest: CANARY: the ratchets are live, not decorative
+ok 19 - CANARY: the ratchets are live, not decorative
+  ---
+  duration_ms: 0.703472
+  type: 'test'
+  ...
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every example with no circuit file is device-only, and gets an explanation not a fault
+ok 20 - every example with no circuit file is device-only, and gets an explanation not a fault
+  ---
+  duration_ms: 2.351289
+  type: 'test'
+  ...
+# Subtest: mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOnly flag
+ok 21 - mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOnly flag
+  ---
+  duration_ms: 0.283959
+  type: 'test'
+  ...
+# Subtest: CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit
+ok 22 - CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit
+  ---
+  duration_ms: 0.786898
+  type: 'test'
+  ...
+# Subtest: an example that really is missing its circuit still gets the fault (mutation)
+ok 23 - an example that really is missing its circuit still gets the fault (mutation)
+  ---
+  duration_ms: 0.247253
+  type: 'test'
+  ...
+# Subtest: the surface and the gate share one predicate, not two copies of it
+ok 24 - the surface and the gate share one predicate, not two copies of it
+  ---
+  duration_ms: 2.49792
+  type: 'test'
+  ...
+# (node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/example-device-only.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6888.970195

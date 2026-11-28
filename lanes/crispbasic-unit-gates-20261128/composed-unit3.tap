@@ -1,0 +1,472 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/components/tw-pseudocode/editor-overflow-styles.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unsupported incoming CAD retires the previous editor and preserves its exact sidecar on save
+ok 1 - unsupported incoming CAD retires the previous editor and preserves its exact sidecar on save
+  ---
+  duration_ms: 46.783016
+  type: 'test'
+  ...
+# Subtest: an initially unsupported CAD project recovers automatically after a supported project loads
+ok 2 - an initially unsupported CAD project recovers automatically after a supported project loads
+  ---
+  duration_ms: 6.308613
+  type: 'test'
+  ...
+# Subtest: Open and Import file reads settle as cancellation when a different project loads
+ok 3 - Open and Import file reads settle as cancellation when a different project loads
+  ---
+  duration_ms: 6.883259
+  type: 'test'
+  ...
+# Subtest: file selections are cancelled on unmount or intervening document edits
+ok 4 - file selections are cancelled on unmount or intervening document edits
+  ---
+  duration_ms: 3.134131
+  type: 'test'
+  ...
+# Subtest: ordinary settings remounts retain undo while supported and empty project replacements reset it
+ok 5 - ordinary settings remounts retain undo while supported and empty project replacements reset it
+  ---
+  duration_ms: 5.808744
+  type: 'test'
+  ...
+# Subtest: a failed file read is discarded after the same project is edited
+ok 6 - a failed file read is discarded after the same project is edited
+  ---
+  duration_ms: 2.839656
+  type: 'test'
+  ...
+# Subtest: current file read and size failures still reject and clean up the input
+ok 7 - current file read and size failures still reject and clean up the input
+  ---
+  duration_ms: 2.548306
+  type: 'test'
+  ...
+# Subtest: a current file selection still returns its bytes and cancellation cleans up its input
+ok 8 - a current file selection still returns its bytes and cancellation cleans up its input
+  ---
+  duration_ms: 1.369888
+  type: 'test'
+  ...
+# Subtest: a project replacement during SDK loading mounts only the latest document
+ok 9 - a project replacement during SDK loading mounts only the latest document
+  ---
+  duration_ms: 3.388695
+  type: 'test'
+  ...
+# Subtest: the embedded editor applies navigation changes without replacing the document or editor
+ok 10 - the embedded editor applies navigation changes without replacing the document or editor
+  ---
+  duration_ms: 2.153531
+  type: 'test'
+  ...
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: precondition: the emitted 8086 C says "long" only inside a // comment
+ok 11 - precondition: the emitted 8086 C says "long" only inside a // comment
+  ---
+  duration_ms: 164.511943
+  type: 'test'
+  ...
+# Subtest: both reach scripts count the commented program as reached, not as a long leak
+ok 12 - both reach scripts count the commented program as reached, not as a long leak
+  ---
+  duration_ms: 539.825037
+  type: 'test'
+  ...
+# Subtest: an emitted long token is still a leak: a mutant typing i8086 numbers `long` lands in the bucket
+ok 13 - an emitted long token is still a leak: a mutant typing i8086 numbers `long` lands in the bucket
+  ---
+  duration_ms: 336.602792
+  type: 'test'
+  ...
+# Subtest: machine mirror preserves default focus and permits a live background widget
+ok 14 - machine mirror preserves default focus and permits a live background widget
+  ---
+  duration_ms: 2.960299
+  type: 'test'
+  ...
+# Subtest: microbit mirror keeps debugger visible while other LabWired defaults remain
+ok 15 - microbit mirror keeps debugger visible while other LabWired defaults remain
+  ---
+  duration_ms: 2.070926
+  type: 'test'
+  ...
+# Subtest: authored STORED package resolves config-relative image and ordinary 386 CHS without aliasing
+ok 16 - authored STORED package resolves config-relative image and ordinary 386 CHS without aliasing
+  ---
+  duration_ms: 34.643761
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses CRC drift before extraction
+ok 17 - raw ZIP preflight refuses CRC drift before extraction
+  ---
+  duration_ms: 5.168823
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses DEFLATE before extraction
+ok 18 - raw ZIP preflight refuses DEFLATE before extraction
+  ---
+  duration_ms: 1.582549
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses encryption before extraction
+ok 19 - raw ZIP preflight refuses encryption before extraction
+  ---
+  duration_ms: 1.385992
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses descriptor before extraction
+ok 20 - raw ZIP preflight refuses descriptor before extraction
+  ---
+  duration_ms: 4.036993
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses ZIP64 extent before extraction
+ok 21 - raw ZIP preflight refuses ZIP64 extent before extraction
+  ---
+  duration_ms: 5.417588
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses symlink before extraction
+ok 22 - raw ZIP preflight refuses symlink before extraction
+  ---
+  duration_ms: 5.473272
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses directory before extraction
+ok 23 - raw ZIP preflight refuses directory before extraction
+  ---
+  duration_ms: 2.876842
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses local name disagreement before extraction
+ok 24 - raw ZIP preflight refuses local name disagreement before extraction
+  ---
+  duration_ms: 1.877765
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses overlapping records before extraction
+ok 25 - raw ZIP preflight refuses overlapping records before extraction
+  ---
+  duration_ms: 1.768089
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses extra fields before extraction
+ok 26 - raw ZIP preflight refuses extra fields before extraction
+  ---
+  duration_ms: 5.714821
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses multidisk before extraction
+ok 27 - raw ZIP preflight refuses multidisk before extraction
+  ---
+  duration_ms: 5.372249
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses unclaimed local padding before extraction
+ok 28 - raw ZIP preflight refuses unclaimed local padding before extraction
+  ---
+  duration_ms: 5.600884
+  type: 'test'
+  ...
+# Subtest: raw ZIP refuses trailing data, SFX and cap/record-count overflow
+ok 29 - raw ZIP refuses trailing data, SFX and cap/record-count overflow
+  ---
+  duration_ms: 3.557239
+  type: 'test'
+  ...
+# Subtest: unsafe archive path ../owned.img
+ok 30 - unsafe archive path ../owned.img
+  ---
+  duration_ms: 0.631484
+  type: 'test'
+  ...
+# Subtest: unsafe archive path /owned.img
+ok 31 - unsafe archive path /owned.img
+  ---
+  duration_ms: 0.106141
+  type: 'test'
+  ...
+# Subtest: unsafe archive path C:/owned.img
+ok 32 - unsafe archive path C:/owned.img
+  ---
+  duration_ms: 0.078508
+  type: 'test'
+  ...
+# Subtest: unsafe archive path a\\owned.img
+ok 33 - unsafe archive path a\\owned.img
+  ---
+  duration_ms: 0.07923
+  type: 'test'
+  ...
+# Subtest: unsafe archive path a/../owned.img
+ok 34 - unsafe archive path a/../owned.img
+  ---
+  duration_ms: 0.070606
+  type: 'test'
+  ...
+# Subtest: unsafe archive path a//owned.img
+ok 35 - unsafe archive path a//owned.img
+  ---
+  duration_ms: 0.074993
+  type: 'test'
+  ...
+# Subtest: case collisions and local-central size mismatches refuse
+ok 36 - case collisions and local-central size mismatches refuse
+  ---
+  duration_ms: 1.781028
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses host mount
+ok 37 - closed GUI package boundary refuses host mount
+  ---
+  duration_ms: 0.41077
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses shell command
+ok 38 - closed GUI package boundary refuses shell command
+  ---
+  duration_ms: 0.510931
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses program execution
+ok 39 - closed GUI package boundary refuses program execution
+  ---
+  duration_ms: 0.252641
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses unsupported device
+ok 40 - closed GUI package boundary refuses unsupported device
+  ---
+  duration_ms: 0.416208
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses unknown option
+ok 41 - closed GUI package boundary refuses unknown option
+  ---
+  duration_ms: 0.378861
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses wrong geometry
+ok 42 - closed GUI package boundary refuses wrong geometry
+  ---
+  duration_ms: 0.964426
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses traversal config reference
+ok 43 - closed GUI package boundary refuses traversal config reference
+  ---
+  duration_ms: 0.422097
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses missing image
+ok 44 - closed GUI package boundary refuses missing image
+  ---
+  duration_ms: 0.360084
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses duplicate CPU key
+ok 45 - closed GUI package boundary refuses duplicate CPU key
+  ---
+  duration_ms: 0.502749
+  type: 'test'
+  ...
+# Subtest: ambiguous config, extra image/executable and malformed config are useful persistent refusals
+ok 46 - ambiguous config, extra image/executable and malformed config are useful persistent refusals
+  ---
+  duration_ms: 1.981841
+  type: 'test'
+  ...
+# Subtest: real chooser handler boots admitted data only and rejects any media/network fallback
+ok 47 - real chooser handler boots admitted data only and rejects any media/network fallback
+  ---
+  duration_ms: 19.205814
+  type: 'test'
+  ...
+# Subtest: real chooser keeps invalid-package error and recovers after new valid selection
+ok 48 - real chooser keeps invalid-package error and recovers after new valid selection
+  ---
+  duration_ms: 6.081871
+  type: 'test'
+  ...
+# Subtest: selection change or effect cleanup while file read awaits prevents boot and stale state writes
+ok 49 - selection change or effect cleanup while file read awaits prevents boot and stale state writes
+  ---
+  duration_ms: 4.517268
+  type: 'test'
+  ...
+# Subtest: synchronous busy guard prevents duplicate reads, stale parent completion cannot close replacement
+ok 50 - synchronous busy guard prevents duplicate reads, stale parent completion cannot close replacement
+  ---
+  duration_ms: 10.124793
+  type: 'test'
+  ...
+# Subtest: size cap refuses before File read; actual JSX action imports handlers and tracked mirror matches
+ok 51 - size cap refuses before File read; actual JSX action imports handlers and tracked mirror matches
+  ---
+  duration_ms: 0.75503
+  type: 'test'
+  ...
+# Subtest: in-flight extraction owns original ZIP bytes and direct entry shadows cannot change extent
+ok 52 - in-flight extraction owns original ZIP bytes and direct entry shadows cannot change extent
+  ---
+  duration_ms: 5.431278
+  type: 'test'
+  ...
+# Subtest: a same-basename image outside config directory never resolves as the selected disk
+ok 53 - a same-basename image outside config directory never resolves as the selected disk
+  ---
+  duration_ms: 0.310578
+  type: 'test'
+  ...
+# Subtest: config DOS-relative backslashes resolve within the same archive directory
+ok 54 - config DOS-relative backslashes resolve within the same archive directory
+  ---
+  duration_ms: 0.32454
+  type: 'test'
+  ...
+# Subtest: disposed chooser ignores later selection and runner callback refusal remains visible
+ok 55 - disposed chooser ignores later selection and runner callback refusal remains visible
+  ---
+  duration_ms: 5.318818
+  type: 'test'
+  ...
+# Subtest: actual chooser through existing activation/dispatch resolves exactly its declared HDD slot
+ok 56 - actual chooser through existing activation/dispatch resolves exactly its declared HDD slot
+  ---
+  duration_ms: 5.11474
+  type: 'test'
+  ...
+# Subtest: new raw intent invalidates pending package file before alternative awaits or close effect
+ok 57 - new raw intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 2.480304
+  type: 'test'
+  ...
+# Subtest: new free intent invalidates pending package file before alternative awaits or close effect
+ok 58 - new free intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 2.389087
+  type: 'test'
+  ...
+# Subtest: new saved intent invalidates pending package file before alternative awaits or close effect
+ok 59 - new saved intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.814018
+  type: 'test'
+  ...
+# Subtest: new lesson intent invalidates pending package file before alternative awaits or close effect
+ok 60 - new lesson intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.952567
+  type: 'test'
+  ...
+# Subtest: new close intent invalidates pending package file before alternative awaits or close effect
+ok 61 - new close intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.842681
+  type: 'test'
+  ...
+# Subtest: new raw intent invalidates pending package extraction before alternative awaits or close effect
+ok 62 - new raw intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 7.811541
+  type: 'test'
+  ...
+# Subtest: new free intent invalidates pending package extraction before alternative awaits or close effect
+ok 63 - new free intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 4.968379
+  type: 'test'
+  ...
+# Subtest: new saved intent invalidates pending package extraction before alternative awaits or close effect
+ok 64 - new saved intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 4.814597
+  type: 'test'
+  ...
+# Subtest: new lesson intent invalidates pending package extraction before alternative awaits or close effect
+ok 65 - new lesson intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 5.069753
+  type: 'test'
+  ...
+# Subtest: new close intent invalidates pending package extraction before alternative awaits or close effect
+ok 66 - new close intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 6.418378
+  type: 'test'
+  ...
+# Subtest: both Close bindings and both lesson boot variants synchronously guard the package owner
+ok 67 - both Close bindings and both lesson boot variants synchronously guard the package owner
+  ---
+  duration_ms: 1.33144
+  type: 'test'
+  ...
+# Subtest: device discovery does not speculatively load the full compiler
+ok 68 - device discovery does not speculatively load the full compiler
+  ---
+  duration_ms: 1.458492
+  type: 'test'
+  ...
+# Subtest: real compiler consumers retain the lazy registering door
+ok 69 - real compiler consumers retain the lazy registering door
+  ---
+  duration_ms: 1.317258
+  type: 'test'
+  ...
+# Subtest: hosted pre-Circuit receipts reject a speculative compiler fetch
+ok 70 - hosted pre-Circuit receipts reject a speculative compiler fetch
+  ---
+  duration_ms: 0.349037
+  type: 'test'
+  ...
+# Subtest: bundled examples wait for the no-device Tools menu
+ok 71 - bundled examples wait for the no-device Tools menu
+  ---
+  duration_ms: 1.689941
+  type: 'test'
+  ...
+# Subtest: bundled example loading is retryable, race-safe and unmount-safe
+ok 72 - bundled example loading is retryable, race-safe and unmount-safe
+  ---
+  duration_ms: 0.82146
+  type: 'test'
+  ...
+# Subtest: hosted pre-Circuit receipts reject speculative bundled examples
+ok 73 - hosted pre-Circuit receipts reject speculative bundled examples
+  ---
+  duration_ms: 0.466033
+  type: 'test'
+  ...
+# Subtest: the browser journey waits for and receipts the deferred examples picker
+ok 74 - the browser journey waits for and receipts the deferred examples picker
+  ---
+  duration_ms: 0.385061
+  type: 'test'
+  ...
+# Subtest: published boards update the actual S040 selector only when choices change
+ok 75 - published boards update the actual S040 selector only when choices change
+  ---
+  duration_ms: 3.492772
+  type: 'test'
+  ...
+# (node:32) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/bw-debug/s040-part-ids.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1282.549129

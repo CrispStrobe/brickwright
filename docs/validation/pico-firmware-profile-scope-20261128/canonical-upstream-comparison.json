@@ -1,0 +1,18 @@
+{
+  "repository": "CrispStrobe/CrispCAD",
+  "commit": "7b736aa0407584af9b2b276917e97a2a2740a2aa",
+  "results": [
+    {
+      "path": "sketch-dwg-fixture.ts",
+      "bytes": 1179,
+      "sha256": "d225cc313329a7afb6d61415cfbc8606366adaf654598204146cc1764455f9a3",
+      "gitBlob": "8ec6f4e2771d1297450dafa03081b4e8e1c62492"
+    },
+    {
+      "path": "LICENSE-CRISPCAD.txt",
+      "bytes": 1520,
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+      "gitBlob": "5b291e83c7402eb74588422ede329d9e9935e183"
+    }
+  ]
+}

@@ -51,6 +51,7 @@ on:
       - 'bin/bwlite.mjs'
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
+      - 'test/crispbasic-wasm/**'
       - 'test/circuit-cad-cancellation.test.mjs'
       - 'test/circuit-cad-bridge.test.mjs'
       - 'test/b8-one-board-per-run.test.mjs'
@@ -107,6 +108,7 @@ on:
       - 'bin/bwlite.mjs'
       - 'test/crispbasic-*.test.mjs'
       - 'test/crispbasic-integration/**'
+      - 'test/crispbasic-wasm/**'
       - 'test/circuit-cad-cancellation.test.mjs'
       - 'test/circuit-cad-bridge.test.mjs'
       - 'test/b8-one-board-per-run.test.mjs'
@@ -240,6 +242,9 @@ jobs:
       - name: Verify source round trips, controller profiles and coupled CAD physics
         working-directory: .
         run: npm run test:crispbasic-integration
+      - name: Verify real BASIC against the shipped CAD physics worker
+        working-directory: .
+        run: node --test test/crispbasic-wasm/cad-physics.test.mjs
       - name: Verify shared circuit ownership and existing CAD cancellation
         working-directory: .
         run: node --test test/circuit-cad-cancellation.test.mjs test/circuit-cad-bridge.test.mjs test/b8-one-board-per-run.test.mjs

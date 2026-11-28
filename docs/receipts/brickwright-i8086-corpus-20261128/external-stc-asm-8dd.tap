@@ -1,0 +1,38 @@
+TAP version 13
+# Subtest: STC firmware preserves the exact HEX and selected part/clock
+ok 1 - STC firmware preserves the exact HEX and selected part/clock
+  ---
+  duration_ms: 1.707106
+  type: 'test'
+  ...
+# Subtest: invalid HEX cannot boot a plausible but different program
+ok 2 - invalid HEX cannot boot a plausible but different program
+  ---
+  duration_ms: 0.446144
+  type: 'test'
+  ...
+# Subtest: the actual Assemble & Run method publishes loadable STC firmware and opens the debugger
+ok 3 - the actual Assemble & Run method publishes loadable STC firmware and opens the debugger
+  ---
+  duration_ms: 1.928501
+  type: 'test'
+  ...
+# Subtest: the debugger consumes firmware identity and oscillator before selecting the native part
+ok 4 - the debugger consumes firmware identity and oscillator before selecting the native part
+  ---
+  duration_ms: 1.725074
+  type: 'test'
+  ...
+# (node:63) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 183.172763

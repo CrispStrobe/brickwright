@@ -1,0 +1,26 @@
+[
+  {
+    "path": "overlay/scratch-gui/static/cad-sdk",
+    "unchangedGitObject": "22e17f6189e698384cbf62b76efd017f62747e4e"
+  },
+  {
+    "path": "test/fixtures/cad/browser/inch-plate.dwg",
+    "unchangedGitObject": "bd70d5e23c34e9a52107255c6eda71a189b80a38"
+  },
+  {
+    "path": "test/fixtures/cad/browser/sketch-dwg-fixture.ts",
+    "unchangedGitObject": "8ec6f4e2771d1297450dafa03081b4e8e1c62492"
+  },
+  {
+    "path": "test/fixtures/cad/browser/LICENSE-CRISPCAD.txt",
+    "unchangedGitObject": "5b291e83c7402eb74588422ede329d9e9935e183"
+  },
+  {
+    "path": "test/fixtures/cad/browser/Adafruit3777.step",
+    "unchangedGitObject": "17d51676e5b11ad4ac8a35384017fbe79f2ad392"
+  },
+  {
+    "path": "test/fixtures/cad/browser/LICENSE-ADAFRUIT.txt",
+    "unchangedGitObject": "19a9cd8546f62f1fe25919da52882cb67c52dbba"
+  }
+]

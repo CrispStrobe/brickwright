@@ -1,0 +1,238 @@
+{
+  "schema": "brickwright.gate-census-independent-review.v1",
+  "observedAt": "2026-11-28T21:52:34.104395+00:00",
+  "repository": "CrispStrobe/brickwright",
+  "source": "093ffc42bee79c0dff92e41232ea94f93fc983de",
+  "sourceTree": "1cacd9626bee3163a0d7eca4a4609ac7cc236bac",
+  "parent": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+  "result": {
+    "tests": 32,
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "suites": {
+      "gateCoverage": 14,
+      "directChild": 6,
+      "gateShapes": 12
+    },
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "--import",
+      "./scripts/lib/register-gui-scope.mjs",
+      "test/gate-direct-exec.test.mjs",
+      "test/gate-coverage.test.mjs",
+      "test/gate-shapes.test.mjs"
+    ],
+    "elapsedSeconds": 85.90585017204285,
+    "countQualification": "The external source commit message says 33 focused tests; this review executed exactly the 32 cases in these three files, and makes no claim about an additional case."
+  },
+  "runtime": {
+    "node": "v24.22.3",
+    "acorn": "8.14.0"
+  },
+  "materialization": {
+    "method": "Exact Git blobs of every .mjs/.js/.jsx under scripts/ and test/, all .yml workflow files, and package.json; no test or gate was modified. Isolated audit directory with existing Acorn dependency.",
+    "files": 3487,
+    "bytes": 31429177,
+    "sortedPathGitOidSha256Digest": "9c5da477b08fdd6eab0cbb4c22f12cfddfb132890b8f3267c2f8c3fe01911c2d",
+    "criticalInputs": {
+      "package.json": {
+        "bytes": 13656,
+        "oid": "fdfad1d37cd943464519e24f7d6d9007c518cfab",
+        "sha256": "f83dd8a460e1b58ed2278ebafcdb44117f48645c5db1dd90de6225990493d886"
+      },
+      "scripts/audit-gate-shapes.mjs": {
+        "bytes": 26423,
+        "oid": "84f22d97a0be37026f6be7aebe7522726aa2976c",
+        "sha256": "9156f060cb4d31f1d1a5390e1a6787025b6745d1e893a13e14f357f35b121587"
+      },
+      "scripts/lib/gate-promisified-exec.mjs": {
+        "bytes": 18137,
+        "oid": "d9a56194f83da0bf547d36d4267583bfc48da2d3",
+        "sha256": "073f19e7c52f4f2467147b4e3eb6f9fa28f9c227ea5a7bc7f3db0f7b6d3b9e37"
+      },
+      "scripts/lib/gui-scope-hooks.mjs": {
+        "bytes": 4683,
+        "oid": "13ad16750591809a4655825dcfac5c52c33a096b",
+        "sha256": "3cde0fc988749cf36ecfca5670516b7b45f9d8808b4ee8c2c8568687708ab0d7"
+      },
+      "scripts/lib/register-gui-scope.mjs": {
+        "bytes": 677,
+        "oid": "2c040a0dea57aa87f3a1564c24e7c90cc3987319",
+        "sha256": "7096f7dfe7eeee6b3ecfc1cc1db7e2e713cb89650d713213e3ad95879f4bf70a"
+      },
+      "scripts/lib/workflow-step-refs.mjs": {
+        "bytes": 2399,
+        "oid": "d1d750770aa9af9d8ff7bcd56cfadd2f55efcec2",
+        "sha256": "f4f44247850caa140c33c1c812b6cec82df62a4c75ab194046cd6939fdb4f414"
+      },
+      "scripts/verify-machine-video-boot.mjs": {
+        "bytes": 4687,
+        "oid": "cf1293bf6b3d4c82f7f6162658a595916df0ff5f",
+        "sha256": "717c3eaad558fe762a5641c91fb0d6eece6eed833b90caf0d936ba1f1d3ec2fb"
+      },
+      "test/fetch-pinning.test.mjs": {
+        "bytes": 67280,
+        "oid": "06f3a42dfcd4679ee24aeff19ac39ea4b2c68fbe",
+        "sha256": "f68629d314d4cd58a4603be15daf50ecdec9c0247dea425ac63b5b7807ea0ad4"
+      },
+      "test/gate-coverage.test.mjs": {
+        "bytes": 65496,
+        "oid": "e8a78165f6a4ec639502b397535d276d483fc208",
+        "sha256": "eeacc54011af5d01bf1d704fef18b19d82b4d497a03228719422ca6a4c0dd61b"
+      },
+      "test/gate-direct-exec.test.mjs": {
+        "bytes": 12391,
+        "oid": "d3f487de4382be8a8ec9a20147b8d4a64ada5c98",
+        "sha256": "165b93046f3daf0511cf26894446a6010ec73ef2e2386ab944a4eecd828ab38c"
+      },
+      "test/gate-shapes.test.mjs": {
+        "bytes": 23694,
+        "oid": "f179c83038a7d1f1ad83723df62d28de593b3449",
+        "sha256": "28c8a43d2f6233307341132cc2de751a5d6e02041d76d2df0ab9675d6baa4f15"
+      }
+    }
+  },
+  "videoBoot": {
+    "gate": "verify-machine-video-boot.mjs",
+    "classification": "mention",
+    "description": "NAMED in test/fetch-pinning.test.mjs but never executed there, and run by no workflow",
+    "manualEntry": "manual/local: launches the real ELKS lesson and verifies video and fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.",
+    "testSourceFiles": 2246,
+    "gateInventory": 292,
+    "workflowSourceFiles": 43,
+    "registrationStatementsRemoved": 14
+  },
+  "classificationSnapshotMethod": "Removed only the 14 top-level node:test registrations using Acorn ranges, then evaluated the unchanged classifier and source inventories for the one real video gate. The original unmodified test suite independently passed. This snapshot does not execute the browser gate.",
+  "protectedThresholds": {
+    "baselineUnchanged": true,
+    "baselineNormalizedAstSha256": "e755d01380975e73b34b1e74454907c1cd435d8580179a510212df3b13ba5973",
+    "baseline": {
+      "AMBIENT-BINDING": 10,
+      "SILENT-SKIP": 1,
+      "EVENT-AS-STATE": 0,
+      "SWALLOWED-PRECONDITION": 0,
+      "SEGMENT-MATCH": 0,
+      "TRUNCATED-CAPTURE": 0,
+      "WINDOWED-SEARCH": 0
+    },
+    "knownSwallowedUnchanged": true,
+    "knownSwallowedNormalizedAstSha256": "dd63b094d00cab9155256c0647738d63afdaef91ec9c6e883e46a26a139419a4"
+  },
+  "protectedPathsUnchanged": [
+    ".github/",
+    "vendor-pins.json",
+    "package.json",
+    "overlay/",
+    "packages/"
+  ],
+  "gateShapeCensus": {
+    "total": 10,
+    "counts": {
+      "AMBIENT-BINDING": 10
+    },
+    "roots": [
+      "test",
+      "scripts"
+    ],
+    "scanned": 3443,
+    "findings": [
+      {
+        "file": "test/ci-serve-threaded.test.mjs",
+        "line": 53,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/ci-serve-threaded.test.mjs",
+        "line": 59,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/ci-serve-threaded.test.mjs",
+        "line": 70,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/no-tracked-package-examples.test.mjs",
+        "line": 27,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/no-tracked-package-examples.test.mjs",
+        "line": 57,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/no-tracked-package-examples.test.mjs",
+        "line": 59,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/vendor-source-guard.test.mjs",
+        "line": 46,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/vendor-source-guard.test.mjs",
+        "line": 47,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/vendor-source-guard.test.mjs",
+        "line": 51,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      },
+      {
+        "file": "test/x86-v10-cui-witness-pin.test.mjs",
+        "line": 41,
+        "kind": "AMBIENT-BINDING",
+        "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+      }
+    ]
+  },
+  "conclusion": "Adopt the scoped direct-child recognizer and retain the truthful manual video-boot entry. An inventory path beside unrelated Python execution is a mention, not execution coverage.",
+  "limits": [
+    "This is source wiring/census evidence, not proof that every classified gate executed successfully.",
+    "No video/ELKS browser run or current browser acceptance was performed.",
+    "No physical hardware, full production build, full unit suite, or i8086/gallery corpus run was performed.",
+    "The 10 existing comment-only triage sites were not independently re-triaged here; root owns that review. Their scanner thresholds and the known-swallow AST remain unchanged."
+  ],
+  "artifacts": [
+    {
+      "path": "docs/validation/gate-census-independent-20261128/qualified.log",
+      "bytes": 6392,
+      "sha256": "1eb61a0a063c2be576ac12cbdbc7724dd499d3ffd23f205605891ba80a46874f"
+    },
+    {
+      "path": "docs/validation/gate-census-independent-20261128/invocation.json",
+      "bytes": 294,
+      "sha256": "5c86f8a20ba21112a18b0eea52a809881852d9b5a8fe164536f2233c263dccf7"
+    },
+    {
+      "path": "docs/validation/gate-census-independent-20261128/classification-snapshot.json",
+      "bytes": 562,
+      "sha256": "9c3693ad5324c9a7cdf18fe747ed99df8c4c0f5dc2b3fc3abd3de28ff80f0114"
+    },
+    {
+      "path": "docs/validation/gate-census-independent-20261128/shape-census.json",
+      "bytes": 2380,
+      "sha256": "93401756ee58379b7e9ea852b59c0a8720bf7e4246f687d222f66febc096c0e4"
+    },
+    {
+      "path": "docs/validation/gate-census-independent-20261128/protected-thresholds.json",
+      "bytes": 480,
+      "sha256": "382dceb8f166154175b236a0eb864b6129d8ce22bb7400b2a46c588ac7105fb0"
+    }
+  ]
+}

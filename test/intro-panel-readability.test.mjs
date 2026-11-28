@@ -55,7 +55,11 @@ test('language-specific notes share the Code help popover with wrapping', () => 
     assert.match(importer, /data-testid="bw-code-info"/);
     assert.match(importer, /testId="bw-code-info-popover"/);
     assert.match(importer, /data-code-help[^\n]*overflowWrap: 'anywhere'/);
-    assert.match(importer, /const note = \{basic: this\.L\.basicNote, asm: this\.L\.asmNote, nqc: this\.L\.nqcNote, c: this\.L\.cNote\}/);
+    // Standalone BASIC profiles add their own note; the ordinary language
+    // notes still share the same wrapped Code-help surface.
+    assert.match(importer, /\{basic: this\.L\.basicNote, asm: this\.L\.asmNote, nqc: this\.L\.nqcNote, c: this\.L\.cNote\}\[lang\]/);
+    assert.match(importer, /data-code-language-note=\{lang\}>\{note\}<\/div>/,
+        'the selected language note must actually render in Code help');
     assert.doesNotMatch(importer, /bw-(?:asm|basic|nqc|c)-info-toggle/);
 });
 

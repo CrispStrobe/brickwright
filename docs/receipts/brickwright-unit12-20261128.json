@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "receiptSourceCommit": "d2bda0a7d355221c4b85d042df596d591163da44",
+  "nodeVersion": "v24.22.3",
+  "suites": [
+    {
+      "id": "source-guards",
+      "sourceCommit": "d2bda0a7d355221c4b85d042df596d591163da44",
+      "sourceTree": "4b75f2aa9ecfa45e3886fef19b131e6469f21f24",
+      "command": "TMPDIR=\"$PWD/.build/tmp\" node --test --test-reporter=tap --import ./scripts/lib/register-gui-scope.mjs test/circuit-designer-ux-contract.test.mjs test/s040-display-owner.test.mjs test/makecode-array-occurrence-authority.test.mjs test/b8-one-board-per-run.test.mjs",
+      "tests": 34,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "log": "source-guards.tap",
+      "sourceFiles": [
+        {
+          "path": "test/circuit-designer-ux-contract.test.mjs",
+          "sha256": "778e16c661edacf90569c4f74fd6a946f78de1052ed6a7a0b92ae6ea8b04f110"
+        },
+        {
+          "path": "test/s040-display-owner.test.mjs",
+          "sha256": "5ee7018d1a0e8e672a43a2416c3b6510e062cd5e92e213bec733f66517cc25c6"
+        },
+        {
+          "path": "test/makecode-array-occurrence-authority.test.mjs",
+          "sha256": "9dcbef6e6eb63b7254d6b6755b754f708e748b96a73ee44e8c0dfc1f948eee7f"
+        },
+        {
+          "path": "test/b8-one-board-per-run.test.mjs",
+          "sha256": "9e153d0e2ab5ef86fc971a4e2d8173a035defd8133fa821d9de144801265d7e5"
+        },
+        {
+          "path": "overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx",
+          "sha256": "d6b822cc89aa457936c6ff1f5ac5af26fa0fa6d6b6026d1f55d00dcb9db985e0"
+        },
+        {
+          "path": "overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx",
+          "sha256": "f19d2f3e9a4a36e1279d6d7c6c0e0531073e380b929905aadb5b59e45f7a1634"
+        },
+        {
+          "path": "overlay/scratch-gui/src/containers/controls.jsx",
+          "sha256": "7c5aa44ab86ce33facf4d7745f1aabb3523d27514f24caa0fce50d4dc5ac8bcc"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/bw-makecode/export-arcade.js",
+          "sha256": "3c20402b9db3f582d02725ed33d2bc1a4969bcf14d8f373a47bf666ab7573a2b"
+        }
+      ]
+    },
+    {
+      "id": "external-firmware-and-localization",
+      "sourceCommit": "0e4544ac43a9987152e9554541c0262bd0c618ec",
+      "sourceTree": "66c2d04ec03bd2c6aa70ac60c925b0385912d65e",
+      "command": "TMPDIR=\"$PWD/.build/tmp\" node --test --test-reporter=tap --import ./scripts/lib/register-gui-scope.mjs test/stc-firmware-circuit-delivery.test.mjs test/esp32s040-host.test.mjs test/runner-status-l10n.test.mjs test/i18n-no-hardcoded-strings.test.mjs",
+      "tests": 64,
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "log": "external-firmware-qualification.tap",
+      "sourceFiles": [
+        {
+          "path": "test/stc-firmware-circuit-delivery.test.mjs",
+          "sha256": "b82ca96849e48baafb25e1559db940bb43c40865c82e82189177619dd2b7270e"
+        },
+        {
+          "path": "test/esp32s040-host.test.mjs",
+          "sha256": "78a3d7fe660d73d8ae1043366fa6c7afb3b5419c19d934a6f40a5cfad4f4e2d9"
+        },
+        {
+          "path": "test/runner-status-l10n.test.mjs",
+          "sha256": "20b105152bcc872f135be687e650b27fcaa781a8ac3d683d71762e23c81f6f83"
+        },
+        {
+          "path": "test/i18n-no-hardcoded-strings.test.mjs",
+          "sha256": "afbabd2488bf5e806f2c9ec1d4916ef521f6fa43a3e78353f21c2b19d6700fdb"
+        },
+        {
+          "path": "test/helpers/code-document-editor.mjs",
+          "sha256": "d12cdbe56857a2b095c5b09b2d2b1fd1fc98be5caa14ef8ec474987fc620eb48"
+        },
+        {
+          "path": "overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx",
+          "sha256": "9e680ef24776b7b0f88b6ba4047f57f5e65128e2e212428973fc5fd8655b6d5f"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/bw-asm/stc-firmware-examples.js",
+          "sha256": "c2debf0262933b5a82c0067f2898ab6a0e021cadeefb7f8494f58aa7a67cf64e"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/bw-debug/debug-runner.js",
+          "sha256": "0e7919235ec9c6cce50d93e94c936dbb19a0cb1ceffe3ac9268c8030f7d1c401"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/bw-debug/runner-status-l10n.js",
+          "sha256": "007cec4e924f6ed61081adb9819d60e3eae924cbea9db348793924a6d0021fad"
+        }
+      ]
+    },
+    {
+      "id": "external-compiled-keypad",
+      "sourceCommit": "2ceaaa310c8ee7e5ee8d2a964b1f8ff6da47d847",
+      "sourceTree": "ce88bce412ea10f2598b3099d59c4ce285dac5da",
+      "command": "TMPDIR=\"$PWD/.build/tmp\" node --test --test-reporter=tap --import ./scripts/lib/register-gui-scope.mjs test/b18-compiled-keypad-and-show-number.test.mjs",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "todo": 0,
+      "log": "keypad-qualification.tap",
+      "scope": "Actual SDCC WASM compilation and emu8051 execution: 16 raw keys on each of three STC chips; unchanged gallery key6 shows6 then key12 clears to0 on each chip; 15 large-number cases on each chip compared with the actual STC block display implementation. No physical hardware execution.",
+      "sourceFiles": [
+        {
+          "path": "test/b18-compiled-keypad-and-show-number.test.mjs",
+          "sha256": "8197c21ec8b4a36127f55d8371770198a28832fc2ab31c1a9c239d03f8350ce1"
+        },
+        {
+          "path": "test/helpers/bw-extensions.mjs",
+          "sha256": "aca007d7fee8e1a586a158fd0750fc28b6bad54073e8de9f4f090b6362a44916"
+        },
+        {
+          "path": "overlay/scratch-gui/examples/79-a2-sampler/program.bw",
+          "sha256": "cd8893e3803358588526cd1de7a30a6228fbc87f546f1727528c041b88191f7c"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/sdcc-wasm/compiler.js",
+          "sha256": "2a4a96123525e4addd7e430ffd88d9236e31394a13bc71a67c5507037cc3426f"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/sb3-creator.js",
+          "sha256": "6a5c279963a19f0069c1dc9a5fe99127ff35c365cabc164dc5a0f503ed4d7519"
+        },
+        {
+          "path": "overlay/scratch-gui/src/lib/emu8051/emu8051.js",
+          "sha256": "99d371302bac871c8b269d503635bcf9a245a8892f7c4da6677595ed9e21f64b"
+        },
+        {
+          "path": "overlay/scratch-vm/src/extensions/crispstrobe/stc12/index.js",
+          "sha256": "a39c66fbc4fafe1110a4b3d90b927c8664c2f414641f6482fd6a4088748691ee"
+        },
+        {
+          "path": "overlay/scratch-vm/src/extensions/crispstrobe/adapter.js",
+          "sha256": "7c0a50ee211a3661597bc83d94a3a5e30f74c1bc90f5dfb1ccaa13799b4cc025"
+        }
+      ]
+    }
+  ],
+  "passingTestsTotal": 101,
+  "negativeControls": {
+    "sourceCommit": "d2bda0a7d355221c4b85d042df596d591163da44",
+    "mutations": 6,
+    "rejected": 6,
+    "sourceRestoredByteIdentically": true,
+    "details": "mutations/results.json",
+    "scope": "Each mutation produces one assertion failure in the selected actual behavior test; no syntax/import failure is accepted. Deliberate failures are not included in the passing-test total."
+  },
+  "baselineObservation": {
+    "sourceCommit": "3f1f9a41d6d986027b41bcec9eb29e55ac1d8331",
+    "command": "TMPDIR=\"$PWD/.build/tmp\" node --test --test-reporter=tap --import ./scripts/lib/register-gui-scope.mjs --test-name-pattern 'every one' test/b18-compiled-keypad-and-show-number.test.mjs",
+    "tests": 1,
+    "failed": 1,
+    "log": "keypad-baseline-failure.tap",
+    "cause": "The authored sampler excludes key12 from its numeric display loop and gives key12 a Clear action. The old scanner fixture incorrectly used the action-bearing lesson as a raw key diagnostic."
+  },
+  "resolvedEnvironmentAttempt": {
+    "sourceCommit": "2ceaaa310c8ee7e5ee8d2a964b1f8ff6da47d847",
+    "passed": 2,
+    "failed": 1,
+    "log": "keypad-initial-missing-dependency.tap",
+    "cause": "The existing large-number reference needs format-message. The five-package exact lockfile closure was then installed and the complete suite rerun successfully."
+  },
+  "dependencies": {
+    "bw-board": {
+      "commit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+      "trackedChanges": ""
+    },
+    "bw-circuit-ui": {
+      "commit": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+      "trackedChanges": ""
+    },
+    "guiPackageLockSha256": "100c25b3db25105b75b6aa3f639e9445031cd143c353f46be69f4c81506af956",
+    "lockedPackageInstallManifest": "installed-lock-deps.json",
+    "sdccSupplier": "sdcc-provenance.json"
+  },
+  "scope": "These are independent complete focused runs on three explicitly named source commits, not a claim that a composed candidate or repository-wide hosted CI has passed. Existing assertions, TODOs and skip gates outside the named repairs are unchanged.",
+  "artifacts": [
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/array-monitor-probe.json",
+      "sha256": "eab0d93f5a5c0fc1db789c44999a2a82f1c63c246f30024e8642bad017772429",
+      "bytes": 752
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/external-firmware-qualification.tap",
+      "sha256": "5465fffbb3d8ac8e2e8e4354335ca991b356911e3b937db8a665d83d66f5a1a3",
+      "bytes": 16379
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/installed-lock-deps.json",
+      "sha256": "ff2b3f62a399c5cdfbc890fb6e1e9f1577996e5f0090959222555ea2beb04329",
+      "bytes": 14806
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/keypad-baseline-failure.tap",
+      "sha256": "b6be5ec5b5ca174c5a7c1b7f0f22b31fd61d9117a28f668f6302abed0d613c1a",
+      "bytes": 2085
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/keypad-initial-missing-dependency.tap",
+      "sha256": "1f86c47493fba4410094d7d15bb77baa8d180c44bed69a8959a36edf4e5abe0c",
+      "bytes": 2586
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/keypad-qualification.tap",
+      "sha256": "84602ddccabdcee75b5dabd99a125f3cde79b9c121eae1099bac9afd2a1982f9",
+      "bytes": 1379
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutation-proof.py",
+      "sha256": "4c9e33823a3f86084b0f76f16b0e907eef75b6fbc5d576f309333efa56648a14",
+      "bytes": 4149
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/cad-solo-pane-takeover.tap",
+      "sha256": "afa4023231c17d2eb379d064b9c2792f1ac9a85b1fb70d9be6383721cbff59a9",
+      "bytes": 1590
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/green-flag-clear-after-vm.tap",
+      "sha256": "582ae2e11a0afec969aaae42c14599e38e7f0ed9720942f5cd4580463c48d43a",
+      "bytes": 1919
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/monitor-extra-warning.tap",
+      "sha256": "2ef2c49ff0ef53c93886d36b28e12e8deefe3e2ff455cecae1afc429d4d652ef",
+      "bytes": 2230
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/monitor-warning-removed.tap",
+      "sha256": "4af98877df34357d5d402b9c3060e34daa2c077450c001918f103a50b11e1de6",
+      "bytes": 2087
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/placed-s040-mirror-guard.tap",
+      "sha256": "eb2a8c47490447e2a3799c6df26287e679344e3dfe87500471aee7c423f28fa9",
+      "bytes": 1062
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/results.json",
+      "sha256": "2f652c3fd84f12d0f2aa74dd070fa2873aed3ae1db6ff5b198815d13b349c70c",
+      "bytes": 8341
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/mutations/sim-omits-vm-run.tap",
+      "sha256": "c1bcb16e54c0aecfd40a65f30199f7c5780d561c292f1baacbfec18f7aba22cc",
+      "bytes": 1749
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/sdcc-provenance.json",
+      "sha256": "e28cbc35ea75cd65d7a714a60c9359e89321b7cd06767c2e39ae6ae42fe490e8",
+      "bytes": 1982
+    },
+    {
+      "path": "docs/receipts/brickwright-unit12-20261128/source-guards.tap",
+      "sha256": "7daaa993569d4c467209460f66b23f0638d23f82f35fad202b54e15617f81326",
+      "bytes": 9427
+    }
+  ]
+}

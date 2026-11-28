@@ -1,0 +1,115 @@
+Run node scripts/verify-crispbasic-browser.mjs
+2026-11-28T21:48:17.1980298Z [36;1mnode scripts/verify-crispbasic-browser.mjs[0m
+2026-11-28T21:48:17.2004410Z shell: /usr/bin/bash -e {0}
+2026-11-28T21:48:17.2004621Z ##[endgroup]
+2026-11-28T21:48:17.2941496Z (node:6048) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+2026-11-28T21:48:17.2942816Z Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+2026-11-28T21:48:17.2943887Z To eliminate this warning, add "type": "module" to /home/runner/work/brickwright/brickwright/package.json.
+2026-11-28T21:48:17.2944586Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-11-28T21:48:17.2947687Z TAP version 13
+2026-11-28T21:48:18.4291554Z # Subtest: browser loads the engine on Run and executes actual generated BBC BASIC below a URL prefix
+2026-11-28T21:48:18.4294005Z ok 1 - browser loads the engine on Run and executes actual generated BBC BASIC below a URL prefix
+2026-11-28T21:48:18.4294512Z   ---
+2026-11-28T21:48:18.4294869Z   duration_ms: 1134.657426
+2026-11-28T21:48:18.4295193Z   type: 'test'
+2026-11-28T21:48:18.4295484Z   ...
+2026-11-28T21:48:18.6417044Z # Subtest: Compile BASIC loads the locked compiler on demand and retains the authored document
+2026-11-28T21:48:18.6417788Z ok 2 - Compile BASIC loads the locked compiler on demand and retains the authored document
+2026-11-28T21:48:18.6418196Z   ---
+2026-11-28T21:48:18.6418394Z   duration_ms: 212.636461
+2026-11-28T21:48:18.6418608Z   type: 'test'
+2026-11-28T21:48:18.6418803Z   ...
+2026-11-28T21:48:18.8549090Z # Subtest: Compile BASIC exposes a source refusal without replacing the authored listing
+2026-11-28T21:48:18.8549992Z ok 3 - Compile BASIC exposes a source refusal without replacing the authored listing
+2026-11-28T21:48:18.8550455Z   ---
+2026-11-28T21:48:18.8553879Z   duration_ms: 213.221773
+2026-11-28T21:48:18.8554218Z   type: 'test'
+2026-11-28T21:48:18.8554418Z   ...
+2026-11-28T21:48:19.1940695Z # Subtest: real VDU output paints the mounted renderer and survives an identical second run
+2026-11-28T21:48:19.1941548Z ok 4 - real VDU output paints the mounted renderer and survives an identical second run
+2026-11-28T21:48:19.1941912Z   ---
+2026-11-28T21:48:19.1942112Z   duration_ms: 339.094354
+2026-11-28T21:48:19.1942335Z   type: 'test'
+2026-11-28T21:48:19.1942511Z   ...
+2026-11-28T21:48:19.5456895Z # Subtest: real BASIC canvas uses origins, relative lines, points, triangles and rectangles
+2026-11-28T21:48:19.5457655Z ok 5 - real BASIC canvas uses origins, relative lines, points, triangles and rectangles
+2026-11-28T21:48:19.5458050Z   ---
+2026-11-28T21:48:19.5458281Z   duration_ms: 351.566699
+2026-11-28T21:48:19.5458534Z   type: 'test'
+2026-11-28T21:48:19.5458781Z   ...
+2026-11-28T21:48:19.8889573Z # Subtest: unsupported canvas commands produce visible diagnostics and reset with a new run
+2026-11-28T21:48:19.8890319Z ok 6 - unsupported canvas commands produce visible diagnostics and reset with a new run
+2026-11-28T21:48:19.8890723Z   ---
+2026-11-28T21:48:19.8890930Z   duration_ms: 343.131055
+2026-11-28T21:48:19.8891162Z   type: 'test'
+2026-11-28T21:48:19.8891350Z   ...
+2026-11-28T21:48:20.2049558Z # Subtest: the input form resumes recursion and clears its waiting state
+2026-11-28T21:48:20.2050441Z ok 7 - the input form resumes recursion and clears its waiting state
+2026-11-28T21:48:20.2050981Z   ---
+2026-11-28T21:48:20.2051319Z   duration_ms: 315.909749
+2026-11-28T21:48:20.2051665Z   type: 'test'
+2026-11-28T21:48:20.2051942Z   ...
+2026-11-28T21:48:20.6724376Z # Subtest: key input preserves Latin-1 and End input reaches BASIC error handling
+2026-11-28T21:48:20.6725029Z ok 8 - key input preserves Latin-1 and End input reaches BASIC error handling
+2026-11-28T21:48:20.6725732Z   ---
+2026-11-28T21:48:20.6725939Z   duration_ms: 467.357707
+2026-11-28T21:48:20.6726161Z   type: 'test'
+2026-11-28T21:48:20.6726506Z   ...
+2026-11-28T21:48:22.9998131Z # Subtest: Stop remains responsive during a tight C loop; Reset and the next run release the old worker
+2026-11-28T21:48:23.0004482Z ok 9 - Stop remains responsive during a tight C loop; Reset and the next run release the old worker
+2026-11-28T21:48:23.0004963Z   ---
+2026-11-28T21:48:23.0005266Z   duration_ms: 2327.196104
+2026-11-28T21:48:23.0005551Z   type: 'test'
+2026-11-28T21:48:23.0005811Z   ...
+2026-11-28T21:48:23.3382080Z # Subtest: source errors expose the filename and physical line, while Latin-1 stays exact
+2026-11-28T21:48:23.3382672Z ok 10 - source errors expose the filename and physical line, while Latin-1 stays exact
+2026-11-28T21:48:23.3383340Z   ---
+2026-11-28T21:48:23.3383581Z   duration_ms: 338.378422
+2026-11-28T21:48:23.3383827Z   type: 'test'
+2026-11-28T21:48:23.3384107Z   ...
+2026-11-28T21:48:23.5733667Z # Subtest: missing packaged engine produces actionable feedback without a Z80 fallback
+2026-11-28T21:48:23.5734393Z ok 11 - missing packaged engine produces actionable feedback without a Z80 fallback
+2026-11-28T21:48:23.5734784Z   ---
+2026-11-28T21:48:23.5734990Z   duration_ms: 235.228079
+2026-11-28T21:48:23.5735188Z   type: 'test'
+2026-11-28T21:48:23.5735350Z   ...
+2026-11-28T21:48:23.8053519Z # Subtest: unmount while awaiting input terminates the interpreter worker
+2026-11-28T21:48:23.8054152Z ok 12 - unmount while awaiting input terminates the interpreter worker
+2026-11-28T21:48:23.8054500Z   ---
+2026-11-28T21:48:23.8054698Z   duration_ms: 231.774884
+2026-11-28T21:48:23.8054924Z   type: 'test'
+2026-11-28T21:48:23.8055143Z   ...
+2026-11-28T21:48:24.1379949Z # Subtest: Connect Circuit runs ordinary BASIC against the displayed board and releases it on completion
+2026-11-28T21:48:24.1380563Z ok 13 - Connect Circuit runs ordinary BASIC against the displayed board and releases it on completion
+2026-11-28T21:48:24.1380932Z   ---
+2026-11-28T21:48:24.1381186Z   duration_ms: 332.65665
+2026-11-28T21:48:24.1381424Z   type: 'test'
+2026-11-28T21:48:24.1381640Z   ...
+2026-11-28T21:48:24.5550469Z # Subtest: Stop interrupts a solver delay without advancing or driving the circuit after cleanup
+2026-11-28T21:48:24.5551200Z ok 14 - Stop interrupts a solver delay without advancing or driving the circuit after cleanup
+2026-11-28T21:48:24.5551604Z   ---
+2026-11-28T21:48:24.5551811Z   duration_ms: 417.026043
+2026-11-28T21:48:24.5552021Z   type: 'test'
+2026-11-28T21:48:24.5552171Z   ...
+2026-11-28T21:48:24.8903547Z # Subtest: a missing Circuit board is an explicit refusal and unchecked ordinary BASIC remains usable
+2026-11-28T21:48:24.8904561Z ok 15 - a missing Circuit board is an explicit refusal and unchecked ordinary BASIC remains usable
+2026-11-28T21:48:24.8905098Z   ---
+2026-11-28T21:48:24.8905441Z   duration_ms: 335.143784
+2026-11-28T21:48:24.8905679Z   type: 'test'
+2026-11-28T21:48:24.8905859Z   ...
+2026-11-28T21:48:25.1644984Z # Subtest: replacing the active board cancels its BASIC run without changing the replacement board
+2026-11-28T21:48:25.1652074Z ok 16 - replacing the active board cancels its BASIC run without changing the replacement board
+2026-11-28T21:48:25.1652625Z   ---
+2026-11-28T21:48:25.1652857Z   duration_ms: 273.316047
+2026-11-28T21:48:25.1654031Z   type: 'test'
+2026-11-28T21:48:25.1654239Z   ...
+2026-11-28T21:48:25.1819719Z 1..16
+2026-11-28T21:48:25.1819996Z # tests 16
+2026-11-28T21:48:25.1820206Z # suites 0
+2026-11-28T21:48:25.1820403Z # pass 16
+2026-11-28T21:48:25.1820597Z # fail 0
+2026-11-28T21:48:25.1820812Z # cancelled 0
+2026-11-28T21:48:25.1821039Z # skipped 0
+2026-11-28T21:48:25.1821248Z # todo 0
+2026-11-28T21:48:25.1821482Z # duration_ms 7892.112925
+2026-11-28T21:48:25.2085865Z

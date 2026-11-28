@@ -1,0 +1,4 @@
+REFUSED: source /workspace/scratch/3cdb117b9e13/brickwright-source-guards/.build/sb3-supplier is at e2d9021e, which is DIVERGED FROM origin default 96aa1b00.
+It lacks commits the default branch has, and syncing would delete them
+from lite — which is exactly how a stale checkout once moved lite BACKWARD.
+Merge the default branch into your source first, then sync. --allow-stale only if pinning deliberately.

@@ -1,0 +1,35 @@
+TAP version 13
+# Subtest: the file map is populated, and every vendored copy is on disk
+ok 1 - the file map is populated, and every vendored copy is on disk
+  ---
+  duration_ms: 2.092949
+  type: 'test'
+  ...
+# Subtest: every vendored sb3-creator file equals upstream at the pin
+ok 2 - every vendored sb3-creator file equals upstream at the pin
+  ---
+  duration_ms: 81.146943
+  type: 'test'
+  ...
+# sb3-creator at e2d9021e7: 29 file(s) identical after the sync's rewrite
+# Subtest: the rewrite is load-bearing — without it the comparison would be wrong
+ok 3 - the rewrite is load-bearing — without it the comparison would be wrong
+  ---
+  duration_ms: 0.414976
+  type: 'test'
+  ...
+# Subtest: no upstream file imports a rename the sync does NOT handle
+ok 4 - no upstream file imports a rename the sync does NOT handle
+  ---
+  duration_ms: 24.0836
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 199.170684

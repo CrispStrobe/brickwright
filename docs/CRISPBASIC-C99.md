@@ -117,3 +117,25 @@ procedures, source round trips and the saved motor Circuit.
 
 This local qualification does not claim production-browser or hosted-service
 execution. Current-head hosted build/unit/production gates remain separate.
+
+## Current Brickwright generator and CAD test route
+
+Brickwright consumes the shared `sb3-creator` generator at immutable revision
+`e2d9021e746f3bb1de6fe03c8f30bed50437e8ad`. Both tracked generator mirrors and
+the complete gallery are checked against that supplier. This includes the
+qualified 8255 raw-pin write repair and does not change the separately pinned
+CrispBASIC compiler source.
+
+The four real interpreter/Circuit/CAD physics cases now run from
+`test/crispbasic-wasm/cad-physics.test.mjs`. After building the WASM runtime and
+staging the pinned CAD SDK, run:
+
+```sh
+node --test test/crispbasic-wasm/cad-physics.test.mjs
+```
+
+The runtime workflow executes that suite explicitly before production editor
+qualification. The ordinary integration glob excludes this directory, so each
+case has one mandatory runtime owner. Documentation inside the immutable
+`packages/crisp-basic` snapshot describes its source revision; these consumer
+paths and supplier updates belong here.

@@ -1,0 +1,11 @@
+{
+  "run": 46190837088,
+  "head": "7731525f8",
+  "branch": "fix/crispbasic-cad-runtime-gate-20261128",
+  "conclusion": "failure",
+  "jobs": 7,
+  "canonicalRecordMatches": true,
+  "unrelatedWorkflowsPreserved": 42,
+  "unrelatedRunRecordsPreserved": 401,
+  "originalRuntimeObservationsArchived": "lanes/crispbasic-unit-gates-20261128/workflow-observations.json"
+}
