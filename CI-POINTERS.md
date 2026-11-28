@@ -5,6 +5,9 @@ Moved verbatim from LANES.md on 2026-10-20. Read by scripts/lib/skip-pointers.mj
 
 ## Skips that execute elsewhere
 
+- test/pico-basic-hardware.test.mjs :: set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media :: workflow .github/workflows/build.yml step 'Run unit tests' requires all three reviewed UF2 UART protocols through the production media loader whenever CI is set; local qualification 2026-11-28 crispbasic-platforms used exact bw-board cda715c16d4b733ceb73f7720a236b5ea9e3f21d with all three firmware cases passing and zero skips.
+- test/pico-basic-hardware.test.mjs :: set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads :: workflow .github/workflows/build.yml step 'Run unit tests' requires the production manifest, SHA256 and dialect checks whenever CI is set; local qualification 2026-11-28 crispbasic-platforms passed all three actual reviewed downloads with zero skips.
+
 - test/owned-driver.test.mjs :: process-tree assertion requires Linux /proc :: box qualification host Linux 2026-10-01 codex-independent-spike; real inherited-pipe descendant cleanup passed locally and runs on Ubuntu in the regular fast Node suite
 
 

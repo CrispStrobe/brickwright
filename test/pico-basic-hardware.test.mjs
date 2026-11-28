@@ -145,13 +145,16 @@ test('disconnect releases a pending startup and its transport', async () => {
     assert.equal(session.terminal.send(Buffer.from([3])), false);
 });
 
-// Optional live proof drives the same host protocol against the actual three UF2s.
-// PICO_BASIC_MEDIA_DIR can be an offline fixture directory keyed by profile ID.
+// CI requires the actual three reviewed UF2s through the production media loader.
+// Local runs may opt in with an offline fixture directory keyed by profile ID.
 const localMedia = process.env.PICO_BASIC_MEDIA_DIR;
+const firmwareSkip = !(process.env.CI || localMedia) &&
+    'set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media';
 for (const profile of basicProfilesFor('pico')) {
     test(`real ${profile.id} UART firmware accepts the host hardware protocol`,
-        {skip: !localMedia, timeout: 150_000}, async () => {
-            const media = readFileSync(`${localMedia}/${profile.id}.uf2`);
+        {skip: firmwareSkip, timeout: 150_000}, async () => {
+            const media = localMedia ? readFileSync(`${localMedia}/${profile.id}.uf2`) :
+                await loadPicoBasicFirmware(profile);
             const [{createRp2040jsAdapter}, {parseUF2}] = await Promise.all([
                 import('bw-board/rp2040js-adapter.js'), import('bw-board/uf2.js')
             ]);
@@ -194,6 +197,7 @@ for (const profile of basicProfilesFor('pico')) {
 }
 
 test('each hardware firmware download resolves its reviewed hash and dialect',
-    {skip: !process.env.BW_TEST_LIVE_PICO_DOWNLOAD}, async () => {
+    {skip: !(process.env.CI || process.env.BW_TEST_LIVE_PICO_DOWNLOAD) &&
+        'set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads'}, async () => {
         for (const profile of basicProfilesFor('pico')) assert.ok((await loadPicoBasicFirmware(profile)).length > 0);
     });
