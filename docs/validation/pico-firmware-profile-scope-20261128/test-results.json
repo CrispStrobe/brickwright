@@ -1,0 +1,54 @@
+[
+  {
+    "phase": "baseline",
+    "suite": "pico",
+    "exitStatus": 1,
+    "summary": {
+      "tests": "11",
+      "pass": "10",
+      "fail": "1",
+      "cancelled": "0",
+      "skipped": "0",
+      "todo": "0"
+    }
+  },
+  {
+    "phase": "baseline",
+    "suite": "cad",
+    "exitStatus": 1,
+    "summary": {
+      "tests": "2",
+      "pass": "0",
+      "fail": "2",
+      "cancelled": "0",
+      "skipped": "0",
+      "todo": "0"
+    }
+  },
+  {
+    "phase": "fixed",
+    "suite": "pico",
+    "exitStatus": 0,
+    "summary": {
+      "tests": "11",
+      "pass": "11",
+      "fail": "0",
+      "cancelled": "0",
+      "skipped": "0",
+      "todo": "0"
+    }
+  },
+  {
+    "phase": "fixed",
+    "suite": "cad",
+    "exitStatus": 0,
+    "summary": {
+      "tests": "2",
+      "pass": "2",
+      "fail": "0",
+      "cancelled": "0",
+      "skipped": "0",
+      "todo": "0"
+    }
+  }
+]

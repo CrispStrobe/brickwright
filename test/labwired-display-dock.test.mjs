@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const gui = read('overlay/scratch-gui/src/components/gui/gui.jsx');
 const panel = read('overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx');
@@ -33,23 +34,21 @@ test('machine mirror preserves default focus and permits a live background widge
 
 test('microbit mirror keeps debugger visible while other LabWired defaults remain', () => {
     assert.equal(read('packages/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), panel);
-    const start = panel.indexOf('    mirrorLabwiredDisplay (runner) {');
-    const end = panel.indexOf('    setSamdButton (', start);
-    assert.ok(start >= 0 && end > start, 'actual LabWired mirror method exists');
+    const body = scopeAfter(panel, 'mirrorRunnerDisplay (runner, keyboardSet) {');
     const calls = [];
-    const Panel = new Function('window', `return class { ${panel.slice(start, end)} };`)({
+    const Panel = new Function('window', `return class { mirrorRunnerDisplay (runner, keyboardSet) ${body} };`)({
         bwMirrorMachineVideo: payload => calls.push(payload)
     });
     const p = new Panel();
     const runner = {video: () => ({width: 5, height: 5})};
     p.state = {kind: 'labwired', labwiredChip: 'board:microbit-v2'};
-    p.mirrorLabwiredDisplay(runner);
+    p.mirrorRunnerDisplay(runner);
     assert.equal(calls[0].focusController, false);
     assert.deepEqual(calls[0].videoFn(), {width: 5, height: 5});
     p.state.labwiredChip = 'board:other';
-    p.mirrorLabwiredDisplay(runner);
+    p.mirrorRunnerDisplay(runner);
     assert.equal(calls[1].focusController, undefined, 'other callers retain default focus');
     p.state.labwiredChip = 'firmware:esp32-4848s040-merged-flash';
-    p.mirrorLabwiredDisplay({...runner, esp32S040PartId: 'panel-a'});
+    p.mirrorRunnerDisplay({...runner, esp32S040PartId: 'panel-a'});
     assert.equal(calls.length, 2, 'a placed S040 retains its circuit face');
 });

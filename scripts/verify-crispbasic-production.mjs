@@ -209,8 +209,23 @@ async function codeTab (page, {basic = true} = {}) {
     await page.getByTestId('bw-code-editor').locator('.cm-content').waitFor({state: 'visible'});
     if (basic) {
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
+    }
+}
+
+async function selectBrowserBasic (page) {
+    const profile = page.getByTestId('bw-basic-profile');
+    await profile.waitFor({state: 'visible'});
+    // Board targets can also expose firmware compilers and native interpreters.
+    // This qualification deliberately chooses the public browser interpreter,
+    // retaining the authored source and the displayed board's target.
+    if (await profile.locator('option[value="crispbasic"]').count()) {
+        await profile.selectOption('crispbasic');
+        assert.equal(await profile.inputValue(), 'crispbasic');
+    } else {
+        assert.equal(await profile.inputValue(), 'bbc');
     }
 }
 
@@ -222,32 +237,19 @@ async function editSource (page, source) {
     await page.keyboard.insertText(source);
 }
 
-// Notices and conversion reports live in the real Code help popover. Open
-// that user control for an observation and restore its prior visibility; do
-// not depend on obsolete, permanently mounted status markup.
-async function withCodeInfo (page, read) {
-    const info = page.getByTestId('bw-code-info-popover');
-    const wasOpen = await info.isVisible();
-    if (!wasOpen) {
-        await page.getByTestId('bw-code-info').click();
-        await info.waitFor({state: 'visible'});
-    }
-    try {
-        return await read(info);
-    } finally {
-        if (!wasOpen && await info.isVisible()) {
-            await info.getByRole('button', {name: 'Close Code help', exact: true}).click();
-            await info.waitFor({state: 'hidden'});
-        }
-    }
+// Operation status remains available while the user-facing Info popup is
+// closed. Observe the production editor's published state without opening or
+// modifying that popup just to wait for asynchronous work.
+async function codeStatus (page) {
+    return await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status') || '';
 }
 
-async function codeStatus (page, expected) {
-    return withCodeInfo(page, async info => {
-        const status = info.getByTestId('bw-code-status');
-        await (expected === undefined ? status : status.filter({hasText: expected})).waitFor({state: 'visible'});
-        return status.textContent();
-    });
+async function waitForCodeStatus (page, expected) {
+    const expression = expected instanceof RegExp ? {source: expected.source, flags: expected.flags} : null;
+    await page.waitForFunction(({expression, text}) => {
+        const status = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
+        return expression ? new RegExp(expression.source, expression.flags).test(status) : status.includes(text);
+    }, {expression, text: expression ? null : expected});
 }
 
 async function openCodeFile (page, filename, source) {
@@ -255,33 +257,27 @@ async function openCodeFile (page, filename, source) {
     const chooser = page.waitForEvent('filechooser');
     await page.getByText('Open code file…', {exact: true}).click();
     await (await chooser).setFiles({name: filename, mimeType: 'text/plain', buffer: Buffer.from(source)});
-    await withCodeInfo(page, async () => {
-        await page.waitForFunction(name => document.querySelector(
-            '[data-testid="bw-code-info-popover"] [data-testid="bw-code-status"]')?.textContent.includes(name), filename);
-    });
+    await waitForCodeStatus(page, filename);
 }
 
 async function finished (page) {
-    return withCodeInfo(page, async info => {
-        await page.waitForFunction(() => {
-            const run = document.querySelector('[data-testid="bw-basic-run"]');
-            const status = document.querySelector('[data-testid="bw-code-info-popover"] [data-testid="bw-code-status"]')?.textContent || '';
-            return run && !run.disabled && !document.querySelector('[data-testid="bw-crispbasic-stop"]') &&
-                (/^Completed\b/.test(status) || /^CrispBASIC (?:stopped|could not|reached)/.test(status));
-        }, null, {timeout: 30000});
-        return info.getByTestId('bw-code-status').textContent();
-    });
+    await page.waitForFunction(() => {
+        const run = document.querySelector('[data-testid="bw-basic-run"]');
+        const status = document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus || '';
+        return run && !run.disabled && !document.querySelector('[data-testid="bw-crispbasic-stop"]') &&
+            (/^Completed\b/.test(status) || /^CrispBASIC (?:stopped|could not|reached)/.test(status));
+    }, null, {timeout: 30000});
 }
 
 async function runSource (page, source) {
     await editSource(page, source);
     await page.getByTestId('bw-basic-run').click();
-    const status = await finished(page);
-    return page.evaluate(status => ({
+    await finished(page);
+    return page.evaluate(() => ({
         output: document.querySelector('[data-testid="bw-basic-output"]')?.textContent,
-        status,
+        status: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus,
         diagnostic: document.querySelector('[data-testid="bw-crispbasic-diagnostic"]')?.textContent || null
-    }), status);
+    }));
 }
 
 async function successfulOutput (page, source, expected) {
@@ -539,21 +535,23 @@ END
         assert.equal((marked.match(/# @crispbasic-portable 1/g) || []).length, 1);
         const projectBefore = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
         await page.getByRole('button', {name: /To blocks/}).first().click();
-        await codeStatus(page, /To blocks is not qualified/);
+        await waitForCodeStatus(page, /To blocks is not qualified/);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), marked);
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '🐍 Py', exact: true}).click();
-        await codeStatus(page, /python is not qualified/);
+        await waitForCodeStatus(page, /python is not qualified/);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), marked);
         // Reopen saved source after discarding the checkbox preference and all
         // derived buffers: the marker alone must retain the runtime contract.
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-portable-library').uncheck();
         await openCodeFile(page, 'roundtrip.bw', marked);
         await page.getByRole('button', {name: /To blocks/}).first().click();
-        await codeStatus(page, /To blocks is not qualified/);
+        await waitForCodeStatus(page, /To blocks is not qualified/);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
         assert.equal(await page.getByTestId('bw-basic-portable-library').isChecked(), true);
@@ -590,7 +588,7 @@ WHEN flag clicked:
         await page.getByRole('button', {name: /To blocks/}).first().click();
         await page.waitForFunction(() => window.__brickwrightStore?.getState?.()?.scratchGui?.vm
             ?.toJSON().includes('PORTABLE GENERATOR'));
-        await codeStatus(page, 'Blocks loaded.');
+        await waitForCodeStatus(page, 'Blocks loaded.');
         await openCircuit(page);
         await codeTab(page);
         const portable = page.getByTestId('bw-basic-portable-library');
@@ -644,11 +642,14 @@ WHEN flag clicked:
 
         const projectBefore = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
         await page.getByRole('button', {name: /To blocks/}).first().click();
-        await codeStatus(page, /To blocks cannot preserve/);
+        await waitForCodeStatus(page, /To blocks cannot preserve/);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), source);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
-        assert.match(await withCodeInfo(page, info => info.getByTestId('bw-conversion-report').textContent()),
-            /unsupported|not preserved|refus/i);
+        // The detailed refusal is a user-facing notice inside Info.
+        const info = page.getByTestId('bw-code-info-popover');
+        if (!await info.isVisible()) await page.getByTestId('bw-code-info').click();
+        await info.waitFor({state: 'visible'});
+        assert.match(await page.getByTestId('bw-conversion-report').textContent(), /unsupported|not preserved|refus/i);
         record.portable = {source, before, observed, released,
             refusal: await codeStatus(page),
             projectSha256: createHash('sha256').update(projectBefore).digest('hex')};
@@ -675,7 +676,7 @@ WHEN flag clicked:
         await page.getByRole('button', {name: /To blocks/}).first().click();
         await page.waitForFunction(() => window.__brickwrightStore?.getState?.()?.scratchGui?.vm
             ?.toJSON().includes('LATCH TOGGLE'));
-        await codeStatus(page, 'Blocks loaded.');
+        await waitForCodeStatus(page, 'Blocks loaded.');
         await openCircuit(page, '', {clamp: true});
         await codeTab(page);
         await page.getByRole('button', {name: /From blocks/}).first().click();
@@ -726,7 +727,7 @@ WHEN flag clicked:
         await noInterpreterWorkers(page);
         const projectBefore = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
         await page.getByRole('button', {name: /To blocks/}).first().click();
-        await codeStatus(page, /To blocks cannot preserve/);
+        await waitForCodeStatus(page, /To blocks cannot preserve/);
         assert.match(await codeStatus(page), /PROCdigitalToggle/);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), record.generatedSource);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
@@ -740,7 +741,7 @@ scenario('production undefined polling refuses and disables Run even after an er
         await page.getByRole('button', {name: /To blocks/}).first().click();
         await page.waitForFunction(() => window.__brickwrightStore?.getState?.()?.scratchGui?.vm
             ?.toJSON().includes('POLLING REFUSAL'));
-        await codeStatus(page, 'Blocks loaded.');
+        await waitForCodeStatus(page, 'Blocks loaded.');
         await codeTab(page);
         await page.getByTestId('bw-basic-portable-library').check();
         await page.getByRole('button', {name: /From blocks/}).first().click();
@@ -754,7 +755,7 @@ scenario('production undefined polling refuses and disables Run even after an er
         const source = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
         const projectBefore = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
         await page.getByRole('button', {name: /To blocks/}).first().click();
-        await codeStatus(page, /CrispBASIC: wait until/);
+        await waitForCodeStatus(page, /CrispBASIC: wait until/);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), source);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         assert.equal(await page.getByTestId('bw-basic-run').isDisabled(), true);
@@ -805,7 +806,7 @@ scenario('production Stop interrupts a tight interpreter loop and Reset permits 
     await codeTab(page);
     await editSource(page, 'REPEAT\nUNTIL FALSE\n');
     await page.getByTestId('bw-basic-run').click();
-    await codeStatus(page, 'CrispBASIC is running.');
+    await waitForCodeStatus(page, 'CrispBASIC is running.');
     const ticks = await page.evaluate(async () => {
         let ticks = 0;
         const timer = setInterval(() => ticks++, 5);
@@ -818,7 +819,7 @@ scenario('production Stop interrupts a tight interpreter loop and Reset permits 
     await finished(page);
     await noInterpreterWorkers(page);
     await page.getByTestId('bw-crispbasic-reset').click();
-    await codeStatus(page, 'CrispBASIC reset.');
+    await waitForCodeStatus(page, 'CrispBASIC reset.');
     assert.equal(await page.getByTestId('bw-basic-output').textContent(), '…');
     assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
     await successfulOutput(page, 'PRINT "fresh production run"\nEND\n', 'fresh production run\r\n');

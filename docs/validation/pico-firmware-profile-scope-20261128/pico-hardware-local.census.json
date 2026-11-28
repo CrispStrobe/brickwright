@@ -1,0 +1,30 @@
+{
+ "files": {
+  "/workspace/scratch/3cdb117b9e13/compiler-validation/brick-external-audit/test/pico-basic-hardware.test.mjs": {
+   "tests": 10,
+   "passed": 10,
+   "failed": 0,
+   "stdoutBytes": 0,
+   "skipped": [
+    {
+     "name": "real pico-bbcbasic UART firmware accepts the host hardware protocol",
+     "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media"
+    },
+    {
+     "name": "real pico-piccolo UART firmware accepts the host hardware protocol",
+     "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media"
+    },
+    {
+     "name": "real pico-stefan UART firmware accepts the host hardware protocol",
+     "reason": "set PICO_BASIC_MEDIA_DIR for a local firmware run; CI acquires the reviewed Pico BASIC media"
+    },
+    {
+     "name": "each hardware firmware download resolves its reviewed hash and dialect",
+     "reason": "set BW_TEST_LIVE_PICO_DOWNLOAD for local acquisition proof; CI verifies the reviewed Pico BASIC downloads"
+    }
+   ],
+   "todo": []
+  }
+ },
+ "events": 10
+}
