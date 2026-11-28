@@ -18,10 +18,10 @@ const cadMethod = section(source, 'async function openCadRobot (', 'async functi
 function statusFixture(text = statusMethods) {
     const editor = {dataset: {codeOperationStatus: 'Completed.'}};
     const run = {disabled: false};
-    let stop = null;
+    let stop = null, runPresent = true;
     const document = {querySelector(selector) {
         if (selector === '[data-testid="bw-code-editor"]') return editor;
-        if (selector === '[data-testid="bw-basic-run"]') return run;
+        if (selector === '[data-testid="bw-basic-run"]') return runPresent ? run : null;
         if (selector === '[data-testid="bw-crispbasic-stop"]') return stop;
         return null; // Info is closed: no bw-code-status element is mounted.
     }};
@@ -38,7 +38,8 @@ function statusFixture(text = statusMethods) {
     // Functions are declarations in the context; return them without changing
     // their browser predicates or giving them an alternate state source.
     const api = new Function('document', `${text}\nreturn {codeStatus, waitForCodeStatus, finished};`)(document);
-    return {...api, page, editor, run, setStop(value) { stop = value; }};
+    return {...api, page, editor, run, setStop(value) { stop = value; },
+        setRunPresent(value) { runPresent = value; }};
 }
 
 test('production completion observes the published status with Info closed and requires idle controls', async () => {
@@ -56,6 +57,27 @@ test('production completion observes the published status with Info closed and r
     await f.finished(f.page); assert.equal(result, true);
     delete f.editor.dataset.codeOperationStatus;
     await f.finished(f.page); assert.equal(result, false);
+});
+
+test('completion retains every Run, Stop and terminal-status combination with Info closed', async () => {
+    const statuses = [
+        ['Completed.', true], ['CrispBASIC stopped.', true],
+        ['CrispBASIC could not run.', true], ['CrispBASIC reached its output limit.', true],
+        ['CrispBASIC is running.', false], ['', false], ['Unexpected error.', false], ['Completedness', false]
+    ];
+    const f = statusFixture(); let observed, cases = 0;
+    f.page.waitForFunction = async predicate => { observed = Boolean(predicate()); };
+    for (const present of [false, true]) for (const disabled of [false, true]) for (const stop of [false, true]) {
+        for (const [status, terminal] of statuses) {
+            f.setRunPresent(present); f.run.disabled = disabled; f.setStop(stop ? {} : null);
+            f.editor.dataset.codeOperationStatus = status;
+            await f.finished(f.page);
+            assert.equal(observed, present && !disabled && !stop && terminal,
+                JSON.stringify({present, disabled, stop, status}));
+            cases++;
+        }
+    }
+    assert.equal(cases, 64);
 });
 
 test('production refusal waits and result reads use the same current operation status', async () => {
@@ -80,18 +102,23 @@ async function runCadSequence(text = cadMethod) {
         __brickwrightStore: {getState: () => ({scratchGui: gui})},
         __bwCad: {editor: {session: {state: {document: {id: 'robot-tt-rover'}, revision: 2},
             serialize: () => 'unchanged CAD document'}, whenIdle: async () => {}}}};
-    let uploaded = false;
+    let uploaded = false, blocksSelected = false;
     const control = {async click() {}, async waitFor() {}, first() { return this; },
         async evaluateAll() { throw new Error('use a named real control'); }};
     const page = {
-        getByRole(role, {name}) {
+        getByRole(role, {name, selected}) {
             assert.equal(role, 'tab');
             return {async click() {
                 actions.push(`tab:${String(name)}`);
                 if (String(name) === '/Circuit/' && uploaded) {
+                    assert.equal(blocksSelected, true, 'Circuit reopened before visible Blocks selection');
                     gui.vm.runtime.circuitBoard = {parts: ['uno', 'left', 'right'].map(id => ({id}))};
                     window.__board = gui.vm.runtime.circuitBoard;
                 }
+            }, async waitFor({state}) {
+                assert.equal(name, 'Blocks'); assert.equal(selected, true); assert.equal(state, 'visible');
+                assert.equal(uploaded, true, 'the upload must finish before its Blocks selection');
+                actions.push('selected:Blocks'); blocksSelected = true;
             }};
         },
         getByTestId() { return {...control, getByRole(role, {name}) {
@@ -120,7 +147,7 @@ async function runCadSequence(text = cadMethod) {
 }
 
 test('CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board', async () => {
-    assert.deepEqual(await runCadSequence(), ['tab:/Circuit/', 'upload', 'tab:/Circuit/', 'tab:CAD', 'tab:Code']);
+    assert.deepEqual(await runCadSequence(), ['tab:/Circuit/', 'upload', 'selected:Blocks', 'tab:/Circuit/', 'tab:CAD', 'tab:Code']);
 });
 
 test('the CAD gate regression control detects omitting the post-upload Circuit activation', async () => {
@@ -129,4 +156,11 @@ test('the CAD gate regression control detects omitting the post-upload Circuit a
     const mutated = cadMethod.slice(0, start) + cadMethod.slice(start).replace(old, '');
     assert.notEqual(mutated, cadMethod);
     await assert.rejects(runCadSequence(mutated), /before opening the replacement Circuit/);
+});
+
+test('the CAD gate regression control waits for the rendered post-upload Blocks selection', async () => {
+    const wait = "    await page.getByRole('tab', {name: 'Blocks', exact: true, selected: true}).waitFor({state: 'visible'});\n";
+    const mutated = cadMethod.replace(wait, '');
+    assert.notEqual(mutated, cadMethod);
+    await assert.rejects(runCadSequence(mutated), /before visible Blocks selection/);
 });

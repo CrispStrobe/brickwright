@@ -18,7 +18,8 @@ output, source refusal, worker and cleanup assertions remain in place.
 The two CAD cases failed before requesting any CAD assets. Their screenshots show
 the uploaded Scout project in Blocks. Successful SB3 upload returns to Blocks,
 unmounting the previously displayed Circuit. The gate now waits for that actual
-upload to finish and reopens Circuit through its public tab before requiring the
+upload to finish, waits for Blocks to be visibly selected, and reopens Circuit
+through its public tab before requiring the
 replacement live electrical board. The board identity, part IDs, CAD bindings,
 shared clock, mechanical motion and cancellation assertions are unchanged.
 
@@ -28,10 +29,23 @@ The relevant evidence is `artifacts/crispbasic-production/result.json`,
 `failure-1.png`, `failure-11.png` and `browser.log` inside that artifact.
 
 Local validation: `node --check scripts/verify-crispbasic-production.mjs` and
-`node --test test/crispbasic-production-ui.test.mjs` passed (4 tests, no skips).
+`node --test test/crispbasic-production-ui.test.mjs` passed (6 tests, no skips), including all 64 Run/Stop/status combinations.
 The tests execute the gate's actual predicates and tab sequence, including a
-negative control that removes post-upload Circuit activation. They do not claim
+negative controls that remove post-upload Circuit activation or the rendered
+Blocks selection wait. The latter condition also appears in concurrent repair
+`bae4211087c236162f51de6e5d50b1e5c3af786d`; it is retained here while operational
+waits continue using the existing published status attribute. They do not claim
 to render the application. Local Chromium cannot start under the executor's
 socket restriction; the unchanged hosted production job must qualify all 14
 scenarios on the composed commit before landing. No runtime/vendor/compiler
 payload, production UI, timeout or required gate has been changed by this repair.
+
+The final review also compared stacked PR #1868, whose sole commit is
+`bae4211087c236162f51de6e5d50b1e5c3af786d` on the same board prerequisite.
+Both approaches retain the case-sensitive filename/completion predicates and
+all 14 scenarios. This repair retains all 181 original assertion call sites and
+all existing timeout settings, uses the public rendered Blocks selection before
+Circuit, and opens Info only for the visible refusal report (preserving an
+already open popover). Operational reads use the same existing
+`data-code-operation-status` contract used by the 8086 browser gate. The
+competing status-popover polling implementation is not required for those reads.
