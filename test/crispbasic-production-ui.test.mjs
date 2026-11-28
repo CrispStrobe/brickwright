@@ -159,6 +159,7 @@ test('the CAD gate regression control detects omitting the post-upload Circuit a
 });
 
 test('the CAD gate regression control waits for the rendered post-upload Blocks selection', async () => {
+    // gate-shapes-allow: this is the exact source needle removed by a negative control, not a browser appearance verdict.
     const wait = "    await page.getByRole('tab', {name: 'Blocks', exact: true, selected: true}).waitFor({state: 'visible'});\n";
     const mutated = cadMethod.replace(wait, '');
     assert.notEqual(mutated, cadMethod);

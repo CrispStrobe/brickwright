@@ -62,6 +62,7 @@ try {
             await page.getByTestId('bw-mm-row').filter({hasText: `Test ${kind}`}).getByTestId('bw-mm-run').click();
 
             if (kind === 'gpascal') {
+                // gate-shapes-allow: this firmware boot banner is an endpoint, not a transient UI; other profiles assert CPU memory, pixels and key press/release.
                 await page.getByTestId('bw-serial-console').getByText(/G-Pascal compiler, version/).waitFor();
             } else if (kind.startsWith('i80')) {
                 await page.waitForFunction(() => {
