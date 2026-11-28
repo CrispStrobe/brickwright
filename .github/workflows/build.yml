@@ -127,6 +127,9 @@ on:
       - 'docs/app-store-metadata.md'
       - 'docs/ARCADE-888-OPEN-FAILURES.md'
       - 'docs/ARCADE-CLASS-LINEAGE.md'
+      - 'docs/LANGUAGE-DEVICE-MATRIX-PLAN.md'
+      - 'docs/MEDIA-LAB-LIBRARY-ROADMAP.md'
+      - 'docs/WORKBENCH-OWNER-ROADMAP.md'
 permissions:
   contents: read
   pages: write
