@@ -55,8 +55,42 @@ test('named FreeDOS VGA route carries four selected media to the board loader', 
 test('named profile refuses non-type-1 HDD and malformed floppy before boot', () => {
     assert.throws(() => localFreedosVgaMachine({hdd: file('other.img', 4 * 17 * 512)}),
         /306×4×17/);
-    assert.throws(() => localFreedosVgaMachine({floppy: file('bad.img', 1474560)}),
-        /360KB or 1.2MB/);
+    for (const size of [0, 720 * 1024, ...[360, 1200, 1440].flatMap(kib => [kib * 1024 - 1, kib * 1024 + 1])]) {
+        assert.throws(() => localFreedosVgaMachine({floppy: file('bad.img', size)}),
+            /360 KiB, 1200 KiB or 1440 KiB floppy image/, `accepted malformed floppy length ${size}`);
+    }
+});
+
+test('all admitted FreeDOS floppy sizes retain their exact bytes and geometry through the named loader', async () => {
+    for (const [kib, cylinders, sectors] of [[360, 40, 9], [1200, 80, 15], [1440, 80, 18]]) {
+        const bytes = new Uint8Array(kib * 1024);
+        const bios = new Uint8Array(65536);
+        bytes[0] = 0xeb;
+        bytes[bytes.length - 1] = 0x5a;
+        const cfg = localFreedosVgaMachine({floppy: file(`boot-${kib}.img`, bytes.length),
+            bios: file('bios.rom', bios.length)});
+        const fetched = [];
+        let detail;
+        await runMachineConfig(cfg, {fetcher: async ref => {
+            fetched.push(ref.url);
+            return {bytes: ref.url === 'local-media:floppy' ? bytes : bios};
+        }, dispatch: value => { detail = value; }});
+        assert.deepEqual(fetched.sort(), ['local-media:bios', 'local-media:floppy']);
+        assert.equal(detail.kind, 'i80386');
+        assert.equal(detail.machinePreset, 'freedos-vga');
+        assert.equal(detail.slotId, 'floppy');
+        assert.deepEqual(detail.geometry, {cylinders, heads: 2, sectors, bytesPerSector: 512});
+        assert.strictEqual(detail.bytes, bytes);
+        assert.strictEqual(detail.i80386Media.bios, bios);
+        const {adapter} = await createDebugTarget('i80386', {profile: detail.machinePreset});
+        const applied = applyMedia({kind: 'i80386', adapter, machine: adapter.machine},
+            {...detail.i80386Media, floppy: detail.bytes});
+        assert.deepEqual(applied.errors, []);
+        assert.deepEqual(applied.applied.sort(), ['bios', 'floppy']);
+        assert.equal(adapter.machine.chips.fdc1.drives[0].image.length, bytes.length);
+        assert.equal(adapter.machine.chips.fdc1.drives[0].image[0], 0xeb);
+        assert.equal(adapter.machine.chips.fdc1.drives[0].image[bytes.length - 1], 0x5a);
+    }
 });
 
 test('existing arbitrary-CHS DOSBox boot keeps its custom config path', async () => {

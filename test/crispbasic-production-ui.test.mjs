@@ -5,6 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {CrispBasicOutput} from '../overlay/scratch-gui/src/lib/crispbasic-runner.js';
+import {prepareSource} from '../packages/crisp-basic/src/source.mjs';
 
 const source = readFileSync(new URL('../scripts/verify-crispbasic-production.mjs', import.meta.url), 'utf8');
 function section(text, start, end) {
@@ -100,6 +102,138 @@ test('portable production journey opens and closes public Code help around the c
         assert.notEqual(changed, prefix, 'negative control must change the actual production journey');
         await assert.rejects(run(changed), assert.AssertionError);
     }
+});
+
+const outputMethods = section(source, 'function observeCrispBasicOutput (', 'async function appPage (');
+function outputFixture () {
+    const window = {}, sent = [];
+    const document = {baseURI: 'https://example.test/workbench/'};
+    class Worker {
+        listeners = [];
+        addEventListener(type, listener) { assert.equal(type, 'message'); this.listeners.push(listener); }
+        postMessage(command, ...options) { sent.push({worker: this, command, options}); return 'forwarded'; }
+        emit(data) { for (const listener of this.listeners) listener({data}); }
+    }
+    const api = new Function('window', 'document', 'Worker', 'assert', 'CrispBasicOutput', 'prepareSource',
+        outputMethods + '\nreturn {observeCrispBasicOutput, graphicsOutput};')(
+        window, document, Worker, assert, CrispBasicOutput, prepareSource);
+    api.observeCrispBasicOutput();
+    const view = {visible: true, textPanels: 0};
+    const evidence = {workers: []};
+    const page = {
+        getByTestId(id) {
+            if (id === 'bw-vdu-terminal') return {locator(selector) {
+                assert.equal(selector, 'canvas');
+                return {async waitFor(options) {
+                    assert.deepEqual(options, {state: 'visible'});
+                    assert.equal(view.visible, true, 'the public VDU must be visible');
+                }};
+            }};
+            assert.equal(id, 'bw-basic-output');
+            return {async count() { return view.textPanels; }, async textContent() {
+                throw new Error('graphics do not render the duplicate bw-basic-output panel');
+            }};
+        },
+        async evaluate(read) { return read(); }
+    };
+    return {...api, page, view, evidence, window, Worker, sent,
+        start(code, {moduleURL = 'https://example.test/workbench/static/crispbasic/wasm/crispbasic.mjs'} = {}) {
+            const worker = new Worker();
+            const command = {type: 'start', version: 1, moduleURL, runId: evidence.workers.length + 1,
+                source: prepareSource(code).numberedSource, input: new Uint8Array([7])};
+            const transfer = [command.input.buffer];
+            assert.equal(worker.postMessage(command, transfer), 'forwarded');
+            assert.equal(sent.at(-1).worker, worker);
+            assert.equal(sent.at(-1).command, command, 'the exact command object must reach the native method');
+            assert.equal(sent.at(-1).options[0], transfer, 'transfer options must be forwarded unchanged');
+            evidence.workers.push('https://example.test/workbench/static/crispbasic/src/wasm-worker.mjs');
+            return {worker, command};
+        }};
+}
+
+const graphicsProgram = 'PRINT 2\nGCOL 0,2\nEND\n';
+const graphicsBytes = new Uint8Array([...Buffer.from('         2\r\n'), 18, 0, 2]);
+function completeOutput(worker, bytes = graphicsBytes) {
+    // Split the VDU's argument bytes across messages, as the real worker may.
+    const first = {version: 1, type: 'output', bytes: bytes.slice(0, -1)};
+    worker.emit(first);
+    worker.emit({version: 1, type: 'output', bytes: bytes.slice(-1)});
+    worker.emit({version: 1, type: 'result', status: 'completed', exitCode: 0});
+    return first;
+}
+
+test('graphics qualification observes unchanged real-worker bytes and decodes each current run independently', async () => {
+    const f = outputFixture();
+    const first = f.start(graphicsProgram);
+    const commandBefore = structuredClone(first.command);
+    const message = completeOutput(first.worker), bytesBefore = message.bytes.slice();
+    assert.equal(await f.graphicsOutput(f.page, f.evidence, 1, graphicsProgram), '         2\r\n');
+    assert.deepEqual(first.command, commandBefore);
+    assert.deepEqual(message.bytes, bytesBefore, 'observing must not consume, detach or rewrite output');
+    const secondCode = graphicsProgram.replace('2\nGCOL', '3\nGCOL');
+    const second = f.start(secondCode);
+    completeOutput(second.worker, new Uint8Array([...Buffer.from('         3\r\n'), 18, 0, 2]));
+    assert.equal(await f.graphicsOutput(f.page, f.evidence, 2, secondCode), '         3\r\n');
+    assert.equal(f.evidence.basicOutput.runs.length, 2);
+    assert.deepEqual(f.evidence.basicOutput.runs[0].bytes, [...graphicsBytes]);
+});
+
+test('graphics qualification refuses an unobserved, wrong-module or stale interpreter run', async () => {
+    for (const wrongURL of ['https://example.test/other/crispbasic.mjs',
+        'https://other.test/workbench/static/crispbasic/wasm/crispbasic.mjs']) {
+        const f = outputFixture(), {worker} = f.start(graphicsProgram, {moduleURL: wrongURL});
+        completeOutput(worker);
+        assert.equal(worker.listeners.length, 0, 'unrelated workers must not be observed');
+        await assert.rejects(f.graphicsOutput(f.page, f.evidence, 1, graphicsProgram), /no missing, extra or stale/);
+    }
+    const f = outputFixture(), {worker} = f.start(graphicsProgram); completeOutput(worker);
+    await assert.rejects(f.graphicsOutput(f.page, f.evidence, 2, graphicsProgram), /actual interpreter worker/);
+    f.evidence.workers.push(f.evidence.workers[0]);
+    await assert.rejects(f.graphicsOutput(f.page, f.evidence, 2, graphicsProgram), /no missing, extra or stale/);
+    delete f.window.__crispBasicOutputProbe;
+    await assert.rejects(f.graphicsOutput(f.page, {workers: [f.evidence.workers[0]]}, 1, graphicsProgram),
+        /real interpreter output must be observed/);
+});
+
+test('graphics qualification refuses another listing, failed completion and malformed or late output', async () => {
+    for (const change of [
+        (f, worker) => { f.window.__crispBasicOutputProbe.runs[0].source = '10 PRINT 99\n'; },
+        (f, worker) => { f.window.__crispBasicOutputProbe.runs[0].result.exitCode = 73; },
+        (f, worker) => { f.window.__crispBasicOutputProbe.runs[0].result.status = 'error'; },
+        (f, worker) => worker.emit({version: 2, type: 'output', bytes: new Uint8Array([65])}),
+        (f, worker) => worker.emit({version: 1, type: 'output', bytes: new Uint8Array([65])}),
+        (f, worker) => worker.postMessage(f.sent[0].command)
+    ]) {
+        const f = outputFixture(), {worker} = f.start(graphicsProgram); completeOutput(worker);
+        change(f, worker);
+        await assert.rejects(f.graphicsOutput(f.page, f.evidence, 1, graphicsProgram), assert.AssertionError);
+    }
+});
+
+test('graphics output evidence cannot replace the visible public VDU or admit a duplicate text panel', async () => {
+    const f = outputFixture(), {worker} = f.start(graphicsProgram); completeOutput(worker);
+    f.view.visible = false;
+    await assert.rejects(f.graphicsOutput(f.page, f.evidence, 1, graphicsProgram), /public VDU must be visible/);
+    f.view.visible = true; f.view.textPanels = 1;
+    await assert.rejects(f.graphicsOutput(f.page, f.evidence, 1, graphicsProgram), /visible VDU only/);
+});
+
+test('the actual round-trip read rejects the former missing-panel route and retains its exact text assertion', async () => {
+    const read = section(source, '        const originalOutput =',
+        "        await page.getByTestId('bw-code-editor').getByRole('button', {name: '🧩 Pseudo'");
+    const run = async (text, bytes = graphicsBytes) => {
+        const f = outputFixture(), {worker} = f.start(graphicsProgram); completeOutput(worker, bytes);
+        const readOutput = new Function('graphicsOutput', 'assert', 'page', 'evidence', 'original',
+            `return (async () => {${text}\nreturn originalOutput;})();`);
+        return readOutput(f.graphicsOutput, assert, f.page, f.evidence, graphicsProgram);
+    };
+    assert.equal(await run(read), '         2\r\n');
+    const old = read.replace('graphicsOutput(page, evidence, 1, original)',
+        "page.getByTestId('bw-basic-output').textContent()");
+    assert.notEqual(old, read, 'the negative control changes the actual production read');
+    await assert.rejects(run(old), /graphics do not render the duplicate bw-basic-output panel/);
+    await assert.rejects(run(read, new Uint8Array([...Buffer.from('         3\r\n'), 18, 0, 2])),
+        assert.AssertionError, 'an unrelated successful run cannot satisfy the unchanged exact output assertion');
 });
 
 function statusFixture(text = statusMethods) {

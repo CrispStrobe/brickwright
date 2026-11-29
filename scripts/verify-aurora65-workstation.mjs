@@ -22,7 +22,7 @@ for (const base of ['../package.json',
 if (!chromium) throw new Error('Playwright is not installed');
 
 const url = process.env.PROOF_URL || 'http://localhost:8617/';
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1800, height: 1100}});
 const failures = [];
 const check = (name, ok, detail = '') => {
@@ -112,13 +112,15 @@ try {
     check('physical circuit keyboard exposes all 74 keys', keyNames.length === 74,
         `${keyNames.length} unique keys`);
 
-    // Boot through the same two visible controls a learner uses. Build Machine
-    // publishes the extracted bus; Sim starts the runner with the ROM that the
-    // gallery loader already placed in the machine-media slot.
-    await page.getByRole('button', {name: /build machine/i}).click({force: true});
-    await page.waitForFunction(() => document.querySelector('[data-build-machine]')?.textContent?.includes('✓'),
-        null, {timeout: 15000});
-    check('Build Machine accepts the drawn address decode', true);
+    await page.waitForFunction(() => window.__benchTarget?.state() === 'halted' &&
+        window.__bwMachineBoard?.board === window.__board &&
+        window.__board?.getDeviceState('vga'), null, {timeout: 20000});
+    const blankAtReset = await page.evaluate(() => {
+        const board = window.__board;
+        return board.getDeviceState('vga').videoFrame().signal === false &&
+            !board.getDeviceState('oled1').fb.some(byte => byte !== 0);
+    });
+    check('gallery attaches the drawn workstation at reset with both screens blank', blankAtReset);
     await page.getByRole('radio', {name: /sim mode/i}).click({force: true});
 
     await page.waitForFunction(() => {

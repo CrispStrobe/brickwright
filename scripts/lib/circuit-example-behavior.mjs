@@ -12,7 +12,7 @@ import {checkWaveformLesson} from './circuit-waveform-lessons.mjs';
 import {checkPeripheralLesson} from './circuit-peripheral-lessons.mjs';
 import {checkReferenceLesson} from './circuit-reference-lessons.mjs';
 import {checkDigitalLesson} from './circuit-digital-lessons.mjs';
-import {check6502Bench, checkCardiacNightLight, checkWiredTrainer, checkZ80Bench} from './circuit-retro-lessons.mjs';
+import {check6502Bench, check8086Blink, checkCardiacNightLight, checkWiredTrainer, checkZ80Bench} from './circuit-retro-lessons.mjs';
 
 const logicChecks = (and) => ({
     sampleMs: 20,
@@ -24,10 +24,6 @@ const logicChecks = (and) => ({
 });
 
 const behaviors = {
-    'i8086-blink': {
-        led: 'led0', sampleMs: 20, durationMs: 1500,
-        checks: [{at: 200, lit: true}, {at: 700, lit: false}, {at: 1200, lit: true}]
-    },
     '01-blink': {
         sampleMs: 20,
         durationMs: 1650,
@@ -346,12 +342,13 @@ export async function checkBehavior (bench, circuit, examples) {
         if (cp1) return cp1;
     }
     if (['eater6502-contention-bug', 'eater6502-bench', 'eater6502-blink', 'eater6502-vdp-hello',
-        'aurora65-workstation'].includes(bench.id)) {
+        'eater6502-full-build', 'aurora65-workstation'].includes(bench.id)) {
         return check6502Bench(bench, circuit, examples);
     }
     if (bench.id === 'kim1-wired-io' || bench.id === 'busch-microtronic-wired-io') {
         return checkWiredTrainer(bench, circuit);
     }
+    if (bench.id === 'i8086-blink') return check8086Blink(bench, circuit, examples);
     if (bench.id === 'z80-bench' || bench.id === 'z80-pd-bench') return checkZ80Bench(bench, circuit, examples);
     if (bench.id === 'cardiac-night-light') return checkCardiacNightLight(circuit);
     if (bench.id === 'eater6502-crtc80') return checkCrtc80(bench, circuit, examples);

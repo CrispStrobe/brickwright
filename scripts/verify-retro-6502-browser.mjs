@@ -236,7 +236,28 @@ try {
     await vdpHelloFrame(`[data-testid="bw-ctl-simplevga-${video}"] canvas`);
     console.log('VDP Hello renders in the original screen and in a manually bound Controller screen.');
 
+    async function runLedBench(id, title, targetKind) {
+        await openExample(id, title);
+        await page.waitForFunction(kind => window.__bwPendingMedia?.detail?.kind === kind &&
+            window.__benchTarget?.state() === 'halted' &&
+            window.__bwMachineBoard?.board === window.__board, targetKind);
+        const litBits = () => page.evaluate(() => Array.from({length: 8}, (_, bit) => bit)
+            .filter(bit => window.__board.ledBrightness(`led${bit}`) > 0.1));
+        assert.deepEqual(await litBits(), []);
+        await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+        await page.waitForFunction(() => window.__board.ledBrightness('led0') > 0.1);
+        await page.waitForFunction(() => window.__board.ledBrightness('led1') > 0.1);
+        console.log(`${title} walks its physical LEDs after Run.`);
+    }
+
+    await runLedBench('z80-pd-bench', 'Z80 Computer, USB-FIFO Design', 'z80');
+    await runLedBench('eater6502-blink', '6502 Blink', 'eater6502');
+
     await openExample('aurora65-workstation', 'Aurora-65 Display Workstation');
+    await page.getByTestId('bw-ctl-simplevga-vgaMonitor').waitFor();
+    await runGalleryRom(async () => {
+        assert.equal(await page.evaluate(() => window.__board.getDeviceState('vga').videoFrame().signal), false);
+    });
     await activeFrame('vgaMonitor', 160, 128);
     console.log('Aurora/65 boots into its SimpleVGA Controller display.');
     assert.equal(await page.getByTestId('bw-open-logikus').count(), 0);

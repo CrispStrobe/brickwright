@@ -689,6 +689,14 @@ class CircuitTab extends React.Component {
         }
     }
 
+    replayPendingMedia (pending) {
+        requestAnimationFrame(() => {
+            if (window.__bwPendingMedia !== pending) return;
+            const type = pending.type === 'asm' ? 'bw-asm-rom-ready' : 'bw-machine-media-load';
+            window.dispatchEvent(new CustomEvent(type, {detail: pending.detail}));
+        });
+    }
+
     _findHistoryButton = symbol => this._boxRef.current && Array.from(
         this._boxRef.current.querySelectorAll('button')
     ).find(button => button.textContent.trim() === symbol)
@@ -723,9 +731,7 @@ class CircuitTab extends React.Component {
         if (prevState && !prevState.machineBooted && this.state.machineBooted &&
             window.__bwPendingMedia) {
             const pending = window.__bwPendingMedia;
-            requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(
-                pending.type === 'asm' ? 'bw-asm-rom-ready' : 'bw-machine-media-load',
-                {detail: pending.detail})));
+            this.replayPendingMedia(pending);
         }
         // The receiver can remount while its component module stays cached.
         this._replayCircuitFile();
@@ -745,11 +751,7 @@ class CircuitTab extends React.Component {
             // the retained image so a handoff made while Code owned the tab
             // cannot be stranded in an older hidden panel instance.
             const pending = window.__bwPendingMedia;
-            if (pending) {
-                requestAnimationFrame(() => window.dispatchEvent(new CustomEvent(
-                    pending.type === 'asm' ? 'bw-asm-rom-ready' : 'bw-machine-media-load',
-                    {detail: pending.detail})));
-            }
+            if (pending) this.replayPendingMedia(pending);
         }
         this._syncStageAttr();
         this._ensureStageHost();
@@ -1837,7 +1839,7 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-board-ready'));
         const media = pending.media;
         if (!media) return;
-        if (media.kind === 'z80') media.wiredZ80Board = board;
+        if (media.kind === 'z80' && media.bootCompletion) media.wiredZ80Board = board;
         if (media.circuitVideo6502) {
             try {
                 media.machineConfig6502 = bindGrayFramebufferToCircuit(
@@ -2180,11 +2182,13 @@ class CircuitTab extends React.Component {
                 throw new Error('not a circuit (no parts with wires or nets)');
             }
             const circuitFirmware = opts?.circuitFirmware;
+            const cpu = data.parts.find(part => /^(w65c02|z80|i?808[68])$/.test(part.kind));
+            const exampleMachine = cpu && (cpu.kind === 'w65c02' ? 'eater6502' :
+                cpu.kind === 'z80' ? 'z80' : 'i8086');
             const wiredCpu = circuitFirmware?.kind === 'z80' ? 'z80' : 'w65c02';
-            const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' &&
-                data.parts.some(part => part.kind === 'i8086');
+            const wiredBlink = !circuitFirmware && ex.id === 'i8086-blink' && exampleMachine === 'i8086';
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
-                (wiredBlink || data.parts.some(part => part.kind === wiredCpu));
+                (circuitFirmware ? cpu?.kind === wiredCpu : Boolean(exampleMachine));
             if (circuitFirmware && !wiredBoot) throw new Error(`This firmware requires a ${wiredCpu} circuit.`);
             const microtronicPart = data.parts.find(item => item.kind === 'busch-microtronic');
             const kim1Part = data.parts.find(item => item.kind === 'kim-1');
@@ -2258,54 +2262,23 @@ class CircuitTab extends React.Component {
             } catch (e) {
                 console.warn('[brickwright] example controller layout failed', e);
             }
-            // The example's own ROM, if it ships one. Three machine benches
-            // used to extract a machine cleanly and then boot with ZERO ROM
-            // bytes — the bus extract was never the problem, there was simply
-            // no image (D7). Now that sb3-creator builds and declares them,
-            // the bench that HAS an image boots its own program instead of
-            // asking the learner to pick a generic preset from the loader.
-            //
-            // Non-fatal on purpose, like the faceplate above: a machine with
-            // no image is still the machine the example wires, and the
-            // preset loader remains available. The event is the SAME one
-            // CircuitDesigner's preset buttons dispatch, so it takes the
-            // established path — this tab stashes it to window.__bwPendingMedia
-            // and debug-panel applies it when the panel mounts, which is what
-            // makes an example loaded BEFORE the debugger exists still boot.
+            // Stage gallery firmware on the board after the designer has loaded and
+            // extracted it. An explicit Code or Machines launch owns its run intent.
             let wiredMedia = circuitFirmware || null;
             let mediaError = null;
-            // Gallery displays start at reset. Machines and Code launches retain their boot behavior.
-            const startPaused = wiredBlink || (!opts?.activateCircuit &&
-                ['eater6502-full-build', 'eater6502-crtc80', 'eater6502-vdp-hello'].includes(ex.id));
+            const startPaused = wiredBlink || !opts?.activateCircuit;
             try {
                 const romPath = ex.files && ex.files.rom;
-                if (romPath && !circuitFirmware) {
-                    // The machine kind comes off the parts actually on the
-                    // board, not off the example id or its category — the
-                    // same test CircuitDesigner uses to decide it has a
-                    // retro CPU at all.
-                    const cpu = data.parts.find(pt => pt.kind === 'w65c02' || pt.kind === 'z80'
-                        || pt.kind === 'i8086' || pt.kind === '8086'
-                        || pt.kind === 'i8088' || pt.kind === '8088');
-                    if (cpu) {
-                        const rres = await fetch(`examples/${romPath}`);
-                        if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
-                        const bytes = new Uint8Array(await rres.arrayBuffer());
-                        // An 8086/8088 must not fall through to the 6502
-                        // bench: its ROM would be run as 6502 opcodes and
-                        // the panel would show a plausible, wrong machine.
-                        // The 8088 shares the 8086's kind for the same
-                        // reason the extractor and the core do — same
-                        // instruction set, different bus width.
-                        const kind = cpu.kind === 'z80' ? 'z80'
-                            : /^(i8086|8086|i8088|8088)$/.test(cpu.kind) ? 'i8086'
-                                : 'eater6502';
-                        const media = {slotId: 'rom', bytes, kind, profile: wiredBlink ? 'blink' : null,
-                            name: romPath.split('/').pop(), ...(startPaused ? {startPaused} : {}),
-                            ...(wiredBlink ? {wiredExample: true} : {})};
-                        if (wiredBoot && (kind === 'eater6502' || wiredBlink)) wiredMedia = media;
-                        else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: media}));
-                    }
+                if (romPath && exampleMachine && !circuitFirmware) {
+                    const rres = await fetch(`examples/${romPath}`);
+                    if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
+                    const bytes = new Uint8Array(await rres.arrayBuffer());
+                    const media = {slotId: 'rom', bytes, kind: exampleMachine,
+                        profile: wiredBlink ? 'blink' : null, name: romPath.split('/').pop(),
+                        ...(startPaused ? {startPaused} : {}),
+                        ...(wiredBoot && exampleMachine === 'i8086' ? {wiredExample: true} : {})};
+                    if (wiredBoot) wiredMedia = media;
+                    else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: media}));
                 } else if (!circuitFirmware && wiredBoot && ex.id === 'eater6502-full-build') {
                     const {make6502LcdHelloRom} = await import('bw-circuit-ui/model/m6502-lcd-preset.js');
                     wiredMedia = {slotId: 'rom', bytes: make6502LcdHelloRom(0x6000),
@@ -2313,7 +2286,7 @@ class CircuitTab extends React.Component {
                 }
             } catch (e) {
                 console.warn('[brickwright] example ROM load failed', e);
-                if (wiredBlink || ex.id === 'eater6502-full-build') mediaError = e.message;
+                mediaError = e.message;
             }
             const pins = !!(prog && prog.pins);
             // Switching to the Designer is the point of clicking an example —
