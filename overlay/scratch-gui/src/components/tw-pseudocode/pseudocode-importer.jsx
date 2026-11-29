@@ -400,8 +400,8 @@ const L10N = {
         asmModeLabel: 'Mode:', asmSource: 'Source (editable)', asmListing: 'Listing (from compiler)',
         asmBlinkRunning: (machine, route) => `Blink 0 is running on ${machine} · ${route}`,
         asmExampleLabel: 'Example:', asmExamplePick: 'choose…',
-        stcFirmwareLabel: 'Prebuilt firmware circuit:',
-        stcFirmwareReplace: name => `Open "${name}"? This replaces the current project, code and circuit. Save any work you want to keep first.`,
+        stcFirmwareLabel: 'Prebuilt firmware',
+        stcFirmwareReplace: name => `Open "${name}"? This replaces the current project and circuit. Your ASM draft stays in Code.`,
         stcFirmwareLoading: 'Loading firmware and circuit…',
         stcFirmwareSources: 'Sources, patches and licences',
         asmExampleReplace: 'Replace what is in the assembly editor?',
@@ -805,8 +805,8 @@ const L10N = {
         asmModeLabel: 'Modus:', asmSource: 'Source (editierbar)', asmListing: 'Listing (vom Compiler)',
         asmBlinkRunning: (machine, route) => `LED 0 blinkt auf ${machine} · ${route}`,
         asmExampleLabel: 'Beispiel:', asmExamplePick: 'wählen…',
-        stcFirmwareLabel: 'Fertige Firmware-Schaltung:',
-        stcFirmwareReplace: name => `„${name}“ öffnen? Dies ersetzt Projekt, Code und Schaltung. Speichere vorher alles, was du behalten möchtest.`,
+        stcFirmwareLabel: 'Fertige Firmware',
+        stcFirmwareReplace: name => `„${name}“ öffnen? Dies ersetzt Projekt und Schaltung. Dein ASM-Entwurf bleibt im Code-Editor.`,
         stcFirmwareLoading: 'Firmware und Schaltung werden geladen…',
         stcFirmwareSources: 'Quellen, Änderungen und Lizenzen',
         asmExampleReplace: 'Inhalt des Assembler-Editors ersetzen?',
@@ -3046,12 +3046,11 @@ class PseudocodeImporter extends React.Component {
                 throw new Error('The project changed while loading this firmware example');
             }
             this._asmBlinkSelection = null;
-            await new Promise(resolve => this.setState(state => ({
-                buffers: {...state.buffers, asm: ''},
-                authoredSources: {...state.authoredSources, asm: ''},
+            await new Promise(resolve => this.setState({
+                activeStcFirmware: id,
                 asmRunDevice: stc.device, libraryTarget: null, libraryProgram: null,
                 asmListing: '', asmMode: 'source'
-            }), resolve));
+            }, resolve));
             this.props.dispatch(setProjectTitle(name));
             this.publishAppliedDevice(stc);
             try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
@@ -3083,13 +3082,37 @@ class PseudocodeImporter extends React.Component {
         if (!example) return;
         const original = this.state.buffers.asm || '';
         const family = blinkFamily(example.source || '');
+        const device = this.codeDevice();
         if (family === 'any') {
             this.chooseBlinkMachine(family, original, example);
             return;
         }
+        let blinkMachine = null;
+        if (id === 'blink0' && family) {
+            blinkMachine = blinkChoices(family).find(machine => machine.device === device);
+            if (!blinkMachine) {
+                this.chooseBlinkMachine(family, original, example);
+                return;
+            }
+            if (blinkMachine.circuit && this.props.vm?.runtime?.circuitBoard?.getParts?.().length) {
+                try {
+                    const active = await this.activeBlinkMachine(family);
+                    if ((this.state.buffers.asm || '') !== original || this.state.lang !== 'asm' || this.codeDevice() !== device) return;
+                    if (active?.machine.device !== device) {
+                        this.chooseBlinkMachine(family, original, example);
+                        return;
+                    }
+                    // Run should reuse the existing compatible circuit.
+                    blinkMachine = null;
+                } catch (error) {
+                    this.setState({status: this.L.stError(error.message)});
+                    return;
+                }
+            }
+        }
         if (original.trim() && !(await confirmAsync(this.L.asmExampleReplace))) return;
         if ((this.state.buffers.asm || '') !== original || this.state.lang !== 'asm') return;
-        this.applyAsmExample(example, family ? blinkSource(family) : example.source);
+        this.applyAsmExample(example, family ? blinkSource(family) : example.source, blinkMachine);
     }
 
     applyAsmExample (example, source, blinkMachine = null) {
@@ -4772,7 +4795,7 @@ ${pseudo}`;
         const family = blinkFamily(originalSource || '');
         const selection = this._asmBlinkSelection;
         const deviceBeforeRun = this.codeDevice();
-        if (!chosenMachine && selection?.source === originalSource &&
+        if (!chosenMachine && selection && selection.source === originalSource &&
             selection.machine.device === deviceBeforeRun && selection.board === this.props.vm?.runtime?.circuitBoard) {
             chosenMachine = selection.machine;
         }
@@ -4965,6 +4988,7 @@ ${pseudo}`;
     }
 
     deliverAssembly (detail, blink, status) {
+        if (this.state.activeStcFirmware) this.setState({activeStcFirmware: null});
         detail.codeRoute = this._codeRunRoute;
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
@@ -8505,7 +8529,8 @@ ${document.code}` : document.code;
                 {this.L.asmExampleLabel}
                 <select data-testid={menu ? 'bw-asm-examples-menu' : 'bw-asm-examples'}
                     disabled={this.state.busy} onChange={event => this.loadAsmExample(event.target.value)}
-                    style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}} value="">
+                    style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1',
+                        maxWidth: menu ? '100%' : '12em'}} value="">
                     <option value="">{this.L.asmExamplePick}</option>
                     {this._asmExamples().map(example => (
                         <option key={example.id} value={example.id}>
@@ -9122,7 +9147,7 @@ ${document.code}` : document.code;
             basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
             basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
-            asmRunDevice: null, asmProfileOverride: false, asmListing: '', asmMode: 'source', asmLineMap: null, importedPython: false,
+            activeStcFirmware: null, asmRunDevice: null, asmProfileOverride: false, asmListing: '', asmMode: 'source', asmLineMap: null, importedPython: false,
             cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
             showCatalog: false, showCatalogFull: false, showInfo: false, showMatrix: false, showArt: false,
             running: false, busy: false, crispBasicActive: false, basicResetting: false,
@@ -9130,6 +9155,33 @@ ${document.code}` : document.code;
             conversionReport: null, noticedReport: null, emptyTabOffer: null
         };
         this.setState(reset);
+    }
+
+    renderStcFirmwareMenu () {
+        const device = this.codeDevice();
+        if (this.state.lang !== 'asm' || !device || !stcRunFor(asmTargetForDevice(device))) return null;
+        const german = pickLocale(this.props.locale) === 'de';
+        const label = example => german ? example.labelDe : example.label;
+        const selected = STC_FIRMWARE_EXAMPLES.find(example => example.id === this.state.activeStcFirmware);
+        return <details data-keep-open>
+            <summary data-overflow-action data-testid="bw-stc-firmware-menu">
+                <Icon name="chip" />{selected ? label(selected) : this.L.stcFirmwareLabel}
+                <Icon name="chevronRight" size={12} />
+            </summary>
+            <div data-code-menu-options>
+                <select data-testid="bw-stc-firmware-examples" aria-label={this.L.stcFirmwareLabel}
+                    value={selected?.id || ''} disabled={this.state.busy}
+                    onChange={e => this.loadStcFirmwareCircuit(e.target.value)}>
+                    <option value="" disabled>{this.L.asmExamplePick}</option>
+                    {STC_FIRMWARE_EXAMPLES.map(example => <option key={example.id} value={example.id}>
+                        {label(example)}
+                    </option>)}
+                </select>
+                <a href={`${STC_FIRMWARE_ASSET_ROOT}sources.tar.gz`} download>
+                    {this.L.stcFirmwareSources}
+                </a>
+            </div>
+        </details>;
     }
 
     renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions) {
@@ -9148,6 +9200,7 @@ ${document.code}` : document.code;
                 {this.state.actionsOpen && <>
                     <div data-code-menu-group data-code-overflow-controls>
                         {renderDeviceSelect(true)}
+                        {this.renderStcFirmwareMenu()}
                         {profileOptions && <details data-keep-open>
                             <summary data-overflow-action>
                                 <Icon name="properties" />{profileOptions.label}
@@ -10162,7 +10215,7 @@ ${document.code}` : document.code;
         const renderProfileOptions = (menu, fields) => (
             <div data-testid={`bw-${profileKind}-options-${menu ? 'menu' : 'row'}`}
                 data-code-menu-options={menu || undefined}
-                style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px',
+                style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: hasAsmOptions ? 8 : 16, padding: '6px 12px',
                     background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                 {fields}
                 {!(menu && compactCode) && <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
@@ -10261,6 +10314,7 @@ ${document.code}` : document.code;
                     {this.L.profile}
                     <select value={guestAsm ? 'guest' : inherit ? 'machine' : current?.id || 'machine'}
                         data-testid="bw-asm-profile" disabled={guestAsm || this.state.busy || this.state.running}
+                        style={{maxWidth: menu ? '100%' : '13em'}}
                         onChange={event => this.selectAsmRunProfile(event.target.value)}>
                         {guestAsm ? <option value="guest">{this.state.libraryProgram.title}</option> : <>
                             <option value="machine">{german ? 'Aktuelle Maschine' : 'Current machine'}
@@ -10283,7 +10337,8 @@ ${document.code}` : document.code;
                                     this.setState({asmMode: mode});
                                     if (mode === 'listing') this.fetchAsmListing();
                                 }}
-                                style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
+                                style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1',
+                                    maxWidth: menu ? '100%' : '11em'}}>
                                 <option value="source">{this.L.asmSource}</option>
                                 <option value="listing">{this.L.asmListing}</option>
                             </select>
@@ -10301,22 +10356,6 @@ ${document.code}` : document.code;
                             </label>
                         )}
                         {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(menu)}
-                        {!guestAsm && this.state.asmMode === 'source' && this.codeDevice() && stcRunFor(asmTargetForDevice(this.codeDevice())) && (
-                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
-                                {this.L.stcFirmwareLabel}
-                                <select data-testid="bw-stc-firmware-examples" value=""
-                                    disabled={this.state.busy}
-                                    onChange={e => this.loadStcFirmwareCircuit(e.target.value)}>
-                                    <option value="">{this.L.asmExamplePick}</option>
-                                    {STC_FIRMWARE_EXAMPLES.map(ex => <option key={ex.id} value={ex.id}>
-                                        {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
-                                    </option>)}
-                                </select>
-                                <a href={`${STC_FIRMWARE_ASSET_ROOT}sources.tar.gz`} download>
-                                    {this.L.stcFirmwareSources}
-                                </a>
-                            </label>
-                        )}
                         {/* The licence is the CONDITION these ship under, so it
                             is visible where they are chosen rather than only in
                             THIRD-PARTY-NOTICES.md. The programs also carry their

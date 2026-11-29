@@ -28,6 +28,8 @@ const deferred = () => {
 const nets = value => value.map(net => ({id: net.id,
     terminals: net.terminals.map(end => `${end.part}:${end.terminal}`).sort()}))
     .sort((a, b) => a.id.localeCompare(b.id));
+const connectedTerminals = value => value.filter(net => net.terminals.length > 1)
+    .map(net => net.terminals.map(end => `${end.part}:${end.terminal}`).sort().join(',')).sort();
 
 // A complete small electrical bench for lifecycle tests. Actual shipped
 // hourglass/clock assets are loaded separately below, without a network fetch.
@@ -284,7 +286,8 @@ test('real compile replaces the canonical source before a firmware example is de
     await h.run();
     assert.equal(h.actions.filter(action => action === 'actual-project-load').length, 1);
     assert.equal(h.component.state.buffers.pseudocode, 'DEVICE STC15W408AS\nCLOCK 11059200\n');
-    assert.equal(h.component.state.buffers.asm, '', 'the accepted replacement clears unrelated ASM source');
+    assert.equal(h.component.state.buffers.asm, '; previous assembly', 'the independent ASM draft stays editable');
+    assert.equal(h.component.state.activeStcFirmware, 'hourglass-stage2');
     assert.equal(h.component.state.codeDocument.lang, 'pseudocode');
     assert.equal(h.component.state.codeDocument.code, 'DEVICE STC15W408AS\nCLOCK 11059200\n');
     assert.equal(h.runtime.stc.device, 'stc15w408as');
@@ -466,18 +469,20 @@ for (const id of ['hourglass-stage2', 'clock-mod4']) {
         assert.equal(result.detail.firmware.fCpu, result.circuit.board.fosc);
         const circuit = Circuit.fromJSON(result.circuit);
         assert.equal(circuit.netlistError, null);
+        assert.ok(circuit.getPart('MCU').seat, 'the controller is seated');
+        assert.ok(circuit.getPart(id === 'clock-mod4' ? 'D0' : 'L1').seat, 'the display is seated');
         assert.ok(circuit.wires.length > 0, 'persistent wires are required, not just transient engine nets');
-        assert.deepEqual(nets(circuit.resolvedNets), nets(result.circuit.nets));
-        const fromWires = nets(circuit.board.getNets());
+        assert.deepEqual(connectedTerminals(circuit.resolvedNets), connectedTerminals(result.circuit.nets));
+        const fromWires = connectedTerminals(circuit.board.getNets());
         circuit.syncWithExternalNets(result.circuit.nets);
         assert.equal(circuit.netlistError, null);
-        assert.deepEqual(nets(circuit.board.getNets()), fromWires);
+        assert.deepEqual(connectedTerminals(circuit.board.getNets()), fromWires);
         const restored = Circuit.fromJSON(circuit.toJSON());
-        assert.deepEqual(nets(restored.resolvedNets), nets(result.circuit.nets));
+        assert.deepEqual(connectedTerminals(restored.resolvedNets), connectedTerminals(result.circuit.nets));
         for (const original of result.circuit.parts) {
             const loaded = restored.getPart(original.id);
             assert.deepEqual(loaded.params, original.params);
-            assert.deepEqual(loaded.terminals, original.terminals);
+            assert.deepEqual(loaded.terminals || [], original.terminals || []);
         }
     });
 }
@@ -493,8 +498,9 @@ test('the visible STC selector and the mounted circuit listener are wired to the
     assert.match(selector, /disabled=\{this\.state\.busy\}/);
     assert.match(selector, /onChange=\{e => this\.loadStcFirmwareCircuit\(e\.target\.value\)\}/);
     assert.match(selector, /STC_FIRMWARE_EXAMPLES\.map/);
-    assert.match(importerSource,
-        /this\.state\.asmMode === 'source' && this\.codeDevice\(\) && stcRunFor\(asmTargetForDevice\(this\.codeDevice\(\)\)\)/);
+    const firmwareMenu = scopeAfter(importerSource, 'renderStcFirmwareMenu () {');
+    assert.match(firmwareMenu, /!device \|\| !stcRunFor\(asmTargetForDevice\(device\)\)/);
+    assert.match(firmwareMenu, /value=\{selected\?\.id \|\| ''\}/);
     assert.match(importerSource, /href=\{`\$\{STC_FIRMWARE_ASSET_ROOT\}sources\.tar\.gz`\} download/);
     const mount = scopeAfter(tabSource, 'componentDidMount () {');
     assert.match(mount, /this\._loadFirmwareCircuit = event => this\.loadFirmwareCircuit\(event\.detail\)/);

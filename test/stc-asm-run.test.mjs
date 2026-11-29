@@ -40,7 +40,8 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
     const localStorage = {setItem: (key, value) => events.push({key, value})};
     const CustomEvent = class { constructor (type, options) { this.type = type; this.detail = options.detail; } };
     const component = {
-        state: {buffers: {asm: 'mov a,#42'}, asmDialect: 'auto'},
+        state: {lang: 'asm', buffers: {asm: 'mov a,#42'}, asmDialect: 'auto'},
+        codeDevice: () => 'stc15w408as',
         _asmDevice: () => 'stc15w408as', currentStc: () => ({clock: 12000000}),
         L: {asmRouteHosted: 'hosted', asmAssembling: x => x, asmBuiltArm: () => 'running',
             asmSourceError: (_r, e) => e, asmTransportError: (_r, e) => e},
@@ -50,13 +51,13 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
     const methods = ['async assembleAndRun (chosenMachine) {', 'deliverAssembly (detail, blink, status) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'stcRunFor',
-        'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'window', 'localStorage', 'CustomEvent',
+        'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'remoteToolchainsAllowed', 'window', 'localStorage', 'CustomEvent',
         `return class {${methods}};`)(
         async request => {
             requests.push(request);
             return {target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []};
         },
-        d => d, () => 'hosted', stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource,
+        d => d, () => 'hosted', stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource, () => true,
         window, localStorage, CustomEvent);
     Object.setPrototypeOf(component, Compiler.prototype);
     await component.assembleAndRun();
