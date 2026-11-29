@@ -49,3 +49,12 @@ export function createTinyasmMachine (floppy, signal, archive, source) {
         startup: ['IF NOT EXIST HELLO.COM CALL BUILD.BAT', 'IF EXIST HELLO.COM HELLO.COM']
     }, signal);
 }
+
+export async function readTinyasmCode (floppy, archive, source) {
+    const bytes = await readTinyasmSource(source);
+    return {
+        language: 'asm', machine: 'i8086', title: 'TinyASM (DOS)',
+        text: new TextDecoder().decode(bytes).replace(/\r\n/g, '\n'),
+        rebuild: (text, signal) => createTinyasmMachine(floppy, signal, archive, new Blob([text]))
+    };
+}

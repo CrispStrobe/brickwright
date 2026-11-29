@@ -1017,13 +1017,18 @@ const GUIComponent = props => {
             <MachineManager store={getMachineStore()} locale={props.intl.locale} preferredMachine={showMachines.kind}
                 onRun={async (cfg, opts) => {
                     const code = opts?.code;
-                    const run = (source = code?.text, runOptions) => runMachineConfig(cfg, {
+                    const runOn = (source, runOptions, prepared) => runMachineConfig(prepared?.config || cfg, {
                         ...opts,
                         ...runOptions,
+                        ...(prepared && {fetcher: prepared.fetcher}),
                         ...(code?.dosSourceName ? {dosSource: {name: code.dosSourceName, text: source}} : {}),
                         ...(code?.compilerTarget === 'i8086-smallc' ? {smallCSource: source} : {})
                     });
-                    const started = await run();
+                    const run = async (source = code?.text, runOptions) => {
+                        const prepared = code?.rebuild && await code.rebuild(source, runOptions?.signal);
+                        return runOn(source, runOptions, prepared);
+                    };
+                    const started = await runOn(code?.text);
                     if (started && code) {
                         const program = {...code, config: cfg, run};
                         delete vm.runtime.bwLibraryMachineSelection;

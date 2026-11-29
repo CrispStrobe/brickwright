@@ -270,3 +270,15 @@ test('TinyASM is a local 8086 guest and accepts bounded ASCII source with DOS li
     await assert.rejects(readTinyasmSource(new Blob(['\u0000'])), /ASCII/);
     await assert.rejects(readTinyasmSource(new Blob(['Grüße'])), /ASCII/);
 });
+
+test('TinyASM Code opens uploaded source and its rebuild keeps the original guest media requirements', async () => {
+    const {readTinyasmCode} = await import('../overlay/scratch-gui/src/lib/bw-machines/tinyasm-dos.js');
+    const code = await readTinyasmCode(undefined, undefined, new Blob(['org 0x100\r\nret']));
+    assert.equal(code.language, 'asm');
+    assert.equal(code.machine, 'i8086');
+    assert.equal(code.text, 'org 0x100\nret\n');
+    await assert.rejects(code.rebuild('org 0x100\nret'), /720k[/]x86BOOT[.]img/);
+    const abort = new AbortController();
+    abort.abort();
+    await assert.rejects(code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+});

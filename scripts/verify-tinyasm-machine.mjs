@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {openCodeInfo} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {tinyasmSample} from '../overlay/scratch-gui/src/lib/bw-machines/tinyasm-dos.js';
 
@@ -49,6 +51,8 @@ const videoText = () => {
 const waitText = text => page.waitForFunction(
     `(() => (${videoText})()?.includes(${JSON.stringify(text)}))()`, null, {polling: 250}
 );
+const editor = page.locator('.cm-content').first();
+const sourceInEditor = () => editor.evaluate(el => el.cmTile.root.view.state.doc.toString());
 const saveFloppy = async () => {
     const downloading = page.waitForEvent('download');
     await controller.getByRole('button', {name: 'Save image', exact: true}).click();
@@ -64,10 +68,28 @@ try {
     await page.getByTestId('bw-machine-fullscreen').click();
     await page.getByRole('button', {name: 'Exit full screen', exact: true}).click();
 
+    const sample = tinyasmSample.join('\n') + '\n';
+    assert.equal(await sourceInEditor(), sample);
+    const fromUpload = sample.replace('Hello from the XT!', 'Imported TinyASM source!');
+    await launch(fromUpload);
+    await waitText('Imported TinyASM source!');
+    assert.equal(await sourceInEditor(), fromUpload);
+
+    await typeIntoEditor(page, sample.replace('Hello from the XT!', 'TinyASM ran from Code!'));
+    const assemble = page.getByTestId('bw-asm-assemble');
+    assert.match(await assemble.textContent(), /TinyASM/);
+    await assemble.click();
+    await waitText('TinyASM ran from Code!');
     const changed = 'Assembled by TinyASM in DOS!';
-    await launch(tinyasmSample.join('\n').replace('Hello from the XT!', changed));
+    await typeIntoEditor(page, sample.replace('Hello from the XT!', changed));
+    await page.getByTitle('Go', {exact: true}).click();
     await waitText(changed);
     await waitText('A:\\>');
+    await typeIntoEditor(page, sample.replace('Hello from the XT!', 'Grüße'));
+    await page.getByTitle('Go', {exact: true}).click();
+    const info = await openCodeInfo(page);
+    await info.getByText(/TinyASM source must be plain ASCII/).waitFor();
+    await waitText(changed);
     const bytes = await saveFloppy();
     assert.equal(bytes.length, 720 * 1024);
     const files = new Map(readXkimFatImage(bytes).map(file => [file.name, file.bytes]));
@@ -90,12 +112,17 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForFunction(`(${videoText})()?.split(${JSON.stringify(changed)}).length === 3`);
 
-    await launch('org 0x100\nmov mystery, 1\n');
+    await launch();
+    await waitText('Hello from the XT!');
+    await typeIntoEditor(page, 'org 0x100\nmov mystery, 1\n');
+    await page.getByTestId('bw-code-actions-trigger').click();
+    await page.getByTestId('bw-asm-assemble-menu').click();
+    await waitText('Error:');
     await waitText('A:\\>');
     const rejectedFiles = readXkimFatImage(await saveFloppy());
     assert.equal(rejectedFiles.some(file => file.name === 'HELLO.COM'), false);
     assert.deepEqual(errors, []);
-    console.log('TinyASM assembled the sample and edited source, saved the listing and COM, ran the saved COM after reboot, and rejected invalid ASM.');
+    console.log('TinyASM opened the sample and uploaded source in Code. The toolbar, green flag and overflow used TinyASM, saved the exact COM, ran it after reboot and rejected invalid ASM.');
 } catch (error) {
     console.error(errors, await dialog.getByTestId('bw-mm-status').allTextContents(), await page.evaluate(videoText));
     throw error;
