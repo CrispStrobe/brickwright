@@ -430,3 +430,20 @@ test('TPASM publishes editable 6502 source for the DOS host and pins its input Z
     await assert.rejects(program.rebuild('x'.repeat(16385)), /up to 16 KiB/);
     await assert.rejects(createTpasmMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
+
+test('DOjS opens editable JavaScript for 386 DOS and requires both release archives', async () => {
+    const {createDojsMachine, readDojsCode, dojsSample} = await import('../overlay/scratch-gui/src/lib/bw-machines/dojs-dos.js');
+    const item = libraryMedia.find(entry => entry.id === 'dojs-dos');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.freedosGuest, createDojsMachine);
+    assert.equal(item.readGuestCode, readDojsCode);
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    const program = readDojsCode();
+    assert.equal(program.language, 'javascript');
+    assert.equal(program.interpreter, 'dojs');
+    assert.equal(program.text, dojsSample);
+    await assert.rejects(program.rebuild('π'), /ASCII JavaScript/);
+    await assert.rejects(program.rebuild(''), /nonempty/);
+    await assert.rejects(createDojsMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});
