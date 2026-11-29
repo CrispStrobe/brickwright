@@ -107,6 +107,8 @@ const HEX40 = /\b[0-9a-f]{40}\b/g;
 // The role is admitted only for these exact complete-file bytes; changing even
 // a comment refuses. Ordinary source and never-pinned receipt checks stay live.
 export const SEALED_STUDY_FILES = Object.freeze({
+    'docs/receipts/project-state-publication-20261129/qualification.json': 'a91a125cb576b9bf9665b794e4faf4de4f9a168da90a1930c74abda0df31b466',
+    'docs/validation/crispbasic-unit-gates-20261128/qualification.json': '41ad883476ce1b61b76bbeec4e6525ad201fc38712a40f5ea32dc120ec5b2c5c',
     // Completed compiler qualification and this adoption's historical measurements.
     'docs/validation/crispbasic-composed-compiler-20261128/qualification.json': 'e069e6a7a23cd0fc819a8bb14a1dc603a85a2d0aa51f8d9e39a8bb557a116e68',
     'docs/receipts/crispbasic-refresh-20261129/adoption-local.json': 'c6707f8752514b5f2da155dc3d0eac2ae93de52f7049cf3a29b188288049e910',
