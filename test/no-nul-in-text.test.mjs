@@ -78,7 +78,10 @@ export const BINARY_BY_ROLE = {
     // Robot Lab's .pack is gzip-compressed LDraw JSON, produced and verified
     // with gzipSync/gunzipSync by scripts/pack-robot-build-ldraw.mjs. Its NULs
     // belong to that binary archive, just as they do in the .gz role above.
-    archive: ['zip', 'sb3', 'sb2', 'sprite3', 'sprite2', 'gz', 'tgz', 'io', 'lxf', 'pack'],
+    // CrispBASIC's pinned compiler-main-boards-20261128.tar.xz is a real XZ
+    // stream containing its firmware qualification tar archive. Its NULs are
+    // compressed binary data, as for .gz, not accidental NULs in source text.
+    archive: ['zip', 'sb3', 'sb2', 'sprite3', 'sprite2', 'gz', 'tgz', 'io', 'lxf', 'pack', 'xz'],
     object: ['lib', 'o', 'a'],
     // Typefaces. A font is binary by role in the same way a ROM is: the bytes
     // ARE the artefact. Added 2026-09-07 with the vendored replacement for the
@@ -239,6 +242,22 @@ test('DWG is binary by format while the same NUL bytes in drawing text still fai
     assert.deepEqual(binary.findings, []);
     assert.equal(binary.scanned, 0);
     for (const file of ['drawing.step', 'drawing.stp', 'drawing.dxf', 'drawing.dwg.js']) {
+        const text = judge([{file, buf}], []);
+        assert.equal(text.scanned, 1);
+        assert.ok(text.findings.some(finding => finding.includes('literal NUL')), `${file} must still report NUL bytes`);
+    }
+});
+
+test('XZ is binary by format while the same NUL bytes in source text still fail', () => {
+    const file = 'packages/crisp-basic/validation/firmware/compiler-main-boards-20261128/compiler-main-boards-20261128.tar.xz';
+    const buf = readFileSync(path.join(ROOT, file));
+    assert.equal(buf.subarray(0, 6).toString('hex'), 'fd377a585a00', 'the retained supplier archive has the XZ header');
+    assert.ok(buf.includes(0), 'the retained binary archive contains NUL bytes');
+    assert.equal(isBinaryByRole('another/path/renamed.XZ'), true, 'the role is a format, not one filename');
+    const binary = judge([{file, buf}], []);
+    assert.deepEqual(binary.findings, []);
+    assert.equal(binary.scanned, 0);
+    for (const file of ['source.js', 'receipt.json', 'receipt.tar.xz.js']) {
         const text = judge([{file, buf}], []);
         assert.equal(text.scanned, 1);
         assert.ok(text.findings.some(finding => finding.includes('literal NUL')), `${file} must still report NUL bytes`);
