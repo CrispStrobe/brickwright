@@ -49,11 +49,11 @@ test('bundled examples stay lazy while the current example library exposes loadi
         'showing Code must not fetch its optional bundled-example picker');
 
     const menu = scopeAfter(source,
-        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, basicOptions)');
+        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions)');
     assert.match(menu, /onToggle=\{\(\) => this\.setState\(state => \(\{actionsOpen: !state\.actionsOpen\}\)\)\}/,
         'the popup must retain whether Tools is open across device changes');
-    assert.match(menu, /onClose=\{\(\) => this\.setState\(\{actionsOpen: false\}\)\}/,
-        'dismissal must clear the same state that drives deferred example loading');
+    assert.match(menu, /onClose=\{\(\) => this\.setState\(\{actionsOpen: false, languageModeOverride: false\}\)\}/,
+        'dismissal must clear deferred example loading and the temporary language-mode override');
     const update = source.slice(source.indexOf('componentDidUpdate (prevProps, prevState)'),
         source.indexOf('readAutosave ()'));
     assert.match(update,
