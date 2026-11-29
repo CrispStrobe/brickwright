@@ -64,7 +64,10 @@ test('a repeated ASM delivery is dropped while the runner it booted lives', () =
     assert.ok(guard < body.indexOf('this._runSketch('), 'guard precedes the sketch route');
     // The re-dispatch hands back the very same stashed object, so identity matches.
     assert.match(circuit, /window\.__bwPendingMedia = \{type: 'asm', detail: e && e\.detail\};/);
-    assert.equal((circuit.match(/pending\.type === 'asm' \? 'bw-asm-rom-ready' : 'bw-machine-media-load',\s+\{detail: pending\.detail\}/g) || []).length, 2);
+    const replay = circuit.slice(circuit.indexOf('    replayPendingMedia (pending) {'), circuit.indexOf('    _findHistoryButton'));
+    assert.match(replay, /if \(window\.__bwPendingMedia !== pending\) return;/);
+    assert.match(replay, /new CustomEvent\(type, \{detail: pending\.detail\}\)/);
+    assert.equal((circuit.match(/this\.replayPendingMedia\(pending\)/g) || []).length, 2);
     // The mount replay passes the stashed detail itself too.
     assert.match(panel, /this\._onAsmRomReady\(\{detail: pending\.detail\}\)/);
 });

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {blinkMachines, blinkSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 
@@ -30,8 +31,7 @@ async function verifyBlink (machine, initialFlag) {
     const flag = page.getByTitle('Go', {exact: true});
     const status = page.getByTestId('bw-code-status');
     try {
-        await page.getByTestId('bw-lang-more').click();
-        await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: '🔩 ASM', exact: true}).click();
+        await selectCodeLanguage(page, '🔩 ASM');
         await page.getByTestId('bw-asm-examples').selectOption('blink0');
         await (initialFlag ? flag : assemble).click();
         await picker.waitFor();
@@ -85,13 +85,53 @@ async function verifyBlink (machine, initialFlag) {
     }
 }
 
+async function verifySelectedBlink (device, instruction) {
+    const page = await codePage();
+    page.on('dialog', dialog => dialog.accept());
+    try {
+        await selectCodeLanguage(page, '🔩 ASM');
+        await page.getByTestId('bw-device-select').selectOption(device);
+        await page.getByTestId('bw-asm-examples').selectOption('blink0');
+        const source = page.locator('.cm-content').first();
+        await source.getByText(instruction).waitFor();
+        assert.doesNotMatch(await source.innerText(), /Choose a machine when you run/);
+
+        await page.setViewportSize({width: 940, height: 800});
+        assert.ok(await page.locator('[data-code-language-tab]').count() <= 3);
+        const run = page.getByTestId('bw-asm-assemble');
+        const bounds = await run.boundingBox();
+        const editor = await page.getByTestId('bw-code-editor').boundingBox();
+        assert.ok(bounds.x + bounds.width <= editor.x + editor.width, 'Run is visible with the right pane open');
+        await run.click();
+
+        if (device === 'z80') {
+            const choice = page.getByTestId('bw-blink-machine-dialog');
+            const widget = page.getByTestId('bw-ctl-bargraph-Blink 0 · breadboard LED 0');
+            const needsConfirm = await Promise.race([
+                choice.waitFor().then(() => true),
+                widget.waitFor().then(() => false)
+            ]);
+            if (needsConfirm) await choice.getByRole('button', {name: 'Create and run'}).click();
+            for (const value of ['1', '0', '1']) await widget.getByText(value, {exact: true}).waitFor();
+            await page.getByTestId('bw-right-pane-view').selectOption({label: 'Circuit Designer'});
+            await page.locator('[data-bw-circuit-theme]:visible').waitFor();
+            assert.ok(await page.evaluate(() => window.__board.getParts().some(part => part.kind === 'z80')));
+        } else {
+            await page.waitForFunction(() => window.__bwPendingMedia?.detail?.firmware?.device === 'atmega328p' &&
+                window.__bwPendingMedia.detail.kind === 'avr8js');
+        }
+        console.log(`PASS Blink 0 on selected ${device}`);
+    } finally {
+        await page.close();
+    }
+}
+
 async function verifyMenu () {
     const page = await codePage();
     try {
         await page.setViewportSize({width: 950, height: 720});
         assert.ok(await page.locator('[data-code-language-tab]').count() <= 3);
-        await page.getByTestId('bw-lang-more').click();
-        await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: '🔧 C', exact: true}).click();
+        await selectCodeLanguage(page, '🔧 C');
         const trigger = page.getByTestId('bw-code-actions-trigger');
         await trigger.focus();
         await page.keyboard.press('ArrowDown');
@@ -124,6 +164,10 @@ async function verifyMenu () {
 try {
     const machines = blinkMachines.filter(machine => !process.env.BW_BLINK_MACHINE || machine.id === process.env.BW_BLINK_MACHINE);
     await verifyMenu();
+    if (!process.env.BW_BLINK_MACHINE) {
+        await verifySelectedBlink('z80', 'ld   sp, #0xfffe');
+        await verifySelectedBlink('atmega328p', 'sbi 0x04, 0');
+    }
     const queue = machines.map((machine, index) => [machine, index % 2 !== 0]);
     const failures = [];
     await Promise.all(Array.from({length: Math.min(queue.length, 2)}, async () => {
