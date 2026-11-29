@@ -43,7 +43,7 @@ import {basicProfileFor, basicProfilesFor, codeLanguageAvailable, hiddenCodeDraf
     picoBasicProfileForDialect, standaloneBasicDrafts} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
-import {picoBasicCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
+import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
 import {forthProgramToC} from '../../lib/bw-lang/forth-target-c.js';
 import {fetchTclProgramC} from '../../lib/bw-lang/tcl-target-c.js';
@@ -6838,7 +6838,7 @@ class PseudocodeImporter extends React.Component {
         if (this.state.busy || this._picoBasicClosing) return;
         let commands;
         try {
-            commands = picoBasicCommands(this.activeCode(), profile.dialect);
+            commands = picoBasicProfileCommands(this.activeCode(), profile);
         } catch (error) {
             this.setState({status: error.message});
             return;
@@ -6917,7 +6917,8 @@ class PseudocodeImporter extends React.Component {
             const config = await openLibraryMedia(media);
             if (this._unmounted || this.currentDevice() !== 'pico' || this.state.lang !== 'basic' ||
                 this.selectedBasicProfile()?.id !== profile.id) return;
-            await runMachineConfig(config, {picoBasicSource: source});
+            await runMachineConfig(config, {picoBasicSource: source,
+                ...(profile.library ? {picoBasicLibrary: profile.library} : {})});
             if (!this._unmounted) this.setState({status: ''});
         } catch (error) {
             if (!this._unmounted) this.setState({status: error.message});
@@ -7877,6 +7878,8 @@ class PseudocodeImporter extends React.Component {
         const summary = !machine && device && matrixSummary(lang, device, locale);
         const standalone = this.standaloneBasicProfile();
         const notes = {
+            crispbasic: local('CrispBASIC on the Pico: unmodified PicoBB runs your program with the portable PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay and FNmillis library typed in after it (lines 65280 and up). Pins are GPIO numbers GP2-GP22 and GP25-GP28; GP0/GP1 are the console UART. Errors inside the library report its line number.',
+                'CrispBASIC auf dem Pico: Das unveränderte PicoBB führt dein Programm mit der portablen Bibliothek PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay und FNmillis aus, die danach eingegeben wird (ab Zeile 65280). Pins sind GPIO-Nummern GP2-GP22 und GP25-GP28; GP0/GP1 sind die Konsolen-UART. Fehler in der Bibliothek nennen deren Zeilennummer.'),
             piccolo: local('Use unnumbered source, lowercase keywords and labels. SAVE, LOAD and FILES use LittleFS. Files are included when you save the Brickwright project.',
                 'Quelltext ohne Zeilennummern, kleingeschriebene Schlüsselwörter und Sprungmarken verwenden. SAVE, LOAD und FILES verwenden LittleFS. Dateien werden mit dem Brickwright-Projekt gespeichert.'),
             stefan: local('Use line numbers for jumps and answer INPUT in Controller. SAVE, CATALOG and LOAD use LittleFS. Files survive reruns and are included when you save the Brickwright project.',
@@ -7889,7 +7892,7 @@ class PseudocodeImporter extends React.Component {
         ) : standalone?.dialect === 'mikeos' ? local(
             'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
             'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
-        ) : standalone ? notes[standalone.dialect] + ' ' + local(
+        ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
         ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang];
@@ -8843,6 +8846,7 @@ class PseudocodeImporter extends React.Component {
         const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
             crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
+            'pico-crispbasic': 'CrispBASIC (PicoBB)',
             'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
         const renderLanguages = menu => (
             <React.Fragment>

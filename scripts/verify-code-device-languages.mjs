@@ -47,7 +47,7 @@ try {
     assert.deepEqual(await profiles(), ['bbc']);
     await target('pico');
     await hasTabs(pseudo, py, c, bas, asm);
-    assert.deepEqual(await profiles(), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan']);
+    assert.deepEqual(await profiles(), ['pico-bbcbasic', 'pico-piccolo', 'pico-stefan', 'pico-crispbasic']);
 
     await openCodeActions(page);
     const menu = page.getByTestId('bw-code-actions-menu');
