@@ -185,6 +185,18 @@ test('Berkeley Logo uses an XT with the 1.2 MB FreeDOS disk and publisher archiv
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1200 * 1024)])), /floppy checksum differs/);
 });
 
+test('Berkeley Logo opens editable 8086 source and validates it before preparing the guest', async () => {
+    const item = libraryMedia.find(entry => entry.id === 'berkeley-logo-dos');
+    const code = item.readGuestCode(new Blob());
+    assert.equal(code.language, 'logo');
+    assert.equal(code.machine, 'i8086');
+    assert.match(code.text, /to square :side[\s\S]+cs square 60 ht/);
+    for (const source of ['', 'print "café', 'x'.repeat(49 * 1024)]) {
+        await assert.rejects(code.rebuild(source), /nonempty ASCII Logo/);
+    }
+    await assert.rejects(code.rebuild('print 42'), /120m/);
+});
+
 test('Sopwith uses a locally supplied original ZIP and the XT 1.2 MB boot disk', async () => {
     const item = libraryMedia.find(item => item.id === 'sopwith-dos');
     assert.equal(item.machine, 'i8086');

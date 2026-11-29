@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {logoStarter} from '../overlay/scratch-gui/src/lib/bw-machines/berkeley-logo.js';
+import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {decodeTextPixels, fixedTextGlyphs} from './lib/i80386-vga-text.mjs';
 
 const [url, boot] = process.argv.slice(2);
@@ -34,14 +38,27 @@ async function command (line) {
     await page.keyboard.press('Enter', {delay: 65});
 }
 
-function hasSquare () {
+function hasSquare (side) {
     const display = document.querySelector('[data-testid="bw-machine-canvas"]');
     if (display?.width !== 640 || display.height !== 200) return false;
-    const {data} = display.getContext('2d').getImageData(320, 58, 61, 43);
-    const light = (x, y) => data[(y * 61 + x) * 4] > 170;
-    const horizontal = Array.from({length: 61}, (_, x) => light(x, 0) && light(x, 42));
-    const vertical = Array.from({length: 43}, (_, y) => light(0, y) && light(60, y));
-    return horizontal.every(Boolean) && vertical.every(Boolean) && !light(30, 21);
+    const width = 90;
+    const height = 75;
+    const {data} = display.getContext('2d').getImageData(317, 30, width, height);
+    const light = (x, y) => data[(y * width + x) * 4] > 170;
+    let left = width, right = -1, top = height, bottom = -1;
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+            if (!light(x, y)) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+        }
+    }
+    if (Math.abs(right - left - side) > 1 || Math.abs(bottom - top - side * 0.7) > 1) return false;
+    for (let x = left; x <= right; x++) if (!light(x, top) || !light(x, bottom)) return false;
+    for (let y = top; y <= bottom; y++) if (!light(left, y) || !light(right, y)) return false;
+    return !light((left + right) >> 1, (top + bottom) >> 1);
 }
 
 try {
@@ -62,28 +79,67 @@ try {
     await fetched;
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
-    await waitForText(/Welcome to Berkeley Logo version 3[.]6/, 60000);
-    await canvas.click();
-    await command('print sum 40 2');
-    await waitForText(/^42\s*$/m);
-    await command('load "square.lgo');
-    await waitForText(/load "square[.]lgo\s*\n\?\s*$/);
-    await command('cs square 60 ht');
-    await page.waitForFunction(hasSquare, null, {polling: 250, timeout: 15000});
-    console.log('Logo reported 42 and the square lesson drew four edges on the 640 × 200 CGA screen.');
-
+    const waitForSquare = side => page.waitForFunction(hasSquare, side, {polling: 250, timeout: 60000});
+    await waitForSquare(60);
+    console.log('The starter drew a 60-unit square in CGA.');
+    const editor = page.locator('.cm-content').first();
+    assert.equal(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), logoStarter);
+    const controller = page.getByTestId('bw-machine-console');
+    const download = async name => {
+        const pending = page.waitForEvent('download');
+        await controller.getByRole('button', {name, exact: true}).click();
+        const file = await pending;
+        return readFile(await file.path());
+    };
     const fullscreen = page.getByTestId('bw-machine-fullscreen');
     await fullscreen.click();
     await fullscreen.getByText('Exit full screen', {exact: true}).waitFor();
-    await page.waitForFunction(hasSquare);
+    await waitForSquare(60);
     await fullscreen.click();
     await fullscreen.getByText('Full screen', {exact: true}).waitFor();
+
+    const larger = logoStarter.replace('square 60', 'square 80');
+    await typeIntoEditor(page, larger);
+    const runLogo = page.getByTestId('bw-code-logo-run');
+    if (await runLogo.isVisible()) {
+        await runLogo.click();
+    } else {
+        await page.getByTestId('bw-code-actions-trigger').click();
+        await page.getByTestId('bw-code-logo-run-menu').click();
+    }
+    await waitForSquare(80);
+    const source = await download('SQUARE.LGO');
+    assert.equal(source.toString().replace(/\r\n/g, '\n').trimEnd(), larger.trimEnd());
+    const floppy = readDosFloppyFiles(await download('Save image'));
+    assert.deepEqual(Buffer.from(floppy.find(file => file.name === 'SQUARE.LGO').bytes), source);
+    console.log('Run Logo drew the edited 80-unit square, and source export matched the guest floppy.');
+
+    const smaller = logoStarter.replace('square 60', 'square 40');
+    const codeActions = page.getByTestId('bw-code-actions-trigger');
+    await codeActions.click();
+    await page.getByTestId('bw-open-file').locator('input').setInputFiles({
+        name: 'SMALL.LG', mimeType: 'text/plain', buffer: Buffer.from(smaller)
+    });
+    await page.waitForFunction(text =>
+        document.querySelector('.cm-content')?.cmTile?.root.view.state.doc.toString() === text, smaller);
+    await codeActions.click();
+    const pendingSave = page.waitForEvent('download');
+    await page.getByTestId('bw-save-file').click();
+    const saved = await pendingSave;
+    assert.match(saved.suggestedFilename(), /[.]lgo$/);
+    assert.equal(await readFile(await saved.path(), 'utf8'), smaller);
+    // Save keeps the overflow open. Dismiss it by focusing the editor.
+    await editor.click();
+    await page.getByTitle('Go', {exact: true}).click();
+    await waitForSquare(40);
     await canvas.click();
     await command('textscreen');
     await waitForText(/\?\s*$/);
+    await command('print sum 40 2');
+    await waitForText(/^42\s*$/m);
     assert.deepEqual(errors, []);
     assert.deepEqual(drops, []);
-    console.log('Full screen preserved the turtle drawing, and TEXTSCREEN returned to the prompt.');
+    console.log('The green flag drew the edited 40-unit square, and the Controller prompt returned 42.');
 } catch (error) {
     console.error(errors, drops, await manager.allTextContents());
     if (await canvas.isVisible()) {
