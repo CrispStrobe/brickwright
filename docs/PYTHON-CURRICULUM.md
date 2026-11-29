@@ -69,13 +69,13 @@ elective readiness independently.
 | 13 | Errors and exceptions | 5 | 17 | 25 | 1 | Robust data importer |
 | 14 | Modules and libraries | 5 | 17 | 25 | 1 | Multi-file application |
 | 15 | Classes and objects | 6 | 21 | 30 | 1 | Virtual robot/data model |
-| 16 | Python idioms | 7 | 26 | 35 | 1 | Data processing pipeline |
+| 16 | Python idioms | 7 | 26 | 30 | 1 | Data processing pipeline |
 | 17 | Graphics and games | 6 | 20 | 25 | 1 | Playable game |
 | 18 | Physical computing | 6 | 20 | 25 | 1 | Simulated rover/control project |
 | **Total** | | **114** | **400** | **550** | **16** | |
 
 Modules 1–14: 89 lessons, 313 examples, 440 tasks, 12 projects.
-Modules 15–16: 13 lessons, 47 examples, 65 tasks, 2 projects.
+Modules 15–16: 13 lessons, 47 examples, 60 tasks, 2 projects.
 Modules 17–18: 12 lessons, 40 examples, 50 tasks, 2 projects.
 Reconcile totals via generated IDs when content is produced; these are budgets
 and can be revised with evidence.
