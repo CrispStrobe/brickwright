@@ -467,3 +467,20 @@ test('SQLite uses the 386 DOS profile and makes the two runtime ZIPs required an
     await assert.rejects(worksheet.rebuild('SELECT 1; -- ' + 'x'.repeat(16 * 1024)), /up to 16 KiB/);
     await assert.rejects(createSqliteMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
+
+test('GrafX2 boots on the 386 with required DOS and mouse packages and an optional saved tile', async () => {
+    const {createGrafx2Machine, grafx2StarterBmp} = await import('../overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'grafx2-dos');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.license.startsWith('GPL-2.0-only'), true);
+    assert.equal(entry.freedosGuest, createGrafx2Machine);
+    assert.equal(entry.guestPackage.localOnly, true);
+    assert.deepEqual(entry.guestFiles.map(input => Boolean(input.required)), [true, true, true, false]);
+    const bmp = grafx2StarterBmp();
+    const header = new DataView(bmp.buffer);
+    assert.equal(header.getUint16(28, true), 8);
+    assert.equal(header.getUint32(46, true), 16);
+    assert.equal(header.getUint32(10, true), 54 + 16 * 4);
+    assert.deepEqual([...bmp.subarray(header.getUint32(10, true))].filter(index => index === 1).length, 13);
+    await assert.rejects(createGrafx2Machine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});
