@@ -53,7 +53,6 @@ jobs:
         shell: bash
     env:
       BW_MACHINE_ROUTE: ${{ inputs.route }}
-      BW_MACHINE_MEDIA_DIR: ${{ runner.temp }}/machine-route-media
       EVIDENCE: artifacts/machine-route
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -64,6 +63,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare the ordinary production GUI
         run: |
+          printf 'BW_MACHINE_MEDIA_DIR=%s/machine-route-media\n' "${RUNNER_TEMP:?}" >> "${GITHUB_ENV:?}"
           mkdir -p "$EVIDENCE"
           node -e 'console.log(JSON.stringify({source: process.env.GITHUB_SHA, route: process.env.BW_MACHINE_ROUTE, node: process.version}, null, 2))' > "$EVIDENCE/environment.json"
           npm run vendor

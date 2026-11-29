@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {spawnSync} from 'node:child_process';
 import {mkdtemp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -131,6 +132,10 @@ const checkCaller = source => {
     assert.match(source, /on:\n  workflow_dispatch:\n/);
     assert.doesNotMatch(source, /^  (?:push|pull_request|pull_request_target|schedule|workflow_call):/m);
     assert.match(source, /permissions:\n  contents: read\n\n/);
+    const jobEnv = /^    env:\n([\s\S]*?)^    steps:/m.exec(source)?.[1];
+    assert.ok(jobEnv, 'The actual qualification job declares its environment');
+    assert.doesNotMatch(jobEnv, /\$\{\{[^}]*\brunner\s*(?:\.|\[)/,
+        'Runner context is unavailable in job-level env before a runner exists');
     assert.match(source, /concurrency:\n  group: machine-route-\$\{\{ github\.run_id \}\}\n  cancel-in-progress: false\n/);
     const options = [...source.matchAll(/^          - ([a-z0-9-]+)$/gm)].map(match => match[1]);
     assert.deepEqual(options, Object.keys(MACHINE_ROUTES));
@@ -165,6 +170,34 @@ test('the optional workflow executes exactly the selected unchanged gate with it
         source.replace('group: machine-route-${{ github.run_id }}', 'group: machine-route'),
         source.replace('  contents: read\n', '  contents: read\n  actions: write\n')
     ]) assert.throws(() => checkCaller(mutant));
+});
+
+test('the actual preparation shell exports a fresh runner media path for subsequent steps and refuses missing runner inputs', async t => {
+    const source = await readFile(path.join(root, '.github/workflows/machine-route-qualification.yml'), 'utf8');
+    checkCaller(source);
+    const preparation = source.split('      - name: Prepare the ordinary production GUI\n')[1]?.split('      - name:')[0];
+    const setup = preparation?.match(/^          printf 'BW_MACHINE_MEDIA_DIR=[^\n]+$/gm);
+    assert.equal(setup?.length, 1, 'One actual preparation command exports the media path');
+    const directory = await temp(t), runnerTemp = path.join(directory, 'runner temp');
+    await mkdir(runnerTemp);
+    const environmentFile = path.join(directory, 'github-env');
+    const env = {...process.env, RUNNER_TEMP: runnerTemp, GITHUB_ENV: environmentFile};
+    const run = childEnv => spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', setup[0].trim()],
+        {env: childEnv, encoding: 'utf8'});
+    const result = run(env);
+    assert.equal(result.status, 0, result.stderr);
+    const expected = `BW_MACHINE_MEDIA_DIR=${runnerTemp}/machine-route-media\n`;
+    assert.equal(await readFile(environmentFile, 'utf8'), expected);
+    assert.deepEqual(await readdir(runnerTemp), [], 'The media stager still receives a fresh output directory');
+    for (const name of ['RUNNER_TEMP', 'GITHUB_ENV']) {
+        const missing = run({...env, [name]: ''});
+        assert.notEqual(missing.status, 0, `Missing ${name} must fail closed`);
+        assert.match(missing.stderr, new RegExp(name));
+        assert.equal(await readFile(environmentFile, 'utf8'), expected, 'No incomplete environment value was appended');
+    }
+    const former = source.replace('    env:\n', '    env:\n      BW_MACHINE_MEDIA_DIR: ${{ runner.temp }}/machine-route-media\n');
+    assert.notEqual(former, source);
+    assert.throws(() => checkCaller(former), /Runner context is unavailable/);
 });
 
 const checkCodeCaller = source => {
