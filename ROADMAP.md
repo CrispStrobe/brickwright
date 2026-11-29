@@ -12,18 +12,19 @@ No new course, imported asset, runtime or deployment is qualified by this plan.
 | Phase | Work | Required evidence |
 | --- | --- | --- |
 | EDU-0 | Agree architecture, license policy, corpus and ownership boundary | Decisions and open dependencies recorded; no duplicate editor/runtime track |
-| EDU-1 | Schemas, concept graph, source registry, compiler and generated index | Deterministic production catalogue; reject missing, cyclic, duplicate, incompatible or unlicensed records |
+| EDU-1 | Minimum schemas, concept graph, source records and generated index | Deterministic catalogue exercised by the first slice; reject missing, cyclic, duplicate, incompatible or unlicensed records; one non-Python contract fixture |
 | EDU-2 | Legacy lesson adapter | Existing IDs, bilingual content, checkpoints, project opening and progress preserved; readiness is not mastery |
 | EDU-3 | Course browser and learning workspace | Course/module navigation, search, responsive and accessible panes, real editor entry point, lazy assets |
 | EDU-4 | Course-aware source/runtime integration coordinated with R1/R2 and LP1/LP2 | Exact source, explicit engine/target, input, output, Stop/Reset, save/reopen, offline/runtime capability refusal; no required block conversion |
-| EDU-5 | Typed activities and assessment engine | Prediction, trace, Parsons, modify/debug/implement and behavior tests; valid alternate solutions, incorrect/timeout/stale negative controls |
-| EDU-6 | Local progress, attempts and review | Versioned migration and import/export, independent pass/completion evidence, resume without loss or false pass |
+| EDU-5 | Typed activities and assessment engine | First prediction and behavior checks, then trace/Parsons and other formats; alternate solutions, incorrect/timeout/stale controls, explicit session-outcome mapping |
+| EDU-6 | Local progress, attempts and review | First durable drafts and attempts, then fuller migration/import/review; separate completion/pass/assistance, localized task revisions, no loss or false pass |
 | EDU-7 | Attribution UI, code copying and distribution exports | Per-asset source/notice/change preservation in lessons, tasks, code, print, offline packs and app/project exports; negative license gates |
 | EDU-8 | Reproducible content intake/authoring tooling | Pinned sources, scope/evidence and cell/file mapping, safe notebook/Markdown conversion, review queue; no bulk auto-admission |
-| EDU-9 | Bilingual end-to-end pilot | 12 lessons / 40 examples / 60 tasks, EN/DE, real assessed Python runs and persisted work, mixed-source attribution, browser/native/offline receipts and novice review |
+| EDU-9a | First original-content browser slice | Three canonical lessons: output, expressions, assignment; EN/DE, exact-source run/check/Stop, saved work, wrong/stale controls and novice feedback; no input/importer dependency |
+| EDU-9b | Bilingual end-to-end pilot | 12 canonical lessons / 40 examples / 60 tasks, including EDU-9a; explicit prerequisite scaffolds, input, transfer and persisted evidence; separate browser/native/offline and mixed-source receipts |
 | EDU-10 | Full hardware-independent beginner course | Modules 1–14; 89 lessons / 313 examples / 440 tasks / 12 projects budget; validated objectives, alternate/incorrect tests, bilingual reviews |
-| EDU-11 | Intermediate and aggregate corpus | Modules 15–16; full target 100–120 lessons, 350–450 examples, 450–650 tasks, 12–18 projects including optional tracks; coverage evidence, not padding |
-| EDU-12 | Games/graphics and physical computing electives | Modules 17–18; separate qualified runtime/game/device routes, real simulation/physical evidence, no hardware requirement for core |
+| EDU-11 | Intermediate course | Modules 15–16; core plus intermediate budget 102 lessons / 360 examples / 500 tasks / 14 projects; coverage evidence, not padding |
+| EDU-12 | Games/graphics and physical computing electives | Modules 17–18 add 12/40/50/2; combined accepted EDU-10/11/12 reaches 114/400/550/16. Separate qualified game/device routes and real simulation/physical evidence |
 | EDU-13 | Second-language pilot | Shared concepts/schema/assessment/provenance proven on another language (JS proposed; C/BASIC alternatives), no Python-specific fork |
 
 Concrete budget across all 18 modules: 114 lessons, 400 runnable examples,
@@ -31,14 +32,19 @@ Concrete budget across all 18 modules: 114 lessons, 400 runnable examples,
 remain open. Distinguish unique IDs from translations and projections,
 candidate from admitted, and reviewed from deployed content.
 
-Order: EDU-1/2/3 first; EDU-4 depends on existing exact-source/owned-runtime
-work (R1/R2/J1 and LP1/LP2); EDU-5/6 use those contracts. EDU-7 licensing
-and export work can run alongside runtime qualification but must land
-before external educational content publication. EDU-8 imports only
-reviewed/pinned components. Complete EDU-9 before large-scale authoring;
-expand by independent module lanes. EDU-12 can proceed only with applicable
-game/device capability evidence; EDU-13 demonstrates generic engine
-reuse. Do not disturb current owners, upstream pins or review gates.
+Order: first close the existing whole-catalogue validation gap (the UI loads
+102 lessons; the global test currently covers 79, with separate wave tests).
+Then build only the EDU-1/3/4/5/6/7 contracts needed for EDU-9a, preserving
+legacy behavior; expand the legacy adapter and activity types as needed.
+PR #1855 is merged: reuse its authored-source/owned-console infrastructure;
+canonical CPython, input and platform work still require R/LP qualification.
+EDU-7 rights/notices gate every published asset; EDU-8 imports only reviewed
+components and is not required for original authoring. EDU-9a/9b are stages
+of EDU-9, not extra count budgets. Address the EDU-9b learner/evidence gates
+before large-scale authoring; qualify browser, native and offline releases
+independently. EDU-12 depends on actual game/device capability evidence;
+EDU-13 demonstrates generic reuse. Follow the lane protocol and upstream
+ownership boundaries.
 
 The educational-content policy is stricter than separate software/runtime
 policies: no NC, ND or copyleft. Record exact source editions and per-asset

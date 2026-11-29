@@ -40,7 +40,14 @@ reviewed. NC, ND, CC BY-SA, GFDL, GPL/AGPL/LGPL, MPL and other copyleft
 content are excluded from educational material under the owner's request,
 even if a specific software component could be distributed under a separate
 existing runtime policy. If genuinely dual licensed, select and prove the
-permissive grant; all applicable AND terms must be permitted. No implied
+permissive grant; all applicable AND terms must be permitted. Follow the
+[SPDX expression semantics](https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/):
+OR offers a choice, while AND requires simultaneous compliance. Record
+`upstreamLicenseExpression` and `selectedLicenseExpression` separately,
+bound to the exact asset, evidence and review decision. A verified permitted
+OR branch may pass even when an unselected alternative is excluded;
+classification alone does not establish that the grant covers the asset.
+No implied
 permission from free access, GitHub visibility, an MIT badge for a repository
 whose prose has a different license, public links, an AI paraphrase, or
 an educational exception. The separate LP1 software/runtime package and
@@ -79,7 +86,8 @@ Example discovery record (deliberately pending; not valid for publication):
   "year": 2016,
   "isbn": "978-1-491-96465-1",
   "url": "https://github.com/jakevdp/WhirlwindTourOfPython",
-  "license": "CC0-1.0",
+  "upstreamLicenseExpression": "CC0-1.0",
+  "selectedLicenseExpression": null,
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
   "evidenceUrl": "https://jakevdp.github.io/WhirlwindTourOfPython/",
   "revision": null,
@@ -106,16 +114,35 @@ locator and rights before splitting Markdown/code; exclude unauthorized
 embedded media/HTML/outputs. Preserve provenance through copy, translation,
 excerpting, generated language views, editing, adaptation and export.
 
-State machine: discovered → evidence captured/pinned → review pending →
-approved for exact assets and use → adapted/tested/reviewed → publishable.
-Rejected/quarantined/withdrawn are explicit. Source review is not whole
-course clearance; new revision or asset requires new review. A source
-registry should list excluded works to prevent accidental reimport but
-must not bundle their content. Build admission requires approved source
-and asset scope, exact notices, explicit modifications and source pin.
-No publication if evidence cannot be reproduced.
+Keep source, derived-component and release decisions separate:
+
+- Source snapshot: discovered → evidence captured/pinned → rights review
+  pending → approved for exact assets and use, or rejected/quarantined.
+- Derived component: draft → adapted/translated → technically verified and
+  didactically reviewed, with its own rights review and provenance.
+- Release: unpublished → publishable once all required gates pass →
+  published; withdrawal from future distribution is an explicit decision.
+
+Preserve decision history against immutable source snapshots. Source review
+is not whole-course clearance; a new revision or asset requires new review.
+Passing tests does not approve rights, and withdrawing internal approval
+does not itself revoke a valid upstream license. A source registry should
+list excluded works to prevent accidental reimport but must not bundle
+their content. Build admission requires approved source and asset scope,
+exact notices, explicit modifications and source pin. No publication if
+evidence cannot be reproduced.
 
 ## 3. Required attribution surfaces
+
+The following is Brickwright's distribution policy. Legal requirements
+depend on the selected license, component, medium and applicable
+source-specific terms. [CC BY 4.0 §3(a)(2)](https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a)
+allows attribution in a reasonable manner for the context, including a
+link to the required information where appropriate. MIT/BSD notices must
+accompany the relevant redistributed material; CC0/0BSD origin tracking
+and courtesy credit are retained by project policy. Keep those distinctions
+in metadata so renderers do not present courtesy requests or stricter
+product defaults as universal license conditions.
 
 | Surface | Required behavior |
 | --- | --- |
@@ -142,16 +169,27 @@ include the actual complete required notice, not the placeholder, SPDX
 alone or a URL. Never invent copyright years/holders; copy exact upstream
 notice. Some exercise prompts may also come from Exercism problem
 specifications or other contributors; inspect their provenance and terms.
-Preserve existing attribution even if a learner changes or translates
+Preserve existing attribution by default even if a learner changes or translates
 the material; exports contain original notices and distinguish learner
 contributions. License policy is not an excuse to trap learner drafts or
 claim their copyright. If a generated view cannot retain notices in code
 without breaking it, preserve them in a sidecar and export together.
 
-CI should reject missing/unknown/NC/ND/SA/copyleft license expressions,
-missing author/notice/source pin, unapproved revision/asset, conflicting
-scope, stripped source/modified notices, orphan assets and generated
-outputs that lose provenance. Add mutation tests removing a notice from
+Route valid attribution-removal requests through rights review:
+[CC BY 4.0 §3(a)(3)](https://creativecommons.org/licenses/by/4.0/legalcode.en#s3a)
+requires removal of the information specified in §3(a)(1)(A) on the
+licensor's request, to the extent reasonably practicable. Update public
+attribution as required and retain permitted evidence of the decision.
+This exception does not remove the separate license/change-notice
+obligations or authorize stripping notices required by other licenses.
+
+CI should reject missing or invalid expressions, unreviewed terms, and
+assets without an explicitly selected, evidenced permitted licensing
+choice. Validate every applicable AND obligation, and allow a verified
+permitted OR branch under §1. Also reject missing author/required notice/
+source pin, unapproved revision/asset, conflicting scope, improperly
+stripped source/modified notices, orphan assets and generated outputs that
+lose provenance. Add mutation tests removing a notice from
 code copy, course HTML/print, task prompt/solution, translated lesson,
 project export and offline bundle. Verify notices offline and ensure
 deterministic generation from source registry. Build/provenance validation
@@ -198,7 +236,7 @@ third-party clearance and technical/didactic review.
 | S04 [Programming for Computations – Python, Svein Linge & Hans Petter Langtangen](https://doi.org/10.1007/978-3-030-16877-3), 2020 | E: CC BY 4.0 publisher book | 4–5 (scientific) / 4.5 | Gentle scientific problem solving, derivation and verification/test frameworks; Python 3.6-era and mathematical context. Adapt select numerical and testing tasks rather than require mathematics. | A/B |
 | S05 [Official Python Tutorial](https://docs.python.org/3/tutorial/); [license](https://docs.python.org/3/license.html) | E: PSF License v2 documentation; code examples/recipes dual PSF/0BSD from 3.8.6, inspect exceptions | 5 language / 3 for novices | Authoritative, extensive syntax/semantics, classes, modules, errors, libraries; assumes general programming knowledge, little scaffolding or assessment. Technical authority and reference, not sole beginner course. Pin actual Python version. | A |
 | S06 [Google's Python Class, Nick Parlante / Google](https://developers.google.com/edu/python/) | H/E: class statement CC BY 2.5; site footer CC BY 4.0 and Apache 2.0 code samples except noted; determine which applies to exact asset and keep notice | 2–3 / 4 for existing programmers | Two-day intensive class with written sections, exercises and videos, strings/collections/files/regex. Assumes some programming; modernize version-specific code. Videos/downloads independently review. | B |
-| S07 [OpenStax Introduction to Python Programming, original 2024 PDF](https://files.znu.edu.ua/files/Bibliobooks/Inshi83/0062670.pdf), Udayan Das, Aubrey Lawson, Chris Mayfield, Narges Norouzi; [current online book](https://openstax.org/books/introduction-python-programming/pages/1-introduction) | H: original 2024 CC BY 4.0; CURRENT online CC BY-NC-SA 4.0 and AI-use restrictions, excluded. See detailed historical-edition rules below. | 5 / 4.5 | ~414 pages, 15 chapters, professionally developed conventional intro, worked examples, comprehension checks, exercises, answer key, errors, OOP/recursion/files/data. Excellent broad spine if exact original bytes are cleared. Proprietary Wiley runner excluded. | A conditional |
+| S07 [OpenStax Introduction to Python Programming, original 2024 PDF](https://files.znu.edu.ua/files/Bibliobooks/Inshi83/0062670.pdf), Udayan Das, Aubrey Lawson, Chris Mayfield, Narges Norouzi; [current online book](https://openstax.org/books/introduction-python-programming/pages/1-introduction) | H: earlier survey reported original 2024 CC BY 4.0; exact bytes not yet reproduced/pinned. CURRENT online CC BY-NC-SA 4.0 and AI-use restrictions, excluded. See detailed historical-edition rules below. | 5 / 4.5 | ~414 pages, 15 chapters, professionally developed conventional intro, worked examples, comprehension checks, exercises, answer key, errors, OOP/recursion/files/data. Excellent broad spine if exact original bytes are cleared. Proprietary Wiley runner excluded. | A conditional |
 | S08 [Python Self-Study Course, University of Stuttgart](https://www.student.uni-stuttgart.de/en/digital-services/skillup/python-self-study-course/); [German](https://www.student.uni-stuttgart.de/digital-services/skillup/python-selbstlernkurs-fuer-studierende/) | E/P: university explicitly CC BY; earlier survey 4.0, verify exact version and rights from ZOERR asset | 5 / 4.5 | EN/DE, 8 modules, nearly 80 videos and notebooks, 100+ mini-exercises and solutions; strong self-study course through scientific packages/OOP. Verify each video/notebook; access outside university via ZOERR. Excellent bilingual source. | A |
 | S09 [futurecoder, Alex Mojaki and contributors](https://futurecoder.io/); [source](https://github.com/alexmojaki/futurecoder) | R: MIT candidate for repo content; verify course-text and translation scope, third-party debugger dependencies separately | 3 / 5 for novices | Outstanding interactive predict/run, incremental hints, Parsons problems, feedback and debugging tools; intentionally focused subset rather than reference. Use activity designs and individually cleared steps, not entire dependency stack. | A |
 | S10 [Python Basics, cusy](https://python-basics-tutorial.readthedocs.io/en/latest/) | E: book explicitly BSD-3-Clause | 4 / 4 | Practical introduction and professionally oriented reference including development practices. Less guided active feedback, adapt setup/tools and advanced context to app. | A/B |
@@ -216,23 +254,27 @@ third-party clearance and technical/didactic review.
 
 ### OpenStax historical-edition rule (S07)
 
-The original 2024 digital PDF hosted at the university-library URL above
-contains a copyright page identifying Rice University, CC BY 4.0, digital
-ISBN 978-1-961584-45-7 and original publication year 2024. The text of the
-notice was retrievable; prior PDF rendering attempt was unsuccessful,
-and the exact bytes/hash/copyright page still need archival verification
-before admission. Preserve that edition, pages and source hash, and
-verify the precise text/illustrations actually present in it. The notice
-requires the phrase **Access for free at openstax.org.** on every applicable
-digital page/view or printed page when redistributing the textbook or parts.
+The earlier survey reported that the linked 2024 digital PDF contains a
+copyright page identifying Rice University, CC BY 4.0, digital ISBN
+978-1-961584-45-7 and original publication year 2024. The current audit did
+not reproduce those bytes: retrieval exceeded the tool's size limit, and
+the earlier rendering attempt was unsuccessful. Keep the source conditional
+until the complete copyright page, edition, asset exceptions and SHA-256
+are captured and reviewed. Preserve that edition, pages and source hash,
+and verify the precise text/illustrations actually present in it. The
+earlier survey also reported a requirement for the phrase **Access for
+free at openstax.org.** on every applicable digital page/view or printed
+page when redistributing the textbook or parts; verify the exact notice
+and its scope before admission.
 Preserve the other required copyright, title, source, license and changes
 notices as well. The publisher's current [licensing information](https://help.openstax.org/s/article/Licensing-information-of-OpenStax-textbooks)
 and [current preface](https://openstax.org/books/introduction-python-programming/pages/preface)
 state NC-SA and the current online book has explicit LLM/AI ingestion
 restrictions. Do not ingest, adapt or import that current online version;
 do not mix newer text with original edition by assuming identical rights.
-An earlier valid CC BY grant is generally irrevocable under the license
-if conditions are met, but do not assume every page/asset has that grant.
+An earlier valid CC BY grant is generally irrevocable if conditions are
+met ([Creative Commons FAQ](https://creativecommons.org/faq/#what-happens-if-the-author-decides-to-revoke-the-cc-license-to-material-i-am-using)),
+but this does not establish that every page/asset has that grant.
 Retain original evidence and resolve any issue with publisher/rights
 review before publishing. The integrated OpenStax Python Code Runner is
 Wiley proprietary; logos and trademarks are not granted. Reimplement

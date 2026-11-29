@@ -77,6 +77,10 @@ elective readiness independently.
 Modules 1–14: 89 lessons, 313 examples, 440 tasks, 12 projects.
 Modules 15–16: 13 lessons, 47 examples, 60 tasks, 2 projects.
 Modules 17–18: 12 lessons, 40 examples, 50 tasks, 2 projects.
+Core plus intermediate (modules 1–16): 102 lessons, 360 examples,
+500 tasks, 14 projects. Report that receipt independently of the elective
+gates; claim the full 114/400/550/16 budget only when modules 17–18 also
+qualify. The early trial and beta below contribute to these same totals.
 Reconcile totals via generated IDs when content is produced; these are budgets
 and can be revised with evidence.
 
@@ -106,7 +110,8 @@ no Scratch or device dependency. Start with reading and modifying code.
 
 1. Values and types: int, float, str, bool; literals and type inspection.
 2. Names and assignment: binding, sequence, assignment versus equality.
-3. Reassignment and tracing: copy of a binding, name changes, state table.
+3. Reassignment and tracing: another name bound to the same object, later
+   rebinding of one name, state table.
 4. Arithmetic and precedence: parentheses, unary operators, operations.
 5. Division, floor division, remainder and exponentiation; negative cases.
 6. Numeric conversion and rounding; floating-point approximation.
@@ -155,6 +160,12 @@ runs. Contrast independent ifs versus elif, and/equality misconceptions.
 
 Exit: choose a loop and reason about zero/one/many cases and termination.
 Teach Python for as iteration over an iterable, not simply a C-style counter.
+For the guessing game, provide and explain any `import random` and seeded
+target setup as a named scaffold from M14; do not assess imports as an
+already-taught skill. A fixed supplied target is also a valid initial
+variant. Declare the accepted input domain; integer conversion and robust
+handling of malformed input are distinct objectives. Any validation code
+using exceptions must be explained as an M13 preview or deferred.
 
 ### M06 — Functions (8)
 
@@ -169,6 +180,11 @@ Teach Python for as iteration over an iterable, not simply a C-style counter.
 
 Exit: create reusable functions, reason about local values, call/return,
 test pure functions and distinguish output from return.
+Before M07/M09, mutable-default examples need an explicit list/mutation
+preview. First assess default/keyword argument behavior with immutable
+values; assess the aliasing explanation after the necessary concepts are
+taught. Supplied function scaffolds in earlier modules do not establish
+that learners can define functions independently.
 
 ### M07 — Lists and tuples (7)
 
@@ -250,6 +266,9 @@ Exit: safely transform local test files and report errors; no external
 network, real file deletion or cloud service required. Datasets need
 provenance and independent permission. No reliance on Skulpt's
 unimplemented modules; use qualified profile.
+Explain any supplied import, `with` or exception-handling scaffolds and
+link their later lessons. Distinguish observing a malformed-file error
+from independently implementing the recovery behavior taught in M13.
 
 ### M13 — Errors and exceptions (5)
 
@@ -336,10 +355,24 @@ beyond qualified target.
 
 ## 4. Shared concept graph and competency evidence
 
-Use one acyclic prerequisite graph, separate from a suggested linear
-syllabus. The following candidate IDs are representative; EDU-1 formalizes
-the taxonomy. Shared programming IDs describe outcomes, not implementation
-details. Language-specific refinements are separate nodes.
+Keep the concept prerequisite graph separate from lesson ordering and
+learning-path recommendations. Use explicit concept references and lesson
+references rather than an untyped `requires` list mixing both namespaces.
+Validate prerequisite edges for cycles within their graph; teaching,
+practice, assessment and review links are different relations. Revisiting
+a concept does not introduce a prerequisite cycle or create a second copy
+of the lesson. The following candidate IDs are representative; EDU-1
+formalizes the taxonomy. Shared programming IDs describe outcomes, not
+implementation details. Language-specific refinements are separate nodes.
+
+Record what each activity assumes, teaches, practises and assesses, plus
+any supplied scaffold. A scaffold can make a task approachable without
+granting evidence that its underlying concept has been learned. The
+table's broad dependencies are curriculum guidance, not universal language
+laws or automatic access locks: for example, an initial Python `for/range`
+activity need not require mastery of branching, while a `while` activity
+needs its condition explained. Split coarse nodes when necessary instead
+of pretending an abbreviated preview fulfils the whole prerequisite.
 
 | Shared competency | Prereqs | Python-specific refinements | Evidence |
 | --- | --- | --- | --- |
@@ -429,6 +462,24 @@ readability and explanation of at least one decision. Offer reference
 solutions plus variation ideas; separate automated checks and self/teacher
 review. Learners own their drafts and can export them independently.
 
+Record assessment result and assistance independently: a passing attempt
+after a hint or solution view remains a pass on those cases, with the
+assistance visible. It does not establish independent transfer or mastery.
+Include a fresh task with the same objective in a different context and a
+short revisit after intervening material. Report the evidence and limits;
+do not invent a validated mastery score or infer it from lesson completion.
+
+Pair EN/DE items with the exact source content revision they translate,
+their own translation revision and review status. Use a shared terminology
+glossary and preserve the same learning objective and task constraints.
+Record the displayed locale/prompt revision with an attempt. A typo-only
+translation correction can retain evidence; a change to task meaning or
+accepted answers requires explicit review and reassessment policy, while
+preserving the old attempt. Mark outdated translations for review instead
+of silently reporting them as complete. Shared code assets retain the same
+IDs; intentionally localized input/output requires locale-specific fixtures
+and equivalent assessment. Human EN/DE review remains a publication gate.
+
 ## 6. Content sourcing strategy by learning need
 
 Use our own syllabus, selectively adapt sources and keep consistent
@@ -452,37 +503,101 @@ sources. Source inspiration/verified facts are not a blanket license for
 the expressive lesson/task text or its solution. Use exact attribution per
 asset, even when translated or combined; see the licensing policy.
 
-## 7. First vertical slice (EDU-9)
+## 7. Staged pilot (EDU-9a and EDU-9b)
 
-A coherent 12-lesson accelerated pilot representative of M01–05, not the
-first 12 chronological lessons of the complete syllabus. Reuse stable IDs
-for the eventual course, insert missing foundation modules later without
-erasing passed evidence. Proposed pilot:
-1. First program and exact output.
-2. Expressions and first errors.
-3. Values/types.
-4. Assignment and trace.
-5. Arithmetic and precedence.
-6. String construction and indexing.
-7. Input and conversion.
-8. Comparisons and Boolean expressions.
-9. if/else and boundary cases.
-10. for/range and accumulation.
-11. while/termination and debugging.
-12. Small cumulative independent project/exercise.
+### 7.1 Early original-content trial (EDU-9a)
 
-40 runnable examples, 60 exercises, mixed activity types, both EN/DE;
-includes at least one properly admitted third-party text adaptation, one
+Before expanding to the beta, prove the learner journey with three original
+canonical lessons: M01.2 first output, M01.3 expressions/script output and
+M02.2 name binding. Use the IDs in the table below so this work becomes
+part of the beta and eventual course, with no additional count quota.
+Provide just enough examples and tasks to exercise prediction, modification,
+an independent response, alternate valid answers and plausible wrong answers.
+
+Explain literal values/types and editor orientation in named support cards;
+these previews give no completion credit for M02.1 or M01.1. Require no
+input, imports, files, graphics, hardware or imported educational content.
+Use an explicitly qualified browser runtime profile and the actual editor
+route: open a starter, edit, run, check, stop/reset, save and reopen the exact
+learner source. Exercise stale-result rejection and assistance tracking.
+Retain original-content provenance and the repository's chosen content
+license; original authorship does not bypass packaging or review rules.
+
+This bounded trial may establish schema, presentation and ownership contracts
+while other runtime, import and distribution work proceeds. It is evidence
+only for the tested browser/profile and activities. Native, offline, full
+Python compatibility, external-source intake and the full beta gates stay
+open until independently qualified. Do not label the trial a complete course
+or promote an unreviewed translation as ready.
+
+### 7.2 Twelve canonical lessons for the beta (EDU-9b)
+
+The 12-lesson accelerated beta is representative of M01–05, rather than
+the first 12 chronological syllabus lessons. Each session owns exactly one
+canonical lesson below. Reserve these proposed stable IDs when formalizing
+EDU-1; the Mxx.n references locate the present syllabus and are not IDs to
+renumber after publication. Example, task and scaffold activities also need
+stable IDs and are counted once wherever referenced.
+Reused activities keep their canonical lesson ownership and IDs across all
+three stages (for example, `python.intro.variables.assignment.predict` and
+`python.intro.variables.assignment.independent`). A beta session is a
+navigation record, never a replacement ID for those activities or a source
+of automatic completion for other lessons.
+
+| Session | Canonical lesson / proposed stable ID | Assessed focus | Explicit support or preview; no credit for its parent lesson |
+| --- | --- | --- | --- |
+| 1 | M01.2 — `python.intro.programs.output` | Literal output, predict/edit/write a short output script | Editor and runner orientation from M01.1 |
+| 2 | M01.3 — `python.intro.programs.expressions` | Simple expression results, script output versus REPL | Literal values from M02.1; diagnostic-reading support from M01.5 |
+| 3 | M02.1 — `python.intro.values.types` | Scalar literals, types and type inspection | Explain the supplied `type(...)` call; no claim of function-definition skill |
+| 4 | M02.2 — `python.intro.variables.assignment` | Bind names, trace assignment, distinguish assignment from equality | A small rebinding contrast previews M02.3; comparison syntax is explained locally |
+| 5 | M02.4 — `python.intro.values.precedence` | Arithmetic, parentheses, unary operations and precedence | Restrict required operators to those taught; division variants/rounding belong to M02.5–6 |
+| 6 | M03.2 — `python.intro.strings.operations` | Concatenate/repeat strings; positive and negative indexing | Basic quotes/escape notation from M03.1; slicing remains M03.3 |
+| 7 | M03.5 — `python.intro.input.text` | Input returns text; prompts and deterministic transcripts | Any supplied `int(...)` conversion is an explained M03.6 preview with an explicit accepted-input domain |
+| 8 | M04.1 — `python.intro.decisions.comparisons` | Comparisons, equality and Boolean results | Composite `and`/`or`, truthiness and short-circuit behavior remain M04.4 unless separately taught and assessed |
+| 9 | M04.2 — `python.intro.decisions.if-else` | Two-way branch tracing and implementation | Below/equal/above examples preview M04.5 testing; do not claim all boundary-testing objectives completed |
+| 10 | M05.1 — `python.intro.loops.for-range` | Range bounds/step, zero/one/many iterations | Counter/accumulator setup from M05.3 is explained scaffold; no collection-mastery claim |
+| 11 | M05.4 — `python.intro.loops.while` | Condition, progress and termination | Named trace/Stop support from M05.7; no unexplained `break`, `continue` or exception handling |
+| 12 | M05.8 — `python.intro.projects.guessing-game` | Cumulative guessing game, repeated input and exit-path tests | Provide a fixed target or explained seeded setup from M14; declare input constraints and any M05.3/M05.5/M13 scaffolds |
+
+Check the prerequisites of each selected activity before publication.
+Opening a preview or executing supplied boilerplate does not fulfil a
+concept prerequisite. If a learner must independently use an untaught
+concept, teach and assess it explicitly or narrow the task; do not conceal
+it inside a scaffold declaration. Borrowed activity evidence attaches to
+that activity only, never to every objective in its parent lesson. A later
+full lesson is complete only when its own required activities are met;
+splitting or expanding objectives must preserve prior attempts without
+awarding unearned completion. Existing programmers may use independent
+prerequisite checks instead of repeating instruction.
+
+The beta retains the 40 runnable example / 60 exercise planning budget,
+mixed activity types and both EN/DE, including the original trial's assets.
+It includes at least one properly admitted third-party text adaptation, one
 code adaptation and one task (with starter, test and solution provenance);
 if admission is blocked, do not publish those assets and mark the mixed-
 source gate open. Demonstrate attribution in UI, copied/downloaded
 source, standalone export, print and offline course pack. Use actual Code
 editor and qualified declared profile, save/reopen, stop/restart and
 deterministic assessment; input capability remains a release gate.
-Prove legacy lessons and progress unaffected. Pilot with novice learners,
-document misunderstandings, completion and revision feedback rather than
-claiming measured effect without data. Run negative assessment, license,
-migration, ownership, runtime and browser/native/offline checks.
+Prove legacy lessons and progress unaffected. Run negative assessment,
+license, migration, ownership, runtime and browser/native/offline checks.
+
+### 7.3 Learner review and expansion gate
+
+For the early trial and again before expanding the beta, observe novice
+learners using the actual journey. State the recruitment scope and number
+of participants; preserve privacy and do not imply that a convenience
+sample represents all learners. Record successful independent attempts
+over attempts observed, assistance/solution use, stopping points,
+misconceptions, runtime/UI failures and the fresh transfer/revisit tasks.
+Review EN and DE task meaning with proficient reviewers. Do not substitute
+an author's successful run for learner observation or invent results when
+participants/reviewers are unavailable; those gates remain open.
+
+Before increasing the corpus, resolve blocking navigation/data-loss issues,
+false assessment passes and observed misleading explanations; document the
+remaining findings, revisions and scope of evidence. Counts, completion
+rates and a small pilot do not by themselves establish learning effectiveness.
 
 After pilot: expand per-module by independent bounded content lanes.
 Review prerequisite coverage, source admission and unique-count budgets,

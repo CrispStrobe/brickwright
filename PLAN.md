@@ -33,17 +33,23 @@ version-specific cautions. None is automatically admitted.
   on missing/prohibited licenses or stripped attribution. Do not equate
   repository code and textbook rights. Original OpenStax 2024 CC BY
   edition is a conditional candidate; current online NC-SA is excluded.
-- Reuse R1/R2/J1 and LP1/LP2 work; canonical general Python is proposed
+- Reuse the authored-source/owned-console infrastructure merged in PR #1855
+  and coordinate remaining R/LP work; canonical general Python is proposed
   qualified CPython/Pyodide (lazy, pinned), Skulpt remains explicit
   lightweight baseline, MicroPython remains distinct. Execute exact
   authored source or refuse; conversion to blocks is not required.
   Non-isolated input, native/WebView/offline and runtime package admission
   remain explicit gates. Worker lifecycle is not a security sandbox.
 - Deliver EDU-0 through EDU-13 in bounded, claimed slices (see roadmap
-  and detailed plan). First end-to-end pilot: 12 lessons, 40 examples,
-  60 tasks, EN/DE, real run/Stop/input/assessment, saved attempts, legacy
-  compatibility and offline/provenance checks. No external import before
-  provenance/attribution gates; expand by reviewed module after the pilot.
+  and detailed plan). Start EDU-9a with three original canonical lessons
+  (output, expressions, assignment) using minimum schema/run/check/save
+  contracts. Expand to EDU-9b: 12 lessons, 40 examples, 60 tasks, EN/DE,
+  with explicit prerequisite scaffolds and separately recorded platform,
+  offline and mixed-source acceptance. Both stages count toward the same
+  final budget; original authoring does not depend on import tooling.
+  No external import before provenance/attribution gates; expand by
+  reviewed module after learner/evidence validation. EDU-11's core plus
+  intermediate budget is 102/360/500/14; electives complete 114/400/550/16.
   Second-language pilot proves the generic engine before another full course.
 
 Status: **planned, implementation unclaimed**. This documentation does not

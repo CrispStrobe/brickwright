@@ -31,9 +31,10 @@ the same schema, presentation, progress, provenance and assessment interfaces.
 Production target: 100–120 distinct lessons, 350–450 distinct runnable examples,
 450–650 distinct exercises and 12–18 projects across 18 modules. The concrete
 planning budget is 114 lessons / 400 examples / 550 tasks / 16 projects
-(see syllabus). First vertical slice: 12 lessons, 40 examples, 60 exercises,
-bilingual, representative of modules 1–5; all are included in, not added
-to, the eventual totals. A lesson is not a chapter heading, a localized
+(see syllabus). First validate a three-lesson original-content browser slice
+(EDU-9a), then a 12-lesson / 40-example / 60-exercise bilingual pilot
+(EDU-9b), representative of modules 1–5. Both reuse canonical course IDs and
+are included in, not added to, the eventual totals. A lesson is not a chapter heading, a localized
 duplicate or a generated language projection; an example is a meaningful
 separately runnable program or contrast; a task requires a learner response.
 Count unique stable IDs, report core vs elective and reviewed vs candidate
@@ -48,23 +49,27 @@ and packaging contract is proven; package boundaries may be revisited then.
 
 ## 2. Source audit and constraints
 
-Inspection of main at/around the indexed baseline
-[5890b43a](https://github.com/CrispStrobe/brickwright/tree/5890b43a1f6be35bc40bc07ff65c8279bed70db2)
-on 2026-11-29. Source reads, not a fresh local build, complete inventory or
-hosted app qualification. Recheck actual main, pins, active lanes and tests
-before implementation.
+Initial inspection used the indexed baseline 5890b43a. The follow-up source
+audit on 2026-11-29 checked main at
+[af27aee9](https://github.com/CrispStrobe/brickwright/tree/af27aee947ff7fd292c03e5e7d5dcd7ed951b30e).
+[PR #1855](https://github.com/CrispStrobe/brickwright/pull/1855) had already
+merged as 8606edf9, including authored Code documents and owned console
+execution. Reuse that landed infrastructure; Academy integration, canonical
+CPython and platform qualification remain separate work. This is a source
+audit, not a fresh full build or hosted app qualification. Recheck main,
+pins, active claims and tests before implementation.
 
 | Existing surface | Observed shape | Extend without losing |
 | --- | --- | --- |
 | [guided-lessons.jsx](../overlay/scratch-gui/src/components/gui/guided-lessons.jsx) | Static imports of core JSON and waves, search/depth filters, local EN/DE copy, prerequisite IDs, one lesson's example, hints, manual or DOM-event checkpoint completion | Existing drawer, keyboard/touch use, direct lesson links, exact legacy IDs, localized text, honest manual vs observed evidence |
 | [language wave](../overlay/scratch-gui/src/components/gui/lesson-waves/languages-3.json) | Concept lenses on a shared example with runtime-specific cautions | Language-neutral concept IDs plus dialect-specific objectives; no forced conversion |
 | [gui.jsx](../overlay/scratch-gui/src/components/gui/gui.jsx) | Existing lesson project-open event and result; shared Code/Circuit routes | Open exact exercise/example via existing project admission, with failure/retry, dirty-work confirmation and target ownership |
-| [lessons.test.mjs](../test/lessons.test.mjs) | Validates schema v1, example IDs, prerequisites, localized guidance, event vocabulary; enumerates only a subset of production imports | One generated index/loader used by UI and tests; legacy tests retained, graph/behavior/provenance coverage expanded |
+| [lessons.test.mjs](../test/lessons.test.mjs) | Global checks read core plus seven waves; the UI also loads CP1, Logikus and CARDIAC (23 more lessons). Dedicated wave tests exist, but these lessons miss the global catalogue checks | First validate exactly the production catalogue, including Logikus preset routing and CP1 observables; then move UI and CI to one index/loader in EDU-1/2. Preserve dedicated behavior tests |
 | Existing examples and Codex curriculum | Example manifests, trail/chapter/station hierarchy; supplier-owned gallery synced by scripts | Reference exact existing assets, do not duplicate or silently alter upstream gallery; use ordinary project entry points, separate authored console examples from circuit placeholders |
 | Existing lesson technical reviews | Detect whether named benches can produce claimed observations; readiness arms rather than completes measurement | Execute and verify actual Python examples, task solutions and incorrect controls; preserve distinction between availability, actions and evidence |
 | Existing progress | Local storage keyed by lesson ID and version; method and time per checkpoint | Import lazily/idempotently without declaring assessment success; keep original stored data until migration is verified |
 | [code-execution-session.js](../overlay/scratch-gui/src/lib/code-execution-session.js) and [workers](../overlay/scratch-gui/src/lib/code-execution-workers.js) | Owned worker session, run IDs, bounded output, timeout, input protocol, cancellation; explicitly not a security sandbox | Reuse execution/session ownership; extend via scoped adapters, no duplicate editor or worker lifecycle |
-| Authored-source integration candidate | Exact authored language/text, revision, runtime, target, projections and diagnostics; existing landing dependencies | Coordinate R1/R2/J1 and LP2 owners; do not assume candidate is shipped; preserve exact visible source and refused conversions |
+| Authored-source integration on main via [#1855](https://github.com/CrispStrobe/brickwright/pull/1855) | Authored language/text, revision, runtime, target, projections and diagnostics; owned console execution | Extend the landed contract with Academy attempt ownership; coordinate remaining R/LP owners, preserve exact visible source and refused conversions, qualify each course route |
 | [LICENSE](../LICENSE), [third-party notices](../THIRD-PARTY-NOTICES.md), [model intake classifier](../scripts/lib/model-license.mjs) | Own code BSD-3-Clause; component-specific notices; model classifier admits some CC BY-SA | Separate stricter education intake allowlist; do not accidentally inherit SA policy or relicense supplier works |
 
 Milestone 2's historical count and lesson wave review remain intact. The
@@ -124,7 +129,10 @@ curriculum/
 Stable globally namespaced IDs, not file paths or translated titles.
 Separate schemaVersion, contentVersion, activity/assessmentVersion,
 translationVersion, packVersion and source revision; specify which can
-invalidate previous evidence. Language of prose (locale) is distinct from
+invalidate previous evidence. Each translation records the semantic source
+revision it was reviewed against. A changed prompt, hint, answer or rubric
+can invalidate evidence in one locale even when the program is unchanged.
+Language of prose (locale) is distinct from
 programming language, dialect, execution profile and target. Locale fallback
 is explicit and visible, not quietly counted as a completed translation.
 Required public core locales: EN and DE, including hints, feedback, accessible
@@ -135,9 +143,9 @@ across locales; do not translate source comments in a way that removes notices.
 | --- | --- |
 | Course/pack | ID, version, localized title/summary, audience/depth, modules, learning paths, license policy version, minimum compatible app/schema, pack digest, offline assets |
 | Module | Ordered units/lessons, objectives, prerequisites, optional extension paths, progress weighting |
-| Lesson | Stable ID/version, concept IDs, prerequisites, objectives, estimated time, domains/depth, age guidance (advisory), locale content, ordered activity refs, optional bench/project link, provenance refs |
+| Lesson | Stable ID/version, typed concept and lesson references, objectives, estimated time, domains/depth, age guidance (advisory), locale content, ordered activity refs, optional bench/project link, provenance refs |
 | Concept | Stable shared ID, precise outcome, prerequisite IDs, language-specific refinement IDs, associated misconceptions and evidence |
-| Activity | ID/version, discriminated kind, localized text/hints/feedback, asset refs, assessment spec or manual observation, completion policy, provenance per component |
+| Activity | ID/version, discriminated kind, localized text/hints/feedback, assumed/taught/assessed concepts and supplied scaffolds, asset refs, assessment spec or manual observation, completion policy, provenance per component |
 | Example | ID/version, exact language/dialect, runtime profile, required capabilities, source/files/entrypoint, expected behavior, optional deliberately broken flag, origin and licensing per file |
 | Task | Prompt, starter files, requirements, assessment version/type/cases, hints, multiple possible solutions, reference implementation, failure explanation, resource budget, source refs for each |
 | Project | Workspace/asset refs, milestones, rubric and test evidence, export expectations, simulator/device capability declarations |
@@ -151,15 +159,16 @@ A proposed lesson (not an implemented schema):
   "schemaVersion": 2,
   "contentVersion": 1,
   "teaches": ["programming.assignment", "python.name-binding"],
-  "requires": ["python.intro.values"],
+  "requiresConcepts": ["programming.values"],
+  "recommendedLessons": ["python.intro.values.types"],
   "minutes": 12,
   "execution": {"language":"python","profile":"python3-console"},
   "content": {"en":"assignment.en.md","de":"assignment.de.md"},
   "activities": [
-    "python.predict.assignment-01",
-    "python.example.assignment-01",
-    "python.modify.assignment-01",
-    "python.task.swap-values"
+    "python.intro.variables.assignment.predict",
+    "python.intro.variables.assignment.example",
+    "python.intro.variables.assignment.modify",
+    "python.intro.variables.assignment.independent"
   ],
   "provenance": ["original:brickwright:assignment-text"]
 }
@@ -279,6 +288,12 @@ capabilities (input, stdlib subset, files, trace, graphics, device API),
 limits, admission and offline status. No silent fallback when incompatible.
 All released examples are verified on the stated engine/version; alternate
 engines admitted per example or tested capability, not by naming alone.
+Record qualification per (pack revision, execution profile, runtime artifact,
+host/platform, online/offline mode). A passing browser slice does not admit a
+native WebView or offline package. Profile limits distinguish enforced,
+best-effort and unavailable controls: a watchdog is not a guaranteed memory
+ceiling. Require only enforceable controls for the declared trust model,
+and refuse a route when a necessary restriction is unavailable.
 
 CPython prerequisites: qualified worker ownership and authored-document
 source revision; actual app and web/native WebView qualification; input
@@ -287,8 +302,8 @@ transparent live synchronous Pyodide input there), files/stdlib imports,
 Stop/reset/cancellation, pinned runtime/package admission and offline
 packaging. In the pilot, only publish explicitly supported fixtures; block
 an activity with unmet capabilities instead of substituting an async host
-API for standard input without explanation. Coordinate rather than reopen
-existing PR #1855 and supplier conversion lanes. Run must execute exact
+API for standard input without explanation. Build on merged PR #1855 and
+coordinate remaining runtime and supplier conversion lanes. Run must execute exact
 visible authored source or refuse. Valid Python need not convert to blocks;
 do not silently lower loops, floor division or unsupported semantics.
 Generated views never erase attribution or authored bytes.
@@ -303,6 +318,15 @@ another attempt, changed source, selected exercise/target or revoked session.
 Use distinct run and assessment requests; a Run action never counts as a
 passed Check. Keep results and feedback local by default.
 
+The assessment adapter explicitly maps the current session outcomes
+`completed`, `error`, `output-limit`, `timeout`, `stopped` and `unavailable`.
+Cancellation, truncated output and infrastructure failures never pass a
+behavior check. An expected-exception task passes only for the declared
+learner-code exception, not any error from runtime startup, import policy
+or the grader. The request also identifies the immutable grader, fixture
+and dependency revisions; evidence is bound to that complete environment,
+not merely a task name and source string.
+
 Initial declarative check kinds: stdout with explicit newline/whitespace
 policy; callable arguments/return, typed JSON values with numeric tolerance
 only when justified; expected exception kind; files/dataset transformation;
@@ -315,7 +339,7 @@ Do not label finite test success as a proof for arbitrary inputs.
 
 Use fresh or qualified isolated attempt state, controlled virtual FS, reset
 random/clock fixtures when required, deterministic test inputs, limits on
-CPU/wall time, output, memory, imports and file size/count, interrupt/cancel
+CPU/wall time, output, supported memory/import controls and file size/count, interrupt/cancel
 and cleanup. Assessments cannot run arbitrary host JS supplied by a pack.
 The current worker is a lifecycle boundary, not a security sandbox: review
 capabilities, JS/FFI escape paths, network/origin, CSP, storage, worker
@@ -332,10 +356,14 @@ not required for assessment and never a route around source licensing.
 
 Separate visited, completed (required activity), passed (assessment evidence),
 assisted (hint/solution use), reviewed, skipped, and manual/observed methods.
-Track user choices and attempt revisions independently of canonical content.
+Assistance is an independent field (hint stage and solution revealed), not
+a mutually exclusive pass/fail state. Keep assisted success visible without
+equating it to an unassisted transfer task. Track user choices and attempt
+revisions independently of canonical content.
 A conceptual progress record has pack/course/lesson/activity stable IDs,
-content and assessment versions, attempted source revision, status, completion
-method, timestamps, case summary, optional learner artifact and concept
+content and assessment versions, locale and reviewed translation revision,
+grader/runtime/fixture identities, attempted source revision, status, completion
+method, assistance, timestamps, case summary, optional learner artifact and concept
 evidence. Completion is not mastery; use evidence from independent tasks,
 and show what is and is not assessed. Shared concepts can suggest a faster
 second-language path without claiming language-specific mastery.
@@ -344,7 +372,11 @@ Local-first structured storage (IndexedDB candidate, native compatibility
 to qualify); migrate old localStorage keys idempotently; keep previous
 records until verified, preserve manual versus observed. Migrate typo-only
 edits without destroying valid progress; explicit invalidation on substantive
-assessment changes, preserve old attempts and show reassessment needed.
+assessment or localized task-meaning changes, preserve old attempts and show
+reassessment needed. Record success separately from storage durability:
+quota exhaustion, private browsing, interrupted transactions, conflicting
+tabs and pack removal must not silently discard drafts or certify a save.
+Provide recovery/export when durable storage cannot be established.
 Offer explicit export/import/delete/reset with format version, size bounds,
 duplicate/unknown version handling and no silent overwrite. No account,
 telemetry, grading service or learner-source upload needed for core usage;
@@ -363,10 +395,15 @@ fit. AI-assisted conversion is subject to the same provenance/review gates;
 paraphrasing is not license laundering. Source inventory is a queue, not
 clearance. See companion licensing plan for specifics.
 
+Apply the gates below to the declared release, platform and features.
+An unsupported native/offline route or unproved mixed-source export remains
+explicitly unqualified; it does not prevent a scoped original-content
+browser trial, and the trial cannot claim that missing qualification.
+
 | Gate | Required positive and negative evidence |
 | --- | --- |
 | Schema/index | One production index; all references/IDs/locale assets resolve; reject duplicate, cycle, missing/corrupt pack and unsupported schema |
-| Licensing | Approved immutable source and component rights; reject missing/NC/ND/SA/GPL/ambiguous notices and unapproved assets; all distribution surfaces retain exact obligations |
+| Licensing | Approved immutable source, component rights and evidenced permitted license choice; every selected AND term passes, an allowed OR branch is explicit; reject unapproved/ambiguous assets and missing notices; all distribution surfaces retain exact obligations |
 | Execution | Run every admitted runnable example with declared input/engine; assert actual stdout/return/errors/side effects; intentional error examples tested as such |
 | Assessment | All reference and alternate solutions pass; plausible incorrect, hardcoded, boundary, stale and timeout cases fail or refuse; no trivially always-pass grader |
 | Technical teaching claims | Independently verify semantic claims against pinned CPython and documented runtime; test illustrative trace/state claims; never assert simulator functionality absent from actual entry point |
@@ -399,28 +436,49 @@ through reviewed pins, tests, exact-head qualification and landing.
 | Lane | Dependencies / boundary | Deliverable and acceptance |
 | --- | --- | --- |
 | EDU-0 | Owner decision; documentation only | Agree schema direction, target counts, source policy, integration boundary and unresolved decisions. |
-| EDU-1 | EDU-0; curriculum data/build, not runtime | Schemas, shared concepts, source registry, pack compiler, single generated index; determinism and reject fixtures. |
+| EDU-1 | EDU-0; curriculum data/build, not runtime | Minimum schemas, shared concepts, source records and deterministic index exercised by real pilot activities; reject fixtures. Expand pack tooling as the slice needs it. Include one non-Python contract fixture, not another course. |
 | EDU-2 | EDU-1; legacy renderer/loader | Adapter preserves legacy IDs, routes, hints, events, EN/DE and existing progress; old lesson tests plus migration/real UI. |
-| EDU-3 | EDU-1/2; workspace shell | Course/module browser, contextual drawer, search and mobile/accessibility; route to actual editor, no eager runtime load. |
+| EDU-3 | Minimum EDU-1; legacy non-regression, full EDU-2 adapter before unified catalogue migration | First lesson/editor route, then course/module navigation, search and mobile/accessibility; no eager runtime load. |
 | EDU-4 | R1/R2/LP1/LP2 coordination; use existing runtime ownership | Course-owned exact source and runtime profile, input, Stop, Reset, output, save/reopen; platform/capability refusals; canonical CPython gate. |
-| EDU-5 | EDU-1/3/4; assessment | Prediction/choice/trace/Parsons then modify/debug/implementation/callable/stdout; independent positive, alternative, incorrect, timeout and ownership controls. |
-| EDU-6 | EDU-2/3/5; persistence | Versioned local attempts/evidence, resume, import/export/reset, legacy migration, review recommendations; no false passes. |
+| EDU-5 | EDU-1/3/4; assessment | First prediction plus stdout/behavior check with positive, alternative, incorrect, timeout and ownership controls; add trace/Parsons/callable and other formats after the first learner slice. |
+| EDU-6 | EDU-3/5; EDU-2 for legacy migration | First durable drafts, versioned attempts and reopen/export/recovery; then fuller migration, import/reset and review recommendations. No false pass or silent overwrite. |
 | EDU-7 | EDU-1/3; provenance/exports | Attribution visible in context, per-file notices, code copy/save/export, pack and app notices; removal/mixed-license mutation fails. Required before external content publication. |
 | EDU-8 | EDU-1/7; import tools only | Reproducible pinned notebook/Markdown/exercise adapters, manifest mapping, quarantine/untrusted content validation; no blind mass copying. |
-| EDU-9 | EDU-2–8 + admitted runtime/pack | 12 lessons / 40 examples / 60 tasks pilot EN/DE, representative of modules 1–5; real browser, native/offline and provenance acceptance; fix first-slice gaps. |
-| EDU-10 | EDU-9; independent content lanes by module | Core modules 1–14, all objectives and tests, bilingual reviews, project milestones, coverage and published count receipts. |
-| EDU-11 | EDU-10 | Intermediate modules 15–16 and aggregate 100–120/350–450/450–650/12–18 target including elective modules; full pack regression and coverage. |
-| EDU-12 | EDU-9, relevant runtime/game/device/simulator gates | Optional game/graphics and physical computing modules 17–18; real target/API evidence, simulated vs physical explicitly separated; no unqualified claims. |
-| EDU-13 | EDU-9 core contracts stable; coordinate J/LP/ACK tracks | A second-language pilot (propose JS, or C/BASIC if justified) using the same concepts, schema, UI, grading and provenance; demonstrate no Python-only engine assumptions. |
+| EDU-9a | Scoped EDU-1/3/4/5/6/7 contracts, legacy non-regression, one admitted browser/profile | Three original canonical lessons: output, expressions and assignment; EN/DE, exact source, prediction/check, Stop, wrong/stale-result rejection, save/reopen and local notices. No input, importer or full activity catalogue dependency. Observe novice use before expanding. |
+| EDU-9b | EDU-9a feedback addressed; required EDU-2–7 scope; EDU-8 only for assets actually imported | 12 canonical lessons / 40 examples / 60 tasks, EN/DE, representative of modules 1–5. Named prerequisite scaffolds, honest evidence, input and learner transfer checks; publish browser/native/offline and mixed-source distribution results separately. |
+| EDU-10 | EDU-9b learner/evidence gates; independent content lanes by module | Core modules 1–14: 89 lessons / 313 examples / 440 tasks / 12 projects budget; objectives, bilingual reviews, assessment and release-profile receipts. |
+| EDU-11 | EDU-10 | Intermediate modules 15–16; core plus intermediate budget 102 lessons / 360 examples / 500 tasks / 14 projects. Full pack regression and coverage; elective counts remain separate. |
+| EDU-12 | EDU-9b, relevant runtime/game/device/simulator gates | Optional modules 17–18 add 12 lessons / 40 examples / 50 tasks / 2 projects; only combined accepted EDU-10/11/12 achieves 114/400/550/16. Real target/API evidence, simulated vs physical separated. |
+| EDU-13 | EDU-9b core contracts stable; coordinate J/LP/ACK tracks | A second-language pilot (propose JS, or C/BASIC if justified) using the same concepts, schema, UI, grading and provenance; demonstrate no Python-only engine assumptions. |
 
+EDU-9a/9b refine EDU-9; they do not add corpus quotas or another full phase.
+Deliver the minimum contracts together in a small vertical change rather
+than completing every service before meeting a learner. The canonical IDs
+and pilot mapping are in [the syllabus](PYTHON-CURRICULUM.md#7-staged-pilot-edu-9a-and-edu-9b).
 EDU-1/7 can establish intake infrastructure while runtime qualification
-proceeds; original pilot materials can be authored against draft schemas.
-No external asset is admitted until source-specific clearance and all
-relevant distribution paths work. EDU-12 is not a blocker for shipping the
-hardware-independent core; report core complete and elective pending rather
-than inflate reach. Larger corpus publication can be by independently
-reviewed content pack/module, but maintain a coherent tested prerequisite
-graph and one shared syllabus.
+proceeds; original pilot materials can be authored against draft schemas
+after their publication license is decided. No external asset is admitted
+until source-specific clearance and its actual distribution paths work.
+EDU-8 is not a dependency of original authoring. Native/offline and
+mixed-source gates remain open until qualified, but do not prevent a
+properly labeled original-content browser trial. EDU-12 is not a blocker
+for shipping the hardware-independent core. Publish modules independently
+with a coherent tested prerequisite graph and one shared syllabus.
+
+### First bounded implementation opportunity
+
+Before introducing the new schema, close the legacy catalogue coverage gap
+identified in section 2. A test-only slice can resolve the static JSON
+imports actually spread into `guided-lessons.jsx`, fail closed on an
+unrecognized source shape, and validate all 102 currently loaded lessons.
+Do not infer publication from every file present in `lesson-waves/`.
+Preserve Logikus's legitimate preset route and CP1's explicit observation
+vocabulary. Add cross-wave duplicate/dangling/cycle negative controls and
+retain dedicated wave tests. This gives EDU-2 a reliable regression baseline
+without changing the UI, runtime, supplier pins or legacy progress.
+The separate defect detector has another catalogue list and specialized
+bench assumptions; consolidate it only after reviewing those assumptions.
+This proposed implementation still requires the protocol's merged claim.
 
 ## 10. Open decisions and risks
 
