@@ -68,11 +68,40 @@ from a browser crash or storage deletion.
 Download code with notices, copy code with notices, and ordinary Code Save
 retain the admitted source notices independently of editable comments.
 Progress recovery JSON includes drafts, attempts, assistance and full source
-attribution. A recovery download is an inspectable backup; importing that
-backup through the UI is not part of this trial. Oversized drafts remain in
-memory with a persistent warning and can be downloaded before leaving.
-The local history retains the last 30 attempts per activity and reports how
-many older entries were omitted. Reset affects only the selected activity.
+attribution. **Restore a recovery file** accepts a backup from this exact
+version of the trial pack. Choose its JSON file, review the draft and history
+counts and the list of conflicting drafts, then explicitly restore. The
+preview also offers a download of the current work before replacing any
+listed draft. Cancel or a refused import preserves the current source.
+Local drafts absent from the backup remain available; a backup's selected
+activity becomes the selection after restoration.
+
+Only the admitted pack supplies lesson text, expected answers and source
+notices. Imported checks are retained as **unverified history** with their
+reported evidence, never as current successful feedback. Restore does not
+run code or award completion. Check the restored source again for a current
+result. Hints, solution exposure and example assistance are combined with
+the local record, including assistance recorded in imported history.
+
+Files are limited to 16 MiB, must be valid UTF-8, and must match the supported
+schema, canonical activities, revisions and complete current provenance.
+Old/new pack migrations and foreign courses are refused. The backup's browser
+revision never becomes this browser's save revision. Restore waits for
+pending saves and rechecks source, activity, locale, project and record
+ownership under the storage lock. A newer edit or conflicting tab wins.
+Unavailable/denied/full storage and incompatible existing browser records
+are preserved; a successful import requires an acknowledged local write.
+
+The existing per-source recovery limit is 524,288 UTF-16 code units. Drafts
+over the normal 65,536-unit local limit restore into memory with a persistent
+unsaved warning, survive activity navigation in that session, and remain
+downloadable. Their full text is not claimed to survive a browser reload.
+The local history retains the last 30 entries per activity. Existing entries
+take priority, duplicates are not added, and the preview reports incoming
+checks excluded by that cap separately from checks already absent from the
+backup. Local omission counts are not inflated by repeated imports. A merge
+too large to export within the recovery-file limit is refused. Reset affects
+only the selected activity.
 
 ## Qualification boundary
 
@@ -86,7 +115,13 @@ only their stated browser/build scope.
 prediction/reference/alternate/wrong execution fixtures, German tasks,
 save/reopen/reload, assistance, downloads, Stop/rerun and legacy lesson access.
 Its receipt includes source digests, observed output and actual worker
-creation. The ordinary PR build calls the same proof with `--built-app`, using
+creation. The recovery continuation extends that same journey with actual
+file selection, preview/cancellation, restored drafts, fresh checks,
+rejected input, reload and German controls, for 25 defined scenarios. The
+historical 22-scenario receipts below describe the original trial; the recovery
+continuation requires its own exact-head hosted result. Focused recovery tests additionally
+exercise exact provenance, unverified history, transient drafts, pending
+writes, ownership changes and storage refusal. The ordinary PR build calls the same proof with `--built-app`, using
 the completed production build and a confined local HTTP server. The existing
 `lightartwork` browser shard also retains its caller, logs and artifacts.
 The [composed qualification record](../docs/academy-trial/2026-11-29/composed-qualification.json)

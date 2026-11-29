@@ -150,3 +150,61 @@ test('an oversized transient editor draft can be recovered even though it cannot
     assert.equal(exported.drafts[activityId].source, source);
     assert.ok(exported.provenance.licenseTexts['brickwright-bsd-3-clause']);
 });
+
+test('a recovery owner is rechecked at the locked write boundary and refusal changes no bytes', async () => {
+    const storage = memory();
+    const record = fresh();
+    let release;
+    const wait = new Promise(resolve => { release = resolve; });
+    let current = true;
+    let published = false;
+    const pending = saveAcademyProgress(storage, record, {
+        locks: {request: async (_name, callback) => { await wait; return callback(); }},
+        canCommit: () => current,
+        onCommit: () => { published = true; }
+    });
+    current = false;
+    release();
+    const result = await pending;
+    assert.equal(result.ok, false);
+    assert.equal(result.error, 'recovery-stale');
+    assert.equal(storage.getItem(key), null);
+    assert.equal(published, false);
+});
+
+test('recovery publication follows successful readback in the same lock turn and never runs after failed readback', async () => {
+    const storage = memory();
+    const order = [];
+    let published;
+    const result = await saveAcademyProgress(storage, fresh(), {
+        locks: {request: async (_name, callback) => {
+            order.push('locked');
+            const value = callback();
+            order.push('lock-callback-returned');
+            return value;
+        }},
+        canCommit: () => { order.push('owner-checked'); return true; },
+        onCommit: record => {
+            assert.equal(storage.getItem(key), JSON.stringify(record));
+            published = record;
+            order.push('published');
+        }
+    });
+    assert.equal(result.ok, true);
+    assert.equal(published, result.record);
+    assert.deepEqual(order, ['locked', 'owner-checked', 'published', 'lock-callback-returned']);
+    const unstable = memory();
+    unstable.setItem = (name, value) => unstable.values.set(name, value + ' ');
+    let called = false;
+    assert.equal((await saveAcademyProgress(unstable, fresh(), {locks: locks(), onCommit: () => { called = true; }})).ok, false);
+    assert.equal(called, false);
+});
+
+test('a maximal local revision is preserved without writing an unsafe successor', async () => {
+    const storage = memory();
+    const record = {...fresh(), revision: Number.MAX_SAFE_INTEGER};
+    storage.setItem(key, JSON.stringify(record));
+    const before = storage.getItem(key);
+    assert.equal((await saveAcademyProgress(storage, record, {locks: locks()})).ok, false);
+    assert.equal(storage.getItem(key), before);
+});

@@ -112,6 +112,8 @@ import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academ
 import {loadAcademyProgress, saveAcademyProgress, appendAcademyAttempt, exportAcademyProgress}
     from '../../lib/academy-progress.mjs';
 import {exportAcademySource} from '../../lib/academy-export.mjs';
+import {ACADEMY_RECOVERY_MAX_BYTES, parseAcademyRecovery, prepareAcademyRecoveryImport}
+    from '../../lib/academy-recovery.mjs';
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
@@ -2366,7 +2368,8 @@ class PseudocodeImporter extends React.Component {
 
     async exportAcademyRecovery () {
         if (!this._academyRecord) return;
-        if (this.academyOwnsDocument()) this.captureAcademyDraft();
+        // Build the exact export below without changing the live record. This
+        // lets a learner download current work while reviewing an import.
         try {
             let record = {...this._academyRecord,
                 drafts: {...this._academyRecord.drafts, ...this._academyTransientDrafts}};
@@ -2383,6 +2386,146 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
+    academyRecoveryIsCurrent (request) {
+        const academy = this.state.academy;
+        return Boolean(request && this._academyRecoveryRequest === request && !this._unmounted &&
+            this.academyOwnsDocument() && !this.state.running && !this.state.busy && !this.state.codeSessionRunning &&
+            this.props.vm === request.vm && this._academyStage === request.stage &&
+            this._academyPack === request.pack && this._academyPrevious === request.previous &&
+            this.state.codeDocument === request.document && academyLocale(this.props.locale) === request.locale &&
+            academy.lessonId === request.lessonId && academy.activityId === request.activityId &&
+            academy.choiceId === request.choiceId && academy.result === request.result &&
+            this._codeSession === request.session &&
+            this._academyRecord.attempts === request.attempts && this._academyRecord.assistance === request.assistance &&
+            (!request.record || this._academyRecord === request.record) &&
+            (!request.record || this._academyTransientDrafts === request.transientDrafts));
+    }
+
+    async previewAcademyRecovery (file) {
+        if (!file || this._academyRecoverySaving || !this.academyOwnsDocument()) return false;
+        if (this.state.running || this.state.busy || this.state.codeSessionRunning) {
+            this.setState(state => ({academy: {...state.academy, notice: 'recovery-running'}}));
+            return false;
+        }
+        const academy = this.state.academy;
+        const request = {vm: this.props.vm, stage: this._academyStage, pack: this._academyPack,
+            previous: this._academyPrevious, document: this.state.codeDocument,
+            locale: academyLocale(this.props.locale), lessonId: academy.lessonId, activityId: academy.activityId,
+            choiceId: academy.choiceId, result: academy.result, session: this._codeSession,
+            attempts: this._academyRecord.attempts, assistance: this._academyRecord.assistance};
+        this._academyRecoveryRequest = request;
+        this.setState(state => ({academy: {...state.academy, recoveryPreview: null, recoveryBusy: true,
+            notice: 'recovery-reading'}}));
+        try {
+            if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > ACADEMY_RECOVERY_MAX_BYTES) {
+                throw new Error('recovery-too-large');
+            }
+            if (typeof file.arrayBuffer !== 'function') throw new Error('recovery-read-failed');
+            let bytes;
+            try { bytes = await file.arrayBuffer(); } catch { throw new Error('recovery-read-failed'); }
+            if (!Number.isSafeInteger(bytes?.byteLength) || bytes.byteLength > ACADEMY_RECOVERY_MAX_BYTES) {
+                throw new Error('recovery-too-large');
+            }
+            let text;
+            try { text = new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
+            catch { throw new Error('recovery-invalid'); }
+            if (!this.academyRecoveryIsCurrent(request)) throw new Error('recovery-stale');
+            const recovery = parseAcademyRecovery(text, request.pack);
+            // A preview is based on the acknowledged local record, never the
+            // backup's browser revision or an older in-flight save snapshot.
+            this.captureAcademyDraft();
+            const saved = await this.persistAcademyProgress();
+            if (!this.academyRecoveryIsCurrent(request)) throw new Error('recovery-stale');
+            if (!saved || !this._academyWritable) throw new Error('recovery-storage-blocked');
+            request.record = this._academyRecord;
+            request.transientDrafts = this._academyTransientDrafts;
+            request.prepared = prepareAcademyRecoveryImport(request.record, recovery, request.pack,
+                {transientDrafts: request.transientDrafts || {}});
+            this.setState(state => ({academy: {...state.academy, recoveryPreview: request.prepared.summary,
+                recoveryBusy: false, notice: ''}}));
+            return true;
+        } catch (error) {
+            if (this._academyRecoveryRequest === request) {
+                this._academyRecoveryRequest = null;
+                if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                    recoveryPreview: null, recoveryBusy: false,
+                    notice: /^recovery-/.test(error.message) ? error.message : 'recovery-invalid'}} : null);
+            }
+            return false;
+        }
+    }
+
+    cancelAcademyRecovery () {
+        if (this._academyRecoverySaving) return;
+        this._academyRecoveryRequest = null;
+        if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+            recoveryPreview: null, recoveryBusy: false, notice: ''}} : null);
+    }
+
+    applyAcademyRecovery () {
+        const request = this._academyRecoveryRequest;
+        if (this._academyRecoverySaving) return this._academySaveTask || Promise.resolve(false);
+        if (!request?.prepared || !this.academyRecoveryIsCurrent(request) || this._academySaveTask) {
+            this._academyRecoveryRequest = null;
+            if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                recoveryPreview: null, recoveryBusy: false, notice: 'recovery-stale'}} : null);
+            return Promise.resolve(false);
+        }
+        if (!this._academyWritable) {
+            this.setState(state => ({academy: {...state.academy, notice: 'recovery-storage-blocked'}}));
+            return Promise.resolve(false);
+        }
+        this._academyRecoverySaving = true;
+        this._academyDirty = false;
+        this.setState(state => ({academy: {...state.academy, recoveryBusy: true}}));
+        // Assign the shared save task before a synchronous test lock or a queued
+        // browser lock can publish. Normal draft saves wait behind this task.
+        const task = Promise.resolve().then(async () => {
+            const prepared = request.prepared;
+            const saved = await saveAcademyProgress(this._academyStorage, prepared.record, {
+                canCommit: () => this.academyRecoveryIsCurrent(request),
+                onCommit: record => {
+                    this._academyRecord = record;
+                    this._academyTransientDrafts = prepared.transientDrafts;
+                    this._academySaveError = null;
+                    this._academyCheckRequestId = null;
+                    this._academyNextCheck = null;
+                    this._academyRecoveryRequest = null;
+                    const selection = record.selection || {lessonId: request.lessonId, activityId: request.activityId};
+                    // reset skips capturing the pre-import source back over the
+                    // acknowledged restored draft. It does not erase history.
+                    this.selectAcademyActivity(selection.lessonId, selection.activityId, {reset: true});
+                    if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                        recoveryBusy: false, recoveryPreview: null, notice: 'recovery-restored'}} : null);
+                }
+            });
+            if (!saved.ok) {
+                if (saved.error !== 'recovery-stale') {
+                    this._academySaveError = saved.error;
+                    this._academyWritable = false;
+                }
+                if (this._academyRecoveryRequest === request) {
+                    this._academyRecoveryRequest = null;
+                    if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                        recoveryPreview: null, recoveryBusy: false,
+                        notice: saved.error === 'recovery-stale' ? 'recovery-stale' : 'recovery-save-failed',
+                        ...(saved.error === 'recovery-stale' ? {} : {saveStatus: 'unsaved', saveError: saved.error})}} : null);
+                }
+                return false;
+            }
+            return true;
+        });
+        this._academySaveTask = task.finally(() => {
+            this._academySaveTask = null;
+            this._academyRecoverySaving = false;
+            // Selection captures a fresh source revision; edits/locale teardown
+            // during a refused import may also have queued a normal draft save.
+            // Waiting for this flush keeps the existing locale handoff contract.
+            if (this._academyDirty) return this.persistAcademyProgress();
+        });
+        return this._academySaveTask;
+    }
+
     renderAcademyPanel () {
         const context = this.academyContext();
         if (!context) return null;
@@ -2391,6 +2534,9 @@ class PseudocodeImporter extends React.Component {
             choiceId={academy.choiceId} running={this.state.running} owned={this.academyOwnsDocument()}
             unsavedDrafts={Object.keys(this._academyTransientDrafts || {}).length}
             saveStatus={academy.saveStatus} saveError={academy.saveError} notice={academy.notice}
+            recoveryPreview={academy.recoveryPreview} recoveryBusy={Boolean(academy.recoveryBusy)}
+            onImportRecovery={file => this.previewAcademyRecovery(file)}
+            onApplyRecovery={() => this.applyAcademyRecovery()} onCancelRecovery={() => this.cancelAcademyRecovery()}
             onLesson={lessonId => {
                 const lesson = context.pack.lessons.find(item => item.id === lessonId);
                 if (lesson) this.selectAcademyActivity(lessonId, lesson.activities[0].id);

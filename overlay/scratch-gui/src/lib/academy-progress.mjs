@@ -66,7 +66,9 @@ export function loadAcademyProgress (storage, pack) {
     }
 }
 
-export async function saveAcademyProgress (storage, record, {locks = globalThis.navigator?.locks} = {}) {
+export async function saveAcademyProgress (storage, record, {
+    locks = globalThis.navigator?.locks, canCommit, onCommit
+} = {}) {
     const failure = error => ({ok: false, record, error});
     try { validateAcademyProgress(record); } catch (error) { return failure(error.message); }
     if (!storage?.getItem || !storage?.setItem) return failure('storage-unavailable');
@@ -78,11 +80,19 @@ export async function saveAcademyProgress (storage, record, {locks = globalThis.
             const stored = loadAcademyProgress(storage, {id: record.packId});
             if (!stored.writable) return failure(stored.error);
             if (stored.record.revision !== record.revision) return failure('write-conflict');
+            if (record.revision >= Number.MAX_SAFE_INTEGER) return failure('invalid-progress');
             const next = {...record, revision: record.revision + 1};
             const serialized = JSON.stringify(next);
             if (serialized.length > ACADEMY_PROGRESS_MAX_CHARS) return failure('record-too-large');
+            // Recovery previews can wait for a Web Lock while the learner edits
+            // or changes projects. Recheck their live owner at the write boundary.
+            if (canCommit && !canCommit()) return failure('recovery-stale');
             storage.setItem(keyFor(record.packId), serialized);
             if (storage.getItem(keyFor(record.packId)) !== serialized) return failure('write-conflict');
+            // Publish the acknowledged recovery in the same synchronous turn as
+            // the write/readback. An await between these steps could hand an old
+            // acknowledgement to a replacement document or locale owner.
+            if (onCommit) onCommit(next);
             return {ok: true, record: next, error: null};
         });
     } catch (error) { return failure('storage-full-or-denied'); }
