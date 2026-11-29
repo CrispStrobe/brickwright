@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, selectCodeDocumentLanguage,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -107,6 +108,20 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
         replaceProject () { project = {...project, changed: true}; }
     };
 }
+
+test('Pico Python shows executable MicroPython and preserves active-low GPIO', async () => {
+    const code = 'DEVICE PICO\nPIN led1 = GP25 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1\n';
+    const {editor} = fixture({code, target: 'pico'});
+    editor.lib = async () => ({default: SB3Creator});
+    await editor.switchTab('python');
+    await turn();
+    assert.equal(editor.state.lang, 'python');
+    assert.match(editor.activeCode(), /from machine import Pin/);
+    assert.match(editor.activeCode(), /_pin_led1 = Pin\(25, Pin.OUT\)/);
+    assert.match(editor.activeCode(), /_pin_led1.value\(0\)/);
+    assert.doesNotMatch(editor.activeCode(), /class _Stc12Driver|scratch\.device/);
+    assert.equal(editor.state.codeDocument.code, code);
+});
 
 test('owned JavaScript is selected explicitly and remains a projection of its untouched author', async () => {
     const f = fixture({owned: true});

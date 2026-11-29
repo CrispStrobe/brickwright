@@ -4188,7 +4188,16 @@ ${pseudo}`;
             let basicWarnings = [];
             let basicGenerationFailed = false;
             if (to === 'pseudocode') code = new SB3().decompile(proj);
-            else if (to === 'python') code = new SB3().generatePython(proj, this.genOpts(to));
+            else if (to === 'python') {
+                const generator = new SB3();
+                if (proj.stc?.device === 'pico') {
+                    const result = generator.generateMicroPython(proj);
+                    if (!result.ok) throw new Error(result.reasons.join(' · '));
+                    code = result.py;
+                } else {
+                    code = generator.generatePython(proj, this.genOpts(to));
+                }
+            }
             else if (to === 'c') code = new SB3().generateC(proj);
             else if (to === 'basic') {
                 const r = new SB3().generateBASIC(proj, {...this.basicGenerationOptions(),
@@ -4361,7 +4370,9 @@ ${pseudo}`;
             return;
         }
         const projection = document.projections[to];
-        const existing = to === document.lang || (projection &&
+        const picoShim = to === 'python' && document.target === 'pico' &&
+            /^class _Scratch:/m.test(projection?.code || '');
+        const existing = to === document.lang || (projection && !picoShim &&
             JSON.stringify(projection.options) === JSON.stringify(this.genOpts(to)));
         // A generated tab is a view of the authored document. Derive another
         // view from that document instead of roundtripping generated async JS.
@@ -7957,7 +7968,15 @@ ${document.code}` : document.code;
             const nb = {...this.state.buffers};
             if (typeof pseudocode === 'string') nb.pseudocode = source;
             else if (lang !== 'pseudocode') nb.pseudocode = new SB3Creator().decompile(proj);
-            if (lang !== 'python') nb.python = new SB3Creator().generatePython(proj, this.genOpts('python'));
+            if (lang !== 'python') {
+                const generator = new SB3Creator();
+                if (proj.stc?.device === 'pico') {
+                    const result = generator.generateMicroPython(proj);
+                    nb.python = result.ok ? result.py : '';
+                } else {
+                    nb.python = generator.generatePython(proj, this.genOpts('python'));
+                }
+            }
             if (lang !== 'javascript') nb.javascript = this.state.jsExecution === OWNED_CONSOLE_EXECUTION ? '' :
                 new SB3Creator().generateJavaScript(proj, this.genOpts('javascript'));
             if (lang !== 'c') nb.c = new SB3Creator().generateC(proj);
@@ -8054,7 +8073,8 @@ ${document.code}` : document.code;
             const mpResult = new SB3Creator().generateMicroPython(project);
             const buffers = {
                 pseudocode: new SB3Creator().decompile(project),
-                python: new SB3Creator().generatePython(project, this.genOpts('python')),
+                python: project.stc?.device === 'pico' ? (mpResult.ok ? mpResult.py : '') :
+                    new SB3Creator().generatePython(project, this.genOpts('python')),
                 javascript: lang !== 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION ? '' :
                     new SB3Creator().generateJavaScript(project, this.genOpts('javascript')),
                 c: new SB3Creator().generateC(project),

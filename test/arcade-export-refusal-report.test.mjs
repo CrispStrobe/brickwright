@@ -169,7 +169,7 @@ test('original export error remains visible and assets are not modified by repor
     const body=method('async exportArcade ()');const execute=new (Object.getPrototypeOf(async function(){}).constructor)('downloadBlob','Blob',body.slice(1,-1));
     await execute.call(c,()=>{throw new Error('download must not run');},Blob);assert.equal(observed,failure.message);assert.deepEqual(assets,before);
     assert.equal(c.state.conversionReport,null);assert.equal(c.state.busy,false);
-    const Editor=codeDocumentEditorClass(component,codeEditorMethod(component,'setActiveCode (text) {'));
+    const Editor=codeDocumentEditorClass(component,codeEditorMethod(component,'setActiveCode (text, onChange) {'));
     const edited=Object.assign(new Editor(),context());edited.state={lang:'pseudocode',buffers:{pseudocode:'old'},conversionReport:{operation:'export'}};
     edited.setState=patch=>{const update=typeof patch==='function'?patch(edited.state):patch;
         if(update&&Object.hasOwn(update,'conversionReport'))throw new Error('report clear failed');if(update)Object.assign(edited.state,update);};

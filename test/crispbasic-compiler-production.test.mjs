@@ -35,7 +35,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     const events = [], responses = [], omittedModules = [], record = {};
     const evidence = {requests: [], otherEngines: [], workers: []};
     let authored = '', lang = 'pseudocode', device = '', profile = 'bbc', generated = '', status = '';
-    let fileMenu = false, pendingDownload;
+    let fileMenu = false, codeMenu = false, pendingDownload;
     const window = {__brickwrightStore: {getState: () => ({scratchGui: {vm: {toJSON: () => project}}})}};
     const page = {
         on(name, callback) { assert.equal(name, 'response'); responses.push(callback); },
@@ -48,8 +48,14 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 async selectOption(value) { events.push(`profile:${value}`); profile = value; },
                 async inputValue() { return profile; }
             };
-            if (id === 'bw-basic-compile') return {async click() {
-                assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99');
+            if (id === 'bw-code-actions-trigger') return {async click() {
+                assert.equal(lang, 'basic');
+                codeMenu = true;
+                events.push('open:Code actions');
+            }};
+            if (id === 'bw-basic-compile-menu') return {async click() {
+                assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99'); assert.equal(codeMenu, true);
+                codeMenu = false;
                 events.push('click:Compile BASIC');
                 // The driver's simulated control boundary still executes the
                 // real adapter and exact five-file locked compiler package.
@@ -114,7 +120,7 @@ test('Compile BASIC is the mandatory fifteenth complete-editor production scenar
 test('the public compiler proof checks all loaded locked bytes, complete C download and retained BASIC', async t => {
     const f = await fixture(t);
     await f.run();
-    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
+    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'open:Code actions', 'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
     assert.equal(f.record.compiler.commit, f.manifest.source.commit);
     assert.deepEqual(f.record.compiler.modules.map(entry => entry.path),
         Object.keys(f.manifest.files).filter(name => name.endsWith('.mjs')));
@@ -123,7 +129,7 @@ test('the public compiler proof checks all loaded locked bytes, complete C downl
 });
 
 test('the production proof refuses an omitted public compiler click', async t => {
-    const needle = "    await page.getByTestId('bw-basic-compile').click();\n";
+    const needle = "    await page.getByTestId('bw-basic-compile-menu').click();\n";
     assert.equal(method.split(needle).length, 2);
     const f = await fixture(t, {script: method.replace(needle, '')});
     await assert.rejects(f.run(), /public Compile BASIC click must complete first/);

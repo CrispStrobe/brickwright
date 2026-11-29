@@ -29,7 +29,7 @@ test('nqc is registered everywhere a tab has to be, not just in the tab row', ()
     // It must provide every registered buffer and retain edited NQC as author.
     assert.match(scopeAfter(importer, 'codeDocumentState (document)'),
         /restoreCodeDocumentState\(document, Object\.keys\(LANG_LABEL\)\)/);
-    const Editor = codeDocumentEditorClass(importer, codeEditorMethod(importer, 'setActiveCode (text) {'));
+    const Editor = codeDocumentEditorClass(importer, codeEditorMethod(importer, 'setActiveCode (text, onChange) {'));
     const editor = Object.assign(new Editor(), {
         state: {}, invalidateArcadeReport () {},
         setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); }
