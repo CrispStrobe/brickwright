@@ -13,11 +13,11 @@ export const basicOracleBeforeCrispBasicNotice = (name, workflow) => {
     workflow = compilerWorkflowBeforeReusableCall(name, workflow);
     assert.equal(workflow.split(after).length, 2, 'one exact reviewed CrispBASIC oracle notice');
     assert.equal(workflow.split(before).length, 1, 'no duplicate predecessor oracle notice');
-    // b41c49ee added an entry point for the opt-in qualification workflow.
+    // The reusable-call projection above alone reverses b41c49ee's entry point.
+    // This notice projection validates the resulting predecessor trigger.
     const priorTrigger = 'on:\n  workflow_dispatch:\n  push:\n';
-    const reviewedTrigger = 'on:\n  workflow_call:\n  workflow_dispatch:\n  push:\n';
-    assert.equal(workflow.split(reviewedTrigger).length, 2, 'one exact reviewed BASIC oracle workflow trigger');
-    return workflow.replace(after, before).replace(reviewedTrigger, priorTrigger);
+    assert.equal(workflow.split(priorTrigger).length, 2, 'one exact reviewed BASIC oracle predecessor trigger');
+    return workflow.replace(after, before);
 };
 
 // The HDD control is itself sealed historical source. Reverse the exact new

@@ -5,7 +5,8 @@ import {compilerWorkflowBeforeReusableCall, hddBeforeReusableCompilerControl} fr
 // ACK1 changes only the two claimed compiler workflows. Each exact hunk below
 // reverses that reviewed delta before the unchanged HDD/concurrency digests.
 // Unrelated bytes survive the projection and remain rejected by the old seals.
-// The CP/M trigger hunk includes the reviewed workflow_call added in b41c49ee.
+// The reusable-call projection runs first and alone reverses b41c49ee's entry
+// point. The CP/M trigger hunk below therefore expects its predecessor bytes.
 // These are inert source-review strings, never commands executed by a test.
 const changes = new Map([
     ['pascal-ack-image', [
@@ -212,7 +213,6 @@ const changes = new Map([
           after: [
             "name: ACK z80/cpm \u2014 build + prove a real CP/M .COM\n",
             "on:\n",
-            "  workflow_call:\n",
             "  workflow_dispatch:\n",
             "  pull_request:\n",
             "    paths:\n",
