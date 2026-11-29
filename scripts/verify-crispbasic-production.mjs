@@ -837,6 +837,7 @@ scenario('production Stop interrupts a tight interpreter loop and Reset permits 
     await page.getByTestId('bw-crispbasic-stop').click();
     await finished(page);
     await noInterpreterWorkers(page);
+    await page.getByTestId('bw-code-actions-trigger').click();
     await page.getByTestId('bw-crispbasic-reset').click();
     await waitForCodeStatus(page, 'CrispBASIC reset.');
     assert.equal(await page.getByTestId('bw-basic-output').textContent(), '…');
@@ -1056,7 +1057,8 @@ async function compileBasicInEditor (page, evidence, record) {
     assert.equal(responses.length, 0, 'opening BASIC or selecting its compiler fetched compiler code');
     const project = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
 
-    await page.getByTestId('bw-basic-compile').click();
+    await page.getByTestId('bw-code-actions-trigger').click();
+    await page.getByTestId('bw-basic-compile-menu').click();
     await waitForCodeStatus(page, /^C99 source is ready\./);
     assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
     const lock = JSON.parse(await readFile(resolve(root, 'crispbasic-compiler.lock.json'), 'utf8'));

@@ -8,6 +8,12 @@ set -euo pipefail
 npm run verify:bwboard-ci
 node scripts/vendor.mjs
 node scripts/integrate.mjs
+if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then
+    npm run build:crispbasic
+    npm run package:crispbasic:check
+    npm run package:crispbasic:compiler
+    npm run package:crispbasic:compiler:check
+fi
 # The heavy simulation tier's engine (labwired-wasm, ~20 MB / 2 MB brotli).
 # Deployed as a static asset, NOT bundled: lib/labwired-engine.js fetches it at
 # runtime and only when someone selects that engine, so it costs nothing at
@@ -35,6 +41,9 @@ npm install --no-save --ignore-scripts --legacy-peer-deps --no-audit --no-fund @
 cd ../.. && node scripts/apply-vm-overlay.mjs && node scripts/apply-paint-overlay.mjs && node scripts/apply-render-overlay.mjs && cd packages/scratch-gui
 NODE_ENV=production CI=true NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_CAD=1 BW_ENABLE_FPGA=1 BW_SYNTHESIS_ENDPOINT=https://synth.crispstro.be/api npm run build
 cd ../..
+if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then
+    node --input-type=module -e 'import {packageCrispBasic} from "./scripts/package-crispbasic.mjs"; await packageCrispBasic({destination: "packages/scratch-gui/build/static/crispbasic", check: true});'
+fi
 BW_EXPECT_REMOTE_CODE_POLICY=allow node scripts/verify-build-policy.mjs packages/scratch-gui/build
 
 # A public receipt contains only the deployed commit, never audit evidence.

@@ -642,14 +642,6 @@ class MenuBar extends React.Component {
                             A page that cannot say which version it is makes every bug report
                             ambiguous — stale tab, undeployed fix and real regression all look
                             identical from the outside. */}
-                        <SettingsMenu
-                            canChangeLanguage={this.props.canChangeLanguage}
-                            canChangeTheme={this.props.canChangeTheme}
-                            isRtl={this.props.isRtl}
-                            onRequestClose={this.props.onRequestCloseSettings}
-                            onRequestOpen={this.props.onClickSettings}
-                            settingsMenuOpen={this.props.settingsMenuOpen}
-                        />
                         <SB3Downloader>{(unused,save)=>{this._desktopSave=save;return null;}}</SB3Downloader>
                         {(this.props.canManageFiles) && this.renderRibbonItem(
                             <div
@@ -954,6 +946,14 @@ class MenuBar extends React.Component {
                             </MenuBarMenu>
 
                         </div>
+                        <SettingsMenu
+                            canChangeLanguage={this.props.canChangeLanguage}
+                            canChangeTheme={this.props.canChangeTheme}
+                            isRtl={this.props.isRtl}
+                            onRequestClose={this.props.onRequestCloseSettings}
+                            onRequestOpen={this.props.onClickSettings}
+                            settingsMenuOpen={this.props.settingsMenuOpen}
+                        />
                         {this.props.isTotallyNormal && (
                             <div
                                 className={classNames(styles.menuBarItem, styles.hoverable, {
@@ -1054,7 +1054,7 @@ class MenuBar extends React.Component {
                         data-testid="bw-workspace-reload"
                         aria-label={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload BrickWright'})}
                         title={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload BrickWright'})}
-                        onClick={hardReload}
+                        onClick={() => hardReload({resetCode: true})}
                     >
                         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                             <path d="M20 11a8 8 0 1 0-2 6m2-13v7h-7"

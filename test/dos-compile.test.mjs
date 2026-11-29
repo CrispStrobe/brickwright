@@ -156,6 +156,14 @@ test('runDosToolchain("ubasic", …) runs the shipped interpreter and returns it
     assert.ok(r.files.get('PROG.BAS'), 'PROG.BAS was mounted for the interpreter');
 });
 
+test('uBASIC executes an unnumbered PRINT and preserves its string', async () => {
+    const result = await runDosToolchain('ubasic', 'PRINT "Hallo"', {
+        fetchToolchain: async () => ({compiler: UBASIC_EXE})
+    });
+    assert.equal(result.compile.exitCode, 0);
+    assert.match(result.compile.screen, /Hallo/);
+});
+
 test('the DOS-native fe (Lisp) route is verified and shaped like uBASIC', () => {
     const fe = DOS_TOOLCHAINS['fe'];
     assert.ok(fe && fe.kind === 'dos-native');

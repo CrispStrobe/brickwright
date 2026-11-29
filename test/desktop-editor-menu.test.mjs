@@ -50,3 +50,28 @@ test('native About opens the shared Brickwright About dialog', () => {
         delete globalThis.window;
     }
 });
+
+test('native reload uses the shared cache-clearing hard reload', async () => {
+    let destination;
+    globalThis.window = {location: {href: 'https://example.invalid/?lang=en', replace: url => { destination = url; }}};
+    try {
+        await runDesktopMenuAction('app:reload', {});
+        const url = new URL(destination);
+        assert.equal(url.searchParams.get('lang'), 'en');
+        assert.match(url.searchParams.get('bw-hard-reload'), /^\d+$/);
+    } finally { delete globalThis.window; }
+});
+
+test('the Blocks desktop menu combines project commands and the live workspace actions', () => {
+    globalThis.document = {querySelectorAll: () => []};
+    let cleaned = 0;
+    const dispose = registerEditorMenuActions('blocks', () => ({
+        'clean-up': {label: 'Clean up blocks', enabled: true, location: 'edit', run: () => cleaned++}
+    }));
+    try {
+        assert.deepEqual(desktopMenuSnapshot('blocks').edit.map(item => item.label),
+            ['Run project', 'Stop project', 'Clean up blocks']);
+        assert.equal(runDesktopMenuAction('editor:blocks:clean-up', {_activeEditorSurface: 'blocks', resolveAssetMenuSurface: () => null}), true);
+        assert.equal(cleaned, 1);
+    } finally { dispose(); delete globalThis.document; }
+});

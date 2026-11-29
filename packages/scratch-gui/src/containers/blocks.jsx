@@ -4,6 +4,7 @@ import defaultsDeep from 'lodash.defaultsdeep';
 import makeToolboxXML from '../lib/make-toolbox-xml';
 import PropTypes from 'prop-types';
 import {Icon, Popup, toolStyles} from '../components/tw-pseudocode/sim-lab-toolbar.jsx';
+import {registerEditorMenuActions} from '../lib/editor-menu-actions.js';
 import React from 'react';
 import VMScratchBlocks from '../lib/blocks';
 import VM from 'scratch-vm';
@@ -270,6 +271,12 @@ class Blocks extends React.Component {
                 .catch(() => { /* a menu that fails to load must not take the editor with it */ });
         }
 
+        this._unregisterDesktopBlocks = registerEditorMenuActions('blocks', () => {
+            if (!this.props.isVisible || this.props.artworkOnly || !this.workspace) return null;
+            return Object.fromEntries(this.blockToolCommands(this.props.onAddExtension, this.props.onReadCode)
+                .filter(([name]) => name !== 'undo' && name !== 'redo')
+                .map(([name, label, run]) => [name, {label, run, enabled: true, location: 'edit'}]));
+        });
         this.attachVM();
         // Only update blocks/vm locale when visible to avoid sizing issues
         // If locale changes while not visible it will get handled in didUpdate
@@ -333,6 +340,7 @@ class Blocks extends React.Component {
         }
     }
     componentWillUnmount () {
+        this._unregisterDesktopBlocks?.();
         this._removeNativeInput?.();
         this.detachVM();
         if (this.breakpointMenu) {
@@ -708,10 +716,9 @@ class Blocks extends React.Component {
                 this.updateToolbox(); // To show new variables/custom blocks
             });
     }
-    renderTools (onAddExtension, onReadCode) {
+    blockToolCommands (onAddExtension, onReadCode) {
         const de = /^de/i.test(this.props.locale);
-        const title = de ? 'Weitere Blockwerkzeuge' : 'More Blocks controls';
-        const commands = [
+        return [
             ['undo', de ? 'Rückgängig' : 'Undo', () => this.workspace.undo(false), this.workspace?.undoStack_.length > 0],
             ['redo', de ? 'Wiederholen' : 'Redo', () => this.workspace.undo(true), this.workspace?.redoStack_.length > 0],
             ['clean-up', de ? 'Blöcke aufräumen' : 'Clean up blocks', () => this.workspace.cleanUp()],
@@ -724,6 +731,11 @@ class Blocks extends React.Component {
             ...(onReadCode ? [['from-blocks', de ? 'Als Code lesen' : 'Read Blocks into Code', onReadCode]] : []),
             ...(onAddExtension ? [['add-extension', de ? 'Erweiterung hinzufügen' : 'Add extension', onAddExtension]] : [])
         ];
+    }
+
+    renderTools (onAddExtension, onReadCode) {
+        const title = /^de/i.test(this.props.locale) ? 'Weitere Blockwerkzeuge' : 'More Blocks controls';
+        const commands = this.blockToolCommands(onAddExtension, onReadCode);
         return (
             <div style={{position: 'absolute', top: 8, right: 10, zIndex: 2}}>
                 <Popup id="blocks-actions" overflowMenu label={title} align="right" width={270}

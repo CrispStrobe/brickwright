@@ -22,16 +22,16 @@ try {
     assert.match(await trigger.innerText(), /^Scratch stage\s+▾$/);
     assert.equal(await trigger.evaluate(button => getComputedStyle(button).whiteSpace), 'nowrap');
 
-    await page.getByTestId('bw-code-actions-trigger').click();
     const menu = page.getByTestId('bw-code-actions-menu');
-    const examples = menu.getByTestId('bw-load-example');
-    await examples.waitFor();
-    assert.equal(await menu.locator('[data-code-menu-group]').first().getAttribute('aria-label'), 'Examples');
-    const games = examples.locator('optgroup[label="Games"] option');
-    assert.ok(await games.count() > 30);
-    assert.ok((await games.allTextContents()).every(title => !/\s[–—-]\s/.test(title)));
-    assert.match(await games.first().innerText(), /Nova Grid$/);
-    await page.keyboard.press('Escape');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const quick = page.getByTestId('bw-code-examples-picker');
+    await quick.getByTestId('bw-catalog-search').fill('Nova Grid');
+    await quick.getByTestId('bw-catalog-item').filter({hasText: 'Nova Grid'}).waitFor();
+    await quick.getByTestId('bw-open-full-example-library').click();
+    const allExamples = page.getByRole('dialog', {name: 'Examples library'});
+    await allExamples.getByTestId('bw-catalog-search').fill('Nova Grid');
+    await allExamples.getByTestId('bw-catalog-item').filter({hasText: 'Nova Grid'}).waitFor();
+    await allExamples.getByRole('button', {name: 'Close', exact: true}).click();
 
     await trigger.click();
     const picker = page.getByTestId('bw-mac-device-menu');
@@ -68,8 +68,9 @@ try {
     await maximize.click();
     await page.getByTestId('bw-lang-row').waitFor({state: 'hidden'});
     await cp1Tools.waitFor({state: 'hidden'});
-    assert.equal(await page.locator('[data-testid="bw-code-editor"] button:visible')
-        .filter({has: page.locator('svg[stroke-width="3.5"]')}).count(), 1);
+    assert.equal(await overflow.count(), 1);
+    assert.equal(await page.locator('[data-bw-code-compact-tools]').getByTestId('bw-code-actions-trigger').count(), 1);
+    await maximize.getAttribute('aria-label').then(label => assert.equal(label, 'Restore panels'));
     await overflow.click();
     for (const label of ['Run CP1 program', 'Load cells', 'Open source', 'Export listing', 'Save CP1 project']) {
         await menu.getByRole('button', {name: label, exact: true}).waitFor();
@@ -86,6 +87,30 @@ try {
     await menu.getByRole('button', {name: 'Restore panels'}).click();
     await page.getByTestId('bw-lang-row').waitFor();
     assert.match(await trigger.innerText(), /^Scratch stage\s+▾$/);
+    await trigger.click();
+    await picker.locator('[data-device-option="i8086"]').click();
+    await picker.waitFor({state: 'hidden'});
+    await overflow.click();
+    await menu.getByTestId('bw-examples-library').click();
+    const gallery = page.getByRole('dialog', {name: 'Examples library'});
+    await gallery.waitFor();
+    const blink = gallery.getByTestId('bw-catalog-item').filter({hasText: 'Blink an LED on the 8086'});
+    await gallery.getByTestId('bw-catalog-machine-filter').selectOption('i8086');
+    await gallery.getByTestId('bw-catalog-language-filter').selectOption('pseudocode');
+    await gallery.getByTestId('bw-catalog-search').fill('Blink an LED on the 8086');
+    await blink.click();
+    await gallery.waitFor({state: 'hidden'});
+    await page.locator('.cm-content').filter({hasText: 'PIN led = P2.0 OUTPUT'}).first().waitFor();
+    assert.equal(await page.getByTestId('bw-run-8086').innerText(), '▶');
+    assert.equal(await page.getByTestId('bw-download-8086').innerText(), '↓');
+    assert.equal(await page.getByTestId('bw-download-8086-options').inputValue(), 'com');
+    await page.getByTestId('bw-download-8086-options').selectOption('img');
+    assert.match(await page.getByTestId('bw-download-8086').getAttribute('aria-label'), /\.img/);
+    await overflow.click();
+    await menu.getByTestId('bw-device-picker-trigger-menu').click();
+    await picker.locator('[data-device-option="z80"]').click();
+    await picker.waitFor({state: 'hidden'});
+    await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.includes('DEVICE Z80'));
     console.log(`PASS ${engine.name()} CP1 selection, one collapsed menu, CP1 actions and shared help, and returning to Scratch`);
 } finally {
     await browser.close();

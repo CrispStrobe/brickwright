@@ -12,11 +12,15 @@ export const collectCodeNotices = (state, visible) => {
 
     let id = state.codeNoticeId;
     const notices = read ? state.codeNotices.map(notice => ({...notice, unread: false})) : state.codeNotices.slice();
-    if (status && status !== state.noticedStatus) {
+    const merged = Boolean(status && state.emptyTabOffer && report && !report.preserved);
+    const previousStatus = notices.find(notice => notice.status === status &&
+        JSON.stringify(notice.offer) === JSON.stringify(state.emptyTabOffer));
+    if (status && status !== state.noticedStatus && !previousStatus && !merged) {
         notices.unshift({id: ++id, status, offer: state.emptyTabOffer, unread: !read});
     }
-    if (report && report !== state.noticedReport) {
-        notices.unshift({id: ++id, report, unread: !read});
+    if (report && report !== state.noticedReport &&
+        !notices.some(notice => notice.report && JSON.stringify(notice.report) === JSON.stringify(report))) {
+        notices.unshift({id: ++id, report, ...(merged && {status, offer: state.emptyTabOffer}), unread: !read});
     }
     return {codeNotices: notices.slice(0, 100), codeNoticeId: id, noticedStatus: status, noticedReport: report};
 };

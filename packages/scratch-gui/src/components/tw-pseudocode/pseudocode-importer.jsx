@@ -5,6 +5,8 @@ import {showDebuggerOnStage} from '../../lib/bw-debug/show-debugger-on-stage.js'
 import {usesScratchStage} from './code-example-view.js';
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
+import {collectCodeToolbarActions} from './code-toolbar-options.js';
+import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
@@ -24,7 +26,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 import {asmExamplesFor, riscvCExamplesFor, arduinoSketchExamplesFor} from '../../lib/bw-asm/examples.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
-import {prepareCompiledBasic, compiledBasicTarget, assertCompiledBasicRoute,
+import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {stcRunFor, stcAssemblyFirmware} from '../../lib/bw-asm/stc-image.js';
@@ -39,7 +41,7 @@ import {
     summarize as matrixSummary, explain as matrixExplain, LANGUAGES as MATRIX_LANGUAGES,
     DEVICES, DEVICE_GROUPS, cell as matrixCell
 } from '../../lib/bw-matrix/capabilities.js';
-import {basicProfileFor, basicProfilesFor, codeLanguageAvailable, hiddenCodeDrafts,
+import {basicProfileFor, basicProfilesFor, basicProfileChoices, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
@@ -51,7 +53,9 @@ import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view
 import downloadBlob from '../../lib/download-blob.js';
 import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resource-menu.js';
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
-import {validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
+import {validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource}
+    from '../../lib/sb3-creator-crispbasic-mode.js';
+import {CODE_AUTOSAVE_KEY as BW_AUTOSAVE_KEY} from '../../lib/hard-reload.js';
 import {PORTABLE_GPIO_PROFILES} from 'bw-board/portable-gpio.js';
 import {getCostumeDocument, inspectArtwork, applyArtwork, syncAnimationResources} from '../../lib/bw-artwork-bundle.js';
 import {captureCodeArtwork, codeArtworkMatches, retainCodeArtwork,
@@ -1090,7 +1094,6 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // except the one being typed in, so editing any other tab drove pseudocode to
 // '' and wiped the save. Track the ACTIVE buffer instead — that is the one the
 // user is actually working in, and it is never emptied by that rule.
-const BW_AUTOSAVE_KEY = 'bw-code-autosave';
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)']];
@@ -1419,6 +1422,8 @@ class PseudocodeImporter extends React.Component {
             riscvCanRetryServer: false,
             // Editor maximize: collapses reference/art panels and hides the right stage pane
             maximized: false,
+            compactChrome: false,
+            basicOptionsCollapsed: false,
             // micro:bit debug granularity: 'block' (marker debugger on stock firmware,
             // the lightweight default) or 'line' (settrace line-level on the debug firmware).
             debugLevel: (() => { try { return localStorage.getItem('bw-microbit-debug-level') === 'line' ? 'line' : 'block'; } catch { return 'block'; } })(),
@@ -1484,7 +1489,7 @@ class PseudocodeImporter extends React.Component {
         this.setState(state => ({
             lang: program.language, libraryProgram: program,
             libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
-            status: '', output: null,
+            picoBasicMachine: null, status: '', output: null,
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
             ...(program.dosSourceName ? {basicProfile: 'i8086-ubasic'} : {}),
             cardiacActive: false, cp1Active: false, kim1Active: false, microtronicActive: false,
@@ -1507,12 +1512,25 @@ class PseudocodeImporter extends React.Component {
         const picoProfile = picoBasicProfileForDialect(selection.picoBasicConsole);
         this.leaveCardiac();
         this.leaveCp1();
+        if (picoProfile) {
+            this.setState({
+                basicProfile: picoProfile.id,
+                picoBasicMachine: {profile: picoProfile, title: libraryMedia.find(media => media.id === picoProfile.media)?.title || selection.title,
+                    config: selection.config},
+                libraryProgram: null, libraryTarget: device, asmRunDevice: null, output: null, status: '',
+                kim1Active: false, microtronicActive: false, langMenuOpen: false
+            }, () => {
+                if (this.state.lang !== 'basic') this.switchTab('basic');
+            });
+            return;
+        }
         this.setState(state => ({
             ...(picoProfile && {basicProfile: picoProfile.id}),
             ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'}),
-            asmRunDevice: null, libraryProgram: null, libraryTarget: device === 'i80386' ? device : null,
+            picoBasicMachine: null, asmRunDevice: null, libraryProgram: null, libraryTarget: device === 'i80386' ? device : null,
             kim1Active: false, microtronicActive: false, langMenuOpen: false,
-            buffers: {...state.buffers, pseudocode: (device === 'i80386' ? '' : `DEVICE ${device.toUpperCase()}\n`) +
+            buffers: {...state.buffers, pseudocode: (device === 'i80386' ? '' : `DEVICE ${device.toUpperCase()}
+`) +
                 (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
     };
@@ -1599,7 +1617,11 @@ class PseudocodeImporter extends React.Component {
         if (!busy && !running) actions[lang]();
     };
 
+    updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
+
     componentDidMount () {
+        window.addEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
+        this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onStopCodeRun);
         this.bindCodeStopRuntime();
@@ -1887,7 +1909,7 @@ class PseudocodeImporter extends React.Component {
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
         if ((prevState.lang !== this.state.lang || prevState.libraryTarget !== this.state.libraryTarget ||
             prevState.buffers.pseudocode !== this.state.buffers.pseudocode) &&
-            !this.allowsCodeLanguage(this.state.lang)) {
+            !this.selectedPicoBasicMachine() && !this.allowsCodeLanguage(this.state.lang)) {
             this.setState({lang: 'pseudocode', output: null, emptyTabOffer: null, langMenuOpen: false});
         }
         if (prevProps.vm !== this.props.vm || prevState.codeTarget !== this.state.codeTarget) {
@@ -3791,6 +3813,8 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('bw-library-code', this.openLibraryCode);
         window.removeEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
         window.removeEventListener('bw-run-active-code', this.runActiveCode);
+        window.removeEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
+        this._cancelCodeTarget?.();
         window.removeEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this.setMaximizedChrome(false);
         this._unmounted = true;
@@ -4016,7 +4040,7 @@ class PseudocodeImporter extends React.Component {
         // crashed the editor when opened on an empty project) reads as empty.
         return this.state.buffers[this.state.lang] ?? '';
     }
-    setActiveCode (text) {
+    setActiveCode (text, onChange) {
         if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         this.invalidateArcadeReport();
@@ -4052,6 +4076,7 @@ class PseudocodeImporter extends React.Component {
                 ...(academy ? {academy} : {}),
                 authoredSources: {...hiddenCodeDrafts(s.authoredSources, s.buffers, target, s.lang), [s.lang]: text}};
         }, () => {
+            if (onChange) onChange();
             if (!this.academyOwnsDocument()) return;
             this.captureAcademyDraft();
             if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
@@ -4097,7 +4122,8 @@ class PseudocodeImporter extends React.Component {
             // A saved portable source carries its runtime requirement with it.
             // Check it before loading a compiler or touching a destination buffer.
             if (from === 'pseudocode' && validateCrispBasicPseudocode(src) &&
-                to !== 'pseudocode' && !(to === 'basic' && crispEngine)) {
+                to !== 'pseudocode' && !(to === 'basic' && crispEngine) &&
+                !(['python', 'javascript'].includes(to) && portableBasicConsoleSource(src))) {
                 throw crispBasicModeError(to);
             }
             let read = null;
@@ -4114,7 +4140,27 @@ class PseudocodeImporter extends React.Component {
                 if (read.ok === false) throw new Error((read.reasons || []).join('\n') || 'BASIC conversion refused.');
             }
             else if (DOS_LANG[from]) read = (await DOS_LANG[from].load()).default(src);
-            const pseudo = read ? this.convertedSource(read) : src;
+            let pseudo = read ? this.convertedSource(read) : src;
+            if (to === 'basic' && this.selectedPicoBasicMachine() && !codeTargetFromSource('pseudocode', pseudo) &&
+                !/^\s*(PIN|PART)\s/im.test(pseudo)) {
+                // A stage-only program does not need hardware declarations.
+                // Its BASIC projection uses the selected interpreter dialect.
+                pseudo = `DEVICE PICO
+${pseudo}`;
+            }
+            if (!codeTargetFromSource('pseudocode', pseudo) && /^\s*(PIN|PART)\s/im.test(pseudo)) {
+                throw new Error(pickLocale(this.props.locale) === 'de' ?
+                    'Wähle eine Maschine für dieses Schaltungsprogramm.' : 'Choose a machine for this circuit program.');
+            }
+            const prints = ['python', 'javascript'].includes(to) &&
+                portableBasicConsoleSource(pseudo, {allowUnmarked: !this.codeDevice()});
+            if (prints) {
+                const print = text => to === 'python' ? `print(${JSON.stringify(text)})` :
+                    `console.log(${JSON.stringify(text)});`;
+                return {code: prints.map(print).join('\n') + '\n', options: this.genOpts(to),
+                    diagnostics: {direction: `${LANG_LABEL[from]} → ${LANG_LABEL[to]}`,
+                        preserved: true, changed: [], unsupported: []}};
+            }
             const portableSource = validateCrispBasicPseudocode(pseudo);
             if (portableSource) {
                 if (to === 'pseudocode') {
@@ -4269,7 +4315,7 @@ class PseudocodeImporter extends React.Component {
         });
     };
 
-    switchTab (to) {
+    async switchTab (to) {
         if (this.state.busy) return;
         this.detachCardiac();
         this.leaveCp1();
@@ -4281,7 +4327,17 @@ class PseudocodeImporter extends React.Component {
             this.setState({lang: 'basic', output: null, status: '', emptyTabOffer: null});
             return;
         }
-        const document = this.codeDocumentSnapshot();
+        let document = this.codeDocumentSnapshot();
+        if (!this.selectedPicoBasicMachine() && document.lang === 'pseudocode' && !document.target &&
+            /^\s*(PIN|PART)\s/im.test(document.code) && (TWO_WAY.has(to) || to === 'micropython')) {
+            if (!await this.ensurePseudocodeMachine(document, to)) return;
+            document = this.codeDocumentSnapshot();
+        }
+        if (from === 'c' && document.lang !== 'c' && compiledBasicTarget(document.projections.c?.code)) {
+            const projections = {...document.projections};
+            delete projections.c;
+            document = {...document, projections};
+        }
         // ASM tab: author mode just switches. Listing mode must RE-DERIVE: the
         // listing belongs to the program as it is now, and the program may have
         // changed since the listing was built (To blocks, an edit in another
@@ -4338,8 +4394,13 @@ class PseudocodeImporter extends React.Component {
                 // An edit/revert is a new revision even when its text matches.
                 // Only this request's busy state may outlive editor ownership.
                 if (!ownsEditor(state)) return {busy: false};
-                if (error) return {busy: false, status: this.L.stCantShow(to, error), emptyTabOffer: to,
-                    conversionReport: diagnostics || null};
+                if (error) {
+                    const consoleTarget = to === 'basic' && this.selectedPicoBasicMachine();
+                    const enterBasic = consoleTarget ? this.withRetainedDrafts(this.codeDocumentState(
+                        selectCodeDocumentLanguage(document, 'basic')), state, 'basic') : {};
+                    return {...enterBasic, busy: false, status: this.L.stCantShow(to, error),
+                        emptyTabOffer: consoleTarget ? null : to, conversionReport: diagnostics || null};
+                }
                 // A portable conversion turns the portable toggle on; the document's
                 // generation options follow it so the stale-conversion fence agrees.
                 const portableOn = to === 'basic' && basicPortableLibrary && !state.basicPortableLibrary;
@@ -5260,6 +5321,8 @@ class PseudocodeImporter extends React.Component {
                 maxSteps: 40_000_000
             });
             const stage = r.run || r.compile;
+            if (stage?.exhausted) throw new Error('uBASIC did not finish within the allowed instruction budget.');
+            if (stage?.exitCode) throw new Error(stage.screen.trim() || `uBASIC exited with code ${stage.exitCode}.`);
             const screen = (stage && stage.screen) || '';
             this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
         } catch (e) {
@@ -5461,6 +5524,7 @@ class PseudocodeImporter extends React.Component {
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
         if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
         if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
+        if (this.selectedPicoBasicMachine()) return lang === 'basic';
         return codeLanguageAvailable(lang, this.codeDevice(), {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
@@ -5520,7 +5584,7 @@ class PseudocodeImporter extends React.Component {
         }
         this.leaveCp1();
         this.leaveCardiac();
-        this.setState({libraryTarget: null, kim1Active: false, microtronicActive: false, langMenuOpen: false});
+        this.setState({libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null, kim1Active: false, microtronicActive: false, langMenuOpen: false});
         // Selecting an execution target for authored text does not recompile
         // an unrelated Pseudo projection or replace the visible source.
         const document = this.codeDocumentSnapshot();
@@ -5557,6 +5621,18 @@ class PseudocodeImporter extends React.Component {
         // switching the device on such a program silently kept DEVICE
         // STC12 — 'we choose Nano, we get stc12' (owner, repeatedly).
         const hasPins = /^\s*(PIN|PART)\s/im.test(src);
+        const openCleanTarget = async reason => {
+            const question = pickLocale(this.props.locale) === 'de' ?
+                `${reason} Ein neues Programm für ${info.label} beginnen?` :
+                `${reason} Start a new program for ${info.label}?`;
+            if (!(await confirmAsync(question)) || !ownsEditor()) return;
+            const source = `DEVICE ${deviceId.toUpperCase()}\n`;
+            this._lastCatalogExample = null;
+            delete window.__bwExampleBench;
+            this.setState({...this.retargetCodeState(source), showCatalog: false, status: ''}, () => {
+                if (ownsRequest()) this.compile({pseudocode: source});
+            });
+        };
 
         // Retargeting remaps MCU pin idioms, and only a device with a pin pool
         // has any to remap. A CPU bench like the i8086 DOS bench has none, so
@@ -5587,8 +5663,7 @@ class PseudocodeImporter extends React.Component {
                     ? resolveExampleBench(ex, deviceId, sourceDevice)
                     : null;
                 if (resolvedBench && resolvedBench.error) {
-                    this.setState({status: `Cannot retarget to ${info.label}: ${resolvedBench.error}`});
-                    return;
+                    return openCleanTarget(resolvedBench.error);
                 }
                 this.setState({
                     // Generated MicroPython belongs to the old device/source.
@@ -5616,8 +5691,7 @@ class PseudocodeImporter extends React.Component {
                     }
                 });
             } else {
-                this.setState({status: `Cannot retarget to ${info.label}: ${result.reasons.join('; ')}`});
-                return; // don't switch — the reasons explain why
+                return openCleanTarget(result.reasons.join('; '));
             }
         } else {
             const line = `DEVICE ${deviceId.toUpperCase()}`;
@@ -6033,7 +6107,25 @@ class PseudocodeImporter extends React.Component {
     }
 
     // Other codegen-option changes regenerate the active code view.
-    setGenOpt (patch) {
+    changeBasicLineNumbers (enabled) {
+        const document = this.codeDocumentSnapshot();
+        const patch = {basicLineNumbers: enabled, basicWarnings: [], basicGenerationFailed: false};
+        if (document.lang !== 'basic') {
+            this.setGenOpt(patch, {quiet: true});
+            return;
+        }
+        try {
+            const current = this.activeCode();
+            const text = this._basicNumberingEdit?.result === current && this._basicNumberingEdit.enabled !== enabled ?
+                this._basicNumberingEdit.original : editBasicLineNumbers(current, enabled);
+            this._basicNumberingEdit = {result: text, original: current, enabled};
+            this.setActiveCode(text, () => this.setGenOpt(patch, {quiet: true}));
+        } catch (error) {
+            this.setState({status: error.message});
+        }
+    }
+
+    setGenOpt (patch, {quiet = false} = {}) {
         const request = {};
         this._deriveRequest = request;
         const lang = this.state.lang;
@@ -6051,7 +6143,7 @@ class PseudocodeImporter extends React.Component {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
-            this.setState({busy: true, status: this.L.stRegen});
+            this.setState({busy: true, ...(!quiet && {status: this.L.stRegen})});
             this.deriveBuffer(src, document.lang, lang).then(({code, error, diagnostics, options}) => {
                 if (!ownsRequest()) return;
                 this.setState(state => {
@@ -6062,7 +6154,7 @@ class PseudocodeImporter extends React.Component {
                         {lang, code, sourceRevision: document.revision, options: options || this.genOpts(lang),
                             diagnostics: diagnostics || null, runtime: this.codeRuntimeFor(lang, document.target)});
                     return {...this.withRetainedDrafts(this.codeDocumentState(next), state, lang), busy: false, status: '', output: null,
-                        conversionReport: diagnostics || null};
+                        conversionReport: quiet ? state.conversionReport : diagnostics || null};
                 });
             });
         });
@@ -6700,6 +6792,97 @@ class PseudocodeImporter extends React.Component {
         return import(/* webpackChunkName: "crispbasic-runner" */ '../../lib/crispbasic-runner.js');
     }
 
+    chooseCodeTarget (title, options) {
+        return new Promise(resolve => {
+            this._cancelCodeTarget?.();
+            this._cancelCodeTarget = () => finish(null);
+            const finish = value => {
+                this._cancelCodeTarget = null;
+                if (!this._unmounted) this.setState({codeTargetDialog: null});
+                resolve(value);
+            };
+            this.setState({actionsOpen: false, codeTargetDialog: {title, options, finish}});
+        });
+    }
+
+    renderCodeTargetDialog () {
+        const dialog = this.state.codeTargetDialog;
+        if (!dialog || this.props.isVisible === false) return null;
+        const de = pickLocale(this.props.locale) === 'de';
+        return createPortal(<dialog aria-label={dialog.title} data-testid="bw-code-target-dialog"
+            ref={node => { if (node && !node.open) node.showModal(); }}
+            onCancel={event => { event.preventDefault(); dialog.finish(null); }}>
+            <form onSubmit={event => {
+                event.preventDefault();
+                dialog.finish(new FormData(event.currentTarget).get('machine'));
+            }} style={{display: 'grid', gap: 12, maxWidth: 'min(440px, 85vw)'}}>
+                <strong>{dialog.title}</strong>
+                <select name="machine" aria-label={de ? 'Kompatible Maschine' : 'Compatible machine'} autoFocus
+                    defaultValue={dialog.options[0]?.id}>
+                    {dialog.options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </select>
+                <div style={{display: 'flex', gap: 8, justifyContent: 'flex-end'}}>
+                    <button type="button" onClick={() => dialog.finish(null)}>{de ? 'Abbrechen' : 'Cancel'}</button>
+                    <button type="submit">{de ? 'Weiter' : 'Continue'}</button>
+                </div>
+            </form>
+        </dialog>, document.body);
+    }
+
+    async runStagePseudocode () {
+        if (this.state.busy || !this.activeCode().trim()) return;
+        if (!await this.ensurePseudocodeMachine(this.codeDocumentSnapshot())) return;
+        try {
+            await this.compile({strict: true, scratchExample: !this.currentDevice()});
+            if (!this._unmounted) this.props.vm.greenFlag();
+        } catch (error) { this.setState({status: error.message}); }
+    }
+
+    async ensurePseudocodeMachine (document, language = 'pseudocode') {
+        if (document.lang !== 'pseudocode' || document.target ||
+            !/^\s*(PIN|PART)\s/im.test(document.code)) return true;
+        const de = pickLocale(this.props.locale) === 'de';
+        const stc = /^\s*PIN\s+\S+\s*=\s*P[0-3]\.[0-7]\b/im.test(document.code) ? 'stc12c5a60s2' : null;
+        const supported = id => codeLanguageAvailable(language, id, {
+            remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
+        });
+        const matches = () => !this._unmounted && this.codeDocumentSnapshot().code === document.code &&
+            this.state.lang === 'pseudocode';
+        let options;
+        if (stc && supported(stc)) {
+            options = [{...DEVICE_BY_ID[stc], source: `DEVICE ${stc.toUpperCase()}
+${document.code}`}];
+        } else {
+            const SB3 = (await this.lib()).default;
+            if (!matches()) return false;
+            const base = stc ? `DEVICE ${stc.toUpperCase()}
+${document.code}` : document.code;
+            const activeLow = new Set([...document.code.matchAll(/^\s*PIN\s+(\S+)\s*=.*\bACTIVE\s+LOW\s*$/gim)]
+                .map(match => match[1].toLowerCase()));
+            options = DEVICE_GROUPS.flatMap(group => group.devices)
+                .filter(device => device.programmable !== false && supported(device.id) && SB3.RETARGET_POOLS[device.id])
+                .flatMap(device => {
+                    const result = SB3.retargetPseudocode(base, device.id);
+                    if (!result.ok) return [];
+                    const source = result.pseudocode.replace(/^([ \t]*PIN[ \t]+(\S+)[ \t]*=[^\r\n]*)$/gim,
+                        (line, _full, name) => activeLow.has(name.toLowerCase()) && !/\bACTIVE\s+LOW\s*$/i.test(line) ?
+                            `${line} ACTIVE LOW` : line);
+                    return [{...device, source}];
+                });
+        }
+        if (!options.length) {
+            this.setState({status: de ? 'Für diese Pinbelegung ist kein kompatibles Zielsystem verfügbar.' :
+                'No compatible machine can preserve these circuit declarations for this language.'});
+            return false;
+        }
+        const picked = await this.chooseCodeTarget(de ? 'Kompatible Maschine für dieses Schaltungsprogramm wählen' :
+            'Choose a compatible machine for this circuit program', options);
+        if (!picked || !matches()) return false;
+        const next = this.retargetCodeState(options.find(option => option.id === picked).source, 'pseudocode');
+        await new Promise(resolve => this.setState(next, resolve));
+        return !this._unmounted;
+    }
+
     async compileCrispBasic () {
         const profile = this.selectedBasicProfile();
         if (this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
@@ -6707,16 +6890,27 @@ class PseudocodeImporter extends React.Component {
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const programDevice = this.codeDevice();
+        let device = programDevice;
+        try { basicCompilerTarget(device); }
+        catch {
+            const de = pickLocale(this.props.locale) === 'de';
+            device = await this.chooseCodeTarget(de ? 'Ziel für BASIC-C99 wählen' : 'Choose a target for compiled BASIC', [
+                {id: 'native', label: de ? 'Nativer Computer (C99)' : 'Native computer (C99)'},
+                {id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'arduino-uno', label: 'Arduino Uno'}
+            ]);
+            if (!device || this._unmounted || this.state.lang !== 'basic' || this.activeCode() !== source ||
+                this.codeDevice() !== programDevice) return;
+        }
         const compileState = {...this.state};
         const document = this.codeDocumentSnapshot();
-        const device = this.codeDevice();
         const vm = this.props.vm;
         const request = this._basicCompileRequest = {};
         const owns = () => !this._unmounted && this._basicCompileRequest === request;
         const current = (state = this.state) => owns() && state.buffers === compileState.buffers && state.lang === 'basic' &&
             state.codeDocument === compileState.codeDocument && state.libraryTarget === compileState.libraryTarget &&
             state.basicProfile === compileState.basicProfile && state.basicEngine === compileState.basicEngine &&
-            this.codeDevice() === device && this.props.vm === vm;
+            this.codeDevice() === programDevice && this.props.vm === vm;
         this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
         try {
             const built = await prepareCompiledBasic({source, device, filename: this.state.basicFilename || 'editor.bas'});
@@ -6945,12 +7139,28 @@ class PseudocodeImporter extends React.Component {
 
     basicGenerationOptions (state = this.state) {
         const profile = basicProfileFor(this.codeDevice(), state.basicProfile);
-        return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers,
+        return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers || Boolean(this.selectedPicoBasicMachine()),
             ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
 
+    selectBasicProfile (id) {
+        const profile = basicProfileChoices(this.codeDevice()).find(candidate => candidate.id === id);
+        if (!profile || (profile.media && !remoteMachineImagesAllowed())) return;
+        const libraryTarget = profile.device || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
+        this.setState({libraryTarget, basicProfileDevice: profile.device || null}, () => {
+            this.setGenOpt({basicProfile: id, ...(id === 'bbc' && {basicEngine: 'z80'}),
+                ...(profile.browser && {basicEngine: 'crispbasic'}),
+                basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
+        });
+    }
+
+    selectedPicoBasicMachine () {
+        return this.state.libraryTarget === 'pico' ? this.state.picoBasicMachine : null;
+    }
+
     selectedBasicProfile () {
-        return this.state.libraryProgram?.basicProfile || basicProfileFor(this.codeDevice(), this.state.basicProfile);
+        return this.state.libraryProgram?.basicProfile || this.selectedPicoBasicMachine()?.profile ||
+            basicProfileFor(this.codeDevice(), this.state.basicProfile);
     }
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
@@ -7091,10 +7301,13 @@ class PseudocodeImporter extends React.Component {
         const media = libraryMedia.find(entry => entry.id === profile.media);
         this.setState({busy: true, status: this.L.basicLoading, output: null, basicRawOutput: '', basicIsBbc: false});
         try {
-            const config = await openLibraryMedia(media);
-            if (this._unmounted || this.currentDevice() !== 'pico' || this.state.lang !== 'basic' ||
-                this.selectedBasicProfile()?.id !== profile.id) return;
-            await runMachineConfig(config, {picoBasicSource: source});
+            const selected = this.selectedPicoBasicMachine();
+            const config = selected?.config || await openLibraryMedia(media);
+            const isCurrent = () => !this._unmounted && this.codeDevice() === 'pico' && this.state.lang === 'basic' &&
+                this.activeCode() === source && this.selectedPicoBasicMachine() === selected &&
+                this.selectedBasicProfile()?.id === profile.id;
+            if (!isCurrent()) return;
+            await runMachineConfig(config, {picoBasicSource: source, isCurrent});
             if (!this._unmounted) this.setState({status: ''});
         } catch (error) {
             if (!this._unmounted) this.setState({status: error.message});
@@ -7189,7 +7402,7 @@ class PseudocodeImporter extends React.Component {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             const list = (Array.isArray(data) ? data : (data.examples || []))
-                .filter(ex => ex.files?.program && (ex.kind === 'program' || ex.kind === 'full' || ex.files.rom));
+                .filter(ex => ex.files?.program || ex.files?.circuit);
             this.setState({catalog: list, catalogError: null});
         } catch (e) {
             this.setState({catalogError: e.message});
@@ -7205,19 +7418,11 @@ class PseudocodeImporter extends React.Component {
         return normalizeDeviceId(id);
     }
 
-    catalogForDevice (device) {
-        const selected = this._normDevice(device);
-        return (this.state.catalog || []).filter(ex => {
-            const devices = ex.devices || (ex.device ? [ex.device] : []);
-            return devices.some(target => this._normDevice(target) === selected);
-        });
-    }
-
     // Load a catalog example's program.bw into the pseudocode editor. If the
     // program's DEVICE line differs from the selected device, retarget it via
     // SB3Creator.retargetPseudocode; a refusal shows its reasons in the status
     // line (the tab's existing warning surface) and loads nothing.
-    async loadCatalogExample (ex, deviceOverride) {
+    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
         this.publishGameControls(null);
         this._lastCatalogExample = ex;
         // A row's device chip passes its device explicitly; a plain row
@@ -7233,7 +7438,7 @@ class PseudocodeImporter extends React.Component {
         if (!device && ex.kind === 'full' && ex.authored) {
             device = this._normDevice(ex.authored);
         }
-        if (!device) device = this.currentDevice();
+        if (!device && !useAuthoredTarget) device = this.currentDevice();
         this.setState({showCatalog: false, busy: true, status: ''});
         try {
             const res = await fetch(`examples/${ex.files.program}`);
@@ -7272,12 +7477,32 @@ class PseudocodeImporter extends React.Component {
                 this.setState({busy: false, status: resolvedBench.error});
                 return;
             }
+            // The PROGRAM retargeted; the BENCH must follow or the runner
+            // falls back to an inferred, unseated board. But the AUTHORED
+            // circuit outranks any generated bench for the example's own
+            // device: the calculator's authored board has the real 16-button
+            // matrix and the OLED, while the generated bench is a generic
+            // LED-per-pin approximation (owner screenshots, 2026-08-17).
+            // Only a genuinely retargeted device gets its generated bench.
+            const benchPath = resolvedBench.path;
+            if (benchPath && typeof window !== 'undefined') {
+                const detail = {benchPath, exampleId: ex.id, device: device || exDevice};
+                // Stash before dispatch: the Circuit tab consumes the event,
+                // but the debug RUNNER may boot later (or without that tab
+                // ever mounting) and must find the example's real circuit
+                // instead of inferring a phantom bench (owner report — the
+                // multimeter showed 8 auto-LEDs where the LM358 build was).
+                window.__bwExampleBench = detail;
+                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail}));
+            }
             // Loading an example must produce a RUNNABLE project, not just
             // editor text: without the compile the VM kept the previous
             // project's pins and device, the Circuit tab rendered the OLD
             // chip and the debugger said 'no pins declared' (owner report:
             // Nano + 8-LED chaser showed an stc12, 2026-08-17). setState is
             // async — compile in its callback, on the NEW buffer.
+            const title = ex.title?.[pickLocale(this.props.locale)] || ex.title?.en || ex.id;
+            if (title) this.props.dispatch(setProjectTitle(title));
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
@@ -7337,30 +7562,12 @@ class PseudocodeImporter extends React.Component {
                     }
                 } catch { /* a faceplate without its layout still loads the program */ }
             }
-            // The PROGRAM retargeted; the BENCH must follow or the runner
-            // falls back to an inferred, unseated board. But the AUTHORED
-            // circuit outranks any generated bench for the example's own
-            // device: the calculator's authored board has the real 16-button
-            // matrix and the OLED, while the generated bench is a generic
-            // LED-per-pin approximation (owner screenshots, 2026-08-17).
-            // Only a genuinely retargeted device gets its generated bench.
-            const benchPath = resolvedBench.path;
-            if (benchPath && typeof window !== 'undefined') {
-                const detail = {benchPath, exampleId: ex.id, device: device || exDevice};
-                // Stash before dispatch: the Circuit tab consumes the event,
-                // but the debug RUNNER may boot later (or without that tab
-                // ever mounting) and must find the example's real circuit
-                // instead of inferring a phantom bench (owner report — the
-                // multimeter showed 8 auto-LEDs where the LM358 build was).
-                window.__bwExampleBench = detail;
-                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail}));
-            }
         } catch (e) {
             this.setState({busy: false, status: this.L.stError(e.message)});
         }
     }
 
-    async loadExample (key) {
+    async loadExample (key, {useAuthoredTarget = false} = {}) {
         const request = {};
         this._bundledExampleSelection = request;
         const loaded = key && (await this._loadBundledExamples());
@@ -7388,7 +7595,7 @@ class PseudocodeImporter extends React.Component {
                 }).finally(resolve);
             });
         });
-        const device = this.currentDevice();
+        const device = useAuthoredTarget ? null : this.currentDevice();
         const exampleDevice = (src.match(/^DEVICE\s+([\w-]+)/im) || [])[1];
         // Retarget hardware examples when the selected device differs.
         if (device && exampleDevice && device !== exampleDevice.toLowerCase()) {
@@ -7924,78 +8131,299 @@ class PseudocodeImporter extends React.Component {
         );
     }
 
-    renderCatalogControl (item) {
-        const {showCatalog, showCatalogFull, catalogError, catalog, exampleFilter} = this.state;
-        const device = this.currentDevice();
-        const locale = pickLocale(this.props.locale);
-        const de = locale === 'de';
-        const query = exampleFilter.trim().toLowerCase();
-        const rows = this.catalogForDevice(device).filter(({title = {}, id}) =>
-            !query || [title.en, title.de, id].some(value => String(value || '').toLowerCase().includes(query)));
-        const close = () => this.setState({showCatalogFull: false});
-        const list = full => (
-            <div data-testid="bw-catalog-panel" data-device={device || ''}
-                data-catalog={catalogError ? 'error' : catalog ? 'ready' : 'loading'}
-                style={{display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1,
-                    maxHeight: full ? undefined : 300, padding: 6, gap: 6}}>
-                <div style={{display: 'flex', gap: 6, alignItems: 'center'}}>
-                    <input type="search" value={exampleFilter} autoFocus onChange={e => this.setState({exampleFilter: e.target.value})}
-                        placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
-                        style={{flex: 1, minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'}}
-                        data-testid="bw-catalog-search" />
-                    {!full && <button type="button" style={toolStyles(false).button}
-                        aria-label={de ? 'Beispielbibliothek öffnen' : 'Open full examples library'}
-                        title={de ? 'Beispielbibliothek öffnen' : 'Open full examples library'}
-                        onClick={() => this.setState({showCatalogFull: true, actionsOpen: false})}>⛶</button>}
-                </div>
-                <div style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
-                    gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))' : '1fr',
-                    gap: 4, alignContent: 'start'}}>
-                    {catalogError ? this.L.catalogUnavailable(catalogError) :
-                        !catalog ? this.L.catalogLoading :
-                            rows.length === 0 ? this.L.catalogNoMatch : rows.map(ex => {
-                                const names = ex.title || {};
-                                const title = names[locale] || names.en || ex.id;
-                                return <button key={ex.id} type="button"
-                                    onClick={() => {
-                                        this.setState({actionsOpen: false, showCatalogFull: false});
-                                        this.loadCatalogExample(ex, device);
-                                    }}
-                                    style={{...item, border: '1px solid #cbd5e1', background: '#fff'}}
-                                    title={ex.id} data-testid="bw-catalog-item">
-                                    {title}
-                                </button>;
-                            })}
-                </div>
-            </div>
-        );
-        return (
-            <div data-keep-open>
-                <button type="button" onClick={() => { this.loadCatalog(); this.setState(s => ({showCatalog: !s.showCatalog})); }}
-                    style={{...item, background: showCatalog ? '#e2e8f0' : '#f1f5f9'}}
-                    aria-expanded={showCatalog} title={this.L.loadCatalogTitle} data-testid="bw-catalog-toggle" data-overflow-action>
-                    <Icon name="example" />{this.L.loadExample.replace(/^📚\s*/, '')}<Icon name="chevronRight" size={12} />
-                </button>
-                {showCatalog && !showCatalogFull && this.state.actionsOpen && list(false)}
-                {showCatalogFull && createPortal(
-                    <dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close}
-                        aria-label={de ? 'Beispielbibliothek' : 'Examples library'}
-                        style={{width: 'calc(100vw - 32px)', height: 'calc(100dvh - 32px)', maxWidth: 'none', maxHeight: 'none',
-                            boxSizing: 'border-box', border: '1px solid #94a3b8', borderRadius: 10, padding: 12, color: '#1e293b'}}>
-                        <div style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
-                            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px'}}>
-                                <strong>{de ? 'Beispiele' : 'Examples'} · {DEVICE_CHIP_LABELS[device] || device}</strong>
-                                <button type="button" onClick={close} style={toolStyles(false).button}
-                                    aria-label={de ? 'Schließen' : 'Close'}>×</button>
-                            </div>
-                            {list(true)}
-                        </div>
-                    </dialog>, document.body)}
-            </div>
-        );
+    async loadCodeExampleLibrary () {
+        if (this._exampleLibraryLoading || this.state.codeExampleLibrary) return;
+        this._exampleLibraryLoading = true;
+        this.setState({codeExampleLibraryError: ''});
+        try {
+            const [library, bundled] = await Promise.all([
+                import(/* webpackChunkName: "code-example-library" */ '../../lib/code-example-library.js'),
+                this._loadBundledExamples(),
+                this.loadCatalog()
+            ]);
+            if (this._unmounted) return;
+            const existing = GROUPS.flatMap(group => group.items).filter(([id]) => bundled?.[id]).map(([id, title]) => ({
+                id, key: `bundled:${id}`, title, language: 'pseudocode', origin: 'bundled',
+                ...(codeTargetFromSource('pseudocode', bundled[id]) ?
+                    {machine: codeTargetFromSource('pseudocode', bundled[id])} : {surfaces: ['stage']})
+            }));
+            this.setState({codeExampleLibrary: {...library, existing}});
+        } catch (error) {
+            if (!this._unmounted) this.setState({codeExampleLibraryError: error.message});
+        } finally { this._exampleLibraryLoading = false; }
     }
 
-    renderMacDevicePicker (current) {
+    async openTrainerCodeExample (example) {
+        const trainer = example.language;
+        const partId = trainer === 'kim1' ? this.state.kim1PartId : this.state.microtronicPartId;
+        const loadBench = id => new Promise((resolve, reject) => {
+            window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
+                id: `code-example:${id}`, exampleId: id, mode: 'circuit-only',
+                onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
+            }}));
+        });
+        if (trainer === 'cp1') {
+            if (window.__bwMachineExtracted?.kind !== 'cp1' && !await loadBench('cp1-first-display')) return;
+            window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: example.source}}));
+            return;
+        }
+        if (trainer === 'cardiac') {
+            this.openCardiacLanguage();
+            window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
+                {detail: {source: example.source, inputDeck: example.inputDeck}}));
+            return;
+        }
+        if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;
+        const id = trainer === 'kim1' ? this.state.kim1PartId : this.state.microtronicPartId;
+        if (!id) throw new Error('Open the trainer in Circuit before loading this program.');
+        if (trainer === 'kim1') this.selectKim1({detail: {partId: id}});
+        else this.selectMicrotronic({detail: {partId: id}});
+        // The trainer and its file input are mounted lazily after selection.
+        const root = await new Promise(resolve => {
+            const ready = () => this.machineCodeRoot?.querySelector(`[data-${trainer}-view="code"] input[type="file"]`);
+            const existing = ready();
+            if (existing) { resolve(existing); return; }
+            const done = value => { observer.disconnect(); clearTimeout(timer); resolve(value); };
+            const observer = new MutationObserver(() => { if (ready()) done(ready()); });
+            const timer = setTimeout(() => done(null), 8000);
+            observer.observe(document.body, {childList: true, subtree: true});
+        });
+        if (!root || this._unmounted) return;
+        window.dispatchEvent(new CustomEvent('bw-trainer-code-example',
+            {detail: {machine: example.machine, id: example.id, source: example.source}}));
+    }
+
+    async chooseCodeExample (example, selectedMachine) {
+        const locale = pickLocale(this.props.locale);
+        const library = this.state.codeExampleLibrary;
+        const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
+        this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false, codeExampleTitle: title});
+        try {
+            if (example.origin === 'bundled' || example.files?.program) {
+                this.leaveCardiac();
+                this.leaveCp1();
+                this.setState({libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+                    kim1Active: false, microtronicActive: false});
+                if (example.origin === 'bundled') {
+                    await this.loadExample(example.id, {useAuthoredTarget: true});
+                    return;
+                }
+                await this.loadCatalogExample(example, selectedMachine || null, {useAuthoredTarget: !selectedMachine});
+                return;
+            }
+            if (example.origin === 'cad') {
+                window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
+                return;
+            }
+            if (example.origin === 'robots') {
+                window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {detail: {example: example.id}}));
+                return;
+            }
+            if (example.files?.circuit) {
+                window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
+                    id: `code-example:${example.id}`, exampleId: example.id, mode: 'circuit-only'
+                }}));
+                return;
+            }
+            if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
+                await this.openTrainerCodeExample(example);
+                return;
+            }
+            if (example.circuitId && !await new Promise((resolve, reject) => {
+                window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
+                    id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only',
+                    onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
+                }}));
+            })) return;
+            if (this._unmounted) return;
+            const {language, source} = example;
+            const available = library.codeExampleMachines(example);
+            const machine = available.includes(selectedMachine) ? selectedMachine : example.machine || null;
+            const standalone = language === 'basic' && basicProfileFor(machine, example.profile)?.standalone;
+            const libraryProgram = this.state.libraryProgram?.language === language ? this.state.libraryProgram : null;
+            this.leaveCardiac();
+            this.leaveCp1();
+            this.disposeCodeRun();
+            this._lastCatalogExample = null;
+            delete window.__bwExampleBench;
+            this.publishGameControls(null);
+            if (this.state.picoBasicMachine && (machine !== 'pico' || example.profile !== this.state.picoBasicMachine.profile.id)) {
+                this.setState({picoBasicMachine: null});
+            }
+            const options = {basicProfile: example.profile || 'bbc', basicLineNumbers: /^\s*\d+\s/m.test(source)};
+            const document = createCodeDocument({lang: language, code: source, target: machine,
+                runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
+            const editor = this.codeDocumentState(document);
+            this.setState({
+                ...editor, ...(standalone && {buffers: {...editor.buffers, [example.profile]: source}}),
+                authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
+                basicProfileDevice: example.profile ? machine : null, basicEngine: example.engine || 'crispbasic',
+                basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
+                basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
+                asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
+                kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
+                langMenuOpen: false, emptyTabOffer: null, conversionReport: null
+            });
+        } catch (error) {
+            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    renderExamplePicker (compact, machine, language) {
+        const de = pickLocale(this.props.locale) === 'de';
+        const label = de ? 'Beispiele' : 'Examples';
+        const open = this.props.isVisible !== false && this.state.quickExamplesOpen;
+        return <Popup id="code-examples" overflowMenu open={open} width={310}
+            label={label} testId="bw-code-examples-picker" onClose={() => this.setState({quickExamplesOpen: false})}
+            onToggle={() => {
+                this.loadCodeExampleLibrary();
+                this.setState(state => ({quickExamplesOpen: !state.quickExamplesOpen, actionsOpen: false, exampleFilter: ''}));
+            }}
+            button={<button type="button" style={toolStyles(false).button} disabled={this.state.busy}
+                data-testid="bw-code-examples-trigger" aria-label={label} title={this.state.codeExampleTitle || label}>
+                <Icon name="example" />{!compact && <>{label}<Icon name="caret" size={12} /></>}
+            </button>}>
+            {open && this.renderCatalogControl(false, machine, language)}
+        </Popup>;
+    }
+
+    renderCatalogControl (full, activeMachine, activeLanguage) {
+        const {catalog, codeExampleLibrary: library, codeExampleLibraryError, catalogError, exampleFilter,
+            catalogMachineFilter, catalogLanguageFilter, catalogSurfaceFilters, catalogLimit} = this.state;
+        const locale = pickLocale(this.props.locale);
+        const de = locale === 'de';
+        const label = de ? 'Beispielbibliothek' : 'Examples library';
+        const local = (en, german) => de ? german : en;
+        const query = (exampleFilter || '').trim().toLowerCase();
+        const activeId = activeMachine || 'stage';
+        const machine = full ? catalogMachineFilter || '' : activeId;
+        const language = full ? catalogLanguageFilter || '' : activeLanguage;
+        const tags = full ? catalogSurfaceFilters || [] : [];
+        const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
+            microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
+        const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
+        const languageLabel = id => LANG_LABEL[id] || names[id === 'cp1' ? 'kosmos-cp1' : id] || id;
+        const surfaceNames = {stage: local('Scratch stage', 'Scratch-Bühne'), circuit: local('Circuit', 'Schaltung'),
+            simulator: 'Simulator', cad: 'CAD', robots: local('Robots', 'Roboter')};
+        const title = example => typeof example.title === 'string' ? example.title :
+            example.title?.[locale] || example.title?.en || example.id;
+        const getMachines = example => library.codeExampleMachines(example);
+        const getLanguages = example => example.language ? [example.language] :
+            example.files?.program ? ['pseudocode'] : [];
+        const available = library ? [
+            ...library.examplesForCode.filter(example => Object.hasOwn(LANG_LABEL, example.language) ||
+                ['blocks', 'cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)), ...library.existing,
+            ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
+        ] : [];
+        const machines = library ? [...new Set(available.flatMap(getMachines))]
+            .sort((a, b) => machineLabel(a).localeCompare(machineLabel(b))) : [];
+        const languages = [...new Set(available.flatMap(getLanguages))]
+            .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
+        const matches = ({requireMachine = true} = {}) => available.filter(example => {
+            const targets = getMachines(example);
+            const surfaces = library.codeExampleSurfaces(example);
+            const stage = !targets.length && (surfaces.includes('stage') || example.source && !surfaces.length);
+            return (!requireMachine || !machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
+                (!language || getLanguages(example).includes(language)) &&
+                tags.every(tag => surfaces.includes(tag)) &&
+                (full || !this.selectedPicoBasicMachine() || example.profile === this.selectedPicoBasicMachine().profile.id) &&
+                (!query || [title(example), example.id, ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
+                    .some(value => String(value).toLowerCase().includes(query)));
+        });
+        const scopedRows = matches();
+        const rows = full || scopedRows.length ? scopedRows : matches({requireMachine: false});
+        const visibleRows = rows.slice(0, full ? catalogLimit || 48 : 12);
+        const close = () => this.setState({showCatalogFull: false});
+        const button = {...toolStyles(false).button, justifyContent: 'flex-start'};
+        const field = {minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'};
+        const list = <div data-testid="bw-catalog-panel" data-device={activeMachine || ''}
+            data-catalog={codeExampleLibraryError ? 'error' : library ? 'ready' : 'loading'}
+            style={{display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1, gap: 8}}>
+            {!full && <button type="button" onClick={() => this.openFullCatalog()} style={button}
+                data-testid="bw-open-full-example-library" data-overflow-action>
+                <Icon name="open" />{label}<Icon name="chevronRight" size={12} />
+            </button>}
+            <input type="search" autoFocus={full} value={exampleFilter || ''}
+                onChange={event => this.setState({exampleFilter: event.target.value, catalogLimit: 48})}
+                placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
+                style={field} data-testid="bw-catalog-search" />
+            {full && <>
+                <div style={{display: 'flex', flexWrap: 'wrap', gap: 12}}>
+                    <label>{local('Machine', 'Maschine')}{' '}
+                        <select value={machine} data-testid="bw-catalog-machine-filter" style={field}
+                            onChange={event => this.setState({catalogMachineFilter: event.target.value, catalogLimit: 48})}>
+                            <option value="">{local('All machines', 'Alle Maschinen')}</option>
+                            <option value="stage">{this.L.noChips}</option>
+                            {machines.map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
+                        </select>
+                    </label>
+                    <label>{local('Language', 'Sprache')}{' '}
+                        <select value={language || ''} data-testid="bw-catalog-language-filter" style={field}
+                            onChange={event => this.setState({catalogLanguageFilter: event.target.value, catalogLimit: 48})}>
+                            <option value="">{local('All languages', 'Alle Sprachen')}</option>
+                            {languages.map(id => <option key={id} value={id}>{languageLabel(id)}</option>)}
+                        </select>
+                    </label>
+                </div>
+                <fieldset style={{border: 0, margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 12}}>
+                    <legend>{local('Targets', 'Bereiche')}</legend>
+                    {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
+                        <input type="checkbox" checked={tags.includes(id)} onChange={event => {
+                            this.setState({catalogLimit: 48, catalogSurfaceFilters: event.target.checked ?
+                                [...tags, id] : tags.filter(tag => tag !== id)});
+                        }} />{' '}{name}
+                    </label>)}
+                </fieldset>
+            </>}
+            <div style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
+                maxHeight: full ? undefined : 370,
+                gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' : '1fr',
+                gap: 6, alignContent: 'start'}}>
+                {codeExampleLibraryError ? this.L.catalogUnavailable(codeExampleLibraryError) :
+                    !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(example => {
+                        const subtitle = full && [
+                            ...getLanguages(example).map(languageLabel), ...getMachines(example).slice(0, 1).map(machineLabel),
+                            ...library.codeExampleSurfaces(example).map(id => surfaceNames[id])
+                        ].filter(Boolean).join(' · ');
+                        return <button key={example.key || `${example.language || 'catalog'}:${example.id}`} type="button"
+                            onClick={() => this.chooseCodeExample(example, machine === 'stage' ? null : machine)}
+                            style={{...button, flexDirection: full ? 'column' : 'row', alignItems: full ? 'flex-start' : 'center',
+                                height: 'auto', minHeight: 32, padding: '6px 8px', textAlign: 'left',
+                                whiteSpace: 'normal', border: full ? '1px solid #cbd5e1' : undefined}}
+                            data-overflow-action={!full || undefined} title={example.id} data-testid="bw-catalog-item">
+                            <span>{title(example)}</span>
+                            {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
+                        </button>;
+                    }) : this.L.catalogNoMatch}
+                {full && rows.length > visibleRows.length && <button type="button" style={button}
+                    onClick={() => this.setState({catalogLimit: visibleRows.length + 48})}>
+                    {local('Show more examples', 'Mehr Beispiele anzeigen')}
+                </button>}
+            </div>
+            {full && catalogError && <span role="status">{this.L.catalogUnavailable(catalogError)}</span>}
+        </div>;
+        if (!full) return list;
+        return createPortal(<dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close} aria-label={label}
+            style={{width: 'min(1000px, calc(100vw - 32px))', height: 'min(720px, calc(100dvh - 32px))',
+                boxSizing: 'border-box', border: '1px solid #94a3b8', borderRadius: 10, padding: 14, color: '#1e293b'}}>
+            <div style={{height: '100%', display: 'flex', flexDirection: 'column', gap: 8}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                    <strong>{label}</strong>
+                    <button type="button" onClick={close} style={toolStyles(false).button}
+                        aria-label={local('Close', 'Schließen')}>×</button>
+                </div>
+                {list}
+            </div>
+        </dialog>, document.body);
+    }
+
+    openFullCatalog () {
+        this.loadCodeExampleLibrary();
+        this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
+            catalogSurfaceFilters: [], catalogLimit: 48, exampleFilter: '', actionsOpen: false, quickExamplesOpen: false});
+    }
+
+    renderMacDevicePicker (current, picoBasicMachine) {
         const close = () => this.macDeviceDialog?.close();
         const choose = id => {
             close();
@@ -8021,6 +8449,11 @@ class PseudocodeImporter extends React.Component {
             <button type="button" style={{...toolStyles(false).button, justifyContent: 'flex-start', width: '100%'}}
                 onClick={() => choose('__manage__')}>{pickLocale(this.props.locale) === 'de' ? 'Maschinen verwalten…' : 'Manage machines…'}</button>
             {item('', this.L.noChips)}
+            {picoBasicMachine && <button type="button" role="menuitemradio" aria-checked="true"
+                data-device-option="pico-basic-machine" onClick={close}
+                style={{...toolStyles(false).button, display: 'block', width: '100%', textAlign: 'left'}}>
+                {picoBasicMachine.title || 'Pico BASIC'}
+            </button>}
             <strong style={heading}>Intel 8049</strong>
             {item('kosmos-cp1', 'Kosmos CP1')}
             {DEVICE_GROUPS.map(group => <React.Fragment key={group.label}>
@@ -8149,6 +8582,12 @@ class PseudocodeImporter extends React.Component {
                                     {local('Unsupported', 'Nicht unterstützt')}: {report.unsupported.join(' · ') ||
                                         local('nothing reported', 'nichts gemeldet')}
                                 </div>
+                                {notice === latestStatus && notice.offer && notice.offer === emptyTabOffer &&
+                                    <button type="button" data-testid="bw-open-empty-tab" onClick={() => {
+                                        this.openEmptyTab(notice.offer);
+                                        this.dismissCodeNotice(notice);
+                                        close();
+                                    }}>{this.L.openEmptyTab(notice.offer)}</button>}
                                 {report.details?.length > 0 && <pre data-testid={notice === latestReport ?
                                     'bw-conversion-refusal-details' : undefined} style={{whiteSpace: 'pre-wrap', fontSize: 11}}>
                                     {JSON.stringify(report.details, null, 2)}
@@ -8186,6 +8625,23 @@ class PseudocodeImporter extends React.Component {
                         'To blocks converts the active editor. From blocks reads the project into Code. Conversion reports identify unsupported operations.',
                         'Zu Blöcken übersetzt den aktiven Editor. Von Blöcken liest das Projekt als Code. Der Umwandlungsbericht nennt nicht unterstützte Befehle.'
                     )}</div>}
+                    {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
+                    <div style={{padding: '6px 12px', fontSize: 12, color: '#475569', flexShrink: 0}}
+                        data-testid="bw-crispbasic-capabilities">
+                        {this.L.basicCrispScope}
+                        {this.state.basicPortableLibrary ? <p style={{margin: '4px 0 0'}}>{this.L.basicPortableHint}</p> : null}
+                        <details style={{marginTop: 4}} data-testid="bw-crispbasic-controller-list">
+                            <summary style={{cursor: 'pointer'}}>{this.L.basicCircuitControllers(PORTABLE_GPIO_PROFILES.length)}</summary>
+                            <p style={{margin: '4px 0'}}>{this.L.basicCircuitHost}</p>
+                            <ul style={{margin: 0, paddingLeft: 20}}>
+                                {PORTABLE_GPIO_PROFILES.map(profile => <li key={profile.kind}>
+                                    <strong>{profile.label}</strong>{' — '}{profile.numbering}{' ('}
+                                    {profile.nominalVoltage === null ? this.L.basicCircuitBenchVoltage : `${profile.nominalVoltage} V`}{')'}
+                                </li>)}
+                            </ul>
+                        </details>
+                    </div>
+                ) : null}
                     {note && <div style={{whiteSpace: 'pre-wrap'}} data-code-language-note={lang}>{note}</div>}
                     {picoHardwareHelp && <div>{picoHardwareHelp}</div>}
                     {sections?.length > 0 && <details><summary>{this.L.reference}</summary>
@@ -8203,7 +8659,58 @@ class PseudocodeImporter extends React.Component {
         </Popup>;
     }
 
-    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect) {
+    async resetCode () {
+        const de = pickLocale(this.props.locale) === 'de';
+        this.setState({actionsOpen: false, quickExamplesOpen: false});
+        if (!await confirmAsync(de ? 'Quelltext, Entwürfe und Zielsystem im Code-Editor zurücksetzen?' :
+            'Clear Code source, drafts, and the selected machine?') || this._unmounted) return;
+        this._codeRestoreError = null;
+        this._codeSaveError = null;
+        this._deriveRequest = null;
+        this._basicCompileRequest = null;
+        this._bundledExampleSelection = null;
+        this._lastCatalogExample = null;
+        this._makeCodeRequest = null;
+        this._makeCodeProject = null;
+        this._codeArtwork = null;
+        this._animationImport = null;
+        this._basicNumberingEdit = null;
+        this._asmCache = {hash: null, asm: '', lineMap: null};
+        this._deviceRequest = null;
+        this._cancelCodeTarget?.();
+        this.stopCodeRun();
+        this.disposeCodeRun();
+        this.disposeCrispBasic().catch(() => {});
+        this.leaveCardiac();
+        this.leaveCp1();
+        this.publishGameControls(null);
+        this.publishAppliedDevice(null);
+        delete window.__bwExampleBench;
+        const runtime = this.props.vm?.runtime;
+        if (runtime) {
+            delete runtime.bwLibraryCode;
+            delete runtime.bwLibraryMachineSelection;
+        }
+        if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
+        try { localStorage.removeItem(BW_AUTOSAVE_KEY); } catch { /* storage unavailable */ }
+        const document = createCodeDocument({lang: 'pseudocode', code: '', target: null});
+        const reset = {
+            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
+            libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+            basicProfile: 'bbc', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
+            basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
+            basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
+            asmRunDevice: null, asmListing: '', asmMode: 'source', asmLineMap: null, importedPython: false,
+            cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
+            showCatalog: false, showCatalogFull: false, showInfo: false, showMatrix: false, showArt: false,
+            running: false, busy: false, crispBasicActive: false, basicResetting: false,
+            output: null, status: '', uploads: [], codeNotices: [], noticedStatus: '',
+            conversionReport: null, noticedReport: null, emptyTabOffer: null
+        };
+        this.setState(reset);
+    }
+
+    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, basicOptions) {
         const item = {...csel, ...toolStyles(false).button, display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
             width: '100%', boxSizing: 'border-box', textAlign: 'left', cursor: 'pointer', height: 'auto',
             minHeight: 32, padding: '6px 8px', whiteSpace: 'normal', fontSize: 12};
@@ -8216,42 +8723,31 @@ class PseudocodeImporter extends React.Component {
                 button={<button type="button" data-testid="bw-code-actions-trigger" style={toolStyles(false).button}
                     title={L10N[pickLocale(this.props.locale)].fileMenuTitle}
                     aria-label={this.L.fileMenuTitle}><Icon name="more" /></button>}>
-                {!machine && (
-                    <div data-code-menu-group role="group" aria-label={this.L.actionExamples}>
-                    {this.currentDevice() ? this.renderCatalogControl(item) :
-                        this.state.bundledExamplesStatus === 'error' ? (
-                            <button type="button" onClick={this._loadBundledExamples} data-overflow-action style={item}
-                                title={this.L.loadExampleTitle} data-testid="bw-load-example-retry">
-                                {this.L.examplesRetry}
-                            </button>
-                        ) : this.state.bundledExamplesStatus !== 'ready' ? (
-                            <span style={{...item, cursor: 'wait', color: '#64748b'}} aria-live="polite"
-                                data-testid="bw-load-example-loading">{this.L.examplesLoading}</span>
-                        ) : (
-                        <select defaultValue="" onChange={e => { this.setState({actionsOpen: false}); this.loadExample(e.target.value); }}
-                            style={{...item, border: 'none'}} title={this.L.loadExampleTitle}
-                            data-testid="bw-load-example">
-                            <option value="" disabled>{this.L.loadExample}</option>
-                            {GROUPS.map(g => (
-                                <optgroup key={g.label} label={g.label}>
-                                    {g.items.filter(([k]) => examples[k]).map(([k, label]) =>
-                                        <option key={k} value={k}>{label}</option>)}
-                                </optgroup>
-                            ))}
-                        </select>
-                    )}
-                    </div>
-                )}
                 {this.state.actionsOpen && <>
                     <div data-code-menu-group data-code-overflow-controls>
-                        {machine && renderDeviceSelect(true)}
+                        {renderDeviceSelect(true)}
+                        {basicOptions && <details data-keep-open>
+                            <summary data-overflow-action>
+                                <Icon name="properties" />{pickLocale(this.props.locale) === 'de' ? 'BASIC-Optionen' : 'BASIC options'}
+                                <Icon name="chevronRight" size={12} />
+                            </summary>
+                            {basicOptions}
+                        </details>}
+                        <button type="button" onClick={() => this.openFullCatalog()} data-overflow-action
+                            data-testid="bw-examples-library">
+                            <Icon name="example" />{pickLocale(this.props.locale) === 'de' ? 'Beispielbibliothek' : 'Examples library'}
+                        </button>
                         {machine === 'cp1' && <div ref={this.props.onCp1ToolsSlot} data-cp1-overflow-tools />}
                         {machine === 'cardiac' && <div ref={this.props.onCardiacToolsSlot} data-cardiac-overflow-tools />}
                         {!machine && renderCodeControls(true)}
-                        {this.state.maximized && <button type="button" data-testid="bw-editor-maximize"
+                        {this.state.maximized && <button type="button"
                             onClick={() => this.toggleMaximize()} data-overflow-action>
                             {this.L.restoreTitle}
                         </button>}
+                        <button type="button" onClick={() => this.resetCode()} data-overflow-action
+                            data-testid="bw-reset-code" disabled={this.state.busy || this.academyOwnsDocument()}>
+                            <Icon name="reset" />{pickLocale(this.props.locale) === 'de' ? 'Code zurücksetzen…' : 'Reset Code…'}
+                        </button>
                         <button type="button" onClick={() => this.openCodeInfo()} data-overflow-action>
                             <Icon name="help" />{this.L.infoAria}
                         </button>
@@ -8275,7 +8771,7 @@ class PseudocodeImporter extends React.Component {
                             disabled={this.state.busy}
                             onChange={event => { this.setState({actionsOpen: false}); this.openCodeFile(event); }} />
                     </label>
-                    <button type="button" onClick={this.saveCodeFile} data-overflow-action style={item}
+                    <button type="button" onClick={this.saveCodeFile} data-code-action="download" data-overflow-action style={item}
                         title={this.L.saveFileTitle(this.saveFileName())} data-testid="bw-save-file">
                         <Icon name="save" />{this.L.saveFile}
                     </button>
@@ -8452,6 +8948,7 @@ class PseudocodeImporter extends React.Component {
         const actionBtn = {...btn, padding: '5px 9px', fontSize: 12, whiteSpace: 'nowrap', flexShrink: 0};
         const sel = {padding: '6px 10px', borderRadius: 6, border: '1px solid #cbd5e1', font: 'inherit'};
         const max = this.state.maximized;
+        const compactCode = max || this.state.compactChrome;
         const codeDevice = this.codeDevice();
         const usesMacDevicePicker = typeof window !== 'undefined' && window.__TAURI__ && /^Mac/.test(navigator.platform);
         const ownedConsoleSource = Boolean(codeDocumentConversionRefusal(
@@ -8478,10 +8975,11 @@ class PseudocodeImporter extends React.Component {
         const showPythonRunTargets = this.state.lang === 'python' && this.activeCode().trim() &&
             window.__TAURI_INTERNALS__ && applies('spike-nuttx');
         const german = pickLocale(this.props.locale) === 'de';
-        const selectedMachine = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
+        const picoBasicMachine = this.selectedPicoBasicMachine();
+        const selectedMachine = picoBasicMachine ? 'pico-basic-machine' : this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
             this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : this.state.libraryTarget;
-        const machineLabel = {'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1',
-            microtronic: 'Microtronic', i80386: '80386'}[selectedMachine] || DEVICE_BY_ID[codeDevice]?.label || this.L.noChips;
+        const machineLabel = (picoBasicMachine && (picoBasicMachine.title || 'Pico BASIC')) || {'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1',
+            microtronic: 'Microtronic', i80386: '80386', rcx: 'LEGO RCX'}[selectedMachine] || DEVICE_BY_ID[codeDevice]?.label || this.L.noChips;
         const renderDeviceSelect = menu => (
                         <div data-code-machine-select={menu || undefined} style={menu ? undefined : {display: 'inline-flex', flexShrink: 0}}>
                         {menu && <Icon name="chip" />}
@@ -8521,6 +9019,30 @@ class PseudocodeImporter extends React.Component {
         );
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
+        const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
+        const renderSplitAction = (stateKey, id, symbol, label, options) => {
+            if (!options.length) return null;
+            let saved;
+            try { saved = localStorage.getItem(`bw-${stateKey}`); } catch { /* no storage */ }
+            const choice = options.find(option => option.id === (this.state[stateKey] || saved)) || options[0];
+            return <span data-code-split-action style={{position: 'relative', display: 'inline-flex', flexShrink: 0}}>
+                <button type="button" style={{...actionBtn, borderRadius: '6px 0 0 6px'}} disabled={choice.disabled}
+                    data-testid={choice.testId || id} onClick={choice.action} aria-label={choice.label} title={choice.label}>{symbol}</button>
+                <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
+                <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
+                    onChange={event => {
+                        const selected = event.target.value;
+                        this.setState({[stateKey]: selected});
+                        try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
+                    }}
+                    style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
+                    {options.map(option => <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>)}
+                </select>
+            </span>;
+        };
+        const showDriverOptions = ['python', 'javascript'].includes(this.state.lang) &&
+            !(this.state.lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) && Boolean(codeDevice) &&
+            /_[a-z]+\.|Driver/.test(this.activeCode());
         const renderCodeControls = menu => (
             <React.Fragment>
                     <div data-testid={menu ? undefined : "bw-code-action-row"} style={{display: 'inline-flex', alignSelf: 'center',
@@ -8539,7 +9061,7 @@ class PseudocodeImporter extends React.Component {
                             {menu ? <><Icon name="from-blocks" />{this.L.fromBlocks.replace(' ⇨', '')}</> : <span aria-hidden="true">▣ ⇨</span>}
                         </button>
                         {menu && picoBasicHardware && <React.Fragment>
-                            <button type="button" data-testid="bw-pico-basic-download"
+                            <button data-code-action="download" type="button" data-testid="bw-pico-basic-download"
                                 disabled={this.state.busy} onClick={() => this.downloadPicoBasicFirmware(picoBasicHardware)}>
                                 {this.picoBasicHardwareText('download')}
                             </button>
@@ -8555,7 +9077,7 @@ class PseudocodeImporter extends React.Component {
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
                         {this.currentDevice() === 'pico' && !picoBasicHardware && this.state.lang !== 'basic' ? (
-                            <button onClick={this.deployToPico} disabled={this.state.busy}
+                            <button data-code-action="run" onClick={this.deployToPico} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#2f9e44,#237a34)'}}>
@@ -8588,7 +9110,7 @@ class PseudocodeImporter extends React.Component {
                                     data-testid={menu ? "bw-probe-spike-usb-menu" : "bw-probe-spike-usb"} style={actionBtn}>
                                     {this.L.probeSpikeUsb}
                                 </button>
-                                <button onClick={() => this.runSpikeUsb(false)} disabled={this.state.busy || !(this.state.buffers.pseudocode || '').trim()}
+                                <button data-code-action="run" onClick={() => this.runSpikeUsb(false)} disabled={this.state.busy || !(this.state.buffers.pseudocode || '').trim()}
                                     data-testid={menu ? "bw-run-spike-usb-menu" : "bw-run-spike-usb"} style={{...actionBtn, background: '#d97706', color: '#fff'}}>
                                     {this.L.runSpikeUsb}
                                 </button>
@@ -8609,40 +9131,14 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.flashBoard}
                             </button>
                         ) : null}
-                        {/* The 8086's ▶. It sits with the other per-device buttons
-                            rather than with the Python/JS "Run" above, because it
-                            does what THEY do — build for the selected device and
-                            start it — and not what that one does (evaluate the
-                            editor's text in a worker). `asmTargetForDevice` is the
-                            one function that decides what an 8086 is, so the
-                            button and the assembler cannot disagree about it. */}
-                        {this.state.lang === 'pseudocode'
-                         && asmTargetForDevice(this.currentDevice()) === 'i8086' ? (
-                                <button onClick={this.runPseudocodeOn8086} disabled={this.state.busy}
-                                    data-testid={menu ? "bw-run-8086-menu" : "bw-run-8086"}
-                                    title={this.L.run8086Title}
-                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                    {this.L.run8086}
-                                </button>
-                            ) : null}
-                        {/* Export beside ▶ Run: the assembled .COM and a bootable
-                            floppy .img, to carry off the bench to real hardware or
-                            another emulator (N10). silicon: export only. */}
-                        {this.state.lang === 'pseudocode'
-                         && asmTargetForDevice(this.currentDevice()) === 'i8086' ? (
-                                <React.Fragment>
-                                    <button onClick={() => this.exportI8086('com')} disabled={this.state.busy}
-                                        data-testid={menu ? "bw-export-8086-com-menu" : "bw-export-8086-com"} title={this.L.export8086ComTitle}
-                                        style={{...actionBtn, background: '#e2e8f0', color: '#334155'}}>
-                                        {this.L.export8086Com}
-                                    </button>
-                                    <button onClick={() => this.exportI8086('img')} disabled={this.state.busy}
-                                        data-testid={menu ? "bw-export-8086-img-menu" : "bw-export-8086-img"} title={this.L.export8086ImgTitle}
-                                        style={{...actionBtn, background: '#e2e8f0', color: '#334155'}}>
-                                        {this.L.export8086Img}
-                                    </button>
-                                </React.Fragment>
-                            ) : null}
+                        {is8086Pseudocode && <>
+                            <button data-code-action="run" type="button" onClick={this.runPseudocodeOn8086} disabled={this.state.busy}
+                                data-testid="bw-run-8086-menu" title={this.L.run8086Title}>{this.L.run8086}</button>
+                            <button data-code-action="download" type="button" onClick={() => this.exportI8086('com')} disabled={this.state.busy}
+                                data-testid="bw-export-8086-com-menu" title={this.L.export8086ComTitle}>{this.L.export8086Com}</button>
+                            <button data-code-action="download" type="button" onClick={() => this.exportI8086('img')} disabled={this.state.busy}
+                                data-testid="bw-export-8086-img-menu" title={this.L.export8086ImgTitle}>{this.L.export8086Img}</button>
+                        </>}
                         {/* The C tab's ▶, and it is the same shape as the one
                             above: build for the selected device and start it. It
                             appears only where a LOCAL C route exists, because the
@@ -8650,7 +9146,7 @@ class PseudocodeImporter extends React.Component {
                             can never be the thing that posts a program. */}
                         {this.state.lang === 'c'
                          && cRouteFor(this.currentDevice()) === 'local' ? (
-                                <button onClick={this.runCOn8086} disabled={this.state.busy}
+                                <button data-code-action="run" onClick={this.runCOn8086} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-8086-menu" : "bw-run-c-8086"}
                                     title={this.L.runC8086Title}
                                     style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
@@ -8691,7 +9187,7 @@ class PseudocodeImporter extends React.Component {
                                             <option value="server" disabled={!RISCV_CC_ENDPOINT}>{this.L.runCRiscvRouteServer}</option>
                                         </select>
                                     </label>
-                                    <button onClick={() => this.runCOnRiscv()} disabled={this.state.busy}
+                                    <button data-code-action="run" onClick={() => this.runCOnRiscv()} disabled={this.state.busy}
                                         data-testid={menu ? "bw-run-c-riscv-menu" : "bw-run-c-riscv"}
                                         title={this.L.runCRiscvTitle}
                                         style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
@@ -8700,7 +9196,7 @@ class PseudocodeImporter extends React.Component {
                                     {/* Smart hint: the browser subset rejected this program;
                                         offer the full compiler on the server in one click. */}
                                     {this.state.riscvCanRetryServer ? (
-                                        <button onClick={() => this.runCOnRiscv('server')} disabled={this.state.busy}
+                                        <button data-code-action="run" onClick={() => this.runCOnRiscv('server')} disabled={this.state.busy}
                                             data-testid={menu ? "bw-run-c-riscv-server-menu" : "bw-run-c-riscv-server"}
                                             title={this.L.runCRiscvTryServerTitle}
                                             style={{...actionBtn, background: 'linear-gradient(135deg,#f08c00,#e67700)'}}>
@@ -8733,7 +9229,7 @@ class PseudocodeImporter extends React.Component {
                                             ))}
                                         </select>
                                     </label>
-                                    <button onClick={this.runSketchOnAvr} disabled={this.state.busy}
+                                    <button data-code-action="run" onClick={this.runSketchOnAvr} disabled={this.state.busy}
                                         data-testid={menu ? "bw-run-arduino-sketch-menu" : "bw-run-arduino-sketch"}
                                         title={this.L.runSketchTitle}
                                         style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
@@ -8744,7 +9240,7 @@ class PseudocodeImporter extends React.Component {
                         {/* N1: the Z80 bench's C ▶, gated by the route function that
                             decides what a Z80 is (asmTargetForDevice). */}
                         {this.state.lang === 'c' && !this.state.libraryProgram && asmTargetForDevice(this.currentDevice()) === 'z80' ? (
-                                <button onClick={this.runCOnZ80} disabled={this.state.busy}
+                                <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-z80-menu" : "bw-run-c-z80"}
                                     title={this.L.runCZ80Title}
                                     style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
@@ -8759,51 +9255,56 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.flashSwd}
                             </button>
                         ) : null}
-                        {this.state.lang === 'javascript' ? (
-                            <label title={this.L.jsGenerationHint} style={{fontSize: 13}}>
-                                {this.L.jsProgram}{' '}
-                                <select data-testid="bw-js-execution-target" aria-label={this.L.jsProgram}
-                                    value={this.state.jsExecution} disabled={this.state.busy}
-                                    onChange={e => this.setGenOpt({jsExecution: e.target.value})}
-                                    style={{padding: '5px 8px', borderRadius: 6, border: '1px solid #cbd5e1', font: 'inherit'}}>
-                                    <option value="classic">{this.L.jsClassic}</option>
-                                    <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
-                                </select>
-                            </label>
-                        ) : null}
-                        {this.state.lang !== 'pseudocode' && this.state.lang !== 'c' &&
-                         !(this.state.lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) &&
-                         /_[a-z]+\.|Driver/.test(this.activeCode()) ? (
-                            <span style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8}}>
-                                <label title={this.L.driverTitle}>
-                                    🔌{' '}
-                                    <select value={this.state.driverMode} onChange={e => this.setGenOpt({driverMode: e.target.value})} disabled={this.state.busy}
-                                        style={{padding: '5px 8px', borderRadius: 6, border: '1px solid #cbd5e1', font: 'inherit'}}>
-                                        <option value="shim">{this.L.driverShim}</option>
-                                        <option value="remote">{this.L.driverRemote}</option>
-                                        <option value="ondevice">{this.L.driverOnbrick}</option>
-                                        <option value="simulator">{this.L.driverSim}</option>
-                                    </select>
-                                </label>
-                                <label title={this.L.asyncTitle}>
-                                    <input type="checkbox" checked={this.state.asyncMode} disabled={this.state.busy}
-                                        onChange={e => this.setGenOpt({asyncMode: e.target.checked})} /> {this.L.asyncLabel}
-                                </label>
-                                <label title={this.L.eventsTitle}>
-                                    <input type="checkbox" checked={this.state.eventsMode} disabled={this.state.busy}
-                                        onChange={e => this.setGenOpt({eventsMode: e.target.checked})} /> {this.L.eventsLabel}
-                                </label>
-                            </span>
-                        ) : null}
+                        {menu && (showDriverOptions || this.state.lang === 'javascript') && (
+                            <details data-keep-open data-testid="bw-code-language-settings">
+                                <summary data-overflow-action>
+                                    <Icon name="properties" />
+                                    {german ? `${LANG_LABEL[this.state.lang]}-Einstellungen` : `${LANG_LABEL[this.state.lang]} settings`}
+                                    <Icon name="chevronRight" size={12} />
+                                </summary>
+                                <div data-code-menu-options>
+                                    {this.state.lang === 'javascript' && <label title={this.L.jsGenerationHint}>
+                                        {this.L.jsProgram}
+                                        <select data-testid="bw-js-execution-target" value={this.state.jsExecution} disabled={this.state.busy}
+                                            onChange={e => this.setGenOpt({jsExecution: e.target.value})}>
+                                            <option value="classic">{this.L.jsClassic}</option>
+                                            <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
+                                        </select>
+                                    </label>}
+                                    {showDriverOptions && <>
+                                        <label title={this.L.driverTitle}>
+                                            {german ? 'Hardwaretreiber' : 'Hardware driver'}
+                                            <select value={this.state.driverMode} disabled={this.state.busy}
+                                                onChange={e => this.setGenOpt({driverMode: e.target.value})}>
+                                                <option value="shim">{this.L.driverShim}</option>
+                                                <option value="remote">{this.L.driverRemote}</option>
+                                                <option value="ondevice">{this.L.driverOnbrick}</option>
+                                                <option value="simulator">{this.L.driverSim}</option>
+                                            </select>
+                                        </label>
+                                        <label title={this.L.asyncTitle}>
+                                            <input type="checkbox" checked={this.state.asyncMode} disabled={this.state.busy}
+                                                onChange={e => this.setGenOpt({asyncMode: e.target.checked})} />
+                                            {this.L.asyncLabel}
+                                        </label>
+                                        <label title={this.L.eventsTitle}>
+                                            <input type="checkbox" checked={this.state.eventsMode} disabled={this.state.busy}
+                                                onChange={e => this.setGenOpt({eventsMode: e.target.checked})} />
+                                            {this.L.eventsLabel}
+                                        </label>
+                                    </>}
+                                </div>
+                            </details>
+                        )}
                         {(this.state.lang === 'python' || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button onClick={this.run} disabled={this.state.running || academyPredictionPending || (dojs && this.state.busy)}
+                            <button data-code-action="run" onClick={this.run} disabled={this.state.running || academyPredictionPending || (dojs && this.state.busy)}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
                                 ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
                         {this.state.codeSessionRunning ? (
-                            <button type="button" onClick={this._onStopCodeRun}
+                            <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
                             </button>
@@ -8824,12 +9325,12 @@ class PseudocodeImporter extends React.Component {
                                         <Icon name="chevronRight" size={12} />
                                     </summary>
                                     <div>
-                                        <button type="button" onClick={() => this.runOnNuttxPython()} disabled={this.state.busy}
+                                        <button data-code-action="run" type="button" onClick={() => this.runOnNuttxPython()} disabled={this.state.busy}
                                             data-testid="bw-spike-nuttx-python-run-menu"
                                             title={german ? 'Python in der NuttX-Firmware ausführen' : 'Run Python in the NuttX firmware'}>
                                             NuttX
                                         </button>
-                                        <button type="button" onClick={() => this.runOnMicroPythonImage()} disabled={this.state.busy}
+                                        <button data-code-action="run" type="button" onClick={() => this.runOnMicroPythonImage()} disabled={this.state.busy}
                                             data-testid="bw-spike-micropython-run-menu"
                                             title={german ? 'Lokales MicroPython-Image in Renode ausführen' : 'Run with a local MicroPython image in Renode'}>
                                             {german ? 'MicroPython-Image…' : 'MicroPython image…'}
@@ -8837,41 +9338,43 @@ class PseudocodeImporter extends React.Component {
                                     </div>
                                 </details>
                             )}
-                            {applies('spike-firmware') && window.__TAURI_INTERNALS__ && ((this.state.lang === 'pseudocode' && this.currentDevice() === 'spike') || (this.state.lang === 'python' && isSpike3Program(this.activeCode()))) ? <button type="button" onClick={() => this.runOnSpikeFirmware()}
+                            {applies('spike-firmware') && window.__TAURI_INTERNALS__ && ((this.state.lang === 'pseudocode' && this.currentDevice() === 'spike') || (this.state.lang === 'python' && isSpike3Program(this.activeCode()))) ? <button data-code-action="run" type="button" onClick={() => this.runOnSpikeFirmware()}
                                 disabled={this.state.busy} style={actionBtn} data-testid={menu ? "bw-spike-firmware-run-menu" : "bw-spike-firmware-run"}
                                 title={this.L.spikeFirmwareRunTitle}>
                                 ▶ Firmware
                             </button> : null}
                         </React.Fragment>
                         {this.state.lang === 'python' && isSpike3Program(this.activeCode()) ? (
-                            <button onClick={() => this.runOnSpike3()} title={this.L.runOnSpike3Title} disabled={this.state.busy}
+                            <button data-code-action="run" onClick={() => this.runOnSpike3()} title={this.L.runOnSpike3Title} disabled={this.state.busy}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#f59e0b,#d97706)'}}
                                 data-testid={menu ? "bw-spike3-run-menu" : "bw-spike3-run"}>
                                 {this.L.runOnSpike3}
                             </button>
                         ) : null}
                         {this.state.spike3Running ? (
-                            <button onClick={() => this.stopSpike3()} data-testid={menu ? "bw-spike3-stop-menu" : "bw-spike3-stop"}
+                            <button data-code-action="stop" onClick={() => this.stopSpike3()} data-testid={menu ? "bw-spike3-stop-menu" : "bw-spike3-stop"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}>
                                 {this.L.spike3Stop}
                             </button>
                         ) : null}
                         {this.state.picoSimRunning ? (
-                            <button onClick={() => this.stopPicoSim()} data-testid={menu ? "bw-pico-sim-stop-menu" : "bw-pico-sim-stop"}
+                            <button data-code-action="stop" onClick={() => this.stopPicoSim()} data-testid={menu ? "bw-pico-sim-stop-menu" : "bw-pico-sim-stop"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}>
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (
-                            <button onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic)}
+                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic)}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
-                                {mikeosBasic ? '▶ MikeOS BASIC' : this.L.runBasic}
+                                {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
+                                    mikeosBasic ? '▶ MikeOS BASIC' : this.L.runBasic}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
+                                data-code-action={this.selectedBasicProfile()?.compiled ? 'run' : undefined}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>
@@ -8879,7 +9382,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                         ) : null}
                         {this.state.crispBasicActive && this.state.running ? (
-                            <button type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}
+                            <button data-code-action="stop" type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}
                                 data-testid="bw-crispbasic-stop">
                                 ■ {this.L.stop}
@@ -8892,36 +9395,15 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
-                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
-                            <label style={{display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'}}>
-                                <input type="checkbox" checked={Boolean(this.state.basicConnectCircuit)}
-                                    disabled={this.state.running || this.state.basicResetting}
-                                    onChange={event => this.setState({basicConnectCircuit: event.target.checked,
-                                        ...(event.target.checked ? {} : {basicConnectCad: false})})}
-                                    data-testid="bw-crispbasic-connect-circuit" />
-                                {this.L.basicConnectCircuit}
-                            </label>
-                        ) : null}
-                        {process.env.BW_ENABLE_CAD && this.state.lang === 'basic' && this.usesCrispBasicInterpreter() &&
-                            this.state.basicConnectCircuit ? (
-                            <label style={{display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'}}
-                                title={this.L.basicConnectCadHint}>
-                                <input type="checkbox" checked={Boolean(this.state.basicConnectCad)}
-                                    disabled={this.state.running || this.state.basicResetting}
-                                    onChange={event => this.setState({basicConnectCad: event.target.checked})}
-                                    data-testid="bw-crispbasic-connect-cad" />
-                                {this.L.basicConnectCad}
-                            </label>
-                        ) : null}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
+                            <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-fe-run-menu" : "bw-fe-run"}>
                                 {this.L.runFe}
                             </button>
                         ) : null}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runFeOnRiscv()} disabled={this.state.running || this.state.busy}
+                            <button data-code-action="run" onClick={() => this.runFeOnRiscv()} disabled={this.state.running || this.state.busy}
                                 title={this.L.runFeRiscvTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-fe-run-riscv-menu" : "bw-fe-run-riscv"}>
@@ -8929,14 +9411,14 @@ class PseudocodeImporter extends React.Component {
                             </button>
                         ) : null}
                         {this.state.lang === 'forth' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runForthOnDosInterp()} disabled={this.state.running}
+                            <button data-code-action="run" onClick={() => this.runForthOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-forth-run-menu" : "bw-forth-run"}>
                                 {this.L.runForth}
                             </button>
                         ) : null}
                         {this.state.lang === 'forth' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runForthOnRiscv()} disabled={this.state.running || this.state.busy}
+                            <button data-code-action="run" onClick={() => this.runForthOnRiscv()} disabled={this.state.running || this.state.busy}
                                 title={this.L.runForthRiscvTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-forth-run-riscv-menu" : "bw-forth-run-riscv"}>
@@ -8944,7 +9426,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                         ) : null}
                         {this.state.lang === 'tcl' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runTclOnDosInterp()} disabled={this.state.running}
+                            <button data-code-action="run" onClick={() => this.runTclOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-tcl-run-menu" : "bw-tcl-run"}>
                                 {this.L.runTcl}
@@ -8952,7 +9434,7 @@ class PseudocodeImporter extends React.Component {
                         ) : null}
                         {['fe', 'tcl', 'forth'].includes(this.state.lang) && this.currentDevice() &&
                             this.activeCode().trim() ? (
-                            <button onClick={() => this.runViaBlocksOnDevice()}
+                            <button data-code-action="run" onClick={() => this.runViaBlocksOnDevice()}
                                 disabled={this.state.running || this.state.busy}
                                 title={this.L.runViaBlocksTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#4c97ff,#4280d7)'}}
@@ -8961,7 +9443,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                         ) : null}
                         {this.state.lang === 'tcl' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runTclOnRiscv()} disabled={this.state.running || this.state.busy}
+                            <button data-code-action="run" onClick={() => this.runTclOnRiscv()} disabled={this.state.running || this.state.busy}
                                 title={this.L.runTclRiscvTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-tcl-run-riscv-menu" : "bw-tcl-run-riscv"}>
@@ -8969,7 +9451,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                         ) : null}
                         {menu && this.state.lang === 'asm' && this.state.asmMode === 'source' && <>
-                            <button type="button" data-testid="bw-asm-assemble-menu"
+                            <button data-code-action="run" type="button" data-testid="bw-asm-assemble-menu"
                                 disabled={this.state.busy || !this.state.buffers.asm.trim()} onClick={() => this.assembleAndRun()}
                                 title={guestAsm ? guestAsmHint : undefined}>
                                 <Icon name="run" />{guestAsm ? guestAsmLabel : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
@@ -8977,14 +9459,14 @@ class PseudocodeImporter extends React.Component {
                             {!guestAsm && this.renderAsmExamplePicker(true)}
                         </>}
                         {isDosSourceLanguage(this.state.lang) && this.state.libraryProgram?.language === this.state.lang && (
-                            <button type="button" onClick={this.runLibraryProgram} style={actionBtn}
+                            <button data-code-action="run" type="button" onClick={this.runLibraryProgram} style={actionBtn}
                                 disabled={this.state.busy || !this.activeCode().trim()}
                                 data-testid={`bw-code-${this.state.lang}-run${menu ? '-menu' : ''}`}>
                                 <Icon name="run" />{this.state.lang === 'logo' ? this.L.runLogo : this.L.runSql}
                             </button>
                         )}
                         {!guestAsm && !mikeosBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
-                            <button type="button" style={actionBtn} onClick={this.runLibraryProgram}
+                            <button data-code-action="run" type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
                                     ? this.L.smallCRunHint : this.L.cpmRunHint}
                                 data-testid={menu ? 'bw-library-code-run-menu' : 'bw-library-code-run'}>
@@ -8993,7 +9475,7 @@ class PseudocodeImporter extends React.Component {
                         )}
                         {this.state.lang === 'nqc' ? (
                             <React.Fragment>
-                                <button type="button" onClick={() => this.compileNqcToFile()}
+                                <button data-code-action="download" type="button" onClick={() => this.compileNqcToFile()}
                                     disabled={this.state.busy || !(this.state.buffers.nqc || '').trim()}
                                     data-testid={menu ? "bw-nqc-compile-menu" : "bw-nqc-compile"} title={this.L.nqcNote.slice(0, 80)}
                                     style={{...actionBtn, background: '#e2e8f0', color: '#334155'}}>
@@ -9032,7 +9514,7 @@ class PseudocodeImporter extends React.Component {
                             {menu ? <><Icon name="debugger" />{pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger'}</> :
                                 <span aria-hidden="true">🐞</span>}
                         </button>
-                        {renderDeviceSelect(menu)}
+                        {!menu && renderDeviceSelect(false)}
                     </React.Fragment>
             </React.Fragment>
         );
@@ -9128,70 +9610,77 @@ class PseudocodeImporter extends React.Component {
                     })()}
             </React.Fragment>
         );
-        const codeTools = <>
-            {this.renderCodeInfo(machine)}
-            {this.renderActionMenu(csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect)}
+        const blockActions = !machine && <div data-testid="bw-code-action-row"
+            style={{display: 'inline-flex', gap: 6, alignItems: 'center'}}>
+            <button type="button" onClick={this.compile} disabled={!this.canCompileToBlocks()}
+                aria-label={this.L.toBlocks} title={this.L.toBlocksTitle(LANG_LABEL[this.state.lang])} style={actionBtn}>
+                <Icon name="to-blocks" />
+            </button>
+            <button type="button" onClick={this.fromBlocks}
+                disabled={this.state.busy || Boolean(this.standaloneBasicProfile())}
+                aria-label={this.L.fromBlocks} title={this.L.fromBlocksTitle} style={actionBtn}>
+                <Icon name="from-blocks" />
+            </button>
+        </div>;
+        const controls = renderCodeControls(true);
+        const primary = collectCodeToolbarActions(controls);
+        const runStage = () => this.runStagePseudocode();
+        if (!machine && this.state.lang === 'pseudocode') {
+            const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
+                action: runStage, disabled: this.state.busy || !this.activeCode().trim()};
+            if (!codeDevice) primary.run.unshift(stage);
+            else if (!primary.run.length) primary.run.push({...stage, label: this.L.run});
+        }
+        if (machine === 'cp1' || machine === 'cardiac') {
+            primary.run.push({id: machine, label: `${this.L.run} ${machineLabel}`,
+                action: () => window.dispatchEvent(new CustomEvent(`bw-${machine}-run-request`))});
+        }
+        if (this.state.lang === 'micropython' && this.activeCode().trim()) {
+            primary.download.push({id: 'microbit-hex', label: this.L.downloadHex, action: () => this.downloadMicrobitHex(),
+                disabled: this.state.busy || /^# ===/.test(this.activeCode())});
+        }
+        if (!machine) primary.download.push({id: 'source', label: this.L.saveFile, action: this.saveCodeFile});
+        if (machine === 'cp1') primary.download.push({id: 'cp1-listing', label: german ? 'CP1-Listing' : 'CP1 listing',
+            action: () => window.dispatchEvent(new CustomEvent('bw-cp1-export-request'))});
+        const trainerRun = {kim1: '[data-kim1-run-source]', microtronic: '[data-microtronic-run-source]'}[machine];
+        if (trainerRun) primary.run.push({id: machine, label: `${this.L.run} ${machineLabel}`,
+            action: () => this.machineCodeRoot?.querySelector(trainerRun)?.click()});
+        if (machine === 'cardiac') primary.download.push({id: 'cardiac-listing', label: german ? 'CARDIAC-Listing' : 'CARDIAC listing',
+            action: () => window.dispatchEvent(new CustomEvent('bw-cardiac-export-request'))});
+        if (this.state.lang === 'nqc' && this.activeCode().trim()) {
+            primary.run.unshift({id: 'robot-lab-rcx', label: german ? 'Im Robot Lab ausführen' : 'Run in Robot Lab',
+                action: () => window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {
+                    detail: {example: 'rcx-bumper-car.ldr', source: this.activeCode()}
+                }))});
+        }
+        const nativeRiscv = codeDevice === 'riscv32' ? `bw-${this.state.lang}-run-riscv` : null;
+        const defaultRun = [nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
+            .find(id => primary.run.some(option => option.id === id));
+        if (defaultRun) primary.run.sort((left, right) => Number(right.id === defaultRun) - Number(left.id === defaultRun));
+        const toolbarActions = <>
+            {renderSplitAction('run:' + (machine || this.state.lang) + ':' + (codeDevice || ''), 'bw-code-primary-run', '▶',
+                german ? 'Ausführen mit' : 'Run using', primary.run)}
+            {primary.stop.map(option => <button key={option.id} type="button" style={actionBtn} disabled={option.disabled}
+                data-testid={option.testId} onClick={option.action} title={option.label} aria-label={option.label}>■</button>)}
+            {renderSplitAction('download:' + (machine || this.state.lang) + ':' + (codeDevice || ''),
+                is8086Pseudocode ? 'bw-download-8086' : 'bw-code-primary-download', '↓',
+                german ? 'Downloadformat' : 'Download format',
+                primary.download.map(option => ({...option, testId: undefined,
+                    id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
         </>;
-        return (
-            <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
-                data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
-                {usesMacDevicePicker && this.renderMacDevicePicker(selectedMachine || codeDevice || '')}
-                {max ? <div data-code-max-tools style={{display: 'flex', justifyContent: 'flex-end',
-                    alignItems: 'center', gap: 6, flexShrink: 0}}>
-                    {codeTools}
-                </div> : <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel}
-                    style={{marginBottom: -1, paddingRight: 40}} scrollerStyle={{paddingBottom: 1}}
-                    trailing={<>
-                        {codeTools}
-                        <button type="button" onClick={() => this.toggleMaximize()}
-                            style={{...csel, cursor: 'pointer', background: '#f1f5f9',
-                                minWidth: 24, border: '1px solid #cbd5e1', alignSelf: 'center'}}
-                            title={this.L.maximizeTitle} aria-label={this.L.maximizeTitle}
-                            aria-pressed={false} data-testid="bw-editor-maximize">
-                            ⊞
-                        </button>
-                    </>}>
-                    {renderLanguages(false)}
-                    {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
-                        data-cardiac-tools-slot style={{display: 'flex', flexShrink: 0, alignItems: 'center', paddingLeft: 4}} />}
-                    {machine ? renderDeviceSelect(false) : renderCodeControls(false)}
-                </ScrollRow>}
-                {this.renderAcademyPanel()}
-                {this.renderBlinkMachinePicker()}
-                {this.state.microtronicActive ? (
-                    <React.Suspense fallback={null}>
-                        <MicrotronicSurface vm={this.props.vm} partId={this.state.microtronicPartId} variant="code"
-                            locale={this.props.locale} Editor={CMEditor} />
-                    </React.Suspense>
-                ) : this.state.kim1Active ? (
-                    <React.Suspense fallback={null}>
-                        <Kim1Surface vm={this.props.vm} partId={this.state.kim1PartId} variant="code"
-                            locale={this.props.locale} Editor={CMEditor} />
-                    </React.Suspense>
-                ) : this.state.cardiacActive ? (
-                    <div ref={this.props.onCardiacCodeSlot} data-cardiac-language-pane
-                        style={{flex: 1, minHeight: 0, overflow: 'auto'}} />
-                ) : this.state.cp1Active ? (
-                    <div ref={this.props.onCp1CodeSlot} data-cp1-language-pane
-                        style={{flex: 1, minHeight: 0, overflow: 'auto'}} />
-                ) : <React.Fragment>
-                {ownedConsoleSource ? (
-                    <div data-testid="bw-code-conversion-limit" role="status"
-                        style={{padding: '5px 10px', marginTop: 4, background: '#fff8e1', border: '1px solid #f0c36d',
-                            borderRadius: 6, color: '#5d4300', fontSize: 12, lineHeight: 1.4, flexShrink: 0}}>
-                        {this.L.jsConsoleHint}
-                    </div>
-                ) : null}
-                {this.state.showMatrix && !max && this.renderMatrixPanel()}
-
-                {this.state.lang === 'basic' && basicProfile && !mikeosBasic && !max && (
-                    <div style={{display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
+        const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile;
+        const renderBasicOptions = menu => (
+            <div data-testid={menu ? "bw-basic-options-menu" : "bw-basic-options-row"}
+                data-code-menu-options={menu || undefined} style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                         <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                             {this.L.profile}
-                            <select value={basicProfile.id} data-testid="bw-basic-profile" disabled={this.state.running || this.state.basicResetting}
-                                onChange={e => this.setGenOpt({basicProfile: e.target.value, basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false})}
+                            <select value={basicProfile.id === 'bbc' && this.usesCrispBasicInterpreter(basicProfile) ?
+                                    'crispbasic' : basicProfile.id} data-testid="bw-basic-profile"
+                                disabled={Boolean(picoBasicMachine) || this.state.running || this.state.basicResetting}
+                                onChange={e => this.selectBasicProfile(e.target.value)}
                                 style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                                {basicProfilesFor(codeDevice).map(({id}) =>
+                                {(picoBasicMachine ? [picoBasicMachine.profile] : basicProfileChoices(codeDevice))
+                                    .filter(profile => !profile.media || remoteMachineImagesAllowed()).map(({id}) =>
                                     <option key={id} value={id}>{basicProfileLabels[id]}</option>)}
                             </select>
                         </label>
@@ -9217,32 +9706,108 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.basicPortableLibrary}
                             </label>
                         ) : null}
+                        {this.usesCrispBasicInterpreter(basicProfile) && <>
+                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                                <input type="checkbox" checked={Boolean(this.state.basicConnectCircuit)}
+                                    disabled={this.state.running || this.state.basicResetting}
+                                    onChange={event => this.setState({basicConnectCircuit: event.target.checked,
+                                        ...(event.target.checked ? {} : {basicConnectCad: false})})}
+                                    data-testid="bw-crispbasic-connect-circuit" />
+                                {this.L.basicConnectCircuit}
+                            </label>
+                            {process.env.BW_ENABLE_CAD && this.state.basicConnectCircuit && <label
+                                style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.basicConnectCadHint}>
+                                <input type="checkbox" checked={Boolean(this.state.basicConnectCad)}
+                                    disabled={this.state.running || this.state.basicResetting}
+                                    onChange={event => this.setState({basicConnectCad: event.target.checked})}
+                                    data-testid="bw-crispbasic-connect-cad" />
+                                {this.L.basicConnectCad}
+                            </label>}
+                        </>}
                         {!this.standaloneBasicProfile() && <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
-                            <input type="checkbox" checked={this.state.basicLineNumbers}
-                                disabled={basicProfile.id === 'ms' || this.state.running || this.state.basicResetting}
-                                onChange={e => this.setGenOpt({basicLineNumbers: e.target.checked, basicWarnings: [],
-                                    basicGenerationFailed: false, basicFilename: 'editor.bas'})} />
+                            <input type="checkbox" checked={this.state.basicLineNumbers || Boolean(picoBasicMachine)}
+                                disabled={Boolean(picoBasicMachine) || basicProfile.id === 'ms' || this.state.running || this.state.basicResetting}
+                                onChange={e => this.changeBasicLineNumbers(e.target.checked)} data-testid="bw-basic-line-numbers" />
                             {this.L.lineNumbers}{' '}{basicProfile.id === 'ms' ? this.L.alwaysOn6502 : ''}
                         </label>}
+                        {!(menu && compactCode) && <button type="button" onClick={() => this.setState({basicOptionsCollapsed: !menu})}
+                            aria-label={menu ? (german ? 'BASIC-Optionen einblenden' : 'Show BASIC options row') :
+                                (german ? 'BASIC-Optionen ausblenden' : 'Hide BASIC options row')}
+                            >{menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}</button>}
                     </div>
-                )}
-                {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
-                    <div style={{padding: '6px 12px', fontSize: 12, color: '#475569', flexShrink: 0}}
-                        data-testid="bw-crispbasic-capabilities">
-                        {this.L.basicCrispScope}
-                        {this.state.basicPortableLibrary ? <p style={{margin: '4px 0 0'}}>{this.L.basicPortableHint}</p> : null}
-                        <details style={{marginTop: 4}} data-testid="bw-crispbasic-controller-list">
-                            <summary style={{cursor: 'pointer'}}>{this.L.basicCircuitControllers(PORTABLE_GPIO_PROFILES.length)}</summary>
-                            <p style={{margin: '4px 0'}}>{this.L.basicCircuitHost}</p>
-                            <ul style={{margin: 0, paddingLeft: 20}}>
-                                {PORTABLE_GPIO_PROFILES.map(profile => <li key={profile.kind}>
-                                    <strong>{profile.label}</strong>{' — '}{profile.numbering}{' ('}
-                                    {profile.nominalVoltage === null ? this.L.basicCircuitBenchVoltage : `${profile.nominalVoltage} V`}{')'}
-                                </li>)}
-                            </ul>
-                        </details>
+        );
+        const basicOptionsInMenu = hasBasicOptions && (compactCode || this.state.basicOptionsCollapsed) ?
+            renderBasicOptions(true) : null;
+        const codeTools = <>
+            {this.renderCodeInfo(machine)}
+            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, basicOptionsInMenu)}
+        </>;
+        const maximizeButton = <button type="button" onClick={() => this.toggleMaximize()}
+            style={{...csel, cursor: 'pointer', minWidth: 24, alignSelf: 'center'}}
+            title={max ? this.L.restoreTitle : this.L.maximizeTitle}
+            aria-label={max ? this.L.restoreTitle : this.L.maximizeTitle}
+            aria-pressed={max} data-testid="bw-editor-maximize">
+            {max ? '⇲' : '⊞'}
+        </button>;
+        const compactToolsSlot = compactCode && this.props.isVisible !== false ?
+            document.querySelector('[data-bw-code-compact-tools]') : null;
+        const compactTools = <div data-code-max-tools>
+            {toolbarActions}
+            {this.renderExamplePicker(true, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
+            {codeTools}
+            {maximizeButton}
+        </div>;
+        return (
+            <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
+                data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                {usesMacDevicePicker && this.renderMacDevicePicker(selectedMachine || codeDevice || '', picoBasicMachine)}
+                {compactCode ? (compactToolsSlot ? createPortal(compactTools, compactToolsSlot) : compactTools) :
+                    <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel}
+                        style={{marginBottom: -1}} scrollerStyle={{paddingBottom: 1}}
+                        trailing={<>{codeTools}{maximizeButton}</>}>
+                        {renderDeviceSelect(false)}
+                        {this.renderExamplePicker(false, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
+                        {renderLanguages(false)}
+                        {blockActions}
+                        {toolbarActions}
+                        {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
+                            data-cardiac-tools-slot />}
+                    </ScrollRow>}
+                {this.props.isVisible !== false && this.state.showCatalogFull && this.renderCatalogControl(true)}
+                {this.renderAcademyPanel()}
+                {this.renderBlinkMachinePicker()}
+                {this.renderCodeTargetDialog()}
+                {this.state.microtronicActive ? (
+                    <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
+                        <React.Suspense fallback={null}>
+                            <MicrotronicSurface vm={this.props.vm} partId={this.state.microtronicPartId} variant="code"
+                                locale={this.props.locale} Editor={CMEditor} />
+                        </React.Suspense>
+                    </div>
+                ) : this.state.kim1Active ? (
+                    <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
+                        <React.Suspense fallback={null}>
+                            <Kim1Surface vm={this.props.vm} partId={this.state.kim1PartId} variant="code"
+                                locale={this.props.locale} Editor={CMEditor} />
+                        </React.Suspense>
+                    </div>
+                ) : this.state.cardiacActive ? (
+                    <div ref={this.props.onCardiacCodeSlot} data-cardiac-language-pane
+                        style={{flex: 1, minHeight: 0, overflow: 'auto'}} />
+                ) : this.state.cp1Active ? (
+                    <div ref={this.props.onCp1CodeSlot} data-cp1-language-pane
+                        style={{flex: 1, minHeight: 0, overflow: 'auto'}} />
+                ) : <React.Fragment>
+                {ownedConsoleSource ? (
+                    <div data-testid="bw-code-conversion-limit" role="status"
+                        style={{padding: '5px 10px', marginTop: 4, background: '#fff8e1', border: '1px solid #f0c36d',
+                            borderRadius: 6, color: '#5d4300', fontSize: 12, lineHeight: 1.4, flexShrink: 0}}>
+                        {this.L.jsConsoleHint}
                     </div>
                 ) : null}
+                {this.state.showMatrix && !max && this.renderMatrixPanel()}
+
+                {hasBasicOptions && !compactCode && !this.state.basicOptionsCollapsed && renderBasicOptions(false)}
                 {this.state.lang === 'basic' && this.state.basicWarnings.length ? (
                     <ul style={{margin: '4px 0', padding: '8px 12px 8px 28px', fontSize: 12, color: '#92400e',
                         background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, flexShrink: 0}}

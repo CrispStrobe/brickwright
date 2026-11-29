@@ -26,12 +26,19 @@ export const basicProfilesFor = device => {
         profile.device !== 'pico' && !profile.compiled);
     // Preserve existing machine/profile defaults. Generic BBC BASIC already
     // offers CrispBASIC; other targets need a separate public browser choice.
-    return !device || profiles.some(profile => profile.id === 'bbc') ? profiles : [...profiles, browserBasicProfile];
+    return [...profiles, browserBasicProfile];
 };
 
 export const basicProfileFor = (device, preferred) => {
     const profiles = basicProfilesFor(device);
     return profiles.find(profile => profile.id === preferred) || profiles[0];
+};
+
+// Native BASIC modes are also accessible from the profile chooser. Selecting
+// one of these modes picks its machine, even when the document has no target.
+export const basicProfileChoices = device => {
+    const candidates = [...basicProfilesFor(device), ...basicProfiles.filter(profile => !profile.compiled)];
+    return [...new Map(candidates.map(profile => [profile.id, profile])).values()];
 };
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);

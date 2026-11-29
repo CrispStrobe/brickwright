@@ -8,13 +8,17 @@ import {basicProfileFor, basicProfilesFor, hiddenCodeDrafts, standaloneBasicDraf
     from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
-import {validateCrispBasicPseudocode, crispBasicModeError}
+import {validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource}
     from '../../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 
 // Machine-mode hooks the importer calls around retargeting (CP1, CARDIAC,
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
+import {basicCompilerTarget, compiledBasicTarget} from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
+import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
+
 const machineHookDefaults = {
+    'ensurePseudocodeMachine': 'async ensurePseudocodeMachine () { return true; }',
     // An ordinary Code fixture has no Academy panel or retained trial document.
     'academyOwnsDocument': 'academyOwnsDocument () { return false; }',
     'updateAcademyOwnership': 'updateAcademyOwnership () {}',
@@ -51,6 +55,7 @@ const adapterSignatures = [
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
     'selectedBasicProfile () {',
+    'selectedPicoBasicMachine () {',
     'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {',
     'standaloneBasicProfile (lang = this.state.lang) {',
     // BASIC generation options and the generation-error banner (CrispBASIC lane).
@@ -78,7 +83,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
-        validateCrispBasicPseudocode, crispBasicModeError,
+        validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource,
+        basicCompilerTarget, compiledBasicTarget, editBasicLineNumbers,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only

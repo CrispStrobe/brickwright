@@ -163,6 +163,7 @@ class Cp1Panel extends React.Component {
         this._mounted = true;
         window.addEventListener('bw-cp1-run-request', this._runProgram);
         window.addEventListener('bw-cp1-stop-request', this._stopProgram);
+        window.addEventListener('bw-cp1-export-request', this._exportProgram);
         this._controllerSlot = this.context?.controller;
         window.addEventListener('blur', this._releaseAll);
         window.addEventListener('keyup', this._onKeyUp);
@@ -205,6 +206,7 @@ class Cp1Panel extends React.Component {
         this._mounted = false;
         window.removeEventListener('bw-cp1-run-request', this._runProgram);
         window.removeEventListener('bw-cp1-stop-request', this._stopProgram);
+        window.removeEventListener('bw-cp1-export-request', this._exportProgram);
         this._programRun?.abort();
         this._releaseAll();
         window.cancelAnimationFrame(this._frame);
@@ -458,6 +460,13 @@ class Cp1Panel extends React.Component {
         </>;
     }
 
+    _exportProgram = () => {
+        if (this.state.busy) return;
+        const result = this._assemble();
+        if (result) this._action(() => downloadBlob('kosmos-cp1.cp1', new Blob(
+            [exportCp1Program(result)], {type: 'text/plain;charset=utf-8'})));
+    };
+
     _renderProgramActions (ready, sharedCode = false) {
         const loadLabel = this._t('load');
         const canLoad = ready && !this.state.busy && !this.props.running && this.props.onLoad;
@@ -472,11 +481,7 @@ class Cp1Panel extends React.Component {
                 <button type="button" className={styles.actionButton} title={this._t('openSource')} aria-label={this._t('openSource')}
                     disabled={this.state.busy} onClick={() => this._sourceInput.current.click()}>{this._t('shortOpen')}</button>
                 <button type="button" className={styles.actionButton} title={this._t('listing')} aria-label={this._t('listing')}
-                    disabled={this.state.busy} onClick={() => {
-                        const result = this._assemble();
-                        if (result) this._action(() => downloadBlob('kosmos-cp1.cp1', new Blob(
-                            [exportCp1Program(result)], {type: 'text/plain;charset=utf-8'})));
-                    }}>{this._t('shortExport')}</button>
+                    disabled={this.state.busy} onClick={this._exportProgram}>{this._t('shortExport')}</button>
                 <button type="button" className={styles.actionButton} title={this._t('save')} aria-label={this._t('save')}
                     disabled={this.state.busy} onClick={() => this._saveProject()}>{this._t('shortSave')}</button>
             {!sharedCode && <>

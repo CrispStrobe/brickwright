@@ -6,8 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {scopeAfter} from './helpers/js-scope.mjs';
-import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL(
@@ -18,12 +17,12 @@ const {createCodeExecutionSession} = await import(
     `data:text/javascript;base64,${Buffer.from(executionSource).toString('base64')}`);
 const labels = {pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', asm: 'ASM'};
 const signatures = [
-    'switchTab (to) {',
-    'setGenOpt (patch) {',
-    'setActiveCode (text) {',
+    'async switchTab (to) {',
+    'setGenOpt (patch, {quiet = false} = {}) {',
+    'setActiveCode (text, onChange) {',
     'activeCode () {'
 ];
-const methods = signatures.map(signature => signature.slice(0, -1) + scopeAfter(source, signature)).join('\n');
+const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const Editor = codeDocumentEditorClass(source, methods, {LANG_LABEL: labels});
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
@@ -303,7 +302,7 @@ const runSignatures = [
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
     'componentDidUpdate (prevProps, prevState) {', 'componentWillUnmount () {', 'activeCode () {'
 ];
-const runMethods = runSignatures.map(signature => signature.slice(0, -1) + scopeAfter(source, signature)).join('\n');
+const runMethods = runSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const runClock = () => {
     let now = 0;
     let sequence = 0;
