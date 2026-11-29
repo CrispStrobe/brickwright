@@ -5,6 +5,7 @@ import {chromium} from 'playwright';
 import {decodeTextPixels, fixedTextGlyphs} from './lib/i80386-vga-text.mjs';
 
 const [url, floppyPath] = process.argv.slice(2);
+const auto = floppyPath === '--download';
 assert.ok(url && floppyPath, 'Pass the built app URL and the official FreeDOS 1.4 ZIP or 120m/x86BOOT.img.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1600, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
@@ -55,9 +56,13 @@ try {
     await openMachines();
     const row = manager.locator('[data-machine-media="alice-pascal"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppyPath);
+    assert.ok(await run.isEnabled());
+    if (!auto) await row.getByTestId('bw-mm-item-info').click();
+    if (!auto) await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppyPath);
+    const bootDownload = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/dos-guest-media/freedos-1200.img') && response.ok());
     await run.click();
+    if (bootDownload) await bootDownload;
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
     const editor = await waitForGuest(/writeln\s*\(6\s*\*\s*7\)/i);
