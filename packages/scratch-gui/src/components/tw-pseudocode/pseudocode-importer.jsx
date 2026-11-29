@@ -136,7 +136,7 @@ const L10N = {
         closeNotice: 'Close',
         cpmRunHint: 'Run the CP/M program. Edits build with hosted SDCC.',
         actionFiles: 'Files', actionPrograms: 'Program and export', actionExamples: 'Examples',
-        fileMenuTitle: 'Open, save, import, examples and reference',
+        fileMenuTitle: 'More Code controls',
         makeCircuit: '⚙ Make this a circuit',
         makeCircuitTitle: e => `Build "${e}" as logic gates in the FPGA tab — it is a boolean expression over 1-bit pins, so it needs no program to run`,
         makeCircuitWhy: 'This line is a boolean expression over 1-bit input pins, which is a circuit: no time, no variables, nothing to run.',
@@ -528,7 +528,7 @@ const L10N = {
         closeNotice: 'Schließen',
         cpmRunHint: 'Führe das CP/M-Programm aus. Änderungen werden mit dem SDCC-Dienst kompiliert.',
         actionFiles: 'Dateien', actionPrograms: 'Programm und Export', actionExamples: 'Beispiele',
-        fileMenuTitle: 'Öffnen, speichern, importieren, Beispiele und Referenz',
+        fileMenuTitle: 'Weitere Code-Bedienelemente',
         makeCircuit: '⚙ Daraus eine Schaltung bauen',
         makeCircuitTitle: e => `„${e}" im FPGA-Tab als Logikgatter bauen — ein boolescher Ausdruck über 1-Bit-Pins, der kein Programm zum Laufen braucht`,
         makeCircuitWhy: 'Diese Zeile ist ein boolescher Ausdruck über 1-Bit-Eingangspins, und das ist eine Schaltung: keine Zeit, keine Variablen, nichts auszuführen.',
@@ -7922,8 +7922,7 @@ class PseudocodeImporter extends React.Component {
         );
     }
 
-    renderMacDevicePicker () {
-        const current = this.codeDevice() || '';
+    renderMacDevicePicker (current) {
         const close = () => this.macDeviceDialog?.close();
         const choose = id => {
             close();
@@ -8092,6 +8091,7 @@ class PseudocodeImporter extends React.Component {
                         </div>;
                     })}
                 </section>}
+                {machine === 'cp1' && <div ref={this.props.onCp1HelpSlot} />}
                 {!machine && <>
                     {device && <div>{deviceHelp(device)}</div>}
                     {summary && <div data-testid="bw-code-device-capabilities"><strong>{summary}</strong>
@@ -8126,7 +8126,7 @@ class PseudocodeImporter extends React.Component {
         return (
             <Popup id="code-actions" overflowMenu anchorTestId="bw-code-actions" testId="bw-code-actions-menu"
                 open={this.props.isVisible !== false && this.state.actionsOpen} align="right" width={270} keepMounted
-                label={L10N[pickLocale(this.props.locale)].fileMenuTitle}
+                label={this.L.fileMenuTitle}
                 onToggle={() => this.setState(state => ({actionsOpen: !state.actionsOpen}))}
                 onClose={() => this.setState({actionsOpen: false})}
                 button={<button type="button" data-testid="bw-code-actions-trigger" style={toolStyles(false).button}
@@ -8160,9 +8160,14 @@ class PseudocodeImporter extends React.Component {
                 )}
                 {this.state.actionsOpen && <>
                     <div data-code-menu-group data-code-overflow-controls>
-                        {machine === 'cardiac' ? <div ref={this.props.onCardiacToolsSlot} data-cardiac-overflow-tools /> :
-                            !machine && renderCodeControls(true)}
                         {machine && renderDeviceSelect(true)}
+                        {machine === 'cp1' && <div ref={this.props.onCp1ToolsSlot} data-cp1-overflow-tools />}
+                        {machine === 'cardiac' && <div ref={this.props.onCardiacToolsSlot} data-cardiac-overflow-tools />}
+                        {!machine && renderCodeControls(true)}
+                        {this.state.maximized && <button type="button" data-testid="bw-editor-maximize"
+                            onClick={() => this.toggleMaximize()} data-overflow-action>
+                            {this.L.restoreTitle}
+                        </button>}
                         <button type="button" onClick={() => this.openCodeInfo()} data-overflow-action>
                             <Icon name="help" />{this.L.infoAria}
                         </button>
@@ -8388,7 +8393,7 @@ class PseudocodeImporter extends React.Component {
         const machineLabel = {'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1',
             microtronic: 'Microtronic', i80386: '80386'}[selectedMachine] || DEVICE_BY_ID[codeDevice]?.label || this.L.noChips;
         const renderDeviceSelect = menu => (
-                        <div data-code-machine-select={menu || undefined} style={menu ? undefined : {display: 'contents'}}>
+                        <div data-code-machine-select={menu || undefined} style={menu ? undefined : {display: 'inline-flex', flexShrink: 0}}>
                         {menu && <Icon name="chip" />}
                         {usesMacDevicePicker ? <button type="button" aria-haspopup="dialog"
                             aria-label={this.L.deviceTitle} title={this.L.deviceTitle}
@@ -9023,53 +9028,34 @@ class PseudocodeImporter extends React.Component {
                     })()}
             </React.Fragment>
         );
-        const languageBar = (
-                <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel}
-                    style={{marginBottom: -1, paddingRight: 40}} scrollerStyle={{paddingBottom: 1}}
-                    trailing={(
-                        <React.Fragment>
-                            {this.renderCodeInfo(machine)}
-                            {this.renderActionMenu(csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect)}
-                    <button onClick={() => this.toggleMaximize()}
-                        style={{...csel, cursor: 'pointer', background: max ? '#4c97ff' : '#f1f5f9',
-                            color: max ? '#fff' : 'inherit', minWidth: 24, border: '1px solid #cbd5e1', alignSelf: 'center'}}
-                        title={max ? this.L.restoreTitle : this.L.maximizeTitle}
-                        aria-label={max ? this.L.restoreTitle : this.L.maximizeTitle} aria-pressed={max}
-                        data-testid="bw-editor-maximize">
-                        {max ? '⊡' : '⊞'}
-                    </button>
-
-                        </React.Fragment>
-                    )}>
-                    {renderLanguages(false)}
-                    {this.state.cardiacActive && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
-                        data-cardiac-tools-slot style={{display: 'flex', flexShrink: 0, alignItems: 'center', paddingLeft: 4}} />}
-                    {!this.state.cp1Active && !this.state.cardiacActive && !this.state.kim1Active && !this.state.microtronicActive && <React.Fragment>
-                    {renderCodeControls(false)}
-                    </React.Fragment>}
-                </ScrollRow>
-        );
+        const codeTools = <>
+            {this.renderCodeInfo(machine)}
+            {this.renderActionMenu(csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect)}
+        </>;
         return (
             <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
-                data-code-operation-status={this.state.status || undefined}>
-                {usesMacDevicePicker && this.renderMacDevicePicker()}
-                {max ? <details data-code-max-tools style={{position: 'absolute', top: 8, left: 16, right: 52,
-                    zIndex: 20, pointerEvents: 'none'}} onKeyDown={event => {
-                    if (event.key === 'Escape') {
-                        event.currentTarget.open = false;
-                        event.currentTarget.querySelector('summary')?.focus();
-                    }
-                }}>
-                    <summary data-testid="bw-max-editor-tools" aria-label={this.L.toolbarLabel} title={this.L.toolbarLabel}
-                        style={{listStyle: 'none', textAlign: 'center', cursor: 'pointer', width: 28, marginLeft: 'auto',
-                            pointerEvents: 'auto', color: '#334155', border: '1px solid #cbd5e1', borderRadius: 6, background: '#fff'}}>
-                        …
-                    </summary>
-                    <div style={{pointerEvents: 'auto', background: '#f1f5f9', padding: 4, borderRadius: 6,
-                        border: '1px solid #cbd5e1', boxShadow: '0 2px 8px #0002'}}>
-                        {languageBar}
-                    </div>
-                </details> : languageBar}
+                data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                {usesMacDevicePicker && this.renderMacDevicePicker(selectedMachine || codeDevice || '')}
+                {max ? <div data-code-max-tools style={{display: 'flex', justifyContent: 'flex-end',
+                    alignItems: 'center', gap: 6, flexShrink: 0}}>
+                    {codeTools}
+                </div> : <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel}
+                    style={{marginBottom: -1, paddingRight: 40}} scrollerStyle={{paddingBottom: 1}}
+                    trailing={<>
+                        {codeTools}
+                        <button type="button" onClick={() => this.toggleMaximize()}
+                            style={{...csel, cursor: 'pointer', background: '#f1f5f9',
+                                minWidth: 24, border: '1px solid #cbd5e1', alignSelf: 'center'}}
+                            title={this.L.maximizeTitle} aria-label={this.L.maximizeTitle}
+                            aria-pressed={false} data-testid="bw-editor-maximize">
+                            ⊞
+                        </button>
+                    </>}>
+                    {renderLanguages(false)}
+                    {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
+                        data-cardiac-tools-slot style={{display: 'flex', flexShrink: 0, alignItems: 'center', paddingLeft: 4}} />}
+                    {machine ? renderDeviceSelect(false) : renderCodeControls(false)}
+                </ScrollRow>}
                 {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.state.microtronicActive ? (
@@ -9574,6 +9560,8 @@ PseudocodeImporter.propTypes = {
         requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
     onAcademyRequestHandled: PropTypes.func,
     onCp1CodeSlot: PropTypes.func,
+    onCp1ToolsSlot: PropTypes.func,
+    onCp1HelpSlot: PropTypes.func,
     onCardiacCodeSlot: PropTypes.func,
     onCardiacToolsSlot: PropTypes.func,
     vm: PropTypes.shape({loadProject: PropTypes.func, toJSON: PropTypes.func}).isRequired,
