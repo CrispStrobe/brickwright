@@ -5,6 +5,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 const {CARDIAC_WORKSPACE_KEY, createCardiacWorkspace} = CardiacProject;
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx', import.meta.url), 'utf8');
@@ -77,8 +78,8 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     host.applied = [];
     host._applyToLiveCircuit = data => host.applied.push(data);
     const install = name => {
-        new Function('window', 'localStorage', ...Object.keys(CardiacProject), installedHandler(name))
-            .call(host, browser, localStorage, ...Object.values(CardiacProject));
+        new Function('window', 'localStorage', ...Object.keys(CardiacProject), 'getCircuitProjectGeneration', installedHandler(name))
+            .call(host, browser, localStorage, ...Object.values(CardiacProject), getCircuitProjectGeneration);
         return host[name];
     };
     return {host, browser, events, values, localStorage, install,
