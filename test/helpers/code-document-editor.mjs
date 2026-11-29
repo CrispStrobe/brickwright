@@ -74,7 +74,10 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
+    const dosSourceLanguages = source.match(/^const DOS_SOURCE_LANGUAGES = (\{[^\n]*\});$/m);
+    const dosLanguages = dosSourceLanguages ? new Function(`return (${dosSourceLanguages[1]});`)() : {};
     const environment = {...documentApi, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
+        isDosSourceLanguage: lang => Object.hasOwn(dosLanguages, lang),
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).

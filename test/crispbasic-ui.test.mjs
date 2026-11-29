@@ -22,7 +22,7 @@ function between(source, start, end) {
 // dependencies) plus conversion, on the shared fixture's production document
 // adapters and neutral machine hooks; only the VM and worker edges belong here.
 const editorMethods = extractCrispBasicEditorMethods(editorSource) +
-    between(editorSource, '    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?');
+    between(editorSource, '    convertedSource ({ok, pseudocode, warnings = [], reasons = []}) {', '    /**\n     * Is the RCX extension loaded?');
 const Editor = codeDocumentEditorClass(editorSource, editorMethods,
     {DOS_LANG: {}, conversionFailure, validateCrispBasicPseudocode, crispBasicModeError});
 const deferred = () => {

@@ -17,7 +17,7 @@ import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const signatures = ['langForFile (name) {', 'openCodeFile (e) {', 'activeCode () {',
-    'setActiveCode (text) {', 'convertedSource ({pseudocode, warnings = []}) {',
+    'setActiveCode (text) {', 'convertedSource ({ok, pseudocode, warnings = [], reasons = []}) {',
     'async deriveBuffer (src, from, to) {', 'switchTab (to) {', 'writeAutosave () {'];
 const codeFiles = source.match(/const CODE_FILES = (\{[\s\S]*?\n\});/)?.[1];
 assert.ok(codeFiles, 'use the importer\'s actual file-extension table');
