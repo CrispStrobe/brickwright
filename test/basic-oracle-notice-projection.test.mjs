@@ -7,6 +7,8 @@ import {basicOracleBeforeCrispBasicNotice, hddBeforeCrispBasicNoticeControl}
     from './helpers/reviewed-basic-oracle-notice.mjs';
 import {assertReviewedConcurrency, reviewedPolicy, hddBeforeConcurrencyControl}
     from './helpers/reviewed-concurrency-projections.mjs';
+import {compilerWorkflowBeforeReusableCall, compilerWorkflowBeforeReusableGroup}
+    from './helpers/reviewed-reusable-compiler.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const workflow = read('.github/workflows/basic-oracle.yml');
@@ -16,6 +18,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const originalOracleDigest = '88725722f8784da8b11e2c1ee7bacea11ba959df16666d93bdab9cdc9b8d1783';
 const pushBlock = "  push:\n    branches: ['**']\n    tags-ignore: ['bw-gui-hdd-actual-v8-*']\n";
 const assertOracle = source => {
+    source = compilerWorkflowBeforeReusableGroup('basic-oracle', source);
     assertReviewedConcurrency(source);
     assert.equal(source.split(reviewedPolicy + '\n').length, 2);
     assert.equal(source.split(pushBlock).length, 2);
@@ -28,7 +31,7 @@ const assertOracle = source => {
 test('the exact CrispBASIC notice preserves every executable BASIC oracle line and its historical hash', () => {
     const predecessor = basicOracleBeforeCrispBasicNotice('basic-oracle', workflow);
     const executable = source => source.split('\n').filter(line => !line.startsWith('#')).join('\n');
-    assert.equal(executable(predecessor), executable(workflow));
+    assert.equal(executable(predecessor), executable(compilerWorkflowBeforeReusableCall('basic-oracle', workflow)));
     assertOracle(workflow);
     assert.equal(basicOracleBeforeCrispBasicNotice('unreviewed-workflow', workflow), workflow);
 });
@@ -42,15 +45,15 @@ test('the notice projection refuses altered, missing or duplicated notices and p
         workflow.replace('restricted WASM build', 'unrestricted WASM build')]) {
         assert.throws(() => assertOracle(mutation), /exact reviewed CrispBASIC oracle notice/);
     }
-    for (const [old, value] of [
+    for (const [old, value, error = /original executable oracle bytes/] of [
         ['contents: read', 'contents: write'],
         ['timeout-minutes: 20', 'timeout-minutes: 21'],
-        ['workflow_dispatch:', 'pull_request_target:'],
+        ['workflow_dispatch:', 'pull_request_target:', /exact reviewed workflow_call prefix/],
         ['node scripts/verify-basic-oracle.mjs', 'node scripts/other-oracle.mjs']
     ]) {
         assert.ok(workflow.includes(old));
         const mutation = workflow.replace(old, value);
-        assert.throws(() => assertOracle(mutation), /original executable oracle bytes/);
+        assert.throws(() => assertOracle(mutation), error);
     }
     assert.throws(() => assertOracle(workflow + '# unrelated comment\n'), /original executable oracle bytes/);
 });

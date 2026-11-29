@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Application projection policy; keep the vendored runtime admission rule unchanged.
 import {validateCrispBasicPseudocode} from './sb3-creator-crispbasic-mode.js';
 
 /**

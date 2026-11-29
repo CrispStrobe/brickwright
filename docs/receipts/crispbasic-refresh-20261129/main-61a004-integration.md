@@ -1,0 +1,7 @@
+# Latest main Pico integration — 2026-11-29
+
+Normal merge of main `61a004c18da7d60d1e6d77ae7c935471dc70c503` into saved candidate `a15e37c962158f5c47ba77ac23f48d523ad0ad1f`, with no conflicts or supplier-pin changes. The six incoming paths add verified Pico MicroPython firmware staging to shipped builds and capture live Python output after the simulator USB connects.
+
+The complete 25-file editor/runtime/harness/Pico replay passed **439/439**, with zero failures, cancellations, skips or TODOs, on local merge `68043ad8637f5cf725cad4115a3d12b182d71ab0`, exact source tree `de7aa9f5dd17d4592d21e57039c3f40689347833`. This extends the earlier 426-test scope with the current 13-case Pico owner/USB fixture. The full command, source/environment metadata, complete raw log and exact incoming paths are retained in `main-61a004-integration.tar.gz` (16,184 bytes; SHA256 `2f00012df9c8196b455d5413b54aa004920e4c0c8a04431b34e9d58054177e99`).
+
+All earlier source245, strict supplier/history73 and full19-mutant fetch observations remain attributed to the exact prior source recorded in `final-candidate-local-20261129.md`; they are not relabeled as a fresh full run of this merge. The final candidate's selected hosted source, full Build and complete CrispBASIC workflow still must pass before landing. This local Pico test uses the actual application ownership/streaming methods with controlled USB/VM edges and does not claim physical Pico hardware execution.

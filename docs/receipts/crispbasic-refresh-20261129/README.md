@@ -1,5 +1,26 @@
 # CrispBASIC supplier refresh
 
+## Current integrated candidate
+
+The final source checkpoint is `31492069725c476d16584038683bb0810fba8fdd`, tree `1c9f9ec894bc615a2c013ce0e087a17521c8bd87`. It contains current consumer main `85c33a4f59f8aec643137732bd1ca440ef339c0f` and every reviewed adoption correction through normal merge ancestry. The separately frozen original adoption remains [PR #1884](https://github.com/CrispStrobe/brickwright/pull/1884), head `006f8a3dc6be184ae9031707d95a8c64bda73edf`. Results below retain the exact source that produced them; the final integrated candidate requires its own hosted qualification before landing.
+
+| Complete local qualification at `314920697` | Passed | Failed / cancelled / skipped / TODO |
+| --- | ---: | --- |
+| Default source suite | 237 | 0 / 0 / 0 / 0 |
+| 22 focused application, compiler, ownership, gallery and policy files | 313 | 0 / 0 / 0 / 0 |
+| Full pin history and actual supplier identity/delta suites | 67 | 0 / 0 / 0 / 0 |
+| Eight package-adoption files changed by intervening main | 36 | 0 / 0 / 0 / 0 |
+
+These runs overlap and are not added together as independent coverage. Current pins are CrispBASIC `06aa0eb313c1556697eb7ffd865b02bd7be870e8`, board `cda715c16d4b733ceb73f7720a236b5ea9e3f21d`, Circuit UI `023b7d0fa9a9771ba4548280f221f067e1fc9e3c`, and SB3 Creator `3153b31de2775680cfe00e65316485d15b53d926`. Newer supplier main `3cf0ec841028534ba0a7aafc3cb7bd2719879eb8` is qualified upstream and is not silently substituted for the consumer's reviewed pin.
+
+Three reports close the evidence trail:
+
+- [Original full Build terminal result](original-build-006f-terminal.md): all 14 selected jobs completed, with 11 successes and three retained failures. The eight dedicated CrispBASIC jobs succeeded, including all 15 complete-editor/Circuit Chromium scenarios. The original failed Build is never represented as green.
+- [First intervening-main integration](main-integration-correction.md): the language-menu source boundary, compiler menu fixture, and application-owned console helper were corrected without weakening supplier identity. Complete 256/256 focused and 233/233 source results belong to checkpoint `12358fe8`, before the later supplier/gallery update.
+- [Current-main qualification](current-main-qualification.md): the later compiler-method and exact webpack-order guards, three immutable historical receipt roles, live Circuit UI notice metadata, actual installed-package verification, and all four final suites above. It preserves every before/after failure and limits local observations to the actual environment.
+
+No physical PicoBB execution, macOS native menu interaction, signed desktop build, or `BW_RELEASE_CRISPBASIC=1` release-path execution is claimed. Hosted qualification for the final composition is reported on its own PR against its actual checkout and tree.
+
 ## Qualified supplier adoption
 
 The consumer now pins [CrispBASIC main `06aa0eb313c1556697eb7ffd865b02bd7be870e8`](https://github.com/CrispStrobe/crispbasic/commit/06aa0eb313c1556697eb7ffd865b02bd7be870e8), merged through [supplier PR #10](https://github.com/CrispStrobe/crispbasic/pull/10). The vendored tree was regenerated with `scripts/sync-crispbasic.mjs --dir <supplier-checkout> --ref 06aa0eb313c1556697eb7ffd865b02bd7be870e8 --pin`; the compiler lock was derived from that revision's Git bytes. The producer's `--check` and four supplier identity tests verify all 393 included upstream files and modes. The compiler's staged manifest, compiler lock and whole-package vendor pin name the same immutable revision.
@@ -48,3 +69,15 @@ See [runtime-payload-correction.json](runtime-payload-correction.json), [origina
 The original full Build exposed historical compiler receipts incorrectly classified as active code. The exact sealed-history and source-field correction preserves every original receipt byte and keeps the installed-baseline refusal live. The canonical CI retirement replay changes only its explanation to cite the original receipt; all observations remain unchanged. The reproduced tracked-file failure is followed by **70/70** passing census and pin-chain tests with all four supplier histories and zero unreadable tracked files. See [pin-history-correction.md](pin-history-correction.md) for the complete before/after transcripts, immutable source identities and the retained hosted failure.
 
 Current main `6998ae232b40697c927b327254763e26c5c03db6`, including Pico ownership, Academy recovery, ACK service, CAD SDK and current claims, is preserved through a normal merge. Independent Git computations and GitHub publication agree on the complete pre-correction tree. The supplier remains the separately qualified `06aa0eb` pin; newer upstream PicoBB work is not silently substituted into this adoption. Final automatic consumer native/WASM, Build, webpack and production-browser qualification is pending on the corrected implementation head.
+
+## Composition with the subsequent CI-selection policy
+
+Main PR #1892 is preserved through normal ancestry. The follow-up correction isolates sibling reusable compiler workflows, keeps the historical byte/digest controls binding, exercises scoped and full browser selection correctly, and adds the zero-run optional wrapper declaration while retaining all 402 observed runs. The complete combined guard suite passes **176/176**, with zero failures, cancellations, skips or TODOs. The corrected supplier/runtime/production inputs are unchanged. See [policy-composition-correction.md](policy-composition-correction.md) for exact checkpoints, the retained failures, the local missing-fixture explanation, projection boundaries and complete transcripts. Hosted qualification remains recorded against its actual source in PR #1884.
+
+## Full-Build archive and CAD corrections
+
+The original corrected runtime/production qualification passed all eight dedicated jobs, including 15 complete-editor/Circuit Chromium scenarios. Broader Build exposed two additional guard failures: a valid supplier XZ evidence archive was treated as text, and a prior main CAD SDK update left the active fixture qualification stamp stale. The reviewed corrections preserve all supplier/application bytes, original fixture/license hashes, text-source refusals and existing fixture tests. Local complete suites move 7/8→9/9 for the live-source guard and 3/4→4/4 for CAD fixture compatibility. Full supplier identity and history separately passed in the original hosted unit 5; the original whole Build remains recorded as red. See [archive correction](nul-archive-correction.md) and [CAD compatibility](cad-fixture-compatibility.md) for complete original hosted logs and local before/after evidence. The final composition uses the existing ci:build selector for fresh full integrated qualification.
+
+## Explicit host compiler refusal proof
+
+The third original full-Build failure was the new GCC invocation's unreviewed external-tool binding. The literal real-GCC path remains in place; two actual locked-packager/adapter controls now require missing and nonzero GCC to fail specifically. A single reviewed-site annotation follows that proof. The scanner and its threshold of 10 remain unchanged; complete adoption/audit suites pass 17/17, and the full 3,487-file census returns the same ten earlier findings. [Compiler binding evidence](compiler-adoption-binding.md) preserves the complete official failed-shard artifact, the negative controls, all before/after transcripts and the unpinned host-version limit.

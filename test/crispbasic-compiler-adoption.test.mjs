@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Exercise the actual vendored compiler through its locked browser package and
-// production adapter. GCC executes the emitted native C; no compiler is injected.
+// production adapter. Positive controls execute the emitted native C with GCC.
 import assert from 'node:assert/strict';
 import {execFileSync, spawnSync} from 'node:child_process';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -28,16 +28,16 @@ async function actualCompiler(t) {
     })};
 }
 
-async function executeGeneratedC(fixture, source, filename) {
+async function executeGeneratedC(fixture, source, filename, {gccEnv = process.env} = {}) {
     const compiled = await fixture.compile(source, filename);
     assert.equal(compiled.target, 'native');
     assert.equal(compiled.metadata.interpreterEmbedded, false);
     const input = path.join(fixture.directory, 'program.c');
     const output = path.join(fixture.directory, 'program');
     await writeFile(input, compiled.c);
-    // A missing compiler or a nonzero build fails the test; no skip or fallback.
+    // gate-shapes-allow: missing/nonzero GCC controls below prove refusal; this external C99 oracle's host version remains unpinned.
     execFileSync('gcc', ['-std=c99', '-O0', input, '-lm', '-o', output],
-        {encoding: 'utf8', stdio: 'pipe', timeout: 30000});
+        {encoding: 'utf8', stdio: 'pipe', timeout: 30000, env: gccEnv});
     const result = spawnSync(output, [], {encoding: 'utf8', timeout: 3000});
     assert.equal(result.error, undefined);
     assert.equal(result.signal, null);
@@ -66,6 +66,36 @@ test('the real compiler adapter preserves the mixed-result boundary diagnostic a
         assert.equal(error.code, 'ambiguous-function-boundary');
         assert.equal(error.line, 2);
         assert.equal(error.basicLine, 20);
+        return true;
+    });
+});
+
+test('missing GCC fails the actual adoption path without a skip or fallback', async t => {
+    const fixture = await actualCompiler(t);
+    const emptyPath = path.join(fixture.directory, 'empty-path');
+    await mkdir(emptyPath);
+    await assert.rejects(executeGeneratedC(fixture,
+        'PRINT "must not run"\nEND\n', 'missing-gcc.bas',
+        {gccEnv: {...process.env, PATH: emptyPath}}), error => {
+        assert.equal(error.code, 'ENOENT');
+        assert.equal(error.path, 'gcc');
+        return true;
+    });
+});
+
+test('nonzero GCC fails the actual adoption path with its exit status and stderr', async t => {
+    const fixture = await actualCompiler(t);
+    const failingPath = path.join(fixture.directory, 'failing-gcc');
+    await mkdir(failingPath);
+    const stderr = 'controlled GCC failure for the adoption refusal\n';
+    await writeFile(path.join(failingPath, 'gcc'),
+        `#!${process.execPath}\nprocess.stderr.write(${JSON.stringify(stderr)});\nprocess.exit(73);\n`,
+        {mode: 0o755});
+    await assert.rejects(executeGeneratedC(fixture,
+        'PRINT "must not run"\nEND\n', 'nonzero-gcc.bas',
+        {gccEnv: {...process.env, PATH: failingPath}}), error => {
+        assert.equal(error.status, 73);
+        assert.equal(error.stderr, stderr);
         return true;
     });
 });

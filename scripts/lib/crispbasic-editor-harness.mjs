@@ -45,9 +45,11 @@ export function createCrispBasicEditorHarness(sourceText) {
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
         "                        {this.state.lang === 'fe' && this.activeCode().trim() ? (");
     const circuitControls = extract(sourceText,
-        '                        {this.usesCrispBasicInterpreter(basicProfile) && <>',
-        '                        {!this.standaloneBasicProfile() && <label');
+        '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
+        '                {!this.standaloneBasicProfile() && <label');
     const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
+    const guestBasicProfile = extract(sourceText, '        const mikeosBasic = ', '\n');
+    const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -96,6 +98,8 @@ ${methods}
         const menu = false;
         const picoBasicMachine = null, german = false;
         const basicProfile = this.selectedBasicProfile();
+${guestBasicProfile}
+${basicVduVisibility}
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
             <textarea data-testid="bw-crispbasic-source" aria-label="BASIC source"

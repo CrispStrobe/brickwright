@@ -13,9 +13,9 @@ export const collectCodeNotices = (state, visible) => {
     let id = state.codeNoticeId;
     const notices = read ? state.codeNotices.map(notice => ({...notice, unread: false})) : state.codeNotices.slice();
     const merged = Boolean(status && state.emptyTabOffer && report && !report.preserved);
-    const previousStatus = notices.find(notice => notice.status === status &&
-        JSON.stringify(notice.offer) === JSON.stringify(state.emptyTabOffer));
-    if (status && status !== state.noticedStatus && !previousStatus && !merged) {
+    // noticedStatus suppresses unchanged renders. A new operation may repeat a
+    // historical result and must publish it ahead of an intervening error.
+    if (status && status !== state.noticedStatus && !merged) {
         notices.unshift({id: ++id, status, offer: state.emptyTabOffer, unread: !read});
     }
     if (report && report !== state.noticedReport &&
