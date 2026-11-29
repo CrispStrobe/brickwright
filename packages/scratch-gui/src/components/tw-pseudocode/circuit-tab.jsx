@@ -2240,8 +2240,13 @@ class CircuitTab extends React.Component {
             // and debug-panel applies it when the panel mounts, which is what
             // makes an example loaded BEFORE the debugger exists still boot.
             let wiredMedia = null;
+            let mediaError = null;
+            const wiredBlink = ex.id === 'i8086-blink' && data.parts.some(part => part.kind === 'i8086');
             const wiredBoot = this.state.Designer?.supportsWiredExampleBoot &&
-                data.parts.some(part => part.kind === 'w65c02');
+                (wiredBlink || data.parts.some(part => part.kind === 'w65c02'));
+            // Gallery displays start at reset. Machines and Code launches retain their boot behavior.
+            const startPaused = wiredBlink || (!opts?.activateCircuit &&
+                ['eater6502-full-build', 'eater6502-crtc80', 'eater6502-vdp-hello'].includes(ex.id));
             try {
                 const romPath = ex.files && ex.files.rom;
                 if (romPath) {
@@ -2265,13 +2270,20 @@ class CircuitTab extends React.Component {
                         const kind = cpu.kind === 'z80' ? 'z80'
                             : /^(i8086|8086|i8088|8088)$/.test(cpu.kind) ? 'i8086'
                                 : 'eater6502';
-                        const media = {slotId: 'rom', bytes, kind, profile: null, name: romPath.split('/').pop()};
-                        if (kind === 'eater6502' && wiredBoot) wiredMedia = media;
+                        const media = {slotId: 'rom', bytes, kind, profile: wiredBlink ? 'blink' : null,
+                            name: romPath.split('/').pop(), ...(startPaused ? {startPaused} : {}),
+                            ...(wiredBlink ? {wiredExample: true} : {})};
+                        if (wiredBoot && (kind === 'eater6502' || wiredBlink)) wiredMedia = media;
                         else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {detail: media}));
                     }
+                } else if (wiredBoot && ex.id === 'eater6502-full-build') {
+                    const {make6502LcdHelloRom} = await import('bw-circuit-ui/model/m6502-lcd-preset.js');
+                    wiredMedia = {slotId: 'rom', bytes: make6502LcdHelloRom(0x6000),
+                        kind: 'eater6502', name: 'LCD Hello', startPaused};
                 }
             } catch (e) {
                 console.warn('[brickwright] example ROM load failed', e);
+                if (wiredBlink || ex.id === 'eater6502-full-build') mediaError = e.message;
             }
             const pins = !!(prog && prog.pins);
             // Switching to the Designer is the point of clicking an example —
@@ -2291,7 +2303,8 @@ class CircuitTab extends React.Component {
                 stc: this.readStc(),
                 examplesError: programError ?
                     `Opened the circuit for "${ex.id}", but its program did not load ` +
-                    `(${programError}), so there are no pins and no debugger.` : null
+                    `(${programError}), so there are no pins and no debugger.` :
+                    mediaError ? `Could not load firmware for "${ex.id}" (${mediaError}).` : null
             };
             if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
             else this.setState(nextState);
@@ -2309,7 +2322,7 @@ class CircuitTab extends React.Component {
                     `"${ex.id}" loaded, but its program declares no pins, so the ` +
                     'debugger stays hidden.'});
             }
-            return programError ? {ok: false, error: programError} :
+            return programError || mediaError ? {ok: false, error: programError || mediaError} :
                 {ok: true, circuitData: hasProgram ? data : {...data, fileOnly: true}};
         } catch (e) {
             this.setState({loadingExample: null, examplesError:
