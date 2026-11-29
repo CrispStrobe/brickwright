@@ -14,7 +14,7 @@ import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
-import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
+import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
 
 import {MS_PROFILE} from 'bw-board/basic-machine-runner.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '../overlay/scratch-gui/src/lib/bw-debug/basic-startup.js';
