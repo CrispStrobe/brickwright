@@ -48,12 +48,12 @@ export function grafx2StarterBmp () {
 }
 
 async function readTile (file) {
-    const error = 'Choose an uncompressed 8-bit BMP up to 256 × 256.';
+    const error = 'Choose a bottom-up, uncompressed 8-bit BMP up to 256 × 256.';
     if (file.size < 54 || file.size > 128 * 1024) throw new Error(error);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const header = new DataView(bytes.buffer);
     const width = header.getInt32(18, true);
-    const height = Math.abs(header.getInt32(22, true));
+    const height = header.getInt32(22, true);
     const offset = header.getUint32(10, true);
     const paletteSize = header.getUint32(46, true) || 256;
     if (header.getUint16(0, true) !== 0x4d42 || header.getUint32(14, true) !== 40 ||
