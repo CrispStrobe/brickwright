@@ -12,8 +12,56 @@ import React from 'react';
  *
  * Reusable by the Circuit and FPGA toolbars: pass the controls as children.
  */
-const ScrollRow = ({children, trailing = null, testId, label, style = null, scrollerStyle = null}) => {
+const ScrollRow = ({children, trailing = null, testId, label, style = null, scrollerStyle = null, mouseScroll = false}) => {
     const scroller = React.useRef(null);
+    const gesture = React.useRef(null);
+    const suppressClick = React.useRef(false);
+    React.useEffect(() => {
+        const box = scroller.current;
+        if (!mouseScroll || !box) return undefined;
+        const onWheel = event => {
+            if (event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+            const before = box.scrollLeft;
+            const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? box.clientWidth : 1;
+            box.scrollLeft += event.deltaY * unit;
+            if (box.scrollLeft !== before) event.preventDefault();
+        };
+        box.addEventListener('wheel', onWheel, {passive: false});
+        return () => box.removeEventListener('wheel', onWheel);
+    }, [mouseScroll]);
+
+    const onPointerDown = event => {
+        suppressClick.current = false;
+        if (event.pointerType !== 'mouse' || event.button !== 0 ||
+            event.target.closest('select, input, textarea, [contenteditable]')) return;
+        const box = event.currentTarget;
+        if (box.scrollWidth > box.clientWidth) {
+            gesture.current = {id: event.pointerId, startX: event.clientX, startScroll: box.scrollLeft, moved: false};
+        }
+    };
+    const onPointerMove = event => {
+        const drag = gesture.current;
+        if (drag?.id !== event.pointerId) return;
+        const distance = event.clientX - drag.startX;
+        if (!drag.moved && Math.abs(distance) < 5) return;
+        const box = event.currentTarget;
+        if (!drag.moved) {
+            drag.moved = true;
+            suppressClick.current = true;
+            box.setPointerCapture(event.pointerId);
+        }
+        event.preventDefault();
+        box.scrollLeft = drag.startScroll - distance;
+    };
+    const endDrag = event => {
+        if (gesture.current?.id === event.pointerId) gesture.current = null;
+    };
+    const stopDragClick = event => {
+        if (!event.detail || !suppressClick.current) return;
+        suppressClick.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+    };
     // Keep the control that took focus fully visible, including one hidden under the pinned end.
     const onFocus = React.useCallback(event => {
         const box = scroller.current;
@@ -26,6 +74,12 @@ const ScrollRow = ({children, trailing = null, testId, label, style = null, scro
     return (
         <div data-testid={testId} style={{display: 'flex', alignItems: 'flex-end', gap: 6, minWidth: 0, flexShrink: 0, ...style}}>
             <div ref={scroller} role="group" aria-label={label} data-bw-scroll-row="true" onFocus={onFocus}
+                onPointerDown={mouseScroll ? onPointerDown : undefined}
+                onPointerMove={mouseScroll ? onPointerMove : undefined}
+                onPointerUp={mouseScroll ? endDrag : undefined}
+                onPointerCancel={mouseScroll ? endDrag : undefined}
+                onPointerLeave={mouseScroll ? endDrag : undefined}
+                onClickCapture={mouseScroll ? stopDragClick : undefined}
                 style={{display: 'flex', flexWrap: 'nowrap', alignItems: 'flex-end', gap: 2, flex: '1 1 0', minWidth: 0,
                     overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'thin', ...scrollerStyle}}>
                 <style>{'[data-bw-scroll-row] > * {flex-shrink: 0 !important;}'}</style>

@@ -9684,9 +9684,7 @@ ${document.code}` : document.code;
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
             'pico-crispbasic': 'CrispBASIC (PicoBB)',
             'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
-        const renderLanguages = menu => (
-            <React.Fragment>
-                    {[['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
+        const languageRows = [['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
                         ['sql', 'SQL'], ['logo', 'Logo'],
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
                         // The tab follows the DEVICE line, except when a
@@ -9703,15 +9701,25 @@ ${document.code}` : document.code;
                         // "there is already something in the buffer" so a
                         // file you opened does not vanish when you switch tabs.
                         ...(this.rcxLoaded() || (this.state.buffers.nqc || '').trim() ?
-                            [['nqc', '🧱 NQC']] : [])].filter(([l]) => languageAvailable(l)).map(([l, label]) => {
+                            [['nqc', '🧱 NQC']] : [])];
+        // Keep the current language visible even if it was chosen from More.
+        const narrowLanguages = new Set([this.state.lang,
+            ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== this.state.lang).slice(0, 3).map(([lang]) => lang)]);
+        const renderLanguages = menu => (
+            <React.Fragment>
+                    {languageRows.filter(([l]) => languageAvailable(l)).map(([l, label]) => {
                         const active = !this.state.cp1Active && !this.state.cardiacActive && !this.state.kim1Active && !this.state.microtronicActive && this.state.lang === l;
                         return (
                             <button key={l} type="button" aria-pressed={active} onClick={() => this.switchTab(l)}
+                                data-code-language-tab={menu ? undefined : l}
+                                data-code-narrow-hidden={!menu && !narrowLanguages.has(l) || undefined}
                                 disabled={this.state.busy && !active} title={menu ? LANG_LABEL[l] : label}
                                 aria-label={menu ? (l === 'micropython' ? label.replace(/^\S+\s+/, '') : LANG_LABEL[l]) : label}
                                 style={languageTabStyle(active)}>
                                 {menu ? (l === 'micropython' ? label.replace(/^\S+\s+/, '') : LANG_LABEL[l]) :
-                                    this.state.cardiacActive ? label.split(' ')[0] : label}
+                                    <><span data-code-language-full>{label}</span><span data-code-language-icon aria-hidden="true">
+                                        {label.includes(' ') ? label.split(' ')[0] : label}
+                                    </span></>}
                             </button>
                         );
                     })}
@@ -9740,7 +9748,10 @@ ${document.code}` : document.code;
                             .map(([language, label, name]) => [language, label, name, () => this.addOptionalLang(language)]);
                         if (!machine && !codeDevice) hidden.push(['cp1', 'CP1', this.L.cp1Language, () => this.openCp1Language()]);
                         if (!machine && !codeDevice) hidden.push(['cardiac', 'CARDIAC', this.L.cardiacLanguage, () => this.openCardiacLanguage()]);
-                        if (!hidden.length) return null;
+                        const narrowOverflow = menu ? [] : languageRows.filter(([l]) =>
+                            languageAvailable(l) && !narrowLanguages.has(l))
+                            .map(([l, label]) => [l, label, LANG_LABEL[l], () => this.switchTab(l)]);
+                        if (!hidden.length && !narrowOverflow.length) return null;
                         if (menu) return hidden.map(([language, label, name, open]) =>
                             <button key={language} type="button" title={name} disabled={this.state.busy}
                                 onClick={open}>{LANG_LABEL[language] || label}</button>);
@@ -9756,7 +9767,7 @@ ${document.code}` : document.code;
                                         fontWeight: 700, fontSize: 13, background: '#eef2f7', color: '#64748b', position: 'relative', top: 1}}>
                                     +
                                 </button>}>
-                                {hidden.map(([l, label, name, open]) => (
+                                {[...narrowOverflow, ...hidden].map(([l, label, name, open]) => (
                                     <button key={l} type="button" role="menuitem" title={name} onClick={open}
                                         style={{padding: '7px 10px', border: 0, background: 'transparent', textAlign: 'left', cursor: 'pointer',
                                             fontSize: 13, color: '#1e293b', whiteSpace: 'nowrap'}}>
@@ -9918,10 +9929,20 @@ ${document.code}` : document.code;
         return (
             <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                <style>{`
+                    [data-code-language-tab] [data-code-language-icon] {display:none}
+                    @container bw-code-toolbar (max-width: 940px) {
+                        [data-code-language-tab] [data-code-language-full] {display:none}
+                        [data-code-language-tab] [data-code-language-icon] {display:inline}
+                    }
+                    @container bw-code-toolbar (max-width: 690px) {
+                        [data-bw-scroll-row] > [data-code-narrow-hidden] {display:none}
+                    }
+                `}</style>
                 {usesMacDevicePicker && this.renderMacDevicePicker(selectedMachine || codeDevice || '', picoBasicMachine)}
                 {compactCode ? (compactToolsSlot ? createPortal(compactTools, compactToolsSlot) : compactTools) :
-                    <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel}
-                        style={{marginBottom: -1}} scrollerStyle={{paddingBottom: 1}}
+                    <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel} mouseScroll
+                        style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none'}}
                         trailing={<>{codeTools}{maximizeButton}</>}>
                         {renderDeviceSelect(false)}
                         {this.renderExamplePicker(false, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
