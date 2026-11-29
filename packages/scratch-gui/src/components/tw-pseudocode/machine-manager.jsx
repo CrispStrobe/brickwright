@@ -11,7 +11,7 @@
 // app. Inline styles, matching the rest of tw-pseudocode.
 
 import React from 'react';
-import {readLibraryFloppy, readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
+import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {currentBox, overlayStyleFor, subscribeVisualViewport} from '../../lib/visual-viewport.js';
@@ -24,13 +24,16 @@ import {
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
+import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
+import {canDownloadGuest, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
 import {freedosFloppyZipUrl} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
 import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activate.js';
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    libraryMedia, libraryLicenseUrl, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -76,6 +79,10 @@ const T = {
         bootPackage: 'Boot package HDD',
         bootFreeDos: 'Boot FreeDOS VGA',
         freedosMedia: 'FreeDOS media',
+        localFloppyOverride: 'Local image (optional)',
+        autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
+        guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
+        autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogoHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
         sopwithHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the original Sopwith ZIP. Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
         zmiyHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img, and the Zmiy 0.85.2 ZIP. In Controller, use the arrows to steer, P to pause and Esc to quit.',
@@ -132,6 +139,10 @@ const T = {
         bootPackage: 'Paket-Festplatte starten',
         bootFreeDos: 'FreeDOS VGA starten',
         freedosMedia: 'FreeDOS-Medium',
+        localFloppyOverride: 'Lokales Abbild (optional)',
+        autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
+        guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
+        autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogoHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
         sopwithHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das originale Sopwith-ZIP. Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
         zmiyHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das ZIP von Zmiy 0.85.2. Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
@@ -234,6 +245,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         ? (wiredPresets || []).filter(preset => matchesTitle(preset.title)) : [];
     const showLocal386 = matchesType('i80386');
     const mediaAllowed = remoteMachineImagesAllowed();
+    const [nativeGuestDownloads, setNativeGuestDownloads] = React.useState(false);
+    React.useEffect(() => {
+        if (!mediaAllowed) return;
+        let active = true;
+        nativeDocumentsAvailable().then(available => {
+            if (active) setNativeGuestDownloads(available);
+        });
+        return () => { active = false; };
+    }, [mediaAllowed]);
     const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.guestPackage?.localOnly);
     const matchingMedia = availableMedia.map(item => localizedMedia(item, locale))
         .filter(item => matchesType(item.machine) && matchesTitle(item.title));
@@ -684,13 +704,46 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         {group.media.map(item => {
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
+                                            const autoFloppy = Boolean(mediaAllowed && item.localFloppy?.file);
+                                            const autoGuest = nativeGuestDownloads && canDownloadGuest(item.id);
+                                            const needsFloppy = !autoGuest && (item.freedosGuest || (item.localFloppy && !autoFloppy));
+                                            const fileInputs = <>
+                                                {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
+                                                    {autoFloppy ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
+                                                    <input type="file" accept={item.localFloppy ? (item.localFloppy.archive ? '.zip,.flp,.img,.ima' : '.img,.ima') : '.zip,.img,.ima'}
+                                                        data-testid={item.localFloppy ? 'bw-mm-local-floppy' : 'bw-mm-freedos-guest-media'}
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const selected = event.target.files?.[0] || null;
+                                                            setGuestMedia(current => ({...current, [item.id]: selected}));
+                                                        }} />
+                                                </label>}
+                                                {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
+                                                    <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const selected = event.target.files?.[0] || null;
+                                                            setGuestPackages(current => ({...current, [item.id]: selected}));
+                                                        }} />
+                                                </label>}
+                                                {inputs.map(input => <label style={fieldsStyle} key={input.testId}>{t(input.label)}{' '}
+                                                    <input type="file" accept={input.accept} data-testid={input.testId}
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const file = event.target.files?.[0] || null;
+                                                            setGuestFiles(current => ({...current, [`${item.id}/${input.testId}`]: file}));
+                                                        }} />
+                                                </label>)}
+                                            </>;
                                             return <MachineEntry key={item.id} title={item.title} infoPrefix={infoPrefix}
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
-                                                {item.freedosGuest && <div>{t(item.freedosHelp)}{' '}
+                                                {autoGuest && <div>{t('autoGuest')}</div>}
+                                                {item.freedosGuest && <div>{!autoGuest && t(item.freedosHelp)}{' '}
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
                                                 </div>}
+                                                {autoFloppy && <div>{t('autoFloppy')}</div>}
                                                 {item.localFloppy && <div>
                                                     <a href={item.localFloppy.url} target="_blank" rel="noopener noreferrer">{item.localFloppy.name}</a>
                                                 </div>}
@@ -708,13 +761,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 </div>) : item.licenseFile ? <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                     {item.license}
                                                 </a> : (/^de/i.test(locale) ? `Lizenz · ${item.license}` : `License · ${item.license}`)}
+                                                {autoGuest && fileInputs}
                                             </>}
                                             actions={<>
                                                 {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
                                                         item.kim1Tape ? !onOpenExample : !item.benchmark && !onRun) ||
-                                                        ((item.freedosGuest || item.localFloppy) && !guestMedia[item.id]) || (item.guestPackage && !guestPackages[item.id]) ||
-                                                        inputs.some((input, index) => input.required && !selectedFiles[index])} style={btn}
+                                                        (needsFloppy && !guestMedia[item.id]) || (!autoGuest && ((item.guestPackage && !guestPackages[item.id]) ||
+                                                            inputs.some((input, index) => input.required && !selectedFiles[index])))} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',
@@ -738,19 +792,29 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         if (build) mediaLaunch.current = build;
                                                         try {
                                                             if (item.localFloppy) {
-                                                                let media = await readLibraryFloppy(
-                                                                    guestMedia[item.id], item, build.signal);
+                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal);
                                                                 const code = item.codeFromFloppy?.(media);
                                                                 if (code) media = await code.rebuild(code.text, build.signal);
                                                                 return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});
                                                             }
                                                             if (item.freedosGuest) {
-                                                                const floppy = guestMedia[item.id];
-                                                                const archive = guestPackages[item.id];
-                                                                const code = item.readGuestCode && await item.readGuestCode(floppy, archive, ...selectedFiles);
+                                                                const local = [guestMedia[item.id], guestPackages[item.id], ...selectedFiles];
+                                                                let files = local;
+                                                                if (autoGuest) {
+                                                                    try {
+                                                                        files = await resolveGuestDownloads(item.id, local, {
+                                                                            invoke: window.__TAURI__.core.invoke, signal: build.signal,
+                                                                            artifacts: guestArtifacts
+                                                                        });
+                                                                    } catch (error) {
+                                                                        throw new Error(t('guestDownloadFailed') + (error?.message || error));
+                                                                    }
+                                                                }
+                                                                const [floppy, archive, ...extras] = files;
+                                                                const code = item.readGuestCode && await item.readGuestCode(floppy, archive, ...extras);
                                                                 const {config, fetcher} = code
                                                                     ? await code.rebuild(code.text, build.signal)
-                                                                    : await item.freedosGuest(floppy, build.signal, archive, ...selectedFiles);
+                                                                    : await item.freedosGuest(floppy, build.signal, archive, ...extras);
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
@@ -770,32 +834,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         data-testid="bw-mm-media-wired"
                                                         onClick={() => runWiredMedia(item)}>{t('runOnCircuit')}</button>}
                                             </>}>
-                                            {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
-                                                {item.localFloppy ? item.localFloppy.name : t('freedosMedia')}{' '}
-                                                <input type="file" accept={item.localFloppy ? (item.localFloppy.archive ? '.zip,.flp,.img,.ima' : '.img,.ima') : '.zip,.img,.ima'}
-                                                    data-testid={item.localFloppy ? 'bw-mm-local-floppy' : 'bw-mm-freedos-guest-media'}
-                                                    disabled={launching !== null}
-                                                    onChange={event => {
-                                                        const selected = event.target.files?.[0] || null;
-                                                        setGuestMedia(current => ({...current, [item.id]: selected}));
-                                                    }} />
-                                            </label>}
-                                            {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
-                                                <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
-                                                    disabled={launching !== null}
-                                                    onChange={event => {
-                                                        const selected = event.target.files?.[0] || null;
-                                                        setGuestPackages(current => ({...current, [item.id]: selected}));
-                                                    }} />
-                                            </label>}
-                                            {inputs.map(input => <label style={fieldsStyle} key={input.testId}>{t(input.label)}{' '}
-                                                <input type="file" accept={input.accept} data-testid={input.testId}
-                                                    disabled={launching !== null}
-                                                    onChange={event => {
-                                                        const file = event.target.files?.[0] || null;
-                                                        setGuestFiles(current => ({...current, [`${item.id}/${input.testId}`]: file}));
-                                                    }} />
-                                            </label>)}
+                                            {!autoGuest && fileInputs}
                                         </MachineEntry>;
                                         })}
                                     </div>}

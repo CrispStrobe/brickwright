@@ -1,0 +1,42 @@
+{
+    "freedos14": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FloppyEdition.zip",
+        "size": 23624258,
+        "sha256": "45b1fa7c52dd996c3bfa5e352ffcd410781b952a6ad629f15a4c9ec4bbaefc5a"
+    },
+    "sqlite": {
+        "url": "https://fd.lod.bz/repos/latest/devel/sqlite.zip",
+        "size": 26141648,
+        "sha256": "5719e6d077291b6838cc1662e3c1a62510c5fbc04a26c6e339cbec16f5a8cb90"
+    },
+    "dojs": {
+        "url": "https://github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip",
+        "size": 10006728,
+        "sha256": "0a61ec4f843d7ac0aa21364610999acea49a8ee500e7d9e16849f1175ab41e49"
+    },
+    "tpasm": {
+        "url": "https://github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip",
+        "size": 209033,
+        "sha256": "09158e0b7b32b5b3e92e382e6bdc0c689de1da0085a77b04f334ab41cc5d5301"
+    },
+    "grafx2": {
+        "url": "https://raw.githubusercontent.com/deverac/grafx2-dos/4258bdd7dd527b33cb0f4a7486642587af122d59/dist/grafx2.zip",
+        "size": 2586292,
+        "sha256": "31c678629ca647a951decda1aa3b39337dd1c9bc40270c2de778b001bb0d8096"
+    },
+    "djgpp205": {
+        "url": "https://www.delorie.com/pub/djgpp/current/v2/djdev205.zip",
+        "size": 2509574,
+        "sha256": "4557dfb6c161d326680ae5fa71f0098ac49425a1b11b90a020b83162eb705dda"
+    },
+    "cwsdpmi": {
+        "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/tools/cwsdpmi.zip",
+        "size": 163241,
+        "sha256": "6ae65336f780e54dee889b5ac865992cf72738717aff5565ef84ccba3459e141"
+    },
+    "cutemouse": {
+        "url": "https://cutemouse.sourceforge.net/download/cutemouse21b4.zip",
+        "size": 277435,
+        "sha256": "1d7f04687bafe20d9313db56d15c9df870c055dc63548aa91488e13dd741d50e"
+    }
+}

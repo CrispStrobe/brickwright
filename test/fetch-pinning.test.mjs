@@ -708,6 +708,90 @@ const CENSUS = [
            + 'The catalog test checks every override. Manifest and source reads refuse redirects.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
+        text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
+        class: 'content-hash',
+        why: 'The desktop downloads the release only after a Machines Run action and checks its size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
+        text: 'github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip',
+        class: 'content-hash',
+        why: 'The desktop downloads the release only after a Machines Run action and checks its size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/deverac/grafx2-dos/4258bdd7dd527b33cb0f4a7486642587af122d59/dist/grafx2.zip',
+        class: 'content-hash',
+        why: 'The desktop checks both the size and SHA-256 of this commit-addressed archive.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/DosWorld/alicepascal/f71afb62f4f41725c157efb8e6c4f1dab8bbbee5/',
+        class: 'content-hash',
+        why: 'Each file read from this pinned commit has a SHA-256 checked before use.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/dojs-dos.js',
+        kind: 'release',
+        text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
+        class: 'source-link',
+        why: 'Publisher link for manual import. The guest checks the imported archive against a pinned SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/tpasm-dos.js',
+        kind: 'release',
+        text: 'github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip',
+        class: 'source-link',
+        why: 'Publisher link for manual import. The guest checks the imported archive against a pinned SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/deverac/grafx2-dos/${revision}/dist/grafx2.zip',
+        class: 'source-link',
+        why: 'Publisher link for manual import. The guest checks the imported archive against a pinned SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js',
+        kind: 'release',
+        text: 'github.com/jhhoward/MicroWeb/releases/download/v2.1/MicroWeb.zip',
+        class: 'source-link',
+        why: 'Publisher link for the original ZIP. Guest preparation checks the manually selected archive SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/opengem.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3.zip',
+        class: 'content-hash',
+        why: 'The upstream release archive is fetched at this immutable commit and verified against its SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/sopwith.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/',
+        class: 'source-link',
+        why: 'Publisher link for the manually imported original DOS binaries.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/sudoku86.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3/GEMAPPS/GEMSYS/CTMOUSE.EXE',
+        class: 'content-hash',
+        why: 'The reviewed CuteMouse binary uses the immutable commit and is hashed before guest launch.'
+    },
+    {
+        file: 'test/machine-library-launch.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pdos86/flop360.img',
+        class: 'source-link',
+        why: 'The test asserts the actual pinned URL and returns synthetic bytes from its fetch mock.'
+    },
+    {
         file: 'scripts/verify-machine-video-boot.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/*/projects/elks/fd1440-fat.img',
@@ -940,13 +1024,15 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
         // jobs that hold this repo's `pages: write`, `id-token: write` and the
         // App Store signing secrets.
         const uses = hits.filter((h) => h.kind === 'uses').map((h) => h.text);
-        assert.ok(uses.length >= 48,
-            `only ${uses.length} \`uses:\` lines found across the workflows, expected at least 48 — `
+        // GitHub resolves a local reusable workflow from the caller's commit.
+        // Validate its tracked path and apply SHA checks to external actions.
+        const localWorkflows = uses.filter(ref => /^\.\/\.github\/workflows\/[a-z0-9_-]+\.ya?ml$/i.test(ref));
+        for (const workflow of localWorkflows) assert.ok(files.includes(workflow.slice(2)), workflow);
+        const external = uses.filter(ref => !localWorkflows.includes(ref));
+        assert.ok(external.length >= 48,
+            `only ${external.length} \`uses:\` lines found across the workflows, expected at least 48 — `
             + 'the scan stopped matching and the assertion below would report a clean sweep over nothing.');
-        const localWorkflow = /^\.\/\.github\/workflows\/[A-Za-z0-9_-]+\.ya?ml$/;
-        const tracked = new Set(files);
-        const unpinned = uses.filter(ref => !/@[0-9a-f]{40}$/.test(ref) &&
-            !(localWorkflow.test(ref) && tracked.has(ref.slice(2))));
+        const unpinned = external.filter(ref => !/@[0-9a-f]{40}$/.test(ref));
         assert.deepEqual(unpinned, [],
             'these workflow steps use a MOVABLE ref:\n  ' + unpinned.join('\n  ')
             + '\nPin the full 40-character commit sha and put the version in a trailing '
