@@ -27,7 +27,7 @@ import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
 import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
 import {canDownloadGuest, canDownloadGuestOnWeb, dojsMediaProject, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
-import {freedosFloppyZipUrl} from '../../lib/bw-machines/freedos-guest.js';
+import {downloadFreedosFloppy, freedosFloppyZipUrl, freedosGuestFormat} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
 import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activate.js';
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
@@ -43,14 +43,14 @@ import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 const T = {
     en: {
         wiredFirmware: 'Wired firmware',
-        ambHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the original AMB Reader ZIP. The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
+        ambHelp: 'The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
         ambBook: 'AMB book (optional)',
         localXt: 'Boot a local 8086 floppy',
         localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
-        tinyasmHelp: 'Choose the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and TinyASM 2020-11-27a. Edit the sample in Code and choose Assemble & Run (TinyASM). Output appears in Controller. You can also import ASCII ASM. Use Save image to keep the source, listing and COM file.',
+        tinyasmHelp: 'Edit the sample in Code and choose Assemble & Run (TinyASM). Output appears in Controller. You can also import ASCII ASM. Use Save image to keep the source, listing and COM file.',
         tinyasmSource: 'ASM source (optional)',
-        uhexXtHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the uHex ZIP. Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
-        microwebHelp: 'Select FreeDOS 1.4 or 120m/x86BOOT.img and the MicroWeb release ZIP. In Controller, Tab selects a link, Enter follows it and Esc returns to DOS. An optional ASCII HTML file replaces INDEX.HTM.',
+        uhexXtHelp: 'Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
+        microwebHelp: 'In Controller, Tab selects a link, Enter follows it and Esc returns to DOS. An optional ASCII HTML file replaces INDEX.HTM.',
         microwebPage: 'Start page (optional)',
         djgppRuntime: 'DJGPP 2.05 ZIP',
         sqliteDatabase: 'Saved LAB.DB (optional)',
@@ -65,7 +65,7 @@ const T = {
         cwsdpmiPackage: 'CWSDPMI ZIP',
         wdeHelp: 'Inspect and edit the sample FAT12 volume in Controller. F7 saves the current sector.',
         ldebugHelp: 'In Controller, type G 103 to break at CMP, T to step, and G to finish. Q returns to DOS.',
-        uhexHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img and the uHex ZIP. In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
+        uhexHelp: 'In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
         circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
         local386: 'Local 386 media',
@@ -74,7 +74,8 @@ const T = {
         localPackage: 'Local DOS package (STORED ZIP)',
         localPackageInfo: 'Select an uncompressed ZIP up to 16 MiB containing one DOSBox configuration and its matching raw hard-disk image.',
         localFreeDos: 'FreeDOS VGA (named 386 profile)',
-        localFreeDosInfo: 'Select a boot floppy or a type-1 HDD. Leave the ROM fields empty to use the bundled BIOS and VGA firmware.',
+        localFreeDosInfo: 'Boot from a selected floppy or type-1 HDD. Leave the ROM fields empty to use the bundled BIOS and VGA firmware.',
+        localFreeDosHosted: 'Boot downloads the FreeDOS 1.4 floppy when no local disk is selected.',
         bootDisk: 'Boot disk',
         bootPackage: 'Boot package HDD',
         bootFreeDos: 'Boot FreeDOS VGA',
@@ -82,11 +83,12 @@ const T = {
         localFloppyOverride: 'Local image (optional)',
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
+        autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
-        sopwithHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the original Sopwith ZIP. Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
-        zmiyHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img, and the Zmiy 0.85.2 ZIP. In Controller, use the arrows to steer, P to pause and Esc to quit.',
-        sudoku86Help: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the Sudoku86 1.0.3 ZIP. In Controller, left-click to enter a digit or right-click to make a pencil mark. F5 saves the puzzle and F7 restores it.',
+        sopwithHelp: 'Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
+        zmiyHelp: 'In Controller, use the arrows to steer, P to pause and Esc to quit.',
+        sudoku86Help: 'In Controller, left-click to enter a digit or right-click to make a pencil mark. F5 saves the puzzle and F7 restores it.',
         openGemHelp: 'Move the pointer over the Controller screen to use the mouse.',
         aliceHelp: 'ALICE opens DEMO.AP in Controller. Press F1 to run it. Use Save image in Controller to keep guest files.',
         bootBios: 'Boot BIOS only',
@@ -103,14 +105,14 @@ const T = {
     },
     de: {
         wiredFirmware: 'Firmware für die Schaltung',
-        ambHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das AMB-Reader-ZIP. Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
+        ambHelp: 'Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
         ambBook: 'AMB-Buch (optional)',
         localXt: 'Lokale 8086-Diskette starten',
         localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
-        tinyasmHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und TinyASM 2020-11-27a. Bearbeite das Beispiel im Code-Tab und wähle Assemblieren & starten (TinyASM). Die Ausgabe erscheint im Controller. Du kannst auch eine ASCII-ASM-Datei importieren. Mit Abbild speichern bleiben Quelltext, Listing und COM-Datei erhalten.',
+        tinyasmHelp: 'Bearbeite das Beispiel im Code-Tab und wähle Assemblieren & starten (TinyASM). Die Ausgabe erscheint im Controller. Du kannst auch eine ASCII-ASM-Datei importieren. Mit Abbild speichern bleiben Quelltext, Listing und COM-Datei erhalten.',
         tinyasmSource: 'ASM-Quelltext (optional)',
-        uhexXtHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
-        microwebHelp: 'Wähle FreeDOS 1.4 oder 120m/x86BOOT.img und das MicroWeb-Release-ZIP. Tab wählt im Controller einen Link, Enter öffnet ihn und Esc kehrt zu DOS zurück. Eine optionale ASCII-HTML-Datei ersetzt INDEX.HTM.',
+        uhexXtHelp: 'Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
+        microwebHelp: 'Tab wählt im Controller einen Link, Enter öffnet ihn und Esc kehrt zu DOS zurück. Eine optionale ASCII-HTML-Datei ersetzt INDEX.HTM.',
         microwebPage: 'Startseite (optional)',
         djgppRuntime: 'DJGPP 2.05 ZIP',
         sqliteDatabase: 'Gespeicherte LAB.DB (optional)',
@@ -125,7 +127,7 @@ const T = {
         cwsdpmiPackage: 'CWSDPMI ZIP',
         wdeHelp: 'Im Controller kannst du das FAT12-Beispielabbild untersuchen und bearbeiten. F7 speichert den aktuellen Sektor.',
         ldebugHelp: 'Gib im Controller G 103 für den Haltepunkt bei CMP, T für einen Schritt und G zum Fortsetzen ein. Q kehrt zu DOS zurück.',
-        uhexHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
+        uhexHelp: 'Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
         circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
         local386: 'Lokale 386-Medien',
@@ -134,7 +136,8 @@ const T = {
         localPackage: 'Lokales DOS-Paket (unkomprimiertes ZIP)',
         localPackageInfo: 'Wähle ein unkomprimiertes ZIP bis 16 MiB mit einer DOSBox-Konfiguration und dem passenden Rohabbild der Festplatte.',
         localFreeDos: 'FreeDOS VGA (386-Profil)',
-        localFreeDosInfo: 'Wähle eine Startdiskette oder eine Typ-1-Festplatte. Leere ROM-Felder verwenden das mitgelieferte BIOS und die VGA-Firmware.',
+        localFreeDosInfo: 'Starte von einer ausgewählten Diskette oder Typ-1-Festplatte. Leere ROM-Felder verwenden das mitgelieferte BIOS und die VGA-Firmware.',
+        localFreeDosHosted: 'Ohne lokales Abbild lädt Starten die FreeDOS-1.4-Diskette herunter.',
         bootDisk: 'Festplatte starten',
         bootPackage: 'Paket-Festplatte starten',
         bootFreeDos: 'FreeDOS VGA starten',
@@ -142,11 +145,12 @@ const T = {
         localFloppyOverride: 'Lokales Abbild (optional)',
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
+        autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
-        sopwithHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das originale Sopwith-ZIP. Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
-        zmiyHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das ZIP von Zmiy 0.85.2. Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
-        sudoku86Help: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das ZIP von Sudoku86 1.0.3. Im Controller trägt ein Linksklick eine Ziffer ein, ein Rechtsklick setzt eine Notiz. F5 speichert das Rätsel, F7 lädt es.',
+        sopwithHelp: 'Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
+        zmiyHelp: 'Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
+        sudoku86Help: 'Im Controller trägt ein Linksklick eine Ziffer ein, ein Rechtsklick setzt eine Notiz. F5 speichert das Rätsel, F7 lädt es.',
         openGemHelp: 'Bewege den Zeiger über den Controller-Bildschirm, um die Maus zu verwenden.',
         aliceHelp: 'ALICE öffnet DEMO.AP im Controller. F1 startet das Programm. Abbild speichern im Controller sichert die Gastdateien.',
         bootBios: 'Nur BIOS starten',
@@ -383,24 +387,35 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         title, machine: 'i8086', executionMode: 'functional',
         slots: {rom: {url: `static/roms/i8086-${name}.bin`}}, bootOrder: ['rom']
     }), {i8086RomProfile: profile});
-    const runFree386 = async () => {
+    const runFree386 = () => launch('freedos-vga', async () => {
+        const build = new AbortController();
+        mediaLaunch.current = build;
         try {
-            const cfg = localFreedosVgaMachine({...freeMedia,
-                nativeBlocks: freeNativeBlocks});
+            const media = {...freeMedia};
+            if (!media.hdd && !media.floppy && mediaAllowed) {
+                media.floppy = await downloadFreedosFloppy('120m', build.signal);
+            }
+            const cfg = localFreedosVgaMachine({...media, nativeBlocks: freeNativeBlocks});
             const files = {};
             for (const slot of ['hdd', 'floppy', 'bios', 'vgaRom']) {
-                if (freeMedia[slot]) files[slot === 'vgaRom' ? 'vga-rom' : slot] =
-                    new Uint8Array(await freeMedia[slot].arrayBuffer());
+                if (media[slot]) files[slot === 'vgaRom' ? 'vga-rom' : slot] =
+                    new Uint8Array(await media[slot].arrayBuffer());
             }
-            await run(cfg, {fetcher: ref => {
+            build.signal.throwIfAborted();
+            return await onRun(cfg, {signal: build.signal, fetcher: ref => {
                 const slot = ref.url.slice('local-media:'.length);
                 if (!Object.prototype.hasOwnProperty.call(files, slot)) {
                     throw new Error(`no selected ${slot} media`);
                 }
                 return Promise.resolve({bytes: files[slot]});
             }});
-        } catch (e) { setStatus(e.message); }
-    };
+        } catch (error) {
+            if (build.signal.aborted) return false;
+            throw error;
+        } finally {
+            if (mediaLaunch.current === build) mediaLaunch.current = null;
+        }
+    });
     // A LESSON fetches its media on Run (megabytes, SHA-256-checked), so it is
     // AWAITED: the modal stays open saying what it is fetching, and a refusal
     // (a hash mismatch names the slot) is shown here instead of vanishing into
@@ -707,10 +722,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             const autoFloppy = Boolean(mediaAllowed && item.localFloppy?.file);
                                             const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
                                             const autoGuest = webGuest || (nativeGuestDownloads && canDownloadGuest(item.id));
-                                            const needsFloppy = !autoGuest && (item.freedosGuest || (item.localFloppy && !autoFloppy));
+                                            const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !autoGuest);
+                                            const needsFloppy = !autoGuest && !autoGuestBoot &&
+                                                (item.freedosGuest || (item.localFloppy && !autoFloppy));
                                             const fileInputs = <>
                                                 {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
-                                                    {autoFloppy ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
+                                                    {autoFloppy || autoGuestBoot ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
                                                     <input type="file" accept={item.localFloppy ? (item.localFloppy.archive ? '.zip,.flp,.img,.ima' : '.img,.ima') : '.zip,.img,.ima'}
                                                         data-testid={item.localFloppy ? 'bw-mm-local-floppy' : 'bw-mm-freedos-guest-media'}
                                                         disabled={launching !== null}
@@ -746,6 +763,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
                                                 </div>}
                                                 {autoFloppy && <div>{t('autoFloppy')}</div>}
+                                                {autoGuestBoot && <div>{t('autoGuestBoot')}</div>}
                                                 {item.localFloppy && <div>
                                                     <a href={item.localFloppy.url} target="_blank" rel="noopener noreferrer">{item.localFloppy.name}</a>
                                                 </div>}
@@ -808,6 +826,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                             invoke: window.__TAURI__?.core?.invoke, signal: build.signal,
                                                                             artifacts: guestArtifacts, web: webGuest
                                                                         });
+                                                                    } catch (error) {
+                                                                        throw new Error(t('guestDownloadFailed') + (error?.message || error));
+                                                                    }
+                                                                }
+                                                                if (autoGuestBoot && !files[0]) {
+                                                                    const format = freedosGuestFormat(item.machine, item.freedosFormat);
+                                                                    try {
+                                                                        files[0] = await downloadFreedosFloppy(format, build.signal);
                                                                     } catch (error) {
                                                                         throw new Error(t('guestDownloadFailed') + (error?.message || error));
                                                                     }
@@ -975,9 +1001,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </div>
                                         </MachineEntry>
                                         <MachineEntry title={t('localFreeDos')} infoPrefix={infoPrefix}
-                                            info={t('localFreeDosInfo')}
+                                            info={<>{t('localFreeDosInfo')} {mediaAllowed && t('localFreeDosHosted')}</>}
                                             actions={<>
-                                                <button onClick={() => {invalidateDosPackage(); return runFree386();}} style={primary}
+                                                <button onClick={runFree386} style={primary}
+                                                    disabled={launching !== null || (!mediaAllowed && !freeMedia.hdd && !freeMedia.floppy)}
                                                     data-testid="bw-mm-free386-run">{t('bootFreeDos')}</button>
                                                 {(freeMedia.bios || freeMedia.vgaRom) && <button type="button" style={btn}
                                                     onClick={runBios}>{t('bootBios')}</button>}

@@ -36,6 +36,13 @@ Optional local files remain under ⓘ. The pinned tools archives keep the origin
 executables and their notices, with corresponding source for WDe and gifsicle.
 [Tool artifacts and source](https://github.com/CrispStrobe/brickwright-media-lab/tree/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools)
 
+**FreeDOS 1.4 (XT)** under 8086 and **FreeDOS VGA** under 80386 start
+at the FreeCOM prompt without a local disk. The same 720 KiB and 1,200 KiB
+floppies fill the boot field in other DOS lessons. Supply any program or
+runtime archive requested on the row. The 386 action also accepts a selected
+local floppy or hard disk and keeps its BIOS and VGA ROM overrides.
+[FreeDOS images and corresponding source](https://github.com/CrispStrobe/brickwright-media-lab/tree/23e7838ab732a5f0a1a2c15ebfe468e1bfe31403/projects/dos-guest-media)
+
 ### Media Lab redistribution
 
 Host reviewed game and tool archives separately from the app. Record each

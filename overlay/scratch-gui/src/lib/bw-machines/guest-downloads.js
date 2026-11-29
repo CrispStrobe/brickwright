@@ -15,10 +15,11 @@ const guestDownloads = {
 };
 
 const dojsRevision = '46390571a06ee1ef43696464e1df34e496a720ec';
+export const freedosBootRevision = '23e7838ab732a5f0a1a2c15ebfe468e1bfe31403';
 const toolsRevision = 'd45e9f7669735afdebf9cdb1f06ea699d57d9304';
 const mediaRevision = 'c84d85eba292ea27665c6851087754b2a33c961b';
 const mediaBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${mediaRevision}/projects/dos-guest-media/`;
-export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${toolsRevision}/projects/dos-guest-media`;
+export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${freedosBootRevision}/projects/dos-guest-media`;
 export const dojsMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${dojsRevision}/projects/dojs-dos`;
 const toolsBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${toolsRevision}/projects/dos-guest-media/tools/`;
 export const guestWebMedia = {
@@ -30,8 +31,12 @@ export const guestWebMedia = {
         sha256: 'b250b87618b7b6dc7e5d9404e45dd460261b88141dc8ca2cec16aa9b6d182a8b'},
     dojs: {url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${dojsRevision}/projects/dojs-dos/dojs-vga.zip`,
         size: 764825, sha256: 'f9330042b84ff41002af8cb0b2b7b4e5b374f27bdfbb2c8e1894207717099c13'},
+    freedos720: {file: 'freedos-720.img', size: 737280,
+        url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${freedosBootRevision}/projects/dos-guest-media/freedos-720.img`,
+        sha256: 'd1b2f735daab1adc838653c3cf4cae442d7be0f86b546da178728f3046f9eb93'},
     freedos14: {file: 'freedos-1200.img', size: 1228800,
-        sha256: '54b70edf382fff83110c624319e0994e96fa6c05dd22e17dd5299b75b776a410'},
+        url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${freedosBootRevision}/projects/dos-guest-media/freedos-1200.img`,
+        sha256: '5feef85e05b161d242f9e816b86d72e16ed24ffe90d5c19cbfc215beb109e7d9'},
     sqlite: {file: 'sqlite-dos.zip', size: 1553649,
         sha256: '5abf43570aa91c5d855bd7dc1fc66666c4bf47555cc063e2d853705b669430d8'},
     cwsdpmi: {file: 'cwsdpmi.zip', size: 163241,
@@ -46,6 +51,13 @@ export const guestWebMedia = {
         sha256: '1d7f04687bafe20d9313db56d15c9df870c055dc63548aa91488e13dd741d50e'}
 };
 
+export async function downloadGuestWebArtifact ({url, file, size, sha256}, signal) {
+    const {bytes} = await defaultImageFetcher({url: url || mediaBase + file, sha256}, {signal});
+    signal?.throwIfAborted();
+    if (bytes.length !== size) throw new Error(`Download size differs for ${file || url}.`);
+    return new Blob([bytes]);
+}
+
 export const canDownloadGuest = id => Object.hasOwn(guestDownloads, id);
 export const canDownloadGuestOnWeb = id => canDownloadGuest(id) &&
     guestDownloads[id].every(artifact => Object.hasOwn(guestWebMedia, artifact));
@@ -58,11 +70,14 @@ export async function resolveGuestDownloads (id, localFiles, {invoke, signal, ar
     for (const [index, artifactId] of guestDownloads[id].entries()) {
         signal?.throwIfAborted();
         if (files[index]) continue;
-        const {size, sha256, file, url} = (web ? guestWebMedia : artifacts)[artifactId];
-        const bytes = web ? (await defaultImageFetcher({url: url || mediaBase + file, sha256}, {signal})).bytes :
-            new Uint8Array(await invoke('download_machine_media', {artifactId}));
+        if (web) {
+            files[index] = await downloadGuestWebArtifact(guestWebMedia[artifactId], signal);
+            continue;
+        }
+        const {size, sha256} = artifacts[artifactId];
+        const bytes = new Uint8Array(await invoke('download_machine_media', {artifactId}));
         signal?.throwIfAborted();
-        if (bytes.length !== size || (!web && await sha256Hex(bytes) !== sha256)) {
+        if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
             throw new Error(`Download checksum differs for ${artifactId}.`);
         }
         files[index] = new Blob([bytes]);

@@ -25,7 +25,7 @@ async function loadManager() {
     const transformed = babel.transformSync(source, {
         filename: 'machine-manager.jsx', babelrc: false, configFile: false,
         presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
-    }).code;
+    }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
     await writeFile(tempUrl, transformed);
     try { return (await import(tempUrl.href)).default; }
     finally { await unlink(tempUrl); }

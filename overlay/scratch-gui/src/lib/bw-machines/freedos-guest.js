@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {guestWebMedia} from './guest-downloads.js';
+import {downloadGuestWebArtifact, guestWebMedia} from './guest-downloads.js';
 import {sha256Hex} from './activate.js';
 import {writeDosFloppyFiles} from './kim1-xkim-fat.js';
 import {localFloppyMedia, pcXtFloppy} from './local-floppy.js';
@@ -9,15 +9,19 @@ export const freedosFloppyZipUrl = 'https://download.freedos.org/1.4/FD14-Floppy
 const archiveBytes = 23624258;
 const archiveHash = '45b1fa7c52dd996c3bfa5e352ffcd410781b952a6ad629f15a4c9ec4bbaefc5a';
 const bootMedia = {
-    '120m': {size: 1200 * 1024, sectors: 15, member: '120m/x86BOOT.img',
+    '120m': {hosted: guestWebMedia.freedos14, legacyHosted: '54b70edf382fff83110c624319e0994e96fa6c05dd22e17dd5299b75b776a410', size: 1200 * 1024, sectors: 15, member: '120m/x86BOOT.img',
         sha256: '03df6088be016e57a6c44275f5bb9ab0244db71de1360957fd76ba83243b6a77'},
-    '720k': {size: 720 * 1024, sectors: 9, member: '720k/x86BOOT.img',
+    '720k': {hosted: guestWebMedia.freedos720, size: 720 * 1024, sectors: 9, member: '720k/x86BOOT.img',
         sha256: 'cbca90627b944319f02043bc41f1715ff5366b23e5e8e75aa3ca23bb564e0789'}
 };
 
+export const freedosGuestFormat = (machine, floppyFormat) => floppyFormat || (machine === 'i8086' ? '720k' : '120m');
+
+export const downloadFreedosFloppy = (format, signal) => downloadGuestWebArtifact(bootMedia[format].hosted, signal);
+
 export const dosText = lines => new TextEncoder().encode([...lines, ''].join('\r\n'));
 
-async function readFreedosFloppy (file, {size, member, sha256}) {
+async function readFreedosFloppy (file, {size, member, sha256, hosted, legacyHosted}) {
     if (file?.size !== size && file?.size !== archiveBytes) {
         throw new Error(`Choose ${member} or the official FreeDOS 1.4 Floppy Edition ZIP.`);
     }
@@ -29,7 +33,7 @@ async function readFreedosFloppy (file, {size, member, sha256}) {
         source = await archive.file(member).async('uint8array');
     }
     const checksum = await sha256Hex(source);
-    const mediaLabDisk = member === '120m/x86BOOT.img' && checksum === guestWebMedia.freedos14.sha256;
+    const mediaLabDisk = checksum === hosted.sha256 || checksum === legacyHosted;
     if (source.length !== size || (checksum !== sha256 && !mediaLabDisk)) {
         throw new Error(`The FreeDOS floppy checksum differs. Choose ${member} from the official FreeDOS 1.4 archive.`);
     }
@@ -54,9 +58,9 @@ export async function readFreedosGuestPackage (file, {title, name, size, sha256,
 }
 
 export async function createFreedosGuest (floppy, {title, machine = 'i80386',
-    floppyFormat = machine === 'i8086' ? '720k' : '120m', readFiles, readHardDiskFiles, hardDiskLabel, startup}, signal) {
+    floppyFormat, readFiles, readHardDiskFiles, hardDiskLabel, startup}, signal) {
     signal?.throwIfAborted();
-    const format = bootMedia[floppyFormat];
+    const format = bootMedia[freedosGuestFormat(machine, floppyFormat)];
     const source = await readFreedosFloppy(floppy, format);
     signal?.throwIfAborted();
     const files = await readFiles();
