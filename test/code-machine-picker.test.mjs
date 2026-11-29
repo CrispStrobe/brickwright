@@ -24,7 +24,7 @@ test('the Code overflow machine picker lays out its icon and label as one row', 
 test('the language overflow lists plain names for both active and optional languages', () => {
     const importer = readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-    const languages = importer.slice(importer.indexOf('const renderLanguages ='), importer.indexOf('const languageBar ='));
+    const languages = importer.slice(importer.indexOf('const renderLanguages ='), importer.indexOf('const codeTools ='));
     assert.doesNotMatch(languages, /<Icon|>＋ \{label\}/);
     assert.match(languages, /onClick=\{open\}>\{LANG_LABEL\[language\] \|\| label\}/);
 });

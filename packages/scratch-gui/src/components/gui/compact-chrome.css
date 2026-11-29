@@ -256,3 +256,21 @@
 }
 :global(.bw-compact-file-menu [data-bw-menu-trigger] img) {filter:brightness(.35);}
 :global([data-cad-color-mode="dark"] .bw-compact-file-menu [data-bw-menu-trigger] img) {filter:none;}
+
+:global(body.bw-compact-chrome) .responsive-editor :global([data-bw-tab-label]) {
+    display: none;
+}
+:global([data-bw-code-compact-tools]) {
+    display: none;
+}
+:global(body.bw-compact-chrome [data-bw-code-compact-tools]:not(:empty)) {
+    display: flex;
+    margin-inline-start: auto;
+    padding-inline: 4px;
+    flex-shrink: 0;
+}
+:global([data-code-max-tools]) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}

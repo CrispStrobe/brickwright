@@ -44,7 +44,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     const namespaces = new Map([
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
-        ['/test-gui/lib/crispbasic-compiler.js', compiler],
+        ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
         ['/test-gui/lib/sb3-creator-crispbasic-mode.js', portableApi]
     ]);
     const render = source.indexOf('    render() {');

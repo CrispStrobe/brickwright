@@ -336,13 +336,15 @@ const GUIComponent = props => {
     }, [showCad, props.activeTabIndex, props.onActivateTab, cadTabIndex, robotLabIndex]);
     if (!robotLabWanted && !fpgaLayoutChanging && props.activeTabIndex === robotLabIndex) setRobotLabWanted(true);
     React.useEffect(() => {
-        const onOpen = () => {
+        const onOpen = event => {
+            const {example, source} = event.detail || {};
+            if (example && props.vm?.runtime) props.vm.runtime.bwRobotLabCodeExample = {example, source};
             setRobotLabWanted(true);
             if (props.onActivateTab) props.onActivateTab(robotLabIndex);
         };
         window.addEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
         return () => window.removeEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
-    }, [props.onActivateTab, robotLabIndex]);
+    }, [props.onActivateTab, props.vm, robotLabIndex]);
     const chooseStarter = React.useCallback(journey => {
         setStarterBusy(true);
         setStarterError('');
@@ -369,6 +371,11 @@ const GUIComponent = props => {
         props.onActivateTab(journey.editorTab);
         window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: journey}));
     }, [props.onActivateTab, props.vm, props.intl, robotLabIndex, cadTabIndex]);
+    React.useEffect(() => {
+        const open = event => chooseStarter({id: event.detail.id, projectId: event.detail.id, action: 'cad-robot'});
+        window.addEventListener('bw-open-cad-code-example', open);
+        return () => window.removeEventListener('bw-open-cad-code-example', open);
+    }, [chooseStarter]);
     React.useEffect(() => {
         const openLessonProject = event => {
             const lesson = event.detail || {};
@@ -474,6 +481,7 @@ const GUIComponent = props => {
         controller: cardiacControllerSlot, Editor: MachineCodeEditor}),
     [cardiacCodeSlot, cardiacToolsSlot, cardiacControllerSlot]);
     const [cp1CodeSlot, setCp1CodeSlot] = React.useState(null);
+    const [cp1ToolsSlot, setCp1ToolsSlot] = React.useState(null);
     const [cp1ControllerSlot, setCp1ControllerSlot] = React.useState(null);
     const [cp1Attached, setCp1Attached] = React.useState(() => window.__bwMachineExtracted?.kind === 'cp1');
     React.useEffect(() => {
@@ -486,8 +494,8 @@ const GUIComponent = props => {
             window.removeEventListener('bw-cp1-circuit-detached', detached);
         };
     }, []);
-    const cp1Surfaces = React.useMemo(() => ({code: cp1CodeSlot, controller: cp1ControllerSlot, Editor: MachineCodeEditor}),
-        [cp1CodeSlot, cp1ControllerSlot]);
+    const cp1Surfaces = React.useMemo(() => ({code: cp1CodeSlot, tools: cp1ToolsSlot, sharedCode: true,
+        controller: cp1ControllerSlot, Editor: MachineCodeEditor}), [cp1CodeSlot, cp1ToolsSlot, cp1ControllerSlot]);
     const [gameControlKey, setGameControlKey] = React.useState(() =>
         props.vm?.runtime?.bwGameControlKey || null);
     React.useEffect(() => {
@@ -1039,10 +1047,12 @@ const GUIComponent = props => {
                         window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                         props.onActivateTab(CODE_TAB_INDEX);
                     } else if (started?.detail?.kind) {
-                        const selection = {kind: started.detail.kind, picoBasicConsole: started.detail.picoBasicConsole};
+                        const selection = {kind: started.detail.kind, picoBasicConsole: started.detail.picoBasicConsole,
+                            title: cfg.title, config: cfg};
                         delete vm.runtime.bwLibraryCode;
                         vm.runtime.bwLibraryMachineSelection = selection;
                         window.dispatchEvent(new CustomEvent('bw-code-machine-selected', {detail: selection}));
+                        if (selection.picoBasicConsole) props.onActivateTab(CODE_TAB_INDEX);
                     }
                     return started;
                 }}
@@ -1104,7 +1114,8 @@ const GUIComponent = props => {
         const middleContent = paneLayout?.middle?.upper || 'blocks-canvas';
         const renderCodePane = isVisible => (
             <EditorErrorBoundary name="Code"><LazyPseudocodeImporter
-                isVisible={isVisible} vm={vm} onCp1CodeSlot={setCp1CodeSlot} onCardiacCodeSlot={setCardiacCodeSlot} onCardiacToolsSlot={setCardiacToolsSlot}
+                isVisible={isVisible} vm={vm} onCp1CodeSlot={setCp1CodeSlot} onCp1ToolsSlot={setCp1ToolsSlot}
+                onCardiacCodeSlot={setCardiacCodeSlot} onCardiacToolsSlot={setCardiacToolsSlot}
                 academyRequest={academyRequest} onAcademyRequestHandled={academyRequestHandled}
             /></EditorErrorBoundary>
         );
@@ -1365,6 +1376,7 @@ const GUIComponent = props => {
                                     </Tab> : null}
                                     {helpEditor !== 'Code' && <EditorHelp inTabList editor={helpEditor} locale={intl.locale}
                                         label={intl.formatMessage({id: `gui.gui.${helpLabelId}`, defaultMessage: helpLabelDefault})} />}
+                                    <li role="presentation" data-bw-code-compact-tools="" />
                                 </TabList>
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     {middleContent === 'code' ? (

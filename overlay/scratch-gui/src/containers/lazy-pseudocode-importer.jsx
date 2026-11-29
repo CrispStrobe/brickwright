@@ -192,6 +192,7 @@ class LazyPseudocodeImporter extends React.Component {
                     academyRequest={this.props.academyRequest}
                     onAcademyRequestHandled={this.props.onAcademyRequestHandled}
                     onCp1CodeSlot={this.props.onCp1CodeSlot}
+                    onCp1ToolsSlot={this.props.onCp1ToolsSlot}
                     onCardiacCodeSlot={this.props.onCardiacCodeSlot}
                     onCardiacToolsSlot={this.props.onCardiacToolsSlot}
                     pendingBundleDetail={this.state.pendingBundleDetail}
@@ -208,6 +209,7 @@ LazyPseudocodeImporter.propTypes = {
         requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
     onAcademyRequestHandled: PropTypes.func,
     onCp1CodeSlot: PropTypes.func,
+    onCp1ToolsSlot: PropTypes.func,
     onCardiacCodeSlot: PropTypes.func,
     onCardiacToolsSlot: PropTypes.func,
     isVisible: PropTypes.bool,

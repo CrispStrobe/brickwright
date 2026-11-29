@@ -8,6 +8,7 @@ import {BoardImpl, registerAllDevices, CP1_TERMINALS} from 'bw-board';
 import {createDebugRunner, boardTimeBase} from
     '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 import {assembleCp1Program} from '../overlay/scratch-gui/src/lib/cp1-program.js';
+import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 
 registerAllDevices();
 
@@ -417,6 +418,31 @@ test('default CP1 monitor runs the assembled program through the original keypad
         assert.deepEqual(snapshot.cells[address], {opcode: 4, operand: 42});
         assert.deepEqual(snapshot.display.digits.slice(-2), [102, 91]);
         assert.deepEqual(snapshot.keys, []);
+        f.runner.pause();
+    }
+});
+
+test('the ten CP1 starters execute on the packaged monitor', async t => {
+    const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/cp1-independent-monitor.bin', import.meta.url));
+    const f = fixture(t, {bootMedia: null});
+    globalThis.fetch = async () => new Response(rom);
+    await f.runner.start({paused: true});
+    for (const example of hardwareCodeExamples.filter(item => item.language === 'cp1')) {
+        const assembly = assembleCp1Program(example.source);
+        assert.ok(assembly.ok, JSON.stringify(assembly.diagnostics));
+        const mark = f.browser.dispatched.length;
+        f.runner.cp1RunProgram(assembly);
+        for (let frame = 0; frame < 60 && f.browser.frames.size; frame++) {
+            f.browser.frame();
+            if (f.browser.dispatched.slice(mark).filter(event => event.type === 'bw-cp1-command').length >= 8) break;
+        }
+        const events = f.browser.dispatched.slice(mark);
+        assert.ok(events.some(event => event.type === 'bw-cp1-command'), example.id);
+        assert.ok(!events.some(event => event.type === 'bw-cp1-error'),
+            `${example.id}: ${JSON.stringify(events.find(event => event.type === 'bw-cp1-error')?.detail)}`);
+        const snapshot = f.runner.cp1Snapshot();
+        assert.equal(snapshot.cells[0].opcode, assembly.bytes[0], example.id);
+        assert.ok(snapshot.display.digits.some(Boolean), example.id);
         f.runner.pause();
     }
 });

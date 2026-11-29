@@ -57,6 +57,17 @@ function fixture(text) {
     return {editor, effects};
 }
 
+test('a literal BASIC console program converts without an inferred hardware driver', async () => {
+    const text = 'PRINT "Hallo"\n';
+    const {editor, effects} = fixture(text);
+    editor.state.basicPortableLibrary = true;
+    const {code: python} = await editor.deriveBuffer(text, 'basic', 'python');
+    const {code: javascript} = await editor.deriveBuffer(text, 'basic', 'javascript');
+    assert.equal(python, 'print("Hallo")\n');
+    assert.equal(javascript, 'console.log("Hallo");\n');
+    assert.deepEqual(effects, []);
+});
+
 for (const text of [
     '100 REM original\n\n300 PROCdigitalWrite(13,1)\n',
     'PROCdigitalToggle(13)\n',

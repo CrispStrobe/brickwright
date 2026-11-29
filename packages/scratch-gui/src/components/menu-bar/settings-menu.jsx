@@ -227,7 +227,7 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                             id="gui.menuBar.lessons"
                         />
                     </MenuItem>
-                    <MenuItem onClick={() => { onRequestClose(); hardReload(); }}>
+                    <MenuItem onClick={() => { onRequestClose(); hardReload({resetCode: true}); }}>
                         <FormattedMessage
                             defaultMessage="Reload BrickWright"
                             description="Settings action that clears frontend caches and reloads the app"

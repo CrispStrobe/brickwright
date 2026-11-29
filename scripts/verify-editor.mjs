@@ -186,8 +186,8 @@ async function verify () {
             } else {
                 fail('Maximize toggle did not set localStorage');
             }
-            // Toggle back through the maximized toolbar.
-            await page.getByTestId('bw-max-editor-tools').click();
+            // Restore through the same Code overflow menu.
+            await page.getByTestId('bw-code-actions-trigger').click();
             await maxBtn.click();
             await page.waitForTimeout(300);
             const restored = await page.evaluate(() => localStorage.getItem('bw-editor-max'));

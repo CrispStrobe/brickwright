@@ -1,10 +1,13 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Kim1Video} from 'bw-circuit-ui/components/Kim1Video.jsx';
 import {Kim1Panel} from 'bw-circuit-ui/components/Kim1Panel.jsx';
+import {watchTrainerExamples} from '../../lib/trainer-example-input.js';
 
 /** Every KIM-1 view controls the device on the Circuit tab's board. */
 export default function Kim1Surface({vm, partId, variant, locale, Editor}) {
     const [, redraw] = useState(0);
+    const codeRoot = useRef(null);
+    useEffect(() => variant === 'code' ? watchTrainerExamples(codeRoot, 'kim1', 'kim') : undefined, [variant]);
     useEffect(() => {
         const sync = () => redraw(value => value + 1);
         window.addEventListener('bw-board-ready', sync);
@@ -26,7 +29,7 @@ export default function Kim1Surface({vm, partId, variant, locale, Editor}) {
     const control = detail => window.dispatchEvent(new CustomEvent('bw-kim1-control', {
         detail: {board, partId, ...detail}
     }));
-    return <Kim1Panel board={board} part={part} lang={locale} variant={variant} showAceKim={false} Editor={Editor}
+    return <div ref={codeRoot} style={{display: 'contents'}}><Kim1Panel board={board} part={part} lang={locale} variant={variant} showAceKim={false} Editor={Editor}
         onProgramChange={(id, program) => control({program})}
-        onRunClock={() => control({run: true})} />;
+        onRunClock={() => control({run: true})} /></div>;
 }

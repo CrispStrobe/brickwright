@@ -13,8 +13,8 @@ import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const signatures = ['setBasicPortableLibrary (enabled) {', 'setGenOpt (patch) {',
-    'activeCode () {', 'setActiveCode (text) {', 'async deriveBuffer (src, from, to) {',
+const signatures = ['setBasicPortableLibrary (enabled) {', 'setGenOpt (patch, {quiet = false} = {}) {',
+    'activeCode () {', 'setActiveCode (text, onChange) {', 'async deriveBuffer (src, from, to) {',
     'async fromBlocks () {', 'writeAutosave () {'];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const portableInput = source.slice(source.lastIndexOf('<input', source.indexOf('data-testid="bw-basic-portable-library"')),

@@ -783,7 +783,7 @@ test('unsupported VDU reports are bounded and duplicate commands do not grow the
 test('browser and compiled BASIC do not expose the generic Pico MicroPython send action', () => {
     const rendered = between(editorSource,
         "{this.currentDevice() === 'pico' && !picoBasicHardware",
-        '<button onClick={this.deployToPico}');
+        '<button data-code-action="run" onClick={this.deployToPico}');
     const condition = rendered.trim().slice(1).replace(/\?\s*\($/, '').trim();
     const visible = new Function('picoBasicHardware', `return (${condition});`);
     for (const [lang, media, expected] of [

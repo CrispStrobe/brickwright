@@ -21,7 +21,7 @@ export function extractCrispBasicEditorMethods(sourceText) {
         // The BASIC-only shell has no active Academy workspace.
         ['    academyOwnsDocument (state = this.state) {', '    async openAcademyRequest (request) {'],
         ['    codeDevice () {', '    // Publish the device of the successfully loaded project'],
-        ['    selectedBasicProfile () {', '    picoBasicHardwareText (key) {'],
+        ['    selectedPicoBasicMachine () {', '    picoBasicHardwareText (key) {'],
         ['    disposeCodeRun () {', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
         ['    closePicoBasicHardware = error => {', '    async sendPicoBasicToHardware (profile) {'],
         ['    invalidateArcadeReport () {', '    beginArcadeReport () {'],
@@ -40,16 +40,19 @@ export function createCrispBasicEditorHarness(sourceText) {
     const methods = extractCrispBasicEditorMethods(sourceText) +
         extract(sourceText, '    codeRuntimeFor (lang, target) {', '    authoredCodeState (') +
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
-        extract(sourceText, '    genOpts (lang = this.state.lang) {', '    setGenOpt (patch) {');
+        extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
         "                        {this.state.lang === 'fe' && this.activeCode().trim() ? (");
+    const circuitControls = extract(sourceText,
+        '                        {this.usesCrispBasicInterpreter(basicProfile) && <>',
+        '                        {!this.standaloneBasicProfile() && <label');
     const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic} from '/test-gui/lib/crispbasic-compiler.js';
+import {prepareCompiledBasic, basicCompilerTarget} from '/test-gui/lib/crispbasic-compiler.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
@@ -90,12 +93,14 @@ ${methods}
     render() {
         const actionBtn = {padding: '6px 10px', margin: 4};
         const menu = false;
+        const picoBasicMachine = null, german = false;
+        const basicProfile = this.selectedBasicProfile();
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
             <textarea data-testid="bw-crispbasic-source" aria-label="BASIC source"
                 value={this.activeCode()} onChange={event => this.setActiveCode(event.target.value)}
                 rows={10} cols={72} spellCheck={false} />
-            <div>${controls}</div>
+            <div>${controls}${circuitControls}</div>
             <output data-testid="bw-crispbasic-status">{this.state.status}</output>
             <output data-testid="bw-crispbasic-highlight">{this.state.highlightedLine}</output>
             <p>{this.L.basicCrispScope}</p>

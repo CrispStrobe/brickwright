@@ -7,6 +7,11 @@ const rows = `:is([data-editor-overflow] :is(button, label)[data-overflow-action
     .circuit-menu-popup[data-toolbar-more-menu] .circuit-menu-row, .command-popup button):not([hidden])`;
 
 export const editorOverflowStyles = `
+[data-code-split-action]:focus-within > span {outline: 2px solid #8190df;}
+[data-code-editor-maximized] [data-cp1-code-editor] [data-cp1-program-tools] {
+    display: none;
+}
+
 :is([data-editor-overflow], .circuit-menu-popup[data-toolbar-more-menu], .command-popup) {
     background: #fff;
     color: #1e293b;
@@ -60,7 +65,7 @@ ${rows}:disabled {
     background: #f1f5f9;
 }
 [data-code-overflow-controls], [data-code-overflow-controls] > div,
-[data-code-overflow-controls] > div > span, [data-cardiac-overflow-tools] > div {
+[data-code-overflow-controls] > div > span, [data-cardiac-overflow-tools] > div, [data-cp1-overflow-tools] > div {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
@@ -100,6 +105,33 @@ ${rows}:disabled {
 [data-code-menu-group] summary:hover { background: #eef2f7; }
 [data-code-menu-group] details[open] > summary svg:last-child { transform: rotate(90deg); }
 [data-code-menu-group] summary svg:last-child { margin-inline-start: auto; }
+[data-code-menu-group] details[open] > :not(summary) {
+    margin-inline-start: 16px;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid #cbd5e1;
+}
+[data-code-menu-group] [data-code-menu-options] {
+    display: grid;
+    gap: 8px;
+    padding-block: 5px 8px;
+    padding-inline-end: 8px;
+    font: 12px/1.35 system-ui, sans-serif;
+}
+[data-code-menu-options] label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+[data-code-menu-options] input[type="checkbox"] {
+    margin: 0 1px 0 0;
+}
+[data-code-menu-options] select {
+    min-width: 0;
+    padding: 3px 5px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+}
 [data-code-menu-group] [data-code-machine-select] {
     display: flex !important;
     flex-wrap: nowrap;
