@@ -155,7 +155,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-device-select').selectOption('eater6502');
     await page.getByTestId('bw-code-actions-trigger').click();
-    await page.getByTestId('bw-catalog-toggle').click();
+    await page.getByTestId('bw-examples-library').click();
     await chooseExample('eater6502-vdp-hello',
         page.locator('[data-testid="bw-catalog-item"][title="eater6502-vdp-hello"]'));
     await vdpHelloFrame(vdpWidget);
