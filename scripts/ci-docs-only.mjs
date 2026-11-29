@@ -45,6 +45,14 @@ export const isDocsOnly = (files, entries) => {
     return list.length > 0 && list.every(f => !pushWouldBuild(f, entries));
 };
 
+const academyPaths = /^(?:curriculum\/|(?:overlay|packages)\/scratch-gui\/src\/(?:lib\/academy(?:[/-])|components\/tw-pseudocode\/academy-)|(?:scripts\/(?:gen-academy-pack|verify-academy-browser)\.mjs|scripts\/lib\/academy-pack\.mjs|test\/academy-[\w-]+\.test\.mjs|docs\/(?:ACADEMY-PLAN|PYTHON-CURRICULUM)\.md)$)/;
+
+export const isAcademyOnly = (files, entries) => {
+    const paths = files.map(file => file.trim()).filter(Boolean);
+    const academy = paths.filter(file => academyPaths.test(file));
+    return academy.length > 0 && paths.every(file => academyPaths.test(file) || !pushWouldBuild(file, entries));
+};
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const {entries} = parsePushPaths(readFileSync(path.join(root, '.github/workflows/build.yml'), 'utf8'));
@@ -52,4 +60,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const docsOnly = isDocsOnly(files, entries);
     for (const f of files.filter(Boolean)) console.error(`${pushWouldBuild(f.trim(), entries) ? 'code' : 'docs'}\t${f.trim()}`);
     console.log(`docs_only=${docsOnly}`);
+    console.log(`academy_only=${isAcademyOnly(files, entries)}`);
 }

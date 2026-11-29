@@ -15,6 +15,7 @@
 # immutable reference.
 name: ACK z80/cpm — build + prove a real CP/M .COM
 on:
+  workflow_call:
   workflow_dispatch:
   pull_request:
     paths:
