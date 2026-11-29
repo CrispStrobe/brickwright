@@ -1,6 +1,7 @@
 import {hddBeforeAckServiceProfilesControl} from './reviewed-ack-service-workflows.mjs';
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {compilerWorkflowBeforeReusableCall} from './reviewed-reusable-compiler.mjs';
 
 // The CrispBASIC integration corrected this documentation in ae2364ce.
 // It changed no YAML setting. Reverse only its exact comment block while
@@ -9,6 +10,7 @@ const before = "# BBCSDL is zlib-licensed and is NOT bundled or linked into the 
 const after = "# This workflow's BBCSDL console executable is a separate CI/dev reference\n# and is not shipped. CrispBASIC separately packages a restricted WASM build of\n# the zlib-licensed BBCSDL core; its own source locks, host restrictions and\n# distribution notices live in packages/crisp-basic. The console reference here\n# stays pinned in build-bbcsdl-reference.sh (fetch-pinning class sha-const).\n";
 export const basicOracleBeforeCrispBasicNotice = (name, workflow) => {
     if (name !== 'basic-oracle') return workflow;
+    workflow = compilerWorkflowBeforeReusableCall(name, workflow);
     assert.equal(workflow.split(after).length, 2, 'one exact reviewed CrispBASIC oracle notice');
     assert.equal(workflow.split(before).length, 1, 'no duplicate predecessor oracle notice');
     return workflow.replace(after, before);

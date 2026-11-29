@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {compilerWorkflowBeforeReusableCall, hddBeforeReusableCompilerControl} from './reviewed-reusable-compiler.mjs';
 
 // ACK1 changes only the two claimed compiler workflows. Each exact hunk below
 // reverses that reviewed delta before the unchanged HDD/concurrency digests.
@@ -332,7 +333,7 @@ const changes = new Map([
 
 export const ackWorkflowBeforeServiceProfiles = (name, workflow) => {
     if (!changes.has(name)) return workflow;
-    let held = workflow;
+    let held = compilerWorkflowBeforeReusableCall(name, workflow);
     for (const {before, after} of changes.get(name)) {
         assert.equal(held.split(after).length, 2, `${name}: one exact reviewed ACK service workflow hunk`);
         held = held.replace(after, before);
@@ -347,6 +348,7 @@ const beforeMutation = "        pascal.replace('          push: true','         
 const afterMutation = "        pascal.replace('          push: false','          push: true'),\n";
 export const hddBeforeAckServiceProfilesControl = (file, text) => {
     if (file !== 'test/i80386-hdd-gui-actual.test.mjs') return text;
+    text = hddBeforeReusableCompilerControl(file, text);
     assert.equal(text.split(controlImport).length, 2, 'one exact reviewed ACK workflow control import');
     assert.equal(text.split(afterCall).length, 2, 'one exact reviewed oracle notice / ACK control composition');
     assert.equal(text.split(afterMutation).length, 2, 'one exact reviewed ACK local-build mutation');
