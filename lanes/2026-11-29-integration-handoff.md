@@ -85,7 +85,7 @@ Cowgol's sibling repos are already merged: `CrispStrobe/cowgol` master `84cd7402
 
 Targets:
 - **sb3-creator:** main at or after `83b9890e`. That commit includes #258/#262–#268: the bw-board master pin, the CrispBASIC generator, game-export fixes, the VHF tracking superhet, the i8086 electrical writepin and the Cowgol producer. Main now pins `256ae33c`; check what moved since.
-- **bw-board:** master at or after `7edad380` (#791). Master went red with #790 (`test/solver-robustness-r2.test.mjs`: "a PNP+NPN relaxation pair whose emitter node only a dark LED holds keeps running"). Its owner is fixing or reverting it; wait for a green master CI run, then pin that sha.
+- **bw-board:** master at or after `e3943522` (#795). It fixes #790's solver-robustness-r2 regression: a 2e-15 s rounding sliver at the end of an advance was being tried as its own step, and now the step takes the remainder; a regression test is included. It contains #791. Pin it only once master CI on that sha is green; Brickwright's Build checks this.
 - **bw-circuit-ui:** master (`659431ce` or later).
 
 Follow the pin-move procedure in "Rules". **Done when:** the pins point at supplier master/main, `pin-packages --check` passes, and the pin, census, adoption and KIM suites add no failures.
