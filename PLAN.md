@@ -1,5 +1,63 @@
 # Brickwright improvement plan
 
+## Full Python course and reusable Academy infrastructure — 2026-11-29
+
+Owner-requested extension of milestone 2: a full beginner-to-intermediate
+Python 3 course, integrated with existing lessons, editable examples, the
+Code tab and the workbench, followed by courses for other languages.
+
+The detailed specification is split into three coordinated documents:
+[Academy architecture and delivery plan](docs/ACADEMY-PLAN.md),
+[Python syllabus, competency graph and corpus budget](docs/PYTHON-CURRICULUM.md),
+and [curriculum licensing, attribution and source inventory](docs/CURRICULUM-LICENSING.md).
+The latter carries 28 candidate source entries, qualitative breadth and
+didactic assessments, scope/rights evidence links, excluded works and
+version-specific cautions. None is automatically admitted.
+
+- Target 100–120 distinct lessons, 350–450 runnable examples, 450–650
+  exercises, 12–18 projects across 18 modules (planning budget
+  114/400/550/16). Core modules 1–14 need no physical hardware; 15–16
+  intermediate; 17–18 optional graphics/game and physical computing tracks
+  depend on separately qualified adapters. Bilingual EN/DE throughout.
+- One generic curriculum engine with shared concept IDs, language/dialect
+  refinements, typed interactive activities, an indexed example library,
+  local versioned attempts and real behavioral assessment. Preserve the
+  existing contextual drawer, lesson IDs, progress, project routing and
+  manual/observed distinction through a legacy adapter. The learning
+  workspace uses the actual editor, not a second IDE.
+- Permit only non-NC, non-ND, non-copyleft educational assets. Pin and
+  review each exact edition/file/cell; record component-level provenance
+  for prose, tasks, code, tests, solutions, figures, datasets and translations.
+  Preserve required notices in the editor, lesson/task UI, source/copy,
+  print, project export, offline packs and app distribution; gate releases
+  on missing/prohibited licenses or stripped attribution. Do not equate
+  repository code and textbook rights. Original OpenStax 2024 CC BY
+  edition is a conditional candidate; current online NC-SA is excluded.
+- Reuse the authored-source/owned-console infrastructure merged in PR #1855
+  and coordinate remaining R/LP work; canonical general Python is proposed
+  qualified CPython/Pyodide (lazy, pinned), Skulpt remains explicit
+  lightweight baseline, MicroPython remains distinct. Execute exact
+  authored source or refuse; conversion to blocks is not required.
+  Non-isolated input, native/WebView/offline and runtime package admission
+  remain explicit gates. Worker lifecycle is not a security sandbox.
+- Deliver EDU-0 through EDU-13 in bounded, claimed slices (see roadmap
+  and detailed plan). Start EDU-9a with three original canonical lessons
+  (output, expressions, assignment) using minimum schema/run/check/save
+  contracts. Expand to EDU-9b: 12 lessons, 40 examples, 60 tasks, EN/DE,
+  with explicit prerequisite scaffolds and separately recorded platform,
+  offline and mixed-source acceptance. Both stages count toward the same
+  final budget; original authoring does not depend on import tooling.
+  No external import before provenance/attribution gates; expand by
+  reviewed module after learner/evidence validation. EDU-11's core plus
+  intermediate budget is 102/360/500/14; electives complete 114/400/550/16.
+  Second-language pilot proves the generic engine before another full course.
+
+Status: **planned, implementation unclaimed**. This documentation does not
+close existing runtime, supplier, hosted or device gates, declare imported
+assets approved, or imply shipping. Decide exact authoring format/location
+and original educational-content license before publishing course assets.
+Follow the existing lane and upstream ownership protocol.
+
 ## ACK: ANSI C, Pascal and BASIC — 2026-11-29
 
 The [coordinated ACK plan](docs/ACK-LANGUAGE-PLAN.md) records current C,
@@ -1520,6 +1578,14 @@ hardware pairing.
 ## Milestone 2 — Examples become guided lessons
 
 Status: **79-lesson engineering draft complete; reviewed curriculum active**
+
+2026-11-29 extension: the [full programming curriculum and Academy plan](docs/ACADEMY-PLAN.md)
+builds on this schema and review history with course/module manifests, typed
+activities, exact runtime execution, assessment and per-asset provenance.
+See the [Python curriculum](docs/PYTHON-CURRICULUM.md) and
+[licensing/source inventory](docs/CURRICULUM-LICENSING.md). The historical
+engineering-lesson scope and status below remain intact; the new EDU track
+is planned, not complete.
 
 Extend selected examples with a small, versioned lesson schema: objective,
 prerequisites, ordered checkpoints, hints, success conditions, and optional hardware
