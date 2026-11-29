@@ -113,6 +113,10 @@ export const SEALED_STUDY_FILES = Object.freeze({
     'docs/receipts/crispbasic-refresh-20261129/baseline-compiler-core.json': 'bc7eb107a58ce703d2a527fcfa39c5b3953da1ab2f02061bf77d31bea25c605d',
     'docs/receipts/crispbasic-refresh-20261129/consumer-audit.json': 'c09ba96326719f065ac192448ac7bf0c89ae37b7c94016314215f17baa75943f',
     'docs/receipts/crispbasic-refresh-20261129/runtime-payload-correction.json': '19adcba1d1fea49998dda2fa105d4edaadc6343be03ee21b8615335ec84c3db7',
+    // Completed local observations retain the supplier pin they actually measured.
+    'docs/receipts/project-state-publication-20261129/qualification.json': 'a91a125cb576b9bf9665b794e4faf4de4f9a168da90a1930c74abda0df31b466',
+    'docs/validation/crispbasic-unit-gates-20261128/qualification.json': '41ad883476ce1b61b76bbeec4e6525ad201fc38712a40f5ea32dc120ec5b2c5c',
+    'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb',
     '.github/workflows/reference-qualified-instruments.yml': '657110ef93474d26f03dc1ae2fa8b8ce49063f8288ef65550fb0c558f0a9cd29',
     'scripts/lib/reference-qualified-circuits.mjs': '6efaeccdcb7aa855715020420dc9714f56c6f023a277f34a373aaf8f640bc341',
     'scripts/read-reference-qualified-instruments.py': 'b4fda49432bfc5cea9ad6ee81fea413c2acaa0dd551aeb48f959e0f35b2c491c',
