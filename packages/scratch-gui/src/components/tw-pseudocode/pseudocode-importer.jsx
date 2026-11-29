@@ -111,7 +111,7 @@ import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academ
     from '../../lib/academy-assessment.mjs';
 import {loadAcademyProgress, saveAcademyProgress, appendAcademyAttempt, exportAcademyProgress}
     from '../../lib/academy-progress.mjs';
-import {exportAcademySource} from '../../lib/academy-export.mjs';
+import {academyDisplaySource, exportAcademySource} from '../../lib/academy-export.mjs';
 import {ACADEMY_RECOVERY_MAX_BYTES, parseAcademyRecovery, prepareAcademyRecoveryImport}
     from '../../lib/academy-recovery.mjs';
 import {
@@ -2170,7 +2170,7 @@ class PseudocodeImporter extends React.Component {
         this.disposeCodeRun();
         const draft = activity.kind === 'code' &&
             (this._academyTransientDrafts?.[activity.id] || this._academyRecord.drafts[activity.id]);
-        const source = draft ? draft.source : asset.source;
+        const source = academyDisplaySource(pack, asset, draft?.source);
         const document = createCodeDocument({lang: 'python', code: source, target: null, runtime: 'skulpt'});
         if (draft) document.revision = draft.sourceRevision + 1;
         const sourceState = this.codeDocumentState(document);

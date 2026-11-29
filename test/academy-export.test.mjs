@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {academyAttribution, exportAcademySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
+import {academyAttribution, academyDisplaySource, exportAcademySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
 
 const originalPack = JSON.parse(await readFile(new URL('../overlay/scratch-gui/src/lib/academy/pack.json', import.meta.url), 'utf8'));
 const fresh = () => structuredClone(originalPack);
@@ -123,4 +123,34 @@ test('an editor draft too large for assessment still has an attributed code reco
     const result = exportAcademySource(pack, activityFor(pack), source);
     assert.ok(result.text.startsWith(source));
     assert.ok(result.text.includes('Redistribution and use in source and binary forms'));
+});
+
+test('Academy starter source displays the program with its original code comments', () => {
+    const pack = fresh();
+    const asset = pack.codeAssets.find(item => item.id === 'python.intro.code.output.predict');
+    assert.equal(academyDisplaySource(pack, asset), 'print("Ada")\nprint("Milo")\n');
+    const starter = pack.codeAssets.find(item => item.source.includes('Write your program below.'));
+    assert.match(academyDisplaySource(pack, starter), /^# Write your program below\./);
+});
+
+test('Academy display cleans an old draft while preserving learner edits around the footer', () => {
+    const pack = fresh();
+    const asset = pack.codeAssets.find(item => item.id === 'python.intro.code.output.predict');
+    const oldDraft = asset.source.replace('print("Ada")', '# My edit\nprint("Hello")') + '# My final comment\n';
+    assert.equal(academyDisplaySource(pack, asset, oldDraft),
+        '# My edit\nprint("Hello")\nprint("Milo")\n# My final comment\n');
+    const custom = '# SPDX-License-Identifier: BSD-3-Clause\n# My own header\nprint("Hello")\n';
+    assert.equal(academyDisplaySource(pack, asset, custom), custom);
+});
+
+test('Academy reference displays compact code and its export still carries upstream attribution', () => {
+    const pack = fresh();
+    const asset = pack.codeAssets.find(item => item.id === 'python.docs.assignment');
+    const source = academyDisplaySource(pack, asset);
+    assert.equal(source, 'width = 20\nheight = 5 * 9\nprint(width * height)\n');
+    const {text} = exportAcademySource(pack, {id: 'reference.assignment', codeAssetId: asset.id}, source);
+    assert.ok(text.startsWith(source));
+    assert.match(text, /Source: https:\/\/github\.com\/python\/cpython/);
+    assert.match(text, /ZERO-CLAUSE BSD LICENSE/);
+    assert.match(text, /Removed interactive prompts/);
 });

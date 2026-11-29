@@ -77,8 +77,10 @@ must leave the unsaved draft available for recovery instead of claiming a
 save. Editing is debounced, and an unload warning does not guarantee recovery
 from a browser crash or storage deletion.
 
-Download code with notices, copy code with notices, and ordinary Code Save
-retain the admitted source notices independently of editable comments.
+The Academy editor and worked examples show the program with its teaching
+comments. Open **©** in the Academy header to see authors, sources and full
+license texts. Download code with notices, copy code with notices, and ordinary
+Code Save carry the admitted source notices independently of the editor.
 Progress recovery JSON includes drafts, attempts, assistance and full source
 attribution. **Restore a recovery file** accepts a backup from this exact
 version of the trial pack. Choose its JSON file, review the draft and history
