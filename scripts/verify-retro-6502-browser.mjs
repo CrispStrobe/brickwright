@@ -70,9 +70,8 @@ try {
     }
 
     async function runGalleryRom(checkReset) {
-        await rightView('Debugger');
-        await page.getByTitle('Resume', {exact: true}).waitFor();
-        await rightView('Controller');
+        await page.waitForFunction(() => window.__benchTarget?.state() === 'halted' &&
+            window.__bwMachineBoard?.board === window.__board);
         await checkReset();
         await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
     }
