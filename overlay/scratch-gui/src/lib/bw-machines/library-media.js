@@ -1,3 +1,4 @@
+import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl, cwsdpmiDownload} from './gifsicle-dos.js';
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
@@ -121,6 +122,11 @@ export const libraryMedia = [
         licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
+    {id: 'gifsicle-dos', title: 'gifsicle 1.92a (DOS)', machine: 'i80386', license: 'GPL-2.0-only',
+        licenseFile: gifsicleLicenseUrl, freedosGuest: createGifsicleMachine, freedosHelp: 'gifsicleHelp',
+        guestPackage: {url: gifsicleDownload, title: 'FreeDOS gifsicle ZIP', localOnly: true},
+        guestFile: {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-cwsdpmi-package', required: true},
+        supportSource: {title: 'FreeDOS CWSDPMI ZIP', url: cwsdpmiDownload}},
     {id: 'wde-dos', title: 'WDe 1.1 (FAT12)', machine: 'i80386', license: 'GPL-2.0-only',
         licenseFile: wdeLicenseUrl, freedosGuest: createWdeMachine, freedosHelp: 'wdeHelp',
         guestPackage: {url: wdeDownload, title: 'FreeDOS WDe 1.1 ZIP', localOnly: true},

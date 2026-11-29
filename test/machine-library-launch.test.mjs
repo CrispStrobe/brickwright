@@ -377,3 +377,15 @@ test('WDe is grouped under 386 and starts with its own FAT12 sample', async () =
     image.fill(0);
     assert.deepEqual(readXkimFatImage(createWdeSampleDisk()), [sample]);
 });
+
+test('the DOS GIF lesson requires the two pinned, user-supplied ZIPs', async () => {
+    const {createGifsicleMachine, gifsicleCommand} = await import('../overlay/scratch-gui/src/lib/bw-machines/gifsicle-dos.js');
+    const item = libraryMedia.find(entry => entry.id === 'gifsicle-dos');
+    assert.equal(item.freedosGuest, createGifsicleMachine);
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'GPL-2.0-only');
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    assert.match(gifsicleCommand, /--delay=8 ONE\.GIF --delay=24 TWO\.GIF.*--output=DEMO\.GIF$/);
+    await assert.rejects(createGifsicleMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});

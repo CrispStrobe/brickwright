@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readXkimFatImage, writeDosFloppyFiles, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
+import {readDosFloppyFiles, readXkimFatImage, writeDosFloppyFiles, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {readXkimMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim.js';
 
 const encoder = new TextEncoder();
@@ -209,5 +209,6 @@ test('DOS media can mount a large executable while xKIM retains its file limit',
     assert.deepEqual(mounted.subarray(0, 512), original.subarray(0, 512));
     assert.throws(() => writeXkimFatImage(bytes, [program]), /exceeds the 64 KiB file limit/);
     assert.throws(() => readXkimFatImage(mounted), /ALICE.EXE exceeds the 64 KiB file limit/);
+    assert.deepEqual(readDosFloppyFiles(mounted).find(file => file.name === program.name), program);
     assert.deepEqual(writeDosFloppyFiles(mounted, [program]), mounted);
 });

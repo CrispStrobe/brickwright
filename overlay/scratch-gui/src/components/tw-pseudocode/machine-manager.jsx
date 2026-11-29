@@ -48,6 +48,8 @@ const T = {
         uhexXtHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the uHex ZIP. Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
         microwebHelp: 'Select FreeDOS 1.4 or 120m/x86BOOT.img and the MicroWeb release ZIP. In Controller, Tab selects a link, Enter follows it and Esc returns to DOS. An optional ASCII HTML file replaces INDEX.HTM.',
         microwebPage: 'Start page (optional)',
+        gifsicleHelp: 'Select FreeDOS 1.4, gifsicle and CWSDPMI. Controller builds DEMO.GIF with two frame delays. Use Save image to keep it.',
+        cwsdpmiPackage: 'CWSDPMI ZIP',
         wdeHelp: 'Select the FreeDOS 1.4 Floppy Edition boot image and the WDe ZIP. Inspect and edit the sample FAT12 volume in Controller. F7 saves the current sector.',
         ldebugHelp: 'Select FreeDOS 1.4 Floppy Edition or 120m/x86BOOT.img and the lDebug r10 ZIP. In Controller, type G 103 to break at CMP, T to step, and G to finish. Q returns to DOS.',
         uhexHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img and the uHex ZIP. In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
@@ -93,6 +95,8 @@ const T = {
         uhexXtHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
         microwebHelp: 'Wähle FreeDOS 1.4 oder 120m/x86BOOT.img und das MicroWeb-Release-ZIP. Tab wählt im Controller einen Link, Enter öffnet ihn und Esc kehrt zu DOS zurück. Eine optionale ASCII-HTML-Datei ersetzt INDEX.HTM.',
         microwebPage: 'Startseite (optional)',
+        gifsicleHelp: 'Wähle FreeDOS 1.4, gifsicle und CWSDPMI. Im Controller entsteht DEMO.GIF mit zwei Bildlaufzeiten. Speichere anschließend das Abbild.',
+        cwsdpmiPackage: 'CWSDPMI ZIP',
         wdeHelp: 'Wähle das FreeDOS-1.4-Startabbild und das WDe-ZIP. Im Controller kannst du das FAT12-Beispielabbild untersuchen und bearbeiten. F7 speichert den aktuellen Sektor.',
         ldebugHelp: 'Wähle FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das lDebug-r10-ZIP. Gib im Controller G 103 für den Haltepunkt bei CMP, T für einen Schritt und G zum Fortsetzen ein. Q kehrt zu DOS zurück.',
         uhexHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
@@ -683,7 +687,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
                                                         item.kim1Tape ? !onOpenExample : !item.benchmark && !onRun) ||
-                                                        ((item.freedosGuest || item.localFloppy) && !guestMedia[item.id]) || (item.guestPackage && !guestPackages[item.id])} style={btn}
+                                                        ((item.freedosGuest || item.localFloppy) && !guestMedia[item.id]) || (item.guestPackage && !guestPackages[item.id]) ||
+                                                        (item.guestFile?.required && !guestFiles[item.id])} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',

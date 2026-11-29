@@ -8,6 +8,7 @@ export const XKIM_SHORT_NAME = /^[a-z0-9_-]{1,8}(\.[a-z0-9_-]{1,3})?$/i;
 
 const mbrFatTypes = new Set([0x01, 0x04, 0x06, 0x0b, 0x0c, 0x0e]);
 const physicalSectorSize = 512;
+const dosFileLimit = 256 * 1024;
 const fail = reason => { throw new Error(`xKIM FAT image: ${reason}`); };
 
 function readVolume (disk, start, end) {
@@ -155,7 +156,15 @@ function openFat (bytes, fileLimit = XKIM_FILE_LIMIT) {
 }
 
 export function readXkimFatImage (bytes) {
-    const fat = openFat(bytes);
+    return readFatRootFiles(bytes, XKIM_FILE_LIMIT);
+}
+
+export function readDosFloppyFiles (bytes) {
+    return readFatRootFiles(bytes, dosFileLimit);
+}
+
+function readFatRootFiles (bytes, fileLimit) {
+    const fat = openFat(bytes, fileLimit);
     const {clusterSize} = fat.volume;
     return Array.from(fat.files, ([name, entry]) => {
         const data = new Uint8Array(entry.size);
@@ -236,7 +245,7 @@ export function writeXkimFatImage (source, files) {
 }
 
 export function writeDosFloppyFiles (source, files) {
-    return writeFatRootFiles(source, files, 256 * 1024);
+    return writeFatRootFiles(source, files, dosFileLimit);
 }
 
 function writeFatRootFiles (source, files, fileLimit) {
