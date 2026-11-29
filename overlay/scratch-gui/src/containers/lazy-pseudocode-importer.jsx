@@ -52,7 +52,7 @@ class LazyPseudocodeImporter extends React.Component {
     constructor (props) {
         super(props);
         this.state = {
-            activated: props.isVisible,
+            activated: Boolean(props.isVisible || props.academyRequest),
             componentStack: null,
             error: null,
             generation: 0,
@@ -81,7 +81,7 @@ class LazyPseudocodeImporter extends React.Component {
         this.bindRuntime(this.props.vm);
     }
     componentDidUpdate (previousProps) {
-        if (this.props.isVisible && !this.state.activated) this.setState({activated: true});
+        if ((this.props.isVisible || this.props.academyRequest) && !this.state.activated) this.setState({activated: true});
         if (previousProps.vm !== this.props.vm) {
             this.unbindRuntime(previousProps.vm);
             this.bindRuntime(this.props.vm);
@@ -189,6 +189,8 @@ class LazyPseudocodeImporter extends React.Component {
                 <Importer
                     key={this.state.generation}
                     isVisible={this.props.isVisible}
+                    academyRequest={this.props.academyRequest}
+                    onAcademyRequestHandled={this.props.onAcademyRequestHandled}
                     onCp1CodeSlot={this.props.onCp1CodeSlot}
                     onCardiacCodeSlot={this.props.onCardiacCodeSlot}
                     onCardiacToolsSlot={this.props.onCardiacToolsSlot}
@@ -202,6 +204,9 @@ class LazyPseudocodeImporter extends React.Component {
 }
 
 LazyPseudocodeImporter.propTypes = {
+    academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
+        requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
+    onAcademyRequestHandled: PropTypes.func,
     onCp1CodeSlot: PropTypes.func,
     onCardiacCodeSlot: PropTypes.func,
     onCardiacToolsSlot: PropTypes.func,
@@ -214,6 +219,8 @@ LazyPseudocodeImporter.propTypes = {
 };
 
 LazyPseudocodeImporter.defaultProps = {
+    academyRequest: null,
+    onAcademyRequestHandled: () => {},
     isVisible: false
 };
 

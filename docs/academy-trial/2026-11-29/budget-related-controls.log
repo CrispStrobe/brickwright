@@ -1,0 +1,196 @@
+TAP version 13
+# Subtest: the job holding the gates is a matrix of at least two named shards, fail-fast off, named for the audit
+ok 1 - the job holding the gates is a matrix of at least two named shards, fail-fast off, named for the audit
+  ---
+  duration_ms: 1.223011
+  type: 'test'
+  ...
+# Subtest: the shard clauses partition the gates: each in exactly one existing shard, no shard empty
+ok 2 - the shard clauses partition the gates: each in exactly one existing shard, no shard empty
+  ---
+  duration_ms: 2.617667
+  type: 'test'
+  ...
+# Subtest: every companion step after a gate is on that gate's shard, so its upload cannot collide across legs
+ok 3 - every companion step after a gate is on that gate's shard, so its upload cannot collide across legs
+  ---
+  duration_ms: 1.515567
+  type: 'test'
+  ...
+# Subtest: the setup steps carry no shard clause (every leg builds and serves for itself) and the pre-serve gate keeps its place
+ok 4 - the setup steps carry no shard clause (every leg builds and serves for itself) and the pre-serve gate keeps its place
+  ---
+  duration_ms: 0.347998
+  type: 'test'
+  ...
+# Subtest: the audit is the last step, always(), told its leg's display name and shard, and reads the same partition
+ok 5 - the audit is the last step, always(), told its leg's display name and shard, and reads the same partition
+  ---
+  duration_ms: 100.68545
+  type: 'test'
+  ...
+# Subtest: the naming convention the whole apparatus rests on is itself asserted: every step that starts "Browser" is a gate by the em-dash pattern
+ok 6 - the naming convention the whole apparatus rests on is itself asserted: every step that starts "Browser" is a gate by the em-dash pattern
+  ---
+  duration_ms: 0.341077
+  type: 'test'
+  ...
+# Subtest: a companion of the PRE-serve gate is checked too (synthetic workflow)
+ok 7 - a companion of the PRE-serve gate is checked too (synthetic workflow)
+  ---
+  duration_ms: 0.236282
+  type: 'test'
+  ...
+# Subtest: the invariants can fail, each by name (mutation)
+ok 8 - the invariants can fail, each by name (mutation)
+  ---
+  duration_ms: 16.513787
+  type: 'test'
+  ...
+# Subtest: runner scalar source covers every preceding ID/name/order including setup and companions
+ok 9 - runner scalar source covers every preceding ID/name/order including setup and companions
+  ---
+  duration_ms: 90.096124
+  type: 'test'
+  ...
+# Subtest: runner source mapping refuses missing duplicate wrong-reference output and whole-context mutations
+ok 10 - runner source mapping refuses missing duplicate wrong-reference output and whole-context mutations
+  ---
+  duration_ms: 48.844735
+  type: 'test'
+  ...
+# Subtest: Cross Ratio has one addon1 assignment and its own runner terminal scalar
+ok 11 - Cross Ratio has one addon1 assignment and its own runner terminal scalar
+  ---
+  duration_ms: 0.647714
+  type: 'test'
+  ...
+# Subtest: the parse found the browser steps it is about to reason over
+ok 12 - the parse found the browser steps it is about to reason over
+  ---
+  duration_ms: 10.7067
+  type: 'test'
+  ...
+# Subtest: every browser step carries its own timeout-minutes
+ok 13 - every browser step carries its own timeout-minutes
+  ---
+  duration_ms: 3.644105
+  type: 'test'
+  ...
+# Subtest: budgets are bounded: no single hang reaches the job ceiling, and none is the job's own
+ok 14 - budgets are bounded: no single hang reaches the job ceiling, and none is the job's own
+  ---
+  duration_ms: 9.070845
+  type: 'test'
+  ...
+# Subtest: a step that hands its budget to its gate (BW_STEP_BUDGET_MIN) hands the same number it has
+ok 15 - a step that hands its budget to its gate (BW_STEP_BUDGET_MIN) hands the same number it has
+  ---
+  duration_ms: 2.070793
+  type: 'test'
+  ...
+# Subtest: the invariant can fail: a budget that disagrees with its step is reported by name
+ok 16 - the invariant can fail: a budget that disagrees with its step is reported by name
+  ---
+  duration_ms: 0.962192
+  type: 'test'
+  ...
+# Subtest: the job holding the browser gates ends with the in-job audit, so a green job cannot hide a skipped one
+ok 17 - the job holding the browser gates ends with the in-job audit, so a green job cannot hide a skipped one
+  ---
+  duration_ms: 2.580091
+  type: 'test'
+  ...
+# Subtest: the invariant can fail: the audit step without if: always() is reported
+ok 18 - the invariant can fail: the audit step without if: always() is reported
+  ---
+  duration_ms: 2.024624
+  type: 'test'
+  ...
+# Subtest: the invariant can fail: a browser step with its budget removed is reported by name
+ok 19 - the invariant can fail: a browser step with its budget removed is reported by name
+  ---
+  duration_ms: 5.947335
+  type: 'test'
+  ...
+# Subtest: the inline runner audit selects only its distinct bounded mode and preserves always-last
+ok 20 - the inline runner audit selects only its distinct bounded mode and preserves always-last
+  ---
+  duration_ms: 2.31701
+  type: 'test'
+  ...
+# Subtest: each new browser proof keeps its failing process verdict, log, URL and required arguments
+ok 21 - each new browser proof keeps its failing process verdict, log, URL and required arguments
+  ---
+  duration_ms: 2409.158898
+  type: 'test'
+  ...
+# Subtest: Academy has a real-app caller, retained evidence and conservative content-change selection
+ok 22 - Academy has a real-app caller, retained evidence and conservative content-change selection
+  ---
+  duration_ms: 1119.552189
+  type: 'test'
+  ...
+# Subtest: ordinary PR builds run the same Academy journey and retain its failed verdict and evidence
+ok 23 - ordinary PR builds run the same Academy journey and retain its failed verdict and evidence
+  ---
+  duration_ms: 56.389258
+  type: 'test'
+  ...
+# Subtest: the actual built-app entry point preserves child failures and closes its confined server
+ok 24 - the actual built-app entry point preserves child failures and closes its confined server
+  ---
+  duration_ms: 1.925448
+  type: 'test'
+  ...
+# Subtest: new proof families remain selected when a PR also changes another browser family
+ok 25 - new proof families remain selected when a PR also changes another browser family
+  ---
+  duration_ms: 1107.654608
+  type: 'test'
+  ...
+# Subtest: the bounded browser installer adds Firefox for the robot view proofs and retains Chromium elsewhere
+ok 26 - the bounded browser installer adds Firefox for the robot view proofs and retains Chromium elsewhere
+  ---
+  duration_ms: 516.280515
+  type: 'test'
+  ...
+# Subtest: browser setup uses the locked CLI when package resolution is unavailable
+ok 27 - browser setup uses the locked CLI when package resolution is unavailable
+  ---
+  duration_ms: 20.502545
+  type: 'test'
+  ...
+# Subtest: missing local browser CLI fails without installing an unreviewed replacement
+ok 28 - missing local browser CLI fails without installing an unreviewed replacement
+  ---
+  duration_ms: 4.771404
+  type: 'test'
+  ...
+# Subtest: required browser acceptance cannot become a soft deployment gate
+ok 29 - required browser acceptance cannot become a soft deployment gate
+  ---
+  duration_ms: 3.745747
+  type: 'test'
+  ...
+# Subtest: heavy cycle qualification is GitHub-hosted and absent from ordinary local test scripts
+ok 30 - heavy cycle qualification is GitHub-hosted and absent from ordinary local test scripts
+  ---
+  duration_ms: 0.3756
+  type: 'test'
+  ...
+# Subtest: failed native qualification does not still download and launch Chromium
+ok 31 - failed native qualification does not still download and launch Chromium
+  ---
+  duration_ms: 0.353997
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5370.386414

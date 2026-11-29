@@ -2897,3 +2897,26 @@ is built with NMEA disabled. Six build/runtime corrections are retained as
 an explicit patch; the original files, MIT license and STC MCU attribution
 remain in the accompanying source archive. The image, circuit and source
 package ship under `overlay/scratch-gui/static/firmware/bw8051-1/`.
+
+## Academy optional Python documentation example — 0BSD
+
+The separately attributed example in
+`curriculum/references/python-docs-assignment.py` adapts only code lines
+96–98 of `Doc/tutorial/introduction.rst` from Python 3.13.0, pinned to
+[`60403a5409ff2c3f3b07dd2ca91a7a3e096839c7`](https://github.com/python/cpython/blob/60403a5409ff2c3f3b07dd2ca91a7a3e096839c7/Doc/tutorial/introduction.rst#L96-L98).
+The adaptation removes interactive prompts and prints the final expression.
+It does not include the surrounding tutorial prose.
+
+The LICENSE at that same revision offers documentation code under
+PSF-2.0 OR 0BSD; this exact excerpt uses the 0BSD option. Its original
+complete 0BSD notice remains in the program, the generated Academy pack,
+the attribution view and source downloads. The source registry and its
+scope receipt under `curriculum/sources/evidence/` record the exact
+upstream file, license snapshot, byte lengths, SHA-256 hashes, locator,
+adaptation and admitted output digest. This admission applies to this
+excerpt only.
+
+Python documentation contributors and the Python Software Foundation are
+the upstream authors. The original three-lesson Academy prose and programs
+are separately declared in `curriculum/README.md`; their licenses do not
+replace this excerpt's notice or license.

@@ -1,11 +1,34 @@
 # Brickwright Academy — programming curriculum and learning infrastructure
 
-Status: **planned, unclaimed implementation**. Owner-requested scope recorded
-2026-11-29. "Academy" is a working product name, not a branding decision.
+Status: **full curriculum planned; original three-lesson technical trial
+implemented with bounded execution evidence**. Owner-requested scope recorded 2026-11-29. "Academy" is a working
+product name, not a branding decision.
 This is the extension of [PLAN milestone 2](../PLAN.md#milestone-2--examples-become-guided-lessons),
 not a replacement for existing lessons, examples, the editor, or the runtime
-and simulator tracks. No runtime, content pack, license clearance, or deployed
-feature is claimed by this document.
+and simulator tracks. [Implementation PR #1875](https://github.com/CrispStrobe/brickwright/pull/1875)
+adds the bounded trial and complete legacy catalogue validation. The
+[initial qualification receipt](academy-trial/2026-11-29/qualification.json),
+[composed qualification record](academy-trial/2026-11-29/composed-qualification.json)
+and [content/usage notes](../curriculum/README.md) define exactly what was checked:
+the original production build and 22 desktop browser scenarios, followed by
+416 focused checks of the current composition. The ordinary PR build now
+repeats the actual Academy journey on its own assembled application.
+Its first composed run exposed a locale-remount failure: CAD teardown calls
+ordinary VM Stop, which rebuilds the target array. The corrected ownership
+guard binds the original Stage object instead, preserving legitimate Stop
+and locale changes while rejecting a replacement project. The
+[failure and regression receipt](academy-trial/2026-11-29/ci-locale-failure.json)
+preserves that diagnosis; the final hosted journey remains a landing gate.
+The corrected Stage identity passed the [actual production-browser journey](academy-trial/2026-11-29/hosted-production-qualification.json):
+22/22 scenarios, 21 distinct fixtures, 32 real workers and zero page errors.
+That run found two separate CI budget-policy failures; their narrow generated
+registration and mutation-target [repair](academy-trial/2026-11-29/ci-budget-repair.json)
+preserves the browser-qualified application bytes and existing budget rules.
+Source admission covers original material and one exact 0BSD code excerpt.
+Novice learner review, proficient human localization review, native/offline
+qualification and broader CPython compatibility remain open; EDU-9a's complete
+learning gate and the full course are not declared complete. This document
+does not assert deployment or substitute for the final PR's hosted CI gate.
 
 Companion documents:
 - [Python curriculum: lesson map, competency graph, scale and pedagogy](PYTHON-CURRICULUM.md)

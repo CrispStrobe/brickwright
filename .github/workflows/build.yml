@@ -808,7 +808,7 @@ jobs:
 
       - name: Prepare official Ubuntu package mirror
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright Chromium for the PXT Arcade oracle in the unit tests
         id: unit_playwright
@@ -1399,7 +1399,7 @@ jobs:
 
       - name: Prepare official Ubuntu package mirror
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright Chromium for the PXT Arcade oracle in the unit tests
         id: unit_playwright
@@ -1452,6 +1452,25 @@ jobs:
           path: artifacts/logikus-browser/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Verify Academy browser behavior
+        id: academy_browser
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' && steps.unit_playwright.outcome == 'success' }}
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          proof_dir="test-results/academy-browser"
+          mkdir -p "$proof_dir"
+          BW_STEP_BUDGET_MIN=8 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-academy-browser.mjs --built-app "$proof_dir" 2>&1 | tee "$proof_dir/run.log"
+      - name: Retain Academy browser report and screenshots
+        if: ${{ !cancelled() && (steps.academy_browser.outcome == 'success' || steps.academy_browser.outcome == 'failure') }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: academy-browser-evidence
+          path: test-results/academy-browser/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Guard — emitted native broker proof bytes retain reviewed authority
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
@@ -1809,7 +1828,7 @@ jobs:
       - name: Prepare official Ubuntu package mirror
         id: bw_browser_audit_0018
         if: ${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright browser
         id: playwright
@@ -2218,6 +2237,16 @@ jobs:
           proof_dir="test-results/browser-proof/lightartwork"
           mkdir -p "$proof_dir"
           node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-gallery-artwork-browser.mjs http://127.0.0.1:8617/ 2>&1 | tee "$proof_dir/gallery-artwork-browser.log"
+
+      - name: Browser gate — Academy Python trial
+        id: bw_proof_academy_browser
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'lightartwork' }}
+        run: |
+          set -euo pipefail
+          proof_dir="test-results/browser-proof/lightartwork"
+          mkdir -p "$proof_dir"
+          BW_STEP_BUDGET_MIN=8 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-academy-browser.mjs http://127.0.0.1:8617/ 2>&1 | tee "$proof_dir/academy-browser.log"
 
       - name: Browser gate — owned console Code tab journey
         id: bw_proof_owned_console_code_tab
@@ -4515,6 +4544,7 @@ jobs:
             bw_proof_costume_toolbar	${{ steps['bw_proof_costume_toolbar'].outcome }}	${{ steps['bw_proof_costume_toolbar'].conclusion }}
             bw_proof_editor_help_browser	${{ steps['bw_proof_editor_help_browser'].outcome }}	${{ steps['bw_proof_editor_help_browser'].conclusion }}
             bw_proof_gallery_artwork_browser	${{ steps['bw_proof_gallery_artwork_browser'].outcome }}	${{ steps['bw_proof_gallery_artwork_browser'].conclusion }}
+            bw_proof_academy_browser	${{ steps['bw_proof_academy_browser'].outcome }}	${{ steps['bw_proof_academy_browser'].conclusion }}
             bw_proof_owned_console_code_tab	${{ steps['bw_proof_owned_console_code_tab'].outcome }}	${{ steps['bw_proof_owned_console_code_tab'].conclusion }}
             bw_proof_shared_3d_navigation	${{ steps['bw_proof_shared_3d_navigation'].outcome }}	${{ steps['bw_proof_shared_3d_navigation'].conclusion }}
             bw_proof_lightartwork_evidence	${{ steps['bw_proof_lightartwork_evidence'].outcome }}	${{ steps['bw_proof_lightartwork_evidence'].conclusion }}
@@ -4560,8 +4590,8 @@ jobs:
             bw_browser_audit_0046	${{ steps['bw_browser_audit_0046'].outcome }}	${{ steps['bw_browser_audit_0046'].conclusion }}
             bw_browser_audit_0047	${{ steps['bw_browser_audit_0047'].outcome }}	${{ steps['bw_browser_audit_0047'].conclusion }}
             bw_browser_audit_0048	${{ steps['bw_browser_audit_0048'].outcome }}	${{ steps['bw_browser_audit_0048'].conclusion }}
-            bw_browser_audit_0049	${{ steps['bw_browser_audit_0049'].outcome }}	${{ steps['bw_browser_audit_0049'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_2: |
+            bw_browser_audit_0049	${{ steps['bw_browser_audit_0049'].outcome }}	${{ steps['bw_browser_audit_0049'].conclusion }}
             bw_browser_audit_0050	${{ steps['bw_browser_audit_0050'].outcome }}	${{ steps['bw_browser_audit_0050'].conclusion }}
             bw_browser_audit_0051	${{ steps['bw_browser_audit_0051'].outcome }}	${{ steps['bw_browser_audit_0051'].conclusion }}
             bw_browser_audit_0052	${{ steps['bw_browser_audit_0052'].outcome }}	${{ steps['bw_browser_audit_0052'].conclusion }}
@@ -4661,8 +4691,8 @@ jobs:
             bw_browser_audit_0115	${{ steps['bw_browser_audit_0115'].outcome }}	${{ steps['bw_browser_audit_0115'].conclusion }}
             stage_after_load	${{ steps['stage_after_load'].outcome }}	${{ steps['stage_after_load'].conclusion }}
             bw_browser_audit_0117	${{ steps['bw_browser_audit_0117'].outcome }}	${{ steps['bw_browser_audit_0117'].conclusion }}
-            chip_refusal_line	${{ steps['chip_refusal_line'].outcome }}	${{ steps['chip_refusal_line'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_3: |
+            chip_refusal_line	${{ steps['chip_refusal_line'].outcome }}	${{ steps['chip_refusal_line'].conclusion }}
             bw_browser_audit_0119	${{ steps['bw_browser_audit_0119'].outcome }}	${{ steps['bw_browser_audit_0119'].conclusion }}
             machine_loader_rom	${{ steps['machine_loader_rom'].outcome }}	${{ steps['machine_loader_rom'].conclusion }}
             bw_browser_audit_0121	${{ steps['bw_browser_audit_0121'].outcome }}	${{ steps['bw_browser_audit_0121'].conclusion }}
@@ -4762,8 +4792,8 @@ jobs:
             bw_browser_audit_0202	${{ steps['bw_browser_audit_0202'].outcome }}	${{ steps['bw_browser_audit_0202'].conclusion }}
             bw_browser_audit_0203	${{ steps['bw_browser_audit_0203'].outcome }}	${{ steps['bw_browser_audit_0203'].conclusion }}
             bw_browser_audit_0204	${{ steps['bw_browser_audit_0204'].outcome }}	${{ steps['bw_browser_audit_0204'].conclusion }}
-            bw_browser_audit_0205	${{ steps['bw_browser_audit_0205'].outcome }}	${{ steps['bw_browser_audit_0205'].conclusion }}
           BW_BROWSER_RUNNER_TERMINALS_V1_4: |
+            bw_browser_audit_0205	${{ steps['bw_browser_audit_0205'].outcome }}	${{ steps['bw_browser_audit_0205'].conclusion }}
             bw_browser_audit_0206	${{ steps['bw_browser_audit_0206'].outcome }}	${{ steps['bw_browser_audit_0206'].conclusion }}
             bw_browser_code_arcade_run	${{ steps['bw_browser_code_arcade_run'].outcome }}	${{ steps['bw_browser_code_arcade_run'].conclusion }}
             cpx_circuit_face	${{ steps['cpx_circuit_face'].outcome }}	${{ steps['cpx_circuit_face'].conclusion }}
@@ -4896,7 +4926,7 @@ jobs:
         run: cd packages/scratch-gui && NODE_ENV=production NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_FPGA=1 npm run build
       - name: Prepare official Ubuntu package mirror
         if: ${{ !cancelled() && steps.build_editor_fpga.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright browser for the flag-on drive
         id: fpga_playwright
@@ -5025,7 +5055,7 @@ jobs:
           catch(error){if(error.code!=='ENOENT')throw error;await symlink(expected,link);}
           JS
       - name: Prepare official Ubuntu package mirror
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
       - name: Install Playwright Chromium for production UI and original SDK
         run: npx --no-install playwright install --with-deps chromium
       - name: Serve the admitted original app

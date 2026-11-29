@@ -1,0 +1,84 @@
+{
+  "schema": "bw.academy-ci-mirror-repair.v1",
+  "date": "2026-11-29",
+  "failedHead": "3d908c81292fd525aa2f4321c9573842e65ca10b",
+  "failure": {
+    "run": "https://github.com/CrispStrobe/brickwright/actions/runs/46241913048",
+    "buildJob": "https://github.com/CrispStrobe/brickwright/actions/runs/46241913048/job/141280798719",
+    "unitShard5": "https://github.com/CrispStrobe/brickwright/actions/runs/46241913048/job/141280798873",
+    "boundary": "APT index/font downloads on HTTPS archive.ubuntu.com and security.ubuntu.com stalled before Chromium download; the existing ten-minute install deadline fired. The editor build itself succeeded; later Logikus could not find the browser executable.",
+    "errors": [
+      "Could not wait for server fd - select (11: Resource temporarily unavailable)",
+      "SSL connection failed / connection reset by peer"
+    ],
+    "passingControls": "One full unit shard and all independent workflows passed; this is not evidence that Ubuntu 26.04 is unsupported."
+  },
+  "claimMerge": "c63c783996d187019590c6280c1a085ee92878a8",
+  "repair": {
+    "entryPoint": "scripts/prepare-ubuntu-mirror-fallback.mjs",
+    "sha256": "d6676343fab8129783324ff86748bb9df0b3bdaf54a85844bb55212f6c088bb3",
+    "ordinaryBuildCallsites": 5,
+    "before": [
+      "archive priority 1",
+      "archive priority 2",
+      "security priority 3"
+    ],
+    "after": [
+      "archive priority 1",
+      "Azure priority 2",
+      "security priority 3"
+    ],
+    "conditions": "Exactly one existing Azure URI and one canonical HTTPS archive URI, distinct explicit numeric priorities, Azure preferred, and identical non-priority selection metadata. Otherwise keep the mirror list unchanged.",
+    "priorityReference": "https://manpages.debian.org/trixie/apt/apt-transport-mirror.1.en.html",
+    "preserved": [
+      "original endpoint set",
+      "priority values and selection restrictions",
+      "comments, whitespace, line order and endings",
+      "direct-source normalization",
+      "package signatures and keys",
+      "package set and locked dependencies",
+      "installer commands and all deadlines/retry bounds",
+      "sealed x86/Tauri helper, workflows, controllers and authorization hashes"
+    ]
+  },
+  "sealedHelper": {
+    "path": "scripts/prepare-playwright-apt.mjs",
+    "byteLength": 1934,
+    "gitBlob": "56b92f9c138ef028209a00591968e1e4dae0567b",
+    "sha256": "96a9eca89dda196a4b2013919eee1b7240cc83810b3ec120326676ac4ad59857"
+  },
+  "localControls": {
+    "mirror-negative.log": {
+      "tests": 13,
+      "pass": 7,
+      "fail": 6,
+      "skipped": 0
+    },
+    "mirror-controls.log": {
+      "tests": 13,
+      "pass": 13,
+      "fail": 0,
+      "skipped": 0
+    },
+    "x86-controls.log": {
+      "tests": 35,
+      "pass": 35,
+      "fail": 0,
+      "skipped": 0
+    },
+    "build-policy-controls.log": {
+      "tests": 9,
+      "pass": 9,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "logPathNormalization": "Absolute checkout/workspace prefixes are replaced with [checkout]/[workspace]; verdicts, assertions and other output are retained.",
+  "artifactSha256": {
+    "mirror-negative.log": "c579ed19b23123582791eb4bc53273fec755e7d45f8380dc6358e0f171baf026",
+    "mirror-controls.log": "1a56afffa997ef2287928ff19b17b65a3b6ddcadb717b30386c02e204aec947f",
+    "x86-controls.log": "9f422c88ba3325bef24cdfb0e1c3ba5745dfedfa2db2a62dda8dae8319665a79",
+    "build-policy-controls.log": "0a0a8ede7e4b1ea8eb8e9155eb02551d3a958fcdd14193c25515304ea5dec8bd"
+  },
+  "landing": "Local controls establish configuration preservation and compatibility only. The final head must pass actual APT/Chromium installation and every normally selected hosted gate. No unchanged failed run is retried and no gate is waived."
+}

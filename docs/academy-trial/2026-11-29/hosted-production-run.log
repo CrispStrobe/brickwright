@@ -1,0 +1,23 @@
+PASS actual app opens with an independent Python document and legacy catalogue
+PASS python.intro.programs.output: prediction precedes real execution and remains separate evidence
+PASS python.intro.programs.output: modification reference and alternate pass while the wrong control fails
+PASS python.intro.programs.output: independent reference and alternate pass while the wrong control fails
+PASS python.intro.programs.expressions: prediction precedes real execution and remains separate evidence
+PASS python.intro.programs.expressions: modification reference and alternate pass while the wrong control fails
+PASS python.intro.programs.expressions: independent reference and alternate pass while the wrong control fails
+PASS python.intro.variables.assignment: prediction precedes real execution and remains separate evidence
+PASS python.intro.variables.assignment: modification reference and alternate pass while the wrong control fails
+PASS python.intro.variables.assignment: independent reference and alternate pass while the wrong control fails
+PASS editing and reverting a passed source requires a fresh check
+PASS hint and solution use remain visible without replacing the learner source
+PASS source and progress downloads preserve the actual draft and source obligations
+PASS closing restores the prior Code document and reopening resumes the last lesson
+PASS actual page reload recovers source, selection and assistance from local progress
+PASS switching the actual app to German preserves source and invalidates prior locale feedback
+PASS python.intro.programs.output: German prompt and feedback accompany actual Python execution
+PASS python.intro.programs.expressions: German prompt and feedback accompany actual Python execution
+PASS python.intro.variables.assignment: German prompt and feedback accompany actual Python execution
+PASS Stop cancels a real busy worker and a subsequent check starts cleanly
+PASS the optional 0BSD source reference runs through the editor without awarding lesson credit
+PASS legacy guided lessons and prior Code work remain available after the trial
+PASSED 22/22 Academy checks; [checkout]/test-results/academy-browser

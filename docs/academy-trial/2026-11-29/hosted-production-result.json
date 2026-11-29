@@ -1,0 +1,622 @@
+{
+  "schema": "bw.academy-browser-proof.v1",
+  "status": "passed",
+  "startedAt": "2026-11-29T10:08:40.804Z",
+  "url": "http://127.0.0.1:41187/",
+  "scope": "Rendered desktop Chromium app, actual CodeMirror and Skulpt worker, EN/DE lesson UI, local reload and downloaded source/progress. No native, offline, sandbox-security or learning-outcome qualification.",
+  "manifestSha256": "b1f85f280401cae6a87f3e7eeb05de047a000abc8a4010743a680e400ef4b890",
+  "checks": [
+    {
+      "name": "actual app opens with an independent Python document and legacy catalogue",
+      "status": "passed",
+      "legacyLessons": 102,
+      "elapsedMs": 1680
+    },
+    {
+      "name": "python.intro.programs.output: prediction precedes real execution and remains separate evidence",
+      "status": "passed",
+      "elapsedMs": 443
+    },
+    {
+      "name": "python.intro.programs.output: modification reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 762
+    },
+    {
+      "name": "python.intro.programs.output: independent reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 746
+    },
+    {
+      "name": "python.intro.programs.expressions: prediction precedes real execution and remains separate evidence",
+      "status": "passed",
+      "elapsedMs": 392
+    },
+    {
+      "name": "python.intro.programs.expressions: modification reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 727
+    },
+    {
+      "name": "python.intro.programs.expressions: independent reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 715
+    },
+    {
+      "name": "python.intro.variables.assignment: prediction precedes real execution and remains separate evidence",
+      "status": "passed",
+      "elapsedMs": 347
+    },
+    {
+      "name": "python.intro.variables.assignment: modification reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 736
+    },
+    {
+      "name": "python.intro.variables.assignment: independent reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 732
+    },
+    {
+      "name": "editing and reverting a passed source requires a fresh check",
+      "status": "passed",
+      "elapsedMs": 322
+    },
+    {
+      "name": "hint and solution use remain visible without replacing the learner source",
+      "status": "passed",
+      "elapsedMs": 398
+    },
+    {
+      "name": "source and progress downloads preserve the actual draft and source obligations",
+      "status": "passed",
+      "elapsedMs": 100
+    },
+    {
+      "name": "closing restores the prior Code document and reopening resumes the last lesson",
+      "status": "passed",
+      "elapsedMs": 200
+    },
+    {
+      "name": "actual page reload recovers source, selection and assistance from local progress",
+      "status": "passed",
+      "elapsedMs": 1203
+    },
+    {
+      "name": "switching the actual app to German preserves source and invalidates prior locale feedback",
+      "status": "passed",
+      "elapsedMs": 327
+    },
+    {
+      "name": "python.intro.programs.output: German prompt and feedback accompany actual Python execution",
+      "status": "passed",
+      "elapsedMs": 334
+    },
+    {
+      "name": "python.intro.programs.expressions: German prompt and feedback accompany actual Python execution",
+      "status": "passed",
+      "elapsedMs": 295
+    },
+    {
+      "name": "python.intro.variables.assignment: German prompt and feedback accompany actual Python execution",
+      "status": "passed",
+      "elapsedMs": 307
+    },
+    {
+      "name": "Stop cancels a real busy worker and a subsequent check starts cleanly",
+      "status": "passed",
+      "elapsedMs": 544
+    },
+    {
+      "name": "the optional 0BSD source reference runs through the editor without awarding lesson credit",
+      "status": "passed",
+      "elapsedMs": 404
+    },
+    {
+      "name": "legacy guided lessons and prior Code work remain available after the trial",
+      "status": "passed",
+      "elapsedMs": 182
+    }
+  ],
+  "workers": [
+    {
+      "url": "blob:http://127.0.0.1:41187/bb6d318b-cbd7-45e9-a712-4fe569aa61ac",
+      "createdAt": "2026-11-29T10:08:41.560Z",
+      "closedAt": "2026-11-29T10:08:49.255Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/16d4c4ad-7939-4526-aa67-e4f86aa3b412",
+      "createdAt": "2026-11-29T10:08:42.997Z",
+      "closedAt": "2026-11-29T10:08:43.043Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/46046497-8467-4f79-9a9e-f549e391015f",
+      "createdAt": "2026-11-29T10:08:43.243Z",
+      "closedAt": "2026-11-29T10:08:43.289Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/a6396ce2-5395-40fb-8c18-b6d5ae6dac74",
+      "createdAt": "2026-11-29T10:08:43.492Z",
+      "closedAt": "2026-11-29T10:08:43.535Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/ccf00fcf-73ea-405b-88c1-a3d9ee73c2d0",
+      "createdAt": "2026-11-29T10:08:43.725Z",
+      "closedAt": "2026-11-29T10:08:43.770Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/bc2f4e0f-e101-43ef-ba2a-3f164a0e5197",
+      "createdAt": "2026-11-29T10:08:43.991Z",
+      "closedAt": "2026-11-29T10:08:44.039Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/6d2635a3-2182-4fbf-9bd1-25a0f9f49332",
+      "createdAt": "2026-11-29T10:08:44.233Z",
+      "closedAt": "2026-11-29T10:08:44.277Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/dafb7178-5bdd-4f74-a294-ddd9d86469b1",
+      "createdAt": "2026-11-29T10:08:44.474Z",
+      "closedAt": "2026-11-29T10:08:44.517Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/49382dcb-6768-4c89-b17a-31da902b19a5",
+      "createdAt": "2026-11-29T10:08:44.893Z",
+      "closedAt": "2026-11-29T10:08:44.935Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/7baedb26-ea6a-4107-8b4e-87773677bf8f",
+      "createdAt": "2026-11-29T10:08:45.125Z",
+      "closedAt": "2026-11-29T10:08:45.168Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/9db1fbb5-dee5-4a97-8ac7-4f5f2648e6e8",
+      "createdAt": "2026-11-29T10:08:45.358Z",
+      "closedAt": "2026-11-29T10:08:45.402Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/e9272419-f058-45c0-861d-7a439ccbd374",
+      "createdAt": "2026-11-29T10:08:45.591Z",
+      "closedAt": "2026-11-29T10:08:45.634Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/21e97729-2b6c-43ef-aab1-197e97966317",
+      "createdAt": "2026-11-29T10:08:45.857Z",
+      "closedAt": "2026-11-29T10:08:45.901Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/35a01981-bb51-4616-8d0b-31e0ac77e643",
+      "createdAt": "2026-11-29T10:08:46.075Z",
+      "closedAt": "2026-11-29T10:08:46.117Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/bee80c22-ecbc-4193-a2bb-9c2610034d29",
+      "createdAt": "2026-11-29T10:08:46.308Z",
+      "closedAt": "2026-11-29T10:08:46.353Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/bdec59a3-19e7-4d05-aaa4-9a1d65fa180c",
+      "createdAt": "2026-11-29T10:08:46.679Z",
+      "closedAt": "2026-11-29T10:08:46.721Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/5e778a58-897a-47ab-b8ab-edadd7d5a5c3",
+      "createdAt": "2026-11-29T10:08:46.924Z",
+      "closedAt": "2026-11-29T10:08:46.969Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/884760ff-717f-4ffb-b770-8588b426451c",
+      "createdAt": "2026-11-29T10:08:47.157Z",
+      "closedAt": "2026-11-29T10:08:47.205Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/c442f07e-b6da-4c8a-a9d1-b1e75dcb8a52",
+      "createdAt": "2026-11-29T10:08:47.391Z",
+      "closedAt": "2026-11-29T10:08:47.438Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/bdaa9032-55c8-402a-adf7-4e907889d512",
+      "createdAt": "2026-11-29T10:08:47.659Z",
+      "closedAt": "2026-11-29T10:08:47.708Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/c10d98a3-29f1-4ba8-b6cf-d7ae3ba8b02f",
+      "createdAt": "2026-11-29T10:08:47.891Z",
+      "closedAt": "2026-11-29T10:08:47.936Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/085ae025-fea0-4c57-b3ac-57c3b119159f",
+      "createdAt": "2026-11-29T10:08:48.125Z",
+      "closedAt": "2026-11-29T10:08:48.172Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/f40fe510-17c4-4199-be63-e039b393304e",
+      "createdAt": "2026-11-29T10:08:48.442Z",
+      "closedAt": "2026-11-29T10:08:48.488Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/d18a8e32-1289-4abd-aed5-d81ca5502e1a",
+      "createdAt": "2026-11-29T10:08:48.741Z",
+      "closedAt": "2026-11-29T10:08:48.786Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/22fa171b-80b0-4b31-915b-f2a3b5630991",
+      "createdAt": "2026-11-29T10:08:49.487Z",
+      "closedAt": "2026-11-29T10:08:52.938Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/7a6627fc-f84f-4165-8989-425bd8112ce5",
+      "createdAt": "2026-11-29T10:08:50.348Z",
+      "closedAt": "2026-11-29T10:08:50.401Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/00ca636b-ec68-4ddc-bdea-9058e2bffcaa",
+      "createdAt": "2026-11-29T10:08:50.991Z",
+      "closedAt": "2026-11-29T10:08:51.041Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/4f016667-cfb1-4dea-9c24-ce5a7b557e5e",
+      "createdAt": "2026-11-29T10:08:51.290Z",
+      "closedAt": "2026-11-29T10:08:51.340Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/a28268db-772f-4cee-a15d-6a1dd0c2f5f2",
+      "createdAt": "2026-11-29T10:08:51.591Z",
+      "closedAt": "2026-11-29T10:08:51.643Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/6048330c-7032-4640-a45b-416404428271",
+      "createdAt": "2026-11-29T10:08:51.924Z",
+      "closedAt": "2026-11-29T10:08:52.099Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/a89f9739-84e8-4111-97d2-10446201f663",
+      "createdAt": "2026-11-29T10:08:52.258Z",
+      "closedAt": "2026-11-29T10:08:52.304Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41187/dcf12f5f-21a5-4178-9be2-d9c61794294a",
+      "createdAt": "2026-11-29T10:08:52.624Z",
+      "closedAt": "2026-11-29T10:08:52.666Z"
+    }
+  ],
+  "runtimeResponses": [
+    {
+      "url": "http://127.0.0.1:41187/chunks/skulpt-stdlib.19b24aba0049c9484fde.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:41187/chunks/skulpt.e70d0f60089ca04caa7e.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:41187/chunks/skulpt-stdlib.19b24aba0049c9484fde.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:41187/chunks/skulpt.e70d0f60089ca04caa7e.js",
+      "status": 200
+    }
+  ],
+  "downloads": [
+    {
+      "filename": "assignment-with-notices.py",
+      "suggestedFilename": "python.intro.variables.assignment.independent.py",
+      "bytes": 2700,
+      "sha256": "591a3afd592644ee90073f153080088be5ce92b800cd60d4474ddc2b74440293"
+    },
+    {
+      "filename": "progress-recovery.json",
+      "suggestedFilename": "brickwright-academy-progress.json",
+      "bytes": 107212,
+      "sha256": "074dbb354005330c356e36c3fc2b605134aff67b3e026ff8d0e98d960b6faaae"
+    }
+  ],
+  "confirmations": [
+    {
+      "type": "confirm",
+      "message": "Open the Academy trial in this Code editor? Your current Code document will be retained and restored when you close Academy."
+    },
+    {
+      "type": "confirm",
+      "message": "Open the Academy trial in this Code editor? Your current Code document will be retained and restored when you close Academy."
+    },
+    {
+      "type": "confirm",
+      "message": "Open the Academy trial in this Code editor? Your current Code document will be retained and restored when you close Academy."
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "english-assisted-output.png",
+    "german-assignment-output.png"
+  ],
+  "fixtures": [
+    {
+      "assetId": "python.intro.code.output.predict",
+      "kind": "prediction-output",
+      "expectedStatus": "pass",
+      "observed": "Ada\nMilo\n",
+      "sourceSha256": "9104483fd4170246cd2be2a26b745532f95c9df66e54b97d7b1772cf4321194e",
+      "workerIndexes": [
+        1
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.modify.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "Ada Lina\n",
+      "sourceSha256": "6cc648f08ecf5a91d3dcb07a4e08a2a59bf2c3ca6082f7239c1572508ce89a5a",
+      "workerIndexes": [
+        2
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.modify.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Ada\nLina\n",
+      "sourceSha256": "98e0dabf84ac857aa2e730ef76fbe16900bb4e63af5d07e1550fc0b91da79941",
+      "workerIndexes": [
+        3
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.modify.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Ada\nLina\n",
+      "sourceSha256": "3ae4f87bc34dee85f268bcc19f53c8d7ee0bd6be057f38d60e459df4a2b89200",
+      "workerIndexes": [
+        4
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.independent.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "Omar\nNora\n",
+      "sourceSha256": "0c878fb59727bd8542ad740614075ed9adda6e1f09abead51d3fd29eb41ff9b9",
+      "workerIndexes": [
+        5
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.independent.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Nora\nOmar\n",
+      "sourceSha256": "68756ce5fb1403cf1fdafa21472e990b6a708ee053c901d2262a372cb3f0f80c",
+      "workerIndexes": [
+        6
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.independent.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Nora\nOmar\n",
+      "sourceSha256": "965185c97253d09dcda78eb9c6ec70e9b6655ac8ef33dd44a7c659b626f954cc",
+      "workerIndexes": [
+        7
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.predict",
+      "kind": "prediction-output",
+      "expectedStatus": "pass",
+      "observed": "8\n6 + 2\n",
+      "sourceSha256": "066f06fb9722e1d39cfe39266d324c608269f1c279f479ebb98879e0af83fd8f",
+      "workerIndexes": [
+        8
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.modify.starter",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "9 - 4\n",
+      "sourceSha256": "b043fd8c7941aa04d2a90b5156babaa65a67800e4786bae1f39ba8c72cc2f310",
+      "workerIndexes": [
+        9
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.modify.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "5\n",
+      "sourceSha256": "4dbe3f1fb54d2ab58bef73f3ee7c71abd5003ee8322bc51093f35d022f66311c",
+      "workerIndexes": [
+        10
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.modify.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "5\n",
+      "sourceSha256": "c9fe83ded973c02c1dab30776b162f132f300e8e5c3ef731dcafa84b0c69f4bb",
+      "workerIndexes": [
+        11
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.independent.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "9\n",
+      "sourceSha256": "468f58b39e3555a2194ed609f012d654a875c094c311891c7b2068d4a9fda114",
+      "workerIndexes": [
+        12
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.independent.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "18\n",
+      "sourceSha256": "c033315437e6b68783c8c651c75a2c13bc051d0bb276dde633026cfd42e7754a",
+      "workerIndexes": [
+        13
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.independent.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "18\n",
+      "sourceSha256": "555a5d502350e298e489cf34303cbaaef10fb1677f38d79f677c4df7d67953c3",
+      "workerIndexes": [
+        14
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.predict",
+      "kind": "prediction-output",
+      "expectedStatus": "pass",
+      "observed": "4\n9\n",
+      "sourceSha256": "d991d7a8bb6e4e4b2132fffd9fa696037d971c9c436e157eccfe855b11aad551",
+      "workerIndexes": [
+        15
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.modify.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "4\n4\n",
+      "sourceSha256": "ec46610899e24ee351a85d1616327cfa41113364b39233d8caa229d02f123d3f",
+      "workerIndexes": [
+        16
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.modify.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "9\n9\n",
+      "sourceSha256": "0c3e066d8be82af4a3af1930157f94edb0d7635348695a9270bef48ed5fe7563",
+      "workerIndexes": [
+        17
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.modify.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "9\n9\n",
+      "sourceSha256": "459bd638f02838e148bceb5785348f8f85a1cd004cc6731dd6e666bdfe319d60",
+      "workerIndexes": [
+        18
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.independent.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "24\n8\n",
+      "sourceSha256": "1cac08aec6623ad5ec6a42f8e413b1b09bcb8444faef78a04f47b6ed9d101412",
+      "workerIndexes": [
+        19
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.independent.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "15\n8\n",
+      "sourceSha256": "0d10ba0d3ff53f79cb58a7b21a64cd22718293cacaa2b18453fe2c4e78f26a7e",
+      "workerIndexes": [
+        20
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.independent.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "15\n8\n",
+      "sourceSha256": "af122a86697fcce58367d52ef2605c53ac61737c4e65089195adbbe8e09f650d",
+      "workerIndexes": [
+        21
+      ]
+    }
+  ],
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "playwright": "1.62.1",
+    "suppliedBrowserArgs": [
+      "--enable-automation"
+    ],
+    "browserExecutable": "Playwright-managed Chromium",
+    "browser": "151.0.7922.34",
+    "browserCommandLine": [
+      "/home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+      "--disable-field-trial-config",
+      "--disable-background-networking",
+      "--disable-background-timer-throttling",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-back-forward-cache",
+      "--disable-breakpad",
+      "--disable-client-side-phishing-detection",
+      "--disable-component-extensions-with-background-pages",
+      "--disable-component-update",
+      "--no-default-browser-check",
+      "--disable-default-apps",
+      "--disable-dev-shm-usage",
+      "--disable-edgeupdater",
+      "--disable-extensions",
+      "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion",
+      "--enable-features=CDPScreenshotNewSurface",
+      "--allow-pre-commit-input",
+      "--disable-hang-monitor",
+      "--disable-ipc-flooding-protection",
+      "--disable-popup-blocking",
+      "--disable-prompt-on-repost",
+      "--disable-renderer-backgrounding",
+      "--disable-updater-scheduler",
+      "--force-color-profile=srgb",
+      "--metrics-recording-only",
+      "--no-first-run",
+      "--password-store=basic",
+      "--use-mock-keychain",
+      "--no-service-autorun",
+      "--export-tagged-pdf",
+      "--disable-search-engine-choice-screen",
+      "--unsafely-disable-devtools-self-xss-warnings",
+      "--edge-skip-compat-layer-relaunch",
+      "--disable-infobars",
+      "--disable-search-engine-choice-screen",
+      "--disable-sync",
+      "--enable-unsafe-swiftshader",
+      "--headless",
+      "--hide-scrollbars",
+      "--mute-audio",
+      "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+      "--no-sandbox",
+      "--enable-automation",
+      "--user-data-dir=/tmp/playwright_chromiumdev_profile-3OtGE4",
+      "--remote-debugging-pipe",
+      "--no-startup-window",
+      "--use-gl=angle",
+      "--use-angle=swiftshader-webgl",
+      "--ozone-platform=headless",
+      "--allow-pre-commit-input"
+    ],
+    "pageCapabilities": {
+      "crossOriginIsolated": false,
+      "sharedArrayBuffer": false
+    }
+  },
+  "entryDocumentSha256": "873cada858fb8de7dec5adedb2a87d7ce4a8086bead30b82df06cd804aa06c7a",
+  "optionalReference": {
+    "sourceSha256": "b60b08470e5f0a215fd3243893b9f719f910b581e58051645525c530d142c6d6",
+    "observed": "900\n",
+    "workerIndexes": [
+      31
+    ]
+  },
+  "finishedAt": "2026-11-29T10:08:52.987Z"
+}
