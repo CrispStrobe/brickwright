@@ -117,7 +117,16 @@ export const validateAndBuildAcademyPack = ({trial, registry, files}) => {
     positive(trial.contentVersion, 'trial.contentVersion');
     requireThat(JSON.stringify(trial.locales) === JSON.stringify(['en', 'de']), 'trial locales must be en and de');
     keys(trial.runtime, ['id', 'language', 'engine', 'version', 'capabilities', 'qualification'], 'runtime');
-    for (const key of ['id', 'language', 'engine', 'version', 'qualification']) string(trial.runtime[key], `runtime.${key}`);
+    // Schema 1 dispatches the built-in Skulpt trial only. An arbitrary descriptor
+    // must not relabel that execution as another interpreter or language.
+    // More runtimes/capabilities require an explicit admission/schema change;
+    // this generator has no proof mechanism for upgrading qualification.
+    for (const [key, expected] of Object.entries({id: 'python3-light-skulpt', language: 'python',
+        engine: 'skulpt', version: '1.2.0'})) {
+        requireThat(trial.runtime[key] === expected, `unsupported trial runtime.${key}; expected ${expected}`);
+    }
+    requireThat(trial.runtime.qualification === 'trial-pending',
+        'runtime qualification must remain trial-pending without verified qualification evidence');
     list(trial.runtime.capabilities, 'runtime capabilities');
     requireThat(trial.runtime.capabilities.every(value => value === 'stdout'), 'unsupported trial runtime capability');
     unique(trial.runtime.capabilities, 'runtime capabilities');

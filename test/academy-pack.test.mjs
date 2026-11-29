@@ -47,6 +47,32 @@ test('generation is deterministic and both tracked GUI outputs are current', asy
     for (const relative of PACK_OUTPUTS) assert.equal(await readFile(path.join(root, relative), 'utf8'), expected);
 });
 
+test('the trial cannot relabel its Skulpt execution or claim unverified runtime qualification', () => {
+    assert.deepEqual(build().runtime, {id: 'python3-light-skulpt', language: 'python', engine: 'skulpt',
+        version: '1.2.0', capabilities: ['stdout'], qualification: 'trial-pending'});
+    for (const [field, value] of [['id', 'cpython'], ['language', 'javascript'], ['engine', 'pyodide'],
+        ['version', '3.13.0']]) {
+        const state = fresh();
+        state.trial.runtime[field] = value;
+        assert.throws(() => build(state), new RegExp(`unsupported trial runtime\\.${field}`));
+        delete state.trial.runtime[field];
+        assert.throws(() => build(state), new RegExp(`unsupported trial runtime\\.${field}`));
+    }
+    for (const qualification of ['qualified', 'browser-verified', 'trial-complete', '', undefined]) {
+        const state = fresh();
+        state.trial.runtime.qualification = qualification;
+        assert.throws(() => build(state), /qualification.*trial-pending/);
+    }
+});
+
+test('the trial requires exactly one stdout capability and refuses missing, duplicate or unknown claims', () => {
+    for (const capabilities of [undefined, [], ['stdout', 'stdout'], ['stdin'], ['stdout', 'filesystem']]) {
+        const state = fresh();
+        state.trial.runtime.capabilities = capabilities;
+        assert.throws(() => build(state), /runtime capabilit/);
+    }
+});
+
 test('license choices preserve OR permission and every AND obligation', () => {
     assert.deepEqual(validateLicenseSelection('PSF-2.0 OR 0BSD', '0BSD'), ['0BSD']);
     assert.deepEqual(validateLicenseSelection('GPL-3.0-only OR MIT', 'MIT'), ['MIT']);
