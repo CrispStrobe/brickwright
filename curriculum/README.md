@@ -90,7 +90,15 @@ creation. The ordinary PR build calls the same proof with `--built-app`, using
 the completed production build and a confined local HTTP server. The existing
 `lightartwork` browser shard also retains its caller, logs and artifacts.
 The [composed qualification record](../docs/academy-trial/2026-11-29/composed-qualification.json)
-records 408 focused checks and the required final-head hosted journey.
+records 416 focused checks and the required final-head hosted journey.
+Project ownership uses the original Stage object, which survives ordinary
+Stop and locale teardown; a replacement Stage, even with the same saved ID,
+cannot inherit the retired Academy workspace.
+The [hosted production receipt](../docs/academy-trial/2026-11-29/hosted-production-qualification.json)
+records 22/22 browser scenarios, 21 distinct execution fixtures, 32 actual
+workers and zero page errors on the Stage repair. The subsequent budget
+registration/test-target repair preserves those application bytes; its final
+automatic PR qualification remains the landing gate.
 The helper tests deliberately refuse stale,
 truncated, cancelled, timed-out, unsupported and incorrectly attributed data.
 

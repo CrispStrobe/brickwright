@@ -1,0 +1,32 @@
+{"sourceHead":"a95a4d8058e83eae00ed6b22512bd59dbbd6339a","actualProductionStopAll":true,"targetsArrayReplaced":true,"stageObjectPreserved":true,"currentAcademyOwnership":false}
+✖ ordinary VM Stop preserves Academy ownership of the unchanged Stage (pre-fix negative control) (1.695885ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6.252848
+
+✖ failing tests:
+
+test at [eval1]:11:1
+✖ ordinary VM Stop preserves Academy ownership of the unchanged Stage (pre-fix negative control) (1.695885ms)
+  AssertionError [ERR_ASSERTION]: ordinary VM Stop must preserve Academy ownership of the unchanged project
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file://[checkout]/[eval1]:27:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

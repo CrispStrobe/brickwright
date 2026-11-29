@@ -8282,6 +8282,12 @@
    "p95": null,
    "max": null,
    "readings": []
+  },
+  "Browser gate \u2014 Academy Python trial": {
+   "n": 0,
+   "p95": null,
+   "max": null,
+   "readings": []
   }
  }
 }

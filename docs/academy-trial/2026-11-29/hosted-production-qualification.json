@@ -1,0 +1,28 @@
+{
+  "schema": "bw.academy-hosted-production-qualification.v1",
+  "sourceHead": "3ba5d74bba00b453d54c5e82bd57f1560ddd2c0f",
+  "sourceTree": "b0fa5755dda3ac1088456a0e002438401b24bc96",
+  "workflowRun": 46249388126,
+  "buildJob": 141304754233,
+  "step": "Verify Academy browser behavior",
+  "artifactId": 15305468903,
+  "artifactSha256": "d1761d4b9bbdff9b776c71e72a8a927f67778a9fd020e3593d62965ba496df2e",
+  "result": {
+    "scenarios": 22,
+    "pass": 22,
+    "fail": 0,
+    "distinctExecutionFixtures": 21,
+    "actualWorkers": 32,
+    "pageErrors": 0,
+    "browser": "151.0.7922.34"
+  },
+  "files": {
+    "hosted-production-result.json": "55e8e5bdcd3520fbfe01614a88fc906a82f5d418b45f62fa4b14bc3f5f4267b2",
+    "hosted-production-run.log": "1e2131428252d4711f0d622228313f342dcbf1975e0b228e6b48ca732b18752e",
+    "hosted-production-english-assisted-output.png": "81607710bba97d5f7547a7674bd8f7674790d8b2c8a84efeb96a74a560e41582",
+    "hosted-production-german-assignment-output.png": "1f7e98b45c549008cf7191188ea96194b450276ba4e8afe47779bb2c0f54e14b"
+  },
+  "normalization": "Runner checkout prefixes in JSON/log text are replaced with [checkout]; PNG bytes are unchanged.",
+  "scope": "Actual production editor with the existing owned Skulpt worker. English/German UI, locale remount, Stop/rerun, reload recovery, attributed exports and legacy catalogue access. No novice-learning, native/offline, security or broad CPython claim.",
+  "landing": "This production-browser journey passed, but unit shard 6 found two budget-policy failures on the same head. The successful browser result does not waive those failures; their bounded correction and final automatic qualification are required before landing."
+}
