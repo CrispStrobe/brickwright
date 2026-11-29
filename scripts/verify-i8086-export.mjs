@@ -57,7 +57,7 @@ console.log(`driving ${APP}${PROOF_URL ? ' (PROOF_URL)' : ''}`);
 const PROG_A = 'DEVICE 8086\n\nWHEN flag clicked:\n  say "ALPHA"\n';
 const PROG_B = 'DEVICE 8086\n\nWHEN flag clicked:\n  say "BRAVO ZULU"\n';
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1400, height: 900}, acceptDownloads: true});
 const pageErrors = [];
 page.on('pageerror', e => { pageErrors.push(String(e).slice(0, 200)); console.log(`PAGEERR ${String(e).slice(0, 160)}`); });
@@ -90,15 +90,17 @@ async function waitFor (read, accept, timeoutMs = 60000, stepMs = 250) {
 async function typeProgram (text) {
     await typeIntoEditor(page, text);
     // The export button appears once the DEVICE line reads as an 8086.
-    await waitFor(() => page.locator('[data-testid="bw-export-8086-com"]').isVisible().catch(() => false),
+    await waitFor(() => page.locator('[data-testid="bw-download-8086"]').isVisible().catch(() => false),
         v => v === true, 30000);
 }
 
 /** Click a download control and return the downloaded bytes. */
-async function download (testid) {
+async function download (format) {
+    const choice = page.getByTestId('bw-download-8086-options');
+    if (format) await choice.selectOption(format);
     const [dl] = await Promise.all([
         page.waitForEvent('download'),
-        page.locator(`[data-testid="${testid}"]`).click()
+        page.getByTestId('bw-download-8086').click()
     ]);
     const stream = await dl.createReadStream();
     const chunks = [];
@@ -119,8 +121,8 @@ try {
         v => v === true, 60000);
 
     await typeProgram(PROG_A);
-    const comA = await download('bw-export-8086-com');
-    const imgA = await download('bw-export-8086-img');
+    const comA = await download();
+    const imgA = await download('img');
 
     check('the .COM download is a non-empty 8086 program', comA.bytes.length > 0 && comA.bytes.some(b => b !== 0),
         `${comA.name} ${comA.bytes.length} bytes`);
@@ -132,11 +134,11 @@ try {
         'the bootable image and the standalone .COM disagree');
 
     await typeProgram(PROG_B);
-    const comB = await download('bw-export-8086-com');
+    const comB = await download('com');
     check('a different program yields a different .COM (the export is the live assembler output)',
         Buffer.compare(comA.bytes, comB.bytes) !== 0, 'two different programs exported identical bytes');
 
-    const comB2 = await download('bw-export-8086-com');
+    const comB2 = await download();
     check('re-exporting the same program yields byte-identical output (reproducible)',
         Buffer.compare(comB.bytes, comB2.bytes) === 0, 'the same program exported different bytes twice');
 
