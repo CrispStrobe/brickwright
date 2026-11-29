@@ -1,0 +1,697 @@
+{
+  "schemaVersion": 2,
+  "target": "pico",
+  "fixtures": [
+    {
+      "schemaVersion": 1,
+      "fixture": "examples/compiler/pins.bas",
+      "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+      "generatedCSha256": "b45dea0a7831418a961e59e9ce414a7dfdea59ff1246f76f841c0e8ba983e119",
+      "target": "pico",
+      "build": {
+        "schemaVersion": 1,
+        "target": "pico",
+        "toolchain": "pico-sdk",
+        "artifacts": [
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-pins.uf2",
+            "bytes": 82944,
+            "sha256": "98bc62f4f5df08178501f92fb63805da0dec522b23ae6668685edd6cc1e51718",
+            "format": "uf2"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-pins.elf",
+            "bytes": 603568,
+            "sha256": "f2f54c68a133b2583ee778bd28a89b6b679e2fbf3f05c2878e2b1ee1c25d3873",
+            "format": "elf"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-pins.bin",
+            "bytes": 41448,
+            "sha256": "6bf802e109ff19be5b9d69240f34f215cae4e8315fe3f2b77ad28c121d602168",
+            "format": "bin"
+          }
+        ],
+        "commands": [
+          {
+            "executable": "cmake",
+            "args": [
+              "-S",
+              ".",
+              "-B",
+              "build",
+              "-DPICO_SDK_PATH=/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk",
+              "-DPICO_BOARD=pico",
+              "-DPICO_PLATFORM=rp2040",
+              "-DPICO_SDK_FETCH_FROM_GIT=OFF",
+              "-DCMAKE_BUILD_TYPE=MinSizeRel"
+            ]
+          },
+          {
+            "executable": "cmake",
+            "args": [
+              "--build",
+              "build",
+              "--parallel",
+              "2"
+            ]
+          }
+        ],
+        "validation": {
+          "status": "build-only",
+          "simulator": "not-run",
+          "hardware": "not-run"
+        }
+      },
+      "reference": {
+        "backend": "BBCSDL-WASM",
+        "trace": [
+          {
+            "sequence": 1,
+            "atMs": 0,
+            "type": "pin-mode",
+            "pin": 13,
+            "mode": "output"
+          },
+          {
+            "sequence": 2,
+            "atMs": 0,
+            "type": "digital-write",
+            "pin": 13,
+            "value": 1
+          },
+          {
+            "sequence": 3,
+            "atMs": 10,
+            "type": "delay",
+            "fromMs": 0,
+            "milliseconds": 10
+          },
+          {
+            "sequence": 4,
+            "atMs": 10,
+            "type": "digital-write",
+            "pin": 13,
+            "value": 0
+          },
+          {
+            "sequence": 5,
+            "atMs": 15,
+            "type": "delay",
+            "fromMs": 10,
+            "milliseconds": 5
+          },
+          {
+            "sequence": 6,
+            "atMs": 15,
+            "type": "digital-toggle",
+            "pin": 13,
+            "value": 1
+          }
+        ],
+        "output": "",
+        "status": "completed"
+      },
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "coldBoots": [
+        {
+          "pin": "GP13",
+          "edges": [
+            {
+              "atMs": 0.241728,
+              "value": 0
+            },
+            {
+              "atMs": 0.261464,
+              "value": 1
+            },
+            {
+              "atMs": 10.288696,
+              "value": 0
+            },
+            {
+              "atMs": 15.307912,
+              "value": 1
+            }
+          ],
+          "authoredEdges": [
+            {
+              "atMs": 0.261464,
+              "value": 1
+            },
+            {
+              "atMs": 10.288696,
+              "value": 0
+            },
+            {
+              "atMs": 15.307912,
+              "value": 1
+            }
+          ],
+          "intervals": [
+            {
+              "expectedMs": 10,
+              "observedMs": 10.027232,
+              "errorMs": 0.0272319999999997
+            },
+            {
+              "expectedMs": 5,
+              "observedMs": 5.019216,
+              "errorMs": 0.019216000000000122
+            }
+          ],
+          "output": "",
+          "simulatedMs": 100.00068,
+          "stats": {
+            "pinChangeCount": 38,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        },
+        {
+          "pin": "GP13",
+          "edges": [
+            {
+              "atMs": 0.241728,
+              "value": 0
+            },
+            {
+              "atMs": 0.261464,
+              "value": 1
+            },
+            {
+              "atMs": 10.288696,
+              "value": 0
+            },
+            {
+              "atMs": 15.307912,
+              "value": 1
+            }
+          ],
+          "authoredEdges": [
+            {
+              "atMs": 0.261464,
+              "value": 1
+            },
+            {
+              "atMs": 10.288696,
+              "value": 0
+            },
+            {
+              "atMs": 15.307912,
+              "value": 1
+            }
+          ],
+          "intervals": [
+            {
+              "expectedMs": 10,
+              "observedMs": 10.027232,
+              "errorMs": 0.0272319999999997
+            },
+            {
+              "expectedMs": 5,
+              "observedMs": 5.019216,
+              "errorMs": 0.019216000000000122
+            }
+          ],
+          "output": "",
+          "simulatedMs": 100.00068,
+          "stats": {
+            "pinChangeCount": 38,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "fixture": "examples/compiler/console.bas",
+      "sourceSha256": "5352a70d796ff9785ac51293bdfc4e77c39b49305cf077a1f0e3bf5f712820a7",
+      "generatedCSha256": "d8525658fab60dfb88aa178f00138dd555ac5a36361a77876a2b718d53844429",
+      "target": "pico",
+      "build": {
+        "schemaVersion": 1,
+        "target": "pico",
+        "toolchain": "pico-sdk",
+        "artifacts": [
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-console.uf2",
+            "bytes": 134656,
+            "sha256": "9d18cf3cb7e7a5efc99580576e582c4dba0def7d7f29787cad205ca13de051fe",
+            "format": "uf2"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-console.elf",
+            "bytes": 779068,
+            "sha256": "2857043e5c870d3de581cecf031b95c0aa1134f24dd21506576c22b7f478249b",
+            "format": "elf"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-console.bin",
+            "bytes": 67080,
+            "sha256": "78051018d99ec00c2e8ecb3804751938adae4a8548a75fc2e435bd083fc8fa2d",
+            "format": "bin"
+          }
+        ],
+        "commands": [
+          {
+            "executable": "cmake",
+            "args": [
+              "-S",
+              ".",
+              "-B",
+              "build",
+              "-DPICO_SDK_PATH=/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk",
+              "-DPICO_BOARD=pico",
+              "-DPICO_PLATFORM=rp2040",
+              "-DPICO_SDK_FETCH_FROM_GIT=OFF",
+              "-DCMAKE_BUILD_TYPE=MinSizeRel"
+            ]
+          },
+          {
+            "executable": "cmake",
+            "args": [
+              "--build",
+              "build",
+              "--parallel",
+              "2"
+            ]
+          }
+        ],
+        "validation": {
+          "status": "build-only",
+          "simulator": "not-run",
+          "hardware": "not-run"
+        }
+      },
+      "reference": {
+        "backend": "BBCSDL-WASM",
+        "trace": [],
+        "output": "board console\r\n     12345\r\n      1.25\r\n      11.5\r\nstrck\r\ndone\r\n",
+        "status": "completed"
+      },
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "coldBoots": [
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "board console\r\n     12345\r\n      1.25\r\n      11.5\r\nstrck\r\ndone\r\n",
+          "simulatedMs": 100.000816,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        },
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "board console\r\n     12345\r\n      1.25\r\n      11.5\r\nstrck\r\ndone\r\n",
+          "simulatedMs": 100.000816,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "fixture": "examples/compiler/decimal.bas",
+      "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+      "generatedCSha256": "940208fe81ae5479764ebe9e7f263ef3d756a889ddb25722b5c4d6f1e634ec57",
+      "target": "pico",
+      "build": {
+        "schemaVersion": 1,
+        "target": "pico",
+        "toolchain": "pico-sdk",
+        "artifacts": [
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-decimal.uf2",
+            "bytes": 101376,
+            "sha256": "496d1abb04c202fed88f0b91e9f10a93204958295ee34cf72a666ccf615bd108",
+            "format": "uf2"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-decimal.elf",
+            "bytes": 673560,
+            "sha256": "5e1b2f2c5356cac33e98a37d37931d605d5cf3fa4aa4bc69d5f2bb6ae4767cc7",
+            "format": "elf"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-decimal.bin",
+            "bytes": 50656,
+            "sha256": "51d72b30f77acd40f0268189e623192b705079f991796c5a9bc818588e5f4825",
+            "format": "bin"
+          }
+        ],
+        "commands": [
+          {
+            "executable": "cmake",
+            "args": [
+              "-S",
+              ".",
+              "-B",
+              "build",
+              "-DPICO_SDK_PATH=/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk",
+              "-DPICO_BOARD=pico",
+              "-DPICO_PLATFORM=rp2040",
+              "-DPICO_SDK_FETCH_FROM_GIT=OFF",
+              "-DCMAKE_BUILD_TYPE=MinSizeRel"
+            ]
+          },
+          {
+            "executable": "cmake",
+            "args": [
+              "--build",
+              "build",
+              "--parallel",
+              "2"
+            ]
+          }
+        ],
+        "validation": {
+          "status": "build-only",
+          "simulator": "not-run",
+          "hardware": "not-run"
+        }
+      },
+      "reference": {
+        "backend": "BBCSDL-WASM",
+        "trace": [],
+        "output": "   1.7E308\r\n    1E-308\r\n4.94065646E-324\r\n4.94065646E-324\r\n4.94065646E-324\r\n        -0\r\n1.23456788\r\n       1E9\r\n    0.0001\r\n         0\r\n        -1\r\n      -125\r\ndone\r\n",
+        "status": "completed"
+      },
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "coldBoots": [
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "   1.7E308\r\n    1E-308\r\n4.94065646E-324\r\n4.94065646E-324\r\n4.94065646E-324\r\n        -0\r\n1.23456788\r\n       1E9\r\n    0.0001\r\n         0\r\n        -1\r\n      -125\r\ndone\r\n",
+          "simulatedMs": 100.000776,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        },
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "   1.7E308\r\n    1E-308\r\n4.94065646E-324\r\n4.94065646E-324\r\n4.94065646E-324\r\n        -0\r\n1.23456788\r\n       1E9\r\n    0.0001\r\n         0\r\n        -1\r\n      -125\r\ndone\r\n",
+          "simulatedMs": 100.000776,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "fixture": "examples/compiler/overflow.bas",
+      "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+      "generatedCSha256": "0ad124b726ab11ebdcdd1ff2d6b959fb398b7f19b9208e909027b4d4febeb2f6",
+      "target": "pico",
+      "build": {
+        "schemaVersion": 1,
+        "target": "pico",
+        "toolchain": "pico-sdk",
+        "artifacts": [
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-overflow.uf2",
+            "bytes": 97280,
+            "sha256": "0326aaee83f38b132633d9b526438430f2052ef1536c127d0d0a8a58453be283",
+            "format": "uf2"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-overflow.elf",
+            "bytes": 656856,
+            "sha256": "6512149118c09e54113d3f523b32d7f8647bcfcaaeaac23fcedd685c95163043",
+            "format": "elf"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-overflow.bin",
+            "bytes": 48632,
+            "sha256": "ec964b3e53bb4c3165c05af70f451aa6133ccb51f58f8603d81af396a8ef128a",
+            "format": "bin"
+          }
+        ],
+        "commands": [
+          {
+            "executable": "cmake",
+            "args": [
+              "-S",
+              ".",
+              "-B",
+              "build",
+              "-DPICO_SDK_PATH=/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk",
+              "-DPICO_BOARD=pico",
+              "-DPICO_PLATFORM=rp2040",
+              "-DPICO_SDK_FETCH_FROM_GIT=OFF",
+              "-DCMAKE_BUILD_TYPE=MinSizeRel"
+            ]
+          },
+          {
+            "executable": "cmake",
+            "args": [
+              "--build",
+              "build",
+              "--parallel",
+              "2"
+            ]
+          }
+        ],
+        "validation": {
+          "status": "build-only",
+          "simulator": "not-run",
+          "hardware": "not-run"
+        }
+      },
+      "reference": {
+        "backend": "BBCSDL-WASM",
+        "trace": [],
+        "output": "before overflow\r\n",
+        "status": "error",
+        "error": {
+          "code": 20,
+          "message": "Number too big",
+          "basicLine": 3,
+          "kind": "basic",
+          "line": 3,
+          "filename": "overflow.bas"
+        }
+      },
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-prefix-and-runtime-error"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "coldBoots": [
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "before overflow\r\nBASIC line 3: numeric overflow or domain error\r\n",
+          "programOutput": "before overflow\r\n",
+          "runtimeDiagnostic": "BASIC line 3: numeric overflow or domain error\r\n",
+          "simulatedMs": 100.000784,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        },
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "before overflow\r\nBASIC line 3: numeric overflow or domain error\r\n",
+          "programOutput": "before overflow\r\n",
+          "runtimeDiagnostic": "BASIC line 3: numeric overflow or domain error\r\n",
+          "simulatedMs": 100.000784,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "fixture": "examples/compiler/formatted-data.bas",
+      "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+      "generatedCSha256": "993ce4a7d85b9b2090c90d043ab69ba148b8c663018076871049da945e7699e8",
+      "target": "pico",
+      "build": {
+        "schemaVersion": 1,
+        "target": "pico",
+        "toolchain": "pico-sdk",
+        "artifacts": [
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-formatted-data.uf2",
+            "bytes": 101888,
+            "sha256": "2c8a46fae6fd5ff7137db0ab8042b02a8661669d36316cecbb5f00c9a2dda99b",
+            "format": "uf2"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-formatted-data.elf",
+            "bytes": 673640,
+            "sha256": "4cc059fe686c4bd3484eb0a5ee33f75e533553761a5d92f8d1206f790b63e84d",
+            "format": "elf"
+          },
+          {
+            "path": "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards/pico-formatted-data.bin",
+            "bytes": 50744,
+            "sha256": "ada608f98e085075951817110c683edc0eeebe7aa419d985db6ae7ab2f916d45",
+            "format": "bin"
+          }
+        ],
+        "commands": [
+          {
+            "executable": "cmake",
+            "args": [
+              "-S",
+              ".",
+              "-B",
+              "build",
+              "-DPICO_SDK_PATH=/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk",
+              "-DPICO_BOARD=pico",
+              "-DPICO_PLATFORM=rp2040",
+              "-DPICO_SDK_FETCH_FROM_GIT=OFF",
+              "-DCMAKE_BUILD_TYPE=MinSizeRel"
+            ]
+          },
+          {
+            "executable": "cmake",
+            "args": [
+              "--build",
+              "build",
+              "--parallel",
+              "2"
+            ]
+          }
+        ],
+        "validation": {
+          "status": "build-only",
+          "simulator": "not-run",
+          "hardware": "not-run"
+        }
+      },
+      "reference": {
+        "backend": "BBCSDL-WASM",
+        "trace": [],
+        "output": "hello world\r\n      3.50\r\n42\r\n      0.33\r\nhello world\r\n",
+        "status": "completed"
+      },
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "coldBoots": [
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "hello world\r\n      3.50\r\n42\r\n      0.33\r\nhello world\r\n",
+          "simulatedMs": 100.000784,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        },
+        {
+          "pin": "GP13",
+          "edges": [],
+          "authoredEdges": [],
+          "intervals": [],
+          "output": "hello world\r\n      3.50\r\n42\r\n      0.33\r\nhello world\r\n",
+          "simulatedMs": 100.000784,
+          "stats": {
+            "pinChangeCount": 33,
+            "advanceToCount": 100,
+            "adcReadCount": 0
+          }
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "status": "simulator-pin-trace-passed",
+    "simulator": "Brickwright/rp2040js",
+    "hardware": "not-run",
+    "circuitPhysics": false,
+    "fixtures": 5,
+    "coldBootsPerFixture": 2,
+    "timingToleranceMs": 1
+  }
+}

@@ -1,0 +1,208 @@
+TAP version 13
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/overlay/scratch-gui/src/lib/bw-matrix/code-languages.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the selected machine exposes its native languages and the separate browser BASIC interpreter
+ok 1 - the selected machine exposes its native languages and the separate browser BASIC interpreter
+  ---
+  duration_ms: 3.575905
+  type: 'test'
+  ...
+# Subtest: BASIC profiles respect the selected machine and retain a compatible preference
+ok 2 - BASIC profiles respect the selected machine and retain a compatible preference
+  ---
+  duration_ms: 4.642493
+  type: 'test'
+  ...
+# Subtest: browser BBC availability makes no native interpreter, compiler or downloadable-media claim
+ok 3 - browser BBC availability makes no native interpreter, compiler or downloadable-media claim
+  ---
+  duration_ms: 0.451081
+  type: 'test'
+  ...
+# Subtest: PicoBB receives a complete numbered listing and one RUN command
+ok 4 - PicoBB receives a complete numbered listing and one RUN command
+  ---
+  duration_ms: 1.285725
+  type: 'test'
+  ...
+# Subtest: machine filtering keeps authored drafts and lets stale generated views regenerate
+ok 5 - machine filtering keeps authored drafts and lets stale generated views regenerate
+  ---
+  duration_ms: 0.498712
+  type: 'test'
+  ...
+# Subtest: PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case
+ok 6 - PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case
+  ---
+  duration_ms: 1.026208
+  type: 'test'
+  ...
+# Subtest: Stefan’s BASIC uses numbered lines and respects the UART editor limit
+ok 7 - Stefan’s BASIC uses numbered lines and respects the UART editor limit
+  ---
+  duration_ms: 0.362079
+  type: 'test'
+  ...
+# Subtest: the two standalone Pico editors retain independent drafts across conversions
+ok 8 - the two standalone Pico editors retain independent drafts across conversions
+  ---
+  duration_ms: 0.417381
+  type: 'test'
+  ...
+# Subtest: compiler packaging fixture fails closed when Git is absent
+ok 9 - compiler packaging fixture fails closed when Git is absent
+  ---
+  duration_ms: 13.661363
+  type: 'test'
+  ...
+# Subtest: compiler packaging fixture fails closed on a real nonzero Git result
+ok 10 - compiler packaging fixture fails closed on a real nonzero Git result
+  ---
+  duration_ms: 11.942693
+  type: 'test'
+  ...
+# Subtest: default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds
+ok 11 - default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds
+  ---
+  duration_ms: 132.259174
+  type: 'test'
+  ...
+# Subtest: local source overrides and packaged assets must match locked hashes without replacing good assets
+ok 12 - local source overrides and packaged assets must match locked hashes without replacing good assets
+  ---
+  duration_ms: 36.098397
+  type: 'test'
+  ...
+# Subtest: mutable revisions are refused before fetching or staging
+ok 13 - mutable revisions are refused before fetching or staging
+  ---
+  duration_ms: 23.51121
+  type: 'test'
+  ...
+# (node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/overlay/scratch-gui/src/lib/crispbasic-compiler.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Compile BASIC is the mandatory fifteenth complete-editor production scenario
+ok 14 - Compile BASIC is the mandatory fifteenth complete-editor production scenario
+  ---
+  duration_ms: 1.16155
+  type: 'test'
+  ...
+# Subtest: the public compiler proof checks all loaded locked bytes, complete C download and retained BASIC
+ok 15 - the public compiler proof checks all loaded locked bytes, complete C download and retained BASIC
+  ---
+  duration_ms: 38.573598
+  type: 'test'
+  ...
+# Subtest: the production proof refuses an omitted public compiler click
+ok 16 - the production proof refuses an omitted public compiler click
+  ---
+  duration_ms: 8.044529
+  type: 'test'
+  ...
+# Subtest: the production proof cannot silently select the browser interpreter instead of C99
+ok 17 - the production proof cannot silently select the browser interpreter instead of C99
+  ---
+  duration_ms: 9.679924
+  type: 'test'
+  ...
+# Subtest: the production compiler proof detects missing compiler module
+ok 18 - the production compiler proof detects missing compiler module
+  ---
+  duration_ms: 10.355651
+  type: 'test'
+  ...
+# Subtest: the production compiler proof detects changed emitted compiler bytes
+ok 19 - the production compiler proof detects changed emitted compiler bytes
+  ---
+  duration_ms: 14.865185
+  type: 'test'
+  ...
+# Subtest: the production compiler proof detects replacement C source
+ok 20 - the production compiler proof detects replacement C source
+  ---
+  duration_ms: 13.652999
+  type: 'test'
+  ...
+# Subtest: the production compiler proof detects lost authored BASIC
+ok 21 - the production compiler proof detects lost authored BASIC
+  ---
+  duration_ms: 15.700288
+  type: 'test'
+  ...
+# Subtest: the real compiler optimizer tests have a mandatory prepared production owner
+ok 22 - the real compiler optimizer tests have a mandatory prepared production owner
+  ---
+  duration_ms: 3.464609
+  type: 'test'
+  ...
+# Subtest: the optimizer route refuses omissions, early execution and softened prerequisites
+ok 23 - the optimizer route refuses omissions, early execution and softened prerequisites
+  ---
+  duration_ms: 5.922649
+  type: 'test'
+  ...
+# Subtest: both nested path triggers and the final emitted compiler check remain binding
+ok 24 - both nested path triggers and the final emitted compiler check remain binding
+  ---
+  duration_ms: 2.493783
+  type: 'test'
+  ...
+# (node:22) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/overlay/scratch-gui/src/lib/crispbasic-compiler.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document
+ok 25 - Compile BASIC passes the exact editor text to C99 and retains the authored BASIC document
+  ---
+  duration_ms: 6.089518
+  type: 'test'
+  ...
+# Subtest: source diagnostics keep the BASIC document and highlight the physical source line
+ok 26 - source diagnostics keep the BASIC document and highlight the physical source line
+  ---
+  duration_ms: 6.620227
+  type: 'test'
+  ...
+# Subtest: an asynchronous compiler load cannot overwrite an edited or replaced document
+ok 27 - an asynchronous compiler load cannot overwrite an edited or replaced document
+  ---
+  duration_ms: 3.033597
+  type: 'test'
+  ...
+# Subtest: compiler adapter maps only exact supported targets and preserves compiler diagnostics
+ok 28 - compiler adapter maps only exact supported targets and preserves compiler diagnostics
+  ---
+  duration_ms: 0.939128
+  type: 'test'
+  ...
+# Subtest: Pico SDK output and wrong Uno targets are refused before the hosted route
+ok 29 - Pico SDK output and wrong Uno targets are refused before the hosted route
+  ---
+  duration_ms: 0.303312
+  type: 'test'
+  ...
+# Subtest: Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape
+ok 30 - Uno uses the existing C compiler seam with binary64 requirements and unchanged firmware handoff shape
+  ---
+  duration_ms: 0.670649
+  type: 'test'
+  ...
+# Subtest: checked-in editor and compiler adapter mirrors remain exact
+ok 31 - checked-in editor and compiler adapter mirrors remain exact
+  ---
+  duration_ms: 3.436928
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 375.902055

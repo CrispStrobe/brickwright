@@ -62,6 +62,7 @@ import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCod
 import {validateCrispBasicPseudocode} from '/test-gui/lib/sb3-creator-crispbasic-mode.js';
 // This focused shell has no CAD pane. Its full-editor counterpart qualifies CAD.
 const process = {env: {BW_ENABLE_CAD: false}};
+const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
 ${locale}
 ${labels}
 

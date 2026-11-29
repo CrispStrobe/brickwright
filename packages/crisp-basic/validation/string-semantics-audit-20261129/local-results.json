@@ -1,0 +1,21 @@
+{
+  "inputFiles": 130,
+  "changed": [],
+  "sourceStable": true,
+  "suites": {
+    "source": 187,
+    "native": 87,
+    "wasm": 198,
+    "parity": 11,
+    "compiler": 57,
+    "compiler-native": 243,
+    "compiler-binary64": 201
+  },
+  "totalPassed": 984,
+  "failures": 0,
+  "skipped": 0,
+  "cancelled": 0,
+  "todos": 0,
+  "logSha256": "e3d00be0ada6b0d76eb837265666eb0540bf2b4be074e355cde6463cac27e77c",
+  "inputManifestSha256": "b467766fc1531a7bcedfa17786ef2fb2c42750caa2afb57b049d42ecbc89b783"
+}

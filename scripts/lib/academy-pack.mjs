@@ -108,9 +108,81 @@ const canonical = value => Array.isArray(value) ? value.map(canonical) :
     value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
 export const serializeAcademyPack = pack => `${JSON.stringify(canonical(pack), null, 2)}\n`;
 
+// History compatibility is deliberately additive: an explicitly pinned earlier
+// pack may identify old attempts only for lessons and source assets which still
+// have exactly the same meaning. It does not admit old recovery-file envelopes.
+const buildCompatibleHistory = (trial, codeAssets, verifyFile) => {
+    if (trial.historyPacks === undefined) return [];
+    list(trial.historyPacks, 'history packs', 0);
+    unique(trial.historyPacks.map(record => record?.path), 'history pack paths');
+    const lessonsById = new Map(trial.lessons.map(lesson => [lesson.id, lesson]));
+    const assetsById = new Map(codeAssets.map(asset => [asset.id, asset]));
+    const histories = trial.historyPacks.map(record => {
+        keys(record, ['path', 'sha256', 'bytes'], 'history pack');
+        let previous;
+        const text = verifyFile(record, 'history pack');
+        try { previous = JSON.parse(text); } catch { fail('history pack must be valid JSON'); }
+        const fields = ['schemaVersion', 'id', 'contentVersion', 'sourceIds', 'locales', 'runtime', 'lessons',
+            'codeAssets', 'licensePolicyVersion', 'references', 'sources', 'licenseTexts', 'notices', 'packDigest'];
+        keys(previous, [...fields, 'compatibleHistory'], 'history pack');
+        requireThat(fields.every(field => Object.hasOwn(previous, field)) && previous.schemaVersion === 1 &&
+            previous.licensePolicyVersion === 1, 'unsupported history pack schema');
+        const {packDigest, ...payload} = previous;
+        requireThat(typeof packDigest === 'string' && /^[0-9a-f]{64}$/.test(packDigest) &&
+            digest(serializeAcademyPack(payload)) === packDigest, 'history pack canonical digest mismatch');
+        positive(previous.contentVersion, 'history pack contentVersion');
+        requireThat(previous.id === trial.id && previous.contentVersion < trial.contentVersion,
+            'history pack must be an older version of the same pack');
+        requireThat(serializeAcademyPack(previous.runtime) === serializeAcademyPack(trial.runtime) &&
+            serializeAcademyPack(previous.locales) === serializeAcademyPack(trial.locales),
+        'history pack runtime or locales changed');
+        list(previous.lessons, 'history lessons');
+        list(previous.codeAssets, 'history code assets');
+        unique(previous.lessons.map(lesson => lesson?.id), 'history lessons');
+        unique(previous.codeAssets.map(asset => asset?.id), 'history code assets');
+        const previousAssets = new Map(previous.codeAssets.map(asset => [asset?.id, asset]));
+        for (const lesson of previous.lessons) {
+            identifier(lesson?.id, 'history lesson');
+            requireThat(lessonsById.has(lesson.id) &&
+                serializeAcademyPack(lesson) === serializeAcademyPack(lessonsById.get(lesson.id)),
+            `history lesson changed or removed: ${lesson.id}`);
+            const refs = new Set(lesson.activities.flatMap(activity => [activity.exampleRef, activity.starterRef,
+                activity.solutionRef, ...(activity.alternateSolutionRefs || []), ...(activity.negativeControlRefs || [])]
+                .filter(ref => ref !== undefined)));
+            for (const ref of refs) requireThat(previousAssets.has(ref) && assetsById.has(ref) &&
+                serializeAcademyPack(previousAssets.get(ref)) === serializeAcademyPack(assetsById.get(ref)),
+            `history code asset changed or missing: ${ref}`);
+        }
+        // Validate this known schema field, but never inherit these entries.
+        // An ancestor needs its own explicitly pinned snapshot in historyPacks.
+        if (previous.compatibleHistory !== undefined) {
+            list(previous.compatibleHistory, 'previous compatible history', 0);
+            unique(previous.compatibleHistory.map(entry => entry?.packVersion), 'previous history versions');
+            unique(previous.compatibleHistory.map(entry => entry?.packDigest), 'previous history digests');
+            for (const entry of previous.compatibleHistory) {
+                keys(entry, ['packId', 'packVersion', 'packDigest', 'lessonIds'], 'previous compatible history');
+                positive(entry.packVersion, 'previous history version');
+                requireThat(entry.packId === previous.id && entry.packVersion < previous.contentVersion &&
+                    typeof entry.packDigest === 'string' && /^[0-9a-f]{64}$/.test(entry.packDigest),
+                'unsupported previous compatible history');
+                list(entry.lessonIds, 'previous history lesson ids');
+                unique(entry.lessonIds, 'previous history lesson ids');
+                requireThat(entry.lessonIds.every(id => previous.lessons.some(lesson => lesson.id === id)),
+                    'unknown previous history lesson');
+            }
+        }
+        return {packId: previous.id, packVersion: previous.contentVersion, packDigest,
+            lessonIds: previous.lessons.map(lesson => lesson.id)};
+    });
+    unique(histories.map(entry => entry.packVersion), 'history pack versions');
+    unique(histories.map(entry => entry.packDigest), 'history pack digests');
+    return histories;
+};
+
 export const validateAndBuildAcademyPack = ({trial, registry, files}) => {
     object(files, 'files');
-    keys(trial, ['schemaVersion', 'id', 'contentVersion', 'sourceIds', 'locales', 'runtime', 'lessons', 'codeAssets'], 'trial');
+    keys(trial, ['schemaVersion', 'id', 'contentVersion', 'sourceIds', 'locales', 'runtime', 'lessons', 'codeAssets',
+        'historyPacks'], 'trial');
     requireThat(trial.schemaVersion === 1 && registry?.schemaVersion === 1, 'unsupported schema version');
     requireThat(registry.policyVersion === 1, 'unsupported license policy version');
     identifier(trial.id, 'trial');
@@ -375,8 +447,11 @@ export const validateAndBuildAcademyPack = ({trial, registry, files}) => {
         return {...source};
     });
     const usedNotices = [...new Set(publicSources.flatMap(source => source.noticeIds))].sort();
+    const compatibleHistory = buildCompatibleHistory(trial, codeAssets, verifyFile);
+    const {historyPacks, ...publicTrial} = trial;
     const pack = {
-        ...trial,
+        ...publicTrial,
+        ...(compatibleHistory.length ? {compatibleHistory} : {}),
         licensePolicyVersion: registry.policyVersion,
         codeAssets,
         references: publicReferences,

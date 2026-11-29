@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "python.intro.trial",
-  "contentVersion": 1,
+  "contentVersion": 2,
   "sourceIds": [
     "brickwright.trial.prose.v1"
   ],
@@ -765,6 +765,907 @@
       "sourceIds": [
         "brickwright.trial.prose.v1"
       ]
+    },
+    {
+      "id": "python.intro.values.types",
+      "contentVersion": 1,
+      "semanticRevision": 1,
+      "localeRevisions": {
+        "en": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        },
+        "de": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        }
+      },
+      "title": {
+        "en": "Values and types",
+        "de": "Werte und Datentypen"
+      },
+      "intro": {
+        "en": "A value has a type. Whole-number literals such as 12 have type int. Decimal literals such as 12.5 have type float; Python uses a dot, not a comma, in these literals. Quoted text such as \"12\" has type str, even when it looks like a number. The unquoted values True and False have type bool. The supplied expression type(value) == int asks whether a value has exactly type int. Its answer is True or False. Similar-looking output does not prove that two values have the same type.",
+        "de": "Ein Wert hat einen Datentyp. Ganzzahlliterale wie 12 haben den Typ int. Dezimalliterale wie 12.5 haben den Typ float; Python verwendet darin einen Punkt und kein Komma. Text in Anführungszeichen wie \"12\" hat den Typ str, auch wenn er wie eine Zahl aussieht. Die Werte True und False ohne Anführungszeichen haben den Typ bool. Der vorgegebene Ausdruck type(value) == int prüft, ob ein Wert genau den Typ int hat. Seine Antwort ist True oder False. Ähnliche Ausgaben beweisen nicht, dass zwei Werte denselben Datentyp haben."
+      },
+      "objectives": {
+        "en": [
+          "Distinguish int, float, str and bool literals.",
+          "Use the supplied type check to distinguish values with similar output.",
+          "Choose values that meet a stated type requirement."
+        ],
+        "de": [
+          "Unterscheide Literale der Typen int, float, str und bool.",
+          "Unterscheide mit der vorgegebenen Typprüfung Werte mit ähnlicher Ausgabe.",
+          "Wähle Werte, die eine vorgegebene Typanforderung erfüllen."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.output",
+        "python.intro.programs.expressions"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.values.types.support.inspection",
+          "text": {
+            "en": "Keep the supplied print(type(...) == ...) structure while choosing values. type(...) inspects a value; int, float, str and bool name types and are not quoted here. Two equals signs, ==, compare; one equals sign, =, assigns a value to a name. These calls and comparisons are explained scaffolding, not evidence that you can define functions or complete the later comparisons lesson.",
+            "de": "Behalte die vorgegebene Struktur print(type(...) == ...) bei und wähle passende Werte. type(...) untersucht einen Wert; int, float, str und bool bezeichnen Datentypen und stehen hier ohne Anführungszeichen. Zwei Gleichheitszeichen, ==, vergleichen; ein Gleichheitszeichen, =, weist einem Namen einen Wert zu. Diese Aufrufe und Vergleiche sind erklärte Hilfsmittel. Sie belegen nicht, dass du Funktionen definieren kannst oder die spätere Vergleichslektion abgeschlossen hast."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.types.support.literal-spelling",
+          "text": {
+            "en": "True and False begin with capital letters. \"True\" and \"False\" are strings because they have quotes. 0 is an int, 0.0 is a float, and \"\" is an empty string. In this lesson a type check asks about the type, not whether the value itself is true.",
+            "de": "True und False beginnen mit Großbuchstaben. \"True\" und \"False\" sind Zeichenketten, weil sie in Anführungszeichen stehen. 0 ist ein int, 0.0 ein float und \"\" eine leere Zeichenkette. Die Typprüfung in dieser Lektion fragt nach dem Datentyp und nicht danach, ob der Wert selbst wahr ist."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "activities": [
+        {
+          "id": "python.intro.values.types.predict",
+          "kind": "prediction",
+          "prompt": {
+            "en": "Predict the four answers before running. Pay attention to quotes and to the type named after ==.",
+            "de": "Sage die vier Antworten vor dem Ausführen voraus. Achte auf Anführungszeichen und auf den Typ hinter ==."
+          },
+          "exampleRef": "python.intro.code.types.predict",
+          "choices": [
+            {
+              "id": "exact-types",
+              "stdout": "True\nFalse\nTrue\nFalse\n",
+              "feedback": {
+                "en": "12 is an int, \"12\" is a str, 12.5 is a float, and True is a bool rather than a str.",
+                "de": "12 ist ein int, \"12\" ein str, 12.5 ein float und True ein bool statt eines str."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "quotes-ignored",
+              "stdout": "True\nTrue\nTrue\nFalse\n",
+              "feedback": {
+                "en": "The quotes make \"12\" text. A digit inside a string does not give the string type int.",
+                "de": "Die Anführungszeichen machen \"12\" zu Text. Eine Ziffer in einer Zeichenkette gibt ihr nicht den Typ int."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "boolean-as-text",
+              "stdout": "True\nFalse\nTrue\nTrue\n",
+              "feedback": {
+                "en": "True without quotes is a Boolean value. Only the quoted spelling \"True\" is a string.",
+                "de": "True ohne Anführungszeichen ist ein boolescher Wert. Erst die Schreibweise \"True\" in Anführungszeichen ist eine Zeichenkette."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "correctChoiceId": "exact-types",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.types.example",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.types.predict",
+          "explanation": {
+            "en": "Run the program and compare all four lines with your prediction. Each check first finds the literal's type, then compares it with the named type. The second and fourth checks are false for different reasons: their values are a string and a Boolean, respectively.",
+            "de": "Führe das Programm aus und vergleiche alle vier Zeilen mit deiner Vorhersage. Jede Prüfung bestimmt zuerst den Typ des Literals und vergleicht ihn dann mit dem genannten Typ. Die zweite und die vierte Prüfung sind aus verschiedenen Gründen falsch: Ihre Werte sind eine Zeichenkette beziehungsweise ein boolescher Wert."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.types.contrast",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.types.contrast",
+          "explanation": {
+            "en": "The first two output lines both look like 7, but the next two checks distinguish integer 7 from string \"7\". The final line is True because False has type bool. It does not claim that False itself is true. Predict which output lines would change if the quoted \"7\" were replaced with \"seven\". You can edit source in the following code tasks.",
+            "de": "Die ersten beiden Ausgabezeilen sehen beide wie 7 aus. Die nächsten beiden Prüfungen unterscheiden jedoch die Ganzzahl 7 von der Zeichenkette \"7\". Die letzte Zeile ist True, weil False den Typ bool hat. Das bedeutet nicht, dass False selbst wahr ist. Sage voraus, welche Ausgabezeilen sich ändern würden, wenn \"7\" in Anführungszeichen durch \"seven\" ersetzt würde. In den folgenden Programmieraufgaben kannst du Quelltext bearbeiten."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.types.modify",
+          "kind": "code",
+          "prompt": {
+            "en": "Change only the literal inside each type(...) call so that all three lines print True. Use an integer, a string and a Boolean, in that order. Keep the print/type/comparison structure and the named types.",
+            "de": "Ändere nur das Literal in jedem type(...)-Aufruf, sodass alle drei Zeilen True ausgeben. Verwende der Reihe nach eine Ganzzahl, eine Zeichenkette und einen booleschen Wert. Behalte print, type, die Vergleiche und die genannten Datentypen bei."
+          },
+          "starterRef": "python.intro.code.types.modify.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "True\nTrue\nTrue\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "match-type",
+              "text": {
+                "en": "Read the type after == on each line before choosing its value.",
+                "de": "Lies zuerst den Typ hinter == in jeder Zeile und wähle dann ihren Wert."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "quotes-matter",
+              "text": {
+                "en": "A whole number needs no quotes. Text needs quotes. A Boolean uses True or False without quotes.",
+                "de": "Eine Ganzzahl braucht keine Anführungszeichen. Text braucht sie. Für einen booleschen Wert verwendest du True oder False ohne Anführungszeichen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "boolean-check",
+              "text": {
+                "en": "For the final line, type(False) == bool is also True.",
+                "de": "Auch type(False) == bool ergibt in der letzten Zeile True."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.types.modify.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.types.modify.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.types.modify.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Did you keep the inspection structure instead of replacing each line with print(True)?",
+              "Why can either True or False satisfy the final type requirement?",
+              "What would happen to the first check if you put quotes around its integer?"
+            ],
+            "de": [
+              "Hast du die Prüfstruktur beibehalten, statt jede Zeile durch print(True) zu ersetzen?",
+              "Warum erfüllen sowohl True als auch False die letzte Typanforderung?",
+              "Was passiert bei der ersten Prüfung, wenn du ihre Ganzzahl in Anführungszeichen setzt?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "Many literals satisfy these three type requirements. 0, \"zero\" and False are another valid set. The automatic check verifies the three output lines; preserving and explaining the inspection structure is a separate source-review question.",
+            "de": "Viele Literale erfüllen diese drei Typanforderungen. 0, \"zero\" und False sind eine weitere gültige Auswahl. Die automatische Prüfung kontrolliert die drei Ausgabezeilen. Ob du die Prüfstruktur beibehalten hast und erklären kannst, wird getrennt am Quelltext geprüft.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.types.independent",
+          "kind": "code",
+          "prompt": {
+            "en": "Choose your own four literals for the supplied inspection program: an integer, a float, a string and a Boolean. Replace only the literal inside each type(...) call. Keep the four named types; every check should print True. Explain why each value belongs to its type.",
+            "de": "Wähle vier eigene Literale für das vorgegebene Prüfprogramm: eine Ganzzahl, einen float, eine Zeichenkette und einen booleschen Wert. Ersetze nur das Literal in jedem type(...)-Aufruf. Behalte die vier genannten Typen bei; jede Prüfung soll True ausgeben. Erkläre, warum jeder Wert zu seinem Typ gehört."
+          },
+          "starterRef": "python.intro.code.types.independent.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "True\nTrue\nTrue\nTrue\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "four-kinds",
+              "text": {
+                "en": "Work through the required types one line at a time; the printed truth values describe the checks.",
+                "de": "Gehe die geforderten Typen Zeile für Zeile durch. Die ausgegebenen Wahrheitswerte beschreiben die Prüfungen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "decimal-point",
+              "text": {
+                "en": "A decimal point distinguishes a float literal such as 2.5 or 0.0 from an integer literal.",
+                "de": "Ein Dezimalpunkt unterscheidet ein float-Literal wie 2.5 oder 0.0 von einem Ganzzahlliteral."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "empty-text",
+              "text": {
+                "en": "Even an empty pair of quotes, \"\", is a string. True and False remain unquoted Boolean values.",
+                "de": "Auch ein leeres Paar Anführungszeichen, \"\", ist eine Zeichenkette. True und False bleiben boolesche Werte ohne Anführungszeichen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.types.independent.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.types.independent.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.types.independent.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Can you explain all four checks without relying only on the displayed word True?",
+              "Would \"4.5\" meet the float requirement? Why or why not?",
+              "Can you choose a second, different set of values while keeping all four checks true?",
+              "Did you retain the inspection structure rather than print the expected answers directly?"
+            ],
+            "de": [
+              "Kannst du alle vier Prüfungen erklären, ohne dich nur auf das angezeigte Wort True zu stützen?",
+              "Erfüllt \"4.5\" die float-Anforderung? Warum oder warum nicht?",
+              "Kannst du vier andere Werte wählen, mit denen alle Prüfungen weiterhin wahr sind?",
+              "Hast du die Prüfstruktur beibehalten, statt die erwarteten Antworten direkt auszugeben?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "The reference chooses 8, 2.5, \"map\" and False. Another valid set is 0, 0.0, \"\" and True: zero, an empty string and a false Boolean still have types. Passing output checks and explaining the chosen literals are different evidence.",
+            "de": "Die Musterlösung wählt 8, 2.5, \"map\" und False. Eine weitere gültige Auswahl ist 0, 0.0, \"\" und True: Auch null, eine leere Zeichenkette und ein falscher boolescher Wert haben Datentypen. Eine bestandene Ausgabeprüfung und die Erklärung deiner Literale sind unterschiedliche Nachweise.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ]
+    },
+    {
+      "id": "python.intro.values.precedence",
+      "contentVersion": 1,
+      "semanticRevision": 1,
+      "localeRevisions": {
+        "en": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        },
+        "de": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        }
+      },
+      "title": {
+        "en": "Which calculation comes first?",
+        "de": "Welche Rechnung kommt zuerst?"
+      },
+      "intro": {
+        "en": "An expression is not always calculated from left to right. With the operators used here, multiplication (*) is grouped more tightly than addition (+) and subtraction (-). Parentheses make a group explicit: (2 + 3) * 4 adds before multiplying. A minus sign can negate a value or a whole parenthesized expression. Addition and subtraction at the same grouping level are evaluated from left to right.",
+        "de": "Ein Ausdruck wird nicht immer einfach von links nach rechts berechnet. Bei den hier verwendeten Rechenzeichen bindet die Multiplikation (*) stärker als Addition (+) und Subtraktion (-). Klammern legen eine Gruppe ausdrücklich fest: (2 + 3) * 4 addiert vor dem Multiplizieren. Ein Minuszeichen kann einen Wert oder einen ganzen Klammerausdruck negieren. Additionen und Subtraktionen auf derselben Klammerebene werden von links nach rechts ausgewertet."
+      },
+      "objectives": {
+        "en": [
+          "Predict expressions containing addition, subtraction, multiplication and parentheses.",
+          "Distinguish negating one value from negating a sum.",
+          "Use grouped arithmetic to calculate a remaining budget."
+        ],
+        "de": [
+          "Sage Ergebnisse von Ausdrücken mit Addition, Subtraktion, Multiplikation und Klammern voraus.",
+          "Unterscheide das Negieren eines Werts vom Negieren einer Summe.",
+          "Berechne mit passend gruppierten Ausdrücken ein Restbudget."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.expressions",
+        "python.intro.variables.assignment"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.values.precedence.support.operators",
+          "text": {
+            "en": "Use only +, -, * and parentheses in this lesson. In -2, the minus sign makes one value negative; in 10 - 2, it subtracts one value from another. Parentheses inside print(...) can group a calculation separately from the parentheses that mark the print call. Division variants and powers are later topics.",
+            "de": "Verwende in dieser Lektion nur +, -, * und Klammern. In -2 macht das Minuszeichen einen Wert negativ; in 10 - 2 zieht es einen Wert von einem anderen ab. Klammern innerhalb von print(...) können eine Berechnung gruppieren. Sie haben eine andere Aufgabe als die Klammern des print-Aufrufs. Divisionsvarianten und Potenzen behandeln wir später."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.precedence.support.budget-names",
+          "text": {
+            "en": "The independent task reuses assignment. tokens is the starting budget, packs is the number of packs, cost is the cost of one pack, and remaining is the budget left after the purchase. These names have the same meaning in both language versions.",
+            "de": "Die selbstständige Aufgabe verwendet erneut Zuweisungen. tokens ist das Startbudget, packs die Zahl der Packungen, cost der Preis einer Packung und remaining das Budget nach dem Kauf. Diese Namen haben in beiden Sprachfassungen dieselbe Bedeutung."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "activities": [
+        {
+          "id": "python.intro.values.precedence.predict",
+          "kind": "prediction",
+          "prompt": {
+            "en": "Predict all three results. Which expression explicitly groups the addition before multiplication?",
+            "de": "Sage alle drei Ergebnisse voraus. Welcher Ausdruck gruppiert die Addition ausdrücklich vor der Multiplikation?"
+          },
+          "exampleRef": "python.intro.code.precedence.predict",
+          "choices": [
+            {
+              "id": "grouped",
+              "stdout": "14\n20\n-5\n",
+              "feedback": {
+                "en": "The first line is 2 + 12. The second is 5 * 4. The third is -6 + 1.",
+                "de": "Die erste Zeile berechnet 2 + 12, die zweite 5 * 4 und die dritte -6 + 1."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "left-to-right",
+              "stdout": "20\n20\n-5\n",
+              "feedback": {
+                "en": "The first line has no parentheses around 2 + 3. Multiplication groups 3 * 4 before that addition.",
+                "de": "In der ersten Zeile stehen keine Klammern um 2 + 3. Deshalb wird 3 * 4 vor dieser Addition berechnet."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "ignore-parentheses",
+              "stdout": "14\n14\n-5\n",
+              "feedback": {
+                "en": "The parentheses in the second line change the grouping: calculate 2 + 3 before multiplying by 4.",
+                "de": "Die Klammern in der zweiten Zeile ändern die Gruppierung: Berechne 2 + 3 vor dem Multiplizieren mit 4."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "correctChoiceId": "grouped",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.precedence.example",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.precedence.predict",
+          "explanation": {
+            "en": "The same numbers can give different results when grouped differently. Without the extra parentheses, 3 * 4 contributes 12 to the first sum. With them, 2 + 3 contributes 5 to the second product. On the last line, -2 multiplied by 3 gives -6, then adding 1 gives -5.",
+            "de": "Dieselben Zahlen können bei anderer Gruppierung verschiedene Ergebnisse liefern. Ohne zusätzliche Klammern liefert 3 * 4 den Wert 12 für die erste Summe. Mit Klammern liefert 2 + 3 den Wert 5 für das zweite Produkt. In der letzten Zeile ergibt -2 mal 3 zuerst -6; nach der Addition von 1 bleibt -5."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.precedence.contrast",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.precedence.contrast",
+          "explanation": {
+            "en": "-2 + 5 negates only 2, so the result is 3. -(2 + 5) negates the whole sum, giving -7. For the final two lines, 10 - 3 - 2 means (10 - 3) - 2, giving 5, while 10 - (3 - 2) subtracts 1 and gives 9. Parentheses communicate which quantity should be negated or subtracted.",
+            "de": "-2 + 5 negiert nur die 2; das Ergebnis ist deshalb 3. -(2 + 5) negiert die ganze Summe und ergibt -7. In den letzten beiden Zeilen bedeutet 10 - 3 - 2 dasselbe wie (10 - 3) - 2 und ergibt 5. Dagegen zieht 10 - (3 - 2) den Wert 1 ab und ergibt 9. Klammern zeigen, welche Größe negiert oder subtrahiert werden soll."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.precedence.modify",
+          "kind": "code",
+          "prompt": {
+            "en": "Make the first line multiply the sum of 8 and 2 by 3. Make the second line negate the sum of 2 and 5. Use parentheses to show each group, keep one occurrence of each original number on its line, and keep two print calls. You may reorder the addition terms or multiplication factors. The output should be 30 and then -7.",
+            "de": "Multipliziere in der ersten Zeile die Summe aus 8 und 2 mit 3. Negiere in der zweiten Zeile die Summe aus 2 und 5. Zeige jede Gruppe mit Klammern, verwende jede ursprüngliche Zahl genau einmal in ihrer Zeile und behalte zwei print-Aufrufe bei. Du darfst Summanden oder Faktoren vertauschen. Die Ausgabe soll zuerst 30 und dann -7 sein."
+          },
+          "starterRef": "python.intro.code.precedence.modify.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "30\n-7\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "name-the-group",
+              "text": {
+                "en": "First identify the whole quantity that must be multiplied or negated.",
+                "de": "Bestimme zuerst die gesamte Größe, die multipliziert oder negiert werden soll."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "sum-first",
+              "text": {
+                "en": "Put parentheses around each sum before applying the operation outside it.",
+                "de": "Setze jede Summe in Klammern, bevor du die Rechenoperation außerhalb der Klammer anwendest."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "negative-sum",
+              "text": {
+                "en": "A minus directly before a parenthesized sum negates the result of that sum.",
+                "de": "Ein Minus direkt vor einer eingeklammerten Summe negiert das Ergebnis dieser Summe."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.precedence.modify.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.precedence.modify.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.precedence.modify.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Which calculation happens inside each pair of parentheses?",
+              "Did you calculate with the original numbers rather than print 30 and -7 directly?",
+              "What would change if you removed the grouping parentheses from each line?"
+            ],
+            "de": [
+              "Welche Berechnung findet jeweils innerhalb der Klammern statt?",
+              "Hast du mit den ursprünglichen Zahlen gerechnet, statt 30 und -7 direkt auszugeben?",
+              "Was ändert sich, wenn du die gruppierenden Klammern aus jeder Zeile entfernst?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "(8 + 2) * 3 gives 30, and -(2 + 5) gives -7. Reversing the addends or the multiplication factors is also valid. The automatic check verifies output only; the intended grouping and use of the given numbers are separate source-review questions.",
+            "de": "(8 + 2) * 3 ergibt 30 und -(2 + 5) ergibt -7. Auch das Vertauschen von Summanden oder Faktoren ist zulässig. Die automatische Prüfung kontrolliert nur die Ausgabe. Die beabsichtigte Gruppierung und die Verwendung der gegebenen Zahlen werden getrennt am Quelltext geprüft.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.values.precedence.independent",
+          "kind": "code",
+          "prompt": {
+            "en": "You start with 20 tokens and buy 3 packs at 4 tokens each. Keep the supplied assignments. Calculate remaining from tokens, packs and cost, then print it. On the next line, print twice the difference remaining - 10. Use calculations and parentheses where needed, rather than printing the two answers directly.",
+            "de": "Du startest mit 20 Wertmarken und kaufst 3 Packungen zu je 4 Wertmarken. Behalte die vorgegebenen Zuweisungen bei. Berechne remaining aus tokens, packs und cost und gib es aus. Gib in der nächsten Zeile das Doppelte der Differenz remaining - 10 aus. Verwende Berechnungen und bei Bedarf Klammern, statt die beiden Ergebnisse direkt auszugeben."
+          },
+          "starterRef": "python.intro.code.precedence.independent.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "8\n-4\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "purchase-total",
+              "text": {
+                "en": "Find the cost of all packs before subtracting it from the starting budget.",
+                "de": "Berechne zuerst den Preis aller Packungen und ziehe ihn dann vom Startbudget ab."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "remaining",
+              "text": {
+                "en": "packs * cost describes the purchase. You may store that product in a separate name before subtraction.",
+                "de": "packs * cost beschreibt den Einkauf. Du darfst dieses Produkt vor dem Subtrahieren unter einem eigenen Namen speichern."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "twice-difference",
+              "text": {
+                "en": "The second result doubles a whole difference: group remaining - 10 before multiplying by 2.",
+                "de": "Das zweite Ergebnis verdoppelt eine ganze Differenz: Gruppiere remaining - 10 vor dem Multiplizieren mit 2."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.precedence.independent.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.precedence.independent.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.precedence.independent.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Why is the purchase cost calculated before it is subtracted?",
+              "Why is the second result negative?",
+              "If packs changed from 3 to 2, would your calculations produce 12 and 4 without other edits?",
+              "Does the source calculate from the supplied names, rather than contain only fixed output values?"
+            ],
+            "de": [
+              "Warum wird der Einkaufspreis berechnet, bevor er abgezogen wird?",
+              "Warum ist das zweite Ergebnis negativ?",
+              "Ergeben deine Berechnungen ohne weitere Änderungen 12 und 4, wenn du packs von 3 zu 2 änderst?",
+              "Rechnet der Quelltext mit den vorgegebenen Namen, statt nur feste Ausgabewerte zu enthalten?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "The purchase costs 3 * 4 = 12 tokens, leaving 8. Twice the difference 8 - 10 is -4. Computing a separate spent value is an equally valid approach. Only the fixed starting case is automatically assessed here; the changed-budget case and explanation are additional review tasks.",
+            "de": "Der Einkauf kostet 3 * 4 = 12 Wertmarken; übrig bleiben 8. Das Doppelte der Differenz 8 - 10 ist -4. Eine getrennte Berechnung unter dem Namen spent ist ebenfalls gültig. Automatisch wird hier nur der feste Ausgangsfall geprüft. Der veränderte Budgetfall und deine Erklärung sind zusätzliche Prüfpunkte.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ]
+    },
+    {
+      "id": "python.intro.strings.operations",
+      "contentVersion": 1,
+      "semanticRevision": 1,
+      "localeRevisions": {
+        "en": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        },
+        "de": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        }
+      },
+      "title": {
+        "en": "Working with text",
+        "de": "Mit Text arbeiten"
+      },
+      "intro": {
+        "en": "The + operator joins two strings, without adding spaces. Multiplying a string by a nonnegative integer repeats it; the integer may be on either side of *. Square brackets select one character. Index 0 selects the first character, index 1 the second. Negative indices count from the end: -1 selects the last character and -2 the one before it. These examples use non-empty words and valid indices; selecting a character outside a string is an error.",
+        "de": "Das Zeichen + verbindet zwei Zeichenketten, ohne Leerzeichen einzufügen. Die Multiplikation einer Zeichenkette mit einer nichtnegativen Ganzzahl wiederholt sie; die Ganzzahl darf auf beiden Seiten von * stehen. Eckige Klammern wählen ein Zeichen aus. Index 0 wählt das erste Zeichen, Index 1 das zweite. Negative Indizes zählen vom Ende: -1 wählt das letzte Zeichen und -2 das vorletzte. Diese Beispiele verwenden nichtleere Wörter und gültige Indizes. Ein Zeichen außerhalb einer Zeichenkette auszuwählen führt zu einem Fehler."
+      },
+      "objectives": {
+        "en": [
+          "Join and repeat strings to produce a requested text.",
+          "Use positive and negative indices to select characters.",
+          "Explain empty output from zero repetitions and distinguish it from an extra visible word."
+        ],
+        "de": [
+          "Verbinde und wiederhole Zeichenketten, um einen gewünschten Text zu erzeugen.",
+          "Wähle Zeichen mit positiven und negativen Indizes aus.",
+          "Erkläre die leere Ausgabe bei null Wiederholungen und unterscheide sie von einem zusätzlichen sichtbaren Wort."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.output",
+        "python.intro.variables.assignment",
+        "python.intro.values.types"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.strings.operations.support.symbols",
+          "text": {
+            "en": "A symbol inside quotes is text. In \"*\" * 3, the quoted star is the character to repeat and the unquoted * is the repetition operator. In word[0], the brackets select a character; in \"[\" + word + \"]\", quoted brackets become visible output. Keep the same code names and output text in both language versions.",
+            "de": "Ein Zeichen in Anführungszeichen ist Text. In \"*\" * 3 ist der Stern in Anführungszeichen das zu wiederholende Zeichen; das * ohne Anführungszeichen ist der Wiederholungsoperator. In word[0] wählen die Klammern ein Zeichen aus. In \"[\" + word + \"]\" werden die Klammern in Anführungszeichen sichtbar ausgegeben. Codenamen und Ausgabetext bleiben in beiden Sprachfassungen gleich."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.strings.operations.support.indices",
+          "text": {
+            "en": "For \"Map\", indices 0, 1 and 2 select M, a and p. The equivalent negative indices are -3, -2 and -1. Selecting a character does not remove it from word. An empty string has no valid character index. Slices and the full lesson on immutable strings come later.",
+            "de": "Bei \"Map\" wählen die Indizes 0, 1 und 2 die Zeichen M, a und p. Die entsprechenden negativen Indizes sind -3, -2 und -1. Das Auswählen eines Zeichens entfernt es nicht aus word. Eine leere Zeichenkette hat keinen gültigen Zeichenindex. Ausschnitte und die vollständige Lektion zu unveränderlichen Zeichenketten folgen später."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "activities": [
+        {
+          "id": "python.intro.strings.operations.predict",
+          "kind": "prediction",
+          "prompt": {
+            "en": "Predict the four output lines. Remember that joining and repetition do not insert spaces.",
+            "de": "Sage die vier Ausgabezeilen voraus. Denke daran, dass Verbinden und Wiederholen keine Leerzeichen einfügen."
+          },
+          "exampleRef": "python.intro.code.strings.predict",
+          "choices": [
+            {
+              "id": "zero-based",
+              "stdout": "Code!\nCodeCode\nC\ne\n",
+              "feedback": {
+                "en": "The operators join and repeat exactly the supplied text. Index 0 selects C and index -1 selects e.",
+                "de": "Die Rechenzeichen verbinden und wiederholen genau den gegebenen Text. Index 0 wählt C und Index -1 wählt e."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "one-based",
+              "stdout": "Code!\nCodeCode\no\ne\n",
+              "feedback": {
+                "en": "Python starts positive indexing at 0. The character o has index 1, not 0.",
+                "de": "Python beginnt positive Indizes bei 0. Das Zeichen o hat den Index 1 und nicht 0."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "automatic-spaces",
+              "stdout": "Code !\nCode Code\nC\ne\n",
+              "feedback": {
+                "en": "Neither + nor string repetition inserts a separator. Include a space inside a string when you want one.",
+                "de": "Weder + noch die Wiederholung einer Zeichenkette fügt Trennzeichen ein. Schreibe ein gewünschtes Leerzeichen ausdrücklich in eine Zeichenkette."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "correctChoiceId": "zero-based",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.strings.operations.example",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.strings.predict",
+          "explanation": {
+            "en": "word refers to \"Code\". Adding \"!\" creates \"Code!\"; repeating word twice creates \"CodeCode\". The two indices then select C and e without changing word. Predict the corresponding four lines for word = \"Map\". The modification task below lets you edit a program using that word.",
+            "de": "word ist an \"Code\" gebunden. Das Anhängen von \"!\" erzeugt \"Code!\"; zweimaliges Wiederholen von word erzeugt \"CodeCode\". Die beiden Indizes wählen danach C und e aus, ohne word zu ändern. Sage die entsprechenden vier Zeilen für word = \"Map\" voraus. In der folgenden Änderungsaufgabe kannst du ein Programm mit diesem Wort bearbeiten."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.strings.operations.contrast",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.strings.contrast",
+          "explanation": {
+            "en": "For \"Map\", index 0 gives M, index 1 gives a, and -1 gives p. The quoted brackets in the fourth print call are ordinary characters, so the line is [Map]. Repeating a string zero times produces an empty string. print still ends that output with a newline, so there is a blank line before done. The final marker makes that empty line observable.",
+            "de": "Bei \"Map\" liefert Index 0 das M, Index 1 das a und -1 das p. Die Klammern in Anführungszeichen im vierten print-Aufruf sind gewöhnliche Zeichen; die Zeile lautet deshalb [Map]. Null Wiederholungen erzeugen eine leere Zeichenkette. print beendet auch diese Ausgabe mit einem Zeilenumbruch. Daher erscheint vor done eine Leerzeile. Die letzte Markierung macht diese leere Zeile erkennbar."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.strings.operations.modify",
+          "kind": "code",
+          "prompt": {
+            "en": "Keep word = \"Map\". Change the three expressions so they print Map!, then MapMap, then M on separate lines. Use joining, repetition and indexing respectively, rather than replacing each expression with a complete output string.",
+            "de": "Behalte word = \"Map\" bei. Ändere die drei Ausdrücke, sodass sie in getrennten Zeilen Map!, dann MapMap und dann M ausgeben. Verwende der Reihe nach Verbinden, Wiederholen und Indexzugriff, statt jeden Ausdruck durch eine fertige Ausgabezeichenkette zu ersetzen."
+          },
+          "starterRef": "python.intro.code.strings.modify.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "Map!\nMapMap\nM\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "one-operation",
+              "text": {
+                "en": "Each line practises a different operation: punctuation, number of repetitions, then character position.",
+                "de": "Jede Zeile übt eine andere Operation: Satzzeichen, Wiederholungszahl und dann Zeichenposition."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "count-and-position",
+              "text": {
+                "en": "MapMap contains two copies of word. M is its first character.",
+                "de": "MapMap enthält zwei Kopien von word. M ist sein erstes Zeichen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "first-index",
+              "text": {
+                "en": "Use index 0 for the first character. The string \"Map\" also allows index -3 for that character.",
+                "de": "Verwende Index 0 für das erste Zeichen. Bei der Zeichenkette \"Map\" wählt auch Index -3 dieses Zeichen aus."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.strings.modify.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.strings.modify.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.strings.modify.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Did you keep the original word and use all three requested operations?",
+              "Why does index 1 select a rather than M?",
+              "Which expression would need an explicit space to produce Map Map?"
+            ],
+            "de": [
+              "Hast du das ursprüngliche Wort beibehalten und alle drei gewünschten Operationen verwendet?",
+              "Warum wählt Index 1 ein a statt eines M?",
+              "Welcher Ausdruck braucht ein ausdrückliches Leerzeichen, um Map Map zu erzeugen?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "word + \"!\", word * 2 and word[0] produce the requested lines. 2 * word and word[-3] are valid alternatives for this three-character word. The automatic check verifies only the fixed output; use of the requested operations remains a source-review task.",
+            "de": "word + \"!\", word * 2 und word[0] erzeugen die gewünschten Zeilen. 2 * word und word[-3] sind bei diesem Wort aus drei Zeichen gültige Alternativen. Die automatische Prüfung kontrolliert nur die feste Ausgabe. Die Verwendung der gewünschten Operationen bleibt eine Aufgabe der Quelltextprüfung.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.strings.operations.independent",
+          "kind": "code",
+          "prompt": {
+            "en": "Keep word = \"robot\". Print its first and last characters joined together. On the next line print three stars using string repetition. On the final line print word followed by an exclamation mark. Use word for the first and last lines. The three output lines should be rt, ***, and robot!.",
+            "de": "Behalte word = \"robot\" bei. Gib sein erstes und letztes Zeichen direkt hintereinander aus. Gib in der nächsten Zeile mithilfe einer Zeichenkettenwiederholung drei Sterne aus. Gib zuletzt word mit einem angehängten Ausrufezeichen aus. Verwende word in der ersten und letzten Zeile. Die drei Ausgabezeilen sollen rt, *** und robot! lauten."
+          },
+          "starterRef": "python.intro.code.strings.independent.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "rt\n***\nrobot!\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "two-characters",
+              "text": {
+                "en": "Select two characters from word before joining them with +.",
+                "de": "Wähle zwei Zeichen aus word aus, bevor du sie mit + verbindest."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "last-character",
+              "text": {
+                "en": "The first character has index 0; index -1 always selects the last character of a non-empty string.",
+                "de": "Das erste Zeichen hat Index 0. Index -1 wählt immer das letzte Zeichen einer nichtleeren Zeichenkette."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "star-roles",
+              "text": {
+                "en": "For the stars, one quoted \"*\" is the text to repeat; an unquoted * and the count 3 perform the repetition.",
+                "de": "Bei den Sternen ist ein \"*\" in Anführungszeichen der zu wiederholende Text. Ein * ohne Anführungszeichen und die Zahl 3 führen die Wiederholung aus."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.strings.independent.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.strings.independent.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.strings.independent.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Did you build the output from word, character selection and repetition?",
+              "How are the two star symbols in \"*\" * 3 used differently?",
+              "If word became \"bus\", would your first line select b and s without editing its indices?",
+              "Why must the final-character lookup be reconsidered for an empty string?"
+            ],
+            "de": [
+              "Hast du die Ausgabe aus word, Zeichenwahl und Wiederholung aufgebaut?",
+              "Welche unterschiedlichen Aufgaben haben die beiden Sternzeichen in \"*\" * 3?",
+              "Wählt deine erste Zeile b und s aus, wenn word zu \"bus\" wird, ohne dass du die Indizes änderst?",
+              "Warum muss der Zugriff auf das letzte Zeichen bei einer leeren Zeichenkette neu bedacht werden?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "The first and last characters are r and t. \"*\" * 3 creates the three stars, and word + \"!\" appends punctuation. Index 4 is a valid alternative to -1 for this five-character word, but -1 follows the last character when a non-empty word changes length. Only the fixed robot case is automatically checked; the transfer question is separate.",
+            "de": "Das erste und letzte Zeichen sind r und t. \"*\" * 3 erzeugt die drei Sterne und word + \"!\" hängt das Satzzeichen an. Bei diesem Wort aus fünf Zeichen ist Index 4 eine gültige Alternative zu -1. Dagegen folgt -1 dem letzten Zeichen auch dann, wenn sich die Länge eines nichtleeren Worts ändert. Automatisch wird nur der feste Fall robot geprüft; die Übertragungsfrage wird getrennt behandelt.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ]
     }
   ],
   "codeAssets": [
@@ -928,6 +1829,253 @@
       "sourceIds": [
         "brickwright.trial.code.v1"
       ]
+    },
+    {
+      "id": "python.intro.code.types.predict",
+      "path": "python-intro/code/types-predict.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nFalse\nTrue\nFalse\n"
+    },
+    {
+      "id": "python.intro.code.types.contrast",
+      "path": "python-intro/code/types-contrast.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "7\n7\nTrue\nFalse\nTrue\n"
+    },
+    {
+      "id": "python.intro.code.types.modify.starter",
+      "path": "python-intro/code/types-modify-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "False\nFalse\nFalse\n"
+    },
+    {
+      "id": "python.intro.code.types.modify.reference",
+      "path": "python-intro/code/types-modify-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nTrue\nTrue\n"
+    },
+    {
+      "id": "python.intro.code.types.modify.alternate",
+      "path": "python-intro/code/types-modify-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nTrue\nTrue\n"
+    },
+    {
+      "id": "python.intro.code.types.modify.wrong",
+      "path": "python-intro/code/types-modify-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nTrue\nFalse\n"
+    },
+    {
+      "id": "python.intro.code.types.independent.starter",
+      "path": "python-intro/code/types-independent-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "False\nFalse\nFalse\nFalse\n"
+    },
+    {
+      "id": "python.intro.code.types.independent.reference",
+      "path": "python-intro/code/types-independent-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nTrue\nTrue\nTrue\n"
+    },
+    {
+      "id": "python.intro.code.types.independent.alternate",
+      "path": "python-intro/code/types-independent-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nTrue\nTrue\nTrue\n"
+    },
+    {
+      "id": "python.intro.code.types.independent.wrong",
+      "path": "python-intro/code/types-independent-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "True\nFalse\nTrue\nTrue\n"
+    },
+    {
+      "id": "python.intro.code.precedence.predict",
+      "path": "python-intro/code/precedence-predict.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "14\n20\n-5\n"
+    },
+    {
+      "id": "python.intro.code.precedence.contrast",
+      "path": "python-intro/code/precedence-contrast.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "3\n-7\n5\n9\n"
+    },
+    {
+      "id": "python.intro.code.precedence.modify.starter",
+      "path": "python-intro/code/precedence-modify-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "14\n3\n"
+    },
+    {
+      "id": "python.intro.code.precedence.modify.reference",
+      "path": "python-intro/code/precedence-modify-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "30\n-7\n"
+    },
+    {
+      "id": "python.intro.code.precedence.modify.alternate",
+      "path": "python-intro/code/precedence-modify-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "30\n-7\n"
+    },
+    {
+      "id": "python.intro.code.precedence.modify.wrong",
+      "path": "python-intro/code/precedence-modify-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "14\n-7\n"
+    },
+    {
+      "id": "python.intro.code.precedence.independent.starter",
+      "path": "python-intro/code/precedence-independent-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": ""
+    },
+    {
+      "id": "python.intro.code.precedence.independent.reference",
+      "path": "python-intro/code/precedence-independent-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "8\n-4\n"
+    },
+    {
+      "id": "python.intro.code.precedence.independent.alternate",
+      "path": "python-intro/code/precedence-independent-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "8\n-4\n"
+    },
+    {
+      "id": "python.intro.code.precedence.independent.wrong",
+      "path": "python-intro/code/precedence-independent-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "68\n116\n"
+    },
+    {
+      "id": "python.intro.code.strings.predict",
+      "path": "python-intro/code/strings-predict.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "Code!\nCodeCode\nC\ne\n"
+    },
+    {
+      "id": "python.intro.code.strings.contrast",
+      "path": "python-intro/code/strings-contrast.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "M\na\np\n[Map]\n\ndone\n"
+    },
+    {
+      "id": "python.intro.code.strings.modify.starter",
+      "path": "python-intro/code/strings-modify-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "Map?\nMapMapMap\na\n"
+    },
+    {
+      "id": "python.intro.code.strings.modify.reference",
+      "path": "python-intro/code/strings-modify-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "Map!\nMapMap\nM\n"
+    },
+    {
+      "id": "python.intro.code.strings.modify.alternate",
+      "path": "python-intro/code/strings-modify-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "Map!\nMapMap\nM\n"
+    },
+    {
+      "id": "python.intro.code.strings.modify.wrong",
+      "path": "python-intro/code/strings-modify-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "Map!\nMapMap\na\n"
+    },
+    {
+      "id": "python.intro.code.strings.independent.starter",
+      "path": "python-intro/code/strings-independent-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": ""
+    },
+    {
+      "id": "python.intro.code.strings.independent.reference",
+      "path": "python-intro/code/strings-independent-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "rt\n***\nrobot!\n"
+    },
+    {
+      "id": "python.intro.code.strings.independent.alternate",
+      "path": "python-intro/code/strings-independent-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "rt\n***\nrobot!\n"
+    },
+    {
+      "id": "python.intro.code.strings.independent.wrong",
+      "path": "python-intro/code/strings-independent-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ],
+      "expectedStdout": "ro\n***\nrobot!\n"
+    }
+  ],
+  "historyPacks": [
+    {
+      "path": "python-intro/history/trial-v1.json",
+      "sha256": "133ee4c3cbbb1662fb23ea6dfeaef01fe6cba66579a10062c7a339976f90f8c7",
+      "bytes": 107690
     }
   ]
 }

@@ -87,3 +87,25 @@ test('compiler CLI prevents source replacement and rejects unknown target/option
     }
     assert.deepEqual(await readdir(dir), ['program.bas']);
 });
+
+test('binary interpreter input is refused before compiler outputs are written', async t => {
+    const binary = Buffer.from([6, 10, 0, 0xF1, 49, 13, 0, 255, 255]);
+    const dir = await workspace(t, binary);
+    const result = run(['program.bas', '--emit-c', '--json'], dir);
+    assert.equal(result.status, 1);
+    const receipt = JSON.parse(result.stdout);
+    assert.equal(receipt.error.code, 'invalid-source-type');
+    assert.match(receipt.error.message, /tokenized.*plain-text/i);
+    assert.deepEqual(await readdir(dir), ['program.bas']);
+    assert.deepEqual(await readFile(join(dir, 'program.bas')), binary);
+});
+
+test('no-space numbered E-prefixed variables compile with BBCSDL line semantics', async t => {
+    const dir = await workspace(t, '10E1=7\n20PRINT ;E1\n30END\n');
+    const result = run(['program.bas', '--json'], dir);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    const output = spawnSync(join(dir, 'program'), [], {encoding: 'buffer', timeout: 5000});
+    assert.ifError(output.error);
+    assert.equal(output.status, 0, output.stderr.toString());
+    assert.deepEqual(output.stdout, Buffer.from('7\r\n'));
+});

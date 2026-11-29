@@ -1,0 +1,50 @@
+# CrispBASIC supplier refresh
+
+## Qualified supplier adoption
+
+The consumer now pins [CrispBASIC main `06aa0eb313c1556697eb7ffd865b02bd7be870e8`](https://github.com/CrispStrobe/crispbasic/commit/06aa0eb313c1556697eb7ffd865b02bd7be870e8), merged through [supplier PR #10](https://github.com/CrispStrobe/crispbasic/pull/10). The vendored tree was regenerated with `scripts/sync-crispbasic.mjs --dir <supplier-checkout> --ref 06aa0eb313c1556697eb7ffd865b02bd7be870e8 --pin`; the compiler lock was derived from that revision's Git bytes. The producer's `--check` and four supplier identity tests verify all 393 included upstream files and modes. The compiler's staged manifest, compiler lock and whole-package vendor pin name the same immutable revision.
+
+Academy main `a3cd231a4584e37334d73a0432a03cde49ab2453` was preserved through normal merge `2f636c50f0f365a89c957fc563a0ad2039146d2e` before the supplier update. The old-pin compiler suite was rerun on that composition and passed **31/31**. The adoption suite then passed **38/38**, with zero failures, cancellations or skips: the same 31 cases, three actual-adoption controls, and four whole-supplier identity cases. These are separate runs; their counts are not additive coverage.
+
+The new controls stage the real locked compiler from the vendored package, load it through the production `prepareCompiledBasic` adapter, and compile emitted C with GCC. They prove that negative `STRING$` repetition produces the empty string, numeric `FNvalue$-1` still evaluates to 4, and an ambiguous mixed-result function boundary is refused with `ambiguous-function-boundary` at physical line 2 / BASIC line 20. Every fixture asserts that the real staged manifest's source commit equals `vendor-pins.json`.
+
+Explicit package staging followed by `npm run package:crispbasic:compiler` and `npm run package:crispbasic:compiler:check` passed. The board catalog bytes are unchanged; its provenance, the supplier's standalone board pin and the consumer's `bw-board` pin all remain `cda715c16d4b733ceb73f7720a236b5ea9e3f21d`. All other consumer vendor pins are unchanged.
+
+The supplier's actual `npm test` command was also run from `packages/crisp-basic` with a workspace temporary directory: **212/212 passed**, with no failures, cancellations or skips. This specifically exercises the source suite inside the consumer Git repository, including corpus discovery and the exported package's absence of upstream-only `.github` and `tools` files. Its transcript is `adoption-vendored-npm-test.log`; it is distinct from the 38-case consumer suite above.
+
+`adoption-local.json` records exact source identities, commands, assertions, transcript hashes and the five-asset manifest. The accompanying TAP transcripts and package log are the observed local results. Hosted consumer native/WASM, webpack and production-browser qualification is still pending on the implementation head. Local tests do not establish installed board-package identity or production-browser behavior; the existing hosted gates retain that work.
+
+## Initial unchanged baseline
+
+The unchanged consumer at `a1260d632c7d76680f3112b51db6f0553ffd709d` pins CrispBASIC `550f8396fdb652a1a14e3635681244d2d21e59dc`. Its focused compiler, package, editor, production-driver, routing and language suite passed **31/31**, with zero failures or skips. The accompanying JSON records source identities and the complete transcript digest. These controlled checks are not production-browser execution.
+
+The read-only repository audit records the handoff state and the unrelated aggregate history in older PicoBB WIP branches. Those branch tips remain preserved upstream.
+
+`prepare-compiler-lock.mjs` derives the five existing compiler-lock entries from immutable supplier Git bytes, requires the selected SHA to be contained in supplier `origin/main`, and writes only with `--write`. A partial empty output left by the initial disk-exhausted attempt is not retained as evidence.
+
+The earlier baseline checkpoint contained only receipts and a replay helper. It did not change the supplier pin, vendored source or compiler lock.
+
+## Pre-adoption semantic comparison
+
+The real consumer packager and editor adapter were exercised with the unchanged old lock and a temporary candidate lock for `16351f740afdac21516bb06352169a7aafff1213`. GCC 14.2.0 compiled the emitted C and the probes executed it. The old compiler errors on negative STRING$ repetition after printing the opening bracket; the candidate emits the exact empty bracket result. Numeric FN-dollar minus one prints 4 in both versions, making it a preservation control. The candidate refuses the mixed-result boundary before execution with the correct physical and BASIC line; the old compiler reaches a later runtime type error.
+
+`semantic-probe.json` retains source text, exact compiler asset manifests, output bytes, diagnostics and C/source hashes. The replay script generates its own three BASIC fixtures and removes its temporary staged assets and executables. This earlier evidence is a temporary candidate comparison, not a vendor-adoption or browser result. The checked-in supplier pin and compiler lock were unchanged at that checkpoint; the completed local adoption is recorded separately above.
+
+## Runtime payload correction after hosted qualification
+
+The first adoption head, `d2ba799fd76c592c766e85fec1a9fe562048dd44`, failed the actual WASM integration gate on its original PR attempt. The consumer runtime export list omitted `src/detokenize.mjs`, imported by `wasm-session.mjs`, and its transitive dependency `src/file-source.mjs`. Both files already existed in the exact supplier export. The separate five-file compiler package was complete.
+
+The correction adds those two unchanged supplier modules to `scripts/package-crispbasic.mjs` and the synthetic source fixture in `test/crispbasic-assets.test.mjs`. It retains the actual relocated browser import and every existing integrity/refusal assertion, checks both new files against their original bytes, and changes the strict expected asset count from 23 to 25.
+
+The recovered original source reproduced **16 passes and one relocated-import failure out of 17**. The corrected focused suite passes **17/17**, with zero failures, cancellations or skips. The producer's exact supplier comparison still passes for all **393 files** at `06aa0eb`. These focused fixtures use synthetic WASM artifact bytes; they do not establish real interpreter or full browser execution.
+
+The current Academy claim-only main move `ffa80851` is preserved through normal merge ancestry. It adds one independent claim file and no executable change. The supplier tree, board pin and five-file compiler lock remain unchanged.
+
+See [runtime-payload-correction.json](runtime-payload-correction.json), [original local failure](runtime-payload-before.log), and [corrected focused execution](runtime-payload-after.log) for exact source inputs, transcript hashes, all six observed hosted failure names, and the original 437-case integration census. That failed run is retained as a failure. The corrected head requires a fresh automatic selected qualification set; no unchanged job was manually rerun or cancelled.
+
+
+## Pin-history correction and final composition
+
+The original full Build exposed historical compiler receipts incorrectly classified as active code. The exact sealed-history and source-field correction preserves every original receipt byte and keeps the installed-baseline refusal live. The canonical CI retirement replay changes only its explanation to cite the original receipt; all observations remain unchanged. The reproduced tracked-file failure is followed by **70/70** passing census and pin-chain tests with all four supplier histories and zero unreadable tracked files. See [pin-history-correction.md](pin-history-correction.md) for the complete before/after transcripts, immutable source identities and the retained hosted failure.
+
+Current main `6998ae232b40697c927b327254763e26c5c03db6`, including Pico ownership, Academy recovery, ACK service, CAD SDK and current claims, is preserved through a normal merge. Independent Git computations and GitHub publication agree on the complete pre-correction tree. The supplier remains the separately qualified `06aa0eb` pin; newer upstream PicoBB work is not silently substituted into this adoption. Final automatic consumer native/WASM, Build, webpack and production-browser qualification is pending on the corrected implementation head.

@@ -1,0 +1,394 @@
+{
+  "schema": "crispbasic.ci-board-fixture-census-fix.v1",
+  "recordedAt": "2026-11-28T22:00:06.601605+00:00",
+  "repository": "CrispStrobe/crispbasic",
+  "failedMainSource": "15693cec5c790ee1b60370c19a817ddebc324536",
+  "alsoAffectedFrozenPrSource": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+  "sourceFix": "e7d7a915c6837c59dcae22bfd6dd894074ca5a9d",
+  "change": {
+    "path": ".github/workflows/ci.yml",
+    "before": {
+      "bytes": 12363,
+      "sha256": "16d518bd5ca6d67aed12614971b8f192893fcc1bb102f5a1268fc5ed19a57947"
+    },
+    "after": {
+      "bytes": 12372,
+      "sha256": "adb1df05e781ee2715ad13bfda34ca9c6341c79129701d1f9e63973c735deb7a"
+    },
+    "expectedFixtures": [
+      "pins",
+      "console",
+      "decimal",
+      "overflow",
+      "formatted-data"
+    ],
+    "onlyChanges": [
+      "Exact fixture identity list includes formatted-data.",
+      "Step label and comment describe five fixtures."
+    ],
+    "unchangedAssertions": [
+      "Overall simulator success status.",
+      "Per-fixture simulator success status.",
+      "Exactly two cold boots per fixture.",
+      "Exact UART byte comparison for successful fixtures.",
+      "Exact output prefix and runtime error comparison for overflow."
+    ],
+    "compilerRuntimeVerifierChanged": false
+  },
+  "cause": "Both hosted MCU commands successfully completed five fixtures twice, then the following inline CI assertion rejected the fifth fixture because it still expected only four. The failure was an outdated receipt census, not a failed firmware execution.",
+  "hostedExecution": {
+    "run": 46191003047,
+    "head": "15693cec5c790ee1b60370c19a817ddebc324536",
+    "jobs": [
+      141126135081,
+      141126135086
+    ],
+    "fixturesPerBoard": 5,
+    "coldBootsPerFixture": 2,
+    "successfulSimulatorExecutions": 20,
+    "physicalHardware": "not-run",
+    "workflowConclusion": "failure-before-fix",
+    "compilerTree": "de0cb49602f958b310d7fb0c93b048880fefd0c7",
+    "verifier": {
+      "bytes": 11301,
+      "sha256": "2d7bc21b738589e3ef0dcaea30355d5618bb6b1c6137b924efce631ef5335594"
+    },
+    "archives": [
+      {
+        "target": "arduino-uno",
+        "artifactId": 15282552225,
+        "bytes": 293368,
+        "sha256": "85db115214c1ffad556f47f4cf7d78d3b03e4edda6b50a7819763937aa286152",
+        "members": [
+          "arduino-uno-console.c",
+          "arduino-uno-console.hex",
+          "arduino-uno-console.elf",
+          "arduino-uno-console.json",
+          "arduino-uno-decimal.c",
+          "arduino-uno-decimal.elf",
+          "arduino-uno-decimal.hex",
+          "arduino-uno-decimal.json",
+          "arduino-uno-formatted-data.c",
+          "arduino-uno-formatted-data.elf",
+          "arduino-uno-formatted-data.hex",
+          "arduino-uno-formatted-data.json",
+          "arduino-uno-overflow.c",
+          "arduino-uno-overflow.elf",
+          "arduino-uno-overflow.hex",
+          "arduino-uno-overflow.json",
+          "arduino-uno-pins.elf",
+          "arduino-uno-pins.hex",
+          "arduino-uno-pins.c",
+          "arduino-uno-pins.json",
+          "arduino-uno.json"
+        ],
+        "reportMember": "arduino-uno.json",
+        "jobId": 141126135081,
+        "jobURL": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135081",
+        "downloadURL": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/artifacts/15282552225"
+      },
+      {
+        "target": "pico",
+        "artifactId": 15282815441,
+        "bytes": 1779579,
+        "sha256": "fe9f621d942d5fd5c1ab2c913ecf73ff439c4d6bb6d78d79f590bb01f16675c6",
+        "members": [
+          "pico-console.c",
+          "pico-console.elf",
+          "pico-console.bin",
+          "pico-console.json",
+          "pico-console.uf2",
+          "pico-decimal.bin",
+          "pico-decimal.c",
+          "pico-decimal.elf",
+          "pico-decimal.json",
+          "pico-decimal.uf2",
+          "pico-formatted-data.bin",
+          "pico-formatted-data.c",
+          "pico-formatted-data.elf",
+          "pico-formatted-data.json",
+          "pico-formatted-data.uf2",
+          "pico-overflow.bin",
+          "pico-overflow.c",
+          "pico-overflow.elf",
+          "pico-overflow.uf2",
+          "pico-overflow.json",
+          "pico-pins.bin",
+          "pico-pins.c",
+          "pico-pins.elf",
+          "pico-pins.json",
+          "pico-pins.uf2",
+          "pico.json"
+        ],
+        "reportMember": "pico.json",
+        "jobId": 141126135086,
+        "jobURL": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135086",
+        "downloadURL": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/artifacts/15282815441"
+      }
+    ],
+    "integrity": {
+      "firmwareFilesVerifiedAgainstActualArchiveBytes": 25,
+      "generatedCFilesVerifiedAgainstActualArchiveBytes": 10,
+      "fixtureSourceHashesVerifiedAgainstMain": 5
+    },
+    "fixtures": [
+      {
+        "target": "arduino-uno",
+        "fixture": "examples/compiler/pins.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/avr8js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": {
+          "flashBytes": 7472,
+          "staticRamBytes": 396,
+          "flashLimitBytes": 32256,
+          "staticRamLimitBytes": 1536,
+          "reservedStackBytes": 512,
+          "numericFormat": "binary64"
+        },
+        "referenceOutputBytes": 0
+      },
+      {
+        "target": "arduino-uno",
+        "fixture": "examples/compiler/console.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/avr8js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": {
+          "flashBytes": 25350,
+          "staticRamBytes": 638,
+          "flashLimitBytes": 32256,
+          "staticRamLimitBytes": 1536,
+          "reservedStackBytes": 512,
+          "numericFormat": "binary64"
+        },
+        "referenceOutputBytes": 64
+      },
+      {
+        "target": "arduino-uno",
+        "fixture": "examples/compiler/decimal.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/avr8js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": {
+          "flashBytes": 18942,
+          "staticRamBytes": 566,
+          "flashLimitBytes": 32256,
+          "staticRamLimitBytes": 1536,
+          "reservedStackBytes": 512,
+          "numericFormat": "binary64"
+        },
+        "referenceOutputBytes": 165
+      },
+      {
+        "target": "arduino-uno",
+        "fixture": "examples/compiler/overflow.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/avr8js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-prefix-and-runtime-error"
+        },
+        "resources": {
+          "flashBytes": 15554,
+          "staticRamBytes": 372,
+          "flashLimitBytes": 32256,
+          "staticRamLimitBytes": 1536,
+          "reservedStackBytes": 512,
+          "numericFormat": "binary64"
+        },
+        "referenceOutputBytes": 17
+      },
+      {
+        "target": "arduino-uno",
+        "fixture": "examples/compiler/formatted-data.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/avr8js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": {
+          "flashBytes": 18922,
+          "staticRamBytes": 710,
+          "flashLimitBytes": 32256,
+          "staticRamLimitBytes": 1536,
+          "reservedStackBytes": 512,
+          "numericFormat": "binary64"
+        },
+        "referenceOutputBytes": 54
+      },
+      {
+        "target": "pico",
+        "fixture": "examples/compiler/pins.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/rp2040js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": null,
+        "referenceOutputBytes": 0
+      },
+      {
+        "target": "pico",
+        "fixture": "examples/compiler/console.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/rp2040js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": null,
+        "referenceOutputBytes": 64
+      },
+      {
+        "target": "pico",
+        "fixture": "examples/compiler/decimal.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/rp2040js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": null,
+        "referenceOutputBytes": 165
+      },
+      {
+        "target": "pico",
+        "fixture": "examples/compiler/overflow.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/rp2040js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-prefix-and-runtime-error"
+        },
+        "resources": null,
+        "referenceOutputBytes": 17
+      },
+      {
+        "target": "pico",
+        "fixture": "examples/compiler/formatted-data.bas",
+        "coldBoots": 2,
+        "validation": {
+          "status": "simulator-pin-trace-passed",
+          "simulator": "Brickwright/rp2040js",
+          "hardware": "not-run",
+          "circuitPhysics": false,
+          "coldBoots": 2,
+          "timingToleranceMs": 1,
+          "uartComparison": "exact-bytes"
+        },
+        "resources": null,
+        "referenceOutputBytes": 54
+      }
+    ]
+  },
+  "localValidation": {
+    "command": "node validation/ci-board-fixture-census-20261128/replay.mjs",
+    "node": "v24.22.3",
+    "cases": 18,
+    "actualHostedReportsAccepted": 2,
+    "originalAssertionFailuresReproduced": 2,
+    "negativeControlsRejected": 14,
+    "newFirmwareBuildsOrSimulatorRuns": 0,
+    "qualification": "Runs the real assertion extracted from the corrected workflow, with unchanged hosted reports and separately labeled mutations. No negative control is counted as a firmware execution."
+  },
+  "limitations": [
+    "The original hosted workflow remains failed historically; this receipt does not relabel it successful.",
+    "The correction has targeted replay proof; completion of a new hosted workflow at the correction is a separate observation.",
+    "Downloaded CI archives have standard GitHub artifact retention. Exact report bytes, firmware/generated-C hashes, source revisions, build commands and log archive hashes are preserved here; the prior complete MCU qualification firmware archive remains on evidence/compiler-main-boards-20261128."
+  ],
+  "artifacts": [
+    {
+      "path": "validation/ci-board-fixture-census-20261128/arduino-uno.json",
+      "bytes": 23888,
+      "sha256": "0901ff7c0731a99367c7ca4cbf5047d1d1ea99e47d4b24945a9771c51f332f95"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/artifact-integrity.json",
+      "bytes": 7489,
+      "sha256": "1f76583a0dce68269dd2a5ce38aa4aa5e5dafde7977f80797eb30282915a7448"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/hosted-pico-job.log",
+      "bytes": 54514,
+      "sha256": "f774ee8409dfb3b48526317b88dee7faa7622ec46289ae3bf1f1af2ba370efde"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/hosted-status.json",
+      "bytes": 8747,
+      "sha256": "9d2bca209a467261df9f6634e5d06de0dc352d26cfa16d3d0cd7aab9e96c7dee"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/hosted-uno-job.log",
+      "bytes": 43317,
+      "sha256": "0557b9bfb80803548936c6cf131263195e9035a57ad42b6dbadb8cf58b1ada66"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/original-assertion.mjs",
+      "bytes": 920,
+      "sha256": "e34e048be30c018717e051f21cb5bb50bb8113f1955957c552159a7a543dd860"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/pico.json",
+      "bytes": 21713,
+      "sha256": "1bcee81260bd5252fac8ecfa7ec07a622efcd3be97d381f3742cbecf71ea85b3"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/replay-results.json",
+      "bytes": 2666,
+      "sha256": "63f8e37d136d8b2c8bab96a834275b204eb15aaa006808972772c051c43690ca"
+    },
+    {
+      "path": "validation/ci-board-fixture-census-20261128/replay.mjs",
+      "bytes": 3523,
+      "sha256": "b796edb87d139499dada7e4dcbe6c03b13437b8ab0afc0ccd6ccfdc6e9a236d0"
+    }
+  ]
+}

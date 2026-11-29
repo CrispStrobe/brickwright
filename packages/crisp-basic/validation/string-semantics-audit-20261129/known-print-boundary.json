@@ -1,0 +1,32 @@
+{
+  "baseline": "02a561e5c26f3373fab7560938b9889021111676",
+  "source": "PRINT \"a\"-1\nEND\n",
+  "rows": [
+    {
+      "backend": "native",
+      "reference": {
+        "status": "completed",
+        "exitCode": 0,
+        "text": "a        -1\r\n"
+      },
+      "compiled": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: type mismatch: number required\n"
+      }
+    },
+    {
+      "backend": "binary64",
+      "reference": {
+        "status": "completed",
+        "exitCode": 0,
+        "text": "a        -1\r\n"
+      },
+      "compiled": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "BASIC line 1: type mismatch: number required\n"
+      }
+    }
+  ]
+}

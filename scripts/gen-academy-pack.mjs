@@ -34,6 +34,7 @@ export const loadAcademyInputs = async (rootDir = defaultRoot) => {
         ...(registry.licenses || []).map(record => record.path),
         ...(registry.sources || []).flatMap(source => (source.evidence || []).map(record => record.path)),
         ...(trial.codeAssets || []).map(asset => asset.path),
+        ...(trial.historyPacks || []).map(record => record.path),
         ...(registry.references || []).map(reference => reference.codeAsset?.path)
     ])];
     const files = Object.fromEntries(await Promise.all(paths.map(async relative => [relative, await read(relative)])));

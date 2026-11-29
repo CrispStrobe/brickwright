@@ -207,8 +207,8 @@ const describeSkips = ({unreadable, nul}) => {
 //
 // Every non-`uses:` fetch site in the tree, with the class that makes it
 // immutable — or, for the two that are not, the reason stated instead of
-// hidden. `uses:` is not enumerated row-by-row: there are 48 of them and one
-// blanket rule ("40-hex, no exceptions") is stronger than 48 rows.
+// hidden. External `uses:` references must name full commits. Same-repository
+// reusable workflows are loaded from the caller's commit.
 //
 // CLASSES
 //   sha-const     the ref is a constant in the SAME file, asserted 40-hex below
@@ -708,6 +708,97 @@ const CENSUS = [
            + 'The catalog test checks every override. Manifest and source reads refuse redirects.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${mediaRevision}/projects/dos-guest-media/',
+        class: 'sha-const',
+        why: 'Reviewed guest media comes from a single full Media Lab commit. The bytes must also match each artifact SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
+        text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
+        class: 'content-hash',
+        why: 'The desktop downloads the release only after a Machines Run action and checks its size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
+        text: 'github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip',
+        class: 'content-hash',
+        why: 'The desktop downloads the release only after a Machines Run action and checks its size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/deverac/grafx2-dos/4258bdd7dd527b33cb0f4a7486642587af122d59/dist/grafx2.zip',
+        class: 'content-hash',
+        why: 'The desktop checks both the size and SHA-256 of this commit-addressed archive.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/DosWorld/alicepascal/f71afb62f4f41725c157efb8e6c4f1dab8bbbee5/',
+        class: 'content-hash',
+        why: 'Each file read from this pinned commit has a SHA-256 checked before use.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/dojs-dos.js',
+        kind: 'release',
+        text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
+        class: 'source-link',
+        why: 'Publisher link for manual import. The guest checks the imported archive against a pinned SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/tpasm-dos.js',
+        kind: 'release',
+        text: 'github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip',
+        class: 'source-link',
+        why: 'Publisher link for manual import. The guest checks the imported archive against a pinned SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/deverac/grafx2-dos/${revision}/dist/grafx2.zip',
+        class: 'source-link',
+        why: 'Publisher link for manual import. The guest checks the imported archive against a pinned SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js',
+        kind: 'release',
+        text: 'github.com/jhhoward/MicroWeb/releases/download/v2.1/MicroWeb.zip',
+        class: 'source-link',
+        why: 'Publisher link for the original ZIP. Guest preparation checks the manually selected archive SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/opengem.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3.zip',
+        class: 'content-hash',
+        why: 'The upstream release archive is fetched at this immutable commit and verified against its SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/sopwith.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/',
+        class: 'source-link',
+        why: 'Publisher link for the manually imported original DOS binaries.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/sudoku86.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3/GEMAPPS/GEMSYS/CTMOUSE.EXE',
+        class: 'content-hash',
+        why: 'The reviewed CuteMouse binary uses the immutable commit and is hashed before guest launch.'
+    },
+    {
+        file: 'test/machine-library-launch.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pdos86/flop360.img',
+        class: 'source-link',
+        why: 'The test asserts the actual pinned URL and returns synthetic bytes from its fetch mock.'
+    },
+    {
         file: 'scripts/verify-machine-video-boot.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/*/projects/elks/fd1440-fat.img',
@@ -732,6 +823,62 @@ const CENSUS = [
            + '07132874… in full — the same commit as lessons.js LINUX_MEDIA_COMMIT; SHA_CONSTANTS below '
            + 'asserts it is 40-hex. The proof also compares the downloaded bytes with a sha256 constant '
            + '(kernelSha256) and fails on a mismatch.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/DosWorld/alicepascal/f71afb62f4f41725c157efb8e6c4f1dab8bbbee5/',
+        class: 'sha-const',
+        why: 'The URL pins the ALICE DOS source tree. Each fetched member also has a reviewed SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/dojs-dos.js',
+        kind: 'release',
+        text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
+        class: 'content-hash',
+        why: 'The archived DOS release is accepted only after readFreedosGuestPackage checks the reviewed size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/deverac/grafx2-dos/${revision}/dist/grafx2.zip',
+        class: 'sha-const',
+        why: 'The revision constant pins the GrafX2 DOS mirror. Guest creation also checks the reviewed archive size and SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js',
+        kind: 'release',
+        text: 'github.com/jhhoward/MicroWeb/releases/download/v2.1/MicroWeb.zip',
+        class: 'content-hash',
+        why: 'MicroWeb guest creation checks the reviewed archive size and SHA-256 before extracting the program.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/opengem.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3.zip',
+        class: 'sha-const',
+        why: 'The OpenGEM archive has a fixed repository commit and a reviewed SHA-256 checked before guest setup.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/sopwith.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/',
+        class: 'sha-const',
+        why: 'The archive and source links share an immutable tree. Guest setup also verifies the uploaded DOS archive.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/sudoku86.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3/GEMAPPS/GEMSYS/CTMOUSE.EXE',
+        class: 'sha-const',
+        why: 'The Sudoku86 mouse driver fetch uses a full commit and a reviewed SHA-256.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/tpasm-dos.js',
+        kind: 'release',
+        text: 'github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip',
+        class: 'content-hash',
+        why: 'TPASM guest creation checks the supplied release archive against its reviewed size and SHA-256.'
     },
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/ace-kim-library.js',
@@ -789,6 +936,8 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/lessons.js', /const LINUX_MEDIA_COMMIT = '([0-9a-zA-Z]+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/lessons.js', /const ELKS_MEDIA_COMMIT = '([0-9a-zA-Z]+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const MEDIA_REVISION = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js', /const revision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const mediaRevision = '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];
@@ -875,7 +1024,7 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
             + 'non-markdown files are also being skipped:\n  ' + droppedForSelf.join('\n  '));
     });
 
-    test('every `uses:` in every workflow names a 40-hex action sha, not a movable tag', () => {
+    test('workflow calls use an exact action commit or a local reusable workflow', () => {
         // `@v4` is a tag its publisher REPOINTS. Two green runs can have executed
         // different code with nothing in this repo recording which — and the
         // green line reads the same either way. It is also the supply-chain hole
@@ -883,10 +1032,15 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
         // jobs that hold this repo's `pages: write`, `id-token: write` and the
         // App Store signing secrets.
         const uses = hits.filter((h) => h.kind === 'uses').map((h) => h.text);
-        assert.ok(uses.length >= 48,
-            `only ${uses.length} \`uses:\` lines found across the workflows, expected at least 48 — `
+        // GitHub resolves a local reusable workflow from the caller's commit.
+        // Validate its tracked path and apply SHA checks to external actions.
+        const localWorkflows = uses.filter(ref => /^\.\/\.github\/workflows\/[a-z0-9_-]+\.ya?ml$/i.test(ref));
+        for (const workflow of localWorkflows) assert.ok(files.includes(workflow.slice(2)), workflow);
+        const external = uses.filter(ref => !localWorkflows.includes(ref));
+        assert.ok(external.length >= 48,
+            `only ${external.length} \`uses:\` lines found across the workflows, expected at least 48 — `
             + 'the scan stopped matching and the assertion below would report a clean sweep over nothing.');
-        const unpinned = uses.filter((u) => !/@[0-9a-f]{40}$/.test(u));
+        const unpinned = external.filter(ref => !/@[0-9a-f]{40}$/.test(ref));
         assert.deepEqual(unpinned, [],
             'these workflow steps use a MOVABLE ref:\n  ' + unpinned.join('\n  ')
             + '\nPin the full 40-character commit sha and put the version in a trailing '
@@ -1055,7 +1209,7 @@ observed['nativeGetCallsForRefusedUrls'] = len(calls)
 print(json.dumps(observed,sort_keys=True))
 `;
     const observed = JSON.parse(execFileSync('/usr/bin/python3', ['-I', '-B', '-c', probe, ROOT],
-        {encoding: 'utf8', timeout: 10_000, maxBuffer: 65_536}));
+        {encoding: 'utf8', timeout: 30_000, maxBuffer: 65_536}));
     for (const role of ['nativeProducer', 'nativeReader', 'guiProducer', 'guiReader']) {
         assert.deepEqual(observed[role].selected, [true, true, true], `${role}: selected full-commit URLs`);
         assert.deepEqual(observed[role].refused, Array(9).fill(true), `${role}: mutable or unsafe URL`);

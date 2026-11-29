@@ -13,7 +13,7 @@ import {createCodeExecutionSession} from '../overlay/scratch-gui/src/lib/code-ex
 import * as assessment from '../overlay/scratch-gui/src/lib/academy-assessment.mjs';
 import * as progress from '../overlay/scratch-gui/src/lib/academy-progress.mjs';
 import * as recovery from '../overlay/scratch-gui/src/lib/academy-recovery.mjs';
-import {exportAcademySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
+import {academyDisplaySource, exportAcademySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
 import {academyLocale, academyUI} from '../overlay/scratch-gui/src/lib/academy-ui-text.mjs';
 import loadProjectFile from '../overlay/scratch-gui/src/lib/bw-project-load.js';
 import * as projectBundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
@@ -35,7 +35,7 @@ const signatures = [
     'async exportAcademyCode (copy = false) {', 'async exportAcademyRecovery () {',
     'academyRecoveryIsCurrent (request) {', 'async previewAcademyRecovery (file) {',
     'cancelAcademyRecovery () {', 'applyAcademyRecovery () {',
-    'activeCode () {', 'setActiveCode (text) {', 'writeAutosave () {', 'saveCodeFile () {',
+    'activeCode () {', 'setActiveCode (text, onChange) {', 'writeAutosave () {', 'saveCodeFile () {',
     'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -99,7 +99,7 @@ function fixture (context, {storage = new Map(), original = 'print("my project")
         return session;
     };
     const Editor = codeDocumentEditorClass(source, methods, {
-        ...assessment, ...progress, ...recovery, academyLocale, academyUI, exportAcademySource,
+        ...assessment, ...progress, ...recovery, academyLocale, academyUI, academyDisplaySource, exportAcademySource,
         academyWorkspaceHandoffs: handoffs,
         saveAcademyProgress: (store, record, options = {}) => progress.saveAcademyProgress(store, record, {...options, locks}),
         localStorage, BW_AUTOSAVE_KEY: 'bw-code-autosave', confirmAsync: confirm,
@@ -171,7 +171,7 @@ test('ID-only admission preserves and restores the prior authored document and i
     assert.equal(f.editor.academyOwnsDocument(), true);
     assert.equal(f.editor.state.codeDocument.lang, 'python');
     assert.equal(f.editor.state.codeDocument.runtime, 'skulpt');
-    assert.equal(f.editor.activeCode(), pack.codeAssets.find(item => item.id === pack.lessons[0].activities[0].exampleRef).source);
+    assert.equal(f.editor.activeCode(), academyDisplaySource(pack, pack.codeAssets.find(item => item.id === pack.lessons[0].activities[0].exampleRef)));
     assert.equal(JSON.parse(f.storage.get('bw-code-autosave')).code, prior.code);
     f.editor.closeAcademy();
     await f.editor._academySaveTask;
@@ -561,7 +561,7 @@ test('reset is scoped to the selected activity and requires awaited confirmation
     await f.editor.resetAcademyActivity();
     assert.equal(f.editor._academyRecord.drafts[first.id].source, 'print("keep")\n');
     assert.equal(f.editor._academyRecord.assistance[second.id], undefined);
-    assert.equal(f.editor.activeCode(), pack.codeAssets.find(asset => asset.id === second.starterRef).source);
+    assert.equal(f.editor.activeCode(), academyDisplaySource(pack, pack.codeAssets.find(asset => asset.id === second.starterRef)));
 });
 
 test('unload warns for actual unsaved work and stops warning after an acknowledged save', async context => {

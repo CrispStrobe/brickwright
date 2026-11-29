@@ -2,8 +2,9 @@ import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {basename, dirname, extname, resolve, join} from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {compileSource} from './compiler/index.mjs';
+import {CompileError, compileSource} from './compiler/index.mjs';
 import {buildCompiledC, resolveCompilerTarget} from './compiler-targets.mjs';
+import {sourceFromFileBytes} from './file-source.mjs';
 
 const HELP = `Usage: crispbasic compile program.bas [options]
 
@@ -84,7 +85,16 @@ export async function runCompileCli(
             throw new Error('Output would overwrite the BASIC source file.');
         if (!values['emit-c'] && output === cPath)
             throw new Error('Executable and C output paths must differ; use --emit-c for a .c output.');
-        const source = await readFile(filename, 'utf8');
+        const raw = await readFile(filename);
+        const source = sourceFromFileBytes(raw);
+        if (source instanceof Uint8Array) {
+            throw new CompileError(
+                'tokenized .bbc binaries use the interpreter format; supply plain-text .bas source to compile',
+                null,
+                filename,
+                'invalid-source-type'
+            );
+        }
         const compiled = compileSource(source, {
             filename,
             target,

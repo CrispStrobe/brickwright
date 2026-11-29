@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-28T23:40:22.129464+00:00",
+  "repository": "CrispStrobe/crispbasic",
+  "baseCommit": "155ad5a9a78487580a3bf9f89b03390a775a155b",
+  "sourceCommit": "111ba7a60f9b8039d8a87df9f55a5fada1be1fde",
+  "sourceTree": "cfc33df0f3dc0c42fada5933cfd43aa23b5e9964",
+  "sourceInputs": [
+    {
+      "path": "README.md",
+      "bytes": 28392,
+      "sha256": "b4d54880152674b1695e8b470658d796fc3bea0a1a435058cbfa506416563da9"
+    },
+    {
+      "path": "bin/crispbasic.mjs",
+      "bytes": 12155,
+      "sha256": "e5c48dc85405ede053d7fcc3f27dddd95d7a76cb127af90bcfd8124d84685893"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3487,
+      "sha256": "fba12b0f1d31f7aada0142b61fc035c849e5bab739cb0197bce949ccd59da759"
+    },
+    {
+      "path": "src/bundle-cli.mjs",
+      "bytes": 3412,
+      "sha256": "b5aeddd6775ff3936b328a6fdc5ff6d8b14198e006bd9a148e58b67d5b8b1a9f"
+    },
+    {
+      "path": "src/compile-cli.mjs",
+      "bytes": 6461,
+      "sha256": "59cc7f5a4982e8019f347300514acbf703e57b0f30ca2be525392bd0bc8b72c7"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "bytes": 7358,
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    {
+      "path": "src/file-source.mjs",
+      "bytes": 2267,
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    {
+      "path": "tests/file-source-native.test.mjs",
+      "bytes": 6342,
+      "sha256": "f037bd18fa5d013daab7fe5215ff0be995166e5b2a763e3ca39d840d3efda002"
+    },
+    {
+      "path": "tests/file-source.test.mjs",
+      "bytes": 4282,
+      "sha256": "c5db0625d34bf09c7a4a60bb7007b9d20e95bdf46646113ae2d3e8eeeae847ff"
+    }
+  ],
+  "buildInputs": [
+    {
+      "path": "native/BBCSDL-LICENSE.txt",
+      "bytes": 891,
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+    },
+    {
+      "path": "native/README.md",
+      "bytes": 6689,
+      "sha256": "683bd6b1762c2253f65886aa0a2d8711aabcfdf7ddd2d809bf4177b7b75aab48"
+    },
+    {
+      "path": "native/bundle.h",
+      "bytes": 2495,
+      "sha256": "9d0f70ddd52f83a581bbc4d7612dc7c48d2c494e7066e184481f0f8dcc1c79b2"
+    },
+    {
+      "path": "native/crispbasic.c",
+      "bytes": 12844,
+      "sha256": "12b8bfa119424d01ea8c922039bae80bee1e20fbb25911328390c92c1276ccbe"
+    },
+    {
+      "path": "native/libraries.lock.json",
+      "bytes": 5834,
+      "sha256": "69bb2695748fcfb8b724dafa2ec8016427c371f4aacaac3f72d73d987f97d631"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "bytes": 4438,
+      "sha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f"
+    },
+    {
+      "path": "scripts/build-native.mjs",
+      "bytes": 7454,
+      "sha256": "f2959dd1d53043b49cf6fb85099caebe2a55f4f42ba7ea325f85662f6ee41e56"
+    },
+    {
+      "path": "scripts/native-targets.mjs",
+      "bytes": 2113,
+      "sha256": "5c6abd8fbbcb9837554e0cd6a5df65bbaf6ceeff7378589ec6d6676665e49832"
+    },
+    {
+      "path": "upstream.lock.json",
+      "bytes": 2407,
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+    }
+  ],
+  "runtime": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.03",
+    "binarySha256": "d2310bb15b3a412745d58cbec4548441846b74e7c24aadd27cf9e8f519bf8a56"
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "TMPDIR": "/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/file-source-qualification/tmp",
+    "nativeExecutable": "/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/crispbasic-native",
+    "retainedUpstreamCheckout": "/workspace/scratch/3cdb117b9e13/crispbasic/.build/BBCSDL",
+    "NASM": "/workspace/scratch/3cdb117b9e13/toolchains/nasm/usr/bin/nasm"
+  },
+  "inputPolicy": {
+    "fileRule": "Lossless UTF-8 without forbidden source controls takes precedence over binary framing. Otherwise use the existing complete tokenized-record recognizer, with unchanged zero-terminator/EOF acceptance. Malformed nonrecords go to normal source validation.",
+    "ambiguity": "CR-only text can itself satisfy every tokenized-record boundary; auto-file input deliberately chooses text in that overlap. There is no CLI format selector. Explicit interpreter/bundle Uint8Array API input retains binary semantics.",
+    "independentCompiler": "The shared helper contains record framing only, no BBCSDL token table/parser/executor. The C99 compiler core and runtime are unchanged."
+  },
+  "fixtures": [
+    {
+      "name": "accented-crlf",
+      "bytes": 58,
+      "sha256": "7c064feea0b7bc0f51fb085b7f8d7814c2d2386bac74aecd56a756f11f9606f2",
+      "hex": "3130205052494e542022c3804141414141414141414141414141414141414141414141414141414141414141414141220d0a323020454e440d0a"
+    },
+    {
+      "name": "accented-cr-only",
+      "bytes": 49,
+      "sha256": "b4328204410c8c2d86fbfcd8f74b497f9087fc36cb74a004d0b0f631e8b4bc1b",
+      "hex": "3130205052494e542022c3804141414141414141414141414141414141414141414141414141414141414141414141220d"
+    },
+    {
+      "name": "ascii-cr-only",
+      "bytes": 99,
+      "sha256": "595d9ce3e12cd7ea6d6d0b26a32475320953b2dd8aff10c6c928ea9a388969d2",
+      "hex": "3130205052494e54202246495253542220202020202020202020202020202020202020202020202020202020202020200d3230205052494e5420225345434f4e44223a454e44202020202020202020202020202020202020202020202020202020200d"
+    }
+  ],
+  "tests": {
+    "command": [
+      "node",
+      "--test",
+      "--test-reporter=tap",
+      "tests/file-source.test.mjs",
+      "tests/detokenize.test.mjs",
+      "tests/source.test.mjs",
+      "tests/compiler-cli.test.mjs",
+      "tests/file-source-native.test.mjs",
+      "tests/cli.test.mjs",
+      "tests/parser-native.test.mjs"
+    ],
+    "exitCode": 0,
+    "tests": 66,
+    "passed": 66,
+    "failed": 0,
+    "skipped": 0,
+    "log": "qualified-66.tap",
+    "newCoverage": {
+      "fileClassificationTests": 8,
+      "actualNativeFileRouteTests": 6,
+      "routes": [
+        "native run CLI",
+        "headless native bundle CLI and executable",
+        "C99 compile CLI and GCC executable"
+      ],
+      "parity": "Each of three text inputs is compared byte-for-byte against a direct string BBCSDL execution. The binary fixture is also loaded through BBCSDL CHAIN independently of the JavaScript detokenizer.",
+      "realBinaryFixture": {
+        "path": "lib/aagfxlib.bbc",
+        "bytes": 13068,
+        "sha256": "3a22456c65cc327d7ff483310e4f5dc8d8265f04f96586cbe4268c913d1da793",
+        "scope": "Locked-file identity, binary framing and automatic file selection; library is not executed."
+      }
+    }
+  },
+  "negativeControl": {
+    "mutation": "Restored the three CLI files from base155ad, keeping the new regression tests and exact freshly built runtime.",
+    "tests": 6,
+    "passed": 3,
+    "failed": 3,
+    "expectedFailureNames": [
+      "file routes preserve actual BBCSDL bytes: accented CRLF",
+      "file routes preserve actual BBCSDL bytes: accented CR-only complete record",
+      "file routes preserve actual BBCSDL bytes: ASCII CR-only complete records"
+    ],
+    "sourceRestored": true,
+    "log": "old-cli-routing-negative-control.tap",
+    "receipt": "old-cli-routing-negative-control.json"
+  },
+  "initialEvidence": {
+    "originalReproduction": "before-main-reproduction.json",
+    "originalSourceVerification": "before-main-source-verification.json",
+    "olderRuntimeSha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f",
+    "initialFocusedResult": {
+      "passed": 41,
+      "failed": 0,
+      "log": "initial-41-tests-older-runtime.tap"
+    },
+    "expandedOlderRuntimeResult": {
+      "passed": 62,
+      "failed": 4,
+      "log": "initial-66-tests-older-runtime.tap",
+      "attribution": "The older aa65 native loader lacks the current155 literal DATA/compact REM tokenizer fixes. All four existing-parser failures disappear with the freshly built155 runtime; no parser tests were weakened or removed."
+    }
+  },
+  "independentReview": {
+    "reviewer": "branch_inventory agent",
+    "reviewedLocalCommit": "62697868d820255eaaf8d7df6fe23de0190c4b7d",
+    "treeMatchesPublishedSource": true,
+    "reportedClassifierTests": 8,
+    "reportedPassed": 8,
+    "findings": "Structural recognizer, detokenizer and explicit Uint8Array API behavior unchanged; compiler CLI import closure remains token-free; all three CLI routes share the policy."
+  },
+  "limits": [
+    "Local execution qualification is Linux x64 with GCC14; no fresh ARM, browser, WASM, board or physical-hardware executions are claimed by this narrow file-input repair.",
+    "The two file formats overlap intrinsically; text-first routing is a documented deterministic choice, not a perfect byte-only discriminator.",
+    "Brickwright immutable compiler/package pin550f8396 remains unchanged."
+  ],
+  "artifacts": [
+    {
+      "path": "before-main-reproduction.json",
+      "bytes": 6763,
+      "sha256": "eeb1e3d578e9b9d2fab21196e20a8dee3eedb2527608a0cd1e235c8cf1efc2b6"
+    },
+    {
+      "path": "before-main-source-manifest.json",
+      "bytes": 11235,
+      "sha256": "1c559b144d3c79f739b18b962168900291e0fb1a2794a69fb0c5c6876771748b"
+    },
+    {
+      "path": "before-main-source-verification.json",
+      "bytes": 8347,
+      "sha256": "51cfd771fa2d7b0fcfac5469be5bc14def296823fcd1852fa6357f0c2f9a4765"
+    },
+    {
+      "path": "initial-41-tests-older-runtime.tap",
+      "bytes": 9333,
+      "sha256": "09f6031ea45bb898f20f16432889b44a2a4631440f12fc7efd606ddb53591e0e"
+    },
+    {
+      "path": "initial-66-tests-older-runtime.tap",
+      "bytes": 17777,
+      "sha256": "9dfaba21fe7703ccab4f59f2cd1bf80263646d803280d2e0da6ba9121feca727"
+    },
+    {
+      "path": "native-build.json",
+      "bytes": 520,
+      "sha256": "1d2c279859296c3ba73d3c4fc731e8b66b1783699be48bada3d612de0973ae12"
+    },
+    {
+      "path": "native-build.log",
+      "bytes": 89,
+      "sha256": "3da1b4c40d68b336bb8b5192e453b620430f5a674599bfecd0486d7dcf54cdd9"
+    },
+    {
+      "path": "old-cli-routing-negative-control.json",
+      "bytes": 1075,
+      "sha256": "2ea4547c487fb28087cc2ef20138eef0bf4a4edf509940bdbc36c32737356853"
+    },
+    {
+      "path": "old-cli-routing-negative-control.tap",
+      "bytes": 4680,
+      "sha256": "16eb81b43cb74a2c971a17f7b87c017652e6d077f115ca5aca1abdfe1a950e47"
+    },
+    {
+      "path": "qualified-66.tap",
+      "bytes": 14449,
+      "sha256": "b95c054c7348852e538787b6cd3bf3e85b89d2ebc7b13a2e1a93239f5de0c67b"
+    }
+  ]
+}

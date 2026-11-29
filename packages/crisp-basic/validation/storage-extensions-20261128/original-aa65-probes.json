@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "testedCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+  "scope": "Twelve bounded representative probes of remaining concurrent additions; no broad fuzzing and no claim of full-feature proof.",
+  "referenceHostSha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f",
+  "results": [
+    {
+      "name": "byte-values",
+      "source": "a&=257:b&=-1:DIM c&(1):c&(1)=300:PRINT ;a&;\":\";b&;\":\";c&(1):END\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "313a3235353a34340d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "313a3235353a34340d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": true,
+      "stable550": {
+        "refused": true,
+        "message": "byte-values.bas:1:2: invalid numeric literal",
+        "line": 1,
+        "column": 2,
+        "code": "syntax"
+      }
+    },
+    {
+      "name": "byte-range-error",
+      "source": "PRINT \"before\"\na&=4294967296\nPRINT a&\nEND\n",
+      "reference": {
+        "status": "error",
+        "stdoutHex": "6265666f72650d0a",
+        "error": {
+          "kind": "basic",
+          "code": 20,
+          "message": "Number too big",
+          "basicLine": 2,
+          "line": 2,
+          "filename": "byte-range-error.bas"
+        }
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "6265666f72650d0a202020202020202020300d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": false,
+      "stable550": {
+        "refused": true,
+        "message": "byte-range-error.bas:2:2: invalid numeric literal",
+        "line": 2,
+        "column": 2,
+        "code": "syntax"
+      }
+    },
+    {
+      "name": "swap-same-types",
+      "source": "a%=1:b%=2:SWAP a%,b%:PRINT ;a%;\":\";b%\ns$=\"abc\":t$=\"xyz\":SWAP s$,t$:PRINT s$;\":\";t$\nDIM v%(1):v%(0)=3:v%(1)=4:SWAP v%(0),v%(1):PRINT ;v%(0);\":\";v%(1)\nEND\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "323a310d0a78797a3a6162630d0a343a330d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "323a310d0a78797a3a6162630d0a343a330d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": true,
+      "stable550": {
+        "refused": true,
+        "message": "swap-same-types.bas:1:11: statement SWAP is outside the compiled subset",
+        "line": 1,
+        "column": 11,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "swap-mixed-numeric",
+      "source": "a%=7:b=2.5\nSWAP a%,b\nPRINT ;a%;\":\";b\nEND\n",
+      "reference": {
+        "status": "error",
+        "stdoutHex": "",
+        "error": {
+          "kind": "basic",
+          "code": 6,
+          "message": "Type mismatch",
+          "basicLine": 2,
+          "line": 2,
+          "filename": "swap-mixed-numeric.bas"
+        }
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "323a370d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": false,
+      "stable550": {
+        "refused": true,
+        "message": "swap-mixed-numeric.bas:2:1: statement SWAP is outside the compiled subset",
+        "line": 2,
+        "column": 1,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "left-short-replacement",
+      "source": "s$=\"abcdef\":LEFT$(s$,4)=\"X\":PRINT s$:END\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "5862636465660d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "5862636465660d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": true,
+      "stable550": {
+        "refused": true,
+        "message": "left-short-replacement.bas:1:13: statement LEFT$ is outside the compiled subset",
+        "line": 1,
+        "column": 13,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "right-short-replacement",
+      "source": "s$=\"abcdef\":RIGHT$(s$,4)=\"X\":PRINT s$:END\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "6162636465580d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "6162586465660d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": false,
+      "stable550": {
+        "refused": true,
+        "message": "right-short-replacement.bas:1:13: statement RIGHT$ is outside the compiled subset",
+        "line": 1,
+        "column": 13,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "mid-negative-length",
+      "source": "s$=\"abcdef\":MID$(s$,2,-1)=\"XY\":PRINT s$:END\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "6158596465660d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "6162636465660d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": false,
+      "stable550": {
+        "refused": true,
+        "message": "mid-negative-length.bas:1:13: statement MID$ is outside the compiled subset",
+        "line": 1,
+        "column": 13,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "slice-wrapped-width",
+      "source": "s$=\"abcdef\":LEFT$(s$,4294967296)=\"XY\":PRINT s$\ns$=\"abcdef\":RIGHT$(s$,4294967296)=\"XY\":PRINT s$\ns$=\"abcdef\":MID$(s$,4294967297,2)=\"XY\":PRINT s$\nEND\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "6162636465660d0a6162636465660d0a5859636465660d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "5859636465660d0a5859636465660d0a6162636465660d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": false,
+      "stable550": {
+        "refused": true,
+        "message": "slice-wrapped-width.bas:1:13: statement LEFT$ is outside the compiled subset",
+        "line": 1,
+        "column": 13,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "vdu-command-bytes",
+      "source": "MODE 7\nCLS\nMOVE 10,20\nDRAW 300,400\nVDU 65,66;\nEND\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "16070c19040a00140019052c019001414200"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "16070c19040a00140019052c019001414200",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": true,
+      "stable550": {
+        "refused": true,
+        "message": "vdu-command-bytes.bas:1:1: statement MODE is outside the compiled subset",
+        "line": 1,
+        "column": 1,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "vdu-controls-and-print",
+      "source": "PRINT \"A\";\nVDU 13,10\nPRINT 1\nVDU 65|\nEND\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "410d0a202020202020202020310d0a41000000000000000000"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "410d0a202020202020202020310d0a41000000000000000000",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": true,
+      "stable550": {
+        "refused": true,
+        "message": "vdu-controls-and-print.bas:2:1: statement VDU is outside the compiled subset",
+        "line": 2,
+        "column": 1,
+        "code": "unsupported-syntax"
+      }
+    },
+    {
+      "name": "if-optional-then",
+      "source": "x%=3\nIF x%=3 PRINT \"yes\" ELSE PRINT \"bad\"\nIF 0 PRINT \"bad\" ELSE IF 1 PRINT \"inner\" ELSE PRINT \"bad\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "stdoutHex": "7965730d0a696e6e65720d0a"
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "7965730d0a696e6e65720d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": true,
+      "stable550": {
+        "refused": true,
+        "message": "if-optional-then.bas:2:9: expected THEN, found PRINT",
+        "line": 2,
+        "column": 9,
+        "code": "syntax"
+      }
+    },
+    {
+      "name": "leading-continuation",
+      "source": "x%=10 +\n\\ 20 +\n\\ 30\nPRINT ;x%\nEND\n",
+      "reference": {
+        "status": "error",
+        "stdoutHex": "",
+        "error": {
+          "kind": "basic",
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "line": 1,
+          "filename": "leading-continuation.bas"
+        }
+      },
+      "compiled": {
+        "status": 0,
+        "signal": null,
+        "stdoutHex": "36300d0a",
+        "stderr": "",
+        "errorLine": null
+      },
+      "matches": false,
+      "stable550": {
+        "refused": true,
+        "message": "leading-continuation.bas:2:1: unsupported source character \"\\\\\"",
+        "line": 2,
+        "column": 1,
+        "code": "unsupported-syntax"
+      }
+    }
+  ]
+}

@@ -1,8 +1,20 @@
 import React from 'react';
 import MachineScreenHeader from './machine-screen-header.jsx';
+import useMachineExport from './use-machine-export.js';
+import downloadBlob from '../../lib/download-blob.js';
+import {readDosFloppyFiles, XKIM_SHORT_NAME} from '../../lib/bw-machines/kim1-xkim-fat.js';
+import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
+import {makeT} from '../../lib/bw-i18n.js';
 import {keyToBytes} from '../../lib/bw-debug/terminal-keys.js';
 import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
 import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
+
+const exportHelp = makeT({
+    en: {save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
+    de: {save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+        missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
+});
 
 const spectrumSpecialKeys = {
     ShiftLeft: ['caps'], ShiftRight: ['caps'], AltLeft: ['sym'], AltRight: ['sym'],
@@ -18,7 +30,7 @@ function spectrumKeys (code) {
 
 /** Large, focusable VGA face for the Widgets pane. The panel owns frame storage;
  * this face only paints it and sends live input to the active machine runner. */
-export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, isFullScreen, onToggleFullScreen, locale}) {
+export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboardSet, captureFloppy, isFullScreen, onToggleFullScreen, locale}) {
     const root = React.useRef(null);
     const canvas = React.useRef(null);
     const aspect = widget.config.displayAspect;
@@ -27,6 +39,13 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     const buttons = React.useRef(0);
     const point = React.useRef(null);
     const [focused, setFocused] = React.useState(false);
+    const {runExport, exportBusy, exportError} = useMachineExport(captureFloppy);
+    const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
+        : 'Click the screen to type into the machine.');
+    const declaredOutput = widget.config.floppyExportFile;
+    const output = captureFloppy && typeof declaredOutput === 'string' && XKIM_SHORT_NAME.test(declaredOutput)
+        ? declaredOutput.toUpperCase() : null;
+    const help = [keyboardHelp, captureFloppy && exportHelp(locale, 'save')].filter(Boolean).join(' ');
     React.useEffect(() => {
         const el = canvas.current;
         const rgba = widget?.state?.rgba;
@@ -144,9 +163,18 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
             style={{width: '100%', height: '100%', minHeight: 0, background: '#000',
                 display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none'}}>
             <MachineScreenHeader locale={locale} title={widget.name}
-                help={(keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
-                    : 'Click the screen to type into the machine.')}
-                isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull} />
+                help={help} isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull}
+                exportFileName={output}
+                onExportFiles={output && (() => runExport(async isCurrent => {
+                    const files = readDosFloppyFiles(await captureFloppy());
+                    if (!isCurrent()) return;
+                    const file = files.find(entry => entry.name === output);
+                    if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
+                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
+                }))}
+                onExportImage={captureFloppy && (() => runExport(isCurrent =>
+                    saveDiskImage('freedos-session.img', captureFloppy(), isCurrent)))} exportBusy={exportBusy} />
+            {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}
             <div onPointerMove={pointerMove} onPointerDown={pointerDown} onPointerUp={pointerUp}
                 onLostPointerCapture={() => {
                     if (buttons.current) { buttons.current = 0; mouseIn?.({dx: 0, dy: 0, buttons: 0}); }

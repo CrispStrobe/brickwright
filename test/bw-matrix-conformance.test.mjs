@@ -261,8 +261,12 @@ const riscvLocalC = (() => {
 
 test('generateC emits exactly the cores whose families have a lowered-via-C path', () => {
     const start = creator.indexOf('    generateC(project = this.project');
-    const head = creator.slice(start, start + 4000);
-    const cores = new Set([...head.matchAll(/part\.core === '([a-z0-9]+)'/g)].map(x => x[1]));
+    const nextMethod = creator.indexOf('\n    }', start);
+    const method = creator.slice(start, nextMethod);
+    const selection = /this\._core = ([^;]+);/.exec(method);
+    assert.ok(selection, 'generateC must select a device core');
+    const head = method.slice(0, selection.index + selection[0].length);
+    const cores = new Set([...selection[1].matchAll(/part\.core === '([a-z0-9]+)'/g)].map(match => match[1]));
     // 8051 is the default branch, so it never appears as `=== '8051'`.
     assert.ok(cores.has('arduino') && cores.has('rp2040') && cores.has('w65c02') && cores.has('z80'), `generateC core set moved: ${[...cores]}`);
     const coreForFamily = {'8051': '8051', avr: 'arduino', rp2040: 'rp2040', w65c02: 'w65c02', z80: 'z80'};

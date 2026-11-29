@@ -3,7 +3,7 @@
 - Owner: ChatGPT GPT-6 Astra Pro, CrispBASIC continuation.
 - Branch: `integration/crispbasic-refresh-20261129`.
 - Base: Brickwright `82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5`.
-- Status: CLAIMED; implementation begins after this claim reaches main and the corrected supplier PR #10 reaches qualified supplier main.
+- Status: DONE — supplier refresh implemented and locally verified; hosted consumer qualification is pending on this implementation head.
 
 ## Scope
 
@@ -16,3 +16,18 @@ The board catalog retains the existing `bw-board` pin `cda715c16d4b733ceb73f7720
 Require supplier identity with a real checkout, matching board catalog provenance, compiler package integrity and editor lifecycle checks, the CrispBASIC integration suite, and the existing hosted native/WASM, webpack and full production-browser gates. Retain original test assertions and compare any broad Build failures with the known main baseline. Build heavy toolchains and webpack in GitHub Actions.
 
 The current supplier changes correct C99 string and function-result semantics and standalone release validation; consumer source remains unmodified upstream code. Qualification must identify the actual supplier and consumer SHAs. Source/unit observations and hosted browser execution remain separately attributed.
+
+## Implementation result
+
+Adopted qualified supplier main [`06aa0eb313c1556697eb7ffd865b02bd7be870e8`](https://github.com/CrispStrobe/crispbasic/commit/06aa0eb313c1556697eb7ffd865b02bd7be870e8), merged through [supplier PR #10](https://github.com/CrispStrobe/crispbasic/pull/10), after preserving Academy main `a3cd231a4584e37334d73a0432a03cde49ab2453` with a normal merge. Whole supplier identity passed for 393 files; the old-pin baseline passed 31/31 after that merge, and the adopted package/core/identity suite passed 38/38 without skips. Three added controls use the real staged compiler, production adapter and native GCC, including staged source commit equality with the vendor pin. Compiler packaging and packaged-asset verification passed. The actual vendored package's `npm test` passed 212/212 inside the consumer repository. Board catalog bytes and every other vendor pin are unchanged.
+
+See [`docs/receipts/crispbasic-refresh-20261129/README.md`](../docs/receipts/crispbasic-refresh-20261129/README.md) for source identities, local transcripts and qualification limits. Hosted consumer native/WASM, webpack and full production-browser results remain pending; DONE releases the implementation claim and does not claim those gates passed.
+
+### Runtime payload closure correction
+
+The first hosted adoption head exposed a real consumer export omission. Within this same adoption boundary, `scripts/package-crispbasic.mjs` and `test/crispbasic-assets.test.mjs` now include the supplier's unchanged `detokenize.mjs` and `file-source.mjs`. The existing relocated import, exact manifest and byte-integrity assertions are retained; the strict runtime asset count is 25. The unchanged source first reproduced 16/17 passes and the missing-module error; the correction passes 17/17 without skips. All 393 supplier files still match the immutable pin. The failure and before/after receipts are retained. Academy's disjoint recovery-import claim at `ffa80851` is included through normal ancestry. Corrected hosted native/WASM, integration, webpack and production qualification remains pending on this final implementation head.
+
+
+### Historical receipt roles and latest main composition
+
+The adoption's hosted pin-reference failure is corrected with exact immutable receipt seals and two exact temporary supplier-source fields. The separately installed baseline still refuses when absent from accepted pin history. Canonical CI retirement replay retains all historical readings and changes only the reason to reference the original receipt. Full census/pin-chain qualification passes **70/70**, with four real supplier histories and zero skipped or unreadable files; the before/after report preserves the original failure. Current main `6998ae232b40697c927b327254763e26c5c03db6` is included by normal merge, retaining other owners' changes. DONE continues to mean the scoped implementation is complete; its fresh automatic hosted qualification remains pending before landing.

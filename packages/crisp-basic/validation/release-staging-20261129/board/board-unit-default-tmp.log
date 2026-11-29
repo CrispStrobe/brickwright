@@ -1,0 +1,79 @@
+✔ target discovery reports every admitted board without loading an interpreter (188.092243ms)
+✔ CLI selects 8051 as the explicit mcu logical target (64.266404ms)
+✔ CLI selects stc15 as the explicit stc15_mcu logical target (75.425813ms)
+✔ CLI selects stm32 as the explicit stm32f030 logical target (72.712176ms)
+✔ CLI selects pico as the explicit pi_pico logical target (105.213663ms)
+✔ CLI selects rp2040 as the explicit pi_pico logical target (79.242506ms)
+✔ CLI selects nano as the explicit arduino_nano logical target (69.386603ms)
+✔ CLI selects 8266 as the explicit esp8266 logical target (114.845751ms)
+✔ CLI selects esp8266 as the explicit esp8266 logical target (75.6993ms)
+✔ CLI selects microbit as the explicit microbit logical target (93.877074ms)
+✔ CLI selects micro:bit as the explicit microbit logical target (63.661379ms)
+✔ CLI selects microbit-breakout as the explicit microbit_breakout logical target (68.684578ms)
+✔ CLI validates target and option conflicts before opening files or creating a worker (867.633912ms)
+✖ target fixtures admit exact terminal names and can narrow the pin set (0.585252ms)
+✖ target fixtures cannot expand the target, duplicate terminals, or hide malformed fields (0.224123ms)
+✔ help identifies logical targets and the classic Nano/STM32 scope (66.936921ms)
+✔ pins.json names the bw-board commit the catalog was generated from (1.180258ms)
+✔ the sync reads no pin or lockfile outside this repository (0.321369ms)
+✔ the sync refuses to judge the catalog without the supplier source (204.297576ms)
+✔ rendering refuses an inexact pin or empty profiles (0.657129ms)
+✔ all canonical profiles and explicit aliases resolve to immutable targets (3.111744ms)
+✔ 8051 uses the exact model pins with logical timing and retained latches (2.270761ms)
+✔ stc15 uses the exact model pins with logical timing and retained latches (0.34878ms)
+✔ stm32 uses the exact model pins with logical timing and retained latches (0.383722ms)
+✔ pico uses the exact model pins with logical timing and retained latches (0.42973ms)
+✔ rp2040 uses the exact model pins with logical timing and retained latches (0.431863ms)
+✔ nano uses the exact model pins with logical timing and retained latches (0.466965ms)
+✔ 8266 uses the exact model pins with logical timing and retained latches (0.388118ms)
+✔ micro:bit uses the exact model pins with logical timing and retained latches (0.321178ms)
+✔ microbit-breakout uses the exact model pins with logical timing and retained latches (0.603949ms)
+✔ every catalog profile can construct a host without the Circuit solver (2.690677ms)
+✔ target pin subsets cannot expand through aliases, stimuli, or runtime calls (0.627265ms)
+✔ unknown and malformed targets and fixture fields refuse before creating a run (2.14206ms)
+✔ prepared fixtures copy mutable inputs and create isolated fresh state (0.377653ms)
+✔ profile wrapper preserves atomic trace/time budgets and disposal (0.347658ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 33
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2149.111608
+
+✖ failing tests:
+
+test at tests/board-target-cli.test.mjs:79:1
+✖ target fixtures admit exact terminal names and can narrow the pin set (0.585252ms)
+  Error: ENOENT: no such file or directory, mkdtemp '/tmp/crispbasic-target-XXXXXX'
+      at mkdtempSync (node:fs:3144:18)
+      at TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-integration/tests/board-target-cli.test.mjs:80:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'mkdtemp',
+    path: '/tmp/crispbasic-target-XXXXXX'
+  }
+
+test at tests/board-target-cli.test.mjs:92:1
+✖ target fixtures cannot expand the target, duplicate terminals, or hide malformed fields (0.224123ms)
+  Error: ENOENT: no such file or directory, mkdtemp '/tmp/crispbasic-target-invalid-XXXXXX'
+      at mkdtempSync (node:fs:3144:18)
+      at TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-integration/tests/board-target-cli.test.mjs:93:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    errno: -2,
+    code: 'ENOENT',
+    syscall: 'mkdtemp',
+    path: '/tmp/crispbasic-target-invalid-XXXXXX'
+  }

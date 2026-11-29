@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "bbcSDL": {
+    "repository": "https://github.com/rtrussell/BBCSDL.git",
+    "commit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "license": "Zlib",
+    "files": [
+      {
+        "path": "lib/aagfxlib.bbc",
+        "sha256": "3a22456c65cc327d7ff483310e4f5dc8d8265f04f96586cbe4268c913d1da793"
+      },
+      {
+        "path": "lib/arraylib.bbc",
+        "sha256": "ea681759885f9b8c5052e3e2153a91f4197b36eefa6c597e1422f33b6fd6ca07"
+      },
+      {
+        "path": "lib/audiolib.bbc",
+        "sha256": "3ca81e7c80da994ca55c994e539e8eccfcef1f703e61733388d72d8367da9be3"
+      },
+      {
+        "path": "lib/bigint.bbc",
+        "sha256": "e01809a6f98c96982d58b1b7d29b785b4b095e8856235f10ae9022c9e109ebe7"
+      },
+      {
+        "path": "lib/box2ddbg.bbc",
+        "sha256": "770a5f75311e6f11433fad01f3fc2a16b89cd4de1368d83092b720e8028631e9"
+      },
+      {
+        "path": "lib/box2dgfx.bbc",
+        "sha256": "c30af9c8f9056b8f81273778979b1d8c0a6c2ba0f296e9cf1cf19abcb91a7412"
+      },
+      {
+        "path": "lib/box2dlib.bbc",
+        "sha256": "d1550ddff58ea9c584549aa0ab3cf5b839dafe8269ddbd7c51a7777db92b9c50"
+      },
+      {
+        "path": "lib/classlib.bbc",
+        "sha256": "457ec157534107c84cf4b671fdfd54989072c67329b0cbda71cd02ef2ff0a7b5"
+      },
+      {
+        "path": "lib/datelib.bbc",
+        "sha256": "6538094daee7731c4fa1cfc73ac76b51e8e396b1593e1b1649966fcb769746a6"
+      },
+      {
+        "path": "lib/dlglib.bbc",
+        "sha256": "75a24ca57533dd10f571501cb4f5bed5d5f19ca4d132eb294923ab1fda40d4f3"
+      },
+      {
+        "path": "lib/editbox.bbc",
+        "sha256": "efe6d54865aff438ac4d4ee5d29bb52524241c33057e788dcaa45a52bad11ac4"
+      },
+      {
+        "path": "lib/ellipse.bbc",
+        "sha256": "d819f7bc97f1c2093d60bee258c9090cc0ac3b229c1e6f3b023859ee8b047be1"
+      },
+      {
+        "path": "lib/eventlib.bbc",
+        "sha256": "de135fd95a5b7b9ce1bf6cb2c3f188e2ee7b3ec7d3621638eab23fe6944936c3"
+      },
+      {
+        "path": "lib/filedlg.bbc",
+        "sha256": "a1c1a35e251b8fb0fcf0753e23f2829fab25af0169cb76f79d8539271ac09676"
+      },
+      {
+        "path": "lib/fnusing.bbc",
+        "sha256": "d5409626453ff2eed5c4492eb3afcb90a97fcb09e21aadcd39090679d3ccb85a"
+      },
+      {
+        "path": "lib/gfxlib.bbc",
+        "sha256": "8388fc7753e2fb03832502d54458aa1eb33bfa76a2d98122ab531b1f1f86bc20"
+      },
+      {
+        "path": "lib/gleslib.bbc",
+        "sha256": "8545177d10330500cb80cb58ab3d7c4c8ca5f2043cf86efec4ddf8539e8c63e3"
+      },
+      {
+        "path": "lib/gpiolib.bbc",
+        "sha256": "2f8c5b4911d061cc134f88e93928c3aaf157e23eee08c779ece1a88190925639"
+      },
+      {
+        "path": "lib/imglib.bbc",
+        "sha256": "fcbe54ab277937f91453b8da34f170ea79ce9c75be8d7f12733bb6545b8a843b"
+      },
+      {
+        "path": "lib/listlib.bbc",
+        "sha256": "fe6f2d0bd0a2a7e1d0a1e42996b37253234ccdd740cbbcc7cedd217b5cc06acb"
+      },
+      {
+        "path": "lib/memusage.bbc",
+        "sha256": "dfb322c025c74222689733a4e4cc276989ab10d3b5eab0d9ecdaa37825932003"
+      },
+      {
+        "path": "lib/menulib.bbc",
+        "sha256": "b7d91eff8840b7c3fb7aef928d4c6d0158dbf485214d9eae0ba3261813274521"
+      },
+      {
+        "path": "lib/mode7lib.bbc",
+        "sha256": "4c02fae2bd0794c9f6f543b94d3e3f4540c462e1a23b90ca3049d8c68cf5085e"
+      },
+      {
+        "path": "lib/msgbox.bbc",
+        "sha256": "afb9bc40c85fb57eb83910a85441255cb2585a0852ccbc432683ac8df6a35273"
+      },
+      {
+        "path": "lib/multiwin.bbc",
+        "sha256": "2254fbecfc1dff4b3b58ff71c88bfb84b3839be922a51b7e8ab739a9d5aa876d"
+      },
+      {
+        "path": "lib/mysqllib.bbc",
+        "sha256": "4256788017d7fa90b24c9a2e319e7ee81981f8f6b0fc96a85cfa3069d3a933fb"
+      },
+      {
+        "path": "lib/nowait.bbc",
+        "sha256": "63cd7b0e269748ee772b45760c49bd578814d8780b9d830ad84316c7bc50c62c"
+      },
+      {
+        "path": "lib/ogllib.bbc",
+        "sha256": "0f59c32a3814656a4a3a9037ac48f763eb0c6f5ec8e0251a833008b593c92f8b"
+      },
+      {
+        "path": "lib/pdflib.bbc",
+        "sha256": "2f8e3c20c5d96d935a9bf5297668ba1522ce1492dad05afe994146ac0aa01a4a"
+      },
+      {
+        "path": "lib/script.bbc",
+        "sha256": "ce2643c6a46c03421dfe4e5e0e420632dbf250ae4c159e20760a28ccc3b407c8"
+      },
+      {
+        "path": "lib/sdldebug.bbc",
+        "sha256": "2f77d6ad515de67021bdbc9aa3c5875d6effbc8e327e81cde8e04c943a0d534c"
+      },
+      {
+        "path": "lib/shaderlib.bbc",
+        "sha256": "151b82df2663467953939183c5036cadc37b75a4688bd90a110c8d3bffdbc7f8"
+      },
+      {
+        "path": "lib/socklib.bbc",
+        "sha256": "325a9d5ac14a8a080e4feb40faf7f5b802358a18e8bcf24f34992821cd64a1fe"
+      },
+      {
+        "path": "lib/sortlib.bbc",
+        "sha256": "e45ca1d66650025559ad24be27d1f4191d4bdaff4bfe51ae4a67a8fccb7bb7e5"
+      },
+      {
+        "path": "lib/spawnlib.bbc",
+        "sha256": "5889fa7315162407e447aa1f4803563e7e7cccc1022cef99b666a6dfdfce301c"
+      },
+      {
+        "path": "lib/stringlib.bbc",
+        "sha256": "346bba8dea9d3c37052d93439de29c6f4c61c500d4b058b19e731750824e8300"
+      },
+      {
+        "path": "lib/timerlib.bbc",
+        "sha256": "c9c5f1d72fd7ce0c64c7b4e816cde3bce2e109dc98c301ab2ea7587888cae1fa"
+      },
+      {
+        "path": "lib/treeview.bbc",
+        "sha256": "99f1801b0aefefe956a0fcaa8a246200087dd4b005a73b91d5903b9d711a8ed0"
+      },
+      {
+        "path": "lib/utf8lib.bbc",
+        "sha256": "a7fe99d7e704997d3453556ff5a2cb0ce1e77716b8f02aca1d8d767f1a020431"
+      },
+      {
+        "path": "lib/webgllib.bbc",
+        "sha256": "99ab6bbf1c8a435219d89d185d012f5d8673ad7306509a4f4edf8008ee47724c"
+      },
+      {
+        "path": "lib/xmllib.bbc",
+        "sha256": "aeb05a61a36e1b3e85577f171d59ffabd350661ad06d46458dd3eb99f82e4de6"
+      }
+    ]
+  }
+}

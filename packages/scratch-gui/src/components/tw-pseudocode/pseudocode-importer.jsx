@@ -116,13 +116,14 @@ import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academ
     from '../../lib/academy-assessment.mjs';
 import {loadAcademyProgress, saveAcademyProgress, appendAcademyAttempt, exportAcademyProgress}
     from '../../lib/academy-progress.mjs';
-import {exportAcademySource} from '../../lib/academy-export.mjs';
+import {academyDisplaySource, exportAcademySource} from '../../lib/academy-export.mjs';
 import {ACADEMY_RECOVERY_MAX_BYTES, parseAcademyRecovery, prepareAcademyRecoveryImport}
     from '../../lib/academy-recovery.mjs';
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
-    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION
+    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
+    DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';
@@ -138,6 +139,13 @@ const academyWorkspaceHandoffs = new WeakMap();
 
 const L10N = {
     en: {
+        runSql: 'Run SQL',
+        runLogo: 'Run Logo',
+        smallCRunHint: 'Build and run this source with Small-C on 8086 DOS.',
+        tpasmAssemble: 'Assemble (TPASM)',
+        tpasmRunHint: 'Cross-assemble this source in FreeDOS. Download PROG.HEX in Controller.',
+        tinyasmAssemble: 'Assemble & Run (TinyASM)',
+        tinyasmRunHint: 'Assemble this source inside FreeDOS on the 8086 XT. Output and assembler errors appear in Controller.',
         closeNotice: 'Close',
         cpmRunHint: 'Run the CP/M program. Edits build with hosted SDCC.',
         actionFiles: 'Files', actionPrograms: 'Program and export', actionExamples: 'Examples',
@@ -211,6 +219,8 @@ const L10N = {
         mcBoardByChip: 'Other boards, by chip',
         mcBoardNone: 'Choose the Arcade board first: MakeCode Arcade builds firmware for one board at a time, and there is no firmware for "no board".',
         mcBoardFirmwareDone: (f, b) => `Saved ${f} for ${b} — put the board into its bootloader (usually: press reset twice) and copy the file onto the USB drive that appears. MakeCode also opens it as a project.`,
+        cowgolRunBlocks: 'Run Cowgol as Blocks',
+        cowgolRunBlocksTitle: 'Check Cowgol source and run it on the Scratch stage or virtual Circuit',
         mcUnsupportedTarget: t => `MakeCode ${t} projects are not something this build can compile (micro:bit and Arcade are).`,
         mcCompileErrors: (n, first) => `MakeCode found ${n} error(s): ${first}`,
         mcNothingToRun: 'Nothing to run — import a MakeCode project, or write blocks for a micro:bit.',
@@ -530,6 +540,13 @@ const L10N = {
         }
     },
     de: {
+        runSql: 'SQL ausführen',
+        runLogo: 'Logo ausführen',
+        smallCRunHint: 'Kompiliere und starte den Quelltext mit Small-C unter 8086-DOS.',
+        tpasmAssemble: 'Assemblieren (TPASM)',
+        tpasmRunHint: 'Assembliere diesen Quelltext in FreeDOS. Lade PROG.HEX im Controller herunter.',
+        tinyasmAssemble: 'Assemblieren & starten (TinyASM)',
+        tinyasmRunHint: 'Assembliere den Quelltext in FreeDOS auf dem 8086 XT. Die Ausgabe und Fehler erscheinen im Controller.',
         closeNotice: 'Schließen',
         cpmRunHint: 'Führe das CP/M-Programm aus. Änderungen werden mit dem SDCC-Dienst kompiliert.',
         actionFiles: 'Dateien', actionPrograms: 'Programm und Export', actionExamples: 'Beispiele',
@@ -1052,6 +1069,8 @@ const MAKECODE_EDITOR = {microbit: 'https://makecode.microbit.org/', calliopemin
     ev3: 'https://makecode.mindstorms.com/', adafruit: 'https://makecode.adafruit.com/', arcade: 'https://arcade.makecode.com/'};
 
 const CODE_FILES = {
+    logo: {ext: 'lgo', mime: 'text/plain', base: 'square'},
+    sql: {ext: 'sql', mime: 'text/plain', base: 'query'},
     pseudocode:  {ext: 'bw',  mime: 'text/plain',      base: 'program'},
     python:      {ext: 'py',  mime: 'text/x-python',   base: 'program'},
     javascript:  {ext: 'js',  mime: 'text/javascript', base: 'program'},
@@ -1069,9 +1088,10 @@ const CODE_FILES = {
     // fe (rxi), a tiny Lisp run as fe.exe on the DOS bench (DOS_TOOLCHAINS 'fe').
     fe:          {ext: 'fe',  mime: 'text/plain',      base: 'program'},
     forth:       {ext: 'fth', mime: 'text/plain',      base: 'program'},
+    cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
-const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst'].join(',');
+const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg'].join(',');
 
 // The pseudocode buffer used to be the only thing kept across reloads, and it
 // was kept wrong: the editor's onChange (setActiveCode) CLEARS every buffer
@@ -1080,7 +1100,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // user is actually working in, and it is never emptied by that rule.
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
-const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)']];
+const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', 'Cowgol', 'Cowgol (checked Blocks subset)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1089,7 +1109,7 @@ const readExtraLangs = () => {
     } catch { return []; }
 };
 
-const LANG_LABEL = {pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'};
+const LANG_LABEL = {logo: 'Logo', sql: 'SQL', pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth', cowgol: 'Cowgol'};
 
 const DEVICE_HELP = {
     microbit: 'Run MicroPython in the right-hand micro:bit simulator, use its A/B buttons and sensor sliders, or download a .hex for a real board.',
@@ -1120,7 +1140,7 @@ const deviceHelp = id => DEVICE_HELP[id] || (/^(arduino|atmega|attiny)/.test(id 
 // DEVICE_CHIP_LABELS imported from ../../lib/device-labels.js
 // fe and Tcl read and write through bw-lang/fe.js and bw-lang/tcl.js (Tcl
 // keeps what blocks cannot say as raw blocks; fe refuses it by name).
-const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe', 'tcl', 'forth']);
+const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe', 'tcl', 'forth', 'cowgol']);
 
 /**
  * The DOS-interpreter languages' halves, loaded on demand: the module's
@@ -1130,6 +1150,18 @@ const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe
  * syntax, so the refusal is still a valid file to open).
  */
 const DOS_LANG = {
+    cowgol: {
+        load: () => import(/* webpackChunkName: "bw-lang-cowgol" */ '../../lib/bw-lang/cowgol.js'),
+        generate: (m, proj) => {
+            const r = m.generateCowgol(proj);
+            // A comment-only refusal is a valid empty Cowgol program. Keep the
+            // source buffer on failure so To blocks cannot replace it with PASS.
+            if (!r.ok) throw new Error((r.reasons || []).join(' · ') || 'Cowgol generation was refused.');
+            // The producer includes its signed-int32 range qualification in the
+            // generated header, so that advice travels with copied source too.
+            return r.cowgol;
+        }
+    },
     fe: {
         load: () => import(/* webpackChunkName: "bw-lang-fe" */ '../../lib/bw-lang/fe.js'),
         generate: (m, proj) => {
@@ -1172,7 +1204,7 @@ const dosLangBuffersFor = async (proj, openLang) => {
  * have been asking all along.
  */
 const EDITABLE_ONE_WAY = (lang, asmMode) =>
-    lang === 'nqc' || (lang === 'asm' && asmMode === 'source');
+    lang === 'nqc' || isDosSourceLanguage(lang) || (lang === 'asm' && asmMode === 'source');
 
 const representationNotice = (lang, asmMode, locale) => {
     const de = /^de/i.test(locale || '');
@@ -1460,14 +1492,22 @@ class PseudocodeImporter extends React.Component {
     openLibraryCode = event => {
         const program = event.detail;
         if (!program) return;
+        this._libraryBuild?.abort();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
+        const virtualOnly = program.machine === 'i80386';
         this.setState(state => ({
-            lang: program.language, libraryProgram: program, libraryTarget: null, picoBasicMachine: null, status: '', output: null,
+            lang: program.language, libraryProgram: program, picoBasicMachine: null,
+            libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
+            status: '', output: null,
+            ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
             ...(program.dosSourceName ? {basicProfile: 'i8086-ubasic'} : {}),
             cardiacActive: false, cp1Active: false, kim1Active: false, microtronicActive: false,
-            buffers: {...state.buffers, [program.language]: program.text,
-                pseudocode: `DEVICE ${program.machine}\n${(state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}`}
+            buffers: {...state.buffers,
+                [program.basicProfile?.id || program.language]: isDosSourceLanguage(program.language) && state.buffers[program.language]
+                    ? state.buffers[program.language] : program.text,
+                pseudocode: (program.basicProfile || virtualOnly ? '' : `DEVICE ${program.machine}\n`) +
+                    (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
     };
 
@@ -1478,6 +1518,7 @@ class PseudocodeImporter extends React.Component {
         const kind = selection?.kind;
         const device = kind === 'rp2040js' ? 'pico' : kind;
         if (device !== 'i80386' && !DEVICE_BY_ID[device]) return;
+        this._libraryBuild?.abort();
         const picoProfile = picoBasicProfileForDialect(selection.picoBasicConsole);
         this.leaveCardiac();
         this.leaveCp1();
@@ -1494,7 +1535,8 @@ class PseudocodeImporter extends React.Component {
             return;
         }
         this.setState(state => ({
-            asmRunDevice: null, libraryProgram: null, libraryTarget: device === 'i80386' ? device : null, picoBasicMachine: null,
+            ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'}),
+            asmRunDevice: null, libraryProgram: null, libraryTarget: device, picoBasicMachine: null,
             kim1Active: false, microtronicActive: false, langMenuOpen: false,
             buffers: {...state.buffers, pseudocode: (device === 'i80386' ? '' : `DEVICE ${device.toUpperCase()}
 `) +
@@ -1506,8 +1548,16 @@ class PseudocodeImporter extends React.Component {
         const program = this.state.libraryProgram;
         if (!program || this.state.busy) return;
         const source = this.activeCode();
-        this.setState({busy: true, status: ''});
+        const smallC = program.compilerTarget === 'i8086-smallc';
+        const build = smallC || program.rebuild ? new AbortController() : null;
+        if (build) this._libraryBuild = build;
+        this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
+            if (build) {
+                await program.run(source, {signal: build.signal});
+                if (!this._unmounted) this.setState({status: ''});
+                return;
+            }
             if (program.dosSourceName) {
                 if (!source.trim()) {
                     this.setState({status: this.L.basicEmpty});
@@ -1540,8 +1590,9 @@ class PseudocodeImporter extends React.Component {
             await runCpmCom(program.config, bytes);
             this.setState({status: ''});
         } catch (error) {
-            if (!this._unmounted) this.setState({status: error.message});
+            if (!this._unmounted) this.setState({status: build?.signal.aborted ? '' : error.message});
         } finally {
+            if (build) this._libraryBuild = null;
             if (!this._unmounted) this.setState({busy: false});
         }
     };
@@ -1560,6 +1611,9 @@ class PseudocodeImporter extends React.Component {
             forth: () => target === 'riscv32' ? this.runForthOnRiscv() : this.runForthOnDosInterp(),
             fe: () => target === 'riscv32' ? this.runFeOnRiscv() : this.runFeOnDosInterp(),
             basic: () => this.runBasic(),
+            cowgol: () => this.runCowgolAsBlocks(),
+            sql: this.state.libraryProgram?.language === 'sql' && this.runLibraryProgram,
+            logo: this.state.libraryProgram?.language === 'logo' && this.runLibraryProgram,
             python: () => this.run(),
             javascript: () => this.run(),
             asm: this.state.asmMode === 'source' && (() => this.assembleAndRun()),
@@ -1928,7 +1982,8 @@ class PseudocodeImporter extends React.Component {
      */
     withRetainedDrafts (next, state, lang = state.lang, target = this.codeDevice()) {
         const own = next.codeDocument && next.codeDocument.lang;
-        const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '', ...standaloneBasicDrafts(state.buffers)};
+        const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '',
+            sql: state.buffers.sql ?? '', logo: state.buffers.logo ?? '', ...standaloneBasicDrafts(state.buffers)};
         const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) => key !== own && value));
         return {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
@@ -2147,7 +2202,7 @@ class PseudocodeImporter extends React.Component {
         this.disposeCodeRun();
         const draft = activity.kind === 'code' &&
             (this._academyTransientDrafts?.[activity.id] || this._academyRecord.drafts[activity.id]);
-        const source = draft ? draft.source : asset.source;
+        const source = academyDisplaySource(pack, asset, draft?.source);
         const document = createCodeDocument({lang: 'python', code: source, target: null, runtime: 'skulpt'});
         if (draft) document.revision = draft.sourceRevision + 1;
         const sourceState = this.codeDocumentState(document);
@@ -2588,7 +2643,14 @@ class PseudocodeImporter extends React.Component {
         // source load. Merely opening a tab must not overwrite it with emptiness.
         if (this._codeRestoreError) return false;
         try {
-            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(this.codeDocumentSnapshot()));
+            // DOS worksheets keep an independent in-session draft. Persist
+            // the active draft as a Code document without replacing the
+            // source that owns the in-memory conversion buffers.
+            const {lang, buffers} = this.state;
+            const document = isDosSourceLanguage(lang) ? createCodeDocument({
+                lang, code: buffers[lang] || '', target: DOS_SOURCE_LANGUAGES[lang]
+            }) : this.codeDocumentSnapshot();
+            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
             this._codeSaveError = null;
             return true;
         } catch (error) {
@@ -2605,6 +2667,7 @@ class PseudocodeImporter extends React.Component {
         const e = ext.toLowerCase();
         if (e === 's') return 'asm';           // gas-style suffix
         if (e === 'lst') return 'asm';
+        if (e === 'lg') return 'logo';
         if (CODE_FILES[this.state.lang] && CODE_FILES[this.state.lang].ext === e) return this.state.lang;
         return Object.keys(CODE_FILES).find(k => CODE_FILES[k].ext === e) || null;
     }
@@ -2640,8 +2703,8 @@ class PseudocodeImporter extends React.Component {
             this._animationImport = null;
             this._makeCodeRequest = null;
             const profile = lang === 'basic' && this.standaloneBasicProfile(lang);
-            if (profile) {
-                this.setState(st => ({lang, output: null, buffers: {...st.buffers, [profile.id]: String(reader.result)},
+            if (profile || isDosSourceLanguage(lang)) {
+                this.setState(st => ({lang, output: null, buffers: {...st.buffers, [profile?.id || lang]: String(reader.result)},
                     status: this.L.openDone(file.name, LANG_LABEL[lang])}));
                 return;
             }
@@ -2952,6 +3015,7 @@ class PseudocodeImporter extends React.Component {
         this.setState({
             ...(document && document.lang !== 'asm' ? {buffers: {...this.state.buffers, asm: source}} :
                 this.authoredCodeState('asm', source, this.currentDevice())),
+            libraryProgram: this.state.libraryProgram?.language === 'asm' ? null : this.state.libraryProgram,
             asmMode: 'source',
             status: this.L.asmExampleLoaded(
                 pickLocale(this.props.locale) === 'de' ? example.labelDe : example.label)
@@ -3175,7 +3239,7 @@ class PseudocodeImporter extends React.Component {
             // Match the toolbar: saving a snapshot is allowed while compiling.
             save: {label:'Save code as…',location:'file',enabled: true, run: this.saveCodeFile},
             'to-blocks': {label:'Convert code to blocks',location:'edit',enabled: this.canCompileToBlocks(), run: this.compile},
-            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()), run: this.fromBlocks}
+            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()) && !isDosSourceLanguage(this.state.lang), run: this.fromBlocks}
         };
     }
 
@@ -3768,6 +3832,7 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('bw-run-active-code', this.runActiveCode);
         window.removeEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this._cancelCodeTarget?.();
+        this._libraryBuild?.abort();
         window.removeEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this.setMaximizedChrome(false);
         this.disposeCodeRun();
@@ -3882,7 +3947,12 @@ class PseudocodeImporter extends React.Component {
 
     /** Bridge older source-loading routes to the same authored-document owner. */
     codeDocumentSnapshot (state = this.state) {
-        const lang = state.lang;
+        // Guest worksheets are session drafts outside the authored Code model.
+        // Keep the existing document as the source for conversions and saves.
+        const guestDraft = isDosSourceLanguage(state.lang) ||
+            (state.lang === 'basic' && state.libraryProgram?.basicProfile?.id === 'mikeos-basic');
+        if (guestDraft && state.codeDocument) return state.codeDocument;
+        const lang = guestDraft ? 'pseudocode' : state.lang;
         // Resolve the BASIC profile's machine from state, not currentDevice():
         // currentDevice() reads the target through this snapshot.
         const machine = lang === 'basic' && (state.libraryTarget || (state.codeDocument && state.codeDocument.target) ||
@@ -4006,7 +4076,7 @@ class PseudocodeImporter extends React.Component {
                 basicGenerationFailed: generationFailed};
             // An independent draft beside a document of another language stays a
             // draft; when ASM/NQC IS the authored document, the edit revises it.
-            if ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang) {
+            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
                 return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
             }
             const device = s.buffers.pseudocode?.match(/^DEVICE\s+([\w-]+)[^\n]*/im);
@@ -4125,7 +4195,16 @@ ${pseudo}`;
             let basicWarnings = [];
             let basicGenerationFailed = false;
             if (to === 'pseudocode') code = new SB3().decompile(proj);
-            else if (to === 'python') code = new SB3().generatePython(proj, this.genOpts(to));
+            else if (to === 'python') {
+                const generator = new SB3();
+                if (proj.stc?.device === 'pico') {
+                    const result = generator.generateMicroPython(proj);
+                    if (!result.ok) throw new Error(result.reasons.join(' · '));
+                    code = result.py;
+                } else {
+                    code = generator.generatePython(proj, this.genOpts(to));
+                }
+            }
             else if (to === 'c') code = new SB3().generateC(proj);
             else if (to === 'basic') {
                 const r = new SB3().generateBASIC(proj, {...this.basicGenerationOptions(),
@@ -4298,7 +4377,9 @@ ${pseudo}`;
             return;
         }
         const projection = document.projections[to];
-        const existing = to === document.lang || (projection &&
+        const picoShim = to === 'python' && document.target === 'pico' &&
+            /^class _Scratch:/m.test(projection?.code || '');
+        const existing = to === document.lang || (projection && !picoShim &&
             JSON.stringify(projection.options) === JSON.stringify(this.genOpts(to)));
         // A generated tab is a view of the authored document. Derive another
         // view from that document instead of roundtripping generated async JS.
@@ -4308,7 +4389,7 @@ ${pseudo}`;
         // generated preview, but switching away does not reparse it as Pseudocode.
         // Leaving the ASM tab is not a conversion either: assembly is not a source
         // the other languages are derived from.
-        const independent = !TWO_WAY.has(from) || to === 'nqc' || (from === 'basic' && standalone);
+        const independent = !TWO_WAY.has(from) || to === 'nqc' || isDosSourceLanguage(to) || (from === 'basic' && standalone);
         const hasSource = (buffer, language) => Boolean(buffer && (language === 'pseudocode' ?
             buffer.replace(/^DEVICE\s+[^\n]*(?:\n|$)/im, '') : buffer).trim());
         if (independent || (!TWO_WAY.has(to) && hasSource(this.state.buffers[to], to))) {
@@ -4584,6 +4665,7 @@ ${pseudo}`;
 
     async assembleAndRun (chosenMachine) {
         if (this.state.busy || this.state.blinkChoice) return;
+        if (this.state.libraryProgram?.language === 'asm') return this.runLibraryProgram();
         const originalSource = this.state.buffers.asm;
         const family = blinkFamily(originalSource || '');
         let active = null;
@@ -5459,7 +5541,16 @@ ${pseudo}`;
 
 
     allowsCodeLanguage (lang) {
+        const {libraryProgram} = this.state;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
+        if (isDosSourceLanguage(lang)) {
+            const device = this.codeDevice();
+            return libraryProgram?.language === lang || this.state.lang === lang ||
+                ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
+        }
+        if (libraryProgram?.basicProfile && lang === 'basic') return true;
+        if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
+        if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
         return codeLanguageAvailable(lang, this.codeDevice(), {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
@@ -5502,7 +5593,10 @@ ${pseudo}`;
     // DEVICE line rewritten — there is nothing to refuse.
     async setDevice (deviceId) {
         if (deviceId !== '__manage__' && this.state.asmRunDevice) this.setState({asmRunDevice: null});
-        if (this.state.libraryProgram && deviceId !== '__manage__') this.setState({libraryProgram: null});
+        if (this.state.libraryProgram && deviceId !== '__manage__') {
+            this._libraryBuild?.abort();
+            this.setState(state => ({libraryProgram: null, ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'})}));
+        }
         if (deviceId === 'kosmos-cp1') return this.openCp1Language();
         if (deviceId === '__manage__') {
             this.setState({actionsOpen: false});
@@ -6254,6 +6348,7 @@ ${pseudo}`;
             if (academyCheck) this.finishAcademyCheck(academyCheck, {status: 'unavailable'});
             return;
         }
+        if (lang === 'javascript' && this.state.libraryProgram?.interpreter === 'dojs') return this.runLibraryProgram();
         // Pico + Python: run in the SIMULATOR — boot MicroPython in rp2040js and
         // run the program live over the same createPicoRepl the silicon deploy
         // uses (N3c), instead of the in-page Skulpt console below.
@@ -6759,6 +6854,20 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    async runCowgolAsBlocks () {
+        if (this.state.busy || this.state.running || this.state.lang !== 'cowgol') return;
+        const source = this.activeCode();
+        if (!source.trim()) return;
+        try {
+            const applied = await this.compile({strict: true, scratchExample: !this.currentDevice()});
+            if (applied?.isCurrent() && this.state.lang === 'cowgol' && this.activeCode() === source) {
+                this.props.vm.greenFlag();
+            }
+        } catch (error) {
+            // compile publishes the conversion diagnostics and preserves the project.
+        }
+    }
+
     async runStagePseudocode () {
         if (this.state.busy || !this.activeCode().trim()) return;
         if (!await this.ensurePseudocodeMachine(this.codeDocumentSnapshot())) return;
@@ -7089,7 +7198,7 @@ ${document.code}` : document.code;
     }
 
     selectedBasicProfile () {
-        return this.selectedPicoBasicMachine()?.profile ||
+        return this.selectedPicoBasicMachine()?.profile || this.state.libraryProgram?.basicProfile ||
             basicProfileFor(this.codeDevice(), this.state.basicProfile);
     }
 
@@ -7237,7 +7346,8 @@ ${document.code}` : document.code;
                 this.activeCode() === source && this.selectedPicoBasicMachine() === selected &&
                 this.selectedBasicProfile()?.id === profile.id;
             if (!isCurrent()) return;
-            await runMachineConfig(config, {picoBasicSource: source, isCurrent});
+            await runMachineConfig(config, {picoBasicSource: source, isCurrent,
+                ...(profile.library ? {picoBasicLibrary: profile.library} : {})});
             if (!this._unmounted) this.setState({status: ''});
         } catch (error) {
             if (!this._unmounted) this.setState({status: error.message});
@@ -7269,7 +7379,8 @@ ${document.code}` : document.code;
                 return;
             }
         }
-        if (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName) {
+        if (selection === this.state.libraryProgram?.basicProfile ||
+            (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName)) {
             return this.runLibraryProgram();
         }
         // The 8086 profile compiles BASIC to a .COM and boots the DOS bench (the
@@ -7686,8 +7797,11 @@ ${document.code}` : document.code;
                 source = this.convertedSource(res); parseWarnings = res.warnings || [];
             } else if (DOS_LANG[lang]) {
                 const res = (await DOS_LANG[lang].load()).default(source);
-                if (strict && res.warnings.length) throw new Error(res.warnings.join(' · '));
-                source = this.convertedSource(res); parseWarnings = res.warnings || [];
+                source = this.convertedSource(res);
+                parseWarnings = res.warnings || [];
+                // The checked Cowgol reader describes its integer profile in
+                // warnings. Any rejected source arrives through ok:false.
+                if (strict && lang !== 'cowgol' && parseWarnings.length) throw new Error(parseWarnings.join(' · '));
             } else if (lang === 'c') {
                 // Keil C51 is a different dialect — sbit/sfr/_at_/reg5x headers that SDCC
                 // does not accept and our front end does not model. stc-compiler already
@@ -7725,7 +7839,7 @@ ${document.code}` : document.code;
                 if (!ok) missing.push(name);
                 else appliedUploads.add(u);
             });
-            if (strict && (parseWarnings.length || creator.warnings.length)) throw new Error([...parseWarnings, ...creator.warnings].join(' · '));
+            if (strict && ((lang !== 'cowgol' && parseWarnings.length) || creator.warnings.length)) throw new Error([...parseWarnings, ...creator.warnings].join(' · '));
             const context = codeArtworkMatches(this.props.vm, this._codeArtwork) ? this._codeArtwork : null;
             if (lang === 'pseudocode' && this._makeCodeProject && this._makeCodeProject.files &&
                 typeof this._makeCodeImportedCode === 'string' && source === this._makeCodeImportedCode) {
@@ -7861,7 +7975,15 @@ ${document.code}` : document.code;
             const nb = {...this.state.buffers};
             if (typeof pseudocode === 'string') nb.pseudocode = source;
             else if (lang !== 'pseudocode') nb.pseudocode = new SB3Creator().decompile(proj);
-            if (lang !== 'python') nb.python = new SB3Creator().generatePython(proj, this.genOpts('python'));
+            if (lang !== 'python') {
+                const generator = new SB3Creator();
+                if (proj.stc?.device === 'pico') {
+                    const result = generator.generateMicroPython(proj);
+                    nb.python = result.ok ? result.py : '';
+                } else {
+                    nb.python = generator.generatePython(proj, this.genOpts('python'));
+                }
+            }
             if (lang !== 'javascript') nb.javascript = this.state.jsExecution === OWNED_CONSOLE_EXECUTION ? '' :
                 new SB3Creator().generateJavaScript(proj, this.genOpts('javascript'));
             if (lang !== 'c') nb.c = new SB3Creator().generateC(proj);
@@ -7930,6 +8052,7 @@ ${document.code}` : document.code;
     }
     // Read the running project into all languages at once.
     async fromBlocks () {
+        if (isDosSourceLanguage(this.state.lang)) return;
         if (this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
         const request = {};
         this._deriveRequest = request;
@@ -7957,7 +8080,8 @@ ${document.code}` : document.code;
             const mpResult = new SB3Creator().generateMicroPython(project);
             const buffers = {
                 pseudocode: new SB3Creator().decompile(project),
-                python: new SB3Creator().generatePython(project, this.genOpts('python')),
+                python: project.stc?.device === 'pico' ? (mpResult.ok ? mpResult.py : '') :
+                    new SB3Creator().generatePython(project, this.genOpts('python')),
                 javascript: lang !== 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION ? '' :
                     new SB3Creator().generateJavaScript(project, this.genOpts('javascript')),
                 c: new SB3Creator().generateC(project),
@@ -8175,6 +8299,11 @@ ${document.code}` : document.code;
             this.publishGameControls(null);
             if (this.state.picoBasicMachine && (machine !== 'pico' || example.profile !== this.state.picoBasicMachine.profile.id)) {
                 this.setState({picoBasicMachine: null});
+            }
+            if (isDosSourceLanguage(language)) {
+                this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
+                    buffers: {...state.buffers, [language]: source}, output: null, status: ''}));
+                return;
             }
             const options = {basicProfile: example.profile || 'bbc', basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const document = createCodeDocument({lang: language, code: source, target: machine,
@@ -8415,19 +8544,32 @@ ${document.code}` : document.code;
         const summary = !machine && device && matrixSummary(lang, device, locale);
         const standalone = this.standaloneBasicProfile();
         const notes = {
+            crispbasic: local('CrispBASIC on the Pico: unmodified PicoBB runs your program with the portable PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay and FNmillis library typed in after it (lines 65280 and up). Pins are GPIO numbers GP2-GP22 and GP25-GP28; GP0/GP1 are the console UART. Errors inside the library report its line number.',
+                'CrispBASIC auf dem Pico: Das unveränderte PicoBB führt dein Programm mit der portablen Bibliothek PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay und FNmillis aus, die danach eingegeben wird (ab Zeile 65280). Pins sind GPIO-Nummern GP2-GP22 und GP25-GP28; GP0/GP1 sind die Konsolen-UART. Fehler in der Bibliothek nennen deren Zeilennummer.'),
             piccolo: local('Use unnumbered source, lowercase keywords and labels. SAVE, LOAD and FILES use LittleFS. Files are included when you save the Brickwright project.',
                 'Quelltext ohne Zeilennummern, kleingeschriebene Schlüsselwörter und Sprungmarken verwenden. SAVE, LOAD und FILES verwenden LittleFS. Dateien werden mit dem Brickwright-Projekt gespeichert.'),
             stefan: local('Use line numbers for jumps and answer INPUT in Controller. SAVE, CATALOG and LOAD use LittleFS. Files survive reruns and are included when you save the Brickwright project.',
                 'Für Sprünge Zeilennummern verwenden und INPUT im Controller beantworten. SAVE, CATALOG und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.')
         };
         const basicProfile = lang === 'basic' && this.selectedBasicProfile();
-        const languageNote = basicProfile?.compiled ? local(
+        const sqlSetup = lang === 'sql' && this.state.libraryProgram?.language !== 'sql' && local(
+            'Open SQLite (DOS) in Machines to run this worksheet.',
+            'Öffne SQLite (DOS) unter Maschinen, um dieses Arbeitsblatt auszuführen.'
+        );
+        const logoSetup = lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && local(
+            'Open Berkeley Logo (DOS) in Machines to run this program.',
+            'Öffne Berkeley Logo (DOS) unter Maschinen, um dieses Programm auszuführen.'
+        );
+        const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
-        ) : standalone ? notes[standalone.dialect] + ' ' + local(
+        ) : standalone?.dialect === 'mikeos' ? local(
+            'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
+            'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
+        ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
-        ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang];
+        ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang]);
         const note = basicProfile?.id === 'pico-bbcbasic' ? languageNote + ' ' + local(
             'SAVE and LOAD use LittleFS. Files survive reruns and are included when you save the Brickwright project.',
             'SAVE und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.'
@@ -8599,6 +8741,7 @@ ${document.code}` : document.code;
         this._animationImport = null;
         this._basicNumberingEdit = null;
         this._asmCache = {hash: null, asm: '', lineMap: null};
+        this._libraryBuild?.abort();
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
         this.stopCodeRun();
@@ -8886,6 +9029,12 @@ ${document.code}` : document.code;
         const spikeCode = /\b(?:spike(?:prime)?|PrimeHub|InventorHub)\b/i.test(this.activeCode());
         const showSpikeAction = isSpikeExtensionLoaded(this.props.vm) || spikeCode;
         // The device this tab is writing for: the MakeCode project's target, else the DEVICE header.
+        const guestAsm = this.state.libraryProgram?.language === 'asm';
+        const dojs = this.state.libraryProgram?.interpreter === 'dojs';
+        const tpasm = this.state.libraryProgram?.assembler === 'tpasm';
+        const guestAsmLabel = tpasm ? this.L.tpasmAssemble : this.L.tinyasmAssemble;
+        const guestAsmHint = tpasm ? this.L.tpasmRunHint : this.L.tinyasmRunHint;
+        const mikeosBasic = this.state.libraryProgram?.basicProfile;
         const toolbarDevice = (this._makeCodeProject && this._makeCodeProject.target) || this.currentDevice();
         const applies = id => toolbarActionApplies(id, {device: toolbarDevice,
             evidence: id === 'spike-arena' ? snapshotSpikePorts(this.props.vm?.runtime).connected : showSpikeAction});
@@ -8971,7 +9120,7 @@ ${document.code}` : document.code;
                             style={actionBtn}>
                             {menu ? <><Icon name="to-blocks" />{this.L.toBlocks.replace('⇦ ', '')}</> : <span aria-hidden="true">⇦ ▣</span>}
                         </button>
-                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile())}
+                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || isDosSourceLanguage(this.state.lang)}
                             aria-label={this.L.fromBlocks}
                             title={this.L.fromBlocksTitle}
                             style={{...actionBtn, background: 'linear-gradient(135deg,#a55b80,#8e4a6c)'}}>
@@ -9214,10 +9363,10 @@ ${document.code}` : document.code;
                             </details>
                         )}
                         {(this.state.lang === 'python' || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button data-code-action="run" onClick={this.run} disabled={this.state.running || academyPredictionPending}
+                            <button data-code-action="run" onClick={this.run} disabled={this.state.running || academyPredictionPending || (dojs && this.state.busy)}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : 'JavaScript'}
+                                ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
                         {this.state.codeSessionRunning ? (
@@ -9285,7 +9434,7 @@ ${document.code}` : document.code;
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
-                                    this.L.runBasic}
+                                    mikeosBasic ? '▶ MikeOS BASIC' : this.L.runBasic}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
@@ -9312,6 +9461,13 @@ ${document.code}` : document.code;
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
+                        {this.state.lang === 'cowgol' && <button type="button" data-code-action="run"
+                            data-testid="bw-cowgol-blocks-run-menu" style={actionBtn}
+                            disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                            title={german ? 'Cowgol prüfen und als Blöcke ausführen' : this.L.cowgolRunBlocksTitle}
+                            onClick={() => this.runCowgolAsBlocks()}>
+                            {german ? 'Cowgol als Blöcke ausführen' : this.L.cowgolRunBlocks}
+                        </button>}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
@@ -9369,14 +9525,23 @@ ${document.code}` : document.code;
                         ) : null}
                         {menu && this.state.lang === 'asm' && this.state.asmMode === 'source' && <>
                             <button data-code-action="run" type="button" data-testid="bw-asm-assemble-menu"
-                                disabled={this.state.busy || !this.state.buffers.asm.trim()} onClick={() => this.assembleAndRun()}>
-                                <Icon name="run" />{this.L.assembleAndRun.replace(/^🔩\s*/, '')}
+                                disabled={this.state.busy || !this.state.buffers.asm.trim()} onClick={() => this.assembleAndRun()}
+                                title={guestAsm ? guestAsmHint : undefined}>
+                                <Icon name="run" />{guestAsm ? guestAsmLabel : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
-                            {this.renderAsmExamplePicker(true)}
+                            {!guestAsm && this.renderAsmExamplePicker(true)}
                         </>}
-                        {this.state.lang === this.state.libraryProgram?.language && (
+                        {isDosSourceLanguage(this.state.lang) && this.state.libraryProgram?.language === this.state.lang && (
+                            <button data-code-action="run" type="button" onClick={this.runLibraryProgram} style={actionBtn}
+                                disabled={this.state.busy || !this.activeCode().trim()}
+                                data-testid={`bw-code-${this.state.lang}-run${menu ? '-menu' : ''}`}>
+                                <Icon name="run" />{this.state.lang === 'logo' ? this.L.runLogo : this.L.runSql}
+                            </button>
+                        )}
+                        {!guestAsm && !mikeosBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
                             <button data-code-action="run" type="button" style={actionBtn} onClick={this.runLibraryProgram}
-                                disabled={this.state.busy} title={this.L.cpmRunHint}
+                                disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
+                                    ? this.L.smallCRunHint : this.L.cpmRunHint}
                                 data-testid={menu ? 'bw-library-code-run-menu' : 'bw-library-code-run'}>
                                 {menu ? <Icon name="run" /> : '▶ '}{this.state.libraryProgram.title}
                             </button>
@@ -9433,10 +9598,12 @@ ${document.code}` : document.code;
         const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
             crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
+            'pico-crispbasic': 'CrispBASIC (PicoBB)',
             'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
         const renderLanguages = menu => (
             <React.Fragment>
                     {[['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
+                        ['sql', 'SQL'], ['logo', 'Logo'],
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
                         // The tab follows the DEVICE line, except when a
                         // MicroPython program was imported from a .hex: there
@@ -9524,7 +9691,7 @@ ${document.code}` : document.code;
                 <Icon name="to-blocks" />
             </button>
             <button type="button" onClick={this.fromBlocks}
-                disabled={this.state.busy || Boolean(this.standaloneBasicProfile())}
+                disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || isDosSourceLanguage(this.state.lang)}
                 aria-label={this.L.fromBlocks} title={this.L.fromBlocksTitle} style={actionBtn}>
                 <Icon name="from-blocks" />
             </button>
@@ -9575,7 +9742,7 @@ ${document.code}` : document.code;
                 primary.download.map(option => ({...option, testId: undefined,
                     id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
         </>;
-        const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile;
+        const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile && !mikeosBasic;
         const renderBasicOptions = menu => (
             <div data-testid={menu ? "bw-basic-options-menu" : "bw-basic-options-row"}
                 data-code-menu-options={menu || undefined} style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
@@ -9724,7 +9891,7 @@ ${document.code}` : document.code;
                 ) : null}
                 {this.state.lang === 'asm' && !max && (
                     <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
-                        <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                        {!guestAsm && <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                             {this.L.asmModeLabel}
                             <select value={this.state.asmMode}
                                 onChange={e => {
@@ -9736,10 +9903,10 @@ ${document.code}` : document.code;
                                 <option value="source">{this.L.asmSource}</option>
                                 <option value="listing">{this.L.asmListing}</option>
                             </select>
-                        </label>
+                        </label>}
                         {/* Dialect: an 8086 choice only. The other assemblers each read
                             one syntax, so the selector does not appear for them. */}
-                        {this.state.asmMode === 'source' && asmTargetForDevice(this._asmDevice()) === 'i8086' && (
+                        {!guestAsm && this.state.asmMode === 'source' && asmTargetForDevice(this._asmDevice()) === 'i8086' && (
                             <label style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.asmDialectTitle}>
                                 {this.L.asmDialectLabel}
                                 <select value={this.state.asmDialect} data-testid="bw-asm-dialect"
@@ -9749,8 +9916,8 @@ ${document.code}` : document.code;
                                 </select>
                             </label>
                         )}
-                        {this.state.asmMode === 'source' && this.renderAsmExamplePicker(false)}
-                        {this.state.asmMode === 'source' && stcRunFor(asmTargetForDevice(this._asmDevice())) && (
+                        {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(false)}
+                        {!guestAsm && this.state.asmMode === 'source' && stcRunFor(asmTargetForDevice(this._asmDevice())) && (
                             <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                                 {this.L.stcFirmwareLabel}
                                 <select data-testid="bw-stc-firmware-examples" value=""
@@ -9772,7 +9939,7 @@ ${document.code}` : document.code;
                             own AUTHOR/REPOSITORY/LICENSE header into the editor,
                             so a learner who copies the text out takes the notice
                             with them. */}
-                        {this.state.asmMode === 'source' && this._asmCredit() && (
+                        {!guestAsm && this.state.asmMode === 'source' && this._asmCredit() && (
                             <a
                                 data-testid="bw-asm-example-credit"
                                 href={this._asmCredit().repo}
@@ -9789,8 +9956,8 @@ ${document.code}` : document.code;
                                 style={{padding: '4px 12px', borderRadius: 6, border: 'none',
                                     cursor: 'pointer', fontWeight: 600, fontSize: 12,
                                     background: 'linear-gradient(135deg,#37b24d,#2f9e44)', color: '#fff'}}
-                                data-testid="bw-asm-assemble">
-                                {this.L.assembleAndRun}
+                                data-testid="bw-asm-assemble" title={guestAsm ? guestAsmHint : undefined}>
+                                {guestAsm ? guestAsmLabel : this.L.assembleAndRun}
                             </button>
                         )}
                     </div>

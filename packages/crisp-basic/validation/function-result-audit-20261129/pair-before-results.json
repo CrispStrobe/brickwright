@@ -1,0 +1,69 @@
+{
+  "compilerSha256": "da4c6e52e70c002c7fabbbc0397c558dd0c1bad052daf9acc541dbdeb3d7d5a9",
+  "cases": [
+    {
+      "name": "numeric-dollar-pair",
+      "source": "PRINT FNvalue$-1\nEND\nDEF FNvalue$=5\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         4\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         5        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         4\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         5        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-dollar-pair",
+      "source": "PRINT FNvalue$-1\nEND\nDEF FNvalue$=\"a\"\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    }
+  ]
+}

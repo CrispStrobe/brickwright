@@ -1,0 +1,13 @@
+Packaged 5 C99 compiler assets at 06aa0eb313c1556697eb7ffd865b02bd7be870e8.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> package:crispbasic:compiler
+> node scripts/package-crispbasic-compiler.mjs
+
+Packaged 5 C99 compiler assets at 06aa0eb313c1556697eb7ffd865b02bd7be870e8.
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> package:crispbasic:compiler:check
+> node scripts/package-crispbasic-compiler.mjs --check
+
+Verified 5 C99 compiler assets at 06aa0eb313c1556697eb7ffd865b02bd7be870e8.

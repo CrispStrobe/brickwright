@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "expectedBehavior": "vulnerable",
+  "testedCommit": "667d2565497d7474bcc545a6ad836d2458ffdd55",
+  "stagingScriptSha256": "39821dffb6a898d63b19056c7f8f23d13cb73ab20fa4a4b16287c93fdbbd2477",
+  "artifact": {
+    "id": 15301110882,
+    "run": 46237970344,
+    "sourceCommit": "6084d4e10a32ce5f4b3b1b027351b3e61057281d",
+    "archiveSha256": "dcd37875c6c22bbb8af9271c81cd6929d4549ec80b8baf1cc1590ca822cbe081"
+  },
+  "provenance": {
+    "localSourceInputs": [
+      {
+        "path": "scripts/build-wasm.mjs",
+        "sha256": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "upstream.lock.json",
+        "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "wasm/build-inputs.mjs",
+        "sha256": "606833467f420a57d7e09cb61a9b614512bc9f686fbfe37e74159b91dd4fe71f",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "wasm/toolchain.lock.json",
+        "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "wasm/patch-upstream.mjs",
+        "sha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "native/patch-upstream.mjs",
+        "sha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "wasm/crisp-host.h",
+        "sha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "wasm/crispbasic.c",
+        "sha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57",
+        "matchesCurrentCheckout": true
+      },
+      {
+        "path": "wasm/emscripten-host.c",
+        "sha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d",
+        "matchesCurrentCheckout": true
+      }
+    ],
+    "upstreamInputDigestsMatchedLock": 6,
+    "toolchainMatched": true
+  },
+  "controls": [
+    {
+      "name": "valid",
+      "accepted": true,
+      "expectedAccepted": true,
+      "error": null,
+      "outputCreated": true,
+      "checksumVerification": "crispbasic.mjs: OK\ncrispbasic.wasm: OK\nbuild.json: OK\nBBCSDL-LICENSE.txt: OK\nEMSCRIPTEN-LICENSE.txt: OK\nEMSCRIPTEN-AUTHORS.txt: OK\nMUSL-COPYRIGHT.txt: OK\nCOMPILER-RT-LICENSE.txt: OK\nLIBC-SOURCE-NOTICES.txt: OK",
+      "assets": [
+        {
+          "name": "BBCSDL-LICENSE.txt",
+          "bytes": 891,
+          "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+        },
+        {
+          "name": "COMPILER-RT-LICENSE.txt",
+          "bytes": 16708,
+          "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+        },
+        {
+          "name": "EMSCRIPTEN-AUTHORS.txt",
+          "bytes": 28933,
+          "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+        },
+        {
+          "name": "EMSCRIPTEN-LICENSE.txt",
+          "bytes": 5093,
+          "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+        },
+        {
+          "name": "LIBC-SOURCE-NOTICES.txt",
+          "bytes": 44123,
+          "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+        },
+        {
+          "name": "MUSL-COPYRIGHT.txt",
+          "bytes": 6204,
+          "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+        },
+        {
+          "name": "SHA256SUMS",
+          "bytes": 768,
+          "sha256": "28f0a47b60ff2fb3869a964f5c5271f7d6ff5cf52bd8e382080873a7d01372a5"
+        },
+        {
+          "name": "build.json",
+          "bytes": 6797,
+          "sha256": "e5f5bae2ae0eb6a5166fb30e1394e7ea193619b416fa07778b548e55276ea164"
+        },
+        {
+          "name": "crispbasic.mjs",
+          "bytes": 43977,
+          "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+        },
+        {
+          "name": "crispbasic.wasm",
+          "bytes": 216550,
+          "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+        }
+      ]
+    },
+    {
+      "name": "changed-wasm-with-digest",
+      "accepted": false,
+      "expectedAccepted": false,
+      "error": "crispbasic.wasm SHA-256 does not match its record",
+      "outputCreated": false
+    },
+    {
+      "name": "changed-wasm-without-digest",
+      "accepted": true,
+      "expectedAccepted": true,
+      "error": null,
+      "outputCreated": true,
+      "checksumVerification": "crispbasic.mjs: OK\ncrispbasic.wasm: OK\nbuild.json: OK\nBBCSDL-LICENSE.txt: OK\nEMSCRIPTEN-LICENSE.txt: OK\nEMSCRIPTEN-AUTHORS.txt: OK\nMUSL-COPYRIGHT.txt: OK\nCOMPILER-RT-LICENSE.txt: OK\nLIBC-SOURCE-NOTICES.txt: OK",
+      "assets": [
+        {
+          "name": "BBCSDL-LICENSE.txt",
+          "bytes": 891,
+          "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+        },
+        {
+          "name": "COMPILER-RT-LICENSE.txt",
+          "bytes": 16708,
+          "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+        },
+        {
+          "name": "EMSCRIPTEN-AUTHORS.txt",
+          "bytes": 28933,
+          "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+        },
+        {
+          "name": "EMSCRIPTEN-LICENSE.txt",
+          "bytes": 5093,
+          "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+        },
+        {
+          "name": "LIBC-SOURCE-NOTICES.txt",
+          "bytes": 44123,
+          "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+        },
+        {
+          "name": "MUSL-COPYRIGHT.txt",
+          "bytes": 6204,
+          "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+        },
+        {
+          "name": "SHA256SUMS",
+          "bytes": 768,
+          "sha256": "207ffc406513cdab3ec0738ef24e0737a079bbb19344029612e76f41de790130"
+        },
+        {
+          "name": "build.json",
+          "bytes": 6713,
+          "sha256": "523391ee64c318fa2529f5d180a9b08d8e2a5d89c8d154146dd20daf55547f3e"
+        },
+        {
+          "name": "crispbasic.mjs",
+          "bytes": 43977,
+          "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+        },
+        {
+          "name": "crispbasic.wasm",
+          "bytes": 216550,
+          "sha256": "a46d67802ec9c12254723acf6351df4a2bf69f80c0025fc34dad41b4a354e240"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Existing hosted WASM artifact reused; no new local Emscripten build.",
+    "Integrity is checked against build and repository records, not a cryptographic signature.",
+    "No tag was created or dispatched and no release was published."
+  ]
+}

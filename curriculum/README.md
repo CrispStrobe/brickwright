@@ -1,6 +1,6 @@
 # Brickwright Academy trial content
 
-The first trial contains three original English/German lessons. Original
+The expanded trial contains six original English/German lessons. Original
 lesson prose, prompts, feedback and support cards are licensed under
 **CC BY 4.0**, attributed to Brickwright contributors. Original program
 files use the repository's **BSD-3-Clause** grant and exact copyright
@@ -40,12 +40,24 @@ the panel must not overwrite the newer work. This also holds when a project
 is accepted but its final save fails: the Academy draft remains recoverable,
 and the retired source cannot become the replacement project's autosave.
 
-The three canonical lessons cover output, expressions and assignment. Each
-has a prediction, a worked example, a modification task and an independent
-task: 12 activities, including six code tasks. English and German share the
-same lesson/activity IDs, program assets and expected output. The 23 original
-program files include starters, reference solutions, alternate solutions and
-plausible wrong controls; they are not 23 separate lessons or exercises.
+The original lessons cover output, expressions and assignment. Their records,
+activity IDs and source assets are unchanged. The owner-requested continuation
+appends three canonical lessons from the planned syllabus:
+
+| Lesson | Examples and practice |
+| --- | --- |
+| Values and types / Werte und Datentypen | Integers, floats, strings and booleans; explicitly explained type checks; distinguish a number from numeric text. |
+| Which calculation comes first? / Welche Rechnung kommt zuerst? | Multiplication, parentheses and unary minus; compare calculations and compute a budget. |
+| Working with text / Mit Text arbeiten | Concatenation, repetition and indexing; observe zero repetitions and positive/negative positions. |
+
+Each added lesson has a prediction, two worked examples, a modification task
+and an independent task. The pack now has **6 lessons and 27 activities**:
+6 predictions, 9 worked-example activities and 12 code tasks. The new batch
+adds six distinct demonstration programs and six tasks, each with a starter,
+reference solution, alternate solution and plausible wrong control. There are
+53 original Python files plus the optional 0BSD reference. These 54 assets
+include solutions and controls; they are not 54 separate exercises. English
+and German share lesson/activity IDs, source programs and expected output.
 
 **Run** executes the current source. **Check output** also records the exact
 source/revision, lesson/assessment/translation versions, pack digest,
@@ -65,8 +77,10 @@ must leave the unsaved draft available for recovery instead of claiming a
 save. Editing is debounced, and an unload warning does not guarantee recovery
 from a browser crash or storage deletion.
 
-Download code with notices, copy code with notices, and ordinary Code Save
-retain the admitted source notices independently of editable comments.
+The Academy editor and worked examples show the program with its teaching
+comments. Open **©** in the Academy header to see authors, sources and full
+license texts. Download code with notices, copy code with notices, and ordinary
+Code Save carry the admitted source notices independently of the editor.
 Progress recovery JSON includes drafts, attempts, assistance and full source
 attribution. **Restore a recovery file** accepts a backup from this exact
 version of the trial pack. Choose its JSON file, review the draft and history
@@ -103,6 +117,24 @@ backup. Local omission counts are not inflated by repeated imports. A merge
 too large to export within the recovery-file limit is refused. Reset affects
 only the selected activity.
 
+### Existing progress after the expansion
+
+Pack content version 2 seals the exact version-1 generated pack under
+`python-intro/history/trial-v1.json`. Generation verifies its file hash,
+canonical pack digest, runtime and locales, and requires every predecessor
+lesson and its referenced source assets to remain unchanged. The generated
+compatibility list names only that checked predecessor; it does not inherit
+an arbitrary chain of earlier packs.
+
+Existing browser drafts and attempts remain usable after the additive update.
+A recovery file downloaded from version 2 can include those older attempts
+and restore them as unverified history, retaining their original identity.
+This keeps the current export/restore path closed over existing local history.
+It does not migrate a previously downloaded version-1 backup: the file's
+outer envelope still needs exact current provenance. Unknown packs, changed
+lesson identities and unsupported history remain refused. Recheck a restored
+program for a current result.
+
 ## Qualification boundary
 
 The bounded runtime is **Skulpt 1.2.0**, using the existing owned Python
@@ -111,15 +143,18 @@ that exact implemented route. License approval does not qualify execution,
 and the authored manifest keeps `trial-pending`; execution receipts establish
 only their stated browser/build scope.
 
-`scripts/verify-academy-browser.mjs` runs the assembled UI, all 21 distinct
-prediction/reference/alternate/wrong execution fixtures, German tasks,
+`scripts/verify-academy-browser.mjs` runs the assembled UI, all 45 distinct
+prediction/example/reference/alternate/wrong execution fixtures, German tasks,
 save/reopen/reload, assistance, downloads, Stop/rerun and legacy lesson access.
 Its receipt includes source digests, observed output and actual worker
 creation. The recovery continuation extends that same journey with actual
 file selection, preview/cancellation, restored drafts, fresh checks,
-rejected input, reload and German controls, for 25 defined scenarios. The
-historical 22-scenario receipts below describe the original trial; the recovery
-continuation requires its own exact-head hosted result. Focused recovery tests additionally
+rejected input, reload and German controls. The expansion retains all 25
+recovery-continuation scenarios and adds the new content journey, for 43
+defined scenarios. It preserves all 21 original execution fixtures and runs
+each of the six new worked-example activities through the read-only Run path.
+The historical 22-scenario receipts below describe the original trial; the
+expanded candidate requires its own hosted result. Focused recovery tests additionally
 exercise exact provenance, unverified history, transient drafts, pending
 writes, ownership changes and storage refusal. The ordinary PR build calls the same proof with `--built-app`, using
 the completed production build and a confined local HTTP server. The existing
@@ -133,11 +168,26 @@ The [hosted production receipt](../docs/academy-trial/2026-11-29/hosted-producti
 records 22/22 browser scenarios, 21 distinct execution fixtures, 32 actual
 workers and zero page errors on the Stage repair. The subsequent budget
 registration/test-target repair preserves those application bytes; its final
-automatic PR qualification remains the landing gate.
+automatic qualification remains the landing gate.
 The helper tests deliberately refuse stale,
 truncated, cancelled, timed-out, unsupported and incorrectly attributed data.
 
+The expansion's local Node 22.23.5 and Node 24.22.3 qualifications each pass
+220 checks across the Academy suites and Pico run ownership, with no failures
+or skips. This includes
+54 actual Skulpt 1.2.0 worker executions of every packaged Python file, exact
+stdout checks, all reference/alternate passes and wrong-control refusals.
+All 30 new source files also match their declared output under CPython
+3.12.14. Another 21 workflow-wiring, budget and timeout checks pass under
+Node 22, including failed-process propagation through the actual proof shell.
+These results do not establish an assembled Chromium run or a full
+repository build. The ordinary final PR's dedicated Academy browser step is
+the production-browser gate; the broader browser matrix separately uses the
+existing thorough tier. See the [expansion lane](../lanes/2026-11-29-academy-foundations-expansion.md)
+for the recorded commands and qualification boundary.
+
 Novice learner observation, proficient human English/German review, native
 and offline behavior, and broader CPython compatibility remain separate
-gates. This technical trial does not complete EDU-9a's learner review or
-authorize scaling the proposed 12-lesson beta or the 114-lesson curriculum.
+gates. The owner authorized this bounded six-lesson continuation; all new
+locale review states remain draft. It does not complete EDU-9a's learner
+review, the proposed 12-lesson beta, or the 114-lesson curriculum.

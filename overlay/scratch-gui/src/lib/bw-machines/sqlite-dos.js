@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {guestWebMedia} from './guest-downloads.js';
+import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
+import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
+
+export const sqliteDownload = 'https://fd.lod.bz/repos/latest/devel/sqlite.zip';
+export const sqliteLicense = 'https://sqlite.org/copyright.html';
+export const sqliteDatabaseName = 'LAB.DB';
+export const sqliteWorksheetName = 'QUERY.SQL';
+export const sqliteWorksheet = [
+    '-- Read the totals from the sensor database.',
+    'SELECT sensor, sum(value) AS total',
+    'FROM readings GROUP BY sensor ORDER BY sensor;'
+].join('\n');
+
+const databaseSignature = new TextEncoder().encode('SQLite format 3\0');
+
+const release = {
+    title: 'FreeDOS SQLite 3.46.1r1', name: 'SQLite', size: 26141648,
+    sha256: '5719e6d077291b6838cc1662e3c1a62510c5fbc04a26c6e339cbec16f5a8cb90',
+    variants: [guestWebMedia.sqlite],
+    directory: 'DEVEL/SQLITE', files: ['SQLITE3.EXE', 'LICENSE.md', 'notes.txt']
+};
+
+async function readDatabase (file) {
+    const message = 'Choose a completed SQLite database up to 512 KiB with rollback journal format.';
+    if (file.size < 512 || file.size > 512 * 1024) throw new Error(message);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const pageSize = new DataView(bytes.buffer).getUint16(16);
+    const actualPageSize = pageSize === 1 ? 65536 : pageSize;
+    if (!databaseSignature.every((byte, index) => byte === bytes[index]) ||
+        actualPageSize < 512 || (actualPageSize & (actualPageSize - 1)) || bytes.length % actualPageSize ||
+        bytes[18] !== 1 || bytes[19] !== 1) throw new Error(message);
+    return bytes;
+}
+
+const initialSql = [
+    'BEGIN;',
+    'CREATE TABLE readings(id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, value INTEGER NOT NULL);',
+    "INSERT INTO readings VALUES (1,'light',24),(2,'light',30),(3,'heat',19);",
+    'CREATE INDEX readings_sensor ON readings(sensor);',
+    'COMMIT;'
+];
+
+export async function createSqliteMachine (floppy, signal, archive, extender, coprocessor, database, source = sqliteWorksheet) {
+    if (typeof source !== 'string' || !source.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(source) || source.length > 16 * 1024) {
+        throw new Error('Enter nonempty ASCII SQL up to 16 KiB.');
+    }
+    const media = await createFreedosGuest(floppy, {
+        title: 'SQLite (DOS)',
+        hardDiskLabel: 'SQLITE LAB',
+        async readHardDiskFiles () {
+            const [program, [binary, notice], x87] = await Promise.all([
+                readFreedosGuestPackage(archive, release), readCwsdpmi(extender), readDjgppCoprocessor(coprocessor)
+            ]);
+            return [...program, {...binary, name: 'CWSDPMI.EXE'}, notice, ...x87];
+        },
+        async readFiles () {
+            const files = [
+                {name: 'LAB.SQL', bytes: dosText(['.bail on', 'PRAGMA journal_mode=MEMORY;',
+                    ...(database ? [] : initialSql), `.read ${sqliteWorksheetName}`])},
+                {name: sqliteWorksheetName, bytes: dosText(source.replace(/\r\n?/g, '\n').split('\n'))}
+            ];
+            if (database) files.push({name: sqliteDatabaseName, bytes: await readDatabase(database)});
+            return files;
+        },
+        startup: ['C:', 'SET LFN=N', 'SET 387=N', 'SET EMU387=C:\\EMU387.DXE', 'CWSDPMI -p -s-',
+            'A:', 'ECHO Starting SQLite...', `C:\\SQLITE3 -init LAB.SQL ${sqliteDatabaseName}`]
+    }, signal);
+    media.config.widgets[0].name = 'SQLite · VGA';
+    media.config.widgets[0].config.floppyExportFile = sqliteDatabaseName;
+    return media;
+}
+
+export function readSqliteCode (floppy, archive, extender, coprocessor, database) {
+    return {
+        language: 'sql', machine: 'i80386', title: 'SQLite (DOS)', text: sqliteWorksheet,
+        rebuild: (source, signal) => createSqliteMachine(floppy, signal, archive, extender, coprocessor, database, source)
+    };
+}

@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "tested_commit": "6bec1d123c82f6ae4856dff84806155d2fa9bed4",
+  "tested_tree": "59c874285bf0840eb9299ebe3337f48cd80457fc",
+  "compiler_inputs": [
+    {
+      "path": "package.json",
+      "sha256": "2231b664657127a9d6bbf6e084231ef53213d768648f140de409523a050eed03",
+      "bytes": 3063
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "9588e2fcf73509342c3b0d55bf6712937bf1cd6ab850b8fdcbb5131d30b1b0fa",
+      "bytes": 67559
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b",
+      "bytes": 10773
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "c352442051306b6f89e7f681e9447ef5cf2392e7c6a1d9d03e02d4f12451b6f7",
+      "bytes": 47927
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "sha256": "afed2653991ed4432589f31bd14db879d83da36794868d0646ebad20db65f913",
+      "bytes": 7149
+    },
+    {
+      "path": "src/native-session.mjs",
+      "sha256": "cbcafda48898d6536807b5d817217b0654295144184d82dceb738cd11e0c05f3",
+      "bytes": 18294
+    },
+    {
+      "path": "src/source.mjs",
+      "sha256": "3478828e1ffc0d7f44c122bfd2f6dfbbe0428c45ab1f1e1b089007c3795344c7",
+      "bytes": 7137
+    },
+    {
+      "path": "src/wasm-session.mjs",
+      "sha256": "fc44c87ccae6cfa7127533eecec4b1a6266f43bfc8665c2b00415b5da8b9baeb",
+      "bytes": 23822
+    },
+    {
+      "path": "src/wasm-worker.mjs",
+      "sha256": "46ad82ccacec126ad17ab196f2a5aa2688031d33e29afb346ebb3dc1cd6f675c",
+      "bytes": 10218
+    },
+    {
+      "path": "tests/compiler-bbc-extensions.test.mjs",
+      "sha256": "e567f88b78117a8412f0d0bccd454febb75f293e3cb53ed2ee1a232e2ea4a776",
+      "bytes": 5187
+    },
+    {
+      "path": "tests/compiler-cli.test.mjs",
+      "sha256": "439fff2a8c01abde305d466b2972d18ec3566bf336f170566571536e5e2d04d7",
+      "bytes": 4244
+    },
+    {
+      "path": "tests/compiler-corpus.mjs",
+      "sha256": "9f14b845339e242358707c029c23b2ef4469bef784d6506d59c4774b37a147a9",
+      "bytes": 8757
+    },
+    {
+      "path": "tests/compiler-data-cases.mjs",
+      "sha256": "9b1d77beaa54d3af437ddf15a4bed1860fdf390ea6f23797a330d9d97b81d739",
+      "bytes": 5681
+    },
+    {
+      "path": "tests/compiler-data-wasm.test.mjs",
+      "sha256": "3f8e9f4e1c4eea0423f722fa69c8770a3ab4bf2b846d114c1a57b380a146c96c",
+      "bytes": 268
+    },
+    {
+      "path": "tests/compiler-data.test.mjs",
+      "sha256": "feb9c3ebed7aaa58284a67130cd64260fe69a6ea00d2b029492daaab77614839",
+      "bytes": 314
+    },
+    {
+      "path": "tests/compiler-decimal.test.mjs",
+      "sha256": "5b313d2df7ca255b2a961df5533c0ce30fe7bb99008fcb209a92eb780d39206a",
+      "bytes": 4520
+    },
+    {
+      "path": "tests/compiler-for-runner.mjs",
+      "sha256": "bb3b3cdbec39d141a5422e6e453caeb8b29e8bba9e400653ce7be9fa826fdb04",
+      "bytes": 3464
+    },
+    {
+      "path": "tests/compiler-for-wasm.test.mjs",
+      "sha256": "846671cf2fbed0d611e981110c70d5ab514f0edf8e9715640cfecd85c565b8d2",
+      "bytes": 268
+    },
+    {
+      "path": "tests/compiler-for.test.mjs",
+      "sha256": "8db12645128827e395e293c57e59f28c7daa7958290441fa67a815e7ce25a5ff",
+      "bytes": 405
+    },
+    {
+      "path": "tests/compiler-format-fixtures.mjs",
+      "sha256": "46453be11e931d5e7a31fc58338b754ef3730e2bb4a7e923c7571fa71cc5b091",
+      "bytes": 2379
+    },
+    {
+      "path": "tests/compiler-format-wasm.test.mjs",
+      "sha256": "7b7ab6e8837a442b0eb7b2a5d744b2ca1183b0a7df71610f994c9a96a45bd0c9",
+      "bytes": 1312
+    },
+    {
+      "path": "tests/compiler-format.test.mjs",
+      "sha256": "721c2030f5ab0788c295325e60096d123371718433a761bc697a98c7d709b814",
+      "bytes": 840
+    },
+    {
+      "path": "tests/compiler-keyword-boundaries.test.mjs",
+      "sha256": "9901cf811f23858d222b03d0856d2c6e2f6fbbc5cc82d85abea529969d26f796",
+      "bytes": 1838
+    },
+    {
+      "path": "tests/compiler-numeric-errors.mjs",
+      "sha256": "8a4e10e46b1f75b7f7b8333e3e9b546dbb819a984691abd47dce30671e8f2404",
+      "bytes": 4950
+    },
+    {
+      "path": "tests/compiler-output-cases.mjs",
+      "sha256": "3f39c5ae0066b5f0ab814d0a97fed82b3adc932f1ebe7abbd51bf6867b367533",
+      "bytes": 6535
+    },
+    {
+      "path": "tests/compiler-output-wasm.test.mjs",
+      "sha256": "0f3f5f50d79c05c02940a6c846764fc949001a1d9dab55ec2270d8c029f80e99",
+      "bytes": 279
+    },
+    {
+      "path": "tests/compiler-output.test.mjs",
+      "sha256": "132cc327cb6dd3b1f10e78280747ba53dbcded6e82ea347000e042761d9d7e47",
+      "bytes": 330
+    },
+    {
+      "path": "tests/compiler-parity-runner.mjs",
+      "sha256": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6",
+      "bytes": 2764
+    },
+    {
+      "path": "tests/compiler-parity.test.mjs",
+      "sha256": "3dc63bb7dcd428494ce7c2fc8ffa43e861b90d71a41832deb1a7b172b3a2d57b",
+      "bytes": 276
+    },
+    {
+      "path": "tests/compiler-regression-helpers.mjs",
+      "sha256": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+      "bytes": 1392
+    },
+    {
+      "path": "tests/compiler-regressions.test.mjs",
+      "sha256": "ad8f8158702b2c8941b09ba7c13baa54b5c35c50493b3034479ab08492d5f76d",
+      "bytes": 10041
+    },
+    {
+      "path": "tests/compiler-stack.test.mjs",
+      "sha256": "f3ea48d4b3ef1baf92b3ce94e5e20e34b4fc62b9f8954308a9f42976423e4e6f",
+      "bytes": 2395
+    },
+    {
+      "path": "tests/compiler-storage-cases.mjs",
+      "sha256": "6fa299a7350e230ed550149bf7f3c50c2834f4c69a5abe72c9ba3a6740c9edc5",
+      "bytes": 13980
+    },
+    {
+      "path": "tests/compiler-storage-extensions-wasm.test.mjs",
+      "sha256": "facf14f234241c2c4c006668334ad0c93e4c1137cbe2b686b8f004b6759a446b",
+      "bytes": 291
+    },
+    {
+      "path": "tests/compiler-storage-extensions.test.mjs",
+      "sha256": "dbffa3800ec7aae8f10d27b6f453aa37fb62e351248609aba5e5324a8de1ba8c",
+      "bytes": 397
+    },
+    {
+      "path": "tests/compiler-targets.test.mjs",
+      "sha256": "e1f468342b426fac9bf3d5a8836d5d84df0414ce0a4db95d98c0d48e845d2d83",
+      "bytes": 4966
+    },
+    {
+      "path": "tests/compiler-wasm-parity.test.mjs",
+      "sha256": "832699f4e966cc3f266ddc604ae52c8f7cfcdbdeaf26370ef7cae923b721e263",
+      "bytes": 245
+    },
+    {
+      "path": "tests/compiler-wasm-regressions.test.mjs",
+      "sha256": "61eec1e9a98a350953244b8e106ab52a3b36b236fbaa21ee2a510202d5cb9e35",
+      "bytes": 1385
+    },
+    {
+      "path": "tests/compiler.test.mjs",
+      "sha256": "67043d61108825fbfd321858fe5f4f54b82d18c955c3feeed54b5b2386d69ae6",
+      "bytes": 7694
+    },
+    {
+      "path": "tests/native-test-target.mjs",
+      "sha256": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce",
+      "bytes": 1297
+    },
+    {
+      "path": "upstream.lock.json",
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+      "bytes": 2407
+    }
+  ],
+  "reference_artifacts": [
+    {
+      "path": ".build/crispbasic-native",
+      "sha256": "48216793b93d473484c5da6a38163d3de9232105ec0dbb03103284bd455cab7d",
+      "bytes": 202200
+    },
+    {
+      "path": ".build/native-build.json",
+      "sha256": "cec628327609d6a150e1f27ec2003bd7ebef82719696aca75868cab393f06072",
+      "bytes": 520
+    },
+    {
+      "path": ".build/wasm/crispbasic.mjs",
+      "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+      "bytes": 43977
+    },
+    {
+      "path": ".build/wasm/crispbasic.wasm",
+      "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+      "bytes": 216550
+    },
+    {
+      "path": ".build/wasm/build.json",
+      "sha256": "e5f5bae2ae0eb6a5166fb30e1394e7ea193619b416fa07778b548e55276ea164",
+      "bytes": 6797
+    }
+  ],
+  "toolchain": {
+    "node": "v24.22.3",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "results": [
+    {
+      "suite": "compiler core/CLI/target/decimal/refusal",
+      "command": "npm run test:compiler",
+      "passed": 55,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "compiler-core-final.log"
+    },
+    {
+      "suite": "all native and WASM compiler differential/regression plus output checks",
+      "command": "node --test tests/compiler-parity.test.mjs tests/compiler-regressions.test.mjs tests/compiler-for.test.mjs tests/compiler-keyword-boundaries.test.mjs tests/compiler-data.test.mjs tests/compiler-format.test.mjs tests/compiler-storage-extensions.test.mjs tests/compiler-output.test.mjs tests/compiler-wasm-parity.test.mjs tests/compiler-for-wasm.test.mjs tests/compiler-wasm-regressions.test.mjs tests/compiler-data-wasm.test.mjs tests/compiler-format-wasm.test.mjs tests/compiler-storage-extensions-wasm.test.mjs tests/compiler-output-wasm.test.mjs",
+      "passed": 378,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "compiler-parity-final.log"
+    }
+  ],
+  "total_unique_checks": 433,
+  "execution_environment": {
+    "native_cpu": "linux-x64",
+    "wasm": "fresh composed-candidate BBCSDL WASM build from hosted PR run46196782662, executed in Node worker",
+    "temp_directory": "explicit workspace TMPDIR because this sandbox has no /tmp"
+  },
+  "limits": [
+    "No ARM CPU emulation or MCU firmware run by this focused local audit.",
+    "Focused output/storage logs and the earlier403-check run are historical subsets and must not be added to the final433-check total.",
+    "Combined repository/parser/browser/MCU validation is reported separately by the repository audit."
+  ],
+  "reference_hashes_identical_before_and_after": true,
+  "reference_wasm_hosted_run": "https://github.com/CrispStrobe/crispbasic/actions/runs/46196782662",
+  "independent_slice_review": {
+    "baseline": "slice-review-baseline.jsonl",
+    "corrected": "slice-review-corrected.jsonl",
+    "cases": 10,
+    "observed_outcomes": {
+      "early_target_error_with_no_function_output": 2,
+      "accepted_count_mutation_with_matching_output": 1,
+      "diagnosed_allocation_sensitive_rhs": 7
+    }
+  }
+}

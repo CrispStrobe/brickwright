@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-29T10:29:09.369104+00:00",
+  "initialMain": "6084d4e10a32ce5f4b3b1b027351b3e61057281d",
+  "localIntegration": "56bef4d7c07e98b855619c59a6fe35fd00ab48dc",
+  "branches": [
+    {
+      "branch": "audit/bbcsdl-compatibility-20261128",
+      "sha": "b5870fb0e5afaa18d310e25f5d5c0b42882d21a7",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "audit/compiler-semantics-20261128",
+      "sha": "218ae611d7881d52b4e943485370eeb477cd393b",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "audit/parser-syntax-20261128",
+      "sha": "434f05dcd1c3b58b727eb3d097ad9290566d6af1",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "audit/repository-corpus-20261128",
+      "sha": "d83a1e55e55b9dd9e652e544f9260d579bc28248",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "brickwright-mirror",
+      "sha": "a297da88e0bf7046103ba4c1f0732b83a6fcfbcb",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "codex/ack-language-plan-20261129",
+      "sha": "86abfbbac0aa38324ac2e39bb36c035abbab1d64",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "evidence/compiler-main-boards-20261128",
+      "sha": "4faf7539acec5d96bc30ba8c4649cb0b58a28f5c",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "feat/bundle-c99-compiler",
+      "sha": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "feat/standalone-board-target-pins",
+      "sha": "1c3598e96b8963c93bebea5ed3ab0b59ad0969e0",
+      "includedInInitialMain": false,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/byte-swap-slice-20261128",
+      "sha": "2eecf2e3d0597d7d765d23ae17346dc01037ff7f",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/ci-five-board-fixtures-20261128",
+      "sha": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/cli-text-binary-routing-20261128",
+      "sha": "90203121bb9c120a2ba396a73839d59044db95e0",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/compiler-format-control-20261128",
+      "sha": "90b568b0aa9078154848ce6292178f0b3eef4ee0",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/compiler-function-result-types-20261129",
+      "sha": "63bef32214e8061e7cbd7dbfeb371921c753bcb7",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/compiler-main-parity-20261128",
+      "sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/compiler-string-semantics-20261129",
+      "sha": "4470081f2718c574b9d4d6b65568baabd822e59e",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/compiler-validation-20261128",
+      "sha": "eff597d992898d5d604bb95486c1b10e13d5c4ce",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/corpus-parity-and-bbc-extensions",
+      "sha": "d7b4daf030eeb981832c8e5e6fa4f2eef1aa0c31",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/refuse-native-file-io-20261128",
+      "sha": "193495250f5a49d16c73eba15a71dde75ec970af",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "fix/thorough-audit-remediation",
+      "sha": "89695da25f0cf565ac0ea039772c708641dbcf11",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "main",
+      "sha": "6084d4e10a32ce5f4b3b1b027351b3e61057281d",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "switchover",
+      "sha": "9b81f4e188137ca1b3d5f0574f37f43416928c29",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "test/compiler-extension-boards-20261128",
+      "sha": "299f962f317c75c651e15215fa0a352d18d8f1c4",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    },
+    {
+      "branch": "wip/native-file-records-20261128",
+      "sha": "48bb900f9379241d833dd0f4a91d1dcb4f263552",
+      "includedInInitialMain": true,
+      "includedInLocalIntegration": true
+    }
+  ]
+}

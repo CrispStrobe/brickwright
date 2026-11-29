@@ -1,0 +1,311 @@
+{
+  "commit": "155ad5a9a78487580a3bf9f89b03390a775a155b",
+  "tree": "ce413937a8f5acc22af2f65e0bddedca299010fb",
+  "files": [
+    {
+      "path": "bin/crispbasic.mjs",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "603d3af98ec758702fc43d025d22dd8dd84c38ca",
+      "size": 12135,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/603d3af98ec758702fc43d025d22dd8dd84c38ca"
+    },
+    {
+      "path": "browser.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b084aa88646dbd2011900998d4d668e25e3d3420",
+      "size": 567,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/b084aa88646dbd2011900998d4d668e25e3d3420"
+    },
+    {
+      "path": "index.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5c0a8a73519e78733247a83c029b54651ad35713",
+      "size": 33,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/5c0a8a73519e78733247a83c029b54651ad35713"
+    },
+    {
+      "path": "native/BBCSDL-LICENSE.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a17b08db8448e4e5e4dfa91045761fdb6bd87338",
+      "size": 891,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/a17b08db8448e4e5e4dfa91045761fdb6bd87338"
+    },
+    {
+      "path": "native/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d6fb1b3a328b10c5f7698fb5fa910e11d0876087",
+      "size": 6689,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/d6fb1b3a328b10c5f7698fb5fa910e11d0876087"
+    },
+    {
+      "path": "native/bundle.h",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b01ebf6dc3b60c81ab950475b7d4376e7bb26a0c",
+      "size": 2495,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/b01ebf6dc3b60c81ab950475b7d4376e7bb26a0c"
+    },
+    {
+      "path": "native/crispbasic.c",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fa0ff5c06c6ef398978ad1744d6e5d4ff5bab54",
+      "size": 12844,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/0fa0ff5c06c6ef398978ad1744d6e5d4ff5bab54"
+    },
+    {
+      "path": "native/libraries.lock.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "816711d856723f5de8952c4d06ced91d136148be",
+      "size": 5834,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/816711d856723f5de8952c4d06ced91d136148be"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ebc09ea069e7e314bb69ef43cd557b2c0031750c",
+      "size": 4438,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/ebc09ea069e7e314bb69ef43cd557b2c0031750c"
+    },
+    {
+      "path": "package-lock.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "04b7e37c14be463c0dbcbe0a43fa19263a85054d",
+      "size": 16246,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/04b7e37c14be463c0dbcbe0a43fa19263a85054d"
+    },
+    {
+      "path": "package.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d56582e813e5726b8e84091307176a106ddad2b7",
+      "size": 3426,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/d56582e813e5726b8e84091307176a106ddad2b7"
+    },
+    {
+      "path": "scripts/native-targets.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c19df63b896a670081fc1c7b44448bcec21ba27b",
+      "size": 2113,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/c19df63b896a670081fc1c7b44448bcec21ba27b"
+    },
+    {
+      "path": "src/board-target-catalog.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eef78cfe8b26e0569111b1d35a8efccd08caa86f",
+      "size": 34187,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/eef78cfe8b26e0569111b1d35a8efccd08caa86f"
+    },
+    {
+      "path": "src/board-targets.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cf72c046394bd7aea4ab30f5ed5de307cf1fa6ac",
+      "size": 7053,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/cf72c046394bd7aea4ab30f5ed5de307cf1fa6ac"
+    },
+    {
+      "path": "src/bundle-cli.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7ac36afa9e513bd21e38fdda999277f5bf2f33bb",
+      "size": 3430,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/7ac36afa9e513bd21e38fdda999277f5bf2f33bb"
+    },
+    {
+      "path": "src/bundle-page.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64b3542439997b3452feb823be03b1609bc41d37",
+      "size": 9023,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/64b3542439997b3452feb823be03b1609bc41d37"
+    },
+    {
+      "path": "src/bundle-sdl-web-page.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "208b86968a57942d8a3a0b6284afa13bcfa5b945",
+      "size": 11287,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/208b86968a57942d8a3a0b6284afa13bcfa5b945"
+    },
+    {
+      "path": "src/bundle-sdl-web.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "323856f6dea2b231add07ec506ee13fdb45c3fdd",
+      "size": 8367,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/323856f6dea2b231add07ec506ee13fdb45c3fdd"
+    },
+    {
+      "path": "src/bundle-sdl.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8ab2cab1859147375911e41991f5ba1a388d91ee",
+      "size": 9392,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/8ab2cab1859147375911e41991f5ba1a388d91ee"
+    },
+    {
+      "path": "src/bundle.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5be0c4aace6144f37ee3cfb5ec522eee64fbd5c5",
+      "size": 11252,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/5be0c4aace6144f37ee3cfb5ec522eee64fbd5c5"
+    },
+    {
+      "path": "src/capabilities.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7910b62108d0b3295a1d853847cf0d8ed797a36f",
+      "size": 943,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/7910b62108d0b3295a1d853847cf0d8ed797a36f"
+    },
+    {
+      "path": "src/cli-simulation.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bd8cc059a82ac85e914ba3f449ae40bc714883af",
+      "size": 2810,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/bd8cc059a82ac85e914ba3f449ae40bc714883af"
+    },
+    {
+      "path": "src/compile-cli.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "042394d4f9b33db65bc53dd624a7026a5d5f42ea",
+      "size": 6522,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/042394d4f9b33db65bc53dd624a7026a5d5f42ea"
+    },
+    {
+      "path": "src/compiler-targets.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74afa5a63c9436aecd9ed2418bbdd5d64fb1a682",
+      "size": 12229,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/74afa5a63c9436aecd9ed2418bbdd5d64fb1a682"
+    },
+    {
+      "path": "src/compiler/index.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c3858681e5b34973e6ff9b6cd6bcfcae4764d653",
+      "size": 67559,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/c3858681e5b34973e6ff9b6cd6bcfcae4764d653"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eab07dba6ab85bb0d4f7c97fe8e043ebc56a16cb",
+      "size": 10773,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/eab07dba6ab85bb0d4f7c97fe8e043ebc56a16cb"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bc55c4fa1704a2fa1c380c266fed27dcd620ae40",
+      "size": 47927,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/bc55c4fa1704a2fa1c380c266fed27dcd620ae40"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12c121db5526234b025642e4fd925d5fa438491b",
+      "size": 7912,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/12c121db5526234b025642e4fd925d5fa438491b"
+    },
+    {
+      "path": "src/index.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "186a0526f991fb30ff7ad69e941e3fedfc354114",
+      "size": 678,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/186a0526f991fb30ff7ad69e941e3fedfc354114"
+    },
+    {
+      "path": "src/native-session.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98daca929b9e2a92507d9589bc870cda34ebb121",
+      "size": 18389,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/98daca929b9e2a92507d9589bc870cda34ebb121"
+    },
+    {
+      "path": "src/serve-bundle.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "743ec74fe81a167b9c53d78a94197be30489ee69",
+      "size": 4169,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/743ec74fe81a167b9c53d78a94197be30489ee69"
+    },
+    {
+      "path": "src/simulation-host.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4170c3dea92cd9f72d1b600bd573f4fcdc564575",
+      "size": 7912,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/4170c3dea92cd9f72d1b600bd573f4fcdc564575"
+    },
+    {
+      "path": "src/simulation-protocol.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3ed23ab7d3797d2a5cdf2b08fcd0471907f37158",
+      "size": 3106,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/3ed23ab7d3797d2a5cdf2b08fcd0471907f37158"
+    },
+    {
+      "path": "src/source.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8e7c2a5ae4eeb3684e6b349c9be994d4dd0fdba7",
+      "size": 6903,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/8e7c2a5ae4eeb3684e6b349c9be994d4dd0fdba7"
+    },
+    {
+      "path": "src/wasm-capabilities.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "51aa5383eb53eedb73e3c750b7f3084142767ddb",
+      "size": 1337,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/51aa5383eb53eedb73e3c750b7f3084142767ddb"
+    },
+    {
+      "path": "src/wasm-session.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1e02e838b703204ce4dce9565c01710f066de79",
+      "size": 23917,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/f1e02e838b703204ce4dce9565c01710f066de79"
+    },
+    {
+      "path": "src/wasm-worker.mjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f9c4a527c66807bda40fa0ad57b37f37fce1fdd7",
+      "size": 10218,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/f9c4a527c66807bda40fa0ad57b37f37fce1fdd7"
+    },
+    {
+      "path": "upstream.lock.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7f59a21dc8102cb88dd319496a67e42130a5d71",
+      "size": 2407,
+      "url": "https://api.github.com/repos/CrispStrobe/crispbasic/git/blobs/a7f59a21dc8102cb88dd319496a67e42130a5d71"
+    }
+  ]
+}
+

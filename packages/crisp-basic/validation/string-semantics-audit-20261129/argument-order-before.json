@@ -1,0 +1,295 @@
+[
+  {
+    "expression": "LEFT$(1,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT LEFT$(1,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\nnumber\r\n",
+      "stderr": "BASIC line 2: type mismatch: string required\n"
+    }
+  },
+  {
+    "expression": "RIGHT$(1,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT RIGHT$(1,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\nnumber\r\n",
+      "stderr": "BASIC line 2: type mismatch: string required\n"
+    }
+  },
+  {
+    "expression": "MID$(1,FNside,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT MID$(1,FNside,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\nnumber\r\nnumber\r\n",
+      "stderr": "BASIC line 2: type mismatch: string required\n"
+    }
+  },
+  {
+    "expression": "MID$(\"abc\",\"bad\",FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT MID$(\"abc\",\"bad\",FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\nnumber\r\n",
+      "stderr": "BASIC line 2: number required\n"
+    }
+  },
+  {
+    "expression": "MID$(\"abc\",1E100,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT MID$(\"abc\",1E100,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 20,
+        "message": "Number too big",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\nnumber\r\n",
+      "stderr": "BASIC line 2: number too big for integer conversion\n"
+    }
+  },
+  {
+    "expression": "STRING$(\"bad\",FNtext$)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT STRING$(\"bad\",FNtext$)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\ntext\r\n",
+      "stderr": "BASIC line 2: number required\n"
+    }
+  },
+  {
+    "expression": "STRING$(1E100,FNtext$)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT STRING$(1E100,FNtext$)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 20,
+        "message": "Number too big",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\ntext\r\n",
+      "stderr": "BASIC line 2: number too big for integer conversion\n"
+    }
+  },
+  {
+    "expression": "INSTR(1,FNtext$)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT INSTR(1,FNtext$)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\ntext\r\n",
+      "stderr": "BASIC line 2: type mismatch: string required\n"
+    }
+  },
+  {
+    "expression": "INSTR(\"abc\",1,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT INSTR(\"abc\",1,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "error",
+      "output": "before\r\n",
+      "error": {
+        "code": 6,
+        "message": "Type mismatch",
+        "basicLine": 120,
+        "kind": "basic",
+        "line": 2,
+        "filename": "main.bas"
+      }
+    },
+    "compiled": {
+      "status": 1,
+      "output": "before\r\nnumber\r\n",
+      "stderr": "BASIC line 2: type mismatch: string required\n"
+    }
+  },
+  {
+    "expression": "LEFT$(FNtext$,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT LEFT$(FNtext$,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\ntext\r\nnumber\r\na\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\ntext\r\nnumber\r\na\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "MID$(FNtext$,FNside,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT MID$(FNtext$,FNside,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\ntext\r\nnumber\r\nnumber\r\na\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\ntext\r\nnumber\r\nnumber\r\na\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "STRING$(FNside,FNtext$)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT STRING$(FNside,FNtext$)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\nnumber\r\ntext\r\nabc\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\nnumber\r\ntext\r\nabc\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "INSTR(FNtext$,FNtext$,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT INSTR(FNtext$,FNtext$,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\ntext\r\ntext\r\nnumber\r\n         1\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\ntext\r\ntext\r\nnumber\r\n         1\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "LEFT$(a$,FNmutate)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT LEFT$(a$,FNmutate)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\na\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\na\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "RIGHT$(a$,FNmutate)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT RIGHT$(a$,FNmutate)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\nc\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\nc\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "MID$(a$,FNmutate,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT MID$(a$,FNmutate,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\nnumber\r\na\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\nnumber\r\na\r\n",
+      "stderr": ""
+    }
+  },
+  {
+    "expression": "INSTR(a$,FNmutate$,FNside)",
+    "source": "10 a$=\"abc\":PRINT \"before\"\n120 PRINT INSTR(a$,FNmutate$,FNside)\n130 END\n200 DEF FNside\n210 PRINT \"number\"\n220 =1\n300 DEF FNtext$\n310 PRINT \"text\"\n320 =\"abc\"\n400 DEF FNmutate\n410 LEFT$(a$,1)=\"z\"\n420 =1\n500 DEF FNmutate$\n510 LEFT$(a$,1)=\"z\"\n520 =\"a\"\n",
+    "reference": {
+      "status": "completed",
+      "output": "before\r\nnumber\r\n         1\r\n"
+    },
+    "compiled": {
+      "status": 0,
+      "output": "before\r\nnumber\r\n         1\r\n",
+      "stderr": ""
+    }
+  }
+]

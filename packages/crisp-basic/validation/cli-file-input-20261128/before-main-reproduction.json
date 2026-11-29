@@ -1,0 +1,136 @@
+{
+  "sourceMain": "155ad5a9a78487580a3bf9f89b03390a775a155b",
+  "sourceTree": "ce413937a8f5acc22af2f65e0bddedca299010fb",
+  "referenceHost": "/workspace/scratch/3cdb117b9e13/crispbasic-main-audit/.build/crispbasic-native",
+  "referenceHostSha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f",
+  "cases": [
+    {
+      "name": "latin-crlf",
+      "bytes": 58,
+      "sha256": "7c064feea0b7bc0f51fb085b7f8d7814c2d2386bac74aecd56a756f11f9606f2",
+      "hex": "3130205052494e542022c3804141414141414141414141414141414141414141414141414141414141414141414141220d0a323020454e440d0a",
+      "firstByte": 49,
+      "byteAtRecordEnd": 13,
+      "compile": {
+        "command": [
+          "node",
+          "bin/crispbasic.mjs",
+          "compile",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-crlf.bas",
+          "--emit-c",
+          "-o",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-crlf.c"
+        ],
+        "status": 1,
+        "stdout": "",
+        "stderr": "CrispBASIC: /workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-crlf.bas:1:1: tokenized .bbc binaries use the interpreter format; supply plain-text .bas source to compile\n"
+      },
+      "reference": {
+        "command": [
+          "node",
+          "bin/crispbasic.mjs",
+          "--native-executable",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-main-audit/.build/crispbasic-native",
+          "--input",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/empty.input",
+          "--json",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-crlf.bas"
+        ],
+        "status": 0,
+        "stdout": "{\"status\":\"completed\",\"backend\":\"bbcsdl-native\",\"text\":\"ÀAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\\r\\n\",\"diagnostics\":\"\",\"exitCode\":0,\"signal\":null,\"durationMs\":9,\"outputBase64\":\"wEFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBDQo=\"}\n",
+        "stderr": "",
+        "outputHex": "c041414141414141414141414141414141414141414141414141414141414141414141410d0a"
+      }
+    },
+    {
+      "name": "latin-lf",
+      "bytes": 56,
+      "sha256": "0283238bb2fb3763006edf92442783ad9e426d4de2fcab2d2c408e5ad3131f69",
+      "hex": "3130205052494e542022c3804141414141414141414141414141414141414141414141414141414141414141414141220a323020454e440a",
+      "firstByte": 49,
+      "byteAtRecordEnd": 10,
+      "compile": {
+        "command": [
+          "node",
+          "bin/crispbasic.mjs",
+          "compile",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-lf.bas",
+          "--emit-c",
+          "-o",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-lf.c"
+        ],
+        "status": 0,
+        "stdout": "Wrote C99: /workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-lf.c\n",
+        "stderr": ""
+      },
+      "reference": {
+        "command": [
+          "node",
+          "bin/crispbasic.mjs",
+          "--native-executable",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-main-audit/.build/crispbasic-native",
+          "--input",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/empty.input",
+          "--json",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/latin-lf.bas"
+        ],
+        "status": 0,
+        "stdout": "{\"status\":\"completed\",\"backend\":\"bbcsdl-native\",\"text\":\"ÀAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\\r\\n\",\"diagnostics\":\"\",\"exitCode\":0,\"signal\":null,\"durationMs\":9,\"outputBase64\":\"wEFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBDQo=\"}\n",
+        "stderr": "",
+        "outputHex": "c041414141414141414141414141414141414141414141414141414141414141414141410d0a"
+      }
+    },
+    {
+      "name": "ascii-crlf",
+      "bytes": 58,
+      "sha256": "fbdff26e2a941e81eb1f58ad3038b452cdce6733eeb059111209a4eb239f52dd",
+      "hex": "3130205052494e54202241414141414141414141414141414141414141414141414141414141414141414141414141220d0a323020454e440d0a",
+      "firstByte": 49,
+      "byteAtRecordEnd": 13,
+      "compile": {
+        "command": [
+          "node",
+          "bin/crispbasic.mjs",
+          "compile",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/ascii-crlf.bas",
+          "--emit-c",
+          "-o",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/ascii-crlf.c"
+        ],
+        "status": 0,
+        "stdout": "Wrote C99: /workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/ascii-crlf.c\n",
+        "stderr": ""
+      },
+      "reference": {
+        "command": [
+          "node",
+          "bin/crispbasic.mjs",
+          "--native-executable",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-main-audit/.build/crispbasic-native",
+          "--input",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/empty.input",
+          "--json",
+          "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/ascii-crlf.bas"
+        ],
+        "status": 0,
+        "stdout": "{\"status\":\"completed\",\"backend\":\"bbcsdl-native\",\"text\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\\r\\n\",\"diagnostics\":\"\",\"exitCode\":0,\"signal\":null,\"durationMs\":9,\"outputBase64\":\"QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ0K\"}\n",
+        "stderr": "",
+        "outputHex": "414141414141414141414141414141414141414141414141414141414141414141414141410d0a"
+      }
+    }
+  ],
+  "environment": {
+    "TMPDIR": "/workspace/scratch/3cdb117b9e13/crispbasic-pr4-review/.audit/cli-binary-false-positive/tmp",
+    "node": "v24.22.3",
+    "textEncoding": "UTF-8 restricted to Latin-1 characters, as documented by the current CLI"
+  },
+  "directCompilerApi": {
+    "accepted": true,
+    "gccStatus": 0,
+    "executionStatus": 0,
+    "outputHex": "c041414141414141414141414141414141414141414141414141414141414141414141410d0a",
+    "matchesBBCSDL": true,
+    "generatedCSha256": "df6cbde24cf8e8aaebfb38d93f3f4276e1e434eedaf8a963a361096686565c27"
+  },
+  "finding": "The actual current-main compiler CLI misclassifies valid UTF-8 text as tokenized input; the same bytes execute in BBCSDL and compile correctly through the current independent compiler API. CRLF and a Latin-1 UTF-8 continuation byte trigger an incomplete single-record heuristic."
+}

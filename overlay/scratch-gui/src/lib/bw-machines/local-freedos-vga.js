@@ -1,7 +1,11 @@
 import {newMachineConfig} from './machine-config.js';
 
 const HDD_BYTES = 306 * 4 * 17 * 512;
-const FLOPPY_BYTES = new Set([360 * 1024, 1200 * 1024]);
+const floppyGeometry = {
+    [360 * 1024]: {cylinders: 40, heads: 2, sectors: 9, bytesPerSector: 512},
+    [1200 * 1024]: {cylinders: 80, heads: 2, sectors: 15, bytesPerSector: 512},
+    [1440 * 1024]: {cylinders: 80, heads: 2, sectors: 18, bytesPerSector: 512}
+};
 
 /** One-shot local media for the board's named, type-1 FreeDOS/VGA profile. */
 export function localFreedosVgaMachine({hdd = null, floppy = null, bios = null,
@@ -10,8 +14,8 @@ export function localFreedosVgaMachine({hdd = null, floppy = null, bios = null,
     if (hdd && hdd.size !== HDD_BYTES) {
         throw new Error('FreeDOS VGA profile needs a 306×4×17 hard-disk image');
     }
-    if (floppy && !FLOPPY_BYTES.has(floppy.size)) {
-        throw new Error('FreeDOS VGA profile needs a 360KB or 1.2MB floppy image');
+    if (floppy && !floppyGeometry[floppy.size]) {
+        throw new Error('FreeDOS VGA profile needs a 360 KiB, 1200 KiB or 1440 KiB floppy image');
     }
     if (bios && bios.size !== 0x10000) {
         throw new Error('AT BIOS must be a 64KB ROM image');
@@ -22,9 +26,7 @@ export function localFreedosVgaMachine({hdd = null, floppy = null, bios = null,
     }
     const slots = {};
     if (floppy) slots.floppy = {url: 'local-media:floppy',
-        geometry: {cylinders: floppy.size === 1200 * 1024 ? 80 : 40,
-            heads: 2, sectors: floppy.size === 1200 * 1024 ? 15 : 9,
-            bytesPerSector: 512}};
+        geometry: floppyGeometry[floppy.size]};
     if (hdd) slots.hdd = {url: 'local-media:hdd',
         geometry: {cylinders: 306, heads: 4, sectors: 17}};
     if (bios) slots.bios = {url: 'local-media:bios'};

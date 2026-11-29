@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "b91541faf56cb5b580fb4f8c4e1a2d105474dd2c",
+  "nativeBuild": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.01",
+    "binarySha256": "3a9d7c73781413e4e0f2ce3262e406bc726f6db96a309c51eeb7930c2de8efe5"
+  },
+  "sourceInputs": [
+    {
+      "path": "src/source.mjs",
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "src/detokenize.mjs",
+      "sha256": "445e4909617b907cb6ab82838252fdeb798c02c39d2f9a990372d03373214438"
+    },
+    {
+      "path": "src/native-session.mjs",
+      "sha256": "dcf62af67eb3b26a8fa5c4589efb610ab64c8899d76a01bec171df53e56d439a"
+    },
+    {
+      "path": "src/wasm-session.mjs",
+      "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b"
+    },
+    {
+      "path": "src/bundle.mjs",
+      "sha256": "22e200fcb6dc5487c46ac250eab93abc90086f54bc651ecae3e282c2c92f1f0b"
+    },
+    {
+      "path": "src/bundle-cli.mjs",
+      "sha256": "722c90d6afff19935f1547e15c74869b22054ef64c3150525a55667f30e8dc78"
+    },
+    {
+      "path": "src/compile-cli.mjs",
+      "sha256": "576f8b25c3db2588ad33305f86c1238d262014ba1690c0dabbb1f508d4fb1ea9"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "sha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f"
+    },
+    {
+      "path": "native/crispbasic.c",
+      "sha256": "12b8bfa119424d01ea8c922039bae80bee1e20fbb25911328390c92c1276ccbe"
+    },
+    {
+      "path": "wasm/crispbasic.c",
+      "sha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57"
+    },
+    {
+      "path": "tests/source.test.mjs",
+      "sha256": "19c7e6860ba77a3414b6534ef8599df727e9e925d365e7247d9ce1182ba21865"
+    },
+    {
+      "path": "tests/detokenize.test.mjs",
+      "sha256": "21fa6b20fd6442dda170e0df8303f5db59b4ac0253f40e73683cc2c0a5a9ab6c"
+    },
+    {
+      "path": "tests/compiler-cli.test.mjs",
+      "sha256": "d41f78e53963422e87b924a4980c75d676e387ef11e67b6d8442822de236db2b"
+    },
+    {
+      "path": "tests/parser-syntax-cases.mjs",
+      "sha256": "13d565ccd3566f2491ad3696ecf3f0ffb701125cb5004d0405f6e0d55c2b086c"
+    },
+    {
+      "path": "tests/parser-native.test.mjs",
+      "sha256": "ab30cfb0e68abeb6fc546d0887a5b24ac3fd8cf96f1883ba13bfa698a67c0afd"
+    },
+    {
+      "path": "tests/parser-wasm.test.mjs",
+      "sha256": "ffee7a0f86b2f5adaa7fc3e022a0663bc8538a48a8f77a65bb556800f11dc4e5"
+    }
+  ],
+  "evidence": [
+    {
+      "path": "validation/parser-syntax-20261128/native.log",
+      "sha256": "541418c84b019346a3a39742616efd9636398716f54d1b63dab6970a1b47879b"
+    },
+    {
+      "path": "validation/parser-syntax-20261128/unit.log",
+      "sha256": "8af4ee6bbb26739fc5b0ffcb3296edaaa751dce0c884ab038cb1d97f050a7891"
+    },
+    {
+      "path": "validation/parser-syntax-20261128/reference-tokenizer.json",
+      "sha256": "93c85f66ca7ce0996cee82406a352c1f86730dff38bc36ddf6f23129718c1545"
+    },
+    {
+      "path": "validation/parser-syntax-20261128/baseline-guard.jsonl",
+      "sha256": "66f271fef0d66968940454e72a8e54f359a2c8354d28ce92df4a50085dbab30d"
+    }
+  ],
+  "results": {
+    "unit": {
+      "tests": 28,
+      "pass": 28,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "native": {
+      "tests": 81,
+      "pass": 81,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    }
+  },
+  "baselineWasm": {
+    "purpose": "Observed pre-correction failures, not candidate qualification",
+    "moduleSha256": "f13f7b99726c4b7455362b2b6d9446f296bc927a3caead31a7dd1b01f8506655",
+    "wasmSha256": "710bc365ab67166c92b410ec25f662cec3548d2f24b56747dff7d5cb63c9cea2",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "localSourceInputs": [
+      {
+        "path": "scripts/build-wasm.mjs",
+        "sha256": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8"
+      },
+      {
+        "path": "upstream.lock.json",
+        "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+      },
+      {
+        "path": "wasm/build-inputs.mjs",
+        "sha256": "606833467f420a57d7e09cb61a9b614512bc9f686fbfe37e74159b91dd4fe71f"
+      },
+      {
+        "path": "wasm/toolchain.lock.json",
+        "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+      },
+      {
+        "path": "wasm/patch-upstream.mjs",
+        "sha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e"
+      },
+      {
+        "path": "native/patch-upstream.mjs",
+        "sha256": "ff1b7671373f115cfefcf2ad048b54083ae1c7579943f06bce8bb8c32a66a3e8"
+      },
+      {
+        "path": "wasm/crisp-host.h",
+        "sha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7"
+      },
+      {
+        "path": "wasm/crispbasic.c",
+        "sha256": "58f92c07d73751fce2eab255b0f89bb0eaacbc81a26588f41b295e998687f2a4"
+      },
+      {
+        "path": "wasm/emscripten-host.c",
+        "sha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d"
+      }
+    ]
+  },
+  "freshWasmExecution": "Not performed locally; integrated hosted rebuild required",
+  "freshArmExecution": "Not performed by this parser receipt"
+}

@@ -1,0 +1,70 @@
+{
+  "suites": [
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-compiler-native.log",
+      "sha256": "794ea8f34166b23e546b893b171c79feb1ec03c16426147adf9cd077cd7063cd",
+      "tests": 161,
+      "pass": 161,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-compiler-wasm.log",
+      "sha256": "94e73d83065f3d8c0b07ace2a338607a95a81e2d57499f59592034ee93c8cf38",
+      "tests": 119,
+      "pass": 119,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-compiler.log",
+      "sha256": "1fcd89cdb4f99bf316fab16b4f5784b8cf526b5f379515061d78b6d235178f14",
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-core.log",
+      "sha256": "45ce0af6b5c44921b446438f5a60e0ed93a92537cfb2507b4c9d8aeda7b927b1",
+      "tests": 166,
+      "pass": 166,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-native.log",
+      "sha256": "0ee9b968c8f0d5edcad9a4bb0490ca6e5968b6bb196191b65252596727bcba4c",
+      "tests": 69,
+      "pass": 69,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-runtime-parity.log",
+      "sha256": "eec6b4aee368d6937b6b4e027bea48d99d81afc534ae440cd63b0bba4bc3dd28",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    {
+      "log": "validation/bbcsdl-audit-20261128/logs/baseline-wasm.log",
+      "sha256": "08cf3e6beeb7c79e852e2ba9e9d9a3ff00e2d2c13f331c6eb97c9d22efb76317",
+      "tests": 188,
+      "pass": 188,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0
+    }
+  ],
+  "totalTests": 769,
+  "totalFailures": 0,
+  "totalSkipped": 0
+}

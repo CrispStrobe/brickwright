@@ -2,6 +2,33 @@
 // Copyright (c) 2026 Brickwright contributors
 // Export notices are rendered from the admitted pack, never from mutable editor text.
 export const ACADEMY_EXPORT_MAX_SOURCE_CHARS = 512 * 1024;
+const pythonComment = text => text.split('\n').map(line => line ? `# ${line}` : '#').join('\n');
+
+export function academyDisplaySource (pack, asset, source = asset?.source || '') {
+    for (const id of asset?.sourceIds || []) {
+        const origin = pack.sources.find(item => item.id === id);
+        if (!origin) continue;
+        const header = `# SPDX-License-Identifier: ${origin.selectedLicenseExpression}\n`;
+        for (const noticeId of origin.noticeIds) {
+            const notice = pack.licenseTexts[noticeId];
+            if (!notice) continue;
+            const trailer = `\n${pythonComment(notice.trimEnd())}\n`;
+            const start = source.indexOf(trailer);
+            if (start < 0) continue;
+            // Use the admitted asset to identify the exact attribution block.
+            // A learner may have added code or comments after the old footer.
+            const originalStart = asset.source.indexOf(trailer);
+            if (originalStart < 0) continue;
+            const prefix = asset.source.slice(0, originalStart);
+            const metadata = prefix.match(/\n# Adapted from [^\n]+\n# Source: [^\n]+\n# Changes: [^\n]+\n# Selected license: [^\n]+\n#$/)?.[0];
+            const offset = metadata && source.slice(0, start).endsWith(metadata) ? start - metadata.length : start;
+            source = source.slice(0, offset) + source.slice(start + trailer.length);
+            if (source.startsWith(header)) source = source.slice(header.length);
+        }
+    }
+    return source;
+}
+
 export function academyAttribution (pack) {
     if (!pack?.id || !/^[0-9a-f]{64}$/.test(pack.packDigest) || !Array.isArray(pack.sources) || !pack.sources.length ||
         !Array.isArray(pack.notices) || !pack.notices.length || !pack.licenseTexts) {
@@ -68,6 +95,5 @@ export function exportAcademySource (pack, activity, source) {
     // future imports keep their positions. Deleted starter comments cannot
     // delete the independent notice block.
     return {filename: `${activity.id}.py`,
-        text: `${source}${source.endsWith('\n') ? '' : '\n'}\n${metadata.split('\n')
-            .map(line => line ? `# ${line}` : '#').join('\n')}\n`};
+        text: `${source}${source.endsWith('\n') ? '' : '\n'}\n${pythonComment(metadata)}\n`};
 }

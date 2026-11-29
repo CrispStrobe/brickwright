@@ -1,0 +1,891 @@
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-11-28T21:13:35.543283+00:00",
+  "sourceCommit": "2934a742097b2719d7b05ae13be62f26716db717",
+  "sourceTree": "6fd1d270278e395e82d42b2365ad83f7dbd19168",
+  "evidenceBaseCommit": "c5a21f11cb11e426a37bbb109c5af5cfe2555181",
+  "scope": "Fresh final-source MCU simulator execution after the compiler main corrections. This is separate from the 673-test compiler matrix.",
+  "result": {
+    "fixtureCountPerTarget": 5,
+    "targetCount": 2,
+    "coldBootsPerFixture": 2,
+    "simulatorExecutions": 20,
+    "passed": 20,
+    "failed": 0,
+    "buildOnly": 0,
+    "hardware": "not-run",
+    "circuitPhysics": false
+  },
+  "integrity": {
+    "firmwareFilesVerifiedAgainstReports": 25,
+    "generatedCFilesVerifiedAgainstReports": 10,
+    "basicFixtureSourcesVerifiedAgainstReports": 5,
+    "allSourceInputsMatchFrozenCommit": true,
+    "compilerMatrixReceipt": "validation/compiler-main-correction-20261128.json",
+    "compilerMatrixReceiptSha256": "281897da4665e453db83d355197bbdde9e6b1d37cda942cd2ed31d5bee7bd556"
+  },
+  "sourceFingerprints": {
+    "src/compiler/index.mjs": "17bb0c216bb45c0fe8bb9600fe8baac0e86cd5dae114e49c820a5d4bab6de888",
+    "src/compiler/runtime.mjs": "f6f839873285305299239746d75afd0f014fdd1de1b4377cb60d9bef65404caf",
+    "src/compiler/platform.mjs": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b",
+    "src/compiler-targets.mjs": "28660b09cf79a4d32a78ac0d6697ec120b747191b37a88c9f81a88e19cbd74ce",
+    "src/source.mjs": "3478828e1ffc0d7f44c122bfd2f6dfbbe0428c45ab1f1e1b089007c3795344c7",
+    "src/detokenize.mjs": "afed2653991ed4432589f31bd14db879d83da36794868d0646ebad20db65f913",
+    "src/native-session.mjs": "cbcafda48898d6536807b5d817217b0654295144184d82dceb738cd11e0c05f3",
+    "src/wasm-session.mjs": "fc44c87ccae6cfa7127533eecec4b1a6266f43bfc8665c2b00415b5da8b9baeb",
+    "native/crispbasic.c": "636549bd6be3c80a84536301ca3b5550c791f5e8c7185b4e1942f6d7bde8b2ec",
+    "native/patch-upstream.mjs": "ff1b7671373f115cfefcf2ad048b54083ae1c7579943f06bce8bb8c32a66a3e8",
+    "scripts/build-native.mjs": "eea58dc44fe168e1ba6a989a6d86560f29a5dd70f5102b9c466b47576c2b37a1",
+    "scripts/build-wasm.mjs": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8",
+    "scripts/native-targets.mjs": "5c6abd8fbbcb9837554e0cd6a5df65bbaf6ceeff7378589ec6d6676665e49832",
+    "upstream.lock.json": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+    "package.json": "2231b664657127a9d6bbf6e084231ef53213d768648f140de409523a050eed03",
+    "examples/compiler/formatted-data.bas": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+    "scripts/verify-compiler-boards.mjs": "2d7bc21b738589e3ef0dcaea30355d5618bb6b1c6137b924efce631ef5335594",
+    "tests/compiler-bbc-extensions.test.mjs": "e567f88b78117a8412f0d0bccd454febb75f293e3cb53ed2ee1a232e2ea4a776",
+    "tests/compiler-cli.test.mjs": "439fff2a8c01abde305d466b2972d18ec3566bf336f170566571536e5e2d04d7",
+    "tests/compiler-corpus.mjs": "9f14b845339e242358707c029c23b2ef4469bef784d6506d59c4774b37a147a9",
+    "tests/compiler-data-cases.mjs": "9b1d77beaa54d3af437ddf15a4bed1860fdf390ea6f23797a330d9d97b81d739",
+    "tests/compiler-data-wasm.test.mjs": "3f8e9f4e1c4eea0423f722fa69c8770a3ab4bf2b846d114c1a57b380a146c96c",
+    "tests/compiler-data.test.mjs": "feb9c3ebed7aaa58284a67130cd64260fe69a6ea00d2b029492daaab77614839",
+    "tests/compiler-decimal.test.mjs": "5b313d2df7ca255b2a961df5533c0ce30fe7bb99008fcb209a92eb780d39206a",
+    "tests/compiler-for-runner.mjs": "bb3b3cdbec39d141a5422e6e453caeb8b29e8bba9e400653ce7be9fa826fdb04",
+    "tests/compiler-for-wasm.test.mjs": "846671cf2fbed0d611e981110c70d5ab514f0edf8e9715640cfecd85c565b8d2",
+    "tests/compiler-for.test.mjs": "8db12645128827e395e293c57e59f28c7daa7958290441fa67a815e7ce25a5ff",
+    "tests/compiler-format-fixtures.mjs": "46453be11e931d5e7a31fc58338b754ef3730e2bb4a7e923c7571fa71cc5b091",
+    "tests/compiler-format-wasm.test.mjs": "7b7ab6e8837a442b0eb7b2a5d744b2ca1183b0a7df71610f994c9a96a45bd0c9",
+    "tests/compiler-format.test.mjs": "721c2030f5ab0788c295325e60096d123371718433a761bc697a98c7d709b814",
+    "tests/compiler-keyword-boundaries.test.mjs": "9901cf811f23858d222b03d0856d2c6e2f6fbbc5cc82d85abea529969d26f796",
+    "tests/compiler-numeric-errors.mjs": "8a4e10e46b1f75b7f7b8333e3e9b546dbb819a984691abd47dce30671e8f2404",
+    "tests/compiler-parity-runner.mjs": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6",
+    "tests/compiler-parity.test.mjs": "3dc63bb7dcd428494ce7c2fc8ffa43e861b90d71a41832deb1a7b172b3a2d57b",
+    "tests/compiler-regression-helpers.mjs": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+    "tests/compiler-regressions.test.mjs": "ad8f8158702b2c8941b09ba7c13baa54b5c35c50493b3034479ab08492d5f76d",
+    "tests/compiler-stack.test.mjs": "f3ea48d4b3ef1baf92b3ce94e5e20e34b4fc62b9f8954308a9f42976423e4e6f",
+    "tests/compiler-storage-cases.mjs": "65f91a686129708cd92e432770f5a2cf9f2fddd5515f574fc88a9490890e2f56",
+    "tests/compiler-storage-extensions-wasm.test.mjs": "facf14f234241c2c4c006668334ad0c93e4c1137cbe2b686b8f004b6759a446b",
+    "tests/compiler-storage-extensions.test.mjs": "dbffa3800ec7aae8f10d27b6f453aa37fb62e351248609aba5e5324a8de1ba8c",
+    "tests/compiler-targets.test.mjs": "e1f468342b426fac9bf3d5a8836d5d84df0414ce0a4db95d98c0d48e845d2d83",
+    "tests/compiler-wasm-parity.test.mjs": "832699f4e966cc3f266ddc604ae52c8f7cfcdbdeaf26370ef7cae923b721e263",
+    "tests/compiler-wasm-regressions.test.mjs": "61eec1e9a98a350953244b8e106ab52a3b36b236fbaa21ee2a510202d5cb9e35",
+    "tests/compiler.test.mjs": "67043d61108825fbfd321858fe5f4f54b82d18c955c3feeed54b5b2386d69ae6"
+  },
+  "commands": [
+    {
+      "cwd": "/workspace/scratch/3cdb117b9e13/crispbasic-main-audit",
+      "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "scripts/verify-compiler-boards.mjs",
+        "--target",
+        "arduino-uno",
+        "--board-root",
+        "/workspace/scratch/3cdb117b9e13/brickwright/.build/deps/bw-board",
+        "--output-directory",
+        "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards",
+        "--pico-sdk",
+        "/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk"
+      ],
+      "environment": {
+        "TMPDIR": "/workspace/scratch/3cdb117b9e13/tmp",
+        "LD_LIBRARY_PATH": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/x86_64-linux-gnu",
+        "PATHPrefix": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin"
+      },
+      "toolOverrides": null,
+      "log": "artifacts/uno.log",
+      "exitStatus": 0
+    },
+    {
+      "cwd": "/workspace/scratch/3cdb117b9e13/crispbasic-main-audit",
+      "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "scripts/verify-compiler-boards.mjs",
+        "--target",
+        "pico",
+        "--board-root",
+        "/workspace/scratch/3cdb117b9e13/brickwright/.build/deps/bw-board",
+        "--output-directory",
+        "/workspace/scratch/3cdb117b9e13/compiler-validation/main-extension-boards",
+        "--pico-sdk",
+        "/workspace/scratch/3cdb117b9e13/toolchains/pico-sdk"
+      ],
+      "environment": {
+        "TMPDIR": "/workspace/scratch/3cdb117b9e13/tmp",
+        "LD_LIBRARY_PATH": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/x86_64-linux-gnu",
+        "PATHPrefix": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin"
+      },
+      "toolOverrides": null,
+      "log": "artifacts/pico.log",
+      "exitStatus": 0
+    }
+  ],
+  "tools": [
+    {
+      "name": "avr-gcc",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/avr-gcc",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/avr-gcc",
+      "version": "avr-gcc (GCC) 14.2.0",
+      "bytes": 2107456,
+      "sha256": "311363766aebdb0a08fbdbf098381df7d01aaafd174ccfa852ba4b0f4dbe2efa"
+    },
+    {
+      "name": "avr-size",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/avr-size",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/avr-size",
+      "version": "GNU size (GNU Binutils) 2.43.90.20250122",
+      "bytes": 931616,
+      "sha256": "3b0cae865570c8bc52cc63192175451fb08b8320e609355eae4116a0121cc33c"
+    },
+    {
+      "name": "avr-objcopy",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/avr-objcopy",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/avr/bin/objcopy",
+      "version": "GNU objcopy (GNU Binutils) 2.43.90.20250122",
+      "bytes": 1070408,
+      "sha256": "ee2a336f83ddeb92af9fd348f9b9d590320eda6d7cfe818d104d310d0ca8d8fc"
+    },
+    {
+      "name": "arm-none-eabi-gcc",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-none-eabi-gcc",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-none-eabi-gcc",
+      "version": "arm-none-eabi-gcc (15:14.2.rel1-1) 14.2.1 20241119",
+      "bytes": 2153648,
+      "sha256": "9b369e040fa0889790fc1aaf673ed3099436f360cd022265f8e7c97d61ed00ec"
+    },
+    {
+      "name": "arm-none-eabi-size",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-none-eabi-size",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-none-eabi-size",
+      "version": "GNU size (2.44-3+23+b1) 2.44",
+      "bytes": 1086688,
+      "sha256": "9559c6524702b69f6f6d41bb8754d17668651d92f9910e11a44168424f0f32cf"
+    },
+    {
+      "name": "arm-none-eabi-objcopy",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-none-eabi-objcopy",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-none-eabi-objcopy",
+      "version": "GNU objcopy (2.44-3+23+b1) 2.44",
+      "bytes": 1238344,
+      "sha256": "b0f417cb958a1205aa5061b7bedcc05f16335dd718802d5265e8b7b0b5d78c88"
+    },
+    {
+      "name": "cmake",
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/cmake",
+      "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/cmake",
+      "version": "cmake version 3.31.6",
+      "bytes": 13275056,
+      "sha256": "9a2692f4d712265eb29c90c3366bfc40df400ea586b0477edabbcf3bae745dc1"
+    },
+    {
+      "name": "node",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "version": "v24.22.3",
+      "bytes": 126951512,
+      "sha256": "acbe4b8d9153b841ed0697cbfc4f93e767386620edb745ab9358306c0a6f31aa"
+    }
+  ],
+  "selectedLibrarySearch": {
+    "method": "The frozen compiler flags with GCC -print-file-name after the runs; full linker maps were not retained.",
+    "libraries": [
+      {
+        "compiler": "avr-gcc",
+        "flags": [
+          "-mmcu=atmega328p",
+          "-mdouble=64",
+          "-mlong-double=64"
+        ],
+        "library": "libgcc.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/gcc/avr/14.2.0/avr5/double64/libgcc.a",
+        "bytes": 1831330,
+        "sha256": "bc9c0dc0139cb70663e5d7065a7ee0bfb693175e5c94767450d582b7c7697722"
+      },
+      {
+        "compiler": "avr-gcc",
+        "flags": [
+          "-mmcu=atmega328p",
+          "-mdouble=64",
+          "-mlong-double=64"
+        ],
+        "library": "libc.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/avr/lib/avr5/double64/libc.a",
+        "bytes": 330556,
+        "sha256": "ec496d8df91fa4fe77a3c94789c49129b1128fafe8ede4bd9b5b15bc3c388140"
+      },
+      {
+        "compiler": "avr-gcc",
+        "flags": [
+          "-mmcu=atmega328p",
+          "-mdouble=64",
+          "-mlong-double=64"
+        ],
+        "library": "libm.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/avr/lib/avr5/double64/libm.a",
+        "bytes": 72796,
+        "sha256": "95491169e02a78692ab704c0cac70e7c3d36a7b24b81f715c7532f03c1b6e085"
+      },
+      {
+        "compiler": "avr-gcc",
+        "flags": [
+          "-mmcu=atmega328p",
+          "-mdouble=64",
+          "-mlong-double=64"
+        ],
+        "library": "libprintf_flt.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/avr/lib/avr5/double64/libprintf_flt.a",
+        "bytes": 5290,
+        "sha256": "dae2d2e8ecad37078e396ae3c49c1d1e538e82c37ec25cfb40e02189955722c5"
+      },
+      {
+        "compiler": "arm-none-eabi-gcc",
+        "flags": [
+          "-mcpu=cortex-m0plus",
+          "-mthumb"
+        ],
+        "library": "libgcc.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/gcc/arm-none-eabi/14.2.1/thumb/v6-m/nofp/libgcc.a",
+        "bytes": 9736302,
+        "sha256": "137aa204587d2cefcc3eea90685a29d1e2f058a0a9cbdc29329e6f27c6249903"
+      },
+      {
+        "compiler": "arm-none-eabi-gcc",
+        "flags": [
+          "-mcpu=cortex-m0plus",
+          "-mthumb"
+        ],
+        "library": "libc.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/arm-none-eabi/newlib/thumb/v6-m/nofp/libc.a",
+        "bytes": 4875034,
+        "sha256": "cc8e6c4deefbaa520746913282a4e174456fcd5f62e5c13f62963daac3584995"
+      },
+      {
+        "compiler": "arm-none-eabi-gcc",
+        "flags": [
+          "-mcpu=cortex-m0plus",
+          "-mthumb"
+        ],
+        "library": "libm.a",
+        "resolvedPath": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/lib/arm-none-eabi/newlib/thumb/v6-m/nofp/libm.a",
+        "bytes": 1756058,
+        "sha256": "202045966fa1a003db1001785aa98ae3a22ecbf32698d112c82e5bda62178349"
+      }
+    ]
+  },
+  "avrLibc": {
+    "version": "2.2.1",
+    "versionHeader": {
+      "bytes": 3699,
+      "sha256": "90ab251899effc573d4f6c568760b02cd558791a9a47203cea0042526836f6df"
+    }
+  },
+  "picoSdk": {
+    "repository": "https://github.com/raspberrypi/pico-sdk",
+    "commit": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+    "version": "2.2.0",
+    "cleanTrackedSource": true
+  },
+  "simulator": {
+    "repository": "https://github.com/CrispStrobe/bw-board",
+    "commit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+    "cleanTrackedSource": true,
+    "packageLock": {
+      "bytes": 1648,
+      "sha256": "6eabf7e529e6cf7efeaa28034d5bb24f66db09a1ebbcbd202e0a45564850b764"
+    },
+    "dependencies": {
+      "avr8js": {
+        "lockEntry": {
+          "version": "0.21.1-bw.1",
+          "resolved": "git+ssh://git@github.com/CrispStrobe/avr8js.git#feea84c43e36e578841b5fce640202823b69b7f7",
+          "integrity": "sha512-j47AidGJCL2TARLfqmXe+Lq1lEkua83eyOIBsv7TPilLTisZaorZvXTPMEB+BvPUvTZ6k/xnsPzVC8qNcIl6tA==",
+          "license": "MIT",
+          "engines": {
+            "node": ">= 20.19.0",
+            "npm": ">= 10.0.0"
+          }
+        },
+        "packageJson": {
+          "bytes": 1771,
+          "sha256": "6def9bd4e8360f0f11ac1c4247eb7cf97023295efa1ef2e7a654e5058e02f5a9"
+        },
+        "installedFileCount": 75,
+        "installedFilesManifestSha256": "a08597e5b7e525d99ec3afa26cbddbf785c24cb95398136ea35480a6b9aa4974"
+      },
+      "rp2040js": {
+        "lockEntry": {
+          "version": "1.3.3",
+          "resolved": "https://registry.npmjs.org/rp2040js/-/rp2040js-1.3.3.tgz",
+          "integrity": "sha512-6uE6/Ht8L654aF3fB8HS6ICmywzEq1KN71XZq45RR0BUs9SUitPoy+mySoLEHPso6mu2695RCS1hKnchRlGhMA==",
+          "license": "MIT",
+          "engines": {
+            "node": ">=18.0.0"
+          }
+        },
+        "packageJson": {
+          "bytes": 2448,
+          "sha256": "fea01f14870bab33cf6f215a1e43e9cf6e3848855a2c700d796008422fc9143a"
+        },
+        "installedFileCount": 208,
+        "installedFilesManifestSha256": "afd16d5fa6eb7bb62920b3f1eb814605cc94443d3d341c2613ae9bb45803b609"
+      }
+    }
+  },
+  "oracle": {
+    "backend": "BBCSDL-WASM",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "artifacts": {
+      "crispbasic.mjs": {
+        "bytes": 43705,
+        "sha256": "f13f7b99726c4b7455362b2b6d9446f296bc927a3caead31a7dd1b01f8506655"
+      },
+      "crispbasic.wasm": {
+        "bytes": 216288,
+        "sha256": "710bc365ab67166c92b410ec25f662cec3548d2f24b56747dff7d5cb63c9cea2"
+      },
+      "build.json": {
+        "bytes": 6797,
+        "sha256": "be18956e4d51754038da2308b393ac372d66d490bb67c7080f26bf4f2c5da6a9"
+      }
+    },
+    "buildManifest": "metadata/bbcsdl-wasm-build.json",
+    "reuse": "Authentic prior WASM build reused after verifying its builder, host and upstream inputs were unchanged; the 673-test receipt includes its complete build manifest."
+  },
+  "reports": [
+    {
+      "target": "arduino-uno",
+      "report": "arduino-uno.json",
+      "bytes": 23948,
+      "sha256": "f4775a72907d49426c544296cd83e4075a719e21531837aecf6455b4e2fbc03a",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/avr8js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "fixtures": 5,
+        "coldBootsPerFixture": 2,
+        "timingToleranceMs": 1
+      },
+      "log": {
+        "path": "uno.log",
+        "bytes": 176,
+        "sha256": "9eb41c0d4d16b48db1d4f9caf569c0754f05bcd0cecb61a20085562c8b2268a6"
+      },
+      "processExitStatus": 0
+    },
+    {
+      "target": "pico",
+      "report": "pico.json",
+      "bytes": 21782,
+      "sha256": "160bf72011dcb60a73f9a74ba48619fdd8f0bdaefee819a5646f2fcddeb07e08",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "fixtures": 5,
+        "coldBootsPerFixture": 2,
+        "timingToleranceMs": 1
+      },
+      "log": {
+        "path": "pico.log",
+        "bytes": 178,
+        "sha256": "8546d026e0c56ba845629ce992b09ba489929e35237ec2c37d6643a94c9c88d4"
+      },
+      "processExitStatus": 0
+    }
+  ],
+  "fixtures": [
+    {
+      "target": "arduino-uno",
+      "fixture": "examples/compiler/pins.bas",
+      "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+      "generatedC": {
+        "path": "artifacts/arduino-uno-pins.c",
+        "bytes": 53934,
+        "sha256": "7eefd8d8809b04f47b45b2ec71725b99e72416191a0d318166aac839bdc0bb04"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/arduino-uno-pins.hex",
+          "format": "ihex",
+          "bytes": 21041,
+          "sha256": "61e32f0ad959ee4668c858a5278fbfb3200d2feea9cf94f1d61e404246284b9c"
+        },
+        {
+          "path": "artifacts/arduino-uno-pins.elf",
+          "format": "elf",
+          "bytes": 31508,
+          "sha256": "f08bdfd19a863b639f9d0379cecc85318b41fd61e88dc320ce0e2d74be03306b"
+        }
+      ],
+      "resources": {
+        "flashBytes": 7472,
+        "staticRamBytes": 396,
+        "flashLimitBytes": 32256,
+        "staticRamLimitBytes": 1536,
+        "reservedStackBytes": 512,
+        "numericFormat": "binary64"
+      },
+      "referenceOutputBytes": 0,
+      "referenceOutputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/avr8js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+        "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+      },
+      "maxTimingErrorMs": 0.781187000000001
+    },
+    {
+      "target": "arduino-uno",
+      "fixture": "examples/compiler/console.bas",
+      "sourceSha256": "5352a70d796ff9785ac51293bdfc4e77c39b49305cf077a1f0e3bf5f712820a7",
+      "generatedC": {
+        "path": "artifacts/arduino-uno-console.c",
+        "bytes": 55633,
+        "sha256": "46eb3fb99058da00db57b024466de58961818310f93617cc7a08420df3c1698b"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/arduino-uno-console.hex",
+          "format": "ihex",
+          "bytes": 71318,
+          "sha256": "e3bf0b24ef60f129e8a5dfd6a24aae40c7c4f67058c4a12d12332a5f6e4199c3"
+        },
+        {
+          "path": "artifacts/arduino-uno-console.elf",
+          "format": "elf",
+          "bytes": 72880,
+          "sha256": "59f79cc85b472759f8e90efbbd587ecafe58ee370c91e7a58b306c411a1f98bd"
+        }
+      ],
+      "resources": {
+        "flashBytes": 25350,
+        "staticRamBytes": 638,
+        "flashLimitBytes": 32256,
+        "staticRamLimitBytes": 1536,
+        "reservedStackBytes": 512,
+        "numericFormat": "binary64"
+      },
+      "referenceOutputBytes": 64,
+      "referenceOutputSha256": "f4695ad42ead920a579cb2167b8641f7dde860810f0e2fd04304ffcaa8c9adc0",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/avr8js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+        "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "arduino-uno",
+      "fixture": "examples/compiler/decimal.bas",
+      "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+      "generatedC": {
+        "path": "artifacts/arduino-uno-decimal.c",
+        "bytes": 59127,
+        "sha256": "f04563b9ee231ce9a02bb4d146433ad164d10c95ec3690d2f8c48cac7959e8bf"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/arduino-uno-decimal.hex",
+          "format": "ihex",
+          "bytes": 53289,
+          "sha256": "3c13475f724cbc9fac4d5fe1edf8894ce67cd8eda22033a53f8479a27df47bfe"
+        },
+        {
+          "path": "artifacts/arduino-uno-decimal.elf",
+          "format": "elf",
+          "bytes": 54348,
+          "sha256": "492c16af3f5ad1fcb1e996383d3a3ac81d14cb09bac02c86829320aacbabef12"
+        }
+      ],
+      "resources": {
+        "flashBytes": 18942,
+        "staticRamBytes": 566,
+        "flashLimitBytes": 32256,
+        "staticRamLimitBytes": 1536,
+        "reservedStackBytes": 512,
+        "numericFormat": "binary64"
+      },
+      "referenceOutputBytes": 165,
+      "referenceOutputSha256": "4ce362bb3e9e149508d44a8ee40336f104771f808a5f91b7f4f42c1c5539db53",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/avr8js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+        "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "arduino-uno",
+      "fixture": "examples/compiler/overflow.bas",
+      "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+      "generatedC": {
+        "path": "artifacts/arduino-uno-overflow.c",
+        "bytes": 53999,
+        "sha256": "444e509b9073404f97705639fbd4a5b5cccae8ba6643700efe51a540848210ea"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/arduino-uno-overflow.hex",
+          "format": "ihex",
+          "bytes": 43770,
+          "sha256": "3dc4f563f663b7e4a2a9237814ff17cefd4aef9c5225508d11ced6152a2a2a0b"
+        },
+        {
+          "path": "artifacts/arduino-uno-overflow.elf",
+          "format": "elf",
+          "bytes": 47536,
+          "sha256": "9dd4f3bbe032a7075e6ad86716af729c5dfc77caab0bc1ed754a5106f9ec1ec5"
+        }
+      ],
+      "resources": {
+        "flashBytes": 15554,
+        "staticRamBytes": 372,
+        "flashLimitBytes": 32256,
+        "staticRamLimitBytes": 1536,
+        "reservedStackBytes": 512,
+        "numericFormat": "binary64"
+      },
+      "referenceOutputBytes": 17,
+      "referenceOutputSha256": "0364a08f49c4135a8724cc8849ea7cff19149b0b3744e4d611cb9e896e9245e2",
+      "referenceStatus": "error",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/avr8js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-prefix-and-runtime-error"
+      },
+      "simulatorSourceHashes": {
+        "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+        "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "arduino-uno",
+      "fixture": "examples/compiler/formatted-data.bas",
+      "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+      "generatedC": {
+        "path": "artifacts/arduino-uno-formatted-data.c",
+        "bytes": 57727,
+        "sha256": "2f8133118dec67e0a93f82808781e1baf5d82a287cd03e23614a381cf8410831"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/arduino-uno-formatted-data.hex",
+          "format": "ihex",
+          "bytes": 53236,
+          "sha256": "caad7a6615b0168dc69a3206c304edf5a261879f7e7f3397ee7fbde3fd5f154c"
+        },
+        {
+          "path": "artifacts/arduino-uno-formatted-data.elf",
+          "format": "elf",
+          "bytes": 54992,
+          "sha256": "55f58885b6b7d08f2504ba377e4ed8a76745651d3d026f36629ab6ee930cdaab"
+        }
+      ],
+      "resources": {
+        "flashBytes": 18922,
+        "staticRamBytes": 710,
+        "flashLimitBytes": 32256,
+        "staticRamLimitBytes": 1536,
+        "reservedStackBytes": 512,
+        "numericFormat": "binary64"
+      },
+      "referenceOutputBytes": 54,
+      "referenceOutputSha256": "ed83e5619a438fe889648c650ab8f3426575c55eaec4fb7e208426d2c53eccf0",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/avr8js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+        "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "pico",
+      "fixture": "examples/compiler/pins.bas",
+      "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+      "generatedC": {
+        "path": "artifacts/pico-pins.c",
+        "bytes": 52018,
+        "sha256": "b45dea0a7831418a961e59e9ce414a7dfdea59ff1246f76f841c0e8ba983e119"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/pico-pins.uf2",
+          "format": "uf2",
+          "bytes": 82944,
+          "sha256": "98bc62f4f5df08178501f92fb63805da0dec522b23ae6668685edd6cc1e51718"
+        },
+        {
+          "path": "artifacts/pico-pins.elf",
+          "format": "elf",
+          "bytes": 603568,
+          "sha256": "f2f54c68a133b2583ee778bd28a89b6b679e2fbf3f05c2878e2b1ee1c25d3873"
+        },
+        {
+          "path": "artifacts/pico-pins.bin",
+          "format": "bin",
+          "bytes": 41448,
+          "sha256": "6bf802e109ff19be5b9d69240f34f215cae4e8315fe3f2b77ad28c121d602168"
+        }
+      ],
+      "resources": null,
+      "referenceOutputBytes": 0,
+      "referenceOutputSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "maxTimingErrorMs": 0.0272319999999997
+    },
+    {
+      "target": "pico",
+      "fixture": "examples/compiler/console.bas",
+      "sourceSha256": "5352a70d796ff9785ac51293bdfc4e77c39b49305cf077a1f0e3bf5f712820a7",
+      "generatedC": {
+        "path": "artifacts/pico-console.c",
+        "bytes": 53717,
+        "sha256": "d8525658fab60dfb88aa178f00138dd555ac5a36361a77876a2b718d53844429"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/pico-console.uf2",
+          "format": "uf2",
+          "bytes": 134656,
+          "sha256": "9d18cf3cb7e7a5efc99580576e582c4dba0def7d7f29787cad205ca13de051fe"
+        },
+        {
+          "path": "artifacts/pico-console.elf",
+          "format": "elf",
+          "bytes": 779068,
+          "sha256": "2857043e5c870d3de581cecf031b95c0aa1134f24dd21506576c22b7f478249b"
+        },
+        {
+          "path": "artifacts/pico-console.bin",
+          "format": "bin",
+          "bytes": 67080,
+          "sha256": "78051018d99ec00c2e8ecb3804751938adae4a8548a75fc2e435bd083fc8fa2d"
+        }
+      ],
+      "resources": null,
+      "referenceOutputBytes": 64,
+      "referenceOutputSha256": "f4695ad42ead920a579cb2167b8641f7dde860810f0e2fd04304ffcaa8c9adc0",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "pico",
+      "fixture": "examples/compiler/decimal.bas",
+      "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+      "generatedC": {
+        "path": "artifacts/pico-decimal.c",
+        "bytes": 57211,
+        "sha256": "940208fe81ae5479764ebe9e7f263ef3d756a889ddb25722b5c4d6f1e634ec57"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/pico-decimal.uf2",
+          "format": "uf2",
+          "bytes": 101376,
+          "sha256": "496d1abb04c202fed88f0b91e9f10a93204958295ee34cf72a666ccf615bd108"
+        },
+        {
+          "path": "artifacts/pico-decimal.elf",
+          "format": "elf",
+          "bytes": 673560,
+          "sha256": "5e1b2f2c5356cac33e98a37d37931d605d5cf3fa4aa4bc69d5f2bb6ae4767cc7"
+        },
+        {
+          "path": "artifacts/pico-decimal.bin",
+          "format": "bin",
+          "bytes": 50656,
+          "sha256": "51d72b30f77acd40f0268189e623192b705079f991796c5a9bc818588e5f4825"
+        }
+      ],
+      "resources": null,
+      "referenceOutputBytes": 165,
+      "referenceOutputSha256": "4ce362bb3e9e149508d44a8ee40336f104771f808a5f91b7f4f42c1c5539db53",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "pico",
+      "fixture": "examples/compiler/overflow.bas",
+      "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+      "generatedC": {
+        "path": "artifacts/pico-overflow.c",
+        "bytes": 52083,
+        "sha256": "0ad124b726ab11ebdcdd1ff2d6b959fb398b7f19b9208e909027b4d4febeb2f6"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/pico-overflow.uf2",
+          "format": "uf2",
+          "bytes": 97280,
+          "sha256": "0326aaee83f38b132633d9b526438430f2052ef1536c127d0d0a8a58453be283"
+        },
+        {
+          "path": "artifacts/pico-overflow.elf",
+          "format": "elf",
+          "bytes": 656856,
+          "sha256": "6512149118c09e54113d3f523b32d7f8647bcfcaaeaac23fcedd685c95163043"
+        },
+        {
+          "path": "artifacts/pico-overflow.bin",
+          "format": "bin",
+          "bytes": 48632,
+          "sha256": "ec964b3e53bb4c3165c05af70f451aa6133ccb51f58f8603d81af396a8ef128a"
+        }
+      ],
+      "resources": null,
+      "referenceOutputBytes": 17,
+      "referenceOutputSha256": "0364a08f49c4135a8724cc8849ea7cff19149b0b3744e4d611cb9e896e9245e2",
+      "referenceStatus": "error",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-prefix-and-runtime-error"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "maxTimingErrorMs": 0
+    },
+    {
+      "target": "pico",
+      "fixture": "examples/compiler/formatted-data.bas",
+      "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+      "generatedC": {
+        "path": "artifacts/pico-formatted-data.c",
+        "bytes": 55811,
+        "sha256": "993ce4a7d85b9b2090c90d043ab69ba148b8c663018076871049da945e7699e8"
+      },
+      "firmware": [
+        {
+          "path": "artifacts/pico-formatted-data.uf2",
+          "format": "uf2",
+          "bytes": 101888,
+          "sha256": "2c8a46fae6fd5ff7137db0ab8042b02a8661669d36316cecbb5f00c9a2dda99b"
+        },
+        {
+          "path": "artifacts/pico-formatted-data.elf",
+          "format": "elf",
+          "bytes": 673640,
+          "sha256": "4cc059fe686c4bd3484eb0a5ee33f75e533553761a5d92f8d1206f790b63e84d"
+        },
+        {
+          "path": "artifacts/pico-formatted-data.bin",
+          "format": "bin",
+          "bytes": 50744,
+          "sha256": "ada608f98e085075951817110c683edc0eeebe7aa419d985db6ae7ab2f916d45"
+        }
+      ],
+      "resources": null,
+      "referenceOutputBytes": 54,
+      "referenceOutputSha256": "ed83e5619a438fe889648c650ab8f3426575c55eaec4fb7e208426d2c53eccf0",
+      "referenceStatus": "completed",
+      "validation": {
+        "status": "simulator-pin-trace-passed",
+        "simulator": "Brickwright/rp2040js",
+        "hardware": "not-run",
+        "circuitPhysics": false,
+        "coldBoots": 2,
+        "timingToleranceMs": 1,
+        "uartComparison": "exact-bytes"
+      },
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "maxTimingErrorMs": 0
+    }
+  ],
+  "limitations": [
+    "These are actual AVR/RP2040 firmware executions in Brickwright simulators; no physical hardware was exercised.",
+    "The pin trace observes GPIO levels and timing, not electrical circuit physics.",
+    "Successful UART output is compared byte-for-byte. The overflow fixture compares the output prefix and source line separately from implementation-specific diagnostic wording.",
+    "The five fixtures do not cover every language-feature combination, UART input, arbitrary recursion, or worst-case dynamic memory.",
+    "Uno static SRAM excludes stack and heap allocations. Its capacity gate reserves 512 bytes, but does not prove a general memory bound.",
+    "Pico BIN payload and UF2 container sizes are reported separately; neither is a full runtime RAM measurement.",
+    "Temporary CMake directories and linker maps were removed by the existing builder. Actual published firmware, generated C, source fixtures, reports and process logs are retained."
+  ]
+}

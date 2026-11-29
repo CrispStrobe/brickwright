@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "ae0c05a32fbe88a1be00ed4a18e48f7107fee481",
+  "testedSourceTree": "01920fec93933cd815940892a388ef3662dacc15",
+  "sourceTreeScope": "Frozen local index before adding this evidence; executable source unchanged afterward",
+  "removedPath": "tests/release-workflow.test.mjs",
+  "sourceInputs": [
+    {
+      "path": "package.json",
+      "gitBlob": "b6d1da59e6ca2394b03fe4a4d65548f0c310796d",
+      "sha256": "edec13ed303db63803079bdae273268825162dc5955c0294895056b26a83e3cd"
+    },
+    {
+      "path": ".github/tests/release-workflow.test.mjs",
+      "gitBlob": "cd81207f26ac186baaa476919831314eeadba035",
+      "sha256": "616b078b531f126a0d930596a37d4688c786554465d2df43269ca4ed7253a926"
+    },
+    {
+      "path": ".github/scripts/check-vendor-export.mjs",
+      "gitBlob": "1c985031b41d34675f38d88a388058550ec59395",
+      "sha256": "e8a4a2ccad555edcd981fb9ee5b272a31cde285ff8dab678b7a96e5abf704f42"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "gitBlob": "8725383376a632bd11d18b303479dba0b5e2fab8",
+      "sha256": "47b7ab61097f7eac2b6cba515d391e748767675b8bfb7cffc8d883c983cbde00"
+    },
+    {
+      "path": ".github/workflows/cpu-emulation.yml",
+      "gitBlob": "83e0c1b023bf943aa1c4459cf8a1626a04f40074",
+      "sha256": "96bf41c776c89b078706d31f0dd1987c59fb3b19270d32c8ffccd0b7f0df49c0"
+    },
+    {
+      "path": ".github/README.md",
+      "gitBlob": "d1ed2ed230a6036dcd736e6198f1028bbf439660",
+      "sha256": "a832302bdc10b04c6adff005ee6b1f2de7e603e492193942ad6608010b6c51c6"
+    }
+  ],
+  "excludedPrefixes": [
+    ".github/",
+    "tools/"
+  ],
+  "portableSourceTests": {
+    "tests": 212,
+    "pass": 212,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "repositoryPolicyTests": {
+    "tests": 10,
+    "pass": 10,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "consumerHelperExport": {
+    "sourceTree": "0cde727b56ca196d80b6b9cdead85c43440bd018",
+    "verifiedFiles": 385,
+    "indexed": true,
+    "tests": 212,
+    "pass": 212,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "newExportGate": {
+    "sourceTree": "01920fec93933cd815940892a388ef3662dacc15",
+    "verifiedFiles": 385,
+    "indexed": true,
+    "tests": 212,
+    "pass": 212,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "environment": {
+    "TMPDIR": "writable workspace directory"
+  },
+  "logs": [
+    {
+      "path": "before-receipt.json",
+      "sha256": "fed11c46a2f852d803303dbea0603c52f37e35a3091dcf4311cd3bfa5c7058a2"
+    },
+    {
+      "path": "before-indexed-export.log",
+      "sha256": "aa45505372e3a1391063ecbb52a77dc48eac25e2ce7451d7f4e830547f9c977a"
+    },
+    {
+      "path": "after-upstream-source.log",
+      "sha256": "0faa7e7871fe96a6a68a8d589a43d3132d62f2c4cf55076c4963b8ec216eceff"
+    },
+    {
+      "path": "after-repository-policy.log",
+      "sha256": "21cabc55477466088801c763ee99c572e722b5cbac0ee491226dc80f777734c3"
+    },
+    {
+      "path": "after-consumer-helper-export.log",
+      "sha256": "48326f67f3c17b4b7f24649864b34c397fa69508b2b0de428d2df99e3cb1dc65"
+    },
+    {
+      "path": "after-export-gate.log",
+      "sha256": "ca666279abf92eb9802cd2d3fb046934acf1c9fe83e1e066a83c70c1007ea5bf"
+    }
+  ]
+}

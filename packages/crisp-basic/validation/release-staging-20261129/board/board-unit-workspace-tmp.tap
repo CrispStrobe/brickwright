@@ -1,0 +1,220 @@
+TAP version 13
+# Subtest: target discovery reports every admitted board without loading an interpreter
+ok 1 - target discovery reports every admitted board without loading an interpreter
+  ---
+  duration_ms: 149.433985
+  type: 'test'
+  ...
+# Subtest: CLI selects 8051 as the explicit mcu logical target
+ok 2 - CLI selects 8051 as the explicit mcu logical target
+  ---
+  duration_ms: 77.835692
+  type: 'test'
+  ...
+# Subtest: CLI selects stc15 as the explicit stc15_mcu logical target
+ok 3 - CLI selects stc15 as the explicit stc15_mcu logical target
+  ---
+  duration_ms: 63.683736
+  type: 'test'
+  ...
+# Subtest: CLI selects stm32 as the explicit stm32f030 logical target
+ok 4 - CLI selects stm32 as the explicit stm32f030 logical target
+  ---
+  duration_ms: 148.009799
+  type: 'test'
+  ...
+# Subtest: CLI selects pico as the explicit pi_pico logical target
+ok 5 - CLI selects pico as the explicit pi_pico logical target
+  ---
+  duration_ms: 85.125198
+  type: 'test'
+  ...
+# Subtest: CLI selects rp2040 as the explicit pi_pico logical target
+ok 6 - CLI selects rp2040 as the explicit pi_pico logical target
+  ---
+  duration_ms: 84.147752
+  type: 'test'
+  ...
+# Subtest: CLI selects nano as the explicit arduino_nano logical target
+ok 7 - CLI selects nano as the explicit arduino_nano logical target
+  ---
+  duration_ms: 63.12545
+  type: 'test'
+  ...
+# Subtest: CLI selects 8266 as the explicit esp8266 logical target
+ok 8 - CLI selects 8266 as the explicit esp8266 logical target
+  ---
+  duration_ms: 64.235663
+  type: 'test'
+  ...
+# Subtest: CLI selects esp8266 as the explicit esp8266 logical target
+ok 9 - CLI selects esp8266 as the explicit esp8266 logical target
+  ---
+  duration_ms: 66.732582
+  type: 'test'
+  ...
+# Subtest: CLI selects microbit as the explicit microbit logical target
+ok 10 - CLI selects microbit as the explicit microbit logical target
+  ---
+  duration_ms: 64.849798
+  type: 'test'
+  ...
+# Subtest: CLI selects micro:bit as the explicit microbit logical target
+ok 11 - CLI selects micro:bit as the explicit microbit logical target
+  ---
+  duration_ms: 74.2385
+  type: 'test'
+  ...
+# Subtest: CLI selects microbit-breakout as the explicit microbit_breakout logical target
+ok 12 - CLI selects microbit-breakout as the explicit microbit_breakout logical target
+  ---
+  duration_ms: 68.455207
+  type: 'test'
+  ...
+# Subtest: CLI validates target and option conflicts before opening files or creating a worker
+ok 13 - CLI validates target and option conflicts before opening files or creating a worker
+  ---
+  duration_ms: 756.365941
+  type: 'test'
+  ...
+# Subtest: target fixtures admit exact terminal names and can narrow the pin set
+ok 14 - target fixtures admit exact terminal names and can narrow the pin set
+  ---
+  duration_ms: 67.002257
+  type: 'test'
+  ...
+# Subtest: target fixtures cannot expand the target, duplicate terminals, or hide malformed fields
+ok 15 - target fixtures cannot expand the target, duplicate terminals, or hide malformed fields
+  ---
+  duration_ms: 469.717891
+  type: 'test'
+  ...
+# Subtest: help identifies logical targets and the classic Nano/STM32 scope
+ok 16 - help identifies logical targets and the classic Nano/STM32 scope
+  ---
+  duration_ms: 69.006882
+  type: 'test'
+  ...
+# Subtest: pins.json names the bw-board commit the catalog was generated from
+ok 17 - pins.json names the bw-board commit the catalog was generated from
+  ---
+  duration_ms: 1.176362
+  type: 'test'
+  ...
+# Subtest: the sync reads no pin or lockfile outside this repository
+ok 18 - the sync reads no pin or lockfile outside this repository
+  ---
+  duration_ms: 0.23481
+  type: 'test'
+  ...
+# Subtest: the sync refuses to judge the catalog without the supplier source
+ok 19 - the sync refuses to judge the catalog without the supplier source
+  ---
+  duration_ms: 117.666014
+  type: 'test'
+  ...
+# Subtest: rendering refuses an inexact pin or empty profiles
+ok 20 - rendering refuses an inexact pin or empty profiles
+  ---
+  duration_ms: 0.508227
+  type: 'test'
+  ...
+# Subtest: all canonical profiles and explicit aliases resolve to immutable targets
+ok 21 - all canonical profiles and explicit aliases resolve to immutable targets
+  ---
+  duration_ms: 2.774942
+  type: 'test'
+  ...
+# Subtest: 8051 uses the exact model pins with logical timing and retained latches
+ok 22 - 8051 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 1.850827
+  type: 'test'
+  ...
+# Subtest: stc15 uses the exact model pins with logical timing and retained latches
+ok 23 - stc15 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.377803
+  type: 'test'
+  ...
+# Subtest: stm32 uses the exact model pins with logical timing and retained latches
+ok 24 - stm32 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.300717
+  type: 'test'
+  ...
+# Subtest: pico uses the exact model pins with logical timing and retained latches
+ok 25 - pico uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.273978
+  type: 'test'
+  ...
+# Subtest: rp2040 uses the exact model pins with logical timing and retained latches
+ok 26 - rp2040 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.374317
+  type: 'test'
+  ...
+# Subtest: nano uses the exact model pins with logical timing and retained latches
+ok 27 - nano uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.251604
+  type: 'test'
+  ...
+# Subtest: 8266 uses the exact model pins with logical timing and retained latches
+ok 28 - 8266 uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.256121
+  type: 'test'
+  ...
+# Subtest: micro:bit uses the exact model pins with logical timing and retained latches
+ok 29 - micro:bit uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.307819
+  type: 'test'
+  ...
+# Subtest: microbit-breakout uses the exact model pins with logical timing and retained latches
+ok 30 - microbit-breakout uses the exact model pins with logical timing and retained latches
+  ---
+  duration_ms: 0.318344
+  type: 'test'
+  ...
+# Subtest: every catalog profile can construct a host without the Circuit solver
+ok 31 - every catalog profile can construct a host without the Circuit solver
+  ---
+  duration_ms: 1.011827
+  type: 'test'
+  ...
+# Subtest: target pin subsets cannot expand through aliases, stimuli, or runtime calls
+ok 32 - target pin subsets cannot expand through aliases, stimuli, or runtime calls
+  ---
+  duration_ms: 1.078386
+  type: 'test'
+  ...
+# Subtest: unknown and malformed targets and fixture fields refuse before creating a run
+ok 33 - unknown and malformed targets and fixture fields refuse before creating a run
+  ---
+  duration_ms: 0.845719
+  type: 'test'
+  ...
+# Subtest: prepared fixtures copy mutable inputs and create isolated fresh state
+ok 34 - prepared fixtures copy mutable inputs and create isolated fresh state
+  ---
+  duration_ms: 0.204434
+  type: 'test'
+  ...
+# Subtest: profile wrapper preserves atomic trace/time budgets and disposal
+ok 35 - profile wrapper preserves atomic trace/time budgets and disposal
+  ---
+  duration_ms: 0.264784
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2464.769009

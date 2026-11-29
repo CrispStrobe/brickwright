@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "verifiedAtUtc": "2026-11-29T06:56:09.348983+00:00",
+  "base": "c71fa0885104ce8b070f34a87077a5ebf1a89ea9",
+  "patchSha256": "2a205f850daa49488e89513266e154714d289d9780363ecb49f73020dbad9f68",
+  "frozenManifestPath": "/workspace/scratch/7a1e03658cc1/brickwright-race/fn-result-fix/frozen-sources.json",
+  "frozenManifestSha256": "b1dd543d61b8686607c6f0767aaba52749dd07c68b1ff64e56d95b03093e47c2",
+  "frozenPathsMatch": {
+    "COMPILER.md": "35ceb5b1c30d04139f7d31022f667322e068f65a4e189a88e314788ea624f203",
+    "src/compiler/index.mjs": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+    "tests/compiler-function-results.mjs": "1b118ee0229ce13bdab7d10bc799db430e46bf7754bb23c2ef2b85cf8c507132",
+    "tests/compiler-storage-extensions-wasm.test.mjs": "e32100de5792b2a18bd5e86fb6d778bd9e14943f0ac05678d49946c28e261ae0",
+    "tests/compiler-storage-extensions.test.mjs": "3b090de838f5c7d3bd0a371f852642bbff7d12f3fdb6e3e06aaca6ee308fbea9"
+  },
+  "compilerSourceUnchangedDuringProbe": true,
+  "compilerSha256": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+  "independentSourceReview": {
+    "typeLattice": "Finite bitsets for possible successful number/string values; defined recursive calls start at bottom, monotone transfer reaches a fixed point.",
+    "returnCollection": "All return sites are included; unreachable return sites may conservatively force refusal.",
+    "builtinOverrides": "Actual DEF entries override portable numeric builtin fallback; shared pinFns mapping matches code generation.",
+    "authoritativeReparse": "Grammar is reparsed using only inferred string guarantees, then inferred again; changed types refuse before C emission.",
+    "mixedBoundary": "Mixed function return types refuse only where token consumption depends on the result type. Bare, separated, typed-intermediate and successful-type-unambiguous uses remain available.",
+    "sourceOrdering": "No FN executes during inference; generated runtime evaluation remains ordered. Independent probes verify output before failure and physical error lines.",
+    "existingScope": "No runtime edits; prior string/corpus assertions remain registered. This review does not replace the sibling focused110 suite or full test:all."
+  },
+  "referenceIdentity": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "nativeExecutable": "/workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/crispbasic-native",
+    "wasmModule": "/workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/wasm/crispbasic.mjs"
+  },
+  "cases": [
+    {
+      "name": "forward-string-return-tail",
+      "source": "PRINT FNouter-1\nEND\nDEF FNouter=FNinner-2\nDEF FNinner=\"a\"\n",
+      "expectation": "safe-refusal-or-parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "completed",
+          "referenceText": "a        -1\r\n",
+          "compiledStatus": "refused",
+          "compiledDiagnostic": "unsupported-syntax",
+          "diagnosticLine": 3,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "completed",
+          "referenceText": "a        -1\r\n",
+          "compiledStatus": "refused",
+          "compiledDiagnostic": "unsupported-syntax",
+          "diagnosticLine": 3,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "mixed-forward-return-tail",
+      "source": "PRINT FNouter(0)-1\nEND\nDEF FNouter(n%)=FNmixed(n%)-2\nDEF FNmixed(n%)\nIF n% THEN =\"a\"\n=5\n",
+      "expectation": "refusal",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "completed",
+          "referenceText": "         2\r\n",
+          "compiledStatus": "refused",
+          "compiledDiagnostic": "ambiguous-function-boundary",
+          "diagnosticLine": 3,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "completed",
+          "referenceText": "         2\r\n",
+          "compiledStatus": "refused",
+          "compiledDiagnostic": "ambiguous-function-boundary",
+          "diagnosticLine": 3,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "recursive-left-call-concatenation",
+      "source": "PRINT FNrepeat(3)-1\nEND\nDEF FNrepeat(n%)\nIF n%<=0 THEN =\"\"\n=FNrepeat(n%-1)+\"a\"\n",
+      "expectation": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "completed",
+          "referenceText": "aaa        -1\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "completed",
+          "referenceText": "aaa        -1\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "recursive-numeric-addition",
+      "source": "PRINT FNsum$(4)-1\nEND\nDEF FNsum$(n%)\nIF n%<=0 THEN =0\n=1+FNsum$(n%-1)\n",
+      "expectation": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "completed",
+          "referenceText": "         3\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "completed",
+          "referenceText": "         3\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "string-next-item-failure-order",
+      "source": "PRINT FNleft-FNright\nEND\nDEF FNleft\nPRINT \"left\"\n=\"a\"\nDEF FNright\nPRINT \"right\"\n=\"bad\"\n",
+      "expectation": "error-parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "error",
+          "referenceText": "left\r\naright\r\n",
+          "compiledStatus": 1,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "error",
+          "referenceText": "left\r\naright\r\n",
+          "compiledStatus": 1,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "numeric-function-failure-before-rhs",
+      "source": "PRINT FNleft$-FNright\nEND\nDEF FNleft$\nPRINT \"left\"\n=missing\nDEF FNright\nPRINT \"right\"\n=1\n",
+      "expectation": "error-parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "error",
+          "referenceText": "left\r\n",
+          "compiledStatus": 1,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "error",
+          "referenceText": "left\r\n",
+          "compiledStatus": 1,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "builtin-name-user-override",
+      "source": "PRINT FNmillis-1\nEND\nDEF FNmillis=\"override\"\n",
+      "expectation": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "completed",
+          "referenceText": "override        -1\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "completed",
+          "referenceText": "override        -1\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "mixed-unambiguous-concatenation",
+      "source": "PRINT \"x\"+FNmixed(1)\nEND\nDEF FNmixed(n%)\nIF n% THEN =\"a\"\n=5\n",
+      "expectation": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "referenceStatus": "completed",
+          "referenceText": "xa\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "referenceStatus": "completed",
+          "referenceText": "xa\r\n",
+          "compiledStatus": 0,
+          "compiledDiagnostic": null,
+          "diagnosticLine": null,
+          "verified": true
+        }
+      ]
+    }
+  ],
+  "checks": 16,
+  "passed": 16,
+  "compiledExecutions": 12,
+  "explicitRefusals": 4,
+  "scopeLimits": [
+    "A function with mixed possible return types can still require an explicit typed intermediate or interpreter at grammar-dependent boundaries.",
+    "Ignored tokens after FN return expressions are not added to the compiled subset: the forwarding-string-tail control is valid BBCSDL but deliberately refused by the authoritative syntax parse.",
+    "No broader external-corpus or hardware claim is made by this bounded independent review."
+  ],
+  "receiptFiles": {
+    "cases.json": {
+      "bytes": 1454,
+      "sha256": "6a78a4e98664516939559fea33fffc573d2710fe0ce9aff68b8e32354912ce03"
+    },
+    "review.mjs": {
+      "bytes": 4278,
+      "sha256": "1a3d4fb06073e3be461923eb0dc87044ce662326713c5bbc61c6ce7eab8057f2"
+    },
+    "references.json": {
+      "bytes": 5517,
+      "sha256": "82b534022ce6038a3878685cf93c515b2093fea523eb27dbbcf2597b25bf9d20"
+    },
+    "references.log": {
+      "bytes": 3157,
+      "sha256": "e7a4e4d57308ed11241fe4f26be987648e3bc849a82b7877f9b4c227a85bb889"
+    },
+    "results.json": {
+      "bytes": 9921,
+      "sha256": "848a3306feffdbea1b43255cb311cd05aef9ae73b3955cc5ae16711b8a29571c"
+    },
+    "review.log": {
+      "bytes": 6161,
+      "sha256": "b3eaae0c916ac12e572c26b42e136539039ed93105385e3818d762af26f215af"
+    }
+  }
+}

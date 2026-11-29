@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "initialMain": "15693cec5c790ee1b60370c19a817ddebc324536",
+  "branches": [
+    {
+      "branch": "brickwright-mirror",
+      "sha": "a297da88e0bf7046103ba4c1f0732b83a6fcfbcb",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "evidence/compiler-main-boards-20261128",
+      "sha": "4faf7539acec5d96bc30ba8c4649cb0b58a28f5c",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Merged full firmware archive, manifest and raw evidence."
+    },
+    {
+      "branch": "feat/bundle-c99-compiler",
+      "sha": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "fix/byte-swap-slice-20261128",
+      "sha": "2eecf2e3d0597d7d765d23ae17346dc01037ff7f",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "fix/ci-five-board-fixtures-20261128",
+      "sha": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Merged PR #3 and exact hosted evidence; concurrently merged main was reconciled normally."
+    },
+    {
+      "branch": "fix/compiler-format-control-20261128",
+      "sha": "90b568b0aa9078154848ce6292178f0b3eef4ee0",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "fix/compiler-main-parity-20261128",
+      "sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "fix/compiler-validation-20261128",
+      "sha": "eff597d992898d5d604bb95486c1b10e13d5c4ce",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "fix/refuse-native-file-io-20261128",
+      "sha": "193495250f5a49d16c73eba15a71dde75ec970af",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "fix/thorough-audit-remediation",
+      "sha": "89695da25f0cf565ac0ea039772c708641dbcf11",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Qualified parser, output, optional-slice and global-array changes retained selectively; newer DATA, formatting and refusal implementations prevail. History-preserving conflict resolution retains final reviewed tree."
+    },
+    {
+      "branch": "main",
+      "sha": "15693cec5c790ee1b60370c19a817ddebc324536",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "switchover",
+      "sha": "9b81f4e188137ca1b3d5f0574f37f43416928c29",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "test/compiler-extension-boards-20261128",
+      "sha": "299f962f317c75c651e15215fa0a352d18d8f1c4",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Already part of initial main; preserved unchanged in ancestry."
+    },
+    {
+      "branch": "wip/native-file-records-20261128",
+      "sha": "48bb900f9379241d833dd0f4a91d1dcb4f263552",
+      "protected": false,
+      "includedInCandidateAncestry": true,
+      "disposition": "Known incompatible file-cache experiment resolved out of executable source. Full original code preserved in merge ancestry and raw negative evidence retained under validation/."
+    }
+  ],
+  "resolutionPolicy": "Preserve every initial branch in Git ancestry without reinstating demonstrated incompatibilities. Compiler exclusions are documented, diagnosed, and covered by refusal tests.",
+  "candidateStatus": "All initial branches reconciled and the complete local 904-test suite plus 72-program corpus passed. Fresh hosted gates and the final merge state are recorded in PR #4."
+}

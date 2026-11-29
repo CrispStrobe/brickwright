@@ -4,6 +4,7 @@ import {chmod, link, mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node
 import {basename, dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {prepareSource, SourceError} from './source.mjs';
+import {decodeInterpreterSource} from './detokenize.mjs';
 import {NATIVE_CAPABILITIES} from './capabilities.mjs';
 import {WASM_CAPABILITIES} from './wasm-capabilities.mjs';
 import {hostNativeTarget, nativeTarget, verifyNativeBinary} from '../scripts/native-targets.mjs';
@@ -70,6 +71,7 @@ export async function bundle(source, {
 } = {}) {
     if (!BUNDLE_TARGETS.includes(target)) throw new Error(`Unsupported bundle target ${target}; choose ${BUNDLE_TARGETS.join(', ')}`);
     if (!BUNDLE_PROFILES.includes(profile)) throw new Error(`Unsupported bundle profile ${profile}; choose ${BUNDLE_PROFILES.join(', ')}`);
+    source = decodeInterpreterSource(source, {filename});
     if (profile === 'sdl') {
         if (runtime !== undefined || modulePath !== undefined || wasmPath !== undefined) {
             throw new Error('runtime/modulePath/wasmPath select the headless host; use profile headless, or runtimePack for SDL');

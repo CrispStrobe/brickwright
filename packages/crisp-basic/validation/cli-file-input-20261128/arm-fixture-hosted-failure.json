@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-28T23:45:21.238Z",
+  "repository": "CrispStrobe/crispbasic",
+  "priorHead": "fbca57a4e3162ee5b461813f174edda85adf5287",
+  "runId": 46202759636,
+  "event": "push",
+  "jobs": [
+    {
+      "id": 141158471122,
+      "target": "linux-arm64",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46202759636/job/141158471122",
+      "checkoutLine": "2026-11-28T23:41:01.6364343Z fbca57a4e3162ee5b461813f174edda85adf5287",
+      "core": {
+        "passed": 187,
+        "failed": 0,
+        "skipped": 0
+      },
+      "native": {
+        "passed": 86,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failureExcerpt": [
+        "2026-11-28T23:41:42.9946928Z not ok 31 - the pinned upstream BBCSDL binary library remains a binary file input",
+        "2026-11-28T23:41:42.9947332Z   ---",
+        "2026-11-28T23:41:42.9947541Z   duration_ms: 1.749717",
+        "2026-11-28T23:41:42.9947774Z   type: 'test'",
+        "2026-11-28T23:41:42.9948187Z   location: '/home/runner/work/crispbasic/crispbasic/tests/file-source-native.test.mjs:93:1'",
+        "2026-11-28T23:41:42.9948607Z   failureType: 'testCodeFailure'",
+        "2026-11-28T23:41:42.9949214Z   error: \"ENOENT: no such file or directory, open '/home/runner/work/crispbasic/crispbasic/.build/targets/linux-arm64/lib/aagfxlib.bbc'\"",
+        "2026-11-28T23:41:42.9949853Z   code: 'ENOENT'",
+        "2026-11-28T23:41:42.9950241Z   stack: |-",
+        "2026-11-28T23:41:42.9950568Z     async open (node:internal/fs/promises:639:25)",
+        "2026-11-28T23:41:42.9950961Z     async readFile (node:internal/fs/promises:1252:14)",
+        "2026-11-28T23:41:42.9951621Z     async TestContext.<anonymous> (file:///home/runner/work/crispbasic/crispbasic/tests/file-source-native.test.mjs:97:19)",
+        "2026-11-28T23:41:42.9952428Z     async Test.run (node:internal/test_runner/test:1054:7)",
+        "2026-11-28T23:41:42.9952864Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)",
+        "2026-11-28T23:41:42.9953220Z   ..."
+      ],
+      "newExecutionCases": [
+        "2026-11-28T23:41:42.9901106Z ok 27 - file routes preserve actual BBCSDL bytes: accented CRLF",
+        "2026-11-28T23:41:42.9939819Z ok 28 - file routes preserve actual BBCSDL bytes: accented CR-only complete record",
+        "2026-11-28T23:41:42.9941940Z ok 29 - file routes preserve actual BBCSDL bytes: ASCII CR-only complete records",
+        "2026-11-28T23:41:42.9944227Z ok 30 - binary file routes execute real tokenized records while compile refuses them before output",
+        "2026-11-28T23:41:43.2985514Z ok 32 - corrupt UTF-8 and controls are refused at their source position by every file route"
+      ]
+    },
+    {
+      "id": 141158471298,
+      "target": "linux-armv7",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46202759636/job/141158471298",
+      "checkoutLine": "2026-11-28T23:41:13.3173166Z fbca57a4e3162ee5b461813f174edda85adf5287",
+      "core": {
+        "passed": 187,
+        "failed": 0,
+        "skipped": 0
+      },
+      "native": {
+        "passed": 86,
+        "failed": 1,
+        "skipped": 0
+      },
+      "failureExcerpt": [
+        "2026-11-28T23:41:53.5031567Z not ok 31 - the pinned upstream BBCSDL binary library remains a binary file input",
+        "2026-11-28T23:41:53.5032422Z   ---",
+        "2026-11-28T23:41:53.5032961Z   duration_ms: 1.910058",
+        "2026-11-28T23:41:53.5033456Z   type: 'test'",
+        "2026-11-28T23:41:53.5033941Z   location: '/home/runner/work/crispbasic/crispbasic/tests/file-source-native.test.mjs:93:1'",
+        "2026-11-28T23:41:53.5034459Z   failureType: 'testCodeFailure'",
+        "2026-11-28T23:41:53.5035109Z   error: \"ENOENT: no such file or directory, open '/home/runner/work/crispbasic/crispbasic/.build/targets/linux-armv7/lib/aagfxlib.bbc'\"",
+        "2026-11-28T23:41:53.5035838Z   code: 'ENOENT'",
+        "2026-11-28T23:41:53.5036159Z   stack: |-",
+        "2026-11-28T23:41:53.5036499Z     async open (node:internal/fs/promises:639:25)",
+        "2026-11-28T23:41:53.5036918Z     async readFile (node:internal/fs/promises:1252:14)",
+        "2026-11-28T23:41:53.5037580Z     async TestContext.<anonymous> (file:///home/runner/work/crispbasic/crispbasic/tests/file-source-native.test.mjs:97:19)",
+        "2026-11-28T23:41:53.5038243Z     async Test.run (node:internal/test_runner/test:1054:7)",
+        "2026-11-28T23:41:53.5038752Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)",
+        "2026-11-28T23:41:53.5039181Z   ..."
+      ],
+      "newExecutionCases": [
+        "2026-11-28T23:41:53.5003520Z ok 27 - file routes preserve actual BBCSDL bytes: accented CRLF",
+        "2026-11-28T23:41:53.5020434Z ok 28 - file routes preserve actual BBCSDL bytes: accented CR-only complete record",
+        "2026-11-28T23:41:53.5024085Z ok 29 - file routes preserve actual BBCSDL bytes: ASCII CR-only complete records",
+        "2026-11-28T23:41:53.5027534Z ok 30 - binary file routes execute real tokenized records while compile refuses them before output",
+        "2026-11-28T23:41:53.5040365Z ok 32 - corrupt UTF-8 and controls are refused at their source position by every file route"
+      ]
+    }
+  ],
+  "cause": "The library fixture incorrectly read relative to the guest executable directory. scripts/build-native.mjs always writes the shared library snapshot under repository .build/lib; native-session uses the same default. Cross-target executables alone reside in .build/targets/<target>.",
+  "correction": "Only the library fixture path and its now-unused dirname import change; lock identity, SHA-256, terminal bytes, structural recognition and automatic routing assertions remain mandatory.",
+  "secondaryFailure": "The compiler CPU comparison step was skipped after the native test gate failed; its always-run artifact upload then correctly failed because there was no compiler comparison receipt. The upload gate is unchanged."
+}
