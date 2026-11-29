@@ -9311,7 +9311,6 @@ ${document.code}` : document.code;
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
-                        ) : null}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}

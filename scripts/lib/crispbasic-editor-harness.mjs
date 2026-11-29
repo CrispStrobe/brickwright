@@ -40,10 +40,10 @@ export function createCrispBasicEditorHarness(sourceText) {
     const methods = extractCrispBasicEditorMethods(sourceText) +
         extract(sourceText, '    codeRuntimeFor (lang, target) {', '    authoredCodeState (') +
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
-        extract(sourceText, '    genOpts (lang = this.state.lang) {', '    setGenOpt (patch) {');
+        extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
-        "                        {this.state.lang === 'pseudocode' && this.codeDevice() === 'riscv32'");
+        "                        {this.state.lang === 'fe' && this.activeCode().trim() ? (");
     const circuitControls = extract(sourceText,
         '                        {this.usesCrispBasicInterpreter(basicProfile) && <>',
         '                        {!this.standaloneBasicProfile() && <label');
@@ -93,7 +93,7 @@ ${methods}
     render() {
         const actionBtn = {padding: '6px 10px', margin: 4};
         const menu = false;
-        const picoBasicMachine = null, mikeosBasic = false, german = false;
+        const picoBasicMachine = null, german = false;
         const basicProfile = this.selectedBasicProfile();
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
