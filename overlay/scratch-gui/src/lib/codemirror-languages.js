@@ -21,6 +21,7 @@ export const immediateCodeMirrorLanguage = language => {
     case 'basic': return basicLang();
     case 'asm': return asmLang();
     case 'cardiac': return cardiacLang();
+    case 'sql': return plainTextLanguage;
     case 'pseudocode':
     default:
         return pseudocodeLang();

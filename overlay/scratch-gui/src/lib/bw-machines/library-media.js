@@ -1,6 +1,6 @@
 import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
 import {cuteMouseDownload} from './freedos-mouse.js';
-import {createSqliteMachine, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
+import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
 import {createDojsMachine, readDojsCode, dojsDownload, dojsLicense} from './dojs-dos.js';
 import {cwsdpmiDownload, djgppDownload} from './freedos-djgpp.js';
 import {createTpasmMachine, readTpasmCode, tpasmDownload, tpasmLicense} from './tpasm-dos.js';
@@ -130,7 +130,7 @@ export const libraryMedia = [
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
     {id: 'sqlite-dos', title: 'SQLite 3.46 (DOS)', machine: 'i80386', license: 'Public domain core · separate DOS runtime',
-        licenseFile: sqliteLicense, freedosGuest: createSqliteMachine, freedosHelp: 'sqliteHelp',
+        licenseFile: sqliteLicense, freedosGuest: createSqliteMachine, readGuestCode: readSqliteCode, freedosHelp: 'sqliteHelp',
         guestPackage: {url: sqliteDownload, title: 'FreeDOS SQLite 3.46.1r1 ZIP', localOnly: true},
         guestFiles: [
             {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-sqlite-cwsdpmi', required: true, url: cwsdpmiDownload},

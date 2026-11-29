@@ -132,6 +132,7 @@ const academyWorkspaceHandoffs = new WeakMap();
 const L10N = {
     en: {
         closeNotice: 'Close',
+        runSql: 'Run SQL',
         smallCRunHint: 'Build and run this source with Small-C on 8086 DOS.',
         tpasmAssemble: 'Assemble (TPASM)',
         tpasmRunHint: 'Cross-assemble this source in FreeDOS. Download PROG.HEX in Controller.',
@@ -529,6 +530,7 @@ const L10N = {
     },
     de: {
         closeNotice: 'Schließen',
+        runSql: 'SQL ausführen',
         smallCRunHint: 'Kompiliere und starte den Quelltext mit Small-C unter 8086-DOS.',
         tpasmAssemble: 'Assemblieren (TPASM)',
         tpasmRunHint: 'Assembliere diesen Quelltext in FreeDOS. Lade PROG.HEX im Controller herunter.',
@@ -1060,6 +1062,7 @@ const CODE_FILES = {
     javascript:  {ext: 'js',  mime: 'text/javascript', base: 'program'},
     c:           {ext: 'c',   mime: 'text/x-csrc',     base: 'program'},
     basic:       {ext: 'bas', mime: 'text/plain',      base: 'program'},
+    sql:         {ext: 'sql', mime: 'text/plain',      base: 'query'},
     asm:         {ext: 'asm', mime: 'text/plain',      base: 'program'},
     // main.py is not a preference: it is the name the Pico and the micro:bit
     // boot, and what deployToPico already hands over on non-Chromium.
@@ -1093,7 +1096,7 @@ const readExtraLangs = () => {
     } catch { return []; }
 };
 
-const LANG_LABEL = {pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'};
+const LANG_LABEL = {sql: 'SQL', pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'};
 
 const DEVICE_HELP = {
     microbit: 'Run MicroPython in the right-hand micro:bit simulator, use its A/B buttons and sensor sliders, or download a .hex for a real board.',
@@ -1176,10 +1179,13 @@ const dosLangBuffersFor = async (proj, openLang) => {
  * have been asking all along.
  */
 const EDITABLE_ONE_WAY = (lang, asmMode) =>
-    lang === 'nqc' || (lang === 'asm' && asmMode === 'source');
+    lang === 'nqc' || lang === 'sql' || (lang === 'asm' && asmMode === 'source');
 
 const representationNotice = (lang, asmMode, locale) => {
     const de = /^de/i.test(locale || '');
+    if (lang === 'sql') return de ?
+        'SQL-Arbeitsblatt für SQLite. Beim Start wird eine neue Kopie der ausgewählten Datenbank verwendet. Die Ergebnisse erscheinen im Controller.' :
+        'SQLite worksheet. Each run starts with a fresh copy of the selected database. Results appear in Controller.';
     if (lang === 'nqc') return de ?
         'Editierbarer NQC-Quelltext • lokal kompilieren und an den RCX senden • kein Rückweg zu Blöcken' :
         'Editable NQC source • compile locally and send to an RCX • no reverse conversion to Blocks';
@@ -1473,7 +1479,9 @@ class PseudocodeImporter extends React.Component {
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
             ...(program.dosSourceName ? {basicProfile: 'i8086-ubasic'} : {}),
             cardiacActive: false, cp1Active: false, kim1Active: false, microtronicActive: false,
-            buffers: {...state.buffers, [program.basicProfile?.id || program.language]: program.text,
+            buffers: {...state.buffers,
+                [program.basicProfile?.id || program.language]: program.language === 'sql' && state.buffers.sql
+                    ? state.buffers.sql : program.text,
                 pseudocode: (program.basicProfile || virtualOnly ? '' : `DEVICE ${program.machine}\n`) +
                     (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
@@ -1492,6 +1500,7 @@ class PseudocodeImporter extends React.Component {
         this.leaveCp1();
         this.setState(state => ({
             ...(picoProfile && {basicProfile: picoProfile.id}),
+            ...(state.lang === 'sql' && {lang: 'pseudocode'}),
             asmRunDevice: null, libraryProgram: null, libraryTarget: device === 'i80386' ? device : null,
             kim1Active: false, microtronicActive: false, langMenuOpen: false,
             buffers: {...state.buffers, pseudocode: (device === 'i80386' ? '' : `DEVICE ${device.toUpperCase()}\n`) +
@@ -1569,6 +1578,7 @@ class PseudocodeImporter extends React.Component {
             python: () => this.run(),
             javascript: () => this.run(),
             asm: this.state.asmMode === 'source' && (() => this.assembleAndRun()),
+            sql: libraryProgram?.language === 'sql' && this.runLibraryProgram,
             c: libraryProgram ? this.runLibraryProgram : target === 'riscv32' ? () => this.runCOnRiscv()
                 : target === 'z80' ? () => this.runCOnZ80()
                     : target === 'i8086' ? () => this.runCOn8086()
@@ -2498,8 +2508,8 @@ class PseudocodeImporter extends React.Component {
             this._animationImport = null;
             this._makeCodeRequest = null;
             const profile = lang === 'basic' && this.standaloneBasicProfile(lang);
-            if (profile) {
-                this.setState(st => ({lang, output: null, buffers: {...st.buffers, [profile.id]: String(reader.result)},
+            if (profile || lang === 'sql') {
+                this.setState(st => ({lang, output: null, buffers: {...st.buffers, [profile?.id || lang]: String(reader.result)},
                     status: this.L.openDone(file.name, LANG_LABEL[lang])}));
                 return;
             }
@@ -3034,7 +3044,7 @@ class PseudocodeImporter extends React.Component {
             // Match the toolbar: saving a snapshot is allowed while compiling.
             save: {label:'Save code as…',location:'file',enabled: true, run: this.saveCodeFile},
             'to-blocks': {label:'Convert code to blocks',location:'edit',enabled: this.canCompileToBlocks(), run: this.compile},
-            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()), run: this.fromBlocks}
+            'from-blocks': {label:'Generate code from blocks',location:'edit',enabled: !this.state.busy && (this.state.lang !== 'basic' || !this.standaloneBasicProfile()) && this.state.lang !== 'sql', run: this.fromBlocks}
         };
     }
 
@@ -3865,7 +3875,7 @@ class PseudocodeImporter extends React.Component {
                 basicGenerationFailed: generationFailed};
             // An independent draft beside a document of another language stays a
             // draft; when ASM/NQC IS the authored document, the edit revises it.
-            if ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang) {
+            if (s.lang === 'sql' || ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
                 return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
             }
             const device = s.buffers.pseudocode?.match(/^DEVICE\s+([\w-]+)[^\n]*/im);
@@ -4135,7 +4145,7 @@ class PseudocodeImporter extends React.Component {
         // generated preview, but switching away does not reparse it as Pseudocode.
         // Leaving the ASM tab is not a conversion either: assembly is not a source
         // the other languages are derived from.
-        const independent = !TWO_WAY.has(from) || to === 'nqc' || (from === 'basic' && standalone);
+        const independent = !TWO_WAY.has(from) || to === 'nqc' || to === 'sql' || (from === 'basic' && standalone);
         const hasSource = (buffer, language) => Boolean(buffer && (language === 'pseudocode' ?
             buffer.replace(/^DEVICE\s+[^\n]*(?:\n|$)/im, '') : buffer).trim());
         if (independent || (!TWO_WAY.has(to) && hasSource(this.state.buffers[to], to))) {
@@ -5281,6 +5291,10 @@ class PseudocodeImporter extends React.Component {
 
     allowsCodeLanguage (lang) {
         const {libraryProgram} = this.state;
+        if (lang === 'sql') {
+            return libraryProgram?.language === 'sql' || this.state.lang === 'sql' ||
+                (!this.codeDevice() && Boolean(this.state.buffers.sql?.trim()));
+        }
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
         if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
         if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
@@ -5328,7 +5342,7 @@ class PseudocodeImporter extends React.Component {
         if (deviceId !== '__manage__' && this.state.asmRunDevice) this.setState({asmRunDevice: null});
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this._libraryBuild?.abort();
-            this.setState({libraryProgram: null});
+            this.setState(state => ({libraryProgram: null, ...(state.lang === 'sql' && {lang: 'pseudocode'})}));
         }
         if (deviceId === 'kosmos-cp1') return this.openCp1Language();
         if (deviceId === '__manage__') {
@@ -7618,6 +7632,7 @@ class PseudocodeImporter extends React.Component {
     }
     // Read the running project into all languages at once.
     async fromBlocks () {
+        if (this.state.lang === 'sql') return;
         if (this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
         const request = {};
         this._deriveRequest = request;
@@ -7652,6 +7667,7 @@ class PseudocodeImporter extends React.Component {
                 basic: basicResult.ok ? basicResult.basic : `REM === Cannot show as BASIC ===\n${basicResult.reasons.map(s => 'REM ' + s).join('\n')}`,
                 asm: this.state.buffers.asm ?? '',
                 nqc: this.state.buffers.nqc ?? '',
+                sql: this.state.buffers.sql ?? '',
                 ...standaloneBasicDrafts(this.state.buffers),
                 micropython: mpResult.ok ? mpResult.py : `# === Cannot generate MicroPython ===\n${mpResult.reasons.map(s => '# ' + s).join('\n')}`,
                 ...(await dosLangBuffersFor(project, lang))
@@ -7886,7 +7902,11 @@ class PseudocodeImporter extends React.Component {
                 'Für Sprünge Zeilennummern verwenden und INPUT im Controller beantworten. SAVE, CATALOG und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.')
         };
         const basicProfile = lang === 'basic' && this.selectedBasicProfile();
-        const languageNote = basicProfile?.compiled ? local(
+        const sqlSetup = lang === 'sql' && this.state.libraryProgram?.language !== 'sql' && local(
+            'Open SQLite (DOS) in Machines to run this worksheet.',
+            'Öffne SQLite (DOS) unter Maschinen, um dieses Arbeitsblatt auszuführen.'
+        );
+        const languageNote = sqlSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : standalone?.dialect === 'mikeos' ? local(
@@ -7895,7 +7915,7 @@ class PseudocodeImporter extends React.Component {
         ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
-        ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang];
+        ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang]);
         const note = basicProfile?.id === 'pico-bbcbasic' ? languageNote + ' ' + local(
             'SAVE and LOAD use LittleFS. Files survive reruns and are included when you save the Brickwright project.',
             'SAVE und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.'
@@ -8342,7 +8362,7 @@ class PseudocodeImporter extends React.Component {
                             style={actionBtn}>
                             {menu ? <><Icon name="to-blocks" />{this.L.toBlocks.replace('⇦ ', '')}</> : <span aria-hidden="true">⇦ ▣</span>}
                         </button>
-                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile())}
+                        <button onClick={this.fromBlocks} disabled={this.state.busy || Boolean(this.standaloneBasicProfile()) || this.state.lang === 'sql'}
                             aria-label={this.L.fromBlocks}
                             title={this.L.fromBlocksTitle}
                             style={{...actionBtn, background: 'linear-gradient(135deg,#a55b80,#8e4a6c)'}}>
@@ -8786,7 +8806,14 @@ class PseudocodeImporter extends React.Component {
                             </button>
                             {!guestAsm && this.renderAsmExamplePicker(true)}
                         </>}
-                        {!guestAsm && !mikeosBasic && !dojs && this.state.lang === this.state.libraryProgram?.language && (
+                        {this.state.lang === 'sql' && this.state.libraryProgram?.language === 'sql' && (
+                            <button type="button" onClick={this.runLibraryProgram} style={actionBtn}
+                                disabled={this.state.busy || !this.activeCode().trim()}
+                                data-testid={menu ? 'bw-code-sql-run-menu' : 'bw-code-sql-run'}>
+                                <Icon name="run" />{this.L.runSql}
+                            </button>
+                        )}
+                        {!guestAsm && !mikeosBasic && !dojs && this.state.lang !== 'sql' && this.state.lang === this.state.libraryProgram?.language && (
                             <button type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
                                     ? this.L.smallCRunHint : this.L.cpmRunHint}
@@ -8851,6 +8878,7 @@ class PseudocodeImporter extends React.Component {
         const renderLanguages = menu => (
             <React.Fragment>
                     {[['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
+                        ['sql', 'SQL'],
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
                         // The tab follows the DEVICE line, except when a
                         // MicroPython program was imported from a .hex: there

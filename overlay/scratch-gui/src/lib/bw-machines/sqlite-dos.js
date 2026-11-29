@@ -5,6 +5,13 @@ import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
 export const sqliteDownload = 'https://fd.lod.bz/repos/latest/devel/sqlite.zip';
 export const sqliteLicense = 'https://sqlite.org/copyright.html';
 export const sqliteDatabaseName = 'LAB.DB';
+export const sqliteWorksheetName = 'QUERY.SQL';
+export const sqliteWorksheet = [
+    '-- Read the totals from the sensor database.',
+    'SELECT sensor, sum(value) AS total',
+    'FROM readings GROUP BY sensor ORDER BY sensor;'
+].join('\n');
+
 const databaseSignature = new TextEncoder().encode('SQLite format 3\0');
 
 const release = {
@@ -33,7 +40,10 @@ const initialSql = [
     'COMMIT;'
 ];
 
-export async function createSqliteMachine (floppy, signal, archive, extender, coprocessor, database) {
+export async function createSqliteMachine (floppy, signal, archive, extender, coprocessor, database, source = sqliteWorksheet) {
+    if (typeof source !== 'string' || !source.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(source) || source.length > 16 * 1024) {
+        throw new Error('Enter nonempty ASCII SQL up to 16 KiB.');
+    }
     const media = await createFreedosGuest(floppy, {
         title: 'SQLite (DOS)',
         hardDiskLabel: 'SQLITE LAB',
@@ -44,9 +54,11 @@ export async function createSqliteMachine (floppy, signal, archive, extender, co
             return [...program, {...binary, name: 'CWSDPMI.EXE'}, notice, ...x87];
         },
         async readFiles () {
-            const files = [{name: 'LAB.SQL', bytes: dosText(['.bail on', 'PRAGMA journal_mode=MEMORY;',
-                ...(database ? [] : initialSql),
-                'SELECT sensor, sum(value) FROM readings GROUP BY sensor ORDER BY sensor;'])}];
+            const files = [
+                {name: 'LAB.SQL', bytes: dosText(['.bail on', 'PRAGMA journal_mode=MEMORY;',
+                    ...(database ? [] : initialSql), `.read ${sqliteWorksheetName}`])},
+                {name: sqliteWorksheetName, bytes: dosText(source.replace(/\r\n?/g, '\n').split('\n'))}
+            ];
             if (database) files.push({name: sqliteDatabaseName, bytes: await readDatabase(database)});
             return files;
         },
@@ -56,4 +68,11 @@ export async function createSqliteMachine (floppy, signal, archive, extender, co
     media.config.widgets[0].name = 'SQLite · VGA';
     media.config.widgets[0].config.floppyExportFile = sqliteDatabaseName;
     return media;
+}
+
+export function readSqliteCode (floppy, archive, extender, coprocessor, database) {
+    return {
+        language: 'sql', machine: 'i80386', title: 'SQLite (DOS)', text: sqliteWorksheet,
+        rebuild: (source, signal) => createSqliteMachine(floppy, signal, archive, extender, coprocessor, database, source)
+    };
 }

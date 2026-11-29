@@ -467,15 +467,21 @@ test('DOjS opens editable JavaScript for 386 DOS and requires both release archi
 });
 
 test('SQLite uses the 386 DOS profile and makes the two runtime ZIPs required and the database optional', async () => {
-    const {createSqliteMachine, sqliteDatabaseName, sqliteDownload} = await import('../overlay/scratch-gui/src/lib/bw-machines/sqlite-dos.js');
+    const {createSqliteMachine, readSqliteCode, sqliteDatabaseName, sqliteDownload, sqliteWorksheet} = await import('../overlay/scratch-gui/src/lib/bw-machines/sqlite-dos.js');
     const entry = libraryMedia.find(item => item.id === 'sqlite-dos');
     assert.equal(entry.machine, 'i80386');
     assert.equal(entry.freedosGuest, createSqliteMachine);
+    assert.equal(entry.readGuestCode, readSqliteCode);
     assert.equal(entry.guestPackage.url, sqliteDownload);
     assert.equal(entry.guestPackage.localOnly, true);
     assert.deepEqual(entry.guestFiles.map(({testId, required}) => [testId, Boolean(required)]), [
         ['bw-mm-sqlite-cwsdpmi', true], ['bw-mm-sqlite-djgpp', true], ['bw-mm-sqlite-db', false]
     ]);
     assert.equal(sqliteDatabaseName, 'LAB.DB');
+    const worksheet = readSqliteCode();
+    assert.equal(worksheet.language, 'sql');
+    assert.equal(worksheet.text, sqliteWorksheet);
+    await assert.rejects(worksheet.rebuild(''), /nonempty ASCII SQL/);
+    await assert.rejects(worksheet.rebuild('SELECT 1; -- ' + 'x'.repeat(16 * 1024)), /up to 16 KiB/);
     await assert.rejects(createSqliteMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
