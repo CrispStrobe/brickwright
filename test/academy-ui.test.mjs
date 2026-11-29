@@ -1001,11 +1001,21 @@ test('project replacement or unmount during the recovery write wait cannot insta
         const locks = {request: async (_key, callback) => { if (gate) await gate.promise; return callback(); }};
         const f = fixture(context, {locks});
         await f.open();
-        f.selectCode();
+        const activity = f.selectCode();
         await f.editor._academySaveTask;
-        assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(await recoveryText(f))), true);
+        const archive = JSON.parse(await recoveryText(f));
+        archive.drafts[activity.id].source = 'print("archived source must not be published")\n';
+        assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(JSON.stringify(archive))), true);
         const document = f.editor.state.codeDocument;
-        const stored = f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id);
+        const key = progress.ACADEMY_PROGRESS_PREFIX + pack.id;
+        const stored = f.storage.get(key);
+        const before = JSON.parse(stored);
+        const writes = [];
+        const store = f.storage.set.bind(f.storage);
+        f.storage.set = (name, value) => {
+            if (name === key) writes.push(JSON.parse(value));
+            return store(name, value);
+        };
         gate = deferred();
         const importing = f.editor.applyAcademyRecovery();
         await turn();
@@ -1014,7 +1024,23 @@ test('project replacement or unmount during the recovery write wait cannot insta
         gate.resolve();
         assert.equal(await importing, false);
         assert.equal(f.editor.state.codeDocument, document);
-        assert.equal(f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id), stored);
+        if (boundary === 'project') {
+            // Detachment independently preserves the current Academy draft.
+            // Its ordinary save may advance the local CAS revision, but no
+            // recovery candidate may be published, even temporarily.
+            assert.equal(f.editor.state.academy.detached, true);
+            assert(writes.length > 0, 'ownership loss preserves the current draft');
+            for (const written of writes) {
+                assert.deepEqual({...written, revision: before.revision}, before,
+                    'every write retains the complete current progress, never the archived draft');
+                assert(written.revision > before.revision);
+            }
+            const saved = JSON.parse(f.storage.get(key));
+            assert.deepEqual({...saved, revision: before.revision}, before);
+        } else {
+            assert.equal(writes.length, 0);
+            assert.equal(f.storage.get(key), stored);
+        }
     }
 });
 
