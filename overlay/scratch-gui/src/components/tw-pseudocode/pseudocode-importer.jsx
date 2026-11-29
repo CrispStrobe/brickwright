@@ -6630,7 +6630,7 @@ ${pseudo}`;
                 return;
             }
             const stc = this.currentStc();
-            const picoStc = normalizeDeviceId(stc?.device) === target ? stc : {device: target, pins: []};
+            const picoStc = String(stc?.device || '').toLowerCase() === target ? stc : {device: target, pins: []};
             let output = '';
             const listeners = new Set();
             if (typeof window !== 'undefined') {

@@ -783,14 +783,14 @@ test('unsupported VDU reports are bounded and duplicate commands do not grow the
 test('browser and compiled BASIC do not expose the generic Pico MicroPython send action', () => {
     const rendered = between(editorSource,
         "{this.currentDevice() === 'pico' && !picoBasicHardware",
-        '<button data-code-action="run" onClick={this.deployToPico}');
+        '<button data-code-action="run" onClick={() => this.deployToPico()}');
     const condition = rendered.trim().slice(1).replace(/\?\s*\($/, '').trim();
-    const visible = new Function('picoBasicHardware', `return (${condition});`);
+    const visible = new Function('picoBasicHardware', 'pythonProfile', `return (${condition});`);
     for (const [lang, media, expected] of [
         ['basic', false, false], ['basic', true, false],
-        ['python', false, true], ['pseudocode', false, true], ['c', false, false]
+        ['python', false, false], ['pseudocode', false, true], ['c', false, false]
     ]) {
-        assert.equal(visible.call({state: {lang}, currentDevice: () => 'pico'}, media), expected,
+        assert.equal(visible.call({state: {lang}, currentDevice: () => 'pico'}, media, lang === 'python' ? {} : null), expected,
             `${lang}, native interpreter controls=${media}`);
     }
     assert.equal(visible.call({state: {lang: 'python'}, currentDevice: () => 'arduino-uno'}, false), false);

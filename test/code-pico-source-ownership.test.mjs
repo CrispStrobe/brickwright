@@ -18,7 +18,7 @@ const signatures = [
     'async deployToPico (pythonSource = null) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
-    'async setDevice (deviceId) {', 'componentDidUpdate (prevProps, prevState) {',
+    'async setDevice (deviceId) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
     'componentWillUnmount () {'
 ];
 const actualMethods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
