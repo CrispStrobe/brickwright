@@ -254,3 +254,25 @@ test('a merged recovery export must remain within the file limit before any loca
     assert.throws(() => prepareAcademyRecoveryImport(original, recovery, pack), /recovery-too-large/);
     assert.equal(JSON.stringify(original), before);
 });
+
+test('loader-admitted incompatible local history or assistance refuses the complete merge without changing local work', () => {
+    const mutations = [
+        record => { record.assistance[activity.id] = {hintIds: ['no-longer-a-known-hint']}; },
+        record => { record.attempts[activity.id] = [clone(stdout('older-content'))];
+            record.attempts[activity.id][0].attempt.semanticRevision++; },
+        record => { record.attempts[activity.id] = [{status: 'pass'}]; },
+        record => { record.unrecognizedLocalField = true; }
+    ];
+    for (const mutate of mutations) {
+        const current = {...fresh(), revision: 3, drafts: {[activity.id]: draft('keep current source')}};
+        mutate(current);
+        const original = JSON.stringify(current);
+        const storage = {getItem: () => original};
+        const loaded = loadAcademyProgress(storage, pack);
+        assert.equal(loaded.writable, true, 'the existing local loader accepts this record');
+        const incoming = parse({...fresh(), drafts: {[second.id]: draft('valid imported source', pack.lessons[1])}});
+        assert.throws(() => prepareAcademyRecoveryImport(loaded.record, incoming, pack), /recovery-local-incompatible/);
+        assert.equal(JSON.stringify(loaded.record), original);
+        assert.equal(storage.getItem(), original);
+    }
+});

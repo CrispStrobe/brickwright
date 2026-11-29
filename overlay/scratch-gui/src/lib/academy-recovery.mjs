@@ -222,7 +222,15 @@ export function prepareAcademyRecoveryImport (currentRecord, recovery, pack, {tr
     // The caller handles storage admission. An oversized merged storage record
     // stays recoverable; this helper never asserts a completed local save.
     validateAcademyProgress(record, {maxChars: Infinity, maxSourceChars: ACADEMY_MAX_SOURCE_CHARS});
-    // Refuse a merge that could not itself be recovered within the file bound.
-    bytesWithinLimit(exportAcademyProgress({...record, drafts: {...record.drafts, ...nextTransient}}, pack));
+    // Validate the complete candidate using the same strict import contract.
+    // The local loader deliberately preserves older/incomplete records. Those
+    // records must not make a successful restore produce an unrecoverable file.
+    try {
+        parseAcademyRecovery(exportAcademyProgress({...record,
+            drafts: {...record.drafts, ...nextTransient}}, pack), pack);
+    } catch (error) {
+        if (error.message === 'recovery-too-large') throw error;
+        fail('recovery-local-incompatible');
+    }
     return {record, transientDrafts: nextTransient, summary};
 }
