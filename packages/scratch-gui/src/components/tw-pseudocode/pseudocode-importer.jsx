@@ -2983,9 +2983,10 @@ class PseudocodeImporter extends React.Component {
 
     /** Starter programs for the selected device, or none. */
     _asmExamples () {
-        const device = this._asmDevice();
+        const device = this.codeDevice();
+        const target = device && asmTargetForDevice(device);
         const examples = asmExamplesFor(device);
-        const machine = blinkMachines.find(item => item.device === device || item.device === asmTargetForDevice(device));
+        const machine = blinkMachines.find(item => item.device === device || item.device === target);
         const blink = examples.find(item => item.id === 'blink');
         const source = machine ? blinkSource(machine.family) : blink?.source;
         const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
@@ -4638,7 +4639,7 @@ ${pseudo}`;
      */
     chooseBlinkMachine (family, source) {
         const choices = blinkChoices(family);
-        this.setState({actionsOpen: false, blinkChoice: {choices, source, id: (choices.find(choice => choice.device === this._asmDevice()) || choices[0]).id}});
+        this.setState({actionsOpen: false, blinkChoice: {choices, source, id: (choices.find(choice => choice.device === this.codeDevice()) || choices[0]).id}});
     }
 
     renderBlinkMachinePicker () {
@@ -4755,8 +4756,8 @@ ${pseudo}`;
             }
             if (!active) {
                 this.setState({busy: false});
-                const device = this._asmDevice();
-                const target = asmTargetForDevice(device);
+                const device = this.codeDevice();
+                const target = device && asmTargetForDevice(device);
                 const choices = blinkChoices(family);
                 chosenMachine = choices.find(machine => machine.device === device) ||
                     choices.find(machine => machine.device === target);
