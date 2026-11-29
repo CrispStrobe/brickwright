@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
+import {isDosSourceLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {registerEditorMenuActions, subscribeEditorMenuActions, notifyEditorMenuActions,
     editorMenuActionEnabled, runEditorMenuAction} from '../overlay/scratch-gui/src/lib/editor-menu-actions.js';
 
@@ -89,10 +90,12 @@ test('subscribers see registration, availability updates and disposal and stop a
 
 test('actual Code provider invokes its original chooser and bound save handler with toolbar availability', () => {
     const calls = [];
-    const host = {props: {isVisible: true}, state: {revealed: true, busy: false},
+    const host = {props: {isVisible: true}, state: {revealed: true, busy: false, lang: 'pseudocode'},
         _codeFileInput: {current: {click: () => calls.push('chooser')}}, saveCodeFile: () => calls.push('save'), canCompileToBlocks: () => true,
-        compile: () => calls.push('compile'), fromBlocks: () => calls.push('from-blocks')};
-    const actions = method(importer, '    codeMenuActions ()', '');
+        compile: () => calls.push('compile'), fromBlocks: () => calls.push('from-blocks'),
+        selectedBasicProfile: () => ({standalone: true}),
+        standaloneBasicProfile: method(importer, '    standaloneBasicProfile (lang = this.state.lang)', 'lang = this.state.lang')};
+    const actions = method(importer, '    codeMenuActions ()', '', {isDosSourceLanguage});
     const unregister = registerEditorMenuActions('test-code', () => actions.call(host));
     try {
         assert.equal(runEditorMenuAction('test-code', 'open'), true);
@@ -103,6 +106,13 @@ test('actual Code provider invokes its original chooser and bound save handler w
         host.state.busy = false; host._codeFileInput.current = null;
         assert.equal(runEditorMenuAction('test-code', 'open'), false);
         assert.deepEqual(calls, ['chooser', 'save', 'save']);
+        assert.equal(editorMenuActionEnabled('test-code', 'from-blocks'), true);
+        for (const lang of ['sql', 'logo', 'basic']) {
+            host.state.lang = lang;
+            assert.equal(editorMenuActionEnabled('test-code', 'from-blocks'), false,
+                `${lang} cannot regenerate an independent source document from blocks`);
+        }
+        host.state.lang = 'pseudocode';
         for (const property of ['hidden', 'unrevealed', 'unmounted']) {
             host.props.isVisible = property !== 'hidden';
             host.state.revealed = property !== 'unrevealed';
