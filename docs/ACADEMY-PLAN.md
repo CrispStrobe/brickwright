@@ -25,6 +25,12 @@ That run found two separate CI budget-policy failures; their narrow generated
 registration and mutation-target [repair](academy-trial/2026-11-29/ci-budget-repair.json)
 preserves the browser-qualified application bytes and existing budget rules.
 Source admission covers original material and one exact 0BSD code excerpt.
+The bounded EDU-6 continuation adds exact-current-pack recovery-file import:
+explicit EN/DE preview and replacement, unverified imported history,
+conservative assistance, transient-draft recovery and ownership/revision
+checks at the durable write boundary. It uses the existing production browser
+journey and does not expand the curriculum or qualify another runtime.
+See [recovery behavior and limits](../curriculum/README.md#drafts-and-recovery).
 Novice learner review, proficient human localization review, native/offline
 qualification and broader CPython compatibility remain open; EDU-9a's complete
 learning gate and the full course are not declared complete. This document
