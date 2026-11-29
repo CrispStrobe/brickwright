@@ -9,7 +9,8 @@ import styles from './academy-panel.css';
 // scripts or arbitrary source payloads enter the editor through this panel.
 const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId, running, owned,
     saveStatus, saveError, notice, unsavedDrafts, onLesson, onActivity, onChoice, onPrediction, onRun, onCheck, onStop,
-    onHint, onSolution, onClose, onResume, onReset, onExport, onCopy, onRecovery}) => {
+    onHint, onSolution, onClose, onResume, onReset, onExport, onCopy, onRecovery,
+    recoveryPreview, recoveryBusy, onImportRecovery, onApplyRecovery, onCancelRecovery}) => {
     const text = academyUI(locale);
     const localized = value => academyText(value, locale);
     const assistance = record.assistance[activity.id] || {};
@@ -26,6 +27,18 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
     const next = lesson.activities[lesson.activities.findIndex(item => item.id === activity.id) + 1];
     const prediction = activity.kind === 'prediction';
     const attempts = record.attempts[activity.id] || [];
+    const importedHistoryCount = attempts.filter(attempt => attempt.kind === 'imported' &&
+        attempt.status === 'unverified').length;
+    const currentHistoryCount = attempts.length - importedHistoryCount;
+    const recoveryDisabled = !owned || running || recoveryBusy;
+    const recoveryConflicts = recoveryPreview?.conflictActivityIds || [];
+    const recoveryActivityLabel = activityId => {
+        for (const item of pack.lessons) {
+            const index = item.activities.findIndex(candidate => candidate.id === activityId);
+            if (index !== -1) return `${localized(item.title)} · ${index + 1}. ${text[item.activities[index].kind]}`;
+        }
+        return activityId;
+    };
     const resultAssistance = result?.attempt?.assistance || result?.assistance || {};
     const assisted = Boolean(resultAssistance.solutionRevealed || resultAssistance.hintIds?.length ||
         resultAssistance.workedExampleRevealed);
@@ -129,8 +142,10 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
                         <ul>{(localized(lesson.objectives) || []).map(goal => <li key={goal}>{goal}</li>)}</ul>
                         {(lesson.supportCards || []).map(card => <p key={card.id}>{localized(card.text)}</p>)}
                     </details>
-                    {attempts.length ? <p className={styles.note}>{`${text.recent}: ${attempts.length}`}
+                    {currentHistoryCount ? <p className={styles.note}>{`${text.recent}: ${currentHistoryCount}`}
                         {record.historyOmitted?.[activity.id] ? ` · ${text.omitted}: ${record.historyOmitted[activity.id]}` : ''}</p> : null}
+                    {importedHistoryCount ? <p className={styles.note} data-testid="bw-academy-imported-history">
+                        {`${text.importedHistory}: ${importedHistoryCount}. ${text.importedHistoryHelp}`}</p> : null}
                 </React.Fragment>
             )}
             <div className={styles.controls}>
@@ -141,6 +156,58 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
                 </React.Fragment> : null}
                 <button type="button" onClick={onRecovery} data-testid="bw-academy-recovery">{text.recovery}</button>
             </div>
+            <div className={styles.recoveryImport}>
+                <label htmlFor="bw-academy-import-recovery">{text.restoreRecovery}</label>
+                <input id="bw-academy-import-recovery" data-testid="bw-academy-import-recovery"
+                    type="file" accept="application/json,.json" disabled={recoveryDisabled}
+                    aria-describedby="bw-academy-recovery-help"
+                    onChange={event => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = '';
+                        if (file) onImportRecovery(file);
+                    }} />
+                <p id="bw-academy-recovery-help" className={styles.note}>{text.recoveryHelp}</p>
+            </div>
+            {recoveryBusy ? <p role="status" aria-live="polite" data-testid="bw-academy-recovery-busy">
+                {text['recovery-reading']}</p> : null}
+            {recoveryPreview ? (
+                <section className={styles.recoveryPreview} aria-labelledby="bw-academy-recovery-preview-title"
+                    aria-busy={Boolean(recoveryBusy)} data-testid="bw-academy-recovery-preview">
+                    <h3 id="bw-academy-recovery-preview-title">{text.recoveryPreviewTitle}</h3>
+                    <p>{text.recoveryPreviewHelp}</p>
+                    <dl className={styles.recoverySummary}>
+                        <dt>{text.recoveryDraftCount}</dt><dd>{recoveryPreview.draftCount || 0}</dd>
+                        <dt>{text.recoveryHistoryCount}</dt><dd>{recoveryPreview.importedHistoryCount || 0}</dd>
+                        {recoveryPreview.omittedHistoryCount ? <React.Fragment>
+                            <dt>{text.recoveryOmittedCount}</dt><dd>{recoveryPreview.omittedHistoryCount}</dd>
+                        </React.Fragment> : null}
+                        {recoveryPreview.reportedOmittedHistoryCount ? <React.Fragment>
+                            <dt>{text.recoveryPreviouslyOmittedCount}</dt><dd>{recoveryPreview.reportedOmittedHistoryCount}</dd>
+                        </React.Fragment> : null}
+                    </dl>
+                    {recoveryConflicts.length ? (
+                        <div className={styles.error} data-testid="bw-academy-recovery-conflicts">
+                            <p>{text.recoveryConflicts}</p>
+                            <ul>{recoveryConflicts.map(id => <li key={id}>{recoveryActivityLabel(id)}</li>)}</ul>
+                        </div>
+                    ) : <p className={styles.note}>{text.recoveryNoConflicts}</p>}
+                    {recoveryPreview.transientDraftCount ? (
+                        <p className={styles.error} data-testid="bw-academy-recovery-transient">
+                            {`${text.recoveryTransientCount}: ${recoveryPreview.transientDraftCount}. ${text.recoveryTransientHelp}`}
+                        </p>
+                    ) : null}
+                    <p className={styles.note}>{text.recoveryBackupHelp}</p>
+                    <div className={styles.controls}>
+                        <button type="button" onClick={onRecovery} disabled={recoveryBusy}
+                            data-testid="bw-academy-recovery-backup">{text.recoveryBackup}</button>
+                        <button type="button" className={styles.primary} onClick={onApplyRecovery}
+                            disabled={recoveryDisabled} data-testid="bw-academy-recovery-apply">
+                            {recoveryConflicts.length ? text.recoveryReplace : text.recoveryApply}</button>
+                        <button type="button" onClick={onCancelRecovery} disabled={recoveryBusy}
+                            data-testid="bw-academy-recovery-cancel">{text.recoveryCancel}</button>
+                    </div>
+                </section>
+            ) : null}
             <p className={styles.note} role="status" data-testid="bw-academy-save" data-save-status={saveStatus}>
                 {saveError ? text.storageError : text[saveStatus] || text.unsaved}
                 {saveError ? ` ${text[saveError] || ''}` : ''}
@@ -196,7 +263,15 @@ AcademyPanel.propTypes = {
     onCheck: PropTypes.func.isRequired, onStop: PropTypes.func.isRequired, onHint: PropTypes.func.isRequired,
     onSolution: PropTypes.func.isRequired, onClose: PropTypes.func.isRequired, onResume: PropTypes.func.isRequired,
     onReset: PropTypes.func.isRequired, onExport: PropTypes.func.isRequired, onCopy: PropTypes.func.isRequired,
-    onRecovery: PropTypes.func.isRequired
+    onRecovery: PropTypes.func.isRequired, recoveryBusy: PropTypes.bool,
+    recoveryPreview: PropTypes.shape({
+        draftCount: PropTypes.number, conflictActivityIds: PropTypes.arrayOf(PropTypes.string),
+        importedHistoryCount: PropTypes.number, omittedHistoryCount: PropTypes.number,
+        reportedOmittedHistoryCount: PropTypes.number, transientDraftCount: PropTypes.number,
+        selection: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string})
+    }),
+    onImportRecovery: PropTypes.func.isRequired, onApplyRecovery: PropTypes.func.isRequired,
+    onCancelRecovery: PropTypes.func.isRequired
 };
 
 export default AcademyPanel;

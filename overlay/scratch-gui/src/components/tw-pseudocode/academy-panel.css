@@ -38,6 +38,16 @@
 .columns {display: flex; gap: 10px; flex-wrap: wrap;}
 .columns > div {flex: 1 1 150px;}
 .license {max-height: 220px; overflow: auto;}
+.recoveryImport {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px;}
+.recoveryImport label {font-weight: 600;}
+.recoveryImport input {min-width: 0; max-width: 100%;}
+.recoveryImport p {flex-basis: 100%;}
+.recoveryPreview {margin: 10px 0; padding: 10px; border: 1px solid #7792af; border-radius: 5px; background: white;}
+.recoveryPreview h3 {margin: 0; font-size: 14px;}
+.recoveryPreview ul {margin: 6px 0; padding-left: 22px;}
+.recoverySummary {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0;}
+.recoverySummary dt {overflow-wrap: anywhere;}
+.recoverySummary dd {margin: 0; font-weight: 600; text-align: right;}
 @media (max-width: 600px) {
     .panel {padding: 9px; max-height: 46%;}
     .controls label {width: 100%;}
