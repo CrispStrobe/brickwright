@@ -75,10 +75,8 @@ try {
     const box = await canvas.boundingBox();
     let x = box.x + box.width * 0.7;
     let y = box.y + box.height * 0.65;
-    await page.mouse.click(x, y);
-    // Advance the foreground color from the initial palette slot.
-    await page.keyboard.press('BracketRight', {delay: 100});
-    await page.keyboard.press('BracketRight', {delay: 100});
+    await controller.focus();
+    await page.mouse.move(x, y);
     const cursor = () => canvas.evaluate(c => {
         const pixels = c.getContext('2d').getImageData(0, 0, 320, 145).data;
         const white = (col, row) => {
@@ -93,32 +91,68 @@ try {
         }
         return null;
     });
-    let positioned = false;
-    for (let step = 0; step < 50; step++) {
-        const position = await cursor();
-        assert.ok(position, 'The GrafX2 pointer should be visible on the editing area.');
-        if (position.col >= 6 && position.col <= 10 && position.row >= 6 && position.row <= 10) {
-            console.log(`The Controller pointer reached the tile at ${position.col},${position.row}.`);
-            positioned = true;
-            break;
-        }
-        const delta = distance => Math.sign(distance) * Math.min(18, Math.ceil(Math.abs(distance) / 2));
-        x += delta(8 - position.col);
-        y += delta(8 - position.row);
+    const delta = distance => Math.sign(distance) * Math.min(18, Math.ceil(Math.abs(distance) / 2));
+    const move = async (dx, dy) => {
+        x += dx;
+        y += dy;
         await page.mouse.move(x, y);
-        await page.waitForTimeout(220);
-    }
-    assert.ok(positioned, 'The mouse should reach the tile.');
+        await page.waitForTimeout(240);
+    };
+    const aim = async (col, row) => {
+        for (let step = 0; step < 50; step++) {
+            const position = await cursor();
+            assert.ok(position, 'The GrafX2 pointer should be visible on the editing area.');
+            if (Math.abs(position.col - col) <= 1 && Math.abs(position.row - row) <= 1) return position;
+            await move(delta(col - position.col), delta(row - position.row));
+        }
+        assert.fail(`The Controller pointer could not reach ${col},${row}.`);
+    };
+    await aim(258, 133);
+    await move(0, 46);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+        const [r, g, b] = c.getContext('2d').getImageData(244, 151, 1, 1).data;
+        return Math.max(r, g, b) > 32;
+    }, null, {timeout: 10000});
+    // Pointer capture release clears the Controller's previous position.
+    await move(1, 0);
+    await move(0, -60);
+    const position = await aim(8, 8);
+    console.log(`The Controller pointer reached the tile at ${position.col},${position.row}.`);
     await page.mouse.down();
     await page.waitForTimeout(400);
     await page.mouse.move(x + 3, y);
     await page.waitForTimeout(450);
     await page.mouse.up();
-    await page.mouse.move(x + 100, y + 40, {steps: 8});
-    await page.waitForTimeout(950);
+    await move(1, 0);
+    await move(90, 36);
+    await page.waitForTimeout(500);
     assert.notDeepEqual(await crop(), originalDisplay, 'A mouse stroke must change the tile.');
-    await page.keyboard.press('Shift+F2');
-    await page.waitForTimeout(2500);
+    await aim(183, 132);
+    await move(0, 31);
+    await page.mouse.down({button: 'right'});
+    await page.waitForTimeout(600);
+    await page.mouse.up({button: 'right'});
+    const saveDialog = () => {
+        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+        return c.getContext('2d').getImageData(120, 94, 1, 1).data[0] > 80;
+    };
+    await page.waitForFunction(saveDialog, null, {timeout: 12000});
+    console.log('GrafX2 opened its overwrite confirmation.');
+    // From the toolbar's disk icon, move the relative mouse into Yes.
+    await move(1, 0);
+    await move(-36, -56);
+    await page.mouse.down();
+    await page.waitForTimeout(700);
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+        const c = document.querySelector('[data-testid="bw-machine-canvas"]');
+        return c.getContext('2d').getImageData(120, 94, 1, 1).data[0] === 0;
+    }, null, {timeout: 12000});
+    await page.waitForTimeout(2200);
 
     const tile = await download('TILE.BMP');
     console.log('Downloaded', tile.length, 'bytes after saving.');
