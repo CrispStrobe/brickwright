@@ -1,3 +1,4 @@
+import {cowgol as cowgolLang} from './cm-lang-cowgol.js';
 import {pseudocode as pseudocodeLang} from './cm-lang-pseudocode.js';
 import {basic as basicLang} from './cm-lang-basic.js';
 import {asm as asmLang} from './cm-lang-asm.js';
@@ -18,6 +19,7 @@ export const immediateCodeMirrorLanguage = language => {
     case 'micropython':
     case 'javascript':
         return undefined;
+    case 'cowgol': return cowgolLang();
     case 'basic': return basicLang();
     case 'asm': return asmLang();
     case 'cardiac': return cardiacLang();

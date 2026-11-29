@@ -240,4 +240,19 @@ const asm = ALL_ASM_EXAMPLES.map(({id, label, labelDe, source, target}) => examp
     target === 'stc12c5a60s2' ? stcMachines : [target]
 )([`${target}-${id}`, label, labelDe, source]));
 
-export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins];
+const cowgol = [
+    ['message', 'Say hello', 'Hallo sagen', 'bw_print_text("Hello from Cowgol");'],
+    ['sum', 'Add two integers', 'Zwei ganze Zahlen addieren', 'bw_print_number(15 + 27);'],
+    ['counter', 'Change a variable', 'Eine Variable ändern', 'var count: int32 := 5;\ncount := count + 3;\nbw_print_number(count);'],
+    ['difference', 'Find a difference', 'Eine Differenz berechnen', 'bw_print_number(23 - 5);'],
+    ['multiply', 'Combine arithmetic operations', 'Rechenoperationen kombinieren', 'bw_print_number((3 + 5) * 2);'],
+    ['negative', 'Print a negative result', 'Ein negatives Ergebnis ausgeben', 'bw_print_number(4 - 19);'],
+    ['branch', 'Choose a response', 'Eine Antwort auswählen', 'var volts: int32 := 3;\nif volts < 5 then\n    bw_print_text("below limit");\nelse\n    bw_print_text("above limit");\nend if;'],
+    ['loop', 'Count down with while', 'Mit while herunterzählen', 'var count: int32 := 3;\nwhile count > 0 loop\n    bw_print_number(count);\n    count := count - 1;\nend loop;'],
+    ['accumulate', 'Accumulate a total', 'Eine Summe berechnen', 'var next: int32 := 1;\nvar total: int32 := 0;\nwhile next < 6 loop\n    total := total + next;\n    next := next + 1;\nend loop;\nbw_print_number(total);'],
+    ['use-two-values', 'Exchange two values', 'Zwei Werte austauschen', 'var first: int32 := 6;\nvar second: int32 := 9;\nvar saved: int32 := first;\nfirst := second;\nsecond := saved;\nbw_print_number(first);\nbw_print_number(second);']
+].map(([id, en, de, source]) => example(
+    'cowgol', null, 'stage', ['cowgol-blocks']
+)([id, en, de, `include "brickwright.coh";\n\n${source}`]));
+
+export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol];

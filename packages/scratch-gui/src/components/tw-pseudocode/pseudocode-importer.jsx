@@ -210,6 +210,8 @@ const L10N = {
         mcBoardByChip: 'Other boards, by chip',
         mcBoardNone: 'Choose the Arcade board first: MakeCode Arcade builds firmware for one board at a time, and there is no firmware for "no board".',
         mcBoardFirmwareDone: (f, b) => `Saved ${f} for ${b} — put the board into its bootloader (usually: press reset twice) and copy the file onto the USB drive that appears. MakeCode also opens it as a project.`,
+        cowgolRunBlocks: 'Run Cowgol as Blocks',
+        cowgolRunBlocksTitle: 'Check Cowgol source and run it on the Scratch stage or virtual Circuit',
         mcUnsupportedTarget: t => `MakeCode ${t} projects are not something this build can compile (micro:bit and Arcade are).`,
         mcCompileErrors: (n, first) => `MakeCode found ${n} error(s): ${first}`,
         mcNothingToRun: 'Nothing to run — import a MakeCode project, or write blocks for a micro:bit.',
@@ -1068,6 +1070,7 @@ const CODE_FILES = {
     // fe (rxi), a tiny Lisp run as fe.exe on the DOS bench (DOS_TOOLCHAINS 'fe').
     fe:          {ext: 'fe',  mime: 'text/plain',      base: 'program'},
     forth:       {ext: 'fth', mime: 'text/plain',      base: 'program'},
+    cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
 const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst'].join(',');
@@ -1079,7 +1082,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // user is actually working in, and it is never emptied by that rule.
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
-const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)']];
+const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', 'Cowgol', 'Cowgol (checked Blocks subset)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1088,7 +1091,7 @@ const readExtraLangs = () => {
     } catch { return []; }
 };
 
-const LANG_LABEL = {pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'};
+const LANG_LABEL = {pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth', cowgol: 'Cowgol'};
 
 const DEVICE_HELP = {
     microbit: 'Run MicroPython in the right-hand micro:bit simulator, use its A/B buttons and sensor sliders, or download a .hex for a real board.',
@@ -1119,7 +1122,7 @@ const deviceHelp = id => DEVICE_HELP[id] || (/^(arduino|atmega|attiny)/.test(id 
 // DEVICE_CHIP_LABELS imported from ../../lib/device-labels.js
 // fe and Tcl read and write through bw-lang/fe.js and bw-lang/tcl.js (Tcl
 // keeps what blocks cannot say as raw blocks; fe refuses it by name).
-const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe', 'tcl', 'forth']);
+const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe', 'tcl', 'forth', 'cowgol']);
 
 /**
  * The DOS-interpreter languages' halves, loaded on demand: the module's
@@ -1129,6 +1132,18 @@ const TWO_WAY = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'fe
  * syntax, so the refusal is still a valid file to open).
  */
 const DOS_LANG = {
+    cowgol: {
+        load: () => import(/* webpackChunkName: "bw-lang-cowgol" */ '../../lib/bw-lang/cowgol.js'),
+        generate: (m, proj) => {
+            const r = m.generateCowgol(proj);
+            // A comment-only refusal is a valid empty Cowgol program. Keep the
+            // source buffer on failure so To blocks cannot replace it with PASS.
+            if (!r.ok) throw new Error((r.reasons || []).join(' · ') || 'Cowgol generation was refused.');
+            // The producer includes its signed-int32 range qualification in the
+            // generated header, so that advice travels with copied source too.
+            return r.cowgol;
+        }
+    },
     fe: {
         load: () => import(/* webpackChunkName: "bw-lang-fe" */ '../../lib/bw-lang/fe.js'),
         generate: (m, proj) => {
@@ -1559,6 +1574,7 @@ class PseudocodeImporter extends React.Component {
             forth: () => target === 'riscv32' ? this.runForthOnRiscv() : this.runForthOnDosInterp(),
             fe: () => target === 'riscv32' ? this.runFeOnRiscv() : this.runFeOnDosInterp(),
             basic: () => this.runBasic(),
+            cowgol: () => this.runCowgolAsBlocks(),
             python: () => this.run(),
             javascript: () => this.run(),
             asm: this.state.asmMode === 'source' && (() => this.assembleAndRun()),
@@ -6758,6 +6774,20 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    async runCowgolAsBlocks () {
+        if (this.state.busy || this.state.running || this.state.lang !== 'cowgol') return;
+        const source = this.activeCode();
+        if (!source.trim()) return;
+        try {
+            const applied = await this.compile({strict: true, scratchExample: !this.currentDevice()});
+            if (applied?.isCurrent() && this.state.lang === 'cowgol' && this.activeCode() === source) {
+                this.props.vm.greenFlag();
+            }
+        } catch (error) {
+            // compile publishes the conversion diagnostics and preserves the project.
+        }
+    }
+
     async runStagePseudocode () {
         if (this.state.busy || !this.activeCode().trim()) return;
         if (!await this.ensurePseudocodeMachine(this.codeDocumentSnapshot())) return;
@@ -7685,8 +7715,11 @@ ${document.code}` : document.code;
                 source = this.convertedSource(res); parseWarnings = res.warnings || [];
             } else if (DOS_LANG[lang]) {
                 const res = (await DOS_LANG[lang].load()).default(source);
-                if (strict && res.warnings.length) throw new Error(res.warnings.join(' · '));
-                source = this.convertedSource(res); parseWarnings = res.warnings || [];
+                source = this.convertedSource(res);
+                parseWarnings = res.warnings || [];
+                // The checked Cowgol reader describes its integer profile in
+                // warnings. Any rejected source arrives through ok:false.
+                if (strict && lang !== 'cowgol' && parseWarnings.length) throw new Error(parseWarnings.join(' · '));
             } else if (lang === 'c') {
                 // Keil C51 is a different dialect — sbit/sfr/_at_/reg5x headers that SDCC
                 // does not accept and our front end does not model. stc-compiler already
@@ -7724,7 +7757,7 @@ ${document.code}` : document.code;
                 if (!ok) missing.push(name);
                 else appliedUploads.add(u);
             });
-            if (strict && (parseWarnings.length || creator.warnings.length)) throw new Error([...parseWarnings, ...creator.warnings].join(' · '));
+            if (strict && ((lang !== 'cowgol' && parseWarnings.length) || creator.warnings.length)) throw new Error([...parseWarnings, ...creator.warnings].join(' · '));
             const context = codeArtworkMatches(this.props.vm, this._codeArtwork) ? this._codeArtwork : null;
             if (lang === 'pseudocode' && this._makeCodeProject && this._makeCodeProject.files &&
                 typeof this._makeCodeImportedCode === 'string' && source === this._makeCodeImportedCode) {
@@ -9311,6 +9344,13 @@ ${document.code}` : document.code;
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
+                        {this.state.lang === 'cowgol' && <button type="button" data-code-action="run"
+                            data-testid="bw-cowgol-blocks-run-menu" style={actionBtn}
+                            disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                            title={german ? 'Cowgol prüfen und als Blöcke ausführen' : this.L.cowgolRunBlocksTitle}
+                            onClick={() => this.runCowgolAsBlocks()}>
+                            {german ? 'Cowgol als Blöcke ausführen' : this.L.cowgolRunBlocks}
+                        </button>}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}

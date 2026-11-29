@@ -46,8 +46,12 @@ export function standaloneBasicDrafts (buffers) {
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 
+// This is an editor conversion path to the existing Stage and Circuit VM.
+const canUseCheckedCowgol = device => device !== 'i80386' && deviceById(device)?.programmable !== false;
+
 export function codeLanguageAvailable (lang, device, {remoteImages = true, riscvHosted = true} = {}) {
     if (!device || lang === 'pseudocode') return true;
+    if (lang === 'cowgol') return canUseCheckedCowgol(device);
     if (lang === 'basic') return basicProfilesFor(device).some(profile => !profile.media || remoteImages);
     if (['fe', 'forth', 'tcl'].includes(lang)) return device === 'i8086' || (device === 'riscv32' && riscvHosted);
     if (device === 'spike') return lang === 'python';
