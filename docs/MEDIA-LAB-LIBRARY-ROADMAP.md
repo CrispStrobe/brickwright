@@ -20,9 +20,10 @@ exact size identify every archive. Optional local overrides are under each entry
 ⓘ control. The FreeDOS 1.4 boot download uses the publisher’s ibiblio mirror.
 SQLite, TPASM and GrafX2 use the pinned Media Lab downloads in both browser and
 desktop. They share a minimal FreeDOS floppy with matching kernel and FreeCOM
-source. DOjS still uses desktop downloads or local imports. Its publisher archive
-contains CC BY-NC-SA examples, so browser delivery needs a reduced archive and
-matching source for the linked components.
+source. DOjS uses a source-built VGA package with the keyboard and BMP export exercise. The
+package omits Glide, dynamic extensions, networking and the noncommercial examples.
+The original release ZIP remains a local override.
+[DOjS VGA binary, source and notices](https://github.com/CrispStrobe/brickwright-media-lab/tree/46390571a06ee1ef43696464e1df34e496a720ec/projects/dojs-dos)
 
 Berkeley Logo 3.6, ALICE Pascal and OpenGEM also use the Media Lab floppy.
 Their programs still come from their existing checksum-pinned publisher URLs.

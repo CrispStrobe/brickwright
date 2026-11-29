@@ -11,10 +11,14 @@ const guestDownloads = {
     'grafx2-dos': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse']
 };
 
+const dojsRevision = '46390571a06ee1ef43696464e1df34e496a720ec';
 const mediaRevision = 'c84d85eba292ea27665c6851087754b2a33c961b';
 const mediaBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${mediaRevision}/projects/dos-guest-media/`;
 export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${mediaRevision}/projects/dos-guest-media`;
+export const dojsMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${dojsRevision}/projects/dojs-dos`;
 export const guestWebMedia = {
+    dojs: {url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${dojsRevision}/projects/dojs-dos/dojs-vga.zip`,
+        size: 764825, sha256: 'f9330042b84ff41002af8cb0b2b7b4e5b374f27bdfbb2c8e1894207717099c13'},
     freedos14: {file: 'freedos-1200.img', size: 1228800,
         sha256: '54b70edf382fff83110c624319e0994e96fa6c05dd22e17dd5299b75b776a410'},
     sqlite: {file: 'sqlite-dos.zip', size: 1553649,
@@ -43,8 +47,8 @@ export async function resolveGuestDownloads (id, localFiles, {invoke, signal, ar
     for (const [index, artifactId] of guestDownloads[id].entries()) {
         signal?.throwIfAborted();
         if (files[index]) continue;
-        const {size, sha256, file} = (web ? guestWebMedia : artifacts)[artifactId];
-        const bytes = web ? (await defaultImageFetcher({url: mediaBase + file, sha256}, {signal})).bytes :
+        const {size, sha256, file, url} = (web ? guestWebMedia : artifacts)[artifactId];
+        const bytes = web ? (await defaultImageFetcher({url: url || mediaBase + file, sha256}, {signal})).bytes :
             new Uint8Array(await invoke('download_machine_media', {artifactId}));
         signal?.throwIfAborted();
         if (bytes.length !== size || (!web && await sha256Hex(bytes) !== sha256)) {

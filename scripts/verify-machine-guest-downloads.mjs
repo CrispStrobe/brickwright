@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import path from 'node:path';
 import {chromium} from 'playwright';
 
 const [url, mediaDirectory, only] = process.argv.slice(2);
-const web = mediaDirectory === '--web';
-assert.ok(url && mediaDirectory, 'Pass the app URL and --web, or a directory of verified native fixture archives.');
+assert.ok(url && mediaDirectory === '--web', 'Pass the app URL and --web. Optionally pass one profile ID.');
 
-const fixtures = web ? {
+const fixtures = {
+    'dojs-dos': ['freedos-1200.img', 'dojs-vga.zip', 'emu387.zip'],
     'sqlite-dos': ['freedos-1200.img', 'sqlite-dos.zip', 'cwsdpmi.zip', 'emu387.zip'],
     'tpasm-dos': ['freedos-1200.img', 'tpasm-dos.zip', 'emu387.zip'],
     'grafx2-dos': ['freedos-1200.img', 'grafx2.zip', 'cwsdpmi.zip', 'emu387.zip', 'cutemouse.zip']
-} : {'dojs-dos': ['freedos14', 'dojs', 'djgpp205']};
+};
 assert.ok(!only || fixtures[only], `Unknown test profile: ${only}`);
 
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -23,32 +22,13 @@ try {
         const errors = [];
         page.on('pageerror', error => errors.push(error.stack || error.message));
         await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
-        if (web) {
-            page.on('response', response => {
-                const parsed = new URL(response.url());
-                if (response.ok() && parsed.hostname === 'raw.githubusercontent.com' &&
-                    parsed.pathname.includes('/projects/dos-guest-media/')) requested.push(parsed.pathname.split('/').pop());
-            });
-        } else {
-            // Replace only native IPC transport. The actual app verifies and boots these bytes.
-            await page.route('**/__machine_test_archive__/*', async route => {
-                const id = new URL(route.request().url()).pathname.split('/').pop();
-                requested.push(id);
-                assert.ok(expected.includes(id), id);
-                await route.fulfill({path: path.join(mediaDirectory, `${id}.zip`), contentType: 'application/zip'});
-            });
-            await page.addInitScript(() => {
-                window.__TAURI__ = {core: {invoke: async (command, args) => {
-                    if (command === 'is_mobile') return false;
-                    if (command === 'recent_projects') return [];
-                    if (command === 'download_machine_media') {
-                        const response = await fetch(`/__machine_test_archive__/${args.artifactId}`);
-                        return response.arrayBuffer();
-                    }
-                    return null;
-                }}};
-            });
-        }
+        page.on('response', response => {
+            const parsed = new URL(response.url());
+            if (response.ok() && parsed.hostname === 'raw.githubusercontent.com' &&
+                /\/projects\/(dos-guest-media|dojs-dos)\//.test(parsed.pathname)) {
+                requested.push(parsed.pathname.split('/').pop());
+            }
+        });
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByTestId('bw-file-menu-trigger').click();
