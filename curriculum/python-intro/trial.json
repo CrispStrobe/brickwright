@@ -1,0 +1,933 @@
+{
+  "schemaVersion": 1,
+  "id": "python.intro.trial",
+  "contentVersion": 1,
+  "sourceIds": [
+    "brickwright.trial.prose.v1"
+  ],
+  "locales": [
+    "en",
+    "de"
+  ],
+  "runtime": {
+    "id": "python3-light-skulpt",
+    "language": "python",
+    "engine": "skulpt",
+    "version": "1.2.0",
+    "capabilities": [
+      "stdout"
+    ],
+    "qualification": "trial-pending"
+  },
+  "lessons": [
+    {
+      "id": "python.intro.programs.output",
+      "contentVersion": 1,
+      "semanticRevision": 1,
+      "localeRevisions": {
+        "en": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        },
+        "de": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        }
+      },
+      "title": {
+        "en": "First output",
+        "de": "Die erste Ausgabe"
+      },
+      "intro": {
+        "en": "Python runs these lines from top to bottom. print(...) sends a value to the output panel. Put text between matching quotes. The quotes mark where the text begins and ends; they are not printed. Each print call in this example ends its output with a new line.",
+        "de": "Python führt diese Zeilen von oben nach unten aus. print(...) gibt einen Wert im Ausgabebereich aus. Text steht zwischen passenden Anführungszeichen. Sie markieren Anfang und Ende des Textes und erscheinen nicht in der Ausgabe. Jeder print-Aufruf in diesem Beispiel beendet seine Ausgabe mit einem Zeilenumbruch."
+      },
+      "objectives": {
+        "en": [
+          "Predict two output lines in their execution order.",
+          "Write a script that produces the requested text."
+        ],
+        "de": [
+          "Sage zwei Ausgabezeilen in ihrer Ausführungsreihenfolge voraus.",
+          "Schreibe ein Skript, das den gewünschten Text ausgibt."
+        ]
+      },
+      "recommendedLessons": [],
+      "supportCards": [
+        {
+          "id": "python.intro.programs.output.support.orientation",
+          "text": {
+            "en": "The editor holds your source code. Run executes it; the output panel shows what the program prints. Check output compares the result of a particular source revision with this task's expected output. Reading this card does not complete the full editor-orientation lesson.",
+            "de": "Im Editor steht dein Quelltext. Ausführen startet das Programm; der Ausgabebereich zeigt seine Ausgabe. Ausgabe prüfen vergleicht das Ergebnis eines bestimmten Quelltextstands mit der erwarteten Ausgabe dieser Aufgabe. Diese Karte schließt die vollständige Lektion zur Editorbedienung nicht ab."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "activities": [
+        {
+          "id": "python.intro.programs.output.predict",
+          "kind": "prediction",
+          "prompt": {
+            "en": "Before running this program, choose the output you expect.",
+            "de": "Wähle vor dem Ausführen die Ausgabe, die du erwartest."
+          },
+          "exampleRef": "python.intro.code.output.predict",
+          "choices": [
+            {
+              "id": "ordered",
+              "stdout": "Ada\nMilo\n",
+              "feedback": {
+                "en": "The first call prints Ada. The second prints Milo on the next line.",
+                "de": "Der erste Aufruf gibt Ada aus. Der zweite gibt Milo in der nächsten Zeile aus."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "reversed",
+              "stdout": "Milo\nAda\n",
+              "feedback": {
+                "en": "The statements run from top to bottom. Look at which name occurs in the first call.",
+                "de": "Die Anweisungen werden von oben nach unten ausgeführt. Schau nach, welcher Name im ersten Aufruf steht."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "joined",
+              "stdout": "Ada Milo\n",
+              "feedback": {
+                "en": "These are two print calls. Each ends its output with a new line.",
+                "de": "Hier stehen zwei print-Aufrufe. Jeder beendet seine Ausgabe mit einem Zeilenumbruch."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "correctChoiceId": "ordered",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.programs.output.example",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.output.predict",
+          "explanation": {
+            "en": "Run the example and compare it with your prediction. Ada appears before Milo because its print call comes first. The quote marks stay in the source code; they do not appear in this output.",
+            "de": "Führe das Beispiel aus und vergleiche es mit deiner Vorhersage. Ada erscheint vor Milo, weil der zugehörige print-Aufruf zuerst steht. Die Anführungszeichen bleiben im Quelltext; sie erscheinen nicht in dieser Ausgabe."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.programs.output.modify",
+          "kind": "code",
+          "prompt": {
+            "en": "Change the second name to Lina. Keep Ada on the first line.",
+            "de": "Ändere den zweiten Namen zu Lina. Ada soll in der ersten Zeile bleiben."
+          },
+          "starterRef": "python.intro.code.output.predict",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "Ada\nLina\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "find-line",
+              "text": {
+                "en": "Find the call that produces the second line.",
+                "de": "Suche den Aufruf, der die zweite Zeile erzeugt."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "change-text",
+              "text": {
+                "en": "Change the text between that call's quotes.",
+                "de": "Ändere den Text zwischen den Anführungszeichen dieses Aufrufs."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.output.modify.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.output.modify.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.output.modify.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Which statement produces each line?"
+            ],
+            "de": [
+              "Welche Anweisung erzeugt welche Zeile?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "Only the second name needs to change. Single and double quotes can both delimit these strings.",
+            "de": "Nur der zweite Name muss geändert werden. Diese Zeichenketten können sowohl mit einfachen als auch mit doppelten Anführungszeichen begrenzt werden.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.programs.output.independent",
+          "kind": "code",
+          "prompt": {
+            "en": "Write a program that prints Nora and then Omar, on separate lines.",
+            "de": "Schreibe ein Programm, das zuerst Nora und dann Omar in getrennten Zeilen ausgibt."
+          },
+          "starterRef": "python.intro.code.empty-starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "Nora\nOmar\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "one-step",
+              "text": {
+                "en": "Start by producing the first requested line.",
+                "de": "Erzeuge zuerst die erste gewünschte Zeile."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "next-step",
+              "text": {
+                "en": "A second print call can produce the next line.",
+                "de": "Ein zweiter print-Aufruf kann die nächste Zeile erzeugen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.output.independent.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.output.independent.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.output.independent.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Can you explain why Nora appears first?",
+              "Can you change the names without changing their order?"
+            ],
+            "de": [
+              "Kannst du erklären, warum Nora zuerst erscheint?",
+              "Kannst du die Namen ändern, ohne ihre Reihenfolge zu ändern?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "Two print calls are one way to produce the two lines. The check accepts any supported program with this exact output; it does not require an exact copy of the reference source.",
+            "de": "Zwei print-Aufrufe sind eine Möglichkeit, die zwei Zeilen zu erzeugen. Die Prüfung akzeptiert jedes unterstützte Programm mit genau dieser Ausgabe; der Quelltext muss nicht mit der Musterlösung übereinstimmen.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ]
+    },
+    {
+      "id": "python.intro.programs.expressions",
+      "contentVersion": 1,
+      "semanticRevision": 1,
+      "localeRevisions": {
+        "en": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        },
+        "de": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        }
+      },
+      "title": {
+        "en": "Calculations and text",
+        "de": "Berechnungen und Text"
+      },
+      "intro": {
+        "en": "An expression describes a calculation. Python evaluates 6 + 2 to the number 8. print(6 + 2) displays that result. With quotes, \"6 + 2\" is text, so Python displays those characters instead of calculating. A bare expression in a script produces no output. Some interactive prompts echo expression results; this lesson runs a script.",
+        "de": "Ein Ausdruck beschreibt eine Berechnung. Python wertet 6 + 2 zur Zahl 8 aus. print(6 + 2) zeigt dieses Ergebnis an. Mit Anführungszeichen ist \"6 + 2\" ein Text: Python gibt die Zeichen aus, statt zu rechnen. Ein Ausdruck allein erzeugt in einem Skript keine Ausgabe. Manche interaktiven Eingabeaufforderungen zeigen Ausdrucksergebnisse automatisch an; in dieser Lektion führen wir ein Skript aus."
+      },
+      "objectives": {
+        "en": [
+          "Distinguish calculated numbers from quoted text.",
+          "Distinguish script output from an expression that is not printed."
+        ],
+        "de": [
+          "Unterscheide berechnete Zahlen von Text in Anführungszeichen.",
+          "Unterscheide eine Skriptausgabe von einem Ausdruck, der nicht ausgegeben wird."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.output"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.programs.expressions.support.literal-values",
+          "text": {
+            "en": "A number such as 6 is a literal value. Here + adds, - subtracts and * multiplies. Text such as \"6 + 2\" is a different kind of value. This brief preview does not complete the full values-and-types lesson.",
+            "de": "Eine Zahl wie 6 ist ein direkt angegebener Wert. Hier bedeutet + addieren, - subtrahieren und * multiplizieren. Text wie \"6 + 2\" ist eine andere Art von Wert. Diese kurze Vorschau schließt die vollständige Lektion zu Werten und Typen nicht ab."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "activities": [
+        {
+          "id": "python.intro.programs.expressions.predict",
+          "kind": "prediction",
+          "prompt": {
+            "en": "This program runs as a script. Which output will it produce? Make your prediction before running it.",
+            "de": "Dieses Programm wird als Skript ausgeführt. Welche Ausgabe erzeugt es? Gib deine Vorhersage vor dem Ausführen ab."
+          },
+          "exampleRef": "python.intro.code.expressions.predict",
+          "choices": [
+            {
+              "id": "script",
+              "stdout": "8\n6 + 2\n",
+              "feedback": {
+                "en": "The first call prints the calculation's result. The second prints text. The final expression does not print anything.",
+                "de": "Der erste Aufruf gibt das Rechenergebnis aus. Der zweite gibt Text aus. Der letzte Ausdruck erzeugt keine Ausgabe."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "all-calculated",
+              "stdout": "8\n8\n",
+              "feedback": {
+                "en": "Quotes make the second argument text. Python does not calculate the characters inside that string.",
+                "de": "Durch die Anführungszeichen wird das zweite Argument zu Text. Python rechnet die Zeichen in dieser Zeichenkette nicht aus."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "echo",
+              "stdout": "8\n6 + 2\n8\n",
+              "feedback": {
+                "en": "A script does not automatically display the value of a bare expression. Only the two print calls produce output here.",
+                "de": "Ein Skript zeigt den Wert eines alleinstehenden Ausdrucks nicht automatisch an. Hier erzeugen nur die zwei print-Aufrufe eine Ausgabe."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "correctChoiceId": "script",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.programs.expressions.example",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.expressions.predict",
+          "explanation": {
+            "en": "Run and compare. The first line calculates and prints. The second prints text. The last expression is evaluated, but its value is not sent to output.",
+            "de": "Führe das Programm aus und vergleiche. Die erste Zeile berechnet und druckt das Ergebnis. Die zweite gibt Text aus. Der letzte Ausdruck wird ausgewertet, aber sein Wert wird nicht ausgegeben."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.programs.expressions.modify",
+          "kind": "code",
+          "prompt": {
+            "en": "Change the program so it calculates nine minus four and displays the result.",
+            "de": "Ändere das Programm so, dass es neun minus vier berechnet und das Ergebnis ausgibt."
+          },
+          "starterRef": "python.intro.code.expressions.modify.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "5\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "text-or-number",
+              "text": {
+                "en": "Is the argument inside print text or a calculation?",
+                "de": "Steht in print ein Text oder eine Berechnung?"
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "quotes",
+              "text": {
+                "en": "Quotes make these characters text.",
+                "de": "Die Anführungszeichen machen diese Zeichen zu einem Text."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.expressions.modify.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.expressions.modify.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.expressions.modify.starter"
+          ],
+          "selfReview": {
+            "en": [
+              "Does your program calculate with 9 and 4?",
+              "What changes when you remove the quotes?"
+            ],
+            "de": [
+              "Rechnet dein Programm mit 9 und 4?",
+              "Was ändert sich, wenn du die Anführungszeichen entfernst?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "Without quotes, 9 - 4 is evaluated before print displays its result. A hardcoded 5 can also pass the output check; that result alone does not establish use or understanding of the expression.",
+            "de": "Ohne Anführungszeichen wird 9 - 4 ausgewertet, bevor print das Ergebnis ausgibt. Auch eine direkt ausgegebene 5 kann die Ausgabeprüfung bestehen; dieses Ergebnis allein belegt weder die Verwendung noch das Verständnis des Ausdrucks.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.programs.expressions.independent",
+          "kind": "code",
+          "prompt": {
+            "en": "Six trays each hold three tokens. Write an expression that calculates the total and print its result on one line.",
+            "de": "Auf sechs Tabletts liegen jeweils drei Spielsteine. Schreibe einen Ausdruck, der die Gesamtzahl berechnet, und gib sein Ergebnis in einer Zeile aus."
+          },
+          "starterRef": "python.intro.code.empty-starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "18\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "equal-groups",
+              "text": {
+                "en": "There are six equal groups of three.",
+                "de": "Es gibt sechs gleich große Gruppen mit jeweils drei Spielsteinen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "multiplication",
+              "text": {
+                "en": "In Python, * multiplies two numbers.",
+                "de": "In Python multipliziert * zwei Zahlen."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.expressions.independent.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.expressions.independent.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.expressions.independent.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "What does each number in your expression represent?",
+              "Does your source show the calculation, rather than only its answer?"
+            ],
+            "de": [
+              "Wofür steht jede Zahl in deinem Ausdruck?",
+              "Zeigt dein Quelltext die Berechnung oder nur deren Ergebnis?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "Multiplying 6 by 3 gives 18. Reversing these two factors is another valid expression. The automatic check establishes output only; your explanation and use of an expression remain separate review evidence.",
+            "de": "6 mal 3 ergibt 18. Die beiden Faktoren zu vertauschen ergibt einen weiteren gültigen Ausdruck. Die automatische Prüfung bestätigt nur die Ausgabe; deine Erklärung und die Verwendung eines Ausdrucks bleiben eigene Prüfpunkte.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ]
+    },
+    {
+      "id": "python.intro.variables.assignment",
+      "contentVersion": 1,
+      "semanticRevision": 1,
+      "localeRevisions": {
+        "en": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        },
+        "de": {
+          "revision": 1,
+          "sourceRevision": 1,
+          "review": "draft"
+        }
+      },
+      "title": {
+        "en": "Names and assignment",
+        "de": "Namen und Zuweisungen"
+      },
+      "intro": {
+        "en": "An assignment places a name on the left of = and an expression on the right. Python evaluates the right side, then binds the name to its result. saved = apples makes both names refer to the same integer object. Later, apples = 9 changes what apples refers to. It does not change saved. These examples use whole numbers; changing mutable collections is a later topic.",
+        "de": "Bei einer Zuweisung steht links von = ein Name und rechts ein Ausdruck. Python wertet die rechte Seite aus und bindet den Namen an das Ergebnis. Nach saved = apples beziehen sich beide Namen auf dasselbe Ganzzahlobjekt. Später ändert apples = 9, worauf sich apples bezieht. Die Bindung von saved bleibt unverändert. Diese Beispiele verwenden ganze Zahlen; veränderliche Sammlungen behandeln wir später."
+      },
+      "objectives": {
+        "en": [
+          "Explain which name refers to which value after these assignments.",
+          "Use names in a calculation and distinguish an earlier result from a later assignment."
+        ],
+        "de": [
+          "Erkläre, welcher Name nach diesen Zuweisungen an welchen Wert gebunden ist.",
+          "Verwende Namen in einer Berechnung und unterscheide ein früheres Ergebnis von einer späteren Zuweisung."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.output",
+        "python.intro.programs.expressions"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.variables.assignment.support.binding-preview",
+          "text": {
+            "en": "The code names stay the same in both languages. saved refers to an earlier value; width, height and area describe a rectangle. One = assigns a result to a name; it does not ask whether two values are equal. This short rebinding contrast does not complete the later tracing or mutable-reference lessons.",
+            "de": "Die Namen im Code bleiben in beiden Sprachen gleich. saved bezieht sich auf einen früheren Wert; width, height und area beschreiben Breite, Höhe und Fläche eines Rechtecks. Ein = weist einem Namen ein Ergebnis zu; es fragt nicht, ob zwei Werte gleich sind. Dieser kurze Vergleich von Bindungen schließt spätere Lektionen zum Nachverfolgen von Zuständen oder zu veränderlichen Objekten nicht ab."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "activities": [
+        {
+          "id": "python.intro.variables.assignment.predict",
+          "kind": "prediction",
+          "prompt": {
+            "en": "After these assignments, what will the two print calls display? Predict before running.",
+            "de": "Was zeigen die zwei print-Aufrufe nach diesen Zuweisungen an? Gib deine Vorhersage vor dem Ausführen ab."
+          },
+          "exampleRef": "python.intro.code.assignment.predict",
+          "choices": [
+            {
+              "id": "separate-bindings",
+              "stdout": "4\n9\n",
+              "feedback": {
+                "en": "saved still refers to 4. The later assignment binds apples to 9.",
+                "de": "saved ist weiterhin an 4 gebunden. Die spätere Zuweisung bindet apples an 9."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "linked-names",
+              "stdout": "9\n9\n",
+              "feedback": {
+                "en": "saved does not automatically follow later assignments to apples. Trace each assignment in order.",
+                "de": "saved folgt späteren Zuweisungen an apples nicht automatisch. Gehe die Zuweisungen der Reihe nach durch."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "unchanged",
+              "stdout": "4\n4\n",
+              "feedback": {
+                "en": "The assignment apples = 9 changes the binding of apples. It leaves saved alone.",
+                "de": "Die Zuweisung apples = 9 ändert die Bindung von apples. saved bleibt unverändert."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "correctChoiceId": "separate-bindings",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.variables.assignment.example",
+          "kind": "workedExample",
+          "exampleRef": "python.intro.code.assignment.predict",
+          "explanation": {
+            "en": "First apples refers to 4. Then saved also refers to 4. The next assignment makes apples refer to 9. The two print calls therefore display 4 and 9. The earlier assignment did not store a formula that keeps saved synchronized with apples.",
+            "de": "Zuerst ist apples an 4 gebunden. Danach ist auch saved an 4 gebunden. Die nächste Zuweisung bindet apples an 9. Deshalb geben die beiden print-Aufrufe 4 und 9 aus. Die frühere Zuweisung hat keine Formel gespeichert, die saved mit apples synchron hält."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.variables.assignment.modify",
+          "kind": "code",
+          "prompt": {
+            "en": "Add an assignment after apples = 9 so both print calls display 9. Leave the print lines unchanged.",
+            "de": "Ergänze nach apples = 9 eine Zuweisung, damit beide print-Aufrufe 9 anzeigen. Lass die print-Zeilen unverändert."
+          },
+          "starterRef": "python.intro.code.assignment.predict",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "9\n9\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "first-name",
+              "text": {
+                "en": "Which name is used by the first print call?",
+                "de": "Welchen Namen verwendet der erste print-Aufruf?"
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "bind-again",
+              "text": {
+                "en": "Bind that name again after apples has changed.",
+                "de": "Binde diesen Namen erneut, nachdem apples geändert wurde."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.assignment.modify.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.assignment.modify.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.assignment.modify.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Did you add an assignment after apples changed?",
+              "Did you keep the original print statements?"
+            ],
+            "de": [
+              "Hast du nach der Änderung von apples eine Zuweisung ergänzt?",
+              "Hast du die ursprünglichen print-Anweisungen beibehalten?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "Assigning to saved again makes it refer to the current value of apples. A literal assignment of 9 also meets this fixed task. Output success alone does not verify that the requested source changes were made; review them separately.",
+            "de": "Eine erneute Zuweisung an saved bindet den Namen an den aktuellen Wert von apples. Auch die direkte Zuweisung von 9 erfüllt diese feste Aufgabe. Eine passende Ausgabe allein prüft nicht, ob die gewünschten Quelltextänderungen vorgenommen wurden; prüfe sie getrennt.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "id": "python.intro.variables.assignment.independent",
+          "kind": "code",
+          "prompt": {
+            "en": "Create area using width times height. Then change width to 8. Print area, followed by width, on separate lines. Explain why area keeps its earlier value.",
+            "de": "Berechne area als width mal height. Ändere danach width zu 8. Gib zuerst area und dann width in getrennten Zeilen aus. Erkläre, warum area seinen zuvor berechneten Wert behält."
+          },
+          "starterRef": "python.intro.code.assignment.independent.starter",
+          "assessment": {
+            "version": 1,
+            "kind": "stdout",
+            "expected": "15\n8\n",
+            "newlinePolicy": "normalize-crlf"
+          },
+          "hints": [
+            {
+              "id": "order",
+              "text": {
+                "en": "Calculate area before changing width.",
+                "de": "Berechne area, bevor du width änderst."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            },
+            {
+              "id": "earlier-result",
+              "text": {
+                "en": "An assignment uses the values available when that statement runs.",
+                "de": "Eine Zuweisung verwendet die Werte, die beim Ausführen dieser Anweisung verfügbar sind."
+              },
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ]
+            }
+          ],
+          "solutionRef": "python.intro.code.assignment.independent.reference",
+          "alternateSolutionRefs": [
+            "python.intro.code.assignment.independent.alternate"
+          ],
+          "negativeControlRefs": [
+            "python.intro.code.assignment.independent.wrong"
+          ],
+          "selfReview": {
+            "en": [
+              "Was area calculated before width changed?",
+              "Why does changing width not recalculate area?",
+              "Does your code use the requested assignments, as well as produce the expected output?"
+            ],
+            "de": [
+              "Wurde area berechnet, bevor width geändert wurde?",
+              "Warum wird area durch die Änderung von width nicht neu berechnet?",
+              "Verwendet dein Code die gewünschten Zuweisungen und erzeugt er die erwartete Ausgabe?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "en": "The multiplication is evaluated while width is 5, so area refers to 15. The later assignment changes width to 8 without recalculating area. Swapping the multiplication's factors is valid. The output check and the explanation of these bindings provide different evidence.",
+            "de": "Die Multiplikation wird ausgewertet, während width den Wert 5 hat. Daher ist area an 15 gebunden. Die spätere Zuweisung ändert width zu 8, ohne area neu zu berechnen. Die Faktoren der Multiplikation dürfen vertauscht werden. Die Ausgabeprüfung und die Erklärung dieser Bindungen liefern unterschiedliche Nachweise.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        }
+      ],
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ]
+    }
+  ],
+  "codeAssets": [
+    {
+      "id": "python.intro.code.empty-starter",
+      "path": "python-intro/code/empty-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.predict",
+      "path": "python-intro/code/output-predict.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.modify.reference",
+      "path": "python-intro/code/output-modify-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.modify.alternate",
+      "path": "python-intro/code/output-modify-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.modify.wrong",
+      "path": "python-intro/code/output-modify-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.independent.reference",
+      "path": "python-intro/code/output-independent-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.independent.alternate",
+      "path": "python-intro/code/output-independent-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.output.independent.wrong",
+      "path": "python-intro/code/output-independent-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.predict",
+      "path": "python-intro/code/expressions-predict.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.modify.starter",
+      "path": "python-intro/code/expressions-modify-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.modify.reference",
+      "path": "python-intro/code/expressions-modify-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.modify.alternate",
+      "path": "python-intro/code/expressions-modify-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.independent.reference",
+      "path": "python-intro/code/expressions-independent-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.independent.alternate",
+      "path": "python-intro/code/expressions-independent-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.expressions.independent.wrong",
+      "path": "python-intro/code/expressions-independent-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.predict",
+      "path": "python-intro/code/assignment-predict.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.modify.reference",
+      "path": "python-intro/code/assignment-modify-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.modify.alternate",
+      "path": "python-intro/code/assignment-modify-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.modify.wrong",
+      "path": "python-intro/code/assignment-modify-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.independent.starter",
+      "path": "python-intro/code/assignment-independent-starter.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.independent.reference",
+      "path": "python-intro/code/assignment-independent-reference.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.independent.alternate",
+      "path": "python-intro/code/assignment-independent-alternate.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "id": "python.intro.code.assignment.independent.wrong",
+      "path": "python-intro/code/assignment-independent-wrong.py",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    }
+  ]
+}

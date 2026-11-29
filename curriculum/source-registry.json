@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": 1,
+  "originalPolicy": {
+    "prose": "CC-BY-4.0",
+    "code": "BSD-3-Clause",
+    "declaration": "README.md"
+  },
+  "licenses": [
+    {
+      "id": "brickwright-bsd-3-clause",
+      "licenseId": "BSD-3-Clause",
+      "path": "licenses/BSD-3-Clause.txt",
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+      "bytes": 1520
+    },
+    {
+      "id": "cc-by-4.0",
+      "licenseId": "CC-BY-4.0",
+      "path": "licenses/CC-BY-4.0.txt",
+      "sha256": "d557539df68e771cc1eedcc91d13f70fca930e508d11eedcafa4b15db49e3744",
+      "bytes": 17023,
+      "templateSource": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "templateRepository": "spdx/license-list-data",
+      "templateBlob": "13ca539f377dc705af32b8d2ce89262298ea2f06"
+    },
+    {
+      "id": "python-docs-0bsd",
+      "licenseId": "0BSD",
+      "path": "licenses/python-docs-0BSD.txt",
+      "sha256": "e3b5ce5953424d4cd155b278894d97194d31023e5c251c254c0356aa0c1f9bad",
+      "bytes": 740
+    }
+  ],
+  "sources": [
+    {
+      "id": "brickwright.trial.prose.v1",
+      "kind": "original",
+      "status": "approved",
+      "title": "Brickwright Academy original trial prose",
+      "authors": [
+        "Brickwright contributors"
+      ],
+      "sourceUrl": "https://github.com/CrispStrobe/brickwright",
+      "upstreamLicenseExpression": "CC-BY-4.0",
+      "selectedLicenseExpression": "CC-BY-4.0",
+      "noticeIds": [
+        "cc-by-4.0"
+      ],
+      "allowedKinds": [
+        "prose"
+      ],
+      "scope": "Original English and German trial explanations, prompts, feedback and reference-card descriptions; excludes program files and third-party expression.",
+      "review": {
+        "by": "Brickwright Academy implementation",
+        "date": "2026-11-29",
+        "scope": "Original-content license policy selected in the merged Academy claim; this is not a claim of independent pedagogical or translation review."
+      }
+    },
+    {
+      "id": "brickwright.trial.code.v1",
+      "kind": "original",
+      "status": "approved",
+      "title": "Brickwright Academy original Python trial code",
+      "authors": [
+        "Christian Ströbele (CrispStrobe)",
+        "Brickwright contributors"
+      ],
+      "sourceUrl": "https://github.com/CrispStrobe/brickwright",
+      "upstreamLicenseExpression": "BSD-3-Clause",
+      "selectedLicenseExpression": "BSD-3-Clause",
+      "noticeIds": [
+        "brickwright-bsd-3-clause"
+      ],
+      "allowedKinds": [
+        "code"
+      ],
+      "scope": "Original trial examples, starters, solutions and negative controls; exact root BSD notice retained in every Python file.",
+      "review": {
+        "by": "Brickwright Academy implementation",
+        "date": "2026-11-29",
+        "scope": "Original-content policy; runtime qualification is independent."
+      }
+    },
+    {
+      "id": "python.docs.3.13.0.assignment",
+      "kind": "external",
+      "status": "approved",
+      "title": "Python 3.13.0 documentation: assignment code excerpt",
+      "authors": [
+        "Python documentation contributors",
+        "Python Software Foundation"
+      ],
+      "sourceUrl": "https://github.com/python/cpython/blob/60403a5409ff2c3f3b07dd2ca91a7a3e096839c7/Doc/tutorial/introduction.rst#L96-L98",
+      "revision": "60403a5409ff2c3f3b07dd2ca91a7a3e096839c7",
+      "upstreamLicenseExpression": "PSF-2.0 OR 0BSD",
+      "selectedLicenseExpression": "0BSD",
+      "noticeIds": [
+        "python-docs-0bsd"
+      ],
+      "allowedKinds": [
+        "code"
+      ],
+      "approvedAssets": [
+        {
+          "path": "references/python-docs-assignment.py",
+          "sha256": "b60b08470e5f0a215fd3243893b9f719f910b581e58051645525c530d142c6d6"
+        }
+      ],
+      "scope": "Only code lines 96–98 in the pinned tutorial; excludes surrounding prose, other examples, media and the runtime.",
+      "upstream": {
+        "path": "Doc/tutorial/introduction.rst",
+        "startLine": 96,
+        "endLine": 98,
+        "sha256": "63064d9dbec912a6d0e89089b16544e5488fbdc06293be4fa8df3c64d37739f0",
+        "bytes": 18984
+      },
+      "evidence": [
+        {
+          "role": "license",
+          "path": "sources/evidence/python-3.13.0-LICENSE.txt",
+          "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+          "bytes": 13809
+        },
+        {
+          "role": "scope",
+          "path": "sources/evidence/python-docs-assignment.json",
+          "sha256": "26577a1873ee4fde0216388bb3b2a8ae645aee76d9681cbbc6d930acfee3addc",
+          "bytes": 1254
+        }
+      ],
+      "review": {
+        "by": "Codex source-scope review",
+        "date": "2026-11-29",
+        "scope": "Pinned LICENSE explicitly grants PSF-2.0 OR 0BSD for documentation code; select 0BSD for this excerpt only. Retrieved source and license bytes reproduced Git blob identities. No runtime qualification implied."
+      }
+    }
+  ],
+  "references": [
+    {
+      "id": "python.reference.assignment",
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ],
+      "optional": true,
+      "title": {
+        "en": "A Python documentation example",
+        "de": "Ein Beispiel aus der Python-Dokumentation"
+      },
+      "description": {
+        "en": "Explore this separately attributed code example after the three lessons. Change the width or height and predict the product. It does not add lesson completion credit.",
+        "de": "Erkunde dieses separat gekennzeichnete Codebeispiel nach den drei Lektionen. Ändere die Breite oder Höhe und sage das Produkt voraus. Es zählt nicht als zusätzliche abgeschlossene Lektion."
+      },
+      "codeAssetId": "python.docs.assignment",
+      "codeAsset": {
+        "id": "python.docs.assignment",
+        "path": "references/python-docs-assignment.py",
+        "sourceIds": [
+          "python.docs.3.13.0.assignment"
+        ],
+        "modifications": "Removed interactive prompts and printed the final expression.",
+        "expectedStdout": "900\n"
+      }
+    }
+  ]
+}

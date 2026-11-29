@@ -1,7 +1,8 @@
 # Academy browser budget registration repair — 2026-11-29
 
 - Owner: Codex, completing the owner's approved Academy implementation and landing.
-- Status: CLAIMED — claim-only addendum before the bounded CI repair.
+- Status: DONE — bounded registration and mutation-target repair; final-head
+  automatic qualification remains required before landing in PR #1875.
 - Base: `82b5afda0b31b43a225aa823c303f30ed01b549b`.
 - Isolation: the existing dedicated Academy checkout and implementation branch.
 
@@ -36,3 +37,13 @@ controls. Preserve the successful production-browser evidence. Release this
 claim in the corrected implementation checkpoint and require its normal
 automatic final-head qualification before landing. No unchanged failed run
 is rerun and no duplicate workflow is manually dispatched.
+
+Both failures reproduced (six controls: four passed, two failed). The
+unchanged producer added exactly the Academy zero-reading entry; removing
+that generated block restores every prior readings byte. All 263 earlier
+entries, workflow bytes, generator, budgets and browser assertions remain
+unchanged. The managed-gate mutation still requires exactly one correction
+and now names its selected gate. Six budget controls, 31 related controls
+and the expanded 416-test focused group pass with zero failures or skips.
+See [the CI repair receipt](../docs/academy-trial/2026-11-29/ci-budget-repair.json)
+and [the actual production-browser evidence](../docs/academy-trial/2026-11-29/hosted-production-qualification.json).

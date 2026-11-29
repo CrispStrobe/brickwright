@@ -1,0 +1,175 @@
+✔ Ubuntu mirror preparation retains suites, components, architectures and signing authority (0.972268ms)
+✔ unrelated repositories, lookalike hosts and signing fields are never rewritten (0.139198ms)
+✔ actual apt files are updated once, retaining permissions and unrelated content (10.133152ms)
+✔ the actual runner mirror-list indirection preserves fallback priorities and signing fields (6.365901ms)
+✔ Tauri test prepares the official mirror from repository root before package installation (1.543339ms)
+✖ ordinary CI prefers the official archive without discarding the distinct runner fallback (2.594274ms)
+✖ numeric priorities determine preference regardless of line order and retain matching metadata (0.423721ms)
+✖ an already preferred archive leaves all bytes unchanged (0.298744ms)
+✖ ambiguous priorities, endpoint multiplicity and different mirror scopes are not reconfigured (0.308559ms)
+✖ comments, unrelated repositories and lookalike hosts remain byte-identical around the known pair (0.421538ms)
+✖ real source files retain direct normalization, signatures, mirror indirection, permissions and idempotence (18.688093ms)
+✔ ordinary Build uses the fallback entry point in all five existing preparation steps (20.170881ms)
+✔ sealed x86 and Tauri consumers keep the original entry point (3.520413ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 7
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 158.046547
+
+✖ failing tests:
+
+test at test/ci-ubuntu-mirror-fallback.test.mjs:18:1
+✖ ordinary CI prefers the official archive without discarding the distinct runner fallback (2.594274ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+    'https://archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+  +   'https://archive.ubuntu.com/ubuntu/\tpriority:2\n' +
+  -   'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n' +
+      'https://security.ubuntu.com/ubuntu/\tpriority:3\n'
+  
+      at TestContext.<anonymous> (file://[checkout]/test/ci-ubuntu-mirror-fallback.test.mjs:20:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n',
+    expected: 'https://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ci-ubuntu-mirror-fallback.test.mjs:26:1
+✖ numeric priorities determine preference regardless of line order and retain matching metadata (0.423721ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+    '# Keep these fields and CRLF endings.\r\n' +
+  +   '  https://archive.ubuntu.com/ubuntu/\tarch:amd64 priority:11 type:deb\r\n' +
+  +   'https://archive.ubuntu.com/ubuntu\tpriority:2 type:deb arch:amd64'
+  -   '  https://azure.archive.ubuntu.com/ubuntu\tarch:amd64 priority:11 type:deb\r\n' +
+  -   'https://archive.ubuntu.com/ubuntu/\tpriority:2 type:deb arch:amd64'
+  
+      at TestContext.<anonymous> (file://[checkout]/test/ci-ubuntu-mirror-fallback.test.mjs:30:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '# Keep these fields and CRLF endings.\r\n  https://archive.ubuntu.com/ubuntu/\tarch:amd64 priority:11 type:deb\r\nhttps://archive.ubuntu.com/ubuntu\tpriority:2 type:deb arch:amd64',
+    expected: '# Keep these fields and CRLF endings.\r\n  https://azure.archive.ubuntu.com/ubuntu\tarch:amd64 priority:11 type:deb\r\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2 type:deb arch:amd64',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ci-ubuntu-mirror-fallback.test.mjs:34:1
+✖ an already preferred archive leaves all bytes unchanged (0.298744ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'https://archive.ubuntu.com/ubuntu/\tpriority:40\n' +
+  - 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:40\n' +
+      'https://security.ubuntu.com/ubuntu/\tpriority:50\n' +
+      'https://archive.ubuntu.com/ubuntu/\tpriority:7\n'
+  
+      at TestContext.<anonymous> (file://[checkout]/test/ci-ubuntu-mirror-fallback.test.mjs:36:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://archive.ubuntu.com/ubuntu/\tpriority:40\nhttps://security.ubuntu.com/ubuntu/\tpriority:50\nhttps://archive.ubuntu.com/ubuntu/\tpriority:7\n',
+    expected: 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:40\nhttps://security.ubuntu.com/ubuntu/\tpriority:50\nhttps://archive.ubuntu.com/ubuntu/\tpriority:7\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ci-ubuntu-mirror-fallback.test.mjs:39:1
+✖ ambiguous priorities, endpoint multiplicity and different mirror scopes are not reconfigured (0.308559ms)
+  AssertionError [ERR_ASSERTION]: http://azure.archive.ubuntu.com/ubuntu/	priority:1
+  https://archive.ubuntu.com/ubuntu/	priority:1
+  
+  + actual - expected
+  
+  + 'https://archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+  - 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+      'https://archive.ubuntu.com/ubuntu/\tpriority:1\n'
+  
+      at TestContext.<anonymous> (file://[checkout]/test/ci-ubuntu-mirror-fallback.test.mjs:56:40)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'https://archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:1\n',
+    expected: 'http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:1\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ci-ubuntu-mirror-fallback.test.mjs:59:1
+✖ comments, unrelated repositories and lookalike hosts remain byte-identical around the known pair (0.421538ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+    '# http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+      '\n' +
+      'https://azure.archive.ubuntu.com.evil.invalid/ubuntu/\tpriority:1\n' +
+      'https://azure.archive.ubuntu.com/ubuntu-private/\tpriority:1\n' +
+      'https://archive.ubuntu.com.evil.invalid/ubuntu/\tpriority:1\n' +
+      'https://private.invalid/path/http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+      'https://archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+  +   'https://archive.ubuntu.com/ubuntu/\tpriority:2\n' +
+  -   'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n' +
+      'https://security.ubuntu.com/ubuntu/\tpriority:3\n'
+  
+      at TestContext.<anonymous> (file://[checkout]/test/ci-ubuntu-mirror-fallback.test.mjs:68:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '# http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n\nhttps://azure.archive.ubuntu.com.evil.invalid/ubuntu/\tpriority:1\nhttps://azure.archive.ubuntu.com/ubuntu-private/\tpriority:1\nhttps://archive.ubuntu.com.evil.invalid/ubuntu/\tpriority:1\nhttps://private.invalid/path/http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n',
+    expected: '# http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\n\nhttps://azure.archive.ubuntu.com.evil.invalid/ubuntu/\tpriority:1\nhttps://azure.archive.ubuntu.com/ubuntu-private/\tpriority:1\nhttps://archive.ubuntu.com.evil.invalid/ubuntu/\tpriority:1\nhttps://private.invalid/path/http://azure.archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/ci-ubuntu-mirror-fallback.test.mjs:72:1
+✖ real source files retain direct normalization, signatures, mirror indirection, permissions and idempotence (18.688093ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+    'https://archive.ubuntu.com/ubuntu/\tpriority:1\n' +
+  +   'https://archive.ubuntu.com/ubuntu/\tpriority:2\n' +
+  -   'http://azure.archive.ubuntu.com/ubuntu/\tpriority:2\n' +
+      'https://security.ubuntu.com/ubuntu/\tpriority:3\n'
+  
+      at TestContext.<anonymous> (file://[checkout]/test/ci-ubuntu-mirror-fallback.test.mjs:91:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'https://archive.ubuntu.com/ubuntu/\tpriority:1\nhttps://archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n',
+    expected: 'https://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://azure.archive.ubuntu.com/ubuntu/\tpriority:2\nhttps://security.ubuntu.com/ubuntu/\tpriority:3\n',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

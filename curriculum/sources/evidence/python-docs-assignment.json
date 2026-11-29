@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "repository": "python/cpython",
+  "release": "v3.13.0",
+  "commit": "60403a5409ff2c3f3b07dd2ca91a7a3e096839c7",
+  "path": "Doc/tutorial/introduction.rst",
+  "locator": {
+    "startLine": 96,
+    "endLine": 98
+  },
+  "upstreamSha256": "63064d9dbec912a6d0e89089b16544e5488fbdc06293be4fa8df3c64d37739f0",
+  "upstreamBytes": 18984,
+  "upstreamGitBlob": "054bac59c955d5a960cfffbf5046749c63059be2",
+  "codeExcerpt": "   >>> width = 20\n   >>> height = 5 * 9\n   >>> width * height\n",
+  "licensePath": "LICENSE",
+  "licenseSha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+  "licenseBytes": 13809,
+  "licenseGitBlob": "14603b95c2e23b5a4cd6ff93f50348d1817f7638",
+  "scope": "Only the three code lines in the identified example; surrounding tutorial prose, other examples, media and runtime are excluded.",
+  "verification": "GitHub connector bytes reproduced both Git blob identities; LICENSE lines 65–67 grant PSF-2.0 OR 0BSD for documentation code, and lines 265–277 supply the selected 0BSD text.",
+  "reviewedBy": "Codex source-scope review",
+  "reviewedAt": "2026-11-29",
+  "changes": "Removed interactive prompts and wrapped the final expression in print().",
+  "runtimeQualification": "pending"
+}

@@ -15,6 +15,9 @@ import {validateCrispBasicPseudocode, crispBasicModeError}
 // maximized chrome). Fixtures that observe them define their own; otherwise
 // they are neutral here, as they are for an editor with no machine attached.
 const machineHookDefaults = {
+    // An ordinary Code fixture has no Academy panel or retained trial document.
+    'academyOwnsDocument': 'academyOwnsDocument () { return false; }',
+    'updateAcademyOwnership': 'updateAcademyOwnership () {}',
     'leaveCp1': 'leaveCp1 () {}',
     'leaveCardiac': 'leaveCardiac () {}',
     'detachCardiac': 'detachCardiac () {}',

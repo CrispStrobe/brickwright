@@ -29,7 +29,8 @@ import {derive, commentFor, applyToWorkflow, READINGS, FACTOR, FLOOR, CAP, MIN_R
 const ROOT = path.resolve(import.meta.dirname, '..');
 const yml = readFileSync(process.env.BW_BUILD_YML || path.join(ROOT, '.github/workflows/build.yml'), 'utf8');
 const readings = JSON.parse(readFileSync(READINGS, 'utf8'));
-const gates = gateJob(parseJobs(yml)).steps.filter(s => isBrowserStep(s.name));
+const browserJob = gateJob(parseJobs(yml));
+const gates = browserJob.steps.filter(s => isBrowserStep(s.name));
 
 test('the readings file is the generator\'s, names its runs, and covers exactly the gates build.yml has', () => {
     assert.ok(readings.newestRun && readings.runsScanned >= 20, 'the readings name the runs they came from');
@@ -91,10 +92,18 @@ test('mutation: one literal edited is red naming the step; a gate with no readin
     assert.equal(changes.length, 1, changes.join('\n'));
     assert.match(changes[0], new RegExp(`^${target.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: ${Number(target.timeout) + 1} → ${target.timeout}`));
     // the hand-off literal is held to the same number
-    const handoff = yml.replace(/BW_STEP_BUDGET_MIN=(\d+)/, (m, n) => `BW_STEP_BUDGET_MIN=${Number(n) + 1}`);
+    const lines = yml.split('\n');
+    const handoffStep = browserJob.steps.map((step, index) => ({name: step.name,
+        body: lines.slice(step.line - 1, (browserJob.steps[index + 1]?.line ?? lines.length + 1) - 1).join('\n')
+    })).find(step => isBrowserStep(step.name) && /BW_STEP_BUDGET_MIN=\d+/.test(step.body));
+    assert.ok(handoffStep, 'a managed browser gate carries a budget hand-off');
+    const handoff = yml.replace(handoffStep.body,
+        handoffStep.body.replace(/BW_STEP_BUDGET_MIN=(\d+)/, (m, n) => `BW_STEP_BUDGET_MIN=${Number(n) + 1}`));
     assert.notEqual(handoff, yml, 'mutation anchor');
-    assert.equal(applyToWorkflow(handoff, readings).changes.length, 1);
-    assert.match(applyToWorkflow(handoff, readings).changes[0], /BW_STEP_BUDGET_MIN=\d+ → \d+$/);
+    const handoffChanges = applyToWorkflow(handoff, readings).changes;
+    assert.equal(handoffChanges.length, 1);
+    assert.ok(handoffChanges[0].startsWith(`${handoffStep.name}: BW_STEP_BUDGET_MIN=`));
+    assert.match(handoffChanges[0], /BW_STEP_BUDGET_MIN=\d+ → \d+$/);
     const without = {...readings, steps: {...readings.steps}}; delete without.steps[target.name];
     const missing = gates.filter(g => !without.steps[g.name]).map(g => g.name);
     assert.deepEqual(missing, [target.name]);

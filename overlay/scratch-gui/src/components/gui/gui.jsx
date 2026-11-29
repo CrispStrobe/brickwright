@@ -218,6 +218,18 @@ const GUIComponent = props => {
     const [lessonsOpen, setLessonsOpen] = React.useState(false);
     const [activeLessonId, setActiveLessonId] = React.useState(null);
     const [lessonInitialEvent, setLessonInitialEvent] = React.useState('');
+    const [academyRequest, setAcademyRequest] = React.useState(null);
+    const academyRequestSerial = React.useRef(0);
+    // Only a built-in lesson ID crosses the lazy boundary. Source text is
+    // resolved by the admitted Academy pack inside the existing Code editor.
+    const openAcademy = React.useCallback(lessonId => {
+        setAcademyRequest({lessonId, resume: true, requestId: ++academyRequestSerial.current});
+        setLessonsOpen(false);
+        props.onActivateTab(props.paneLayout?.middle?.upper === 'code' ? 0 : CODE_TAB_INDEX);
+    }, [props.onActivateTab, props.paneLayout]);
+    const academyRequestHandled = React.useCallback(requestId => {
+        setAcademyRequest(current => current?.requestId === requestId ? null : current);
+    }, []);
     const closeStarter = React.useCallback(() => {
         try {
             localStorage.setItem(STARTER_COMPLETE_KEY, '1');
@@ -1093,6 +1105,7 @@ const GUIComponent = props => {
         const renderCodePane = isVisible => (
             <EditorErrorBoundary name="Code"><LazyPseudocodeImporter
                 isVisible={isVisible} vm={vm} onCp1CodeSlot={setCp1CodeSlot} onCardiacCodeSlot={setCardiacCodeSlot} onCardiacToolsSlot={setCardiacToolsSlot}
+                academyRequest={academyRequest} onAcademyRequestHandled={academyRequestHandled}
             /></EditorErrorBoundary>
         );
         const helpEditor = [
@@ -1195,6 +1208,7 @@ const GUIComponent = props => {
                             lessonId={activeLessonId}
                             locale={intl.locale}
                             onClose={() => setLessonsOpen(false)}
+                            onOpenAcademy={openAcademy}
                             onSelectLesson={id => {
                                 setLessonInitialEvent('');
                                 setActiveLessonId(id);

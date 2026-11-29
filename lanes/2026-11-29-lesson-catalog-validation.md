@@ -1,7 +1,9 @@
 # Production lesson catalogue validation — 2026-11-29
 
 - Owner: Codex, preparing the first bounded step from the owner's Academy-plan audit.
-- Status: PROPOSED CLAIM; implementation starts only after this claim is merged into main.
+- Status: DONE — implementation and focused qualification are included in
+  [PR #1875](https://github.com/CrispStrobe/brickwright/pull/1875); landing is
+  subject to the normal final-head GitHub checks.
 - Base: `af27aee947ff7fd292c03e5e7d5dcd7ed951b30e`.
 - Isolation: a dedicated checkout and branch, with guarded non-force publication.
 
@@ -50,5 +52,19 @@ and third catalogue list need their own scoped follow-up.
 - Follow the repository's normal exact-head qualification and landing rules.
   Release the claim with the implementation commit and available receipts.
 
-This is a claim-only proposal. It imports no educational content, changes
-no executable file, and grants no Academy or runtime release qualification.
+## Implementation receipt
+
+The claim was merged in PR #1873 before implementation. The new source-aware
+helper reads every production catalogue in its declared order: 102 lessons
+across the core and ten waves. It checks the global ID/reference/prerequisite
+graph, bilingual guidance, real gallery/preset routes and admitted observable
+events. Negative controls cover catalogue omissions and unsupported shape,
+duplicate IDs, cycles, dangling references, unsafe paths and invalid routes.
+
+The catalogue, CP1 and Logikus set passes 21 tests; the existing generic
+lesson suite also passes all nine tests with the pinned dependencies. The
+new file is discovered by the normal fast suite. Academy changes to the
+production drawer are owned by the separately merged original-trial claim.
+The final [focused-test receipt](../docs/academy-trial/2026-11-29/focused-tests.log)
+contains this gate in the 190-check combined run. No catalogue migration,
+learner mastery or platform/runtime qualification follows from this gate.
