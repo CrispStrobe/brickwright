@@ -124,8 +124,9 @@ const auditReach = (receipt, {compiled}) => {
     // actual wait/print/lowering/compile expectation unchanged.
     // 29 named analog additions retain retarget refusals; the actual HC-SR04
     // Ping declaration is now parse-refused instead of counting its old input approximation.
-    assert.equal(s.programs, 728);
-    assert.equal(s.retargetRefused, 556);
+    // The 13 named analog restorations at 5183862e add only retarget refusals.
+    assert.equal(s.programs, 741);
+    assert.equal(s.retargetRefused, 569);
     const labPrograms = programNames('lab-');
     const cp1Programs = programNames('cp1-');
     assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
@@ -225,7 +226,7 @@ const auditReach = (receipt, {compiled}) => {
     'every gallery program must land in exactly one outcome bucket');
 };
 
-test('the 728-program gallery records the wait/print gains and every emitted program compiles',
+test('the 741-program gallery records the wait/print gains and every emitted program compiles',
     {timeout: 300000}, async t => {
         const {stdout} = await execFileP(process.execPath, [
             '--import', guiScopeHook,
@@ -272,6 +273,8 @@ test('commented-zero mutation cannot put either timer program back into honest r
         try {
             const dependencies = [
                 'sb3-creator-crispbasic-mode.js',
+                'cowgol.js',
+                'riscvConsole.js',
                 'sb3-creator-runtime.js',
                 'sb3-creator-scratchruntime.js',
                 'sb3-creator-chostruntime.js',

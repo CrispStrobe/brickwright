@@ -44,6 +44,7 @@ import {
 } from '../overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {collectCodeToolbarActions} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
 
 const SB3Creator = (await import(path.join(SOURCE, 'src/lib/sb3-creator.js'))).default;
 
@@ -533,9 +534,9 @@ test('a program far longer than a conditional jump can reach still builds and ru
 
 // ── The two ends the node harness cannot click through ───────────────────
 
-// Inspect the actual JSX button, including its enclosing availability condition.
-// The menu and toolbar share a renderer; evaluate both IDs and the real gate
-// instead of requiring one historical spelling of the JSX attributes.
+// Inspect the actual menu button and its availability condition, including a
+// constant alias. Render that JSX and the actual split-button function through
+// the production collector; the toolbar now derives its action from the menu.
 const guiRequire = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 const babel = guiRequire('@babel/core');
 function renderedRunButton (source, handler) {
@@ -553,24 +554,82 @@ function renderedRunButton (source, handler) {
             }
         }
     });
-    assert.equal(matches.length, 1, handler + ': expected one shared toolbar/menu button');
+    assert.equal(matches.length, 1, handler + ': expected one menu action button');
     const button = matches[0];
-    const id = button.node.attributes.find(attribute => attribute.name?.name === 'data-testid')?.value;
-    assert.ok(id, handler + ': button is missing its test ID');
-    const idExpression = id.type === 'JSXExpressionContainer' ? id.expression : id;
-    const readId = new Function('menu', 'return (' + source.slice(idExpression.start, idExpression.end) + ');');
-    const condition = button.findParent(nodePath => nodePath.isConditionalExpression());
+    const condition = button.findParent(nodePath => nodePath.isConditionalExpression() ||
+        nodePath.isLogicalExpression({operator: '&&'}));
     assert.ok(condition, handler + ': button must have an availability condition');
-    assert.ok(button.node.start >= condition.node.consequent.start &&
-        button.node.end <= condition.node.consequent.end, handler + ': button belongs in the admitted branch');
-    const gate = condition.node.test;
+    const admitted = condition.isConditionalExpression() ? condition.node.consequent : condition.node.right;
+    assert.ok(button.node.start >= admitted.start && button.node.end <= admitted.end,
+        handler + ': button belongs in the admitted branch');
+    let gate = condition.get(condition.isConditionalExpression() ? 'test' : 'left');
+    const aliases = new Set();
+    while (gate.isIdentifier()) {
+        const binding = gate.scope.getBinding(gate.node.name);
+        assert.ok(binding?.constant && binding.kind === 'const' && binding.path.isVariableDeclarator()
+            && !aliases.has(binding), handler + ': availability alias must have one constant source');
+        aliases.add(binding);
+        gate = binding.path.get('init');
+    }
     const offered = new Function('asmTargetForDevice',
-        'return function () { return (' + source.slice(gate.start, gate.end) + '); };')(asmTargetForDevice);
+        'return function () { return (' + source.slice(gate.node.start, gate.node.end) + '); };')(asmTargetForDevice);
+    const binding = name => {
+        const value = button.scope.getBinding(name);
+        assert.ok(value?.constant && value.path.isVariableDeclarator(), name + ': actual renderer binding missing');
+        return value.path;
+    };
+    const renderControls = binding('renderCodeControls').node.init;
+    assert.ok(button.node.start >= renderControls.start && button.node.end <= renderControls.end,
+        'the menu action must belong to the collected renderer');
+    const controls = binding('controls').node.init;
+    assert.ok(controls.type === 'CallExpression' && controls.callee.name === 'renderCodeControls'
+        && controls.arguments.length === 1 && controls.arguments[0].value === true,
+    'the actual menu controls must supply the toolbar');
+    const primary = binding('primary').node.init;
+    assert.ok(primary.type === 'CallExpression' && primary.callee.name === 'collectCodeToolbarActions'
+        && primary.arguments.length === 1 && primary.arguments[0].name === 'controls',
+    'the toolbar must collect the actual menu controls');
+    const collector = button.scope.getBinding('collectCodeToolbarActions');
+    assert.equal(collector?.path.parent.source?.value, './code-toolbar-options.js',
+        'the renderer must import the production collector');
+    const split = binding('renderSplitAction');
+    const toolbarCalls = [];
+    babel.traverse(ast, {CallExpression (nodePath) {
+        const node = nodePath.node;
+        const options = node.arguments.at(-1);
+        if (node.callee.name === 'renderSplitAction' && options?.type === 'MemberExpression'
+            && options.object.name === 'primary' && options.property.name === 'run'
+            && nodePath.scope.getBinding('renderSplitAction')?.path === split) toolbarCalls.push(node);
+    }});
+    assert.equal(toolbarCalls.length, 1, 'the run toolbar must receive primary.run exactly once');
+    const React = {createElement: (type, props, ...children) => ({type, props: {...props, children}})};
+    const compileJSX = node => {
+        const {code} = babel.transformSync('function value(menu) { return (' + source.slice(node.start, node.end) + '); }', {
+            babelrc: false, configFile: false, presets: [[guiRequire('@babel/preset-react'), {runtime: 'classic'}]]
+        });
+        return new Function('React', 'actionBtn', 'localStorage', code + '\nreturn value;')(
+            React, {}, {getItem: () => null, setItem: () => {}});
+    };
+    const menuButton = compileJSX(button.parentPath.node);
+    const splitAction = compileJSX(split.node.init);
+    const render = (menu, {lang = 'pseudocode', device = 'i8086', libraryProgram = null,
+        busy = false, onRun = () => {}} = {}) => {
+        const receiver = {state: {lang, libraryProgram, busy}, currentDevice: () => device,
+            L: {run8086: 'Run 8086', run8086Title: 'Run 8086'}, [handler]: onRun};
+        if (!offered.call(receiver)) return null;
+        const action = menuButton.call(receiver, true);
+        if (menu) return action;
+        const options = collectCodeToolbarActions(action).run;
+        const rendered = splitAction.call(receiver)('run', 'bw-code-primary-run', '▶', 'Run using', options);
+        if (!rendered) return null;
+        const buttons = rendered.props.children.flat().filter(node => node?.type === 'button');
+        assert.equal(buttons.length, 1, 'the split renderer must expose one primary run button');
+        return buttons[0];
+    };
     return {
-        testId: readId,
-        offered: (lang, device, libraryProgram = null) => Boolean(offered.call({
-            state: {lang, libraryProgram}, currentDevice: () => device
-        }))
+        render,
+        testId: menu => render(menu)?.props['data-testid'],
+        offered: (lang, device, libraryProgram = null) => Boolean(render(false, {lang, device, libraryProgram}))
     };
 }
 
@@ -610,11 +669,11 @@ test('the ▶ button exists, and it calls THIS module rather than its own copy',
         + 'parser diagnosed builds in silence and the learner is never told');
 });
 
-test('the button is offered for the 8086 family and decided in one place', () => {
+function assert8086ButtonAvailability (source) {
     // `asmTargetForDevice` is the only function that says what an 8086 is
     // (asm-assemble-route.test.mjs rule 1). A second spelling test here
     // would be a second place that can disagree.
-    const button = renderedRunButton(importer, 'runPseudocodeOn8086');
+    const button = renderedRunButton(source, 'runPseudocodeOn8086');
     for (const device of ['i8086', '8086', 'i8088', '8088']) {
         assert.equal(button.offered('pseudocode', device), true, device + ': supported 8086-family source');
         for (const lang of ['c', 'asm', 'basic', 'python']) {
@@ -623,6 +682,45 @@ test('the button is offered for the 8086 family and decided in one place', () =>
     }
     for (const device of [null, 'z80', 'pico', 'i8086-extra']) {
         assert.equal(button.offered('pseudocode', device), false, String(device) + ': not an 8086 target');
+    }
+}
+
+test('the button is offered for the 8086 family and decided in one place', () => {
+    assert8086ButtonAvailability(importer);
+});
+
+test('the menu and toolbar preserve the same 8086 handler and busy state', () => {
+    const button = renderedRunButton(importer, 'runPseudocodeOn8086');
+    let calls = 0;
+    const onRun = () => { calls++; };
+    for (const menu of [false, true]) {
+        const rendered = button.render(menu, {onRun});
+        assert.equal(rendered.props.onClick, onRun);
+        assert.equal(rendered.props.disabled, false);
+        rendered.props.onClick();
+        assert.equal(button.render(menu, {busy: true}).props.disabled, true);
+    }
+    assert.equal(calls, 2);
+});
+
+test('actual-source mutants cannot remove 8086 admission or menu-to-toolbar binding', () => {
+    const admission = "this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086'";
+    const mutations = [
+        ['language admission', admission, "asmTargetForDevice(this.currentDevice()) === 'i8086'"],
+        ['device admission', admission, "this.state.lang === 'pseudocode'"],
+        ['admission call site', '{is8086Pseudocode && <>', '{true && <>'],
+        ['run action marker', '<button data-code-action="run" type="button" onClick={this.runPseudocodeOn8086}',
+            '<button type="button" onClick={this.runPseudocodeOn8086}'],
+        ['menu collector', 'const primary = collectCodeToolbarActions(controls);',
+            'const primary = collectCodeToolbarActions(null);'],
+        ['toolbar options', "german ? 'Ausführen mit' : 'Run using', primary.run)",
+            "german ? 'Ausführen mit' : 'Run using', primary.download)"]
+    ];
+    for (const [name, before, after] of mutations) {
+        const changed = importer.replace(before, after);
+        assert.notEqual(changed, importer, name + ': source mutation did not apply');
+        assert.throws(() => assert8086ButtonAvailability(changed), assert.AssertionError,
+            name + ': mutated source passed the availability guard');
     }
 });
 
