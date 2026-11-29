@@ -1,0 +1,73 @@
+{
+  "total": 10,
+  "counts": {
+    "AMBIENT-BINDING": 10
+  },
+  "roots": [
+    "test",
+    "scripts"
+  ],
+  "scanned": 3443,
+  "findings": [
+    {
+      "file": "test/ci-serve-threaded.test.mjs",
+      "line": 53,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'python3' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/ci-serve-threaded.test.mjs",
+      "line": 59,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'python3' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/ci-serve-threaded.test.mjs",
+      "line": 70,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'python3' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/no-tracked-package-examples.test.mjs",
+      "line": 27,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/no-tracked-package-examples.test.mjs",
+      "line": 57,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/no-tracked-package-examples.test.mjs",
+      "line": 59,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/vendor-source-guard.test.mjs",
+      "line": 46,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/vendor-source-guard.test.mjs",
+      "line": 47,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/vendor-source-guard.test.mjs",
+      "line": 51,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    },
+    {
+      "file": "test/x86-v10-cui-witness-pin.test.mjs",
+      "line": 41,
+      "kind": "AMBIENT-BINDING",
+      "detail": "'git' resolved from PATH — the gate may be exercising a tool the build does not ship"
+    }
+  ]
+}

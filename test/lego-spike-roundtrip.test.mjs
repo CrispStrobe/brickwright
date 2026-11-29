@@ -377,6 +377,7 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // -> 580c70b4 (2026-11-28): game-export runtime fixes (#259); the SPIKE emitter is unchanged.
     // -> b8a8f0b3 (2026-11-28): sb3-creator main with portable CrispBASIC round trips
     // (#262) and Microtronic prose (#263); the SPIKE emitter is unchanged.
+<<<<<<< HEAD
     // -> adf1e4e8 (2026-11-28): Cowgol DOS I80386 console declarations;
     // SPIKE-specific source remains unchanged and the complete artifact test is re-run.
     // -> edd30b11 (2026-11-28): main reconciliation, ATmega168P Cowgol and lint parity;
@@ -384,6 +385,13 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
         'edd30b11967747774cfddd01f8eb888509866c5c');
+=======
+    // -> e2d9021e (2026-11-28): i8086 electrical pin writes use the 8255 shadow
+    // (#268); the SPIKE emitter is unchanged. Re-run every artifact assertion.
+    // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
+    assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
+        'e2d9021e746f3bb1de6fe03c8f30bed50437e8ad');
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

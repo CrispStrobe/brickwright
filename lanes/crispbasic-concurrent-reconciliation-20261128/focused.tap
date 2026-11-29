@@ -1,0 +1,731 @@
+TAP version 13
+# (node:54) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/components/tw-pseudocode/editor-overflow-styles.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unsupported incoming CAD retires the previous editor and preserves its exact sidecar on save
+ok 1 - unsupported incoming CAD retires the previous editor and preserves its exact sidecar on save
+  ---
+  duration_ms: 93.988203
+  type: 'test'
+  ...
+# Subtest: an initially unsupported CAD project recovers automatically after a supported project loads
+ok 2 - an initially unsupported CAD project recovers automatically after a supported project loads
+  ---
+  duration_ms: 6.310864
+  type: 'test'
+  ...
+# Subtest: Open and Import file reads settle as cancellation when a different project loads
+ok 3 - Open and Import file reads settle as cancellation when a different project loads
+  ---
+  duration_ms: 9.335734
+  type: 'test'
+  ...
+# Subtest: file selections are cancelled on unmount or intervening document edits
+ok 4 - file selections are cancelled on unmount or intervening document edits
+  ---
+  duration_ms: 3.990646
+  type: 'test'
+  ...
+# Subtest: ordinary settings remounts retain undo while supported and empty project replacements reset it
+ok 5 - ordinary settings remounts retain undo while supported and empty project replacements reset it
+  ---
+  duration_ms: 6.9253
+  type: 'test'
+  ...
+# Subtest: a failed file read is discarded after the same project is edited
+ok 6 - a failed file read is discarded after the same project is edited
+  ---
+  duration_ms: 2.780372
+  type: 'test'
+  ...
+# Subtest: current file read and size failures still reject and clean up the input
+ok 7 - current file read and size failures still reject and clean up the input
+  ---
+  duration_ms: 4.020812
+  type: 'test'
+  ...
+# Subtest: a current file selection still returns its bytes and cancellation cleans up its input
+ok 8 - a current file selection still returns its bytes and cancellation cleans up its input
+  ---
+  duration_ms: 1.876348
+  type: 'test'
+  ...
+# Subtest: a project replacement during SDK loading mounts only the latest document
+ok 9 - a project replacement during SDK loading mounts only the latest document
+  ---
+  duration_ms: 3.977697
+  type: 'test'
+  ...
+# Subtest: the embedded editor applies navigation changes without replacing the document or editor
+ok 10 - the embedded editor applies navigation changes without replacing the document or editor
+  ---
+  duration_ms: 2.310934
+  type: 'test'
+  ...
+# Subtest: a scoped workflow refresh preserves unrelated dated evidence and main provenance
+ok 11 - a scoped workflow refresh preserves unrelated dated evidence and main provenance
+  ---
+  duration_ms: 1.555485
+  type: 'test'
+  ...
+# Subtest: a new workflow sources its own branch run until main has actually run it
+ok 12 - a new workflow sources its own branch run until main has actually run it
+  ---
+  duration_ms: 6.722935
+  type: 'test'
+  ...
+# Subtest: a scoped zero-run declaration keeps recorded main provenance without inventing observations
+ok 13 - a scoped zero-run declaration keeps recorded main provenance without inventing observations
+  ---
+  duration_ms: 1.212749
+  type: 'test'
+  ...
+# Subtest: the readings are the generator's: they name their runs and sha, and cover every workflow in the tree
+ok 14 - the readings are the generator's: they name their runs and sha, and cover every workflow in the tree
+  ---
+  duration_ms: 0.389217
+  type: 'test'
+  ...
+# Subtest: every step and job runs somewhere the readings can see; steps younger than the readings are reported
+ok 15 - every step and job runs somewhere the readings can see; steps younger than the readings are reported
+  ---
+  duration_ms: 12.439483
+  type: 'test'
+  ...
+# younger than the readings (a87a7b447), judged on the next --fetch: appstore-screenshots.yml :: Verify the captured store build uses the normal distribution policy; arcade-controls.yml :: Install pinned root package inputs; arcade-controls.yml :: Vendor the pinned permissive Scratch sources; arcade-controls.yml :: Integrate the owned GUI libraries; arcade-controls.yml :: Install the declared GUI dependencies; arcade-controls.yml :: Apply the canonical VM overlay and model exports; basic-oracle.yml :: Build the Matrix Brandy reference (host console tbrandy) at the pinned commit; basic-oracle.yml :: Run the twin-run oracle (emulated BBC BASIC Z80 vs BBCSDL + Matrix Brandy); build.yml :: Admit selected CI tier; build.yml :: Fetch pinned ESP32-S3 ROM assets; build.yml :: Gate — independent SPIKE runtime with retired firmware assets absent; build.yml :: Prepare official Ubuntu package mirror; build.yml :: Install Playwright Chromium for the PXT Arcade oracle in the unit tests; build.yml :: Admit the pinned Arrays source for native unit inputs; build.yml :: Verify Robot Lab pane interactions in Chromium; build.yml :: Preserve unit shard evidence; build.yml :: Fetch pinned ESP32-S3 ROM assets; build.yml :: Gate — independent SPIKE runtime with retired firmware assets absent; build.yml :: Prepare official Ubuntu package mirror; build.yml :: Install Playwright Chromium for the PXT Arcade oracle in the unit tests; build.yml :: Verify Logikus browser behavior; build.yml :: Retain Logikus browser report and screenshots; build.yml :: Verify shipped CAD worker telemetry; build.yml :: Guard — the default build carries no peer-session code; build.yml :: Write GUI build source manifest; build.yml :: Stage Brickwright Pages compatibility routes; build.yml :: Upload GUI Pages artifact; build.yml :: Fetch pinned ESP32-S3 ROM assets; build.yml :: Prepare official Ubuntu package mirror; build.yml :: Browser gate — CAD command palette; build.yml :: Browser gate — CAD sketch paths; build.yml :: Browser gate — CAD outline constraints; build.yml :: Browser gate — CAD path locks; build.yml :: Browser gate — CAD curved offsets; build.yml :: Browser gate — CAD sketch offsets; build.yml :: Browser gate — CAD tangent constraints; build.yml :: Retain lightcad1 proof logs and exported artifacts; build.yml :: Browser gate — CAD mirrored sketches; build.yml :: Browser gate — CAD sketch patterns; build.yml :: Browser gate — CAD sketch revolutions; build.yml :: Browser gate — CAD trimmed sketches; build.yml :: Browser gate — CAD preview demand; build.yml :: Browser gate — CAD printability; build.yml :: Browser gate — CAD workspace persistence; build.yml :: Retain lightcad2 proof logs and exported artifacts; build.yml :: Browser gate — CAD drawing sheets and PDF export; build.yml :: Browser gate — CAD DWG import and round trip; build.yml :: Browser gate — CAD DXF regions and drawing export; build.yml :: Browser gate — CAD Microtronic gallery and controls; build.yml :: Browser gate — CAD DXF path import and export; build.yml :: Browser gate — CAD STEP import and project round trip; build.yml :: Retain lightcad3 proof logs and exported artifacts; build.yml :: Browser gate — circuit palette artwork; build.yml :: Browser gate — costume gradient handoff; build.yml :: Browser gate — costume precision geometry; build.yml :: Browser gate — costume precision drawing; build.yml :: Browser gate — costume sketch refresh; build.yml :: Browser gate — costume to CAD workflow; build.yml :: Browser gate — costume toolbar; build.yml :: Browser gate — editor help; build.yml :: Browser gate — gallery artwork; build.yml :: Browser gate — owned console Code tab journey; build.yml :: Browser gate — shared 3D navigation; build.yml :: Retain lightartwork proof logs and exported artifacts; build.yml :: Browser gate — Robot Lab flexible tubes; build.yml :: Browser gate — Robot Lab measurement overlay; build.yml :: Browser gate — Robot Lab overlay buffers; build.yml :: Browser gate — Robot Lab run controls; build.yml :: Browser gate — Robot Lab startup downloads; build.yml :: Browser gate — Robot Lab thumbnail cache; build.yml :: Browser gate — Robot Lab Twistspan motion; build.yml :: Retain robotview proof logs and exported artifacts; build.yml :: Browser gate — CAD editor; build.yml :: Browser gate — CAD repairs; build.yml :: Browser gate — CAD robot projects; build.yml :: Browser gate — Circuit and CAD interaction; build.yml :: Browser gate — native benchmark lifecycle; build.yml :: Browser gate — robot viewport selection; build.yml :: Browser gate — workspace menus and project history; build.yml :: Browser gate — named 386 media reaches Widgets and reports attach failures; build.yml :: Browser gate — native SPIKE mission, shared motor envelope and 3D arena; build.yml :: Browser gate — Robot Lab core, a real-parts model loads, drives, is built and saved; build.yml :: Browser gate — Robot Lab examples run their programs (line follower, wall stopper, colour explorer); build.yml :: Browser gate — Robot Lab robotdraw scale-echo; build.yml :: Browser gate — Robot Lab robotdraw turnwise; build.yml :: Browser gate — Robot Lab robotdraw ellipse-engine; build.yml :: Browser gate — Robot Lab robotdraw2 orbital-loom; build.yml :: Browser gate — Robot Lab robotdraw2 loom-more; build.yml :: Browser gate — Robot Lab robotdraw2 loom-instructions; build.yml :: Browser gate — Robot Lab robotdraw3 tidal-trio; build.yml :: Browser gate — Robot Lab robotdraw3 tidal-more; build.yml :: Browser gate — Robot Lab robotdraw3 tidal-instructions; build.yml :: Browser gate — Robot Lab robotlink seven-machines; build.yml :: Browser gate — Robot Lab robotlink seven-linkages; build.yml :: Browser gate — Robot Lab robotlink arm-lift; build.yml :: Browser gate — Robot Lab robotlink straight-eight; build.yml :: Browser gate — Robot Lab robotlink2 seven-motion; build.yml :: Browser gate — Robot Lab robotlink2 seven-plotter; build.yml :: Browser gate — Robot Lab robotlink2 switchback-lift; build.yml :: Browser gate — Robot Lab robotlink2 expanded-machines,expanded-manual,mechanics-machines,mechanics-manual; build.yml :: Browser gate — Robot Lab robotmotion magnetic-chess; build.yml :: Browser gate — Robot Lab robotmotion sarrus-lift; build.yml :: Browser gate — Robot Lab robotmotion quickstroke; build.yml :: Browser gate — Robot Lab robotmotion2 orbit-mixer; build.yml :: Browser gate — Robot Lab robotmotion2 phase-bridge; build.yml :: Browser gate — Robot Lab robotmotion2 survey-rover,forklift,pneumatic-press,timed-drive,sumo; build.yml :: Browser gate — Robot Lab robotbench oscillation-clutch; build.yml :: Browser gate — Robot Lab robotbench dynamics-machines; build.yml :: Browser gate — Robot Lab robotbench lessons; build.yml :: Browser gate — Robot Lab robotbench2 physics-workshops; build.yml :: Browser gate — Robot Lab counterturn complete example; build.yml :: Browser gate — Robot Lab snapgate complete example; build.yml :: Browser gate — Robot Lab echo-bridge complete example; build.yml :: Browser gate — Robot Lab resonance complete experiments; build.yml :: Browser gate — Robot Lab new model deliveries; build.yml :: Browser gate — Robot Lab SineShuttle and Quartermaster complete examples; build.yml :: Browser gate — Robot Lab Watt Line and TwinTempo complete examples; build.yml :: Browser gate — Robot Lab root-bridge complete example; build.yml :: Browser gate — Robot Lab balance-engine complete example; build.yml :: Browser gate — Robot Lab linger complete example; build.yml :: Browser gate — Robot Lab crossline complete example; build.yml :: Browser gate — Robot Lab wavemaker intake; build.yml :: Browser gate — Robot Lab cascade intake; build.yml :: Browser gate — Robot Lab rise-ratio intake; build.yml :: Browser gate — Robot Lab cable-compass intake; build.yml :: Browser gate — Robot Lab rod-ratio intake; build.yml :: Browser gate — Robot Lab vernier-drive intake; build.yml :: Browser gate — Robot Lab line-turner intake; build.yml :: Browser gate — Robot Lab dune-strider intake; build.yml :: Browser gate — Robot Lab oblique intake; build.yml :: Browser gate — Robot Lab atlas-six intake; build.yml :: Browser gate — Robot Lab atlas-six saved-project replay; build.yml :: Browser gate — Robot Lab helixgate intake; build.yml :: Browser gate — Robot Lab looprelay intake; build.yml :: Browser gate — Robot Lab paritydial intake; build.yml :: Browser gate — Robot Lab counterslide intake; build.yml :: Browser gate — Robot Lab toggle-press intake; build.yml :: Browser gate — Robot Lab footfall intake; build.yml :: Browser gate — Robot Lab phasekeeper intake; build.yml :: Browser gate — Robot Lab vectorsum intake; build.yml :: Browser gate — Robot Lab pointweaver intake; build.yml :: Browser gate — Robot Lab evenhand promotion; build.yml :: Browser gate — Robot Lab rimrun promotion; build.yml :: Browser gate — Robot Lab obliquity-orrery promotion; build.yml :: Browser gate — Robot Lab cadence-geneva promotion; build.yml :: Browser gate — Robot Lab cadence-geneva disconnected control; build.yml :: Browser gate — Robot Lab helios-transmission promotion; build.yml :: Browser gate — Robot Lab orion-cardan promotion; build.yml :: Browser gate — Robot Lab apex promotion; build.yml :: Browser gate — Robot Lab tempest-pendulum promotion; build.yml :: Browser gate — Robot Lab pantograph-doubler complete example; build.yml :: Browser gate — Robot Lab scale-studio complete example; build.yml :: Browser gate — Robot Lab ripple-relay complete example; build.yml :: Browser gate — Robot Lab Cross Ratio complete example; build.yml :: Browser gate — Robot Lab crossglide complete example; build.yml :: Browser gate — Robot Lab Integral complete example; build.yml :: Browser gate — Robot Lab bit-keeper complete example; build.yml :: Browser gate — Robot Lab offset-orbit complete example; build.yml :: Browser gate — Robot Lab circle-splitter complete example; build.yml :: Browser gate — Robot Lab ellipsa complete example; build.yml :: Browser gate — Robot Lab momentum-twins complete example; build.yml :: Browser gate — Robot Lab bloom-gate complete example; build.yml :: Browser gate — Robot Lab amplify complete example; build.yml :: Browser gate — Robot Lab automatic example blocks; build.yml :: Browser gate — Robot Lab compact controls and responsive toolbar; build.yml :: Browser gate — Robot Lab fixed model exports; build.yml :: Browser gate — Robot Lab drawing, resolver and fixed bench camera; build.yml :: Browser gate — Robot Lab model insight, instructions and the no-WebGL fallback; build.yml :: Retain successful Robot Lab measurement project and observations; build.yml :: Browser gate — Robot Lab on a school tablet, real touch input at 1024×768; build.yml :: Upload Robot Lab gate evidence (screenshots; the tablet's trace) on failure; build.yml :: Browser gate — Robot Lab layout at five window sizes (Simulate and Build); build.yml :: Browser gate — Robot Lab build editor Studio tools (colour, hide, mirror, align, measure, groups, clipboard); build.yml :: Browser gate — Robot Lab scale, a 2,054-part model drawn instanced, and .lxf/.io model files; build.yml :: Browser gate — Robot Lab steered from code, a Blocks project and lab words turn a motor through runtime.robotLab; build.yml :: Browser gate — Robot Lab LEGO radio hubs, Powered Up, BOOST and WeDo 2.0 blocks drive their virtual hubs over Scratch Link and Web Bluetooth; build.yml :: Browser gate — Robot Lab EV3 and NXT, their blocks drive the Lab's bricks over Scratch Link (bumper bot, wall stopper); build.yml :: Browser gate — ESP8266 image runs on the esp8266 debug kind with serial; build.yml :: Browser gate — responsive editor, dismissible messages, movable lessons and image targets; build.yml :: Browser gate — Arcade rotation, data, controller and file roundtrip; build.yml :: Upload Arcade controller and file-roundtrip observations; build.yml :: Browser gate — Code artwork edits persist through Blocks and project reopen; build.yml :: Upload code-artwork-browser authoring observations; build.yml :: Browser gate — Arcade native Blocks fields survive editing and project reopen; build.yml :: Upload arcade-schema-browser authoring observations; build.yml :: Browser gate — Arcade full-screen background authoring and original export; build.yml :: Upload arcade-background-browser authoring observations; build.yml :: Browser gate — Owned Arcade TextSprite game authoring save reopen and original export; build.yml :: Upload owned Arcade TextSprite game GUI observations; build.yml :: Browser gate — Arcade tile map painter edits a real level and the game uses it; build.yml :: Upload arcade-tilemap-painter observations; build.yml :: Browser gate — Arcade named tiles across painter SB3 and MakeCode export; build.yml :: Upload arcade-tile-identity observations; build.yml :: Browser gate — Arcade legacy colour layouts through artwork SB3 and export; build.yml :: Upload arcade-legacy-layout observations; build.yml :: Browser gate — Arcade sprites placed on a tile map in the painter start there; build.yml :: Upload arcade-tilemap-placement observations; build.yml :: Browser gate — Arcade animation resources across Pixel Code Blocks and original export; build.yml :: Upload arcade-animation-resource-browser authoring observations; build.yml :: Browser gate — the controller pane works on a phone; build.yml :: Browser gate — independent vector handles drag separately on desktop and iPad; build.yml :: Browser gate — paint recent colors; build.yml :: Browser gate — pixel crop; build.yml :: Browser gate — pixel colour slots; build.yml :: Browser gate — the green flag keeps a program's first pin write; build.yml :: Browser gate — fe and Tcl tabs convert through blocks and run on DOS; build.yml :: Browser gate — Code BASIC profiles and guest keyboard; build.yml :: Browser gate — ASM Blink 0 machine selection and Code overflow; build.yml :: Browser gate — Code machine switching and reload; build.yml :: Browser gate — Machines example catalog handoffs; build.yml :: Browser gate — firmware library launches through Controller; build.yml :: Browser gate — CPU groups and PicoBB LittleFS; build.yml :: Browser gate — Microtronic through Circuits, Code and Controller; build.yml :: Browser gate — native TMS1600 firmware, input and output; build.yml :: Browser gate — debugger Pause is clickable beside the x86 Widgets; build.yml :: Browser gate — paint workspace and bitmap brush opacity; build.yml :: Browser gate — vector path topology survives save and reopen; build.yml :: Browser gate — vector pen creates curves on desktop and closes paths on iPad; build.yml :: Browser gate — bitmap layers preserve independent pixels and flatten for Scratch; build.yml :: Browser gate — ESP32-S3 firmware boots through the empty-project picker; build.yml :: Retain ESP32-S3 firmware browser evidence; build.yml :: Browser gate — S040 firmware drives its placed display and touch face; build.yml :: Retain S040 placed-face browser evidence; build.yml :: Browser gate — Code runs a minimal Arcade project and reports unsupported blocks; build.yml :: Browser gate — CPX native program and live circuit face; build.yml :: Browser gate — Arcade callback completion and elapsed frame clock; build.yml :: Browser gate — Arcade nested frame registration and live captures; build.yml :: Browser gate — Arcade controller registration, replacement and repeats; build.yml :: Browser gate — Arcade life-zero and countdown registration with revival; build.yml :: Browser gate — Arcade carnival dialogs, controller restart and saved records; build.yml :: Upload Arcade carnival browser receipts; build.yml :: Browser gate — Arcade forever registration with live captures and yielding; build.yml :: Browser gate — Arcade sprite registrations, live captures and yielding destruction; build.yml :: Browser gate — Arcade instance destruction live captures and yielding order; build.yml :: Browser gate — Arcade parallel launches with nested live captures; build.yml :: Browser gate — Arcade animation frames through Code, Blocks and the controller; build.yml :: Browser gate — Arcade camera follow, centre and reset draw sprites, tiles and HUD; build.yml :: Browser gate — Arcade friction and velocity under the controller; build.yml :: Browser gate — Arcade image reads and writes stay inside their bounds; build.yml :: Browser gate — Arcade physics for several sprites at once; build.yml :: Browser gate — Arcade physics engine settings and the no-progress diagnostic; build.yml :: Browser gate — Arcade Buffer editor controller and original export; build.yml :: Upload arcade-buffer-browser observations; build.yml :: Browser gate — Arcade sprite scaling through the controller; build.yml :: Browser gate — Arcade scene push and pop keep each world and its retained diagnostic; build.yml :: Browser gate — Arcade speech bubbles render on the stage; build.yml :: Browser gate — Arcade splash screen shows on the stage and a button dismisses it; build.yml :: Browser gate — Arcade sprite values agree with the pinned simulator; build.yml :: Browser gate — Arcade terrain collisions under the controller; build.yml :: Browser gate — Arcade terrain wall-hit events; build.yml :: Browser gate — Arcade tile data reads and writes; build.yml :: Browser gate — Arcade viewport and camera clamping; build.yml :: Prepare official Ubuntu package mirror; build.yml :: Install gate inputs without building or syncing another SDK; build.yml :: Admit completed producer and acquire sole original archive; build.yml :: Bind compiler to admitted artifact SDK; build.yml :: Prepare official Ubuntu package mirror; build.yml :: Install Playwright Chromium for production UI and original SDK; build.yml :: Serve the admitted original app; build.yml :: Integrate the owned GUI libraries; build.yml :: Install the declared GUI dependencies; build.yml :: Apply the scratch-vm overlay; build.yml :: Actual production IDE numeric/settings/source-loop authoring; build.yml :: Actual production IDE event and multiplayer authoring; build.yml :: Actual production IDE live font metric authoring; build.yml :: Actual production IDE owned Image authoring; build.yml :: Actual production IDE controller repeat authoring; build.yml :: Retain admission and journey failures; deploy-daily.yml :: Build and publish the newest validated main; i80386-hdd-gui-actual.yml :: Admit finite v6 body, event and exact source before package acquisition; i80386-hdd-gui-actual.yml :: Trusted finite v6 package and Chromium setup; i80386-hdd-gui-actual.yml :: Record finite v6 runtime and installed regular bytes without guest; i80386-hdd-gui-actual.yml :: Admit finite v7 body, event and exact source before package acquisition; i80386-hdd-gui-actual.yml :: Trusted finite v7 package and Chromium setup; i80386-hdd-gui-actual.yml :: Record finite v7 runtime and installed regular bytes without guest; i80386-hdd-gui-actual.yml :: Admit finite v8 body, event and exact source before package acquisition; i80386-hdd-gui-actual.yml :: Trusted finite v8 package and Chromium setup; i80386-hdd-gui-actual.yml :: Record finite v8 runtime and installed regular bytes without guest; i80386-hdd-gui-actual.yml :: Admit finite v9 body, event and exact source before package acquisition; i80386-hdd-gui-actual.yml :: Trusted finite v9 package and Chromium setup; i80386-hdd-gui-actual.yml :: Record finite v9 runtime and installed regular bytes without guest; i80386-hdd-gui-actual.yml :: Admit finite v4 body, event, scope and exact source before package acquisition; i80386-hdd-gui-actual.yml :: Trusted finite inventory package and Chromium setup; i80386-hdd-gui-actual.yml :: Record finite v4 core runtime and installed CUI bytes without tool probes; i80386-hdd-gui-actual.yml :: Admit finite v5 body, event and exact source before package acquisition; i80386-hdd-gui-actual.yml :: Trusted finite v5 package and Chromium setup; i80386-hdd-gui-actual.yml :: Record finite v5 runtime and installed regular bytes without guest; i80386-hdd-gui-actual.yml :: Install externally admitted v8 request and bootstrap source before package setup; i80386-hdd-gui-actual.yml :: Refuse v8 runtime/source drift using retained admitted request; i80386-hdd-gui-actual.yml :: Install empty Python cache prefix and refuse unreviewed v9 source; i80386-hdd-gui-actual.yml :: Admit source-bound actual-v9 prelude before setup; i80386-hdd-gui-actual.yml :: Install reviewed v9 dependencies without building the frontend; i80386-hdd-gui-actual.yml :: Collect same-job V10 runtime inventory; i80386-hdd-gui-actual.yml :: Retain immutable V10 same-job phase originals; i80386-hdd-gui-actual.yml :: Await uniquely admitted same-job ACK and install request once; i80386-hdd-gui-actual.yml :: Refuse v9 runtime/source drift using retained admitted request; i80386-hdd-gui-actual.yml :: Prepare unchanged authenticated free media once for v9; i80386-hdd-gui-actual.yml :: One official frontend acquisition and two serial genuine v9 UI scenarios; i80386-hdd-gui-actual.yml :: Refuse unreviewed bridge before setup or input retrieval; i80386-hdd-gui-actual.yml :: Install unchanged selected packages and Chromium for bridge observation; i80386-hdd-gui-actual.yml :: Install externally selected immutable bridge request; i80386-hdd-gui-actual.yml :: Record bounded read-only font bridge without credentials; mobile.yml :: Verify Darwin SDK and owned process without an app launch; mobile.yml :: Retain installed tool interface facts without an app operation; mobile.yml :: Check owned filesystem directory custody without simulator commands; mobile.yml :: Retain unsigned iOS inputs before build; mobile.yml :: Retain unsigned iOS products after build; mobile.yml :: Admit installed unsigned iOS runtime candidate; mobile.yml :: Upload unsigned iOS runtime admission; mobile.yml :: Upload retained unsigned iOS inputs; mobile.yml :: Upload unsigned iOS toolchain observations; production-sw-probe.yml :: Install the locked Playwright version; release.yml :: Check out own firmware; release.yml :: Check out the bundled SPIKE Runtime (platforms, state service); release.yml :: Build own NuttX simulation firmware; release.yml :: Stage the own NuttX package (compiled models); release.yml :: Select the newest Xcode 27 and require the macOS 27 SDK; release.yml :: Stage the SPIKE runtime as app resources (macOS); release.yml :: Freeze SPIKE resources and compile-time pins (macOS); release.yml :: Native SPIKE child-environment test (macOS); release.yml :: SPIKE installed-app test (macOS); release.yml :: Send macOS tester notes to App Store Connect; release.yml :: Distribute the macOS build to TestFlight (internal + external); tauri.yml :: Prepare official Ubuntu package mirror; tauri.yml :: cargo test (remaining default suite); tauri.yml :: cargo test (isolated lockstep timing); tauri.yml :: cargo test --features peers (peer sessions, off by default); tauri.yml :: cargo clippy --features peers; tauri.yml :: Drive File > New's question through the real native WebView; tauri.yml :: Drive Extension from URL's text question through the real native WebView; tauri.yml :: Check out Brickwright Lite; tauri.yml :: Check out exact permissive Renode fork; tauri.yml :: Set up .NET 8 for the pinned Renode build; tauri.yml :: Build public SPIKE payload and headless Renode; tauri.yml :: Export exact Renode package pins; tauri.yml :: Drive the complete Lite SPIKE semantic debugger contract; tauri.yml :: Write immutable SPIKE integration receipt; tauri.yml :: Upload SPIKE integration receipt; tauri.yml :: Check out Brickwright Lite; tauri.yml :: Check out exact permissive Renode fork; tauri.yml :: Set up .NET 8 for the pinned Renode build; tauri.yml :: Build public EV3 payload and headless Renode; tauri.yml :: Export exact EV3 Renode package pins; tauri.yml :: Drive the complete Lite EV3 semantic debugger contract; tauri.yml :: Observe all four guest-driven motors through the Lite debugger; tauri.yml :: Write immutable EV3 integration receipt; tauri.yml :: Upload EV3 integration receipt
+# Subtest: mutation: the four shapes that must redden, and a dated pointer that clears one
+ok 16 - mutation: the four shapes that must redden, and a dated pointer that clears one
+  ---
+  duration_ms: 0.611682
+  type: 'test'
+  ...
+# Subtest: the census over runs (mutation): a shard's gate that ran one job over RAN; a skip behind a failed job is an upstream failure
+ok 17 - the census over runs (mutation): a shard's gate that ran one job over RAN; a skip behind a failed job is an upstream failure
+  ---
+  duration_ms: 0.970052
+  type: 'test'
+  ...
+# Subtest: branch-scoped observations retain failures and refuse another proposal's metadata
+ok 18 - branch-scoped observations retain failures and refuse another proposal's metadata
+  ---
+  duration_ms: 0.257108
+  type: 'test'
+  ...
+# (node:56) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: portable preference preserves the current projected BASIC until explicit From blocks
+ok 19 - portable preference preserves the current projected BASIC until explicit From blocks
+  ---
+  duration_ms: 49.930553
+  type: 'test'
+  ...
+# Subtest: portable preference preserves the current authored BASIC until explicit From blocks
+ok 20 - portable preference preserves the current authored BASIC until explicit From blocks
+  ---
+  duration_ms: 14.729205
+  type: 'test'
+  ...
+# Subtest: browser profile saves the portable preference even with an old Z80 engine preference
+ok 21 - browser profile saves the portable preference even with an old Z80 engine preference
+  ---
+  duration_ms: 3.191531
+  type: 'test'
+  ...
+# Subtest: portable preference revokes a delayed option derivation without publishing its source
+ok 22 - portable preference revokes a delayed option derivation without publishing its source
+  ---
+  duration_ms: 13.022211
+  type: 'test'
+  ...
+# Subtest: portable preference revokes a delayed From blocks derivation without publishing its source
+ok 23 - portable preference revokes a delayed From blocks derivation without publishing its source
+  ---
+  duration_ms: 4.818894
+  type: 'test'
+  ...
+# Subtest: queued old derivation and preference updates cannot overwrite a later authored edit
+ok 24 - queued old derivation and preference updates cannot overwrite a later authored edit
+  ---
+  duration_ms: 4.059119
+  type: 'test'
+  ...
+# Subtest: other generation options still regenerate a projected BASIC view
+ok 25 - other generation options still regenerate a projected BASIC view
+  ---
+  duration_ms: 3.314667
+  type: 'test'
+  ...
+# Subtest: the former checkbox handler demonstrably violates the retained-listing contract
+ok 26 - the former checkbox handler demonstrably violates the retained-listing contract
+  ---
+  duration_ms: 3.279655
+  type: 'test'
+  ...
+# Subtest: production chooses the public browser profile without rewriting a firmware target
+ok 27 - production chooses the public browser profile without rewriting a firmware target
+  ---
+  duration_ms: 9.252138
+  type: 'test'
+  ...
+# Subtest: production completion observes the published status with Info closed and requires idle controls
+ok 28 - production completion observes the published status with Info closed and requires idle controls
+  ---
+  duration_ms: 7.969109
+  type: 'test'
+  ...
+# Subtest: completion retains every Run, Stop and terminal-status combination with Info closed
+ok 29 - completion retains every Run, Stop and terminal-status combination with Info closed
+  ---
+  duration_ms: 3.412074
+  type: 'test'
+  ...
+# Subtest: production refusal waits and result reads use the same current operation status
+ok 30 - production refusal waits and result reads use the same current operation status
+  ---
+  duration_ms: 0.886336
+  type: 'test'
+  ...
+# Subtest: CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board
+ok 31 - CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board
+  ---
+  duration_ms: 3.109868
+  type: 'test'
+  ...
+# Subtest: the CAD gate regression control detects omitting the post-upload Circuit activation
+ok 32 - the CAD gate regression control detects omitting the post-upload Circuit activation
+  ---
+  duration_ms: 0.830882
+  type: 'test'
+  ...
+# Subtest: the CAD gate regression control waits for the rendered post-upload Blocks selection
+ok 33 - the CAD gate regression control waits for the rendered post-upload Blocks selection
+  ---
+  duration_ms: 0.633195
+  type: 'test'
+  ...
+# Subtest: INSTRUMENT: the corpus walk actually derived something
+ok 34 - INSTRUMENT: the corpus walk actually derived something
+  ---
+  duration_ms: 11.024822
+  type: 'test'
+  ...
+# \\nTier 2.1 survey: 811 index entries, 191 contain program text, 144 declare pins, 780 have a circuit, 769 resolved a non-empty netlist, 11 validated CP1 listings use only the machine's internal wiring
+# Subtest: an example with no circuit is a deviceOnly board, not a missing circuit
+ok 35 - an example with no circuit is a deviceOnly board, not a missing circuit
+  ---
+  duration_ms: 0.296867
+  type: 'test'
+  ...
+# Subtest: every declared pin is wired to something
+ok 36 - every declared pin is wired to something
+  ---
+  duration_ms: 1.025205
+  type: 'test'
+  ...
+# declared-but-unwired: 0 example(s), 0 ratcheted
+# Subtest: every affordance part is wired to something
+ok 37 - every affordance part is wired to something
+  ---
+  duration_ms: 2.330765
+  type: 'test'
+  ...
+# Subtest: every affordance on a pad is read or driven by the program
+ok 38 - every affordance on a pad is read or driven by the program
+  ---
+  duration_ms: 0.960528
+  type: 'test'
+  ...
+# affordance-not-read: 4, 4 ratcheted
+# Subtest: a declared name matches the kind of part on its pad
+ok 39 - a declared name matches the kind of part on its pad
+  ---
+  duration_ms: 2.960804
+  type: 'test'
+  ...
+# name-vs-kind mismatches: 0, 0 ratcheted
+# Subtest: CANARY: onboard CP1 admission rejects broken metadata, structure and device registration
+ok 40 - CANARY: onboard CP1 admission rejects broken metadata, structure and device registration
+  ---
+  duration_ms: 42.14253
+  type: 'test'
+  ...
+# Subtest: CANARY: CP1 port instructions and stripped peripheral lessons still require external nets
+ok 41 - CANARY: CP1 port instructions and stripped peripheral lessons still require external nets
+  ---
+  duration_ms: 9.133982
+  type: 'test'
+  ...
+# Subtest: CANARY: the PIN extractor reads program declarations and ignores comment-only lessons
+ok 42 - CANARY: the PIN extractor reads program declarations and ignores comment-only lessons
+  ---
+  duration_ms: 0.467324
+  type: 'test'
+  ...
+# Subtest: CANARY: an unwired declared pin is detected
+ok 43 - CANARY: an unwired declared pin is detected
+  ---
+  duration_ms: 0.340243
+  type: 'test'
+  ...
+# Subtest: CANARY: rails are excluded, and excluding them is what makes the pad test meaningful
+ok 44 - CANARY: rails are excluded, and excluding them is what makes the pad test meaningful
+  ---
+  duration_ms: 0.111027
+  type: 'test'
+  ...
+# Subtest: CANARY: an indirect-pad device resolves through the emitter, and an unmappable pad is flagged
+ok 45 - CANARY: an indirect-pad device resolves through the emitter, and an unmappable pad is flagged
+  ---
+  duration_ms: 0.358991
+  type: 'test'
+  ...
+# Subtest: CANARY: the ratchets are live, not decorative
+ok 46 - CANARY: the ratchets are live, not decorative
+  ---
+  duration_ms: 0.730141
+  type: 'test'
+  ...
+# (node:68) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every example with no circuit file is device-only, and gets an explanation not a fault
+ok 47 - every example with no circuit file is device-only, and gets an explanation not a fault
+  ---
+  duration_ms: 2.944359
+  type: 'test'
+  ...
+# Subtest: mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOnly flag
+ok 48 - mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOnly flag
+  ---
+  duration_ms: 0.307474
+  type: 'test'
+  ...
+# Subtest: CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit
+ok 49 - CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit
+  ---
+  duration_ms: 1.246008
+  type: 'test'
+  ...
+# Subtest: an example that really is missing its circuit still gets the fault (mutation)
+ok 50 - an example that really is missing its circuit still gets the fault (mutation)
+  ---
+  duration_ms: 0.236696
+  type: 'test'
+  ...
+# Subtest: the surface and the gate share one predicate, not two copies of it
+ok 51 - the surface and the gate share one predicate, not two copies of it
+  ---
+  duration_ms: 2.138504
+  type: 'test'
+  ...
+# Subtest: device-only and missing-circuit messages follow the selected locale with English fallback
+ok 52 - device-only and missing-circuit messages follow the selected locale with English fallback
+  ---
+  duration_ms: 0.622688
+  type: 'test'
+  ...
+# (node:69) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/example-device-only.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not
+ok 53 - a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not
+  ---
+  duration_ms: 518.787191
+  type: 'test'
+  ...
+# Subtest: a window whose result reaches a predicate is still caught
+ok 54 - a window whose result reaches a predicate is still caught
+  ---
+  duration_ms: 221.516173
+  type: 'test'
+  ...
+# Subtest: a window that only shortens a failure message is not a suspect
+ok 55 - a window that only shortens a failure message is not a suspect
+  ---
+  duration_ms: 124.46665
+  type: 'test'
+  ...
+# Subtest: truncating a diff against an empty expectation cannot change a verdict
+ok 56 - truncating a diff against an empty expectation cannot change a verdict
+  ---
+  duration_ms: 62.122984
+  type: 'test'
+  ...
+# Subtest: selecting a row of a structure is a domain, not a window
+ok 57 - selecting a row of a structure is a domain, not a window
+  ---
+  duration_ms: 59.000668
+  type: 'test'
+  ...
+# Subtest: a deliberate demonstration may be marked, and the marker must be honoured
+ok 58 - a deliberate demonstration may be marked, and the marker must be honoured
+  ---
+  duration_ms: 115.01996
+  type: 'test'
+  ...
+# Subtest: a discarded precondition failure is caught
+ok 59 - a discarded precondition failure is caught
+  ---
+  duration_ms: 187.546218
+  type: 'test'
+  ...
+# Subtest: an appearance used to synchronise is not an appearance assertion
+ok 60 - an appearance used to synchronise is not an appearance assertion
+  ---
+  duration_ms: 289.419893
+  type: 'test'
+  ...
+# Subtest: every rule still fires — all seven, from one fixture
+ok 61 - every rule still fires — all seven, from one fixture
+  ---
+  duration_ms: 56.985266
+  type: 'test'
+  ...
+# Subtest: AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned
+ok 62 - AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned
+  ---
+  duration_ms: 252.333862
+  type: 'test'
+  ...
+# Subtest: no new gate-shape suspects
+ok 63 - no new gate-shape suspects
+  ---
+  duration_ms: 451.829696
+  type: 'test'
+  ...
+# Subtest: machine reseating inspects complete part elements while rejecting absent or other targets
+ok 64 - machine reseating inspects complete part elements while rejecting absent or other targets
+  ---
+  duration_ms: 17.459885
+  type: 'test'
+  ...
+# (node:86) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/bw-machines/run-machine.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: authored STORED package resolves config-relative image and ordinary 386 CHS without aliasing
+ok 65 - authored STORED package resolves config-relative image and ordinary 386 CHS without aliasing
+  ---
+  duration_ms: 31.355866
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses CRC drift before extraction
+ok 66 - raw ZIP preflight refuses CRC drift before extraction
+  ---
+  duration_ms: 3.714159
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses DEFLATE before extraction
+ok 67 - raw ZIP preflight refuses DEFLATE before extraction
+  ---
+  duration_ms: 2.09556
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses encryption before extraction
+ok 68 - raw ZIP preflight refuses encryption before extraction
+  ---
+  duration_ms: 1.803529
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses descriptor before extraction
+ok 69 - raw ZIP preflight refuses descriptor before extraction
+  ---
+  duration_ms: 1.791591
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses ZIP64 extent before extraction
+ok 70 - raw ZIP preflight refuses ZIP64 extent before extraction
+  ---
+  duration_ms: 2.227588
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses symlink before extraction
+ok 71 - raw ZIP preflight refuses symlink before extraction
+  ---
+  duration_ms: 1.838892
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses directory before extraction
+ok 72 - raw ZIP preflight refuses directory before extraction
+  ---
+  duration_ms: 1.4994
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses local name disagreement before extraction
+ok 73 - raw ZIP preflight refuses local name disagreement before extraction
+  ---
+  duration_ms: 2.08296
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses overlapping records before extraction
+ok 74 - raw ZIP preflight refuses overlapping records before extraction
+  ---
+  duration_ms: 1.515384
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses extra fields before extraction
+ok 75 - raw ZIP preflight refuses extra fields before extraction
+  ---
+  duration_ms: 1.444908
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses multidisk before extraction
+ok 76 - raw ZIP preflight refuses multidisk before extraction
+  ---
+  duration_ms: 1.838222
+  type: 'test'
+  ...
+# Subtest: raw ZIP preflight refuses unclaimed local padding before extraction
+ok 77 - raw ZIP preflight refuses unclaimed local padding before extraction
+  ---
+  duration_ms: 1.334962
+  type: 'test'
+  ...
+# Subtest: raw ZIP refuses trailing data, SFX and cap/record-count overflow
+ok 78 - raw ZIP refuses trailing data, SFX and cap/record-count overflow
+  ---
+  duration_ms: 7.542661
+  type: 'test'
+  ...
+# Subtest: unsafe archive path ../owned.img
+ok 79 - unsafe archive path ../owned.img
+  ---
+  duration_ms: 0.361675
+  type: 'test'
+  ...
+# Subtest: unsafe archive path /owned.img
+ok 80 - unsafe archive path /owned.img
+  ---
+  duration_ms: 0.094082
+  type: 'test'
+  ...
+# Subtest: unsafe archive path C:/owned.img
+ok 81 - unsafe archive path C:/owned.img
+  ---
+  duration_ms: 0.073981
+  type: 'test'
+  ...
+# Subtest: unsafe archive path a\\owned.img
+ok 82 - unsafe archive path a\\owned.img
+  ---
+  duration_ms: 0.085599
+  type: 'test'
+  ...
+# Subtest: unsafe archive path a/../owned.img
+ok 83 - unsafe archive path a/../owned.img
+  ---
+  duration_ms: 0.093601
+  type: 'test'
+  ...
+# Subtest: unsafe archive path a//owned.img
+ok 84 - unsafe archive path a//owned.img
+  ---
+  duration_ms: 0.078398
+  type: 'test'
+  ...
+# Subtest: case collisions and local-central size mismatches refuse
+ok 85 - case collisions and local-central size mismatches refuse
+  ---
+  duration_ms: 2.877257
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses host mount
+ok 86 - closed GUI package boundary refuses host mount
+  ---
+  duration_ms: 2.922936
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses shell command
+ok 87 - closed GUI package boundary refuses shell command
+  ---
+  duration_ms: 0.157187
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses program execution
+ok 88 - closed GUI package boundary refuses program execution
+  ---
+  duration_ms: 0.173302
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses unsupported device
+ok 89 - closed GUI package boundary refuses unsupported device
+  ---
+  duration_ms: 0.17908
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses unknown option
+ok 90 - closed GUI package boundary refuses unknown option
+  ---
+  duration_ms: 0.114222
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses wrong geometry
+ok 91 - closed GUI package boundary refuses wrong geometry
+  ---
+  duration_ms: 0.5568
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses traversal config reference
+ok 92 - closed GUI package boundary refuses traversal config reference
+  ---
+  duration_ms: 0.217308
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses missing image
+ok 93 - closed GUI package boundary refuses missing image
+  ---
+  duration_ms: 0.143626
+  type: 'test'
+  ...
+# Subtest: closed GUI package boundary refuses duplicate CPU key
+ok 94 - closed GUI package boundary refuses duplicate CPU key
+  ---
+  duration_ms: 0.142866
+  type: 'test'
+  ...
+# Subtest: ambiguous config, extra image/executable and malformed config are useful persistent refusals
+ok 95 - ambiguous config, extra image/executable and malformed config are useful persistent refusals
+  ---
+  duration_ms: 0.743581
+  type: 'test'
+  ...
+# Subtest: real chooser handler boots admitted data only and rejects any media/network fallback
+ok 96 - real chooser handler boots admitted data only and rejects any media/network fallback
+  ---
+  duration_ms: 19.484674
+  type: 'test'
+  ...
+# Subtest: real chooser keeps invalid-package error and recovers after new valid selection
+ok 97 - real chooser keeps invalid-package error and recovers after new valid selection
+  ---
+  duration_ms: 4.762089
+  type: 'test'
+  ...
+# Subtest: selection change or effect cleanup while file read awaits prevents boot and stale state writes
+ok 98 - selection change or effect cleanup while file read awaits prevents boot and stale state writes
+  ---
+  duration_ms: 3.691095
+  type: 'test'
+  ...
+# Subtest: synchronous busy guard prevents duplicate reads, stale parent completion cannot close replacement
+ok 99 - synchronous busy guard prevents duplicate reads, stale parent completion cannot close replacement
+  ---
+  duration_ms: 5.713534
+  type: 'test'
+  ...
+# Subtest: size cap refuses before File read; actual JSX action imports handlers and tracked mirror matches
+ok 100 - size cap refuses before File read; actual JSX action imports handlers and tracked mirror matches
+  ---
+  duration_ms: 0.518622
+  type: 'test'
+  ...
+# Subtest: in-flight extraction owns original ZIP bytes and direct entry shadows cannot change extent
+ok 101 - in-flight extraction owns original ZIP bytes and direct entry shadows cannot change extent
+  ---
+  duration_ms: 4.796541
+  type: 'test'
+  ...
+# Subtest: a same-basename image outside config directory never resolves as the selected disk
+ok 102 - a same-basename image outside config directory never resolves as the selected disk
+  ---
+  duration_ms: 0.247984
+  type: 'test'
+  ...
+# Subtest: config DOS-relative backslashes resolve within the same archive directory
+ok 103 - config DOS-relative backslashes resolve within the same archive directory
+  ---
+  duration_ms: 0.187132
+  type: 'test'
+  ...
+# Subtest: disposed chooser ignores later selection and runner callback refusal remains visible
+ok 104 - disposed chooser ignores later selection and runner callback refusal remains visible
+  ---
+  duration_ms: 6.996718
+  type: 'test'
+  ...
+# Subtest: actual chooser through existing activation/dispatch resolves exactly its declared HDD slot
+ok 105 - actual chooser through existing activation/dispatch resolves exactly its declared HDD slot
+  ---
+  duration_ms: 4.714337
+  type: 'test'
+  ...
+# Subtest: new raw intent invalidates pending package file before alternative awaits or close effect
+ok 106 - new raw intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 2.212115
+  type: 'test'
+  ...
+# Subtest: new free intent invalidates pending package file before alternative awaits or close effect
+ok 107 - new free intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.742737
+  type: 'test'
+  ...
+# Subtest: new saved intent invalidates pending package file before alternative awaits or close effect
+ok 108 - new saved intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.317667
+  type: 'test'
+  ...
+# Subtest: new lesson intent invalidates pending package file before alternative awaits or close effect
+ok 109 - new lesson intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.398558
+  type: 'test'
+  ...
+# Subtest: new close intent invalidates pending package file before alternative awaits or close effect
+ok 110 - new close intent invalidates pending package file before alternative awaits or close effect
+  ---
+  duration_ms: 1.346349
+  type: 'test'
+  ...
+# Subtest: new raw intent invalidates pending package extraction before alternative awaits or close effect
+ok 111 - new raw intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 6.309812
+  type: 'test'
+  ...
+# Subtest: new free intent invalidates pending package extraction before alternative awaits or close effect
+ok 112 - new free intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 5.218828
+  type: 'test'
+  ...
+# Subtest: new saved intent invalidates pending package extraction before alternative awaits or close effect
+ok 113 - new saved intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 5.191476
+  type: 'test'
+  ...
+# Subtest: new lesson intent invalidates pending package extraction before alternative awaits or close effect
+ok 114 - new lesson intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 4.609439
+  type: 'test'
+  ...
+# Subtest: new close intent invalidates pending package extraction before alternative awaits or close effect
+ok 115 - new close intent invalidates pending package extraction before alternative awaits or close effect
+  ---
+  duration_ms: 4.700637
+  type: 'test'
+  ...
+# Subtest: both Close bindings and both lesson boot variants synchronously guard the package owner
+ok 116 - both Close bindings and both lesson boot variants synchronously guard the package owner
+  ---
+  duration_ms: 0.189576
+  type: 'test'
+  ...
+1..116
+# tests 116
+# suites 0
+# pass 116
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6486.497594

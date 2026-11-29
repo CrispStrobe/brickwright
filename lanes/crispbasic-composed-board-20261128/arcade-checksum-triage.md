@@ -1,0 +1,90 @@
+# Arcade official-authoring checksum triage
+
+Both old PR failures stopped in `arcade-numeric-authoring` / `Install the declared GUI dependencies` before authoring browser tests:
+
+- Board: https://github.com/CrispStrobe/brickwright/actions/runs/46185229797/job/141110536085
+- Compiler: https://github.com/CrispStrobe/brickwright/actions/runs/46185877744/job/141113317230
+
+The installed bw-board i8086.js passed. The Circuit UI package.json failed against stale SHA256 `3acf189088f4f11d16067d95c0be4a6cb91861d316799fa0a24edb607dfe6c4a`.
+
+Read-only verification of composed candidate `684737213fdf3a03ba4961116ed44ddf78914865`:
+
+- Its sole active current-install CUI checksum assertion, build.yml:5059 in that exact Arcade job, now uses `cf8642baeaaf1c38bbeeb9b112f42f601d316010bf2fef1aeb12a3604db405ca`.
+- Its unchanged supplier pin is `659431ce46a7b6d4ae472182b069ec301aee0df3`; package blob `fd8a29b3849bded6d63f5fa146451b0d7f20bfe6` is 12,988 bytes, independently hashed to that corrected SHA256.
+- The retained actual installed package.json is byte-equivalent by SHA256 and length.
+- The unchanged bw-board assertion `814d2a96184f7b490905f25317197ec0dcea8128e234efcf3fe3f173f799300a` matches the actual 107,519-byte installed i8086.js.
+- No stale `3acf1890...` value remains under active .github/workflows, scripts or test source.
+- Other CUI hashes in the sealed historical x86 reader/runner are explicitly versioned historical inventories and must remain unchanged.
+
+Root repair `50990a18` and accepted external `8ddc4367` already address the observed refusal. No new source edit or supplier-pin change is needed for this diagnosed defect. Fresh final-head hosted authoring execution remains required; the old failures contain no evidence of downstream browser success or failure.
+
+## Exact hosted log excerpts
+
+## Job 141110536085
+
+2026-11-28T20:58:22.6811771Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:58:22.6813026Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:58:37.7209580Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:58:37.7210159Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:58:40.0322991Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:58:40.0323474Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:18.2224972Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:18.2225476Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:42.1825359Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:42.1825750Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:42.2171013Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:42.2171510Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:42.2593581Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T20:59:42.2594063Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:16.9380269Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:16.9380659Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:22.0181026Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:22.0181446Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:22.1279219Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:22.1279627Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:22.4623580Z   '3acf189088f4f11d16067d95c0be4a6cb91861d316799fa0a24edb607dfe6c4a' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
+2026-11-28T21:00:22.4672210Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:00:22.4672624Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:01:08.6917901Z sha256sum: WARNING: 1 computed checksum did NOT match
+2026-11-28T21:01:08.6918429Z packages/scratch-gui/node_modules/bw-board/src/i8086.js: OK
+2026-11-28T21:01:08.6918973Z packages/scratch-gui/node_modules/bw-circuit-ui/package.json: FAILED
+2026-11-28T21:01:08.6931370Z ##[error]Process completed with exit code 1.
+2026-11-28T21:01:08.7028344Z   BW_GUI_RUN_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:01:08.7028727Z   BW_GUI_REVIEWED_HEAD_SHA: 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331
+2026-11-28T21:01:10.6283746Z Artifact arcade-numeric-authoring-proof.zip successfully finalized. Artifact ID 15280273473
+2026-11-28T21:01:10.6284532Z Artifact arcade-numeric-authoring-proof has been successfully uploaded! Final size is 738222 bytes. Artifact ID is 15280273473
+
+## Job 141113317230
+
+2026-11-28T20:58:52.1635591Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:58:52.1636208Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:59:01.1446520Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:59:01.1446859Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:59:01.5995306Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:59:01.5995658Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:59:53.5722089Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T20:59:53.5722416Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:06.5117806Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:06.5118129Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:06.5499590Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:06.5499949Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:06.5976404Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:06.5976753Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:27.1810350Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:27.1810675Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:32.2587681Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:32.2588022Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:32.3933534Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:32.3933854Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:35.4584203Z   '3acf189088f4f11d16067d95c0be4a6cb91861d316799fa0a24edb607dfe6c4a' packages/scratch-gui/node_modules/bw-circuit-ui/package.json | sha256sum --check
+2026-11-28T21:00:35.4625182Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:00:35.4625506Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:01:34.3513799Z packages/scratch-gui/node_modules/bw-board/src/i8086.js: OK
+2026-11-28T21:01:34.3514469Z packages/scratch-gui/node_modules/bw-circuit-ui/package.json: FAILED
+2026-11-28T21:01:34.3517007Z sha256sum: WARNING: 1 computed checksum did NOT match
+2026-11-28T21:01:34.3531095Z ##[error]Process completed with exit code 1.
+2026-11-28T21:01:34.3628770Z   BW_GUI_RUN_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:01:34.3629092Z   BW_GUI_REVIEWED_HEAD_SHA: a8073ac67107d3ffcc15c479fb524c92832f94c9
+2026-11-28T21:01:35.5507196Z Artifact arcade-numeric-authoring-proof.zip successfully finalized. Artifact ID 15280198719
+2026-11-28T21:01:35.5507944Z Artifact arcade-numeric-authoring-proof has been successfully uploaded! Final size is 738645 bytes. Artifact ID is 15280198719
+

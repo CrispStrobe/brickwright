@@ -201,7 +201,11 @@ integration tests when electrical behavior matters.
 ## BASIC ↔ pseudocode: use the explicit portable subset
 
 The shared producer is `CrispStrobe/sb3-creator` at
+<<<<<<< HEAD
 [`edd30b11967747774cfddd01f8eb888509866c5c`](https://github.com/CrispStrobe/sb3-creator/tree/edd30b11967747774cfddd01f8eb888509866c5c).
+=======
+[`e2d9021e746f3bb1de6fe03c8f30bed50437e8ad`](https://github.com/CrispStrobe/sb3-creator/tree/e2d9021e746f3bb1de6fe03c8f30bed50437e8ad).
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 Brickwright consumes that exact revision through its compiler sync. The
 converter preserves a qualified source subset; it is not a general equivalence
 claim for every BBC BASIC program or for ordinary Scratch VM execution.
@@ -318,7 +322,7 @@ its final paused world. The next run starts `FNmillis` at zero and reacquires
 the same poses, velocities and completed mechanical clock. Tests use the actual
 interpreter, solver and shipped CAD worker to observe motor polarity, free-body
 motion, repeated runs and Stop after a real command submission. Run
-`node --test test/crispbasic-cad-physics.test.mjs` after staging the pinned SDK.
+`node --test test/crispbasic-wasm/cad-physics.test.mjs` after staging the pinned SDK.
 The production editor scenarios load the saved project through its File menu.
 Independent clock owners remain mutually exclusive. Robot Lab worlds and
 physical hardware are separate targets.

@@ -60,7 +60,7 @@ function consoleMachine(config, startup) {
         waitFor(text) {
             for (let step = 0; step < 160 && !output.includes(text); step++) {
                 adapter.advanceNs(50_000_000);
-                startup?.answer(output.split('\n').at(-1), value => adapter.sendSerial(value.charCodeAt(0)));
+                startup?.answer(output.slice(output.lastIndexOf('\n') + 1), value => adapter.sendSerial(value.charCodeAt(0)));
             }
             assert.ok(output.includes(text), output);
             output = '';

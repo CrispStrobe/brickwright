@@ -48,6 +48,7 @@ const adapterSignatures = [
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
     'selectedBasicProfile () {',
+    'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {',
     'standaloneBasicProfile (lang = this.state.lang) {',
     // BASIC generation options and the generation-error banner (CrispBASIC lane).
     'basicGenerationOptions (state = this.state) {',

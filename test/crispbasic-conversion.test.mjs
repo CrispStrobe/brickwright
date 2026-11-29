@@ -65,6 +65,7 @@ for (const text of [
     'DEF PROCpinMode(p,m$)\nENDPROC\n',
     'PROCtone(13,440)\n'
 ]) {
+    // gate-shapes-allow: last-line extraction labels this case; every assertion receives the complete source.
     test(`To blocks refuses portable source without changing the editor or VM: ${text.trim().split('\n').at(-1)}`, async () => {
         const {editor, effects} = fixture(text), originalBuffers = editor.state.buffers;
         await editor.compile();

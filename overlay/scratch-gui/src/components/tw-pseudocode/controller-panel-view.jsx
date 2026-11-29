@@ -183,9 +183,12 @@ const CONFIG_FIELDS = {
 //     rather than by a text field.
 //   labels — a keypad's custom key captions, an array with no sane inline
 //     editor; still settable from controller.json.
+//   face — the machine identity selected by the Add machine actions. Those
+//     actions also bind the matching machine/part; changing only this string
+//     in the generic inspector would disconnect the face from its owner.
 const NON_FIELD_CONFIG_KEYS = new Set([
     'value', 'pressed', 'text', 'x', 'y', 'up', 'down', 'left', 'right',
-    'lastKey', 'buffer', 'labels', 'src',
+    'lastKey', 'buffer', 'labels', 'src', 'face',
 ]);
 
 /** Binding targets the panel model implements, in the order the UI offers them. */

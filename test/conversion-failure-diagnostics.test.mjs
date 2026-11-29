@@ -268,8 +268,10 @@ const realReportTransitions = async fixture => {
         const at = source.indexOf(signature);assert.ok(at >= 0, signature);
         return balancedFrom(source, at + signature.length, '{', '}', signature).slice(1, -1);
     };
-    assert.ok(source.includes('onClick={event => { event.stopPropagation(); this.setState({conversionReport: null}); }}'),
-        'actual report-dismiss handler changes the report state without replacing the request');
+    assert.match(source, /this\.dismissCodeNotice\(notice\);/,
+        'the rendered notice action must call the owned dismiss method');
+    const dismiss = new Function('notice', extract('dismissCodeNotice (notice)'));
+    fixture.instance.state.codeNotices = [];
     const begin = new Function(extract('beginArcadeReport ()'));
     const publish = new Function('request', 'out', 'operation', 'outcome', extract('publishArcadeReport (request, out, operation, outcome)'));
     let methods = 0;
@@ -281,7 +283,7 @@ const realReportTransitions = async fixture => {
         methods++;publish.call(fixture.instance, request, {unsupported: ['receiver'], unsupportedDetails: [],
             refusalEvidence: {ownedJsonObservation: fixture.observation}}, operation, 'actual extracted report publication');
     };
-    return {start, finish, methods: () => methods};
+    return {start, finish, dismiss: notice => dismiss.call(fixture.instance, notice), methods: () => methods};
 };
 
 test('an idle prior export run import or dismissed report is followed by the actual new request and report at the same revision', async () => {
@@ -294,7 +296,10 @@ test('an idle prior export run import or dismissed report is followed by the act
             const initial = transitions.start();transitions.finish(initial, kind === 'prior run' ? 'run' : 'export');
             if (kind === 'dismissed report') {
                 assert.ok(f.instance.state.conversionReport);
-                f.instance.setState({conversionReport: null});
+                const notice = {id: 'prior-export', report: f.instance.state.conversionReport};
+                f.instance.state.codeNotices = [notice];
+                transitions.dismiss(notice);
+                assert.deepEqual(f.instance.state.codeNotices, [], 'the actual dismiss removes its notice');
                 assert.strictEqual(f.instance._arcadeReportRequest, initial, 'the actual dismiss state update retains the prior request token');
                 assert.equal(f.instance.state.conversionReport, null);
             }
@@ -353,4 +358,23 @@ test('prior identity cannot substitute for a new request or new report and stale
     let reads = 0;Object.defineProperty(f.instance.state, 'conversionReport', {configurable: true, get () {reads++;throw new Error('prior report getter must not execute');}});
     const methods = transitions.methods();assert.deepEqual(observe(f.window, f.element, {phase: 'before'}), {captureStatus: 'UNAVAILABLE_FRESHNESS', reasonCode: 'NON_DATA_STATE'});
     assert.equal(reads, 0);assert.equal(transitions.methods(), methods);assert.equal(f.methods(), 0);
+});
+
+test('actual notice dismissal preserves a newer report and its request identity', async () => {
+    const f = cleanExportFixture(), transitions = await realReportTransitions(f);
+    const request = transitions.start();transitions.finish(request);
+    const currentReport = f.instance.state.conversionReport;
+    const stale = {id: 'stale-report', report: {...currentReport}};
+    const latest = {id: 'current-report', report: currentReport};
+    f.instance.state.codeNotices = [stale, latest];
+    transitions.dismiss(stale);
+    assert.deepEqual(f.instance.state.codeNotices, [latest]);
+    assert.strictEqual(f.instance.state.conversionReport, currentReport,
+        'dismissing an older report must not erase the current result');
+    assert.strictEqual(f.instance._arcadeReportRequest, request);
+    transitions.dismiss(latest);
+    assert.equal(f.instance.state.conversionReport, null);
+    assert.deepEqual(f.instance.state.codeNotices, []);
+    assert.strictEqual(f.instance._arcadeReportRequest, request,
+        'dismissal changes the notice, not the export request');
 });

@@ -1,0 +1,406 @@
+TAP version 13
+# Subtest: only the two explicit S040 selectors enter the trusted board route
+ok 1 - only the two explicit S040 selectors enter the trusted board route
+  ---
+  duration_ms: 1.369026
+  type: 'test'
+  ...
+# Subtest: a placed owner is exact; absent, ambiguous, stale and wrong-kind selections cannot become a phantom board
+ok 2 - a placed owner is exact; absent, ambiguous, stale and wrong-kind selections cannot become a phantom board
+  ---
+  duration_ms: 1.79602
+  type: 'test'
+  ...
+# Subtest: addressed S040 attach passes the real H1 netlist and exact selected ID through the public factory
+ok 3 - addressed S040 attach passes the real H1 netlist and exact selected ID through the public factory
+  ---
+  duration_ms: 1.932657
+  type: 'test'
+  ...
+# Subtest: firmware-only S040 has no circuit owner, and merged flash reuses admitted ROM boot options
+ok 4 - firmware-only S040 has no circuit owner, and merged flash reuses admitted ROM boot options
+  ---
+  duration_ms: 1.184798
+  type: 'test'
+  ...
+# Subtest: unsupported firmware and ambiguous circuits are refused before ROM requests or target creation
+ok 5 - unsupported firmware and ambiguous circuits are refused before ROM requests or target creation
+  ---
+  duration_ms: 2.223536
+  type: 'test'
+  ...
+# Subtest: real host input preserves atomic batches and releases a held contact exactly once to its original runner
+ok 6 - real host input preserves atomic batches and releases a held contact exactly once to its original runner
+  ---
+  duration_ms: 0.423189
+  type: 'test'
+  ...
+# Subtest: pointer-up and refused downs do not create a second release or a fabricated held contact
+ok 7 - pointer-up and refused downs do not create a second release or a fabricated held contact
+  ---
+  duration_ms: 0.211329
+  type: 'test'
+  ...
+# Subtest: detach during validator-import cannot publish over a replacement or leak a target
+ok 8 - detach during validator-import cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 27.825348
+  type: 'test'
+  ...
+# Subtest: detach during board-import cannot publish over a replacement or leak a target
+ok 9 - detach during board-import cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 30.292762
+  type: 'test'
+  ...
+# Subtest: detach during engine-import cannot publish over a replacement or leak a target
+ok 10 - detach during engine-import cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 33.681206
+  type: 'test'
+  ...
+# Subtest: detach during wasm-load cannot publish over a replacement or leak a target
+ok 11 - detach during wasm-load cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 32.399482
+  type: 'test'
+  ...
+# Subtest: detach during boot-import cannot publish over a replacement or leak a target
+ok 12 - detach during boot-import cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 40.8522
+  type: 'test'
+  ...
+# Subtest: detach during rom-import cannot publish over a replacement or leak a target
+ok 13 - detach during rom-import cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 42.644595
+  type: 'test'
+  ...
+# Subtest: detach during rom-fetch cannot publish over a replacement or leak a target
+ok 14 - detach during rom-fetch cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 40.318395
+  type: 'test'
+  ...
+# Subtest: detach during factory cannot publish over a replacement or leak a target
+ok 15 - detach during factory cannot publish over a replacement or leak a target
+  ---
+  duration_ms: 39.083801
+  type: 'test'
+  ...
+# Subtest: a session returned during synchronous teardown is disposed without starting
+ok 16 - a session returned during synchronous teardown is disposed without starting
+  ---
+  duration_ms: 36.886315
+  type: 'test'
+  ...
+# Subtest: a synchronous board-ready teardown disposes the not-yet-adopted target
+ok 17 - a synchronous board-ready teardown disposes the not-yet-adopted target
+  ---
+  duration_ms: 30.931897
+  type: 'test'
+  ...
+# Subtest: live attach retains pending video and transfers target/session cleanup to the runner
+ok 18 - live attach retains pending video and transfers target/session cleanup to the runner
+  ---
+  duration_ms: 14.472744
+  type: 'test'
+  ...
+# Subtest: stop/restart republishes the reused board and cleanup frees the current reset machine once
+ok 19 - stop/restart republishes the reused board and cleanup frees the current reset machine once
+  ---
+  duration_ms: 13.739267
+  type: 'test'
+  ...
+# Subtest: a target cleanup error still frees WASM and clears runner publications
+ok 20 - a target cleanup error still frees WASM and clears runner publications
+  ---
+  duration_ms: 14.130788
+  type: 'test'
+  ...
+# Subtest: actual start refuses missing firmware, raw BIN and Cortex-M UF2 without loading or compiling
+ok 21 - actual start refuses missing firmware, raw BIN and Cortex-M UF2 without loading or compiling
+  ---
+  duration_ms: 71.297522
+  type: 'test'
+  ...
+# Subtest: panel teardown sends one accepted touch-up without reentrant owner recreation
+ok 22 - panel teardown sends one accepted touch-up without reentrant owner recreation
+  ---
+  duration_ms: 1.030886
+  type: 'test'
+  ...
+# Subtest: host teardown sends one accepted touch-up without reentrant owner recreation
+ok 23 - host teardown sends one accepted touch-up without reentrant owner recreation
+  ---
+  duration_ms: 0.110557
+  type: 'test'
+  ...
+# Subtest: panel replacement during runner creation cannot start or mirror the old runner
+ok 24 - panel replacement during runner creation cannot start or mirror the old runner
+  ---
+  duration_ms: 0.274344
+  type: 'test'
+  ...
+# Subtest: panel replacement during runner start cannot start or mirror the old runner
+ok 25 - panel replacement during runner start cannot start or mirror the old runner
+  ---
+  duration_ms: 0.09967
+  type: 'test'
+  ...
+# Subtest: the current panel runner still starts and mirrors normally, and paused runs resume
+ok 26 - the current panel runner still starts and mirrors normally, and paused runs resume
+  ---
+  duration_ms: 0.175375
+  type: 'test'
+  ...
+# Subtest: unmount releases held touch before stopping the coupled clock owner
+ok 27 - unmount releases held touch before stopping the coupled clock owner
+  ---
+  duration_ms: 0.397781
+  type: 'test'
+  ...
+# Subtest: the unmount regression rejects moving release after the clock owner stops
+ok 28 - the unmount regression rejects moving release after the clock owner stops
+  ---
+  duration_ms: 0.847349
+  type: 'test'
+  ...
+# Subtest: the checked host source connects exact owner, input and live video and releases before runner destruction
+ok 29 - the checked host source connects exact owner, input and live video and releases before runner destruction
+  ---
+  duration_ms: 0.802541
+  type: 'test'
+  ...
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/bw-debug/engineering-input-route.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: attribute inventory distinguishes rendered literals from selector text and translated expressions
+ok 30 - attribute inventory distinguishes rendered literals from selector text and translated expressions
+  ---
+  duration_ms: 53.157267
+  type: 'test'
+  ...
+# Subtest: no component hardcodes a title, aria-label or placeholder
+ok 31 - no component hardcodes a title, aria-label or placeholder
+  ---
+  duration_ms: 956.491822
+  type: 'test'
+  ...
+# Subtest: no lib module hardcodes a user-facing sentence, beyond the known population
+ok 32 - no lib module hardcodes a user-facing sentence, beyond the known population
+  ---
+  duration_ms: 310.11852
+  type: 'test'
+  ...
+# Subtest: THE RULE CAN FAIL: the palette shape and the lib directory are both covered
+ok 33 - THE RULE CAN FAIL: the palette shape and the lib directory are both covered
+  ---
+  duration_ms: 12.684666
+  type: 'test'
+  ...
+# Subtest: the audit actually walks the tree
+ok 34 - the audit actually walks the tree
+  ---
+  duration_ms: 0.202065
+  type: 'test'
+  ...
+# Subtest: the shared machinery documents which mechanism to use
+ok 35 - the shared machinery documents which mechanism to use
+  ---
+  duration_ms: 0.413524
+  type: 'test'
+  ...
+# Subtest: nobody reimplements locale-picking or interpolation any more
+ok 36 - nobody reimplements locale-picking or interpolation any more
+  ---
+  duration_ms: 15.773898
+  type: 'test'
+  ...
+# Subtest: no component reads a locale identifier it does not have
+ok 37 - no component reads a locale identifier it does not have
+  ---
+  duration_ms: 22.67803
+  type: 'test'
+  ...
+# Subtest: every locale carries exactly the same keys, and English is the fallback
+ok 38 - every locale carries exactly the same keys, and English is the fallback
+  ---
+  duration_ms: 1.956032
+  type: 'test'
+  ...
+# Subtest: German is a translation, not a copy — except where the word is a name
+ok 39 - German is a translation, not a copy — except where the word is a name
+  ---
+  duration_ms: 0.436218
+  type: 'test'
+  ...
+# Subtest: names and commands survive into German
+ok 40 - names and commands survive into German
+  ---
+  duration_ms: 0.51731
+  type: 'test'
+  ...
+# Subtest: interpolation fills every placeholder, in both languages
+ok 41 - interpolation fills every placeholder, in both languages
+  ---
+  duration_ms: 0.730603
+  type: 'test'
+  ...
+# Subtest: an unknown locale or key falls back rather than rendering nothing
+ok 42 - an unknown locale or key falls back rather than rendering nothing
+  ---
+  duration_ms: 0.229566
+  type: 'test'
+  ...
+# Subtest: no status string in the runner is a hardcoded sentence
+ok 43 - no status string in the runner is a hardcoded sentence
+  ---
+  duration_ms: 37.847154
+  type: 'test'
+  ...
+# Subtest: THE RATCHET CAN FAIL: the scan sees a literal, a template and a call
+ok 44 - THE RATCHET CAN FAIL: the scan sees a literal, a template and a call
+  ---
+  duration_ms: 0.33126
+  type: 'test'
+  ...
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/bw-debug/runner-status-l10n.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:20) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-source-guards/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-source-guards/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual circuit loader waits for the designer and render commit before acknowledging a cold load
+ok 45 - actual circuit loader waits for the designer and render commit before acknowledging a cold load
+  ---
+  duration_ms: 23.408301
+  type: 'test'
+  ...
+# Subtest: actual circuit loader preserves a mounted model identity and publishes its replacement board
+ok 46 - actual circuit loader preserves a mounted model identity and publishes its replacement board
+  ---
+  duration_ms: 4.522747
+  type: 'test'
+  ...
+# Subtest: a solver-rejected circuit reports onError without replacing the live model or board
+ok 47 - a solver-rejected circuit reports onError without replacing the live model or board
+  ---
+  duration_ms: 1.866117
+  type: 'test'
+  ...
+# Subtest: a missing persistent wire list or failed designer import is reported without a board change
+ok 48 - a missing persistent wire list or failed designer import is reported without a board change
+  ---
+  duration_ms: 1.032068
+  type: 'test'
+  ...
+# Subtest: real compile replaces the canonical source before a firmware example is delivered
+ok 49 - real compile replaces the canonical source before a firmware example is delivered
+  ---
+  duration_ms: 9.648904
+  type: 'test'
+  ...
+# Subtest: real strict compile failures abort even when the previous project has the requested device
+ok 50 - real strict compile failures abort even when the previous project has the requested device
+  ---
+  duration_ms: 6.074509
+  type: 'test'
+  ...
+# Subtest: superseded real compile cannot admit an old same-device project as the firmware replacement
+ok 51 - superseded real compile cannot admit an old same-device project as the firmware replacement
+  ---
+  duration_ms: 6.594743
+  type: 'test'
+  ...
+# Subtest: a newer conversion revokes the real compile receipt while the circuit loads
+ok 52 - a newer conversion revokes the real compile receipt while the circuit loads
+  ---
+  duration_ms: 5.508013
+  type: 'test'
+  ...
+# Subtest: a newer stage revokes the real compile receipt while the circuit loads
+ok 53 - a newer stage revokes the real compile receipt while the circuit loads
+  ---
+  duration_ms: 7.597187
+  type: 'test'
+  ...
+# Subtest: a newer editor revokes the real compile receipt while the circuit loads
+ok 54 - a newer editor revokes the real compile receipt while the circuit loads
+  ---
+  duration_ms: 3.920227
+  type: 'test'
+  ...
+# Subtest: a newer edit-revert revokes the real compile receipt while the circuit loads
+ok 55 - a newer edit-revert revokes the real compile receipt while the circuit loads
+  ---
+  duration_ms: 3.441755
+  type: 'test'
+  ...
+# Subtest: actual importer delivers firmware only after compile and the real circuit loader acknowledgement
+ok 56 - actual importer delivers firmware only after compile and the real circuit loader acknowledgement
+  ---
+  duration_ms: 7.283653
+  type: 'test'
+  ...
+# Subtest: declining replacement fetches nothing and never stops, compiles, loads or delivers
+ok 57 - declining replacement fetches nothing and never stops, compiles, loads or delivers
+  ---
+  duration_ms: 0.60262
+  type: 'test'
+  ...
+# Subtest: asset validation and compilation errors never request a circuit or deliver firmware
+ok 58 - asset validation and compilation errors never request a circuit or deliver firmware
+  ---
+  duration_ms: 1.29172
+  type: 'test'
+  ...
+# Subtest: a real circuit rejection reaches the importer without delivering an image or replacing the previous board
+ok 59 - a real circuit rejection reaches the importer without delivering an image or replacing the previous board
+  ---
+  duration_ms: 1.374134
+  type: 'test'
+  ...
+# Subtest: a missing circuit acknowledgement times out and a late acknowledgement cannot deliver firmware
+ok 60 - a missing circuit acknowledgement times out and a late acknowledgement cannot deliver firmware
+  ---
+  duration_ms: 1.355816
+  type: 'test'
+  ...
+# Subtest: hourglass-stage2: shipped circuit and HEX load through the real fetch module and preserve their wiring
+ok 61 - hourglass-stage2: shipped circuit and HEX load through the real fetch module and preserve their wiring
+  ---
+  duration_ms: 16.979328
+  type: 'test'
+  ...
+# Subtest: clock-mod4: shipped circuit and HEX load through the real fetch module and preserve their wiring
+ok 62 - clock-mod4: shipped circuit and HEX load through the real fetch module and preserve their wiring
+  ---
+  duration_ms: 145.078754
+  type: 'test'
+  ...
+# Subtest: fetch failures and unknown examples are explicit failures
+ok 63 - fetch failures and unknown examples are explicit failures
+  ---
+  duration_ms: 0.885527
+  type: 'test'
+  ...
+# Subtest: the visible STC selector and the mounted circuit listener are wired to these tested methods
+ok 64 - the visible STC selector and the mounted circuit listener are wired to these tested methods
+  ---
+  duration_ms: 1.294494
+  type: 'test'
+  ...
+1..64
+# tests 64
+# suites 0
+# pass 64
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1716.484924

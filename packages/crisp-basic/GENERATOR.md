@@ -2,7 +2,11 @@
 
 The shared implementation belongs to `CrispStrobe/sb3-creator`. Brickwright's
 `vendor-pins.json` adopts
+<<<<<<< HEAD
 [`edd30b11967747774cfddd01f8eb888509866c5c`](https://github.com/CrispStrobe/sb3-creator/tree/edd30b11967747774cfddd01f8eb888509866c5c),
+=======
+[`e2d9021e746f3bb1de6fe03c8f30bed50437e8ad`](https://github.com/CrispStrobe/sb3-creator/tree/e2d9021e746f3bb1de6fe03c8f30bed50437e8ad),
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 and the existing sync derives both tracked compiler mirrors. This revision
 provides explicit portable generation and a qualified BASIC-to-pseudocode
 source conversion. The ordinary BASIC-to-Blocks reader keeps its refusal

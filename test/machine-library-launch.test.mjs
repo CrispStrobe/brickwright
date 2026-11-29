@@ -1,15 +1,36 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
+<<<<<<< HEAD
 import JSZip from 'jszip';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
+=======
+import {readFileSync} from 'node:fs';
+import {balancedFrom} from './helpers/js-scope.mjs';
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
 import {libraryLicenseUrl, libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+
+test('the night-light browser gate inspects the complete bounded part element', () => {
+    const source = readFileSync(new URL('../scripts/verify-machine-library-launch.mjs', import.meta.url), 'utf8');
+    const start = source.indexOf("await night.waitForFunction(() => Boolean(document.querySelector('[data-part-id]')");
+    assert.ok(start >= 0, 'the actual replacement-board predicate remains identifiable');
+    const args = balancedFrom(source, source.indexOf('(', start), '(', ')');
+    const run = parts => new Function('document', `return (${args.slice(1, -1)})();`)({
+        querySelector: () => parts[0] || null,
+        querySelectorAll: () => parts
+    });
+    const prefix = '<div data-part-id="board" data-layout="' + 'x'.repeat(500) + '">';
+    assert.equal(run([{outerHTML: prefix + '<span>STM32F030</span></div>'}]), true,
+        'valid board identity after a long layout attribute must remain visible to the gate');
+    assert.equal(run([{outerHTML: prefix + '<span>Arduino Uno</span></div>'}]), false);
+    assert.equal(run([]), false, 'an absent replacement board cannot qualify');
+});
 
 test('partcl launch sends its 80186 variant and mounted script to the live runner', async () => {
     const baseUrl = 'https://example.test/projects/tcl-dos/';

@@ -23,10 +23,17 @@ Each run of a fixture through its reader is one of three outcomes:
 
 ## Overall
 
+<<<<<<< HEAD
 495 clean · 443 degraded · 20 refused (of 958; 52% clean)
 
 - round-trip (emit → read back): 495 clean · 438 degraded · 4 refused (of 937; 53% clean)
 - native (real source fed to the reader): 0 clean · 5 degraded · 16 refused (of 21; 0% clean)
+=======
+495 clean · 396 degraded · 15 refused (of 906; 55% clean)
+
+- round-trip (emit → read back): 495 clean · 394 degraded · 4 refused (of 893; 55% clean)
+- native (real source fed to the reader): 0 clean · 2 degraded · 11 refused (of 13; 0% clean)
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 
 ## By method, language and device family
 
@@ -111,7 +118,10 @@ recursion, quotient/remainder and inline-host-code probes expose the boundary.
 | --- | --- |
 | 192 | dropped expression statement |
 | 87 | no pins found |
+<<<<<<< HEAD
 | 47 | Cowgol arithmetic is signed int32. This conversion requires intermediate arithmetic values |
+=======
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 | 39 | no dialect form for "…" |
 | 32 | unstructured "…" |
 | 26 | dropped call in expression |
@@ -608,7 +618,10 @@ fixture appears here so its verdict is traceable to the program that caused it.
 | round-trip | micropython | pico | pico03-two-tasks | degraded | 1 more WHEN script(s) not lifted |
 | round-trip | c | pico | pico04-button | degraded | top-level declaration dropped (no block equivalent): typedef void ( * bw_vec_t ) ( void …; no pseudocode for the call "…" |
 | round-trip | basic | pico | pico04-button | degraded | no dialect form for "…"; unstructured "…" |
+<<<<<<< HEAD
 | round-trip | cowgol | pico | pico04-button | degraded | Cowgol arithmetic is signed int32. This conversion requires intermediate arithmetic values |
+=======
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 | round-trip | python | 8051 | reaction-duel | degraded | dropped expression statement |
 | round-trip | javascript | 8051 | reaction-duel | degraded | dropped expression statement |
 | round-trip | basic | 8051 | reaction-duel | degraded | no dialect form for "…"; unstructured "…" |
@@ -687,7 +700,11 @@ here.
 
 | source | languages | origin | licence |
 | --- | --- | --- | --- |
+<<<<<<< HEAD
 | program.bw corpus | python, javascript, c, basic, micropython, cowgol | overlay/scratch-gui/examples — 179 device-tagged programs, round-tripped (parse → emit → read back). Emitter gaps not fed to a reader: python 0, javascript 0, c 0, basic 3, micropython 4, cowgol 135 | BSD-3 (repo); Arduino-port programs CC0 |
+=======
+| program.bw corpus | python, javascript, c, basic, micropython | overlay/scratch-gui/examples — 179 device-tagged programs, round-tripped (parse → emit → read back). Emitter gaps not fed to a reader: python 0, javascript 0, c 0, basic 3, micropython 4 | BSD-3 (repo); Arduino-port programs CC0 |
+>>>>>>> origin/feature/crispbasic-board-targets-20261128
 | examples-i8086.js | asm | overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js — 11 MASM programs (6 Amey Thakur, 5 ours), fed native | MIT (Amey Thakur set) / BSD-3 (ours) |
 | oracle C fixtures | c | test/fixtures/oracle/{stc12-blink,atmega328p-blink}.c — real device C, fed native to the pin-inferring reader | BSD-3 (repo) |
 | Cowgol boundary probes | cowgol | scripts/reader-coverage-fixtures.mjs — authored native control/canvas/GPIO, pointer/array/recursion/division/inline-code probes; concurrent-handler emitter refusal counted separately | BSD-3 (repo) |

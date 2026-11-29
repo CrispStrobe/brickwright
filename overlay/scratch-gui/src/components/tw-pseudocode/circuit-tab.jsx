@@ -2113,7 +2113,7 @@ class CircuitTab extends React.Component {
             // about a correct state, and a lesson sends learners straight into it.
             // The predicate is shared with test/declared-pins-wired.test.mjs so the
             // surface and the gate cannot drift apart about what device-only means.
-            const {deviceOnly, message} = noCircuitMessage(ex);
+            const {deviceOnly, message} = noCircuitMessage(ex, this.props.locale);
             this.setState({examplesError: message});
             return {ok: false, error: message, deviceOnly};
         }

@@ -1,0 +1,56 @@
+TAP version 13
+# (node:43) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# node:internal/modules/cjs/loader:1564
+#   const err = new Error(message);
+#               ^
+# Error: Cannot find module 'minilog'
+# Require stack:
+# - /workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/util/log.js
+# - /workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/dispatch/shared-dispatch.js
+# - /workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/dispatch/central-dispatch.js
+# - /workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/virtual-machine.js
+# - /workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/index.js
+#     at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+#     at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+#     at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+#     at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+#     at Module._load (node:internal/modules/cjs/loader:1341:5)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+#     at Module.require (node:internal/modules/cjs/loader:1674:12)
+#     at require (node:internal/modules/helpers:157:16)
+#     at Object.<anonymous> (/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/util/log.js:1:17)
+#     at Module._compile (node:internal/modules/cjs/loader:1929:14) {
+#   code: 'MODULE_NOT_FOUND',
+#   requireStack: [
+#     '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/util/log.js',
+#     '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/dispatch/shared-dispatch.js',
+#     '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/dispatch/central-dispatch.js',
+#     '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/virtual-machine.js',
+#     '/workspace/scratch/3cdb117b9e13/brickwright-source-guards/packages/scratch-gui/node_modules/scratch-vm/src/index.js'
+#   ]
+# }
+# Node.js v24.22.3
+# Subtest: test/conversion-failure-diagnostics.test.mjs
+not ok 1 - test/conversion-failure-diagnostics.test.mjs
+  ---
+  duration_ms: 136.061994
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/test/conversion-failure-diagnostics.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 142.923779

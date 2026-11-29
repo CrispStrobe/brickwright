@@ -111,6 +111,82 @@ const newlyWiredKnown = (known, wired) => Object.keys(known).filter(wired);
 
 const KNOWN_UNWIRED = {
     ...inheritedReasons,
+    'verify-machine-video-boot.mjs': 'manual/local: launches the real ELKS lesson and verifies video and '
+        + 'fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. '
+        + 'Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.',
+    // Inherited manual probes audited at 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331.
+    // Each entry records purpose, prerequisites, evidence and a real invocation.
+    // Listing is not execution credit or current qualification; mandatory gates stay wired.
+    'verify-6502-animation-browser.mjs': "manual/local: two complete Controller animation loops and every published 100×64 guest frame. "
+        + "Requires served editor, Chromium and the reviewed 65C02 animation media. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, 6502 Animation Lab; introduced by f37945ea92fa418506a1122203b832ffcd1311ba. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-6502-animation-browser.mjs <served-editor-url>`.",
+    'verify-ace-kim-machines.mjs': "manual/local: ACE KIM boot, mouse/keyboard input, memory editing and widget removal/re-addition. "
+        + "Requires served editor, Chromium and the reviewed ACE KIM BIOS/monitor downloads. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, ACE KIM; introduced by c896b680fcd36a1ecbaa054defb492f59f591ec0. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-ace-kim-machines.mjs <served-editor-url>`.",
+    'verify-code-device-languages.mjs': "manual/local: machine-filtered tabs, retained drafts, BASIC profiles, three Pico interpreters and saved/reopened filesystem state. "
+        + "Requires served editor, Chromium and the reviewed Pico UART firmware downloads. "
+        + "Evidence: docs/LANGUAGE-DEVICE-MATRIX-PLAN.md, Code when a machine is selected; latest script change d04e0a0d96c14cdb44e1ecefd5532c1c0064cd65. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-code-device-languages.mjs <served-editor-url>`.",
+    'verify-code-machine-choices.mjs': "manual/local: on-demand CP1/CARDIAC tabs and the live hosted RISC-V GCC compile/run route. "
+        + "Requires served editor, Chromium and a reachable hosted compiler; this is not an offline compiler fixture. "
+        + "Evidence: introduced by dc7042973689084e5e43571ac5fe272234512fec; hosted response and UART assertions remain in the script. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-code-machine-choices.mjs <served-editor-url>`.",
+    'verify-dos-forth-machines.mjs': "manual/local: F83/VolksForth launch, notices, interactive word definition and output 49. "
+        + "Requires served editor, Chromium and the checksum-pinned DOS COM downloads. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, F83 and VolksForth; introduced by 86447961d09263d5e1afb0652f59a753433af8e6. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-dos-forth-machines.mjs <served-editor-url>`.",
+    'verify-kim1-cpm65-machines.mjs': "manual/local: invalid ZIP refusal and boot/DIR/Stop for all three CP/M-65 drive interfaces. "
+        + "Requires served editor, Chromium and local reviewed kim-1-sdcard.zip, kim-1-sdshield.zip and kim-1-k1013.zip files. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, CP/M-65; introduced by 1d916394151b6ce935fb10120ef04174c204b3c8. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-cpm65-machines.mjs <served-editor-url> <reviewed-cpm65-zip-directory>`.",
+    'verify-kim1-library-machines.mjs': "manual/local: KIM-4 RAM, K-1008 graphics, programmable memory card and both storage interfaces. "
+        + "Requires served editor, Chromium and reviewed lesson media; omit --storage-only to exercise the complete script. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, KIM-1 expansion demos; latest script change 36336c1ecd7fdb02f18afcdee2ffb74d5f7db823. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-library-machines.mjs <served-editor-url>`.",
+    'verify-kim1-xkim-machines.mjs': "manual/local: xKIM clock, file reads, Intel HEX save/reload, ZIP export and FAT image save/remount. "
+        + "Requires served editor, Chromium and a locally built xKIM ROM; supply a compatible FAT image and output path for the image branch. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, Corsham xKIM; latest script change 37a1b4111951a3c71cb0dd9964d03f56f29f5b5a. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-xkim-machines.mjs <served-editor-url> <xkim-rom> <fat-image> <saved-image-path>`.",
+    'verify-kim1-xkim-timer.mjs': "manual/local: xKIM timer protocol and none/IRQ/NMI guest interrupt checks. "
+        + "Requires served editor, Chromium, locally built xKIM ROM and Media Lab TIMER.HEX. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, Corsham xKIM; introduced by f3972355dc8ce74b327f1959133ef5ed2c646dfd. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-kim1-xkim-timer.mjs <served-editor-url> <xkim-rom> <TIMER.HEX>`.",
+    'verify-minix-browser.mjs': "manual/local: MINIX boot/login, keyboard/fullscreen and shell directory/command output. "
+        + "Requires served editor, Chromium, the reviewed MINIX 2.0.4 floppy and bundled AT BIOS. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, MINIX 2.0.4; introduced by 7b1b1b9a88c694e1c48d07a04fb555edaa766764. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-minix-browser.mjs <served-editor-url>`.",
+    'verify-native-sieve-machines.mjs': "manual/local: native 386 Sieve Stop/rerun, UART totals and guest halt. "
+        + "Requires served editor, Chromium and the reviewed MIT native Sieve binary. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, TOPBENCH and Native 386 Sieve; introduced by 63521e8664bf5a80f2f87c8b648e132c2e25a641. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-native-sieve-machines.mjs <served-editor-url>`.",
+    'verify-pc-firmware-browser.mjs': "manual/local: virtual PC firmware, Controller displays, compatible wired/virtual Blink and local binary/386 BIOS boot. "
+        + "Requires served editor, Chromium, reviewed machine firmware and the tracked i8086 CGA demo ROM. "
+        + "Evidence: introduced by 44fe96ea224a57dd2e37f78dd85dd3489a9bb1f5; latest script change c1858de36b47cfea490b4563d6262e6577aa2000. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-pc-firmware-browser.mjs <served-editor-url>`.",
+    'verify-pico-basic-hardware.mjs': "manual/local: downloaded Pico UF2 identity and Code/Controller serial controls through a scripted Web Serial adapter. "
+        + "Requires served editor, Chromium and the reviewed Pico firmware download; this script does not exercise a physical Pico. "
+        + "Evidence: docs/LANGUAGE-DEVICE-MATRIX-PLAN.md:103-125 explicitly distinguishes this browser adapter from real UF2 emulation and open physical UART qualification; introduced by c417fd8982d9ecfe2c988724c6fe331a69e2df46. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-pico-basic-hardware.mjs <served-editor-url>`.",
+    'verify-tali-framebuffer-browser.mjs': "manual/local: Tali definitions/VIA I/O, all 2,048 framebuffer pixels and dictionary persistence across Controller views. "
+        + "Requires served editor, Chromium and the reviewed Tali Forth framebuffer ROM. "
+        + "Evidence: docs/MEDIA-LAB-LIBRARY-ROADMAP.md, Tali Forth 2 with framebuffer; introduced by 1930d358defa6c1fe324ab38d54479d8b124ff98. "
+        + "No hosted/current-browser qualification was observed for this script; the source/history establishes its scope, not a passing run. "
+        + "Run `node scripts/verify-tali-framebuffer-browser.mjs <served-editor-url>`.",
     'verify-sim-floor-contact.mjs': 'retained historical bw.9 scalar-output reader, not executed by current CI. It binds the historical manifest engine integrity to the checkout pin and rejects a later engine pin; run it only in the matching historical source/pin checkout against its retained original eight-case output. Current affected-engine qualification executes scripts/verify-sim-floor-contact-current.mjs in test/bw-sim-sarrus-lift.test.mjs, including missing-case rejection. The source-equivalence check in test/sim-engine-admission.test.mjs does not execute this historical reader or qualify its retained outputs.',
     'verify-multi-board-radio.mjs': 'manual/local: frames the pinned MakeCode micro:bit and Calliope mini simulators side by side through scripts/makecode/host.html and checks the radio relay and motor report (A held, B held, relay cut). It drives the host pages and message protocol from a plain page, not the built app, so it does not show the React pane; test/multi-board-radio-pair.test.mjs covers the per-board compile it loads. Not wired: it needs both served simulator trees and has no reading in browser-gate-readings.json yet',
     'verify-makecode-assets-roundtrip.mjs': 'opt-in live external editor qualification: imports the GUI-exported duplicate-animation .mkcd into arcade.makecode.com, edits Assets through native controls and returns its PNG to Brickwright. Routine CI must not depend on a mutable external editor/network. Passed four journeys against Arcade4.1.25/PXT13.1.23, zero final page errors, on2026-10-07. Run the wired verify-arcade-animation-resource-browser.mjs first, then node scripts/verify-makecode-assets-roundtrip.mjs --input test-results/arcade-animation-resource-browser/animation-duplicate-libraries.mkcd --out test-results/makecode-assets-roundtrip/current.json --bw-url http://localhost:8617/. The offline native-envelope tests and existing Arcade GUI export/reimport gates remain mandatory.',
@@ -141,9 +217,6 @@ const KNOWN_UNWIRED = {
         + 'generated type-1 HDD and a fixed viewport, so a CI-fetchable substitute would not satisfy it. '
         + 'Run `FREEDOS_IMAGE=/path/to/x86BOOT-1200.img FREEDOS_HDD=/path/to/type1-hdd.img '
         + 'npm run verify:i80386-freedos-real-browser`.',
-    'verify-machine-video-boot.mjs': 'manual/local: launches the real ELKS lesson and verifies video and '
-        + 'fullscreen in the built GUI. It downloads the pinned floppy unless ELKS_IMG points to a local copy. '
-        + 'Run `node scripts/verify-machine-video-boot.mjs` after building the GUI.',
     'verify-soft-core-synth.mjs': 'manual/local + network: sends the PicoRV32 soft-core example through the '
         + 'LIVE hosted Gowin flow (Yosys -> nextpnr -> gowin_pack) and asserts a real Tang Nano 20K bitstream '
         + 'comes back — ~170s of place-and-route against synth.crispstro.be, which routine CI must not depend '
