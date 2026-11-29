@@ -270,9 +270,9 @@ test('late completion of an aborted Pico deployment preserves its successor', as
     await assert.rejects(f.start('overlapping').promise, /Another circuit run is preparing/);
     assert.deepEqual(f.stats.programs, ['first'], 'a refused overlapping run must not deploy');
     controller.abort();
+    const pendingSecond = f.start('second');
     await assert.rejects(first.promise, {name: 'AbortError'});
-    assert.equal(f.vm.runtime.bwCircuitRunPreparing, undefined, 'abort releases the preparation owner');
-    const second = await f.running(f.start('second'));
+    const second = await f.running(pendingSecond);
     const board = f.vm.runtime.bwRunBoard;
     const observation = f.window.__bwPicoSim;
     gate.resolve();
