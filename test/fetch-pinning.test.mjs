@@ -978,6 +978,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/lessons.js', /const LINUX_MEDIA_COMMIT = '([0-9a-zA-Z]+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/lessons.js', /const ELKS_MEDIA_COMMIT = '([0-9a-zA-Z]+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const MEDIA_REVISION = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const kim1TinyBasicRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js', /const revision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const mediaRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
