@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T21:47:54.214Z",
+  "generatedAt": "2026-11-29T13:34:56.000Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2427,6 +2427,7 @@
     "cardiac-lab.yml",
     "ci-metrics.yml",
     "circuit-instrument-regression.yml",
+    "compiler-qualification.yml",
     "cp1-qualification.yml",
     "crispbasic.yml",
     "cycle-core-qualification.yml",
@@ -10263,12 +10264,20 @@
         }
       },
       "sourceSha": "2f03d773d"
+    },
+    "compiler-qualification.yml": {
+      "runs": 0,
+      "stepsInFile": [],
+      "inFileInNoRun": [],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "bc012542e67eb9d8795c91898469b142872e3363"
     }
   },
   "lastRefresh": {
-    "workflow": "crispbasic.yml",
-    "at": "2026-11-28T21:47:54.214Z",
-    "sourceSha": "7731525f8"
+    "workflow": "compiler-qualification.yml",
+    "at": "2026-11-29T13:34:56.000Z",
+    "sourceSha": "bc012542e67eb9d8795c91898469b142872e3363"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
