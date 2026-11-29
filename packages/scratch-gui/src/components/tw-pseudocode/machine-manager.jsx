@@ -25,7 +25,7 @@ import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
 import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
-import {canDownloadGuest, canDownloadGuestOnWeb, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestOnWeb, dojsMediaProject, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
 import {freedosFloppyZipUrl} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
@@ -740,7 +740,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
-                                                {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={guestMediaProject}
+                                                {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={item.id === 'dojs-dos' ? dojsMediaProject : guestMediaProject}
                                                     target="_blank" rel="noopener noreferrer">Media Lab</a></>}</div>}
                                                 {item.freedosGuest && <div>{t(item.freedosHelp)}{' '}
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>

@@ -47,8 +47,8 @@ test('the desktop download path rejects bad bytes and stops dispatch on cancella
 });
 
 test('browser auto-launch requires a hosted artifact for every dependency', async t => {
-    for (const profile of ['sqlite-dos', 'tpasm-dos', 'grafx2-dos', 'berkeley-logo-dos', 'alice-pascal', 'opengem']) assert.equal(canDownloadGuestOnWeb(profile), true);
-    assert.equal(canDownloadGuestOnWeb('dojs-dos'), false);
+    for (const profile of ['sqlite-dos', 'tpasm-dos', 'grafx2-dos', 'dojs-dos', 'berkeley-logo-dos', 'alice-pascal', 'opengem']) assert.equal(canDownloadGuestOnWeb(profile), true);
+    assert.equal(canDownloadGuestOnWeb('unknown-dos'), false);
     assert.equal(canDownloadGuestOnWeb('__proto__'), false);
     const local = new Blob(['local']);
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
@@ -74,4 +74,13 @@ test('applications which already fetch publisher media need only the hosted boot
         await assert.rejects(resolveGuestDownloads(profile, [], {web: true}), /HTTP 404/);
     }
     assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('DOjS Run fetches the reviewed VGA profile from its own Media Lab project', async t => {
+    t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
+        assert.match(new URL(url).pathname, /[0-9a-f]{40}\/projects\/dojs-dos\/dojs-vga\.zip$/);
+        return new Response(new Uint8Array(9));
+    });
+    await assert.rejects(resolveGuestDownloads('dojs-dos', [new Blob(['boot override'])], {web: true}), /sha256 mismatch/);
 });

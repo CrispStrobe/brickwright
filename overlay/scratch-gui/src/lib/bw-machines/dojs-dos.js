@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
+import {guestWebMedia} from './guest-downloads.js';
 import {readDjgppCoprocessor} from './freedos-djgpp.js';
 
 const release = {
     title: 'DOjS 1.14.0 for DOS', name: 'DOjS', size: 10006728,
     sha256: '0a61ec4f843d7ac0aa21364610999acea49a8ee500e7d9e16849f1175ab41e49',
+    variants: [guestWebMedia.dojs],
     files: ['dojs.exe', 'JSBOOT.ZIP', 'LICENSE', 'CWSDPMI.EXE']
 };
 export const dojsDownload = 'https://github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip';
@@ -40,11 +42,13 @@ export const dojsSample = [
     '}'
 ].join('\n');
 
-async function coreBootScripts (bytes) {
+async function coreBootScripts (bytes, reduced) {
     const {default: JSZip} = await import('jszip');
     const original = await JSZip.loadAsync(bytes);
     const boot = new JSZip();
-    for (const file of ['func.js', 'color.js', 'file.js', '3dfx.js', 'socket.js']) {
+    const modules = reduced ? ['func.js', 'color.js', 'file.js'] :
+        ['func.js', 'color.js', 'file.js', '3dfx.js', 'socket.js'];
+    for (const file of modules) {
         boot.file(`JSBOOT/${file}`, await original.file(`jsboot/${file}`).async('uint8array'));
     }
     return boot.generateAsync({type: 'uint8array', compression: 'STORE'});
@@ -53,7 +57,7 @@ async function coreBootScripts (bytes) {
 async function readDojsFiles (archive, runtime) {
     const files = await readFreedosGuestPackage(archive, release);
     const jsboot = files.find(file => file.name === 'JSBOOT.ZIP');
-    jsboot.bytes = await coreBootScripts(jsboot.bytes);
+    jsboot.bytes = await coreBootScripts(jsboot.bytes, archive.size === guestWebMedia.dojs.size);
     files.find(file => file.name === 'LICENSE').name = 'LICENSE.TXT';
     files.push(...await readDjgppCoprocessor(runtime));
     return files;
