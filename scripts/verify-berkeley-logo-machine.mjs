@@ -8,6 +8,7 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {decodeTextPixels, fixedTextGlyphs} from './lib/i80386-vga-text.mjs';
 
 const [url, boot] = process.argv.slice(2);
+const auto = boot === '--download';
 assert.ok(url && boot, 'Pass the Brickwright URL and the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1480, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
@@ -68,15 +69,19 @@ try {
     await manager.getByRole('combobox', {name: 'Machine type'}).selectOption('i8086');
     const row = manager.locator('[data-machine-media="berkeley-logo-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
+    assert.ok(await run.isEnabled());
+    await row.getByTestId('bw-mm-item-info').click();
     const media = row.getByTestId('bw-mm-freedos-guest-media');
     await media.setInputFiles({name: 'bad.img', mimeType: 'application/octet-stream', buffer: Buffer.alloc(1200 * 1024)});
     await run.click();
     await manager.getByText(/FreeDOS floppy checksum differs/).waitFor();
-    await media.setInputFiles(boot);
+    await media.setInputFiles(auto ? [] : boot);
+    const bootDownload = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/dos-guest-media/freedos-1200.img') && response.ok());
     const fetched = page.waitForResponse(response => response.url().endsWith('/blogo.exe') && response.ok());
     await run.click();
     await fetched;
+    if (bootDownload) await bootDownload;
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
     const waitForSquare = side => page.waitForFunction(hasSquare, side, {polling: 250, timeout: 60000});
