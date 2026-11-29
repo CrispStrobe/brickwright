@@ -16,6 +16,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {isHostedCompilerRequest} from './lib/offline-compiler-policy.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -166,7 +167,7 @@ try {
         document.querySelector('[data-testid="bw-device-select"]')?.value === 'i8086',
     null, {timeout: 15000});
     await waitForCodeIdle();
-    await page.getByTestId('bw-lang-row').getByRole('button', {name: /ASM/}).click();
+    await selectCodeLanguage(page, '🔩 ASM');
 
     const examples = page.getByTestId('bw-asm-examples');
     await examples.waitFor({state: 'visible', timeout: 15000});
@@ -341,7 +342,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await device.selectOption('i8086');
     await waitForCodeIdle();
-    await page.getByTestId('bw-lang-row').getByRole('button', {name: /ASM/}).click();
+    await selectCodeLanguage(page, '🔩 ASM');
     await examples.selectOption('keys');
     await page.waitForFunction(() => /A Program That Waits For You/.test(
         document.querySelector('.cm-content')?.textContent || ''), null, {timeout: 15000});

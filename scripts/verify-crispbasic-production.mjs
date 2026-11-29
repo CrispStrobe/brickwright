@@ -10,6 +10,7 @@ import {dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import test, {after, before} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = resolve(root, process.env.CRISP_BASIC_GUI_BUILD || 'packages/scratch-gui/build');
@@ -208,7 +209,7 @@ async function codeTab (page, {basic = true} = {}) {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-code-editor').locator('.cm-content').waitFor({state: 'visible'});
     if (basic) {
-        await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
@@ -547,7 +548,7 @@ END
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
         const originalOutput = await page.getByTestId('bw-basic-output').textContent();
         assert.equal(originalOutput, '         2\r\n');
-        await page.getByTestId('bw-code-editor').getByRole('button', {name: '🧩 Pseudo', exact: true}).click();
+        await selectCodeLanguage(page, '🧩 Pseudo');
         await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"] .cm-content')
             ?.innerText.startsWith('# @crispbasic-portable 1'));
         const marked = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
@@ -557,19 +558,19 @@ END
         await waitForCodeStatus(page, /To blocks is not qualified/);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), marked);
-        await page.getByTestId('bw-code-editor').getByRole('button', {name: '🐍 Py', exact: true}).click();
+        await selectCodeLanguage(page, '🐍 Py');
         await waitForCodeStatus(page, /python is not qualified/);
         assert.equal(await page.getByTestId('bw-code-editor').locator('.cm-content').innerText(), marked);
         // Reopen saved source after discarding the checkbox preference and all
         // derived buffers: the marker alone must retain the runtime contract.
-        await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-portable-library').uncheck();
         await openCodeFile(page, 'roundtrip.bw', marked);
         await page.getByRole('button', {name: /To blocks/}).first().click();
         await waitForCodeStatus(page, /To blocks is not qualified/);
         assert.equal(await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON()), projectBefore);
-        await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+        await selectCodeLanguage(page, '📺 BAS');
         await selectBrowserBasic(page);
         await page.getByTestId('bw-basic-engine').waitFor({state: 'visible'});
         assert.equal(await page.getByTestId('bw-basic-engine').inputValue(), 'crispbasic');
@@ -1099,7 +1100,7 @@ async function compileBasicInEditor (page, evidence, record) {
     record.generated = {path: 'compiled-basic.c', bytes: Buffer.byteLength(generated),
         sha256: createHash('sha256').update(generated).digest('hex')};
 
-    await page.getByTestId('bw-code-editor').getByRole('button', {name: '📺 BAS', exact: true}).click();
+    await selectCodeLanguage(page, '📺 BAS');
     assert.equal(await page.getByTestId('bw-basic-profile').inputValue(), 'bbc-c99');
     assert.equal(await saveSource('compiled-basic-retained.bas', '.bas'), authored,
         'Compile BASIC replaced or regenerated the authored BASIC document');

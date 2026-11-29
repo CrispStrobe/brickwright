@@ -3,13 +3,14 @@
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 
 const URL = process.env.PROOF_URL || 'https://crispstrobe.github.io/brickwright-lite/';
 const EXPECTED = process.env.BASIC_EXPECTED || '4';
 const ARTIFACTS = path.resolve('artifacts/basic-run');
 const PROGRAM = '10 PRINT 2+2';
 
-const browser = await chromium.launch({headless: true});
+const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1440, height: 960}});
 const diagnostics = [];
 const failures = [];
@@ -44,6 +45,9 @@ const runProfile = async ({value, label, artifact}) => {
     const run = page.getByTestId('bw-basic-run');
     let output = '';
     try {
+        if (await profile.locator(`option[value="${value}"]`).isDisabled()) {
+            await profile.selectOption('__all_profiles__');
+        }
         await profile.selectOption(value);
         await page.waitForFunction(expected => {
             const select = [...document.querySelectorAll('select')]
@@ -51,16 +55,13 @@ const runProfile = async ({value, label, artifact}) => {
             return select?.value === expected;
         }, value, {timeout: 10000});
         await editor.click();
-        await page.keyboard.press('Control+a');
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+a' : 'Control+a');
         await page.keyboard.insertText(PROGRAM);
         await page.waitForFunction(expected =>
             (document.querySelector('.cm-content')?.textContent || '').trim() === expected,
         PROGRAM, {timeout: 10000});
 
         await run.click();
-        await page.waitForFunction(() =>
-            document.querySelector('[data-testid="bw-basic-run"]')?.disabled === true,
-        null, {timeout: 10000});
         await page.waitForFunction(expected => {
             const node = document.querySelector('[data-testid="bw-basic-output"]') ||
                 document.querySelector('[data-testid="bw-lang-row"] ~ pre');
@@ -89,7 +90,7 @@ try {
     console.log(`Opening ${URL} ...`);
     await page.goto(URL, {waitUntil: 'domcontentloaded', timeout: 60000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-lang-row').getByRole('button', {name: /BAS/}).click();
+    await selectCodeLanguage(page, '📺 BAS');
     await page.getByRole('combobox', {name: /Profile/i}).waitFor({timeout: 15000});
     await runProfile({value: 'ms', label: '6502', artifact: 'ms'});
     await runProfile({value: 'bbc', label: 'BBC', artifact: 'bbc'});

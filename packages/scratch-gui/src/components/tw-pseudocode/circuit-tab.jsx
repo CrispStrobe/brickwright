@@ -336,33 +336,14 @@ class CircuitTab extends React.Component {
             if (!data || !Array.isArray(data.parts)) return;
             if (asmBlinkReady) {
                 event.preventDefault();
-                try {
-                    await this.load({explicit: true});
-                    const board = await new Promise((resolve, reject) => {
-                        const expected = data.parts.filter(part => part.kind !== 'breadboard');
-                        const done = () => {
-                            window.removeEventListener('bw-board-ready', ready);
-                            clearTimeout(timeout);
-                        };
-                        const ready = () => {
-                            const live = this.props.vm?.runtime;
-                            const board = live?.circuitBoard;
-                            if (!live?.circuitModel || !board || !expected.every(part =>
-                                board.getParts().some(placed => placed.id === part.id))) return;
-                            done();
-                            resolve(board);
-                        };
-                        const timeout = setTimeout(() => {
-                            done();
-                            reject(new Error('The example circuit could not be loaded'));
-                        }, 15000);
-                        window.addEventListener('bw-board-ready', ready);
-                        this.setState({circuitData: data, panel: 'designer'}, ready);
-                    });
-                    asmBlinkReady.resolve(board);
-                } catch (error) {
-                    asmBlinkReady.reject(error);
-                }
+                this.setState({panel: 'designer'});
+                // The live board must be available even when the designer is
+                // hidden behind the debugger or controller while editing Code.
+                await this.loadFirmwareCircuit({
+                    data,
+                    onLoaded: () => asmBlinkReady.resolve(this.props.vm.runtime.circuitBoard),
+                    onError: asmBlinkReady.reject
+                });
                 return;
             }
             this._markReactUpdate('host:fpga-demo');
