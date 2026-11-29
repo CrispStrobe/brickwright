@@ -56,13 +56,13 @@ async function verifyBlink (machine, initialFlag) {
         }
         assert.match(await page.locator('.cm-content').innerText(), /BW-BLINK0/);
         await page.evaluate(() => { window.blinkFirstRun = window.__bwPendingMedia?.detail; });
+        const circuitBefore = machine.circuit && await page.evaluate(() => JSON.stringify(window.__circuit.toJSON()));
         await (initialFlag ? assemble : flag).click();
         await page.waitForFunction(() => window.__bwPendingMedia?.detail !== window.blinkFirstRun &&
             window.__bwPendingMedia?.detail?.asmBlink?.id === window.blinkFirstRun?.asmBlink?.id);
         await widget.getByText('1', {exact: true}).waitFor();
         if (machine.circuit) {
-            assert.equal(await page.evaluate(() => window.blinkFirstRun.asmBlink.board ===
-                window.__bwPendingMedia.detail.asmBlink.board), true);
+            assert.equal(await page.evaluate(() => JSON.stringify(window.__circuit.toJSON())), circuitBefore);
         }
         assert.equal(await picker.isVisible(), false);
         if (machine.id === 'z80-wired') {
