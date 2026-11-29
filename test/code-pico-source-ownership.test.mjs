@@ -14,7 +14,7 @@ const source = readFileSync(new URL(
 const signatures = [
     'async run () {', 'async runPicoSim (pythonSource = null) {', 'stopPicoSim () {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
-    'activeCode () {', 'setActiveCode (text) {', 'currentStc () {',
+    'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
     'async setDevice (deviceId) {', 'componentDidUpdate (prevProps, prevState) {',
     'componentWillUnmount () {'
 ];
