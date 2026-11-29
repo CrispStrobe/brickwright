@@ -28,6 +28,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {boot, load, terminalVolts, EXAMPLES, fmt} from '../scripts/lesson-bench.mjs';
 import {SOURCE} from './helpers/bw-integrated.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '..');
 const GUI = path.join(REPO, 'overlay/scratch-gui/src');
@@ -419,7 +420,7 @@ test('machines-contention: the edit its checkpoint asks for now reaches the less
         'docs/LESSON-REVIEW-WAVE-7.md');
 });
 
-test('D7 CLOSED for the two 6502 benches: they ship an image and the example load supplies it', () => {
+test('D7 CLOSED for the two 6502 benches: they ship an image and the example load supplies it', async () => {
     // This WAS an OPEN DEFECT sentinel reading "the machine benches boot with
     // an empty ROM". D7 fixed the cause for two of its three lessons, so the
     // sentinel is converted rather than deleted: what is fixed is asserted as
@@ -472,17 +473,35 @@ test('D7 CLOSED for the two 6502 benches: they ship an image and the example loa
     //    example's own program for these targets yet (that is D12's ASM
     //    emitter, not D7).
     const runner = readFileSync(path.join(GUI, 'lib/bw-debug/debug-runner.js'), 'utf8');
-    // The pin's guarantee: interpreter and boot-media machine targets take
-    // the `null` arm and never call build(). The line grew a user-firmware
-    // branch (2026-08-25 — arbitrary .bin/.hex loading), an 8086 boot-media
-    // arm (2026-09-04, widened to the 386), a riscv32 arm (2026-09-27 — the
-    // RISC-V bench's program is always bootMedia: an assembled image, a shipped
-    // RTOS or a booted Linux), and an rp2040js boot-media arm (2026-10-05 — a
-    // pico-sdk .uf2 booted from flash, PicoBB); the 6502 arm is unchanged. The
-    // user-firmware arm became `await` when builtFromUserFirmware turned async
-    // (01207acd8, 2026-09-28 — addressed LabWired images); the null arm did not move.
-    assert.match(runner, /selectedKind === 'z80' \|\| selectedKind === 'eater6502' \|\|\n\s*selectedKind === 'riscv32' \|\|\n\s*\(\(selectedKind === 'i8086' \|\| selectedKind === 'i80386'\) && bootMedia\) \|\|\n\s*\(selectedKind === 'rp2040js' && bootMedia\)\) \? null\n\s*: userFirmware \? await builtFromUserFirmware\(selectedKind\)\n\s*: await build\(\)/,
-        'the machine path now builds an image -- re-measure Wave 7');
+    // The decision now lives in the shared runner policy. Execute that policy
+    // and the actual startup expression; other target families may grow
+    // without changing whether these two benches compile their blocks.
+    const policySignature = 'export function runnerCompilesProjectBlocks (';
+    const policyAt = runner.indexOf(policySignature);
+    assert.ok(policyAt >= 0, 'the shared runner policy is present');
+    const bodyAt = runner.indexOf(') {', policyAt) + 2;
+    const policy = new Function(`return (${runner.slice(policyAt, bodyAt).replace(/^export /, '')}${
+        balancedFrom(runner, bodyAt, '{', '}')});`)();
+    const expression = /const built = ([\s\S]*?);\n\s*await attach\(built\);/.exec(runner)?.[1];
+    assert.ok(expression, 'the actual startup build decision is identifiable');
+    const decide = new Function('runnerCompilesProjectBlocks', 'selectedKind', 'bootMedia',
+        'userFirmware', 'builtFromUserFirmware', 'build', `return (async () => ${expression})();`);
+    for (const selectedKind of ['eater6502', 'z80']) {
+        for (const bootMedia of [null, {bytes: new Uint8Array([1])}]) {
+            let builds = 0;
+            const compile = () => {builds++;return {};};
+            assert.equal(await decide(policy, selectedKind, bootMedia, null, compile, compile), null);
+            assert.equal(builds, 0, `${selectedKind} must not compile an unrelated blocks program`);
+        }
+    }
+    const image = {};
+    assert.strictEqual(await decide(policy, 'emulator', null, null,
+        () => {throw new Error('unexpected firmware');}, () => image), image,
+        'the decision must still build a normal blocks target');
+    assert.strictEqual(await decide(policy, 'avr8js', null, {text: 'owned'},
+        kind => {assert.equal(kind, 'avr8js');return image;},
+        () => {throw new Error('unexpected blocks compile');}), image,
+        'a user firmware target must still take its firmware branch');
     // The sentence moved into lib/bw-debug/runner-status-l10n.js when the
     // status line was translated, so the runner carries the KEY and the table
     // carries the words. Both halves are read: a key pointing at nothing would
@@ -596,8 +615,28 @@ test('ADJUDICATED (was OPEN DEFECT): the 6502 refuses a cycle step by name, and 
     assert.match(refusal.unsupported, /instruction step with a different label/i,
         'and the refusal must explain, or the absence reads as an oversight');
     const designer = readFileSync(path.join(CUI, 'components/CircuitDesigner.jsx'), 'utf8');
-    assert.match(designer, /Advance one 50 ms tick/,
-        "the circuit-side step button's granularity changed — re-measure Wave 7");
+    assert.match(designer, /onClick=\{handleSimStep\}/,
+        'the circuit step button must use its real clock handler');
+    assert.match(scopeAfter(designer, 'const handleSimStep = useCallback('), /simClock\.current\?\.step\(\)/);
+    const {createDesignerLiveClock} = await import(path.join(CUI, 'model/simulation.js'));
+    const queue = new Map();let next = 0, now = 7_000_000n, requested = null;
+    const clock = createDesignerLiveClock({
+        getTime: () => now, isPaused: () => true,
+        schedule: callback => {const id = ++next;queue.set(id, callback);return id;},
+        cancel: id => queue.delete(id),
+        advanceToLive: target => {
+            requested = target;now = target;
+            return {requestedTimeNs: target.toString(), processedTimeNs: target.toString(), completed: true};
+        },
+        onError: error => {throw error;}
+    });
+    assert.equal(clock.step(), true);
+    assert.equal(clock.step(), false, 'an outstanding manual tick cannot be started twice');
+    const [scheduled, pump] = queue.entries().next().value;
+    queue.delete(scheduled);pump();
+    assert.equal(requested, 57_000_000n, 'the circuit-side manual step remains exactly 50 ms');
+    assert.equal(queue.size, 0, 'the manual step leaves the clock paused');
+    clock.stop();
     // And the scope: 10 us per sample against a 1 us bus cycle.
     const {board} = await load('eater6502-bench');
     const netId = board.nets[0].id;

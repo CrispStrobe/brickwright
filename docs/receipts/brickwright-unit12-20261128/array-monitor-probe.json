@@ -1,0 +1,33 @@
+[
+  {
+    "kind": "visible-default",
+    "proof": true,
+    "unsupported": [],
+    "warnings": [
+      "Scratch variable monitors use compact labels on the Arcade screen"
+    ],
+    "paintCode": [
+      "            screen.print(label, x + 2, y + 1, 1, image.font5)"
+    ]
+  },
+  {
+    "kind": "hidden-slider",
+    "proof": true,
+    "unsupported": [],
+    "warnings": [],
+    "paintCode": []
+  },
+  {
+    "kind": "unrelated-slider",
+    "proof": true,
+    "unsupported": [
+      "Scratch variable monitor sliders have no portable Arcade input"
+    ],
+    "warnings": [
+      "Scratch variable monitors use compact labels on the Arcade screen"
+    ],
+    "paintCode": [
+      "            screen.print(label, x + 2, y + 1, 1, image.font5)"
+    ]
+  }
+]

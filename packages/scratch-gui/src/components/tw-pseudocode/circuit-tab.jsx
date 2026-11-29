@@ -1,5 +1,5 @@
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
-import {addCardiacFace, addMicrotronicFace, addKim1Face} from '../../lib/controller-machine-faces.js';
+import {addCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
 import React from 'react';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import {makeT} from '../../lib/bw-i18n.js';
@@ -13,7 +13,7 @@ import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-loa
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
 import {shouldRefreshDesignerDebugState} from '../../lib/bw-debug/debug-ui-refresh.js';
 import {s040PartIds, sameS040PartIds} from '../../lib/bw-debug/s040-part-ids.js';
-import {circuitAutosaveRecord, readCircuitOwner} from '../../lib/circuit-autosave-record.js';
+import {circuitAutosaveRecord, readCircuitOwner, getCircuitProjectGeneration} from '../../lib/circuit-autosave-record.js';
 import {setProjectTitle} from '../../reducers/project-title';
 import {activateTab} from '../../reducers/editor-tab';
 import {noCircuitMessage} from '../../lib/example-device-only.js';
@@ -196,6 +196,7 @@ class CircuitTab extends React.Component {
         this.selectPanel = this.selectPanel.bind(this);
         this.openInlineExamples = this.openInlineExamples.bind(this);
         this._boxRef = React.createRef();
+        this._circuitProjectGeneration = getCircuitProjectGeneration();
         this._measureBox = this._measureBox.bind(this);
         this.handleDeclarationChange = this.handleDeclarationChange.bind(this);
         this.handleCircuitEdit = this.handleCircuitEdit.bind(this);
@@ -255,11 +256,22 @@ class CircuitTab extends React.Component {
 
     componentDidMount () {
         this._couplingHandler = event => {
-            const {board, ready, reject} = event.detail || {};
+            const {board, owner, signal, ready, reject} = event.detail || {};
+            if (board && signal?.aborted) { reject?.(new Error('Circuit clock request was cancelled')); return; }
             if (board && this.props.vm?.runtime?.bwRunBoard) { reject?.(new Error('Stop the circuit debugger first')); return; }
-            if (!board) this._coupledBoard = null;
-            else this._coupledBoard = board;
-            this.setState({board: board || null, cadCircuitRequested: false}, () => setTimeout(() => ready?.(), 0));
+            const identity = owner || board;
+            if (board && this._coupledOwner && this._coupledOwner !== identity) {
+                reject?.(new Error('The Circuit clock already has an owner')); return;
+            }
+            if (!board && this._coupledOwner &&
+                (owner ? this._coupledOwner !== owner : this._coupledOwner !== this._coupledBoard)) return;
+            this._coupledOwner = board ? identity : null;
+            this._coupledBoard = board || null;
+            this.setState({board: board || null, cadCircuitRequested: false}, () => setTimeout(() => {
+                // A cancelled acquisition cannot acknowledge a newer owner.
+                if (board && (this._coupledOwner !== identity || signal?.aborted)) return;
+                ready?.();
+            }, 0));
         };
         this._couplingOpen = () => {this.setState({cadCircuitRequested: true});this.load({explicit: true});};
         window.addEventListener('bw-circuit-clock-owner', this._couplingHandler);
@@ -357,6 +369,8 @@ class CircuitTab extends React.Component {
             if (typeof this._applyToLiveCircuit === 'function') this._applyToLiveCircuit(data);
         };
         window.addEventListener('bw-load-circuit-data', this._loadCircuitData);
+        this._loadFirmwareCircuit = event => this.loadFirmwareCircuit(event.detail);
+        window.addEventListener('bw-load-firmware-circuit', this._loadFirmwareCircuit);
         // Project save/load carries the Circuit and Widgets tabs through the
         // .sb3 bundle (lib/bw-project-bundle.js). COLLECT: flush the LIVE
         // state into the bundle's keys before the save reads them — the
@@ -409,7 +423,10 @@ class CircuitTab extends React.Component {
         this._applyToLiveCircuit = data => {
             const rt = this.props.vm && this.props.vm.runtime;
             const model = rt && rt.circuitModel;
-            if (!model || !data || !Array.isArray(data.parts)) return;
+            if (!data || !Array.isArray(data.parts)) return false;
+            // With no live model there is no retired circuit which can flush.
+            // The lazy Designer will seed from the accepted circuitData.
+            if (!model) return true;
             try {
                 if (!data.parts.length && !(data.wires && data.wires.length)) {
                     // Emptying needs no parser, so replacement stays atomic even
@@ -429,7 +446,7 @@ class CircuitTab extends React.Component {
                 } else {
                     // No chunk yet means no Designer has ever run, so nothing has
                     // published a model to be stale — leave it to seed on mount.
-                    return;
+                    return false;
                 }
                 if (typeof model._syncNetlist === 'function') model._syncNetlist();
                 // Publish hidden replacements through the same authority/event
@@ -439,8 +456,10 @@ class CircuitTab extends React.Component {
                     window.__board = model.board;
                     window.dispatchEvent(new CustomEvent('bw-board-ready'));
                 }
+                return true;
             } catch (e) {
                 console.warn('[brickwright] could not apply the loaded circuit to the live model', e);
+                return false;
             }
         };
         this._onBundleLoaded = event => {
@@ -454,7 +473,8 @@ class CircuitTab extends React.Component {
                     try { localStorage.setItem('bw-circuit-file-loaded', '1'); } catch (e) { /* full */ }
                     this._markReactUpdate('host:circuit-data');
                     this.setState({circuitData: parsed});
-                    this._applyToLiveCircuit(parsed);
+                    const replacementApplied = this._applyToLiveCircuit(parsed);
+                    if (replacementApplied) this._circuitProjectGeneration = getCircuitProjectGeneration();
                     const cp1 = this.activateCp1Circuit(parsed);
                     const cardiacPart = parsed.parts?.find(part => part.kind === 'cardiac');
                     if (cp1) {
@@ -468,7 +488,8 @@ class CircuitTab extends React.Component {
                     const emptied = {version: 1, parts: [], wires: []};
                     this._markReactUpdate('host:circuit-data');
                     this.setState({circuitData: emptied});
-                    this._applyToLiveCircuit(emptied);
+                    const replacementApplied = this._applyToLiveCircuit(emptied);
+                    if (replacementApplied) this._circuitProjectGeneration = getCircuitProjectGeneration();
                     this.activateCp1Circuit(emptied);
                     if (readCardiacWorkspaceActive(localStorage)) this.activateCardiac();
                     else this._onCardiacCodeSelection({detail: {active: false}});
@@ -683,7 +704,8 @@ class CircuitTab extends React.Component {
         // The record must be bw-circuit-ui's own (lib/circuit-autosave-record.js):
         // a differently shaped record for the same circuit made opening a project
         // with a refused sidecar rewrite the known circuit (task I5).
-        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current && this._designerShown) {
+        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current && this._designerShown &&
+            this._circuitProjectGeneration === getCircuitProjectGeneration()) {
             const record = circuitAutosaveRecord(this.state.circuit, readCircuitOwner(localStorage));
             if (record !== null) {
                 try { localStorage.setItem('bw-circuit-autosave', record); } catch (e) { /* storage blocked */ }
@@ -787,9 +809,14 @@ class CircuitTab extends React.Component {
 
     componentWillUnmount () {
         this.galleryArtworkRequest = null;
+        // A coupled clock owner can retire its board during stop. Release held
+        // inputs while their original runner is still alive.
+        this.releaseEsp32S040Input();
+        this._coupledOwner?.stop?.();
+        this._coupledOwner = null;
+        this._coupledBoard = null;
         window.removeEventListener('bw-circuit-clock-owner', this._couplingHandler);
         window.removeEventListener('bw-circuit-ensure-ready', this._couplingOpen);
-        this.releaseEsp32S040Input();
         this._menuMounted = false;
         this._designerMenuActions = [];
         if (this.unregisterMenu) this.unregisterMenu();
@@ -806,6 +833,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('resize', this._measureBox);
         window.removeEventListener('bw-circuit-file', this._circuitFileWake);
         window.removeEventListener('bw-load-circuit-data', this._loadCircuitData);
+        window.removeEventListener('bw-load-firmware-circuit', this._loadFirmwareCircuit);
         window.removeEventListener('bw-project-bundle-collect', this._onBundleCollect);
         window.removeEventListener('bw-project-bundle-loaded', this._onBundleLoaded);
         window.removeEventListener('bw-settings-change', this._settingsHandler);
@@ -1130,7 +1158,13 @@ class CircuitTab extends React.Component {
     async load ({explicit = false} = {}) {
         this._markReactUpdate('host:stc-load');
         this.setState({stc: this.readStc()});
-        if (this.state.Designer || this.loading) return;
+        if (this.loading) {
+            return new Promise(resolve => {
+                if (!this._designerLoadWaiters) this._designerLoadWaiters = [];
+                this._designerLoadWaiters.push(resolve);
+            });
+        }
+        if (this.state.Designer) return;
         if (!shouldLoadCircuitDesigner({
             explicit,
             isVisible: this.props.isVisible,
@@ -1256,6 +1290,42 @@ class CircuitTab extends React.Component {
             this.setState(recovering ? {reloading: true} : {error: e.message});
         }
         this.loading = false;
+        for (const resolve of (this._designerLoadWaiters || []).splice(0)) resolve();
+    }
+
+    /** Install a firmware's real bench before its image reaches the debugger. */
+    async loadFirmwareCircuit (detail) {
+        const {data, onLoaded, onError} = detail || {};
+        try {
+            if (!data || !Array.isArray(data.parts) || !Array.isArray(data.wires)) {
+                throw new Error('Firmware circuit needs parts and persistent wires');
+            }
+            await this.load({explicit: true});
+            if (!this._Circuit) throw new Error('Circuit designer is unavailable');
+            // Validate before replacing a live model. fromJSON catches solver
+            // errors, so absence of an exception alone does not prove success.
+            const parsed = this._Circuit.fromJSON(data);
+            if (parsed.netlistError) throw new Error(parsed.netlistError);
+            const runtime = this.props.vm.runtime;
+            if (runtime.circuitModel) {
+                // The mounted Designer keeps this object in a ref. Preserve
+                // its identity so the displayed circuit and runner agree.
+                this._applyToLiveCircuit(data);
+                if (runtime.circuitModel.netlistError) throw new Error(runtime.circuitModel.netlistError);
+            } else {
+                runtime.circuitModel = parsed;
+                runtime.circuitBoard = parsed.board;
+                window.__circuit = parsed;
+                window.__board = parsed.board;
+                window.dispatchEvent(new CustomEvent('bw-board-ready'));
+            }
+            await new Promise(resolve => this.setState({circuitData: {...data, fileOnly: true},
+                examplesError: null, machineBooted: true}, resolve));
+            if (typeof onLoaded === 'function') onLoaded();
+        } catch (error) {
+            this.setState({examplesError: error.message});
+            if (typeof onError === 'function') onError(error);
+        }
     }
 
     /**
@@ -1514,7 +1584,11 @@ class CircuitTab extends React.Component {
             if (journey.mode !== 'program-only') this.load({explicit: true});
             const result = journey.mode === 'program-only' ?
                 await this.loadProgramOnlyStarter(example) :
-                await this.loadExample(example, {circuitOnly: journey.mode === 'circuit-only'});
+                await this.loadExample(example, {
+                    circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape,
+                    activateCircuit: !!journey.kim1Tape,
+                    kim1Tape: journey.kim1Tape
+                });
             finish(result && result.ok ? {ok: true} : {
                 ok: false,
                 cancelled: !!(result && result.cancelled),
@@ -1962,6 +2036,57 @@ class CircuitTab extends React.Component {
         };
     }
 
+    loadKim1TapeCircuit (circuitData, partId, tape, nextState) {
+        const runtime = this.props.vm.runtime;
+        const previousPart = runtime.circuitModel?.getPart(partId);
+        return new Promise((resolve, reject) => {
+            const ready = () => {
+                const part = runtime.circuitModel?.getPart(partId);
+                const board = runtime.circuitBoard;
+                if (this.state.circuitData !== circuitData || part === previousPart || part?.params?.program !== tape.program ||
+                    !board?.getDeviceState?.(partId)) return;
+                cleanup();
+                // Run after the Designer has attached its simulation clock to this board.
+                setTimeout(() => {
+                    if (this.state.circuitData !== circuitData || runtime.circuitBoard !== board) {
+                        reject(new Error('The KIM-1 circuit was replaced before launch.'));
+                        return;
+                    }
+                    const setup = {
+                        'ram-check': ['setBackplane', [
+                            {kind: 'kim-2', address: 0x2000}, {kind: 'kim-3', address: 0x4000},
+                            {kind: 'kim-3b', address: 0x6000}
+                        ]],
+                        video: ['setK1008', 0x2000],
+                        'memory-map': ['setMemoryCard', tape.image],
+                        'sd-read': ['mountSD', tape.image],
+                        'corsham-read': ['mountCorshamDisk', tape.image]
+                    }[tape.preset];
+                    try {
+                        if (!setup || !board.setDeviceControl(partId, ...setup) ||
+                            !board.setDeviceControl(partId, 'key', 'GO')) {
+                            throw new Error('The KIM-1 could not start the paper-tape program.');
+                        }
+                        window.dispatchEvent(new CustomEvent('bw-kim1-control', {detail: {board, partId, run: true}}));
+                        resolve();
+                    } catch (error) {
+                        reject(error);
+                    }
+                }, 0);
+            };
+            const cleanup = () => {
+                clearTimeout(timeout);
+                window.removeEventListener('bw-board-ready', ready);
+            };
+            const timeout = setTimeout(() => {
+                cleanup();
+                reject(new Error('The KIM-1 circuit did not become ready.'));
+            }, 15000);
+            window.addEventListener('bw-board-ready', ready);
+            this.setState(nextState);
+        });
+    }
+
     async loadExample (ex, opts) {
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         // The Examples browser's device chip arrives here as opts.device
@@ -1979,7 +2104,7 @@ class CircuitTab extends React.Component {
             // about a correct state, and a lesson sends learners straight into it.
             // The predicate is shared with test/declared-pins-wired.test.mjs so the
             // surface and the gate cannot drift apart about what device-only means.
-            const {deviceOnly, message} = noCircuitMessage(ex);
+            const {deviceOnly, message} = noCircuitMessage(ex, this.props.locale);
             this.setState({examplesError: message});
             return {ok: false, error: message, deviceOnly};
         }
@@ -2027,6 +2152,11 @@ class CircuitTab extends React.Component {
             }
             const microtronicPart = data.parts.find(item => item.kind === 'busch-microtronic');
             const kim1Part = data.parts.find(item => item.kind === 'kim-1');
+            const kim1Tape = opts?.kim1Tape;
+            if (kim1Tape) {
+                if (!kim1Part) throw new Error('The paper tape requires a KIM-1 circuit.');
+                kim1Part.params = {...kim1Part.params, clockHz: 1000000, program: kim1Tape.program};
+            }
             if (!kim1Part) this.selectKim1(null);
             if (ex.files?.cp1) {
                 const sourceResponse = await fetch(`examples/${ex.files.cp1}`);
@@ -2069,7 +2199,9 @@ class CircuitTab extends React.Component {
                 if (kim1Part) {
                     this.selectKim1(kim1Part);
                     const panel = this.props.vm?.runtime?.controllerPanel;
-                    if (panel && addKim1Face(panel, kim1Part.id)) {
+                    const face = panel && addKim1Face(panel, kim1Part.id);
+                    const video = panel && kim1Tape?.preset === 'video' && addKim1VideoFace(panel, kim1Part.id);
+                    if (face || video) {
                         panel.setMode('play');
                         window.dispatchEvent(new CustomEvent('bw-controller-changed', {
                             detail: {data: serializeControllerPanel(panel)}
@@ -2142,10 +2274,11 @@ class CircuitTab extends React.Component {
             // Switching to the Designer is the point of clicking an example —
             // leaving the user on the gallery with an invisible change would be
             // the same silence this panel strip exists to avoid.
-            const circuitData = wiredBoot ? {...data, fileOnly: true, bootWiredExample: true}
-                : hasProgram ? data : {...data, fileOnly: true};
+            const circuitData = kim1Tape ? {vcc: data.vcc, parts: [kim1Part], wires: [], fileOnly: true}
+                : wiredBoot ? {...data, fileOnly: true, bootWiredExample: true}
+                    : hasProgram ? data : {...data, fileOnly: true};
             this._wiredExample = wiredBoot ? {data: circuitData, media: wiredMedia} : null;
-            this.setState({
+            const nextState = {
                 // fileOnly tells the designer this circuit came with no
                 // program: never rebuild it from whatever pins the previous
                 // project left behind.
@@ -2156,11 +2289,13 @@ class CircuitTab extends React.Component {
                 examplesError: programError ?
                     `Opened the circuit for "${ex.id}", but its program did not load ` +
                     `(${programError}), so there are no pins and no debugger.` : null
-            });
+            };
+            if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
+            else this.setState(nextState);
             // A loaded example is a named project, not the generic project
             // created by the SB3 converter. Keep the normal title reducer as
             // the single source used by the menu bar, save dialog and window.
-            this.publishExampleTitle(ex);
+            this.publishExampleTitle(kim1Tape ? {...ex, title: kim1Tape.title} : ex);
             // Machine-class devices (the 6502/Z80 benches) have no pin
             // concept — their debugger comes from the bus extract, not
             // from PIN lines. PART bindings drive pins without PIN lines.
@@ -2175,7 +2310,7 @@ class CircuitTab extends React.Component {
                 {ok: true, circuitData: hasProgram ? data : {...data, fileOnly: true}};
         } catch (e) {
             this.setState({loadingExample: null, examplesError:
-                `Could not open "${ex.id}": ${e.message}. The board is unchanged.`});
+                `Could not open "${ex.id}": ${e.message}.`});
             return {ok: false, error: e.message};
         }
     }

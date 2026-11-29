@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "--import",
+    "./scripts/lib/register-gui-scope.mjs",
+    "test/gate-direct-exec.test.mjs",
+    "test/gate-coverage.test.mjs",
+    "test/gate-shapes.test.mjs"
+  ],
+  "exit": 0,
+  "durationSeconds": 85.90585017204285
+}

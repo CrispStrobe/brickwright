@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not
+ok 1 - a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not
+  ---
+  duration_ms: 510.638098
+  type: 'test'
+  ...
+# Subtest: a window whose result reaches a predicate is still caught
+ok 2 - a window whose result reaches a predicate is still caught
+  ---
+  duration_ms: 182.903482
+  type: 'test'
+  ...
+# Subtest: a window that only shortens a failure message is not a suspect
+ok 3 - a window that only shortens a failure message is not a suspect
+  ---
+  duration_ms: 122.930536
+  type: 'test'
+  ...
+# Subtest: truncating a diff against an empty expectation cannot change a verdict
+ok 4 - truncating a diff against an empty expectation cannot change a verdict
+  ---
+  duration_ms: 68.340699
+  type: 'test'
+  ...
+# Subtest: selecting a row of a structure is a domain, not a window
+ok 5 - selecting a row of a structure is a domain, not a window
+  ---
+  duration_ms: 89.720641
+  type: 'test'
+  ...
+# Subtest: a deliberate demonstration may be marked, and the marker must be honoured
+ok 6 - a deliberate demonstration may be marked, and the marker must be honoured
+  ---
+  duration_ms: 137.066044
+  type: 'test'
+  ...
+# Subtest: a discarded precondition failure is caught
+ok 7 - a discarded precondition failure is caught
+  ---
+  duration_ms: 170.749775
+  type: 'test'
+  ...
+# Subtest: an appearance used to synchronise is not an appearance assertion
+ok 8 - an appearance used to synchronise is not an appearance assertion
+  ---
+  duration_ms: 329.593777
+  type: 'test'
+  ...
+# Subtest: every rule still fires — all seven, from one fixture
+ok 9 - every rule still fires — all seven, from one fixture
+  ---
+  duration_ms: 67.5658
+  type: 'test'
+  ...
+# Subtest: AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned
+ok 10 - AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned
+  ---
+  duration_ms: 179.437176
+  type: 'test'
+  ...
+# Subtest: no new gate-shape suspects
+ok 11 - no new gate-shape suspects
+  ---
+  duration_ms: 492.695358
+  type: 'test'
+  ...
+# Subtest: machine reseating inspects complete part elements while rejecting absent or other targets
+ok 12 - machine reseating inspects complete part elements while rejecting absent or other targets
+  ---
+  duration_ms: 19.897589
+  type: 'test'
+  ...
+# Subtest: current Circuit proposal is a reversible historical-browser derivative with a real VDP key route
+ok 13 - current Circuit proposal is a reversible historical-browser derivative with a real VDP key route
+  ---
+  duration_ms: 77.369336
+  type: 'test'
+  ...
+# Subtest: the historical parent bytes stay frozen and neither edits nor the current driver can impersonate them
+ok 14 - the historical parent bytes stay frozen and neither edits nor the current driver can impersonate them
+  ---
+  duration_ms: 3.622438
+  type: 'test'
+  ...
+# Subtest: Circuit key observer forwards actual target calls and restores on success and throw
+ok 15 - Circuit key observer forwards actual target calls and restores on success and throw
+  ---
+  duration_ms: 1.330909
+  type: 'test'
+  ...
+# Subtest: Circuit key observer restores inherited and own keyIn property shapes
+ok 16 - Circuit key observer restores inherited and own keyIn property shapes
+  ---
+  duration_ms: 0.226822
+  type: 'test'
+  ...
+# Subtest: Circuit diagnostic distinguishes React callback props from bubbled physical handling
+ok 17 - Circuit diagnostic distinguishes React callback props from bubbled physical handling
+  ---
+  duration_ms: 0.305471
+  type: 'test'
+  ...
+# Subtest: materialized browser observer instruments the real VDP element and target
+ok 18 - materialized browser observer instruments the real VDP element and target
+  ---
+  duration_ms: 2.046068
+  type: 'test'
+  ...
+# Subtest: callable Circuit pixel observer decodes canvas bytes and rejects mismatched frames
+ok 19 - callable Circuit pixel observer decodes canvas bytes and rejects mismatched frames
+  ---
+  duration_ms: 14.565953
+  type: 'test'
+  ...
+# Subtest: production build version derives from exact PR head, not ambient merge commit
+ok 20 - production build version derives from exact PR head, not ambient merge commit
+  ---
+  duration_ms: 2.335896
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2511.624373

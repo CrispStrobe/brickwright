@@ -1,0 +1,42 @@
+  ok    sb3-assert-blocks.mjs
+  ok    cardiac-program.js
+  ok    cardiac-examples.js
+  ok    cp1-program.js
+  ok    sb3-creator.js
+  ok    procedureParameterConstraints.js
+  ok    trace-oracle.js
+  ok    sb3-creator-examples.js
+  ok    sb3-creator-python.js
+  ok    sb3-creator-micropython.js
+  ok    sb3-creator-spike3.js
+  ok    pico-repl.js
+  ok    sb3-creator-javascript.js
+  ok    sb3-creator-c.js
+  ok    sb3-creator-runtime.js
+  ok    sb3-creator-scratchruntime.js
+  ok    sb3-creator-chostruntime.js
+  ok    sb3-creator-chost.js
+  ok    sb3-creator-basic.js
+  ok    sb3-creator-crispbasic-mode.js
+  ok    cubeDirections.js
+  ok    ev3Dialect.js
+  ok    cpxDialect.js
+  ok    arcadeDialect.js
+  ok    cpxDialect.js
+  ok    pinRoleParts.js
+  ok    sb3-creator-game-model.js
+  ok    sb3-creator-game-emit.js
+  ok    sb3-creator-game-export.js
+  ok    sb3-creator-game-sources.js
+  ok    sb3-creator-game-raster.js
+
+synced from CrispStrobe/sb3-creator@e2d9021e746f3bb1de6fe03c8f30bed50437e8ad (local checkout /workspace/scratch/3cdb117b9e13/brickwright-source-guards/.build/sb3-supplier). Next: npm run integrate
+  pin unchanged: sb3-creator@e2d9021e746f3bb1de6fe03c8f30bed50437e8ad
+  mirrored 6 file(s) into packages/scratch-gui/src/lib:
+    cardiac-program.js
+    cardiac-examples.js
+    cp1-program.js
+    sb3-creator-game-model.js
+    sb3-creator-game-emit.js
+    sb3-creator-game-export.js
+  (the copy webpack compiles — commit it WITH this sync)

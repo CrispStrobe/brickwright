@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-29T01:03:44.918098+00:00",
+  "purpose": "Prevent a retired Circuit from overwriting an accepted replacement project",
+  "phase": "reviewed focused checkpoint; final composed production qualification required",
+  "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+  "sharedCompilerHead": "1b8c2053e284242e76c47e09ffe3fdac880b42b8",
+  "observedFailure": {
+    "run": 46205728286,
+    "job": 141169707626,
+    "artifact": 15288535715,
+    "zipBytes": 1465764,
+    "zipSHA256": "7c2dd638f54f0e91b5ff3e34c20f69f9ff2c7c379d5f8886ca9eb528d7da2273",
+    "result": "13 of15 production scenarios passed. Both CAD scenarios timed out at the unchanged displayed-board predicate; the new Compile BASIC scenario passed.",
+    "actualCheckout": "94eb57646c809a3e27fb3a98e315811a1def0792",
+    "tree": "5964216af82fa8ed9ca9b59f1e36bdfe17a66e23"
+  },
+  "independentBaselineReproduction": {
+    "methods": "Actual bundle inspection, shipped Scout archive, real pinned Circuit/Board, actual hide flush and bundle listener",
+    "afterAcceptedSidecar": [
+      "uno",
+      "logic",
+      "ground",
+      "battery",
+      "driver",
+      "left",
+      "right"
+    ],
+    "afterOldViewHide": [
+      "resistor_1"
+    ],
+    "publishedModel": [
+      "resistor_1"
+    ],
+    "displayedBoardAssertion": "failed immediately as expected"
+  },
+  "change": "Successful sidecar application retires the old project generation. Old views cannot autosave over the replacement. Ownership is adopted only after successful live replacement or explicit absence of an old model; successful VM rollback restores the previous generation.",
+  "independentReview": {
+    "initialParserFailureCounterexample": "Structurally accepted parts:[null] failed in the real Circuit parser. The initial unconditional adoption was rejected before checkpoint; the final success-return guard preserves the accepted record.",
+    "finalEdgeCasesPassed": 3,
+    "edges": [
+      "real parser refusal",
+      "lazy model creation then edited hide-save",
+      "VM rejection and rollback"
+    ],
+    "approvedProductBlobsUnchangedAfterReview": true
+  },
+  "candidateVerification": {
+    "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+    "candidatePaths": [
+      {
+        "path": "overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx",
+        "sha": "d94acd0c6b3eb2f9ad4fbd7c457e521e55049954",
+        "mode": "100644",
+        "bytes": 171096
+      },
+      {
+        "path": "packages/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx",
+        "sha": "d94acd0c6b3eb2f9ad4fbd7c457e521e55049954",
+        "mode": "100644",
+        "bytes": 171096
+      },
+      {
+        "path": "overlay/scratch-gui/src/lib/bw-project-bundle.js",
+        "sha": "e1f76737b466717679de474e353bdfaa34a41fbd",
+        "mode": "100644",
+        "bytes": 27032
+      },
+      {
+        "path": "packages/scratch-gui/src/lib/bw-project-bundle.js",
+        "sha": "e1f76737b466717679de474e353bdfaa34a41fbd",
+        "mode": "100644",
+        "bytes": 27032
+      },
+      {
+        "path": "overlay/scratch-gui/src/lib/circuit-autosave-record.js",
+        "sha": "e10f0a575f5812c41d6502d50e63b54838eb6a1c",
+        "mode": "100644",
+        "bytes": 2661
+      },
+      {
+        "path": "packages/scratch-gui/src/lib/circuit-autosave-record.js",
+        "sha": "e10f0a575f5812c41d6502d50e63b54838eb6a1c",
+        "mode": "100644",
+        "bytes": 2661
+      },
+      {
+        "path": "test/circuit-project-replacement-ownership.test.mjs",
+        "sha": "17d5d66087b53aa801034c50c37b0f6238cc21b4",
+        "mode": "100644",
+        "bytes": 14207
+      },
+      {
+        "path": "test/refused-sidecar-keeps-circuit-record.test.mjs",
+        "sha": "06cd1f7a9026cc9f7421a9df6eb67de7fea41f69",
+        "mode": "100644",
+        "bytes": 7545
+      },
+      {
+        "path": "test/project-bundle-consumers.test.mjs",
+        "sha": "597124e0b5bf57c99e721a41f608dc82efb4f04d",
+        "mode": "100644",
+        "bytes": 12404
+      },
+      {
+        "path": "scripts/lib/gui-scope-allowed.json",
+        "sha": "e521c962e34124f0813c5f12266927c6442060d3",
+        "mode": "100644",
+        "bytes": 39919
+      },
+      {
+        "path": "test/cardiac-integration-routing.test.mjs",
+        "sha": "a26f8f0dd9b6ec7d4e2166540062a83bd3cec341",
+        "mode": "100644",
+        "bytes": 11181
+      }
+    ],
+    "qualification": [
+      {
+        "file": "ownership-qualification.tap",
+        "tests": 35,
+        "pass": 35,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "file": "consumer-qualification.tap",
+        "tests": 6,
+        "pass": 6,
+        "fail": 0,
+        "skipped": 0
+      },
+      {
+        "file": "cardiac-routing-after.tap",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0
+      }
+    ],
+    "uniqueFocusedTests": 51,
+    "failed": 0,
+    "skipped": 0,
+    "additionalRepeatedScopeReplay": {
+      "file": "ownership-scope-qualification.tap",
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "skipped": 0
+    },
+    "shapeScan": {
+      "total": 0,
+      "counts": {},
+      "roots": [
+        "."
+      ],
+      "scanned": 4,
+      "findings": []
+    },
+    "scopeEvidence": "ownership-scope-verification.json",
+    "cardiacFixtureEvidence": "cardiac-routing-verification.json",
+    "proofFiles": [
+      {
+        "file": "product.patch",
+        "bytes": 8734,
+        "sha256": "e9987ae7674ccc06a95c6b7bf240d160827983f8b2a050a4dda9ff30630f4f22"
+      },
+      {
+        "file": "candidate.patch",
+        "bytes": 36265,
+        "sha256": "f11b8835cdf6f8d2de8b4e8cc31203d06617d25d202004e0460d2c96a37a001a"
+      },
+      {
+        "file": "candidate-files.json",
+        "bytes": 1882,
+        "sha256": "77d981daba5a66fcae0aae8ec8b2a7b129f1a51effbee3d888e512e920dc0c67"
+      },
+      {
+        "file": "ownership-qualification.tap",
+        "bytes": 10600,
+        "sha256": "87f53af42164795152c99684770c74522008e86196d41703eab4b07f58f3209b"
+      },
+      {
+        "file": "consumer-qualification.tap",
+        "bytes": 2839,
+        "sha256": "5763e4074cabc1ddfe9386ec36837f8a4c5b5dd56083ed459340302a084debf0"
+      },
+      {
+        "file": "cardiac-routing-before.tap",
+        "bytes": 7230,
+        "sha256": "8656d1cd0e59e38e70c54ce33315b55028871d667c6801fa5d100cba05f5c05e"
+      },
+      {
+        "file": "cardiac-routing-after.tap",
+        "bytes": 2930,
+        "sha256": "ce0ea0d8be1003fffc56c79557722b4b37c49bcdf1de0dc8ab785c432730dfee"
+      },
+      {
+        "file": "cardiac-routing-verification.json",
+        "bytes": 479,
+        "sha256": "f62ab2fc5d3e4d5f7e850f396493faf5528c881e42e14bde981e5060556fcd9e"
+      },
+      {
+        "file": "ownership-scope-qualification.tap",
+        "bytes": 3482,
+        "sha256": "bb2b7b6ed16cec84f08e7b756a8db7ac947a1434470d6c91bbd06bbf0a515413"
+      },
+      {
+        "file": "ownership.gui-scope.tsv",
+        "bytes": 327,
+        "sha256": "75f05a7c95975868bdca8b971681de9342ba22bcb18816d593fc4389f0ba76bf"
+      },
+      {
+        "file": "ownership-scope-before.log",
+        "bytes": 630,
+        "sha256": "6f89cd8220681a5bb981a6fbbf56a40b18b79918dea274b04513691a8b6d8686"
+      },
+      {
+        "file": "ownership-scope-after.log",
+        "bytes": 417,
+        "sha256": "5f536fa8db8aed3a8b90e990a2d83df278bed1699c49ee6f127a7adc84418162"
+      },
+      {
+        "file": "ownership-scope-verification.json",
+        "bytes": 2020,
+        "sha256": "f7a8e3b4d846a1aeab810ee2ea983362c9264c507790029e6958efe4fe39d17b"
+      },
+      {
+        "file": "scoped-shapes.json",
+        "bytes": 93,
+        "sha256": "7e156900fc39482ce6fe2fdc959cd8072c777e43eaf1e25288ca5bc89e7a2284"
+      }
+    ],
+    "limitations": [
+      "Fresh built-app qualification remains required on the final composed commit. No existing hosted 15-case failure is relabeled a pass."
+    ],
+    "remoteMutation": false
+  },
+  "scopeVerification": {
+    "source": "actual unchanged resolver invocation of the new ownership regression",
+    "testResult": {
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0
+    },
+    "rawRedirects": [
+      {
+        "specifier": "avr8js",
+        "parent": "file:///workspace/scratch/26da84f743a7/unit6-contract-audit-3f/node_modules/bw-board/src/avr8js-adapter.js",
+        "caller": "test/circuit-project-replacement-ownership.test.mjs"
+      },
+      {
+        "specifier": "avr8js",
+        "parent": "file:///workspace/scratch/26da84f743a7/unit6-contract-audit-3f/node_modules/bw-board/src/avr-chips.js",
+        "caller": "test/circuit-project-replacement-ownership.test.mjs"
+      }
+    ],
+    "observedPairs": [
+      {
+        "specifier": "avr8js",
+        "tests": [
+          "test/circuit-project-replacement-ownership.test.mjs"
+        ]
+      }
+    ],
+    "before": {
+      "blob": "2b5a6dc14dc057a577a569a0b1b28573294b0301",
+      "exitCode": 1,
+      "undeclaredTests": [
+        "avr8js <- test/circuit-project-replacement-ownership.test.mjs"
+      ]
+    },
+    "after": {
+      "blob": "e521c962e34124f0813c5f12266927c6442060d3",
+      "exitCode": 0
+    },
+    "controls": {
+      "onlyExactCallerAdded": true,
+      "removingCallerFails": true,
+      "unrelatedCallerFails": true,
+      "undeclaredSpecifierFails": true
+    },
+    "actualControlVerdicts": {
+      "baseline": {
+        "undeclaredSpecifiers": [],
+        "undeclaredTests": [
+          "avr8js <- test/circuit-project-replacement-ownership.test.mjs"
+        ]
+      },
+      "admitted": {
+        "undeclaredSpecifiers": [],
+        "undeclaredTests": []
+      },
+      "removedCaller": {
+        "undeclaredSpecifiers": [],
+        "undeclaredTests": [
+          "avr8js <- test/circuit-project-replacement-ownership.test.mjs"
+        ]
+      },
+      "unrelatedCaller": {
+        "undeclaredSpecifiers": [],
+        "undeclaredTests": [
+          "avr8js <- test/unlisted-ownership-control.test.mjs"
+        ]
+      },
+      "undeclaredSpecifier": {
+        "undeclaredSpecifiers": [
+          "undeclared-ownership-control"
+        ],
+        "undeclaredTests": []
+      }
+    }
+  },
+  "cardiacFixtureVerification": {
+    "baselineBlob": "ec4a7d5e608ba8d626d7eb1c4fbc01d3789502cb",
+    "candidateBlob": "a26f8f0dd9b6ec7d4e2166540062a83bd3cec341",
+    "before": {
+      "tests": 10,
+      "pass": 8,
+      "fail": 2,
+      "skipped": 0,
+      "cause": "the extraction fixture omitted the real getCircuitProjectGeneration binding"
+    },
+    "after": {
+      "tests": 10,
+      "pass": 10,
+      "fail": 0,
+      "skipped": 0
+    },
+    "changeLimitedToActualGetterBinding": true,
+    "originalAssertionsAndStubsUnchanged": true
+  },
+  "logs": {
+    "ownership-qualification.tap": "TAP version 13\n# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/bw-cad-project.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: CAD sidecar saves live content and preserves Scratch and existing archive entries\nok 1 - CAD sidecar saves live content and preserves Scratch and existing archive entries\n  ---\n  duration_ms: 23.790851\n  type: 'test'\n  ...\n# Subtest: legacy SB3s with CAD load atomically, old projects clear CAD, and rollback restores its live cache\nok 2 - legacy SB3s with CAD load atomically, old projects clear CAD, and rollback restores its live cache\n  ---\n  duration_ms: 6.033917\n  type: 'test'\n  ...\n# Subtest: CAD survives save/load with the editor off, including future CAD documents\nok 3 - CAD survives save/load with the editor off, including future CAD documents\n  ---\n  duration_ms: 10.291044\n  type: 'test'\n  ...\n# Subtest: invalid CAD or tab state refuses the whole archive before touching current content\nok 4 - invalid CAD or tab state refuses the whole archive before touching current content\n  ---\n  duration_ms: 7.63846\n  type: 'test'\n  ...\n# Subtest: a preserved future Brickwright bundle carries its own CAD sidecar rather than the previous project design\nok 5 - a preserved future Brickwright bundle carries its own CAD sidecar rather than the previous project design\n  ---\n  duration_ms: 10.926993\n  type: 'test'\n  ...\n# Subtest: quota-limited CAD recovery keeps exact sidecar live, saves it again and can roll back\nok 6 - quota-limited CAD recovery keeps exact sidecar live, saves it again and can roll back\n  ---\n  duration_ms: 7.221611\n  type: 'test'\n  ...\n# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: accepted Scout import survives the old Circuit hide flush during the real project load\nok 7 - accepted Scout import survives the old Circuit hide flush during the real project load\n  ---\n  duration_ms: 86.923235\n  type: 'test'\n  ...\n# Subtest: a synchronous hide while the replacement state is published cannot revive the retired model\nok 8 - a synchronous hide while the replacement state is published cannot revive the retired model\n  ---\n  duration_ms: 79.966193\n  type: 'test'\n  ...\n# Subtest: after adopting a replacement, ordinary hide still flushes new unsaved circuit edits\nok 9 - after adopting a replacement, ordinary hide still flushes new unsaved circuit edits\n  ---\n  duration_ms: 66.832019\n  type: 'test'\n  ...\n# Subtest: a legacy project with no Circuit cannot regain the old circuit while its VM is loading\nok 10 - a legacy project with no Circuit cannot regain the old circuit while its VM is loading\n  ---\n  duration_ms: 5.671281\n  type: 'test'\n  ...\n# Subtest: an accepted sidecar rejected by the actual Circuit parser never reauthorizes the old model\nok 11 - an accepted sidecar rejected by the actual Circuit parser never reauthorizes the old model\n  ---\n  duration_ms: 4.208622\n  type: 'test'\n  ...\n# Subtest: a lazy host with no old model adopts the accepted project and can save its mounted Circuit\nok 12 - a lazy host with no old model adopts the accepted project and can save its mounted Circuit\n  ---\n  duration_ms: 136.098762\n  type: 'test'\n  ...\n# Subtest: a rejected VM load rolls back both the exact saved record and the old Circuit ownership\nok 13 - a rejected VM load rolls back both the exact saved record and the old Circuit ownership\n  ---\n  duration_ms: 57.890521\n  type: 'test'\n  ...\n# Subtest: invalid sidecar neither retires the existing Circuit nor calls the VM\nok 14 - invalid sidecar neither retires the existing Circuit nor calls the VM\n  ---\n  duration_ms: 2.841049\n  type: 'test'\n  ...\n# Subtest: future sidecar neither retires the existing Circuit nor calls the VM\nok 15 - future sidecar neither retires the existing Circuit nor calls the VM\n  ---\n  duration_ms: 2.342336\n  type: 'test'\n  ...\n# Subtest: a storage failure which rolls back does not retire the current Circuit\nok 16 - a storage failure which rolls back does not retire the current Circuit\n  ---\n  duration_ms: 58.022271\n  type: 'test'\n  ...\n# Subtest: negative control: removing only the ownership guard reproduces the old displayed circuit\nok 17 - negative control: removing only the ownership guard reproduces the old displayed circuit\n  ---\n  duration_ms: 103.864125\n  type: 'test'\n  ...\n# Subtest: the Circuit ownership sources in the package remain exact overlay mirrors\nok 18 - the Circuit ownership sources in the package remain exact overlay mirrors\n  ---\n  duration_ms: 0.977336\n  type: 'test'\n  ...\n# Subtest: project bundle typed document census\n    # Subtest: all 11 contract fixtures have exact named outcomes\n    ok 1 - all 11 contract fixtures have exact named outcomes\n      ---\n      duration_ms: 1.94132\n      type: 'test'\n      ...\n    # Subtest: oversized bundle and known sections are refused before storage\n    ok 2 - oversized bundle and known sections are refused before storage\n      ---\n      duration_ms: 36.004346\n      type: 'test'\n      ...\n    # Subtest: v1 migrates and v2 decodes to the same exact storage state\n    ok 3 - v1 migrates and v2 decodes to the same exact storage state\n      ---\n      duration_ms: 1.174783\n      type: 'test'\n      ...\n    # Subtest: an untrusted v1 bundle cannot write arbitrary storage keys\n    ok 4 - an untrusted v1 bundle cannot write arbitrary storage keys\n      ---\n      duration_ms: 0.323478\n      type: 'test'\n      ...\n    1..4\nok 19 - project bundle typed document census\n  ---\n  duration_ms: 41.431979\n  type: 'suite'\n  ...\n# Subtest: project state is replacement, not merge\n    # Subtest: A to B(code only) removes circuit/widgets and preserves personal preferences\n    ok 1 - A to B(code only) removes circuit/widgets and preserves personal preferences\n      ---\n      duration_ms: 0.538483\n      type: 'test'\n      ...\n    # Subtest: A to vanilla removes the complete project namespace\n    ok 2 - A to vanilla removes the complete project namespace\n      ---\n      duration_ms: 0.194454\n      type: 'test'\n      ...\n    # Subtest: failure during replacement restores A byte-for-byte\n    ok 3 - failure during replacement restores A byte-for-byte\n      ---\n      duration_ms: 0.228585\n      type: 'test'\n      ...\n    # Subtest: a later Scratch VM failure rolls the auxiliary half back byte-for-byte\n    ok 4 - a later Scratch VM failure rolls the auxiliary half back byte-for-byte\n      ---\n      duration_ms: 0.552033\n      type: 'test'\n      ...\n    1..4\nok 20 - project state is replacement, not merge\n  ---\n  duration_ms: 1.775159\n  type: 'suite'\n  ...\n# (node:17) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: real archive extraction applies the classified outcome\n    # Subtest: a vanilla archive clears A and reports legacy\n    ok 1 - a vanilla archive clears A and reports legacy\n      ---\n      duration_ms: 13.870496\n      type: 'test'\n      ...\n    # Subtest: invalid archive is classified before storage mutation\n    ok 2 - invalid archive is classified before storage mutation\n      ---\n      duration_ms: 5.960718\n      type: 'test'\n      ...\n    # Subtest: future archive is classified before storage mutation\n    ok 3 - future archive is classified before storage mutation\n      ---\n      duration_ms: 2.723782\n      type: 'test'\n      ...\n    # Subtest: unknown v2 data survives load to save but never becomes a storage key\n    ok 4 - unknown v2 data survives load to save but never becomes a storage key\n      ---\n      duration_ms: 12.911038\n      type: 'test'\n      ...\n    # Subtest: a future document mutates no storage and survives the next save opaquely\n    ok 5 - a future document mutates no storage and survives the next save opaquely\n      ---\n      duration_ms: 8.207268\n      type: 'test'\n      ...\n    1..5\nok 21 - real archive extraction applies the classified outcome\n  ---\n  duration_ms: 44.170201\n  type: 'suite'\n  ...\n# Subtest: host flush writes exactly bw-circuit-ui's autosave record\nok 22 - host flush writes exactly bw-circuit-ui's autosave record\n  ---\n  duration_ms: 1.958797\n  type: 'test'\n  ...\n# (node:21) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: future sidecar leaves every known project record byte-identical\nok 23 - future sidecar leaves every known project record byte-identical\n  ---\n  duration_ms: 13.655673\n  type: 'test'\n  ...\n# Subtest: invalid sidecar leaves every known project record byte-identical\nok 24 - invalid sidecar leaves every known project record byte-identical\n  ---\n  duration_ms: 3.045387\n  type: 'test'\n  ...\n# Subtest: packaged circuit tab and helper mirror the overlay\nok 25 - packaged circuit tab and helper mirror the overlay\n  ---\n  duration_ms: 1.647497\n  type: 'test'\n  ...\n1..25\n# tests 35\n# suites 3\n# pass 35\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1249.618189\n",
+    "consumer-qualification.tap": "TAP version 13\n# [circuit] netlist rejected \u2014 the board is EMPTY until this clears: Invalid netlist:\n#   - Netlist has VCC but no GND part and no MCU. A ground reference is required.\n# [circuit] netlist rejected \u2014 the board is EMPTY until this clears: Invalid netlist:\n#   - Netlist has VCC but no GND part and no MCU. A ground reference is required.\n# [circuit] netlist rejected \u2014 the board is EMPTY until this clears: Invalid netlist:\n#   - Netlist has VCC but no GND part and no MCU. A ground reference is required.\n# Subtest: mounted project consumers obey replacement outcomes\n    # Subtest: the project loader announces legacy, invalid and future outcomes, not only found bundles\n    ok 1 - the project loader announces legacy, invalid and future outcomes, not only found bundles\n      ---\n      duration_ms: 0.95381\n      type: 'test'\n      ...\n    # Subtest: the project loader preflights compatibility and can roll back before reporting success\n    ok 2 - the project loader preflights compatibility and can roll back before reporting success\n      ---\n      duration_ms: 0.283968\n      type: 'test'\n      ...\n    # Subtest: every project-file path loads through the one loader, never the VM directly\n    ok 3 - every project-file path loads through the one loader, never the VM directly\n      ---\n      duration_ms: 0.294785\n      type: 'test'\n      ...\n    # Subtest: Code explicitly clears every authored buffer on loaded empty or legacy state\n    ok 4 - Code explicitly clears every authored buffer on loaded empty or legacy state\n      ---\n      duration_ms: 7.451146\n      type: 'test'\n      ...\n    # Subtest: Circuit and Controller both clear when their incoming section is absent\n    ok 5 - Circuit and Controller both clear when their incoming section is absent\n      ---\n      duration_ms: 2.485131\n      type: 'test'\n      ...\n    1..5\nok 1 - mounted project consumers obey replacement outcomes\n  ---\n  duration_ms: 12.850435\n  type: 'suite'\n  ...\n# Subtest: hidden Circuit replacement preserves the saved supply and live model identity\nok 2 - hidden Circuit replacement preserves the saved supply and live model identity\n  ---\n  duration_ms: 99.614837\n  type: 'test'\n  ...\n# (node:16) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/controller-inputs.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n1..2\n# tests 6\n# suites 1\n# pass 6\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 357.655301\n",
+    "cardiac-routing-before.tap": "TAP version 13\n# [brickwright] restoring the loaded project's tabs failed ReferenceError: getCircuitProjectGeneration is not defined\n#     at _onBundleLoaded (eval at install (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:80:9), <anonymous>:15:45)\n#     at TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:163:9)\n#     at Test.runInAsyncScope (node:async_hooks:227:14)\n#     at Test.run (node:internal/test_runner/test:1402:25)\n#     at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n#     at Test.postRun (node:internal/test_runner/test:1542:19)\n#     at Test.run (node:internal/test_runner/test:1467:12)\n#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n# [brickwright] restoring the loaded project's tabs failed ReferenceError: getCircuitProjectGeneration is not defined\n#     at _onBundleLoaded (eval at install (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:80:9), <anonymous>:15:45)\n#     at TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:174:39)\n#     at Test.runInAsyncScope (node:async_hooks:227:14)\n#     at Test.run (node:internal/test_runner/test:1402:25)\n#     at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n#     at Test.postRun (node:internal/test_runner/test:1542:19)\n#     at Test.run (node:internal/test_runner/test:1467:12)\n#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n# [brickwright] restoring the loaded project's tabs failed ReferenceError: getCircuitProjectGeneration is not defined\n#     at _onBundleLoaded (eval at install (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:80:9), <anonymous>:30:45)\n#     at TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:183:39)\n#     at Test.runInAsyncScope (node:async_hooks:227:14)\n#     at Test.run (node:internal/test_runner/test:1402:25)\n#     at Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n#     at Test.postRun (node:internal/test_runner/test:1542:19)\n#     at Test.run (node:internal/test_runner/test:1467:12)\n#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n# Subtest: a night-light load uses its newly fetched circuit before React commits pending state\nok 1 - a night-light load uses its newly fetched circuit before React commits pending state\n  ---\n  duration_ms: 7.500704\n  type: 'test'\n  ...\n# Subtest: a failed circuit fetch cannot replace the previous CARDIAC draft\nok 2 - a failed circuit fetch cannot replace the previous CARDIAC draft\n  ---\n  duration_ms: 2.602158\n  type: 'test'\n  ...\n# Subtest: choosing another device detaches CARDIAC before device-kind routing runs\nok 3 - choosing another device detaches CARDIAC before device-kind routing runs\n  ---\n  duration_ms: 2.004266\n  type: 'test'\n  ...\n# Subtest: opening standalone CARDIAC from a CP1 session restores the real previous core on exit\nok 4 - opening standalone CARDIAC from a CP1 session restores the real previous core on exit\n  ---\n  duration_ms: 1.476479\n  type: 'test'\n  ...\n# Subtest: opening a CP1 circuit from CARDIAC cannot restore a phantom CARDIAC core on exit\nok 5 - opening a CP1 circuit from CARDIAC cannot restore a phantom CARDIAC core on exit\n  ---\n  duration_ms: 1.553996\n  type: 'test'\n  ...\n# Subtest: extracting another machine releases a stale CARDIAC core but preserves a newly assigned core\nok 6 - extracting another machine releases a stale CARDIAC core but preserves a newly assigned core\n  ---\n  duration_ms: 2.749732\n  type: 'test'\n  ...\n# Subtest: reopening an explicit CP1 circuit wins over either active or inactive CARDIAC drafts\nnot ok 7 - reopening an explicit CP1 circuit wins over either active or inactive CARDIAC drafts\n  ---\n  duration_ms: 3.277283\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:157:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    undefined !== 'cp1'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'cp1'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:164:16)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: an inactive CARDIAC draft cannot steal a normal circuit project on reopen\nok 8 - an inactive CARDIAC draft cannot steal a normal circuit project on reopen\n  ---\n  duration_ms: 1.7351\n  type: 'test'\n  ...\n# Subtest: an explicitly active standalone workspace reopens without needing a circuit part\nnot ok 9 - an explicitly active standalone workspace reopens without needing a circuit part\n  ---\n  duration_ms: 3.312161\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:180:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    + actual - expected\n    \n    + undefined\n    - 'cardiac'\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 'cardiac'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/test/cardiac-integration-routing.test.mjs:184:12)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: a refused bundle leaves the currently selected CARDIAC machine intact\nok 10 - a refused bundle leaves the currently selected CARDIAC machine intact\n  ---\n  duration_ms: 1.070216\n  type: 'test'\n  ...\n# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/cardiac-project.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n1..10\n# tests 10\n# suites 0\n# pass 8\n# fail 2\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 253.332551\n",
+    "cardiac-routing-after.tap": "TAP version 13\n# Subtest: a night-light load uses its newly fetched circuit before React commits pending state\nok 1 - a night-light load uses its newly fetched circuit before React commits pending state\n  ---\n  duration_ms: 8.108806\n  type: 'test'\n  ...\n# Subtest: a failed circuit fetch cannot replace the previous CARDIAC draft\nok 2 - a failed circuit fetch cannot replace the previous CARDIAC draft\n  ---\n  duration_ms: 3.336765\n  type: 'test'\n  ...\n# Subtest: choosing another device detaches CARDIAC before device-kind routing runs\nok 3 - choosing another device detaches CARDIAC before device-kind routing runs\n  ---\n  duration_ms: 2.162904\n  type: 'test'\n  ...\n# Subtest: opening standalone CARDIAC from a CP1 session restores the real previous core on exit\nok 4 - opening standalone CARDIAC from a CP1 session restores the real previous core on exit\n  ---\n  duration_ms: 1.392502\n  type: 'test'\n  ...\n# Subtest: opening a CP1 circuit from CARDIAC cannot restore a phantom CARDIAC core on exit\nok 5 - opening a CP1 circuit from CARDIAC cannot restore a phantom CARDIAC core on exit\n  ---\n  duration_ms: 1.576879\n  type: 'test'\n  ...\n# Subtest: extracting another machine releases a stale CARDIAC core but preserves a newly assigned core\nok 6 - extracting another machine releases a stale CARDIAC core but preserves a newly assigned core\n  ---\n  duration_ms: 2.900576\n  type: 'test'\n  ...\n# Subtest: reopening an explicit CP1 circuit wins over either active or inactive CARDIAC drafts\nok 7 - reopening an explicit CP1 circuit wins over either active or inactive CARDIAC drafts\n  ---\n  duration_ms: 2.754257\n  type: 'test'\n  ...\n# Subtest: an inactive CARDIAC draft cannot steal a normal circuit project on reopen\nok 8 - an inactive CARDIAC draft cannot steal a normal circuit project on reopen\n  ---\n  duration_ms: 1.267193\n  type: 'test'\n  ...\n# Subtest: an explicitly active standalone workspace reopens without needing a circuit part\nok 9 - an explicitly active standalone workspace reopens without needing a circuit part\n  ---\n  duration_ms: 2.029137\n  type: 'test'\n  ...\n# Subtest: a refused bundle leaves the currently selected CARDIAC machine intact\nok 10 - a refused bundle leaves the currently selected CARDIAC machine intact\n  ---\n  duration_ms: 1.09948\n  type: 'test'\n  ...\n# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/circuit-project-ownership-fe/overlay/scratch-gui/src/lib/cardiac-project.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/circuit-project-ownership-fe/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n1..10\n# tests 10\n# suites 0\n# pass 10\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 249.621627\n"
+  },
+  "preserved": "All browser drivers, original scenario bodies, assertions, deadlines, supplier pins and canonical package files remain unchanged. All three product overlay/package pairs are identical. The scope inventory adds only the observed avr8js caller; both updated extraction fixtures retain their existing assertions."
+}

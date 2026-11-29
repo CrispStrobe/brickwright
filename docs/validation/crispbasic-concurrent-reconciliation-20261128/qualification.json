@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-28",
+  "incomingFeature": "a6da252a6c0122fbf657e81af1f2374219144320",
+  "sourceTree": "1173ca733a9f4884358b0bee5239d90d4734ca44",
+  "passed": 116,
+  "failed": 0,
+  "skipped": 0,
+  "preserved": [
+    "Incoming feature ancestry and its qualification lane.",
+    "Localized browser BASIC profile label.",
+    "Actual mounted CAD shadow-root stylesheet assertion.",
+    "Real transitive DOS dispatcher imports.",
+    "Newer canonical runtime workflow observation; all42 unrelated workflow records and401 unrelated run records remain unchanged.",
+    "Current generator revision and relocated CAD test documentation."
+  ],
+  "retainedReviewedControls": [
+    "Preference-only portable-library action and queued source ownership.",
+    "Five explicit standalone CARDIAC flags and missing-wired-circuit refusal.",
+    "Complete Green/Red/SIM ownership assertions and full S040 callback isolation.",
+    "Immediate Close request revocation and exact Array diagnostic channels.",
+    "Stronger successful-upload state readiness and existing14 production scenarios.",
+    "Correct tracked code-languages overlay/package mirror."
+  ],
+  "censusLimits": "The historical runtime run is recorded as failure because production failed. Successful WASM/CAD/native/portable steps do not imply whole-editor or final-head acceptance. Both earlier runtime observations remain in the unchanged45-run archive.",
+  "hostedQualification": "Required on the final combined PR head; focused source checks are not a completed browser claim.",
+  "artifacts": {
+    "runtime-workflow-observation.json": {
+      "sha256": "c6a74819cf2604e6fcafc677b45f540d4c4341689e73cb661cbdefea50746172",
+      "bytes": 10766
+    },
+    "focused.tap": {
+      "sha256": "dd597984e17e78fd17241fbe536e79a961f560aae34edf6918f3c8550ce5f3bd",
+      "bytes": 52885
+    },
+    "census-verification.json": {
+      "sha256": "163a15a87efcd96ffd2acdcbc36423130095be0fc75b7785e85bd17713504627",
+      "bytes": 362
+    }
+  }
+}

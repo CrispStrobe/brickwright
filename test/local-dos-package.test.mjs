@@ -16,9 +16,10 @@ const canonicalPath = process.env.BW_DOSBOX_CONFIG_SOURCE || require.resolve('bw
 const canonicalUrl = uri(readFileSync(canonicalPath,'utf8'));
 const packageUrl = uri(source('local-dos-package.js').replace("'bw-board/dosbox-config.js'",JSON.stringify(canonicalUrl))
     .replace("'./local-dosbox.js'",JSON.stringify(localUrl)).replace("'./dos-package-zip.js'",JSON.stringify(zipUrl)));
-const policyUrl = uri(readFileSync(new URL('../overlay/scratch-gui/src/lib/distribution-policy.js',import.meta.url),'utf8'));
-const activateUrl = uri(source('activate.js').replace("'./machine-config.js'",JSON.stringify(configUrl)).replace("'../distribution-policy.js'",JSON.stringify(policyUrl)));
-const runUrl = uri(source('run-machine.js').replace("'./activate.js'",JSON.stringify(activateUrl)));
+// The machine dispatcher is framework-free and keeps engines behind its run
+// branches. Resolve its real transitive adapters normally so new machine
+// support cannot leave an incomplete synthetic data: module graph here.
+const runUrl = new URL('../overlay/scratch-gui/src/lib/bw-machines/run-machine.js', import.meta.url).href;
 const {runMachineConfig} = await import(runUrl);
 const {readDosPackageZip,preflightDosPackageZip} = await import(zipUrl);
 const {localDosPackage} = await import(packageUrl);
@@ -169,10 +170,10 @@ test('actual chooser through existing activation/dispatch resolves exactly its d
 // existing raw/free/library/lesson handlers, not a duplicate package guard.
 function crossChooser (phase = 'file') {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
-    const owner={current:{mounted:true,epoch:{},file:null,busy:false}};
+    const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
     const lessonStart=manager.indexOf('    const runLesson = async'),lessonEnd=manager.indexOf('\n    };',lessonStart)+7;
-    const rawExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\} data-testid="bw-mm-local-run"/)?.[1];
+    const rawExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
     const savedExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\} data-testid="bw-mm-run"/)?.[1];
     const freeExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*\n\s*data-testid="bw-mm-free386-run"/)?.[1];
     const lessonExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*\n\s*disabled=\{lessonBusy/)?.[1];
@@ -182,8 +183,8 @@ function crossChooser (phase = 'file') {
     // rewriting it. In V1 neither exists and actual close callback is direct.
     const prefixStart=manager.indexOf('    const invalidateDosPackage =');
     const prefix=prefixStart>=0?manager.slice(prefixStart,first):'';
-    const api=new Function('deps',`const {dosPackageOwner,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
-        dosPackageOwner:owner,setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+        dosPackageOwner:owner,controllerRequest,setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
         onRun:async cfg=>calls.push(cfg),onClose:()=>closes.push(true),
         localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,text:'',
@@ -191,12 +192,13 @@ function crossChooser (phase = 'file') {
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}}
     });
     api.selectDosPackage({name:'pending.zip',size:100,arrayBuffer:()=>phase==='file'?packageGate.promise:file(archive().bytes).arrayBuffer()});
-    return {api,packageGate,otherGate,extractionGate,extractionEntered,updates,calls,closes};
+    return {api,packageGate,otherGate,extractionGate,extractionEntered,updates,calls,closes,controllerRequest};
 }
 for(const phase of ['file','extraction'])for(const intent of ['raw','free','saved','lesson','close'])test(`new ${intent} intent invalidates pending package ${phase} before alternative awaits or close effect`,async()=>{
     const c=crossChooser(phase),pending=c.api.runDosPackage();
     if(phase==='extraction')await c.extractionEntered.promise;
     const alternative=c.api[intent]();
+    if(intent==='close')assert.equal(c.controllerRequest.current,null,'Close also revokes the pending controller request');
     if (!['raw','free'].includes(intent)) await alternative;
     const writes=c.updates.length,closes=c.closes.length,calls=c.calls.length;
     c.packageGate.resolve(file(archive().bytes).arrayBuffer());c.extractionGate.resolve();await pending;

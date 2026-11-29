@@ -1,0 +1,1241 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-29T01:58:55.741524+00:00",
+  "phase": "Independently reviewed fixture checkpoint; fresh full hosted qualification is required",
+  "base": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+  "baseTree": "b4a1b3c74413d711479f10d0dd3d31e2cfbe6d4c",
+  "observedFailure": {
+    "boardRun": 46210625881,
+    "boardJob": 141183425815,
+    "compilerRun": 46210637633,
+    "ordinaryFailures": 13,
+    "cause": "Full CircuitTab constructor extraction and real React child lacked the new actual generation getter binding"
+  },
+  "qualification": {
+    "base": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+    "sourceIdentity": [
+      {
+        "path": "test/debugger-pane-state.test.mjs",
+        "bytes": 27188,
+        "gitBlob": "80240a5bef2f32249422cfdbd3491cac7418a57b",
+        "sha256": "bd02febd26535e8ba5bcf5b631b61bb0fcf8194e856580ad8a26f8284aefe8d2"
+      },
+      {
+        "path": "packages/scratch-gui/package-lock.json",
+        "bytes": 1124070,
+        "gitBlob": "bb1c6baa843ca72b9da2c16a9bedcc8aa293e155",
+        "sha256": "100c25b3db25105b75b6aa3f639e9445031cd143c353f46be69f4c81506af956"
+      },
+      {
+        "path": "overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx",
+        "bytes": 171096,
+        "gitBlob": "d94acd0c6b3eb2f9ad4fbd7c457e521e55049954",
+        "sha256": "7fea1e4ccce3700d0f78630d40e2853d082ad86b585c19c7657d27f9b8a477ac"
+      },
+      {
+        "path": "overlay/scratch-gui/src/lib/circuit-autosave-record.js",
+        "bytes": 2661,
+        "gitBlob": "e10f0a575f5812c41d6502d50e63b54838eb6a1c",
+        "sha256": "4259c2f1b6d07f155d2714d8a851f70c5959996ec582a7baf082f530839e921e"
+      }
+    ],
+    "node": "v24.22.3",
+    "change": "only bind the actual production getter into the full-class extractor and real React child environment",
+    "allOtherBytesUnchanged": true,
+    "fixtureResults": [
+      {
+        "phase": "before",
+        "exit": 1,
+        "tests": 20,
+        "pass": 7,
+        "fail": 13,
+        "skipped": 0,
+        "todo": 0
+      },
+      {
+        "phase": "after",
+        "exit": 0,
+        "tests": 20,
+        "pass": 20,
+        "fail": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    ],
+    "realChildExecuted": true,
+    "mutationsPreserved": true,
+    "dependencyProof": "locked-dom-dependency-verification.json",
+    "extractorInventory": "extractor-inventory.json",
+    "newOtherAffectedExtractors": [],
+    "qualificationFiles": [
+      {
+        "path": "candidate.patch",
+        "bytes": 3376,
+        "gitBlob": "accfbf736e01edc7a8f3753444810071e64d280b",
+        "sha256": "a262378727dbea4f043c76d587c19467aaf8b0cd0d07683e44019ffaa3a8fbf2"
+      },
+      {
+        "path": "candidate-files.json",
+        "bytes": 157,
+        "gitBlob": "537b13ad0f8923357510067d99a8345abf412b65",
+        "sha256": "e4d875cfef486425337a14574792729167b9a78cf53bfbf2787ea6083c2ccde5"
+      },
+      {
+        "path": "extractor-inventory.json",
+        "bytes": 11853,
+        "gitBlob": "b75901cf64854162c69c2eced49a718a83248f5b",
+        "sha256": "1bdef73176625f439af59b9fc4ad10556c299c9e872a135861c8c64b2c11b26d"
+      },
+      {
+        "path": "locked-dom-dependency-verification.json",
+        "bytes": 35952,
+        "gitBlob": "4dcb3203d6e099456bbcd2ea70da752f65618e04",
+        "sha256": "5ea06fbafdfe95e4bb26a81e5447f34f0235adec2ab00f65933f18be6338b0b1"
+      },
+      {
+        "path": "debugger-pane-state-before.tap",
+        "bytes": 21966,
+        "gitBlob": "228cd51f650f8b8cfb6f57a38b1d9bf22e0555bf",
+        "sha256": "d9d8547d097e7dd1d081880fee3613322ab78953e532489ecc1a47ca67de8891"
+      },
+      {
+        "path": "debugger-pane-state-after.tap",
+        "bytes": 5368,
+        "gitBlob": "9d76245cad30f5467756d4085fab25d95a47fe7e",
+        "sha256": "a86bc14ca92687dfe6aa37e62e40851c2e8622ceb3b74d2a3c893bde0a055f3a"
+      }
+    ],
+    "remoteWrites": false
+  },
+  "independentReview": {
+    "blob": "80240a5bef2f32249422cfdbd3491cac7418a57b",
+    "sixBindingOnlyReversalsRecoverEntireOriginalFixture": true,
+    "actualGetterImportedWithLexicalModuleClosure": true,
+    "ordinaryAndRealReactChildEnvironmentsBound": true,
+    "independentSuite": {
+      "base": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+      "candidateTestBlob": "80240a5bef2f32249422cfdbd3491cac7418a57b",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "test/debugger-pane-state.test.mjs"
+      ],
+      "exit": 0,
+      "tap": "/workspace/scratch/26da84f743a7/common-corrections-independent-review/debugger-pane-full-suite.tap",
+      "summary": [
+        "  duration_ms: 22.035183",
+        "  type: 'test'",
+        "  ...",
+        "1..20",
+        "# tests 20",
+        "# suites 0",
+        "# pass 20",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 1267.976498"
+      ],
+      "productionGetterBytesEqualExact5c": true,
+      "nodeVersion": "v24.22.3"
+    }
+  },
+  "originalBlob": "3835d7c8ec5690f847c1853d4f7c847d6817568f",
+  "candidateBlob": "80240a5bef2f32249422cfdbd3491cac7418a57b",
+  "extractorInventory": {
+    "base": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+    "inventory": [
+      {
+        "path": "scripts/data/unit-test-timings.json",
+        "blob": "cdd0d819240b0715db85ea8fc65e164a2e7ca351",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/detect-lesson-defects.mjs",
+        "blob": "32c67ca51ae4cfff7a8abc9ccbc474b720a871c8",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/led-polarity-census.mjs",
+        "blob": "4803441453071e1179e0781750820bb1b3ef2a2b",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/lesson-bench.mjs",
+        "blob": "71c5b23cd2dc31f6dd697bf4fc90584e80487432",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/lib/rendering-circuit-host.mjs",
+        "blob": "ccc61418ec848ff7252ed5438c9cd54e7eb73f97",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-74c922-keypad.mjs",
+        "blob": "0c93e51ad2a5ed4a984b1d38b1a15fd1a795abc6",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-aurora65-workstation.mjs",
+        "blob": "5e981dde4092a4977b4b8f8ba605966de20ebd07",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-boot-payload.mjs",
+        "blob": "e8459f63f66634247ecbc4f4c69c1ec4d8a6f788",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-circuit-export-completeness.mjs",
+        "blob": "b3cb05eb7b9242b87dc61751d3cd9e4f6a05520b",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-circuit-rendering.mjs",
+        "blob": "08890a1cd55090e5b9ccee3a8926273440351dde",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-circuit-ux.mjs",
+        "blob": "6b4ffe7adbd7c64b542e5510c32cd0c4bf6d3ecf",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-crispbasic-browser.mjs",
+        "blob": "2a3ba579ec87983bc5f8aad29b34a038bae41653",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-drc-current.mjs",
+        "blob": "2fe589350c74c0b881c8f8fc71940c4596eb7600",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-esp32s040-firmware-browser.mjs",
+        "blob": "3560834ffe83c94797f5b1886d0ad97b34d626fc",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-esp32s3-firmware-browser.mjs",
+        "blob": "1f44be63ffb10d3241b52210d150d1c3d2459196",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-example-journey.mjs",
+        "blob": "1f5643b8fdf284131ee4fec22ce144741d2ffa9d",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-green-flag-first-write.mjs",
+        "blob": "f6f4d0c1f198747e784218a69ee1cfedbead7f45",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-interaction.mjs",
+        "blob": "5bf1e76a51710ada09570e15287a8f966b98eb34",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-microtronic-circuit.mjs",
+        "blob": "141f646a7257f08f2ab9ae2d438543bf0a8973c0",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "scripts/verify-schematic.mjs",
+        "blob": "f96baf4d391346eba7c4c4a73b329684c32ae3c7",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/b13-bench-temperature.test.mjs",
+        "blob": "10a67212de6479c83eb08ef9a16149c9743c5c74",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/b8-one-board-per-run.test.mjs",
+        "blob": "5c64fe911fd906ca1264251c91754575cc64b23d",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/cardiac-integration-routing.test.mjs",
+        "blob": "a26f8f0dd9b6ec7d4e2166540062a83bd3cec341",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/circuit-designer-load-policy.test.mjs",
+        "blob": "455f92bbef5f104a9ae5088aa1320624665a505e",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/circuit-designer-ux-contract.test.mjs",
+        "blob": "65ac16128cd200fa7bfbc8ebca28793c715acfbe",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/circuit-editor-menu.test.mjs",
+        "blob": "432d7f6e5b56cb51363efd53c2edd4ab70d61dc5",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/circuit-engine-surface.test.mjs",
+        "blob": "bcc00d8551a25e07f5d784e4c1b92bb14f5e62a6",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/circuit-file-menu-reach.test.mjs",
+        "blob": "97bf1fcf7afa156dfeea311772669eeeb80567bb",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/circuit-panels-model.test.mjs",
+        "blob": "3563bd3f180bd5dfd57bfb266e2d3276ccabe5a8",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/circuit-project-replacement-ownership.test.mjs",
+        "blob": "17d5d66087b53aa801034c50c37b0f6238cc21b4",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/circuit-refused-project-notice.test.mjs",
+        "blob": "c6a03e5b76b68de1d986971ba0b37b25c3d771d6",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/circuit-tab-index.test.mjs",
+        "blob": "215da3bd8c26a649b384d754bef0aba87c3d812b",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/circuit-tab-runtime-lifetime.test.mjs",
+        "blob": "e66aa8a6a4e6a5e90334499118f6bc1ddc86ae8d",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/codex-reachable.test.mjs",
+        "blob": "a89bf5a874d87555648bcace55874a3628b3be29",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/cp1-example-load.test.mjs",
+        "blob": "8d0d0885cbbacede0c73f267359ad3fed98d355d",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/cpx-circuit-face.test.mjs",
+        "blob": "523fd4214a977384a9a17053c73857cd3a18bd3b",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/crispbasic-circuit-session.test.mjs",
+        "blob": "c226d9768f3ada60b36c28b29edf88a7c0864c90",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/debug-asm-delivery-once.test.mjs",
+        "blob": "ab536ac5b2ddf47c22b5fa1cf7043ed1be774de6",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/debug-run-to-runner-contract.test.mjs",
+        "blob": "c99e0c807e1c8f0712b109361dafb9394ae9a061",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/debug-snapshot-throttle.test.mjs",
+        "blob": "0a92a41dcd218b1b800c2a83eb1b41ace6cec9d0",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/debug-ui-dataflow-performance.test.mjs",
+        "blob": "0e0ff3dd8ba74aa1aa385079ceb876a7ab565949",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/debug-ui-refresh.test.mjs",
+        "blob": "2c7bd482a1395d3c9798b0bcb7d8553adf503ff7",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/debugger-pane-state.test.mjs",
+        "blob": "3835d7c8ec5690f847c1853d4f7c847d6817568f",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/esp32s040-host.test.mjs",
+        "blob": "9adf9f7b62c2954faeb154828fc35d40bf8370cb",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/example-device-only-message.test.mjs",
+        "blob": "dc3a04afe5023c769cca7a1619f8ab3dcaac5078",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/example-journey-ui.test.mjs",
+        "blob": "abc2f3d69e783750cd7681c4b6a9e1b18a9ca43d",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/example-rom-autoload.test.mjs",
+        "blob": "8ee8f586061699cbe93c7b782046c98b9ed62c30",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/fpga-surface-flag.test.mjs",
+        "blob": "e2acd54dbbdca87666c151cce9b0ac0392f85e73",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/global-editor-undo.test.mjs",
+        "blob": "4025344d28c4d012430861b65d3d4043ed7cdf18",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/i80386-circuit-tab.test.mjs",
+        "blob": "3b789977e49abce6939efc7e52fe6940a6a67c52",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/i8086-browser-gate.test.mjs",
+        "blob": "4d134e7462604f48b3c0a6e8477d4b4341481c62",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/i8086-browser-performance.test.mjs",
+        "blob": "780c23b5a69c465fdc830ce8923d8c10a3cd5697",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/lesson-bench-claims-wave6.test.mjs",
+        "blob": "629c7a1aab5b82877602926e32ae6dd34f9b12df",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/lesson-bench-claims-wave7.test.mjs",
+        "blob": "a1a13e07f3501d20e678da584b71266679410b8a",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/lesson-bench-claims.test.mjs",
+        "blob": "d46a7a9b81bb0fa2f29ee225311b3c05e76ec9e1",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/lesson-debugger-surface.test.mjs",
+        "blob": "df9a29c51244d3da6a9f30c69f00f8d5e5b72c0c",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/makecode-ui-contract.test.mjs",
+        "blob": "89dae3decf385bb2752c9aedc77a71bcd1700ede",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/microbit-pins-drive-circuit.test.mjs",
+        "blob": "7cbb474d117b68b04eb4472b1c5635d0503745cf",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/native-confirm.test.mjs",
+        "blob": "495b25130454b8c881613f132d52a254fb45f4a2",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/project-bundle-consumers.test.mjs",
+        "blob": "597124e0b5bf57c99e721a41f608dc82efb4f04d",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/refused-sidecar-keeps-circuit-record.test.mjs",
+        "blob": "06cd1f7a9026cc9f7421a9df6eb67de7fea41f69",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/rendering-circuit-host.test.mjs",
+        "blob": "378239dbdd5468eff5d849d8a9019dc78c3ccaba",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/s040-selector-publication.test.mjs",
+        "blob": "da57211e5ef023ecef585853391d5f9982ce5fc3",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/stc-firmware-circuit-delivery.test.mjs",
+        "blob": "56c090eb99eb96db3b3f7505ab05e49fcd08783c",
+        "executesExtractedCode": true
+      },
+      {
+        "path": "test/tab-index-contract.test.mjs",
+        "blob": "b6bf3f1d729b53ed13b8366af4eda6ac881d71f0",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/upstream-selectors.test.mjs",
+        "blob": "cc7cb27d9a4eab22ce32e7fe08b6e55653a57eb7",
+        "executesExtractedCode": false
+      },
+      {
+        "path": "test/vector-art-registration.test.mjs",
+        "blob": "26b6950898eb90bf8ed3f27582f4b59018e93e1e",
+        "executesExtractedCode": false
+      }
+    ],
+    "filesWithCircuitTabReference": 67,
+    "newlyUnboundFullConstructor": [
+      "test/debugger-pane-state.test.mjs"
+    ],
+    "alreadyBound": [
+      "test/circuit-project-replacement-ownership.test.mjs",
+      "test/refused-sidecar-keeps-circuit-record.test.mjs",
+      "test/cardiac-integration-routing.test.mjs"
+    ],
+    "otherChangedMethodReaders": {
+      "test/circuit-refused-project-notice.test.mjs": "reads bundle listener; apply fixture returns undefined, so successful adoption branch is not exercised",
+      "test/project-bundle-consumers.test.mjs": "live apply body contains no getter; listener relationship is a source assertion",
+      "test/stc-firmware-circuit-delivery.test.mjs": "extracts live apply body, which contains no getter"
+    },
+    "otherExtractors": "Reviewed selectors load owner, runner, visibility, menu, ROM and confirmation fragments; they do not execute the changed constructor, hide flush or successful generation adoption."
+  },
+  "lockedDependencyVerification": {
+    "lockGitBlob": "bb1c6baa843ca72b9da2c16a9bedcc8aa293e155",
+    "packages": [
+      {
+        "path": "node_modules/abab",
+        "version": "1.0.4",
+        "resolved": "https://registry.npmjs.org/abab/-/abab-1.0.4.tgz",
+        "integrity": "sha512-I+Wi+qiE2kUXyrRhNsWv6XsjUTBJjSoVSctKNBfLG5zG/Xe7Rjbxf13+vqYHNTwHaFU+FtSlVxOCTiMEVtPv0A==",
+        "archiveBytes": 4675,
+        "archiveSha256": "c947145d2b6cc7f58c6accd0345bbb29f82862f76b451239748d2309210bc740"
+      },
+      {
+        "path": "node_modules/acorn-globals",
+        "version": "3.1.0",
+        "resolved": "https://registry.npmjs.org/acorn-globals/-/acorn-globals-3.1.0.tgz",
+        "integrity": "sha512-uWttZCk96+7itPxK8xCzY86PnxKTMrReKDqrHzv42VQY0K30PUO8WY13WMOuI+cOdX4EIdzdvQ8k6jkuGRFMYw==",
+        "archiveBytes": 3541,
+        "archiveSha256": "c7eddc39b8714011c005a4712c5660e4f254b98b6e0cd3ef093a6797ff99dce7"
+      },
+      {
+        "path": "node_modules/array-equal",
+        "version": "1.0.2",
+        "resolved": "https://registry.npmjs.org/array-equal/-/array-equal-1.0.2.tgz",
+        "integrity": "sha512-gUHx76KtnhEgB3HOuFYiCm3FIdEs6ocM2asHvNTkfu/Y09qQVrrVVaOKENmS2KkSaGoxgXNqC+ZVtR/n0MOkSA==",
+        "archiveBytes": 1384,
+        "archiveSha256": "2223d3c01ba35e4948ed5e19e903c18e0a2c3530a96957423e31b03e1ddabb51"
+      },
+      {
+        "path": "node_modules/asn1",
+        "version": "0.2.6",
+        "resolved": "https://registry.npmjs.org/asn1/-/asn1-0.2.6.tgz",
+        "integrity": "sha512-ix/FxPn0MDjeyJ7i/yoHGFt/EX6LyNbxSEhPPXODPL+KB0VPk86UYfL0lMdy+KCnv+fmvIzySwaK5COwqVbWTQ==",
+        "archiveBytes": 5977,
+        "archiveSha256": "17ca6fff19e3f681ae310bda39262b9968b57bee3771a730818772d83a8fe250"
+      },
+      {
+        "path": "node_modules/assert-plus",
+        "version": "1.0.0",
+        "resolved": "https://registry.npmjs.org/assert-plus/-/assert-plus-1.0.0.tgz",
+        "integrity": "sha512-NfJ4UzBCcQGLDlQq7nHxH+tv3kyZ0hHQqF5BO6J7tNJeP5do1llPr8dZ8zHonfhAu0PHAdMkSo+8o0wxg9lZWw==",
+        "archiveBytes": 3943,
+        "archiveSha256": "47ab5c4571504bdee569f03e3423af5b51aa17d6a94866ddcae353ed2d9033eb"
+      },
+      {
+        "path": "node_modules/asynckit",
+        "version": "0.4.0",
+        "resolved": "https://registry.npmjs.org/asynckit/-/asynckit-0.4.0.tgz",
+        "integrity": "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==",
+        "archiveBytes": 8111,
+        "archiveSha256": "8c254f30f70792645042e4d71f590ec49f8e386a475772f7430c73b964b57dcf"
+      },
+      {
+        "path": "node_modules/aws-sign2",
+        "version": "0.7.0",
+        "resolved": "https://registry.npmjs.org/aws-sign2/-/aws-sign2-0.7.0.tgz",
+        "integrity": "sha512-08kcGqnYf/YmjoRhfxyu+CLxBjUtHLXLXX/vUfx9l2LYzG3c1m61nrpyFUZI6zeS+Li/wWMMidD9KgrqtGq3mA==",
+        "archiveBytes": 5160,
+        "archiveSha256": "a8f9f4956c5951460f7298586ff35776fbabf4a686ef13bb7716c07703e07289"
+      },
+      {
+        "path": "node_modules/aws4",
+        "version": "1.13.2",
+        "resolved": "https://registry.npmjs.org/aws4/-/aws4-1.13.2.tgz",
+        "integrity": "sha512-lHe62zvbTB5eEABUVi/AwVh0ZKY9rMMDhmm+eeyuuUQbQ3+J+fONVQOZyj+DdrvD4BY33uYniyRJ4UJIaSKAfw==",
+        "archiveBytes": 8148,
+        "archiveSha256": "9bf0c14086d184e0ee7b253052cd392965ae53a88ec09c1f24948034504ead62"
+      },
+      {
+        "path": "node_modules/bcrypt-pbkdf",
+        "version": "1.0.2",
+        "resolved": "https://registry.npmjs.org/bcrypt-pbkdf/-/bcrypt-pbkdf-1.0.2.tgz",
+        "integrity": "sha512-qeFIXtP4MSoi6NLqO12WfqARWWuCKi2Rn/9hJLEmtB5yTNr9DqFWkJRCf2qShWzPeAMRnOgCrq0sg/KLv5ES9w==",
+        "archiveBytes": 11109,
+        "archiveSha256": "e13e9e9f5d438223a02a906e6b77dfc97985a4ccf469ddb65261012973f07826"
+      },
+      {
+        "path": "node_modules/caseless",
+        "version": "0.12.0",
+        "resolved": "https://registry.npmjs.org/caseless/-/caseless-0.12.0.tgz",
+        "integrity": "sha512-4tYFyifaFfGacoiObjJegolkwSU4xQNGbVgUiNYVUxbQ2x2lUsFvY4hVgVzGiIe6WLOPqycWXA40l+PWsxthUw==",
+        "archiveBytes": 5323,
+        "archiveSha256": "4d7eb172144890213264deda324bd94a7654302265d18e66bfaa63a351fdae98"
+      },
+      {
+        "path": "node_modules/combined-stream",
+        "version": "1.0.8",
+        "resolved": "https://registry.npmjs.org/combined-stream/-/combined-stream-1.0.8.tgz",
+        "integrity": "sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==",
+        "archiveBytes": 4068,
+        "archiveSha256": "b6be5aabe53e90635beb77cd0e0ba7ae6a25c8cf903b15fcc342353e732e1512"
+      },
+      {
+        "path": "node_modules/content-type-parser",
+        "version": "1.0.2",
+        "resolved": "https://registry.npmjs.org/content-type-parser/-/content-type-parser-1.0.2.tgz",
+        "integrity": "sha512-lM4l4CnMEwOLHAHr/P6MEZwZFPJFtAAKgL6pogbXmVZggIqXhdB6RbBtPOTsw2FcXwYhehRGERJmRrjOiIB8pQ==",
+        "archiveBytes": 3144,
+        "archiveSha256": "76f9ceed3910373e75e87bec50b1261694e76aa74ff1a9c110fa061d60138592"
+      },
+      {
+        "path": "node_modules/core-util-is",
+        "version": "1.0.2",
+        "resolved": "https://registry.npmjs.org/core-util-is/-/core-util-is-1.0.2.tgz",
+        "integrity": "sha512-3lqz5YjWTYnW6dlDa5TLaTCcShfar1e40rmcJVwCBJC6mWlFuj0eCHIElmG1g5kyuJ/GD+8Wn4FFCcz4gJPfaQ==",
+        "archiveBytes": 7016,
+        "archiveSha256": "a4a44dab6579ede3e06ade58d26f8fd642eae09153fd59c608fcb7951a499398"
+      },
+      {
+        "path": "node_modules/cssom",
+        "version": "0.3.8",
+        "resolved": "https://registry.npmjs.org/cssom/-/cssom-0.3.8.tgz",
+        "integrity": "sha512-b0tGHbfegbhPJpxpiBPU2sCkigAqtM9O121le6bbOlgyV+NyGyCmVfJ6QW9eRjz8CpNfWEOYBIMIGRYkLwsIYg==",
+        "archiveBytes": 11940,
+        "archiveSha256": "0135d30eb8dcd2c61a97cd9886f19ded5274eca71e3127dfa5dbdaa615f80537"
+      },
+      {
+        "path": "node_modules/cssstyle",
+        "version": "0.2.37",
+        "resolved": "https://registry.npmjs.org/cssstyle/-/cssstyle-0.2.37.tgz",
+        "integrity": "sha512-FUpKc+1FNBsHUr9IsfSGCovr8VuGOiiuzlgCyppKBjJi2jYTOFLN3oiiNRMIvYqbFzF38mqKj4BgcevzU5/kIA==",
+        "archiveBytes": 49366,
+        "archiveSha256": "704a8c1a2998385a1e76ab402a4215ba08e56173baf1232821589fc6cbc8d7a4"
+      },
+      {
+        "path": "node_modules/dashdash",
+        "version": "1.14.1",
+        "resolved": "https://registry.npmjs.org/dashdash/-/dashdash-1.14.1.tgz",
+        "integrity": "sha512-jRFi8UDGo6j+odZiEpjazZaWqEal3w/basFjQHQEwVtZJGDpxbH1MeYluwCS8Xq5wmLJooDlMgvVarmWfGM44g==",
+        "archiveBytes": 23544,
+        "archiveSha256": "8b79ebde18aa8f10aba37e32dcecbe376023c79776510e06e9a53f5e68555340"
+      },
+      {
+        "path": "node_modules/deep-is",
+        "version": "0.1.4",
+        "resolved": "https://registry.npmjs.org/deep-is/-/deep-is-0.1.4.tgz",
+        "integrity": "sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==",
+        "archiveBytes": 3400,
+        "archiveSha256": "0c03aa83c6bf68e7c2cc2c5b5a2d732c1879e7711b08011b0bc48df10d10bf3c"
+      },
+      {
+        "path": "node_modules/delayed-stream",
+        "version": "1.0.0",
+        "resolved": "https://registry.npmjs.org/delayed-stream/-/delayed-stream-1.0.0.tgz",
+        "integrity": "sha512-ZySD7Nf91aLB0RxL4KGrKHBXl7Eds1DAmEdcoVawXnLD7SDhpNgtuII2aAkg7a7QS41jxPSZ17p4VdGnMHk3MQ==",
+        "archiveBytes": 3464,
+        "archiveSha256": "ac38fce4217dfb1d772427c7d8d0d073e35ecd832915e97a61d9ab5c504129d3"
+      },
+      {
+        "path": "node_modules/ecc-jsbn",
+        "version": "0.1.2",
+        "resolved": "https://registry.npmjs.org/ecc-jsbn/-/ecc-jsbn-0.1.2.tgz",
+        "integrity": "sha512-eh9O+hwRHNbG4BLTjEl3nw044CkGm5X6LoaCf7LPp7UU8Qrt47JYNi6nPX8xjW97TKGKm1ouctg0QSpZe9qrnw==",
+        "archiveBytes": 8102,
+        "archiveSha256": "609ad25ccc6d5301c822fbf52ccd3f77f46dd02ce626b85d8020c3fb61a46974"
+      },
+      {
+        "path": "node_modules/escodegen",
+        "version": "1.14.3",
+        "resolved": "https://registry.npmjs.org/escodegen/-/escodegen-1.14.3.tgz",
+        "integrity": "sha512-qFcX0XJkdg+PB3xjZZG/wKSuT1PnQWx57+TVSjIMmILd2yC/6ByYElPwJnslDsuWuSAp4AwJGumarAAmJch5Kw==",
+        "archiveBytes": 20106,
+        "archiveSha256": "f237fa68722ab6a48c4f59fffef366abd159671e7e06c1a257965d06847c368b"
+      },
+      {
+        "path": "node_modules/esprima",
+        "version": "4.0.1",
+        "resolved": "https://registry.npmjs.org/esprima/-/esprima-4.0.1.tgz",
+        "integrity": "sha512-eGuFFw7Upda+g4p+QHvnW0RyTX/SVeJBDM/gCtMARO0cLuT2HcEKnTPvhjV6aGeqrCB/sbNop0Kszm0jsaWU4A==",
+        "archiveBytes": 52078,
+        "archiveSha256": "d8a1910e9cbecc95b4c5df75376c46a7a9261859c294ef91505c1442e093cc74"
+      },
+      {
+        "path": "node_modules/esutils",
+        "version": "2.0.3",
+        "resolved": "https://registry.npmjs.org/esutils/-/esutils-2.0.3.tgz",
+        "integrity": "sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==",
+        "archiveBytes": 9542,
+        "archiveSha256": "c5adbd730a495a3c635bbae9ee5f693b95c7e13b395f7036efab8232c5f0640f"
+      },
+      {
+        "path": "node_modules/extend",
+        "version": "3.0.2",
+        "resolved": "https://registry.npmjs.org/extend/-/extend-3.0.2.tgz",
+        "integrity": "sha512-fjquC59cD7CyW6urNXK0FBufkZcoiGG80wTuPujX590cB5Ttln20E2UB4S/WARVqhXffZl2LNgS+gQdPIIim/g==",
+        "archiveBytes": 7258,
+        "archiveSha256": "1d91d0b0faa50cba223fa937c7b5a4a662968b1d78b3e59dca5c917dd5cf72b2"
+      },
+      {
+        "path": "node_modules/extsprintf",
+        "version": "1.3.0",
+        "resolved": "https://registry.npmjs.org/extsprintf/-/extsprintf-1.3.0.tgz",
+        "integrity": "sha512-11Ndz7Nv+mvAC1j0ktTa7fAb0vLyGGX+rMHNBYQviQDGU0Hw7lhctJANqbPhu9nV9/izT/IntTgZ7Im/9LJs9g==",
+        "archiveBytes": 9009,
+        "archiveSha256": "cf9b392605f59c195d1d44f20162170a4e44bcedc01dddf3cbe6bc594faed044"
+      },
+      {
+        "path": "node_modules/fast-deep-equal",
+        "version": "3.1.3",
+        "resolved": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz",
+        "integrity": "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==",
+        "archiveBytes": 3656,
+        "archiveSha256": "b019a0980f27638dc3f85836b0e478f188e00d7a6e5852c0819fa86f56e47b8f"
+      },
+      {
+        "path": "node_modules/fast-json-stable-stringify",
+        "version": "2.1.0",
+        "resolved": "https://registry.npmjs.org/fast-json-stable-stringify/-/fast-json-stable-stringify-2.1.0.tgz",
+        "integrity": "sha512-lhd/wF+Lk98HZoTCtlVraHtfh5XYijIjalXck7saUtuanSDyLMxnHhSXEDJqHxD7msR8D0uCmqlkwjCV8xvwHw==",
+        "archiveBytes": 6318,
+        "archiveSha256": "1e2df822c43e0a2b448e5df79bf8e6d3e085c86e30456cd383a2f96215fd1687"
+      },
+      {
+        "path": "node_modules/fast-levenshtein",
+        "version": "2.0.6",
+        "resolved": "https://registry.npmjs.org/fast-levenshtein/-/fast-levenshtein-2.0.6.tgz",
+        "integrity": "sha512-DCXu6Ifhqcks7TZKY3Hxp3y6qphY5SJZmrWMDrKcERSOXWQdMhU9Ig/PYrzyw/ul9jOIyh0N4M0tbC5hodg8dw==",
+        "archiveBytes": 3699,
+        "archiveSha256": "bb4b50306b8b0f048475efddae11810e245937dca8ae85498ab4a171697bbf3c"
+      },
+      {
+        "path": "node_modules/forever-agent",
+        "version": "0.6.1",
+        "resolved": "https://registry.npmjs.org/forever-agent/-/forever-agent-0.6.1.tgz",
+        "integrity": "sha512-j0KLYPhm6zeac4lz3oJ3o65qvgQCcPubiyotZrXqEaG4hNagNYO8qdlUrX5vwqv9ohqeT/Z3j6+yW067yWWdUw==",
+        "archiveBytes": 5035,
+        "archiveSha256": "eca862e1fd07bf54ff68ccf70450a64dc3d6b807ee9e3ddeb5d96773a3c806c5"
+      },
+      {
+        "path": "node_modules/form-data",
+        "version": "2.3.3",
+        "resolved": "https://registry.npmjs.org/form-data/-/form-data-2.3.3.tgz",
+        "integrity": "sha512-1lLKB2Mu3aGP1Q/2eCOx0fNbRMe7XdwktwOruhfqqd0rIJWwN4Dh+E3hrPSlDCXnSR7UtZ1N38rVXm+6+MEhJQ==",
+        "archiveBytes": 34269,
+        "archiveSha256": "e39ecf83f4c79bb67004b7023d353e718db5a0c27bd4909957187b8d4e5033c8"
+      },
+      {
+        "path": "node_modules/getpass",
+        "version": "0.1.7",
+        "resolved": "https://registry.npmjs.org/getpass/-/getpass-0.1.7.tgz",
+        "integrity": "sha512-0fzj9JxOLfJ+XGLhR8ze3unN0KZCgZwiSSDz168VERjK8Wl8kVSdcu2kspd4s4wtAa1y/qrVRiAA0WclVsu0ng==",
+        "archiveBytes": 2601,
+        "archiveSha256": "8f0312ba10766d6c13bf71bae5168ca26191f6eed5c47ac5fa7c4df85b3ed445"
+      },
+      {
+        "path": "node_modules/har-schema",
+        "version": "2.0.0",
+        "resolved": "https://registry.npmjs.org/har-schema/-/har-schema-2.0.0.tgz",
+        "integrity": "sha512-Oqluz6zhGX8cyRaTQlFMPw80bSJVG2x/cFb8ZPhUILGgHka9SsokCCOQgpveePerqidZOrT14ipqfJb7ILcW5Q==",
+        "archiveBytes": 3628,
+        "archiveSha256": "2e7b84af0567ad7c6a5ddcb5f4c1bcc2bd29d4b089d734f628ac08517081be26"
+      },
+      {
+        "path": "node_modules/har-validator",
+        "version": "5.1.5",
+        "resolved": "https://registry.npmjs.org/har-validator/-/har-validator-5.1.5.tgz",
+        "integrity": "sha512-nmT2T0lljbxdQZfspsno9hgrG3Uir6Ks5afism62poxqBM6sDnMEuPmzTq8XN0OEwqKLLdh1jQI3qyE66Nzb3w==",
+        "archiveBytes": 2599,
+        "archiveSha256": "ee08af4aec68e79d2804bf6de4a5972a2ebb0c76a996b0f562a10f8d72ab7e0b"
+      },
+      {
+        "path": "node_modules/html-encoding-sniffer",
+        "version": "1.0.2",
+        "resolved": "https://registry.npmjs.org/html-encoding-sniffer/-/html-encoding-sniffer-1.0.2.tgz",
+        "integrity": "sha512-71lZziiDnsuabfdYiUeWdCVyKuqwWi23L8YeIgV9jSSZHCtb6wB1BKWooH7L3tn4/FuZJMVWyNaIDr4RGmaSYw==",
+        "archiveBytes": 3713,
+        "archiveSha256": "860357df7bb42d2e9928eea9c7764897f069fde1f5a74fce20f951345d89b687"
+      },
+      {
+        "path": "node_modules/http-signature",
+        "version": "1.2.0",
+        "resolved": "https://registry.npmjs.org/http-signature/-/http-signature-1.2.0.tgz",
+        "integrity": "sha512-CAbnr6Rz4CYQkLYUtSNXxQPUH2gK8f3iWexVlsnMeD+GjlsQ0Xsy1cOX+mN3dtxYomRy21CiOzU8Uhw6OwncEQ==",
+        "archiveBytes": 15208,
+        "archiveSha256": "66be6d6fddeaf39acc4fb1437af28ff6a0401a740c479f183718f649d03205f9"
+      },
+      {
+        "path": "node_modules/iconv-lite",
+        "version": "0.4.24",
+        "resolved": "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.4.24.tgz",
+        "integrity": "sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA==",
+        "archiveBytes": 185241,
+        "archiveSha256": "576c64f2098ed44c3d5e48d7a9dc65512700c1d6a969a71a74d474da8e734635"
+      },
+      {
+        "path": "node_modules/is-typedarray",
+        "version": "1.0.0",
+        "resolved": "https://registry.npmjs.org/is-typedarray/-/is-typedarray-1.0.0.tgz",
+        "integrity": "sha512-cyA56iCMHAh5CdzjJIa4aohJyeO1YbwLi3Jc35MmRU6poroFjIGZzUzupGiRPOjgHg9TLu43xbpwXk523fMxKA==",
+        "archiveBytes": 1881,
+        "archiveSha256": "0d5c97ab733832aa006929b933decd71af74d92dcc857637840cb47496c83845"
+      },
+      {
+        "path": "node_modules/isstream",
+        "version": "0.1.2",
+        "resolved": "https://registry.npmjs.org/isstream/-/isstream-0.1.2.tgz",
+        "integrity": "sha512-Yljz7ffyPbrLpLngrMtZ7NduUgVvi6wG9RJ9IUcyCd59YQ911PBJphODUcbOVbqYfxe1wuYf/LJ8PauMRwsM/g==",
+        "archiveBytes": 3755,
+        "archiveSha256": "79ae4378a2a3446fb72177b57138c1382565ad75e50baba2909731ebb5c90b44"
+      },
+      {
+        "path": "node_modules/js-tokens",
+        "version": "4.0.0",
+        "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz",
+        "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+        "archiveBytes": 6542,
+        "archiveSha256": "d884c7a2d8adb5568c1272d92b4f9c62707f4226cf9e7b22e7b957c7361e3c53"
+      },
+      {
+        "path": "node_modules/jsbn",
+        "version": "0.1.1",
+        "resolved": "https://registry.npmjs.org/jsbn/-/jsbn-0.1.1.tgz",
+        "integrity": "sha512-UVU9dibq2JcFWxQPA6KCqj5O42VOmAY3zQUfEKxU0KpTGXwNoCjkX1e13eHNvw/xPynt6pU0rZ1htjWTNTSXsg==",
+        "archiveBytes": 13715,
+        "archiveSha256": "5ac44bc9490a2d7da45ebb7028ff9b86bf17944741e7c449573d7a147ae72323"
+      },
+      {
+        "path": "node_modules/jsdom",
+        "version": "9.12.0",
+        "resolved": "https://registry.npmjs.org/jsdom/-/jsdom-9.12.0.tgz",
+        "integrity": "sha512-Qw4oqNxo4LyzkSqVIyCnEltTc4xV3g1GBaI88AvYTesWzmWHUSoMNmhBjUBa+6ldXIBJS9xoeLNJPfUAykTyxw==",
+        "archiveBytes": 195732,
+        "archiveSha256": "17d3028bd6d18bc1c84e5e6c6da680ae28088a1a766f10a45e3267a09ca2d9cf"
+      },
+      {
+        "path": "node_modules/json-schema",
+        "version": "0.4.0",
+        "resolved": "https://registry.npmjs.org/json-schema/-/json-schema-0.4.0.tgz",
+        "integrity": "sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==",
+        "archiveBytes": 8942,
+        "archiveSha256": "2b28fff2ff3ac4907c78c0012b43a93dd46395b43f3a55084c119f62e375b349"
+      },
+      {
+        "path": "node_modules/json-stringify-safe",
+        "version": "5.0.1",
+        "resolved": "https://registry.npmjs.org/json-stringify-safe/-/json-stringify-safe-5.0.1.tgz",
+        "integrity": "sha512-ZClg6AaYvamvYEE82d3Iyd3vSSIjQ+odgjaTzRuO3s7toCdFKczob2i0zCh7JE8kWn17yvAWhUVxvqGwUalsRA==",
+        "archiveBytes": 4014,
+        "archiveSha256": "b7fbbf65c0bff6d47f516c98638229dff0e981d0edfffecbcf971d7fe361928a"
+      },
+      {
+        "path": "node_modules/jsprim",
+        "version": "1.4.2",
+        "resolved": "https://registry.npmjs.org/jsprim/-/jsprim-1.4.2.tgz",
+        "integrity": "sha512-P2bSOMAc/ciLz6DzgjVlGJP9+BrJWu5UDGK70C2iweC5QBIeFf0ZXRvGjEj2uYgrY2MkAAhsSWHDWlFtEroZWw==",
+        "archiveBytes": 10881,
+        "archiveSha256": "a295f99015028c0b7a7d117e42b3acb5aad5d3b248b856513eba8b5ceed8dce2"
+      },
+      {
+        "path": "node_modules/loose-envify",
+        "version": "1.4.0",
+        "resolved": "https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz",
+        "integrity": "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==",
+        "archiveBytes": 2842,
+        "archiveSha256": "1218830a93538a4f730d530138e945ea6a65b45e099ee7a9ea538a05141babdc"
+      },
+      {
+        "path": "node_modules/mime-db",
+        "version": "1.52.0",
+        "resolved": "https://registry.npmjs.org/mime-db/-/mime-db-1.52.0.tgz",
+        "integrity": "sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==",
+        "archiveBytes": 26992,
+        "archiveSha256": "b8e70bb4d52acd5d0d1ed848c0e6e3c903a533aa500acffbe003f011b18f9e3b"
+      },
+      {
+        "path": "node_modules/mime-types",
+        "version": "2.1.35",
+        "resolved": "https://registry.npmjs.org/mime-types/-/mime-types-2.1.35.tgz",
+        "integrity": "sha512-ZDY+bPm5zTTF+YpCrAU9nK0UgICYPT0QtT1NZWFv4s++TNkcgVaT0g6+4R2uI4MjQjzysHB1zxuWL50hzaeXiw==",
+        "archiveBytes": 5591,
+        "archiveSha256": "49734fc98906e9baaacf8034923470a4c84de72943a7c005face63360701d1c3"
+      },
+      {
+        "path": "node_modules/nwmatcher",
+        "version": "1.4.4",
+        "resolved": "https://registry.npmjs.org/nwmatcher/-/nwmatcher-1.4.4.tgz",
+        "integrity": "sha512-3iuY4N5dhgMpCUrOVnuAdGrgxVqV2cJpM+XNccjR2DKOB1RUP0aA+wGXEiNziG/UKboFyGBIoKOaNlJxx8bciQ==",
+        "archiveBytes": 34249,
+        "archiveSha256": "bb779fb6e3691e9af07a70798bad10212f14dd6ac50d2a9093209dd216970240"
+      },
+      {
+        "path": "node_modules/oauth-sign",
+        "version": "0.9.0",
+        "resolved": "https://registry.npmjs.org/oauth-sign/-/oauth-sign-0.9.0.tgz",
+        "integrity": "sha512-fexhUFFPTGV8ybAtSIGbV6gOkSv8UtRbDBnAyLQw4QPKkgNlsH2ByPGtMUqdWkos6YCRmAqViwgZrJc/mRDzZQ==",
+        "archiveBytes": 5195,
+        "archiveSha256": "0016af1761003d0c45eb7bdc965561b518c1c1c6b8885d4967fd1ab4afa0d9bc"
+      },
+      {
+        "path": "node_modules/object-assign",
+        "version": "4.1.1",
+        "resolved": "https://registry.npmjs.org/object-assign/-/object-assign-4.1.1.tgz",
+        "integrity": "sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==",
+        "archiveBytes": 2675,
+        "archiveSha256": "782d726a263ba7b26cced612af97b80035516df4b0cd788524e7b2cebc4e29ed"
+      },
+      {
+        "path": "node_modules/performance-now",
+        "version": "2.1.0",
+        "resolved": "https://registry.npmjs.org/performance-now/-/performance-now-2.1.0.tgz",
+        "integrity": "sha512-7EAHlyLHI56VEIdK57uwHdHKIaAGbnXPiw0yWbarQZOKaKpvUIgW0jWRVLiatnM+XXlSwsanIBH/hzGMJulMow==",
+        "archiveBytes": 4564,
+        "archiveSha256": "068f99ddeff11741bd1ebbbe3ee4c6f782731bd9ae0a2d598536cce74e289045"
+      },
+      {
+        "path": "node_modules/prop-types",
+        "version": "15.8.1",
+        "resolved": "https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz",
+        "integrity": "sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==",
+        "archiveBytes": 22651,
+        "archiveSha256": "1c739eb05d8a462c286a4e9dd02f2ce5485c6fa3529244e9ff9b13a3671aa557"
+      },
+      {
+        "path": "node_modules/psl",
+        "version": "1.11.0",
+        "resolved": "https://registry.npmjs.org/psl/-/psl-1.11.0.tgz",
+        "integrity": "sha512-pjFdcBXT4g061k/SQkzNCRnav+1RdIOgrcX8hs5eL3CEQcFZP9qT8T1RWYxGKT11rH1DdIW+kJRfCYykBJuerQ==",
+        "archiveBytes": 188993,
+        "archiveSha256": "3eefcb3814ac07e9130565925ca4507453f6e4f28d0686bd074fe2709778226d"
+      },
+      {
+        "path": "node_modules/qs",
+        "version": "6.5.3",
+        "resolved": "https://registry.npmjs.org/qs/-/qs-6.5.3.tgz",
+        "integrity": "sha512-qxXIEh4pCGfHICj1mAJQ2/2XVZkjCDTcEgfoSQxc/fYivUZxTkk7L3bDBJSoNrEzXI17oUO5Dp07ktqE5KzczA==",
+        "archiveBytes": 28131,
+        "archiveSha256": "14b3d4cc1b5995f032332ad475bf40dce6273fbdbc041285a1962811292d7f26"
+      },
+      {
+        "path": "node_modules/react",
+        "version": "16.14.0",
+        "resolved": "https://registry.npmjs.org/react/-/react-16.14.0.tgz",
+        "integrity": "sha512-0X2CImDkJGApiAlcf0ODKIneSwBPhqJawOa5wCtKbu7ZECrmS26NvtSILynQ66cgkT/RJ4LidJOc3bUESwmU8g==",
+        "archiveBytes": 60583,
+        "archiveSha256": "fe57dc365e50cbd95f61f78bca5b64e749c1af7f08f481f0565d92a6b014a5e3"
+      },
+      {
+        "path": "node_modules/react-dom",
+        "version": "16.14.0",
+        "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-16.14.0.tgz",
+        "integrity": "sha512-1gCeQXDLoIqMgqD3IO2Ah9bnf0w9kzhwN5q4FGnHZ67hBm9yePzB5JJAIQCc8x3pFnNlwFq4RidZggNAAkzWWw==",
+        "archiveBytes": 739871,
+        "archiveSha256": "61d08586f10f4de8d50aee90fcbda5c2f1d6eac3744f60fe4b0c1f294e7e3336"
+      },
+      {
+        "path": "node_modules/react-is",
+        "version": "16.13.1",
+        "resolved": "https://registry.npmjs.org/react-is/-/react-is-16.13.1.tgz",
+        "integrity": "sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ==",
+        "archiveBytes": 5463,
+        "archiveSha256": "0bdbb5d473ddc13e850987f3937666e261b6a3a8fcaffddd8195953ff0faee8f"
+      },
+      {
+        "path": "node_modules/request",
+        "version": "2.88.2",
+        "resolved": "https://registry.npmjs.org/request/-/request-2.88.2.tgz",
+        "integrity": "sha512-MsvtOrfG9ZcrOwAW+Qi+F6HbD0CWXEh9ou77uOb7FM2WPhwT7smM833PzanhJLsgXjN89Ir6V2PczXNnMpwKhw==",
+        "archiveBytes": 59214,
+        "archiveSha256": "e86dae884084b90a300096972f5954c815ebe5877c590df7fd170e8b71724242"
+      },
+      {
+        "path": "node_modules/safe-buffer",
+        "version": "5.2.1",
+        "resolved": "https://registry.npmjs.org/safe-buffer/-/safe-buffer-5.2.1.tgz",
+        "integrity": "sha512-rp3So07KcdmmKbGvgaNxQSJr7bGVSVk5S9Eq1F+ppbRo70+YeaDxkw5Dd8NPN+GD6bjnYm2VuPuCXmpuYvmCXQ==",
+        "archiveBytes": 9972,
+        "archiveSha256": "5d181804516c4a693a384272a7bd0e42d17e0d4b301ccfbe408669ccafdcb3e8"
+      },
+      {
+        "path": "node_modules/safer-buffer",
+        "version": "2.1.2",
+        "resolved": "https://registry.npmjs.org/safer-buffer/-/safer-buffer-2.1.2.tgz",
+        "integrity": "sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==",
+        "archiveBytes": 12035,
+        "archiveSha256": "78812f65ae3b98071ce1c9bacbe0666f4220d0b2753c2a11530eb27df440a3b3"
+      },
+      {
+        "path": "node_modules/sax",
+        "version": "1.4.1",
+        "resolved": "https://registry.npmjs.org/sax/-/sax-1.4.1.tgz",
+        "integrity": "sha512-+aWOz7yVScEGoKNd4PA10LZ8sk0A/z5+nXQG5giUO5rprX9jgYsTdov9qCchZiPIZezbZH+jRut8nPodFAX4Jg==",
+        "archiveBytes": 15623,
+        "archiveSha256": "ce758b585dd0f6e010bb375db1c081be70fddea7f1af129404e6f07db2ed9309"
+      },
+      {
+        "path": "node_modules/scheduler",
+        "version": "0.19.1",
+        "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.19.1.tgz",
+        "integrity": "sha512-n/zwRWRYSUj0/3g/otKDRPMh6qv2SYMWNq85IEa8iZyAv8od9zDYpGSnpBEjNgcMNq6Scbu5KfIPxNF72R/2EA==",
+        "archiveBytes": 21001,
+        "archiveSha256": "9e765924c0f15e0c9413ed8015b3cd176ecacb2deecc9b2cabf62ee59b7b31e9"
+      },
+      {
+        "path": "node_modules/sshpk",
+        "version": "1.18.0",
+        "resolved": "https://registry.npmjs.org/sshpk/-/sshpk-1.18.0.tgz",
+        "integrity": "sha512-2p2KJZTSqQ/I3+HX42EpYOa2l3f8Erv8MWKsy2I9uf4wA7yFIkXRffYdsx86y6z4vHtV8u7g+pPlr8/4ouAxsQ==",
+        "archiveBytes": 55433,
+        "archiveSha256": "242f45282032bf43130e56ec3ca109dba48d4eaa4499b238718ecfc8f0dbc631"
+      },
+      {
+        "path": "node_modules/symbol-tree",
+        "version": "3.2.4",
+        "resolved": "https://registry.npmjs.org/symbol-tree/-/symbol-tree-3.2.4.tgz",
+        "integrity": "sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==",
+        "archiveBytes": 8805,
+        "archiveSha256": "8a69700a00d00bdbbadf116f94398cc37f38ecdda559dc6220e17eb977b94abc"
+      },
+      {
+        "path": "node_modules/tough-cookie",
+        "version": "2.5.0",
+        "resolved": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-2.5.0.tgz",
+        "integrity": "sha512-nlLsUzgm1kfLXSXfRZMc1KLAugd4hqJHDTvc2hDIwS3mZAfMEuMbc03SujMF+GEcpaX/qboeycw6iO8JwVv2+g==",
+        "archiveBytes": 24439,
+        "archiveSha256": "f0ab8738d11c6189efba829ee4b8a1aaf99c45fe5241746046c8d6424d6dda4e"
+      },
+      {
+        "path": "node_modules/tr46",
+        "version": "0.0.3",
+        "resolved": "https://registry.npmjs.org/tr46/-/tr46-0.0.3.tgz",
+        "integrity": "sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==",
+        "archiveBytes": 64681,
+        "archiveSha256": "164ae1eb32cea353551bbc7f9358dcaae4ffabbe65ec37a92ca464a9570a2a0a"
+      },
+      {
+        "path": "node_modules/tunnel-agent",
+        "version": "0.6.0",
+        "resolved": "https://registry.npmjs.org/tunnel-agent/-/tunnel-agent-0.6.0.tgz",
+        "integrity": "sha512-McnNiV1l8RYeY8tBgEpuodCC1mLUdbSN+CYBL7kJsJNInOP8UjDDEwdk6Mw60vdLLrr5NHKZhMAOSrR2NZuQ+w==",
+        "archiveBytes": 5828,
+        "archiveSha256": "d3e3c04a50d6d2fa40654bf764fa1792f797bd5a62c69d03dceaa7d4a85c5012"
+      },
+      {
+        "path": "node_modules/tweetnacl",
+        "version": "0.14.5",
+        "resolved": "https://registry.npmjs.org/tweetnacl/-/tweetnacl-0.14.5.tgz",
+        "integrity": "sha512-KXXFFdAbFXY4geFIwoyNK+f5Z1b7swfXABfL7HXCmoIWMKU3dmS26672A4EeQtDzLKy7SXmfBu51JolvEKwtGA==",
+        "archiveBytes": 49663,
+        "archiveSha256": "6cea33d67a9bd83f8bd250655c78a2c89ea912bcc6be91c8e65807ce69cfdfd6"
+      },
+      {
+        "path": "node_modules/uri-js",
+        "version": "4.4.1",
+        "resolved": "https://registry.npmjs.org/uri-js/-/uri-js-4.4.1.tgz",
+        "integrity": "sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==",
+        "archiveBytes": 132003,
+        "archiveSha256": "5612de52afe83da73e66b519e83aa56aa81151c844b90bcf8e045df5ecec8d2d"
+      },
+      {
+        "path": "node_modules/verror",
+        "version": "1.10.0",
+        "resolved": "https://registry.npmjs.org/verror/-/verror-1.10.0.tgz",
+        "integrity": "sha512-ZZKSmDAEFOijERBLkmYfJ+vmk3w+7hOLYDNkRCuRuMJGEmqYNCNLyBBFwWKVMhfwaEF3WOd0Zlw86U/WC/+nYw==",
+        "archiveBytes": 12279,
+        "archiveSha256": "019b4544dc60b21b7f325205967d0aafb72c618570499933ed25e16d0d799e6b"
+      },
+      {
+        "path": "node_modules/webidl-conversions",
+        "version": "4.0.2",
+        "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-4.0.2.tgz",
+        "integrity": "sha512-YQ+BmxuTgd6UXZW3+ICGfyqRyHXVlD5GtQr5+qjiNW7bF0cqrzX500HVXPBOvgXb5YnzDd+h0zqyv61KUD7+Sg==",
+        "archiveBytes": 6759,
+        "archiveSha256": "c6cd2e13852f5be72442c707a1e77291a9e26989e354119f026ab0091f791089"
+      },
+      {
+        "path": "node_modules/whatwg-encoding",
+        "version": "1.0.5",
+        "resolved": "https://registry.npmjs.org/whatwg-encoding/-/whatwg-encoding-1.0.5.tgz",
+        "integrity": "sha512-b5lim54JOPN9HtzvK9HFXvBma/rnfFeqsic0hSpjtDbVxR3dJKLc+KB4V6GgiGOvl7CY/KNh8rxSo9DKQrnUEw==",
+        "archiveBytes": 3947,
+        "archiveSha256": "44d0f81dd88861dbfef3db3f909a51adb81436001bc226aa930c05d60311ca58"
+      },
+      {
+        "path": "node_modules/whatwg-url",
+        "version": "4.8.0",
+        "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-4.8.0.tgz",
+        "integrity": "sha512-nUvUPuenPFtPfy/X+dAYh/TfRbTBlnXTM5iIfLseJFkkQewmpG9pGR6i87E9qL+lZaJzv+99kkQWoGOtLfkZQQ==",
+        "archiveBytes": 11118,
+        "archiveSha256": "222ca1a1a86f53f4580b3e583e7ed911874a91d00659ab55b2295cfb3d17132e"
+      },
+      {
+        "path": "node_modules/word-wrap",
+        "version": "1.2.5",
+        "resolved": "https://registry.npmjs.org/word-wrap/-/word-wrap-1.2.5.tgz",
+        "integrity": "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==",
+        "archiveBytes": 4409,
+        "archiveSha256": "d0d7cc3b19863faa09d3822d1386b6b62ccc4551f7190ffaa25c792bbaf59dec"
+      },
+      {
+        "path": "node_modules/xml-name-validator",
+        "version": "2.0.1",
+        "resolved": "https://registry.npmjs.org/xml-name-validator/-/xml-name-validator-2.0.1.tgz",
+        "integrity": "sha512-jRKe/iQYMyVJpzPH+3HL97Lgu5HrCfii+qSo+TfjKHtOnvbnvdVfMYrn9Q34YV81M2e5sviJlI6Ko9y+nByzvA==",
+        "archiveBytes": 3528,
+        "archiveSha256": "08c026cb54d0b9ea10108c4015f07e753ccfaaf047139e70849c5ed48f023e23"
+      },
+      {
+        "path": "node_modules/acorn-globals/node_modules/acorn",
+        "version": "4.0.13",
+        "resolved": "https://registry.npmjs.org/acorn/-/acorn-4.0.13.tgz",
+        "integrity": "sha512-fu2ygVGuMmlzG8ZeRJ0bvR41nsAkxxhbyk8bZ1SS521Z7vmgJFTQQlfz/Mp/nJexGBz+v8sC9bM6+lNgskt4Ug==",
+        "archiveBytes": 144876,
+        "archiveSha256": "c74afd20b3673bc63cdcbf742db3f445d61d5425637b926885caccb9a5ea8891"
+      },
+      {
+        "path": "node_modules/escodegen/node_modules/estraverse",
+        "version": "4.3.0",
+        "resolved": "https://registry.npmjs.org/estraverse/-/estraverse-4.3.0.tgz",
+        "integrity": "sha512-39nnKffWz8xN1BU/2c79n9nB9HDzo0niYUqx6xyqUnyoAnQyyWpOTdZEeiCch8BBu515t4wp9ZmgVfVhn9EBpw==",
+        "archiveBytes": 7883,
+        "archiveSha256": "7f262b147df8eeb209d0b7220b4dff6c70a5b1edba157bf335cee0bb71b9f1ae"
+      },
+      {
+        "path": "node_modules/escodegen/node_modules/levn",
+        "version": "0.3.0",
+        "resolved": "https://registry.npmjs.org/levn/-/levn-0.3.0.tgz",
+        "integrity": "sha512-0OO4y2iOHix2W6ujICbKIaEQXvFQHue65vUG3pb5EUomzPI90z9hsA1VsO/dbIIpC53J8gxM9Q4Oho0jrCM/yA==",
+        "archiveBytes": 7967,
+        "archiveSha256": "ba013e858d85b00ef45b1aabce921710f02df0fb36000dc17e63cac168719624"
+      },
+      {
+        "path": "node_modules/escodegen/node_modules/optionator",
+        "version": "0.8.3",
+        "resolved": "https://registry.npmjs.org/optionator/-/optionator-0.8.3.tgz",
+        "integrity": "sha512-+IW9pACdk3XWmmTXG8m3upGUJst5XRGzxMRjXzAuJ1XnIFNvfhjjIuYkDvysnPQ7qzqVzLt78BCruntqRhWQbA==",
+        "archiveBytes": 14045,
+        "archiveSha256": "51efe6489e57535da59e1abd1c1c44a90a29ff5ee8bd8ce5ca1b3c007dd6bd3d"
+      },
+      {
+        "path": "node_modules/escodegen/node_modules/prelude-ls",
+        "version": "1.1.2",
+        "resolved": "https://registry.npmjs.org/prelude-ls/-/prelude-ls-1.1.2.tgz",
+        "integrity": "sha512-ESF23V4SKG6lVSGZgYNpbsiaAkdab6ZgOxe52p7+Kid3W3u3bxR4Vfd/o21dmN7jSt0IwgZ4v5MUd26FEtXE9w==",
+        "archiveBytes": 9303,
+        "archiveSha256": "fafd8fe4dcc778c2711cdd371f8fd46418b39b90e30a1d4ae5860f4513e65b57"
+      },
+      {
+        "path": "node_modules/escodegen/node_modules/type-check",
+        "version": "0.3.2",
+        "resolved": "https://registry.npmjs.org/type-check/-/type-check-0.3.2.tgz",
+        "integrity": "sha512-ZCmOJdvOWDBYJlzAoFkC+Q0+bUyEOS1ltgp1MGU03fqHG+dbi9tBFU2Rd9QKiDZFAYrhPh2JUf7rZRIuHRKtOg==",
+        "archiveBytes": 6730,
+        "archiveSha256": "d414efefe0eb03f174a507af6ff09e7537d6d66cb94f5a2eef76352d24ef3c16"
+      },
+      {
+        "path": "node_modules/har-validator/node_modules/ajv",
+        "version": "6.12.6",
+        "resolved": "https://registry.npmjs.org/ajv/-/ajv-6.12.6.tgz",
+        "integrity": "sha512-j3fVLgvTo527anyYyJOGTYJbG+vnnQYvE0m5mmkc1TK+nxAppkCLMIL0aZ4dblVCNoGShhm+kzE4ZUykBoMg4g==",
+        "archiveBytes": 202371,
+        "archiveSha256": "9975345b80dbf809b9bfe0c698e45c0d5223c281d3b258c74528ccfc6d13134a"
+      },
+      {
+        "path": "node_modules/har-validator/node_modules/json-schema-traverse",
+        "version": "0.4.1",
+        "resolved": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-0.4.1.tgz",
+        "integrity": "sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==",
+        "archiveBytes": 5141,
+        "archiveSha256": "f735add93641842e13096c8b3239f54e9b0b10e8ffd8a377400f4d61eabec065"
+      },
+      {
+        "path": "node_modules/jsdom/node_modules/acorn",
+        "version": "4.0.13",
+        "resolved": "https://registry.npmjs.org/acorn/-/acorn-4.0.13.tgz",
+        "integrity": "sha512-fu2ygVGuMmlzG8ZeRJ0bvR41nsAkxxhbyk8bZ1SS521Z7vmgJFTQQlfz/Mp/nJexGBz+v8sC9bM6+lNgskt4Ug==",
+        "archiveBytes": 144876,
+        "archiveSha256": "c74afd20b3673bc63cdcbf742db3f445d61d5425637b926885caccb9a5ea8891"
+      },
+      {
+        "path": "node_modules/jsdom/node_modules/parse5",
+        "version": "1.5.1",
+        "resolved": "https://registry.npmjs.org/parse5/-/parse5-1.5.1.tgz",
+        "integrity": "sha512-w2jx/0tJzvgKwZa58sj2vAYq/S/K1QJfIB3cWYea/Iu1scFPDQQ3IQiVZTHWtRBwAjv2Yd7S/xeZf3XqLDb3bA==",
+        "archiveBytes": 66432,
+        "archiveSha256": "82497fb7163679622c3fae3fc6388b47c2d0ae7d72b963b178fc2ff1492bece4"
+      },
+      {
+        "path": "node_modules/psl/node_modules/punycode",
+        "version": "2.3.1",
+        "resolved": "https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz",
+        "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
+        "archiveBytes": 7603,
+        "archiveSha256": "e4ce59f9fbac44349abab87279ab658f6b4614916bec5e088ae3be9323e193bb"
+      },
+      {
+        "path": "node_modules/request/node_modules/uuid",
+        "version": "3.4.0",
+        "resolved": "https://registry.npmjs.org/uuid/-/uuid-3.4.0.tgz",
+        "integrity": "sha512-HjSDRw6gZE5JMggctHBcjVak08+KEVhSIiDzFnT9S9aegmp85S/bReBVTb4QTFaRNptJ9kuYaNhnbNEOkbKb/A==",
+        "archiveBytes": 12156,
+        "archiveSha256": "ba77c9306dbc34c7ae503e9eb142e284f98ea9ab609f416052c2fbbefb6df4dd"
+      },
+      {
+        "path": "node_modules/tough-cookie/node_modules/punycode",
+        "version": "2.3.1",
+        "resolved": "https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz",
+        "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
+        "archiveBytes": 7603,
+        "archiveSha256": "e4ce59f9fbac44349abab87279ab658f6b4614916bec5e088ae3be9323e193bb"
+      },
+      {
+        "path": "node_modules/uri-js/node_modules/punycode",
+        "version": "2.3.1",
+        "resolved": "https://registry.npmjs.org/punycode/-/punycode-2.3.1.tgz",
+        "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
+        "archiveBytes": 7603,
+        "archiveSha256": "e4ce59f9fbac44349abab87279ab658f6b4614916bec5e088ae3be9323e193bb"
+      },
+      {
+        "path": "node_modules/whatwg-url/node_modules/webidl-conversions",
+        "version": "3.0.1",
+        "resolved": "https://registry.npmjs.org/webidl-conversions/-/webidl-conversions-3.0.1.tgz",
+        "integrity": "sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==",
+        "archiveBytes": 4727,
+        "archiveSha256": "e4dfc34b40947c2cf0038cd95fa6de21f4dac93224a7ad8e169205f5c2e22da8"
+      }
+    ],
+    "packageCount": 89,
+    "archiveBytes": 3058690,
+    "installScriptsRun": false
+  },
+  "shapeReview": {
+    "baseline": {
+      "gitBlob": "3835d7c8ec5690f847c1853d4f7c847d6817568f",
+      "scanned": 1,
+      "total": 0,
+      "findings": [],
+      "exit": 0
+    },
+    "candidate": {
+      "gitBlob": "80240a5bef2f32249422cfdbd3491cac7418a57b",
+      "scanned": 1,
+      "total": 0,
+      "findings": [],
+      "exit": 0
+    }
+  },
+  "baselineTap": "TAP version 13\n# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/board-composed-5c3-lanes-pin/overlay/scratch-gui/src/lib/bw-debug/debug-phase-transition.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/board-composed-5c3-lanes-pin/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: the actual constructor restores every circuit and device dock, including a saved controller\nnot ok 1 - the actual constructor restores every circuit and device dock, including a saved controller\n  ---\n  duration_ms: 1.4376\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:102:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:104:22)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.start (node:internal/test_runner/test:1262:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n  ...\n# Subtest: invalid or inaccessible saved settings retain the ordinary right-dock default\nnot ok 2 - invalid or inaccessible saved settings retain the ordinary right-dock default\n  ---\n  duration_ms: 0.202926\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:108:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:110:22)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)\n  ...\n# Subtest: Scratch owns the pane on fresh load and after leaving a running debugger\nnot ok 3 - Scratch owns the pane on fresh load and after leaving a running debugger\n  ---\n  duration_ms: 0.252781\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:116:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:117:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: setDock switches in both directions and persists only recognized pane modes\nnot ok 4 - setDock switches in both directions and persists only recognized pane modes\n  ---\n  duration_ms: 0.219361\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:135:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:136:29)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: the actual stage predicate suppresses every device owner and honors visibility and host lifetime\nnot ok 5 - the actual stage predicate suppresses every device owner and honors visibility and host lifetime\n  ---\n  duration_ms: 0.255195\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:155:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:156:31)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: actual render gives device modes no designer debugger or stage portal and retains the keyed panel\nnot ok 6 - actual render gives device modes no designer debugger or stage portal and retains the keyed panel\n  ---\n  duration_ms: 0.25144\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:178:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:179:27)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: designer loading retains the same active panel when switching from debugger to a device pane\nnot ok 7 - designer loading retains the same active panel when switching from debugger to a device pane\n  ---\n  duration_ms: 0.246962\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:205:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:206:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: real React reconciles the actual dock renders without remounting or destroying the runner\nnot ok 8 - real React reconciles the actual dock renders without remounting or destroying the runner\n  ---\n  duration_ms: 385.874452\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:221:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Command failed: /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node --input-type=commonjs\n    This browser doesn't support requestAnimationFrame. Make sure that you load a polyfill in older browsers. https://fb.me/react-polyfills\n    This browser doesn't support cancelAnimationFrame. Make sure that you load a polyfill in older browsers. https://fb.me/react-polyfills\n    <anonymous_script>:189\n        this._circuitProjectGeneration = getCircuitProjectGeneration();\n        ^\n    \n    ReferenceError: getCircuitProjectGeneration is not defined\n        at new CircuitTab (eval at <anonymous> ([stdin]:25:29), <anonymous>:189:5)\n        at [stdin]:82:22\n        at runScriptInThisContext (node:internal/vm:219:10)\n        at node:internal/process/execution:451:12\n        at [stdin]-wrapper:6:24\n        at runScriptInContext (node:internal/process/execution:449:60)\n        at evalFunction (node:internal/process/execution:92:30)\n        at evalScript (node:internal/process/execution:104:3)\n        at node:internal/main/eval_stdin:51:5\n        at Socket.<anonymous> (node:internal/process/execution:205:5)\n    \n    Node.js v24.22.3\n    \n  code: 'ERR_TEST_FAILURE'\n  stack: |-\n    new CircuitTab (eval at <anonymous> ([stdin]:25:29), <anonymous>:189:5)\n    [stdin]:82:22\n    runScriptInThisContext (node:internal/vm:219:10)\n    node:internal/process/execution:451:12\n    [stdin]-wrapper:6:24\n    runScriptInContext (node:internal/process/execution:449:60)\n    evalFunction (node:internal/process/execution:92:30)\n    evalScript (node:internal/process/execution:104:3)\n    node:internal/main/eval_stdin:51:5\n    Socket.<anonymous> (node:internal/process/execution:205:5)\n    genericNodeError (node:internal/errors:986:15)\n    wrappedFn (node:internal/errors:540:14)\n    checkExecSyncError (node:child_process:943:11)\n    execFileSync (node:child_process:979:15)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:329:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: the actual idle-empty status renders an honest localized cue\nok 9 - the actual idle-empty status renders an honest localized cue\n  ---\n  duration_ms: 1.023866\n  type: 'test'\n  ...\n# Subtest: picked firmware suppresses the cue even before a runner exists, and clearing it restores the cue\nok 10 - picked firmware suppresses the cue even before a runner exists, and clearing it restores the cue\n  ---\n  duration_ms: 0.420415\n  type: 'test'\n  ...\n# Subtest: boot media is loaded input even when no debugger runner is present yet\nok 11 - boot media is loaded input even when no debugger runner is present yet\n  ---\n  duration_ms: 0.186371\n  type: 'test'\n  ...\n# Subtest: active and stopped runner ownership prevents a false no-image cue\nok 12 - active and stopped runner ownership prevents a false no-image cue\n  ---\n  duration_ms: 0.166862\n  type: 'test'\n  ...\n# Subtest: building, attaching, ready, and error statuses are not mislabeled as an empty debugger\nok 13 - building, attaching, ready, and error statuses are not mislabeled as an empty debugger\n  ---\n  duration_ms: 0.162045\n  type: 'test'\n  ...\n# Subtest: Controller keeps the entire pane with a live machine and retains the debugger runner\nnot ok 14 - Controller keeps the entire pane with a live machine and retains the debugger runner\n  ---\n  duration_ms: 0.316137\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:404:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:406:24)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: CP1 controller keeps its keypad without a second CP1 debugger face\nnot ok 15 - CP1 controller keeps its keypad without a second CP1 debugger face\n  ---\n  duration_ms: 0.220493\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:420:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:421:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: restoring the original dock refusals or removing stage ownership fails the same pane contracts\nnot ok 16 - restoring the original dock refusals or removing stage ownership fails the same pane contracts\n  ---\n  duration_ms: 0.264189\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:426:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    host.host (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:430:30)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:451:9)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: losing either loaded-input guard makes the actual cue falsely claim an empty debugger\nok 17 - losing either loaded-input guard makes the actual cue falsely claim an empty debugger\n  ---\n  duration_ms: 2.634357\n  type: 'test'\n  ...\n# Subtest: a wired gallery ROM waits for the matching circuit and sees its board before dispatch\nnot ok 18 - a wired gallery ROM waits for the matching circuit and sees its board before dispatch\n  ---\n  duration_ms: 0.239422\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:471:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:477:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: a failed gallery extract exposes its reason and leaves the ROM unbooted\nnot ok 19 - a failed gallery extract exposes its reason and leaves the ROM unbooted\n  ---\n  duration_ms: 0.224749\n  type: 'test'\n  location: '/workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:492:1'\n  failureType: 'testCodeFailure'\n  error: 'getCircuitProjectGeneration is not defined'\n  code: 'ERR_TEST_FAILURE'\n  name: 'ReferenceError'\n  stack: |-\n    new CircuitTab (eval at <anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:53:21), <anonymous>:189:5)\n    fixture (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:83:18)\n    TestContext.<anonymous> (file:///workspace/scratch/26da84f743a7/circuit-extraction-fixtures-5c/test/debugger-pane-state.before.mjs:493:20)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: the debugger keeps transport, target and status visible while history starts folded\nok 20 - the debugger keeps transport, target and status visible while history starts folded\n  ---\n  duration_ms: 24.889658\n  type: 'test'\n  ...\n1..20\n# tests 20\n# suites 0\n# pass 7\n# fail 13\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1263.611753\n",
+  "candidateTap": "TAP version 13\n# (node:36) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/board-composed-5c3-lanes-pin/overlay/scratch-gui/src/lib/bw-debug/debug-phase-transition.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/board-composed-5c3-lanes-pin/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: the actual constructor restores every circuit and device dock, including a saved controller\nok 1 - the actual constructor restores every circuit and device dock, including a saved controller\n  ---\n  duration_ms: 1.788259\n  type: 'test'\n  ...\n# Subtest: invalid or inaccessible saved settings retain the ordinary right-dock default\nok 2 - invalid or inaccessible saved settings retain the ordinary right-dock default\n  ---\n  duration_ms: 0.656892\n  type: 'test'\n  ...\n# Subtest: Scratch owns the pane on fresh load and after leaving a running debugger\nok 3 - Scratch owns the pane on fresh load and after leaving a running debugger\n  ---\n  duration_ms: 2.145829\n  type: 'test'\n  ...\n# Subtest: setDock switches in both directions and persists only recognized pane modes\nok 4 - setDock switches in both directions and persists only recognized pane modes\n  ---\n  duration_ms: 0.326423\n  type: 'test'\n  ...\n# Subtest: the actual stage predicate suppresses every device owner and honors visibility and host lifetime\nok 5 - the actual stage predicate suppresses every device owner and honors visibility and host lifetime\n  ---\n  duration_ms: 0.261825\n  type: 'test'\n  ...\n# Subtest: actual render gives device modes no designer debugger or stage portal and retains the keyed panel\nok 6 - actual render gives device modes no designer debugger or stage portal and retains the keyed panel\n  ---\n  duration_ms: 1.165398\n  type: 'test'\n  ...\n# Subtest: designer loading retains the same active panel when switching from debugger to a device pane\nok 7 - designer loading retains the same active panel when switching from debugger to a device pane\n  ---\n  duration_ms: 0.433765\n  type: 'test'\n  ...\n# Subtest: real React reconciles the actual dock renders without remounting or destroying the runner\nok 8 - real React reconciles the actual dock renders without remounting or destroying the runner\n  ---\n  duration_ms: 384.256304\n  type: 'test'\n  ...\n# Subtest: the actual idle-empty status renders an honest localized cue\nok 9 - the actual idle-empty status renders an honest localized cue\n  ---\n  duration_ms: 0.45076\n  type: 'test'\n  ...\n# Subtest: picked firmware suppresses the cue even before a runner exists, and clearing it restores the cue\nok 10 - picked firmware suppresses the cue even before a runner exists, and clearing it restores the cue\n  ---\n  duration_ms: 0.2848\n  type: 'test'\n  ...\n# Subtest: boot media is loaded input even when no debugger runner is present yet\nok 11 - boot media is loaded input even when no debugger runner is present yet\n  ---\n  duration_ms: 0.17893\n  type: 'test'\n  ...\n# Subtest: active and stopped runner ownership prevents a false no-image cue\nok 12 - active and stopped runner ownership prevents a false no-image cue\n  ---\n  duration_ms: 0.169375\n  type: 'test'\n  ...\n# Subtest: building, attaching, ready, and error statuses are not mislabeled as an empty debugger\nok 13 - building, attaching, ready, and error statuses are not mislabeled as an empty debugger\n  ---\n  duration_ms: 0.110507\n  type: 'test'\n  ...\n# Subtest: Controller keeps the entire pane with a live machine and retains the debugger runner\nok 14 - Controller keeps the entire pane with a live machine and retains the debugger runner\n  ---\n  duration_ms: 0.638153\n  type: 'test'\n  ...\n# Subtest: CP1 controller keeps its keypad without a second CP1 debugger face\nok 15 - CP1 controller keeps its keypad without a second CP1 debugger face\n  ---\n  duration_ms: 0.263007\n  type: 'test'\n  ...\n# Subtest: restoring the original dock refusals or removing stage ownership fails the same pane contracts\nok 16 - restoring the original dock refusals or removing stage ownership fails the same pane contracts\n  ---\n  duration_ms: 9.770908\n  type: 'test'\n  ...\n# Subtest: losing either loaded-input guard makes the actual cue falsely claim an empty debugger\nok 17 - losing either loaded-input guard makes the actual cue falsely claim an empty debugger\n  ---\n  duration_ms: 1.213712\n  type: 'test'\n  ...\n# Subtest: a wired gallery ROM waits for the matching circuit and sees its board before dispatch\nok 18 - a wired gallery ROM waits for the matching circuit and sees its board before dispatch\n  ---\n  duration_ms: 0.393014\n  type: 'test'\n  ...\n# Subtest: a failed gallery extract exposes its reason and leaves the ROM unbooted\nok 19 - a failed gallery extract exposes its reason and leaves the ROM unbooted\n  ---\n  duration_ms: 0.248074\n  type: 'test'\n  ...\n# Subtest: the debugger keeps transport, target and status visible while history starts folded\nok 20 - the debugger keeps transport, target and status visible while history starts folded\n  ---\n  duration_ms: 23.230611\n  type: 'test'\n  ...\n1..20\n# tests 20\n# suites 0\n# pass 20\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 926.993806\n",
+  "independentTap": "TAP version 13\n# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/26da84f743a7/board-composed-5c3-lanes-pin/overlay/scratch-gui/src/lib/bw-debug/debug-phase-transition.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /workspace/scratch/26da84f743a7/board-composed-5c3-lanes-pin/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\n# Subtest: the actual constructor restores every circuit and device dock, including a saved controller\nok 1 - the actual constructor restores every circuit and device dock, including a saved controller\n  ---\n  duration_ms: 2.313622\n  type: 'test'\n  ...\n# Subtest: invalid or inaccessible saved settings retain the ordinary right-dock default\nok 2 - invalid or inaccessible saved settings retain the ordinary right-dock default\n  ---\n  duration_ms: 0.796231\n  type: 'test'\n  ...\n# Subtest: Scratch owns the pane on fresh load and after leaving a running debugger\nok 3 - Scratch owns the pane on fresh load and after leaving a running debugger\n  ---\n  duration_ms: 2.253432\n  type: 'test'\n  ...\n# Subtest: setDock switches in both directions and persists only recognized pane modes\nok 4 - setDock switches in both directions and persists only recognized pane modes\n  ---\n  duration_ms: 0.381876\n  type: 'test'\n  ...\n# Subtest: the actual stage predicate suppresses every device owner and honors visibility and host lifetime\nok 5 - the actual stage predicate suppresses every device owner and honors visibility and host lifetime\n  ---\n  duration_ms: 0.308245\n  type: 'test'\n  ...\n# Subtest: actual render gives device modes no designer debugger or stage portal and retains the keyed panel\nok 6 - actual render gives device modes no designer debugger or stage portal and retains the keyed panel\n  ---\n  duration_ms: 1.091818\n  type: 'test'\n  ...\n# Subtest: designer loading retains the same active panel when switching from debugger to a device pane\nok 7 - designer loading retains the same active panel when switching from debugger to a device pane\n  ---\n  duration_ms: 0.47709\n  type: 'test'\n  ...\n# Subtest: real React reconciles the actual dock renders without remounting or destroying the runner\nok 8 - real React reconciles the actual dock renders without remounting or destroying the runner\n  ---\n  duration_ms: 495.229159\n  type: 'test'\n  ...\n# Subtest: the actual idle-empty status renders an honest localized cue\nok 9 - the actual idle-empty status renders an honest localized cue\n  ---\n  duration_ms: 0.490821\n  type: 'test'\n  ...\n# Subtest: picked firmware suppresses the cue even before a runner exists, and clearing it restores the cue\nok 10 - picked firmware suppresses the cue even before a runner exists, and clearing it restores the cue\n  ---\n  duration_ms: 0.335837\n  type: 'test'\n  ...\n# Subtest: boot media is loaded input even when no debugger runner is present yet\nok 11 - boot media is loaded input even when no debugger runner is present yet\n  ---\n  duration_ms: 0.208004\n  type: 'test'\n  ...\n# Subtest: active and stopped runner ownership prevents a false no-image cue\nok 12 - active and stopped runner ownership prevents a false no-image cue\n  ---\n  duration_ms: 0.181534\n  type: 'test'\n  ...\n# Subtest: building, attaching, ready, and error statuses are not mislabeled as an empty debugger\nok 13 - building, attaching, ready, and error statuses are not mislabeled as an empty debugger\n  ---\n  duration_ms: 0.103276\n  type: 'test'\n  ...\n# Subtest: Controller keeps the entire pane with a live machine and retains the debugger runner\nok 14 - Controller keeps the entire pane with a live machine and retains the debugger runner\n  ---\n  duration_ms: 0.815801\n  type: 'test'\n  ...\n# Subtest: CP1 controller keeps its keypad without a second CP1 debugger face\nok 15 - CP1 controller keeps its keypad without a second CP1 debugger face\n  ---\n  duration_ms: 0.239642\n  type: 'test'\n  ...\n# Subtest: restoring the original dock refusals or removing stage ownership fails the same pane contracts\nok 16 - restoring the original dock refusals or removing stage ownership fails the same pane contracts\n  ---\n  duration_ms: 11.913844\n  type: 'test'\n  ...\n# Subtest: losing either loaded-input guard makes the actual cue falsely claim an empty debugger\nok 17 - losing either loaded-input guard makes the actual cue falsely claim an empty debugger\n  ---\n  duration_ms: 1.26531\n  type: 'test'\n  ...\n# Subtest: a wired gallery ROM waits for the matching circuit and sees its board before dispatch\nok 18 - a wired gallery ROM waits for the matching circuit and sees its board before dispatch\n  ---\n  duration_ms: 0.545714\n  type: 'test'\n  ...\n# Subtest: a failed gallery extract exposes its reason and leaves the ROM unbooted\nok 19 - a failed gallery extract exposes its reason and leaves the ROM unbooted\n  ---\n  duration_ms: 0.246352\n  type: 'test'\n  ...\n# Subtest: the debugger keeps transport, target and status visible while history starts folded\nok 20 - the debugger keeps transport, target and status visible while history starts folded\n  ---\n  duration_ms: 22.035183\n  type: 'test'\n  ...\n1..20\n# tests 20\n# suites 0\n# pass 20\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1267.976498\n",
+  "preserved": "Production code, all original assertions/mutation controls, dependency locks and deadlines are unchanged; only actual getter import/environment wiring changes."
+}

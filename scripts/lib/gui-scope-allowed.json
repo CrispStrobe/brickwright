@@ -4,6 +4,7 @@
     "tests": [
       "test/arduboy.test.mjs",
       "test/avr-debug-live-event-breakpoint.test.mjs",
+      "test/circuit-project-replacement-ownership.test.mjs",
       "test/debug-js-core-step-depth-live.test.mjs",
       "test/microbit-pins-drive-circuit.test.mjs",
       "test/shipped-lesson-images.test.mjs",
@@ -37,11 +38,12 @@
       "test/bw-sim-sarrus-lift.test.mjs",
       "test/bw-sim-scene3d.test.mjs",
       "test/bw-sim-surface-drawing.test.mjs",
+      "test/bw-sim-tube-layer.test.mjs",
       "test/bw-sim-world.test.mjs",
       "test/spike-arena-3d-pane.test.mjs",
       "test/spike-arena-3d.test.mjs"
     ],
-    "why": "the SPIKE arena's 3D scene builder (lib/spike-arena/arena-scene3d.js) and view import three, a GUI-package dependency lazy-loaded with the 3D view; the tests build the scene headless"
+    "why": "the SPIKE arena and simulation 3D views, including rope/hose buffer geometry, import three, a GUI-package dependency; the tests build and update these scenes headless"
   },
   "three/addons/controls/OrbitControls.js": {
     "tests": [
@@ -197,6 +199,12 @@
   },
   "scratch-vm/src/util/bw-procedure-constraint-model.js": {
     "tests": [
+      "test/arcade-code-example-controls.test.mjs",
+      "test/arcade-code-example-effects.test.mjs",
+      "test/arcade-code-example-math-arrays.test.mjs",
+      "test/arcade-code-example-prompt.test.mjs",
+      "test/arcade-code-example-pointer.test.mjs",
+      "test/arcade-code-example-motion.test.mjs",
       "test/makecode-game-stats-export.test.mjs",
       "test/makecode-owned-prompt-options-export.test.mjs",
       "test/makecode-owned-prompt-options-runtime.test.mjs",

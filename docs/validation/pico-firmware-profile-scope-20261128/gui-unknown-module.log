@@ -1,0 +1,3 @@
+  scratch-vm/src/util/not-declared.js  <-  test/arcade-code-example-pointer.test.mjs
+note: declared but not redirected this run: avr8js, core-js/fn/promise/finally.js, jolt-physics/wasm-compat, jolt-physics/wasm-simd-compat, react-tooltip, rp2040js, scratch-vm/src/util/bw-procedure-constraint-model.js, three, three/addons/controls/OrbitControls.js (a parent node_modules may have answered first, or the importer is gone — prune when it is)
+::error::bare specifier(s) re-resolved from packages/scratch-gui but not declared in scripts/lib/gui-scope-allowed.json: scratch-vm/src/util/not-declared.js — a root test now depends on a GUI package it did not before; declare it with the test that needs it, in this commit, or import through the integrated tree instead.

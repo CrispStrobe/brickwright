@@ -1,0 +1,202 @@
+TAP version 13
+# Subtest: a wrapper runs a gate; a mention of one does not
+ok 1 - a wrapper runs a gate; a mention of one does not
+  ---
+  duration_ms: 1.912307
+  type: 'test'
+  ...
+# Subtest: every browser gate is either run by CI or knowingly listed as not
+ok 2 - every browser gate is either run by CI or knowingly listed as not
+  ---
+  duration_ms: 44599.041613
+  type: 'test'
+  ...
+# Subtest: the unwired list only shrinks — entries that are now wired must be removed
+ok 3 - the unwired list only shrinks — entries that are now wired must be removed
+  ---
+  duration_ms: 18003.591667
+  type: 'test'
+  ...
+# Subtest: only executable run commands count as wired browser gates
+ok 4 - only executable run commands count as wired browser gates
+  ---
+  duration_ms: 0.90141
+  type: 'test'
+  ...
+# Subtest: an npm alias counts however the run line reaches it
+ok 5 - an npm alias counts however the run line reaches it
+  ---
+  duration_ms: 0.456118
+  type: 'test'
+  ...
+# Subtest: naming a gate is not running it, and a path to one is not a mention
+ok 6 - naming a gate is not running it, and a path to one is not a mention
+  ---
+  duration_ms: 0.43756
+  type: 'test'
+  ...
+# Subtest: a gate named only in a comment counts as nothing
+ok 7 - a gate named only in a comment counts as nothing
+  ---
+  duration_ms: 0.178749
+  type: 'test'
+  ...
+# Subtest: the rule reports two facts and does not confuse them
+ok 8 - the rule reports two facts and does not confuse them
+  ---
+  duration_ms: 0.861671
+  type: 'test'
+  ...
+# Subtest: every listed gate still exists
+ok 9 - every listed gate still exists
+  ---
+  duration_ms: 0.268275
+  type: 'test'
+  ...
+# Subtest: a browser gate cannot be skipped by an unrelated gate failing before it
+ok 10 - a browser gate cannot be skipped by an unrelated gate failing before it
+  ---
+  duration_ms: 200.121473
+  type: 'test'
+  ...
+# Subtest: no gate is keyed on a step id that does not exist, or that comes later
+ok 11 - no gate is keyed on a step id that does not exist, or that comes later
+  ---
+  duration_ms: 10.226754
+  type: 'test'
+  ...
+# Subtest: a step that swallows a gate failure has to say why
+ok 12 - a step that swallows a gate failure has to say why
+  ---
+  duration_ms: 22490.34972
+  type: 'test'
+  ...
+# Subtest: the swallow list only shrinks
+ok 13 - the swallow list only shrinks
+  ---
+  duration_ms: 3.030664
+  type: 'test'
+  ...
+# Subtest: the gates stay keyed on the served app, not on the playwright install
+ok 14 - the gates stay keyed on the served app, not on the playwright install
+  ---
+  duration_ms: 214.510443
+  type: 'test'
+  ...
+# Subtest: direct child coverage follows the imported program argument
+ok 15 - direct child coverage follows the imported program argument
+  ---
+  duration_ms: 9.543644
+  type: 'test'
+  ...
+# Subtest: Node preload options do not replace the executed entry point
+ok 16 - Node preload options do not replace the executed entry point
+  ---
+  duration_ms: 1.322827
+  type: 'test'
+  ...
+# Subtest: census data, source strings and unrelated subprocesses are not gate execution
+ok 17 - census data, source strings and unrelated subprocesses are not gate execution
+  ---
+  duration_ms: 22.759752
+  type: 'test'
+  ...
+# Subtest: import identity, shadowing and mutation remain refusals
+ok 18 - import identity, shadowing and mutation remain refusals
+  ---
+  duration_ms: 2.495066
+  type: 'test'
+  ...
+# Subtest: cwd and fork overrides preserve the repository program and Node identity
+ok 19 - cwd and fork overrides preserve the repository program and Node identity
+  ---
+  duration_ms: 3.806665
+  type: 'test'
+  ...
+# Subtest: the existing promisified recognizer still owns its exact call form
+ok 20 - the existing promisified recognizer still owns its exact call form
+  ---
+  duration_ms: 1.840397
+  type: 'test'
+  ...
+# Subtest: a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not
+ok 21 - a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not
+  ---
+  duration_ms: 585.297204
+  type: 'test'
+  ...
+# Subtest: a window whose result reaches a predicate is still caught
+ok 22 - a window whose result reaches a predicate is still caught
+  ---
+  duration_ms: 195.065125
+  type: 'test'
+  ...
+# Subtest: a window that only shortens a failure message is not a suspect
+ok 23 - a window that only shortens a failure message is not a suspect
+  ---
+  duration_ms: 125.272347
+  type: 'test'
+  ...
+# Subtest: truncating a diff against an empty expectation cannot change a verdict
+ok 24 - truncating a diff against an empty expectation cannot change a verdict
+  ---
+  duration_ms: 95.449774
+  type: 'test'
+  ...
+# Subtest: selecting a row of a structure is a domain, not a window
+ok 25 - selecting a row of a structure is a domain, not a window
+  ---
+  duration_ms: 96.668944
+  type: 'test'
+  ...
+# Subtest: a deliberate demonstration may be marked, and the marker must be honoured
+ok 26 - a deliberate demonstration may be marked, and the marker must be honoured
+  ---
+  duration_ms: 144.602852
+  type: 'test'
+  ...
+# Subtest: a discarded precondition failure is caught
+ok 27 - a discarded precondition failure is caught
+  ---
+  duration_ms: 246.15963
+  type: 'test'
+  ...
+# Subtest: an appearance used to synchronise is not an appearance assertion
+ok 28 - an appearance used to synchronise is not an appearance assertion
+  ---
+  duration_ms: 320.451386
+  type: 'test'
+  ...
+# Subtest: every rule still fires — all seven, from one fixture
+ok 29 - every rule still fires — all seven, from one fixture
+  ---
+  duration_ms: 55.325094
+  type: 'test'
+  ...
+# Subtest: AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned
+ok 30 - AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned
+  ---
+  duration_ms: 160.167825
+  type: 'test'
+  ...
+# Subtest: no new gate-shape suspects
+ok 31 - no new gate-shape suspects
+  ---
+  duration_ms: 438.837929
+  type: 'test'
+  ...
+# Subtest: machine reseating inspects complete part elements while rejecting absent or other targets
+ok 32 - machine reseating inspects complete part elements while rejecting absent or other targets
+  ---
+  duration_ms: 17.349477
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85845.75572

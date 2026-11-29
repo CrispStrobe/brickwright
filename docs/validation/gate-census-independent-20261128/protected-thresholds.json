@@ -1,0 +1,15 @@
+{
+  "baselineUnchanged": true,
+  "baselineNormalizedAstSha256": "e755d01380975e73b34b1e74454907c1cd435d8580179a510212df3b13ba5973",
+  "baseline": {
+    "AMBIENT-BINDING": 10,
+    "SILENT-SKIP": 1,
+    "EVENT-AS-STATE": 0,
+    "SWALLOWED-PRECONDITION": 0,
+    "SEGMENT-MATCH": 0,
+    "TRUNCATED-CAPTURE": 0,
+    "WINDOWED-SEARCH": 0
+  },
+  "knownSwallowedUnchanged": true,
+  "knownSwallowedNormalizedAstSha256": "dd63b094d00cab9155256c0647738d63afdaef91ec9c6e883e46a26a139419a4"
+}

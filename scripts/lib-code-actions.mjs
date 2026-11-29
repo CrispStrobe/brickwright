@@ -68,3 +68,59 @@ export async function openCodeInfo (page) {
     await panel.waitFor();
     return panel;
 }
+
+// Busy progress does not replace historical notices. Require the live operation
+// status and the visible current notice in the same wait, with one deadline.
+const codeInfoForOperation = (page, status) => page.locator(
+    `body:has([data-testid="bw-code-editor"][data-code-operation-status=${JSON.stringify(status)}])`
+).getByTestId('bw-code-info-popover');
+
+/** Read the current completion notice through the visible Code help controls. */
+export async function waitForBlocksLoaded (page, options) {
+    const panel = await openCodeInfo(page);
+    await codeInfoForOperation(page, 'Blocks loaded.').getByTestId('bw-code-status')
+        .filter({hasText: /^Blocks loaded\.$/}).waitFor(options);
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+}
+
+/** Observe a completed From blocks read without accepting an older success. */
+export async function waitForProjectRead (page, options) {
+    const status = 'Read the current project into all languages. Edit any of them, then “To blocks”.';
+    const panel = await openCodeInfo(page);
+    await codeInfoForOperation(page, status).getByTestId('bw-code-status')
+        .filter({hasText: /^Read the current project into all languages\. Edit any of them, then “To blocks”\.$/}).waitFor(options);
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+}
+
+/** Dismiss the inspected report while retaining the other visible notice rows.
+ * The latest-report test ID moves to an older report after dismissal, so keep
+ * the selected DOM node's identity across the public click and rendered update.
+ */
+export async function dismissConversionReport (page, panel) {
+    const snapshot = await panel.evaluateHandle(report => {
+        const notice = report.closest('[data-code-notice]');
+        if (!notice) throw new Error('The inspected report has no notice row');
+        const history = notice.parentElement;
+        const retained = Array.from(history.children)
+            .filter(node => node !== notice && node.hasAttribute('data-code-notice'))
+            .map(node => ({node, text: node.textContent}));
+        return {report, notice, history, retained,
+            successor: retained.map(({node}) => node.querySelector('details')).find(Boolean) || null};
+    });
+    try {
+        await page.getByTestId('bw-dismiss-conversion-report').click();
+        await page.waitForFunction(({report}) => !report.isConnected, snapshot);
+        return await snapshot.evaluate(({report, notice, history, retained, successor}) => ({
+            selectedReportCount: Number(report.isConnected),
+            selectedNoticeCount: Number(notice.isConnected),
+            historyConnected: history.isConnected,
+            remainingNoticeCount: Array.from(history.children)
+                .filter(node => node.isConnected && node.hasAttribute('data-code-notice')).length,
+            expectedNoticeCount: retained.length,
+            retainedNoticesPreserved: retained.every(({node, text}) => node.isConnected && node.textContent === text),
+            successorIsCurrent: (history.isConnected ? history.querySelector('[data-testid="bw-conversion-report"]') : null) === successor
+        }));
+    } finally {
+        await snapshot.dispose();
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-28",
+  "source_tree": "5fa743b44a67f48549d959073421abe849b97f7d",
+  "adopted_heads": [
+    "8ddc4367f05cf0befd061412af5328d6f1fb690b",
+    "349b6c01c441f41117eeb3605d895269823af792",
+    "d3ce6cb742e2c383ee09066eee3ea791c2c5d0e3"
+  ],
+  "resolutions": [
+    "Preserve complete Green/Red flag and SIM ownership cases from both circuit UX repairs.",
+    "Use the actual generalized mirrorRunnerDisplay body while preserving all LabWired assertions.",
+    "Import editorOverflow once and admit the real style node at the existing CAD DOM boundary."
+  ],
+  "suites": [
+    {
+      "log": "composed-unit3.tap",
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "command": "BW_INTEGRATED_ROOT=<workspace>/brickwright-unit3-fix/.build/gui-deps TMPDIR=<workspace>/tmp node --import ./scripts/lib/register-gui-scope.mjs --test --test-reporter=tap test/cad-tab-lifecycle.test.mjs test/i8086-reach-long-classifier.test.mjs test/labwired-display-dock.test.mjs test/pseudocode-compiler-load-policy.test.mjs test/s040-selector-publication.test.mjs test/local-dos-package.test.mjs",
+      "sha256": "6baa3f4876c345be3a5ac176a6507ef96829b324fc30720ae5144a6f94c8a022"
+    },
+    {
+      "log": "composed-ux.tap",
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "command": "NODE_PATH=<workspace>/brickwright-source-guards/packages/scratch-gui/node_modules node --import ./scripts/lib/register-gui-scope.mjs --test --test-reporter=tap test/circuit-designer-ux-contract.test.mjs test/s040-display-owner.test.mjs test/b8-one-board-per-run.test.mjs",
+      "files": [
+        "test/circuit-designer-ux-contract.test.mjs",
+        "test/s040-display-owner.test.mjs",
+        "test/b8-one-board-per-run.test.mjs"
+      ],
+      "sha256": "2e5835840f9ff192f87e338105456834fe152a902268af139d45a8d3830d056b"
+    }
+  ],
+  "limits": [
+    "These are Node production-source and React/SDK tests, not hosted browser qualification.",
+    "Final composed feature heads still require their enabled hosted gates."
+  ]
+}

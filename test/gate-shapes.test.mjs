@@ -13,7 +13,8 @@
  */
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {parse} from 'acorn';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -329,4 +330,38 @@ test('no new gate-shape suspects', () => {
     for (const kind of Object.keys(counts)) {
         assert.ok(kind in BASELINE, `unrecognised suspect kind ${kind} — add it to the baseline`);
     }
+});
+
+
+test('machine reseating inspects complete part elements while rejecting absent or other targets', () => {
+    const source = readFileSync(new URL('../scripts/verify-machine-library-launch.mjs', import.meta.url), 'utf8');
+    const callbacks = [];
+    const visit = node => {
+        if (!node || typeof node !== 'object') return;
+        if (node.type === 'CallExpression' && node.callee?.property?.name === 'waitForFunction') {
+            const callback = node.arguments[0];
+            if (callback?.type === 'ArrowFunctionExpression' &&
+                source.slice(callback.start, callback.end).includes("document.querySelectorAll('[data-part-id]')")) {
+                callbacks.push(source.slice(callback.start, callback.end));
+            }
+        }
+        for (const value of Object.values(node)) {
+            if (Array.isArray(value)) value.forEach(visit);
+            else if (value && typeof value === 'object') visit(value);
+        }
+    };
+    visit(parse(source, {ecmaVersion: 'latest', sourceType: 'module'}));
+    assert.equal(callbacks.length, 1, 'exercise the actual machine-reseating browser predicate');
+    const ready = new Function('document', `return (${callbacks[0]})();`);
+    const documentFor = elements => ({
+        querySelector(selector) { assert.equal(selector, '[data-part-id]'); return elements[0] || null; },
+        querySelectorAll(selector) { assert.equal(selector, '[data-part-id]'); return elements; }
+    });
+    const part = text => ({outerHTML: `<g data-part-id="chip">${text}</g>`});
+    assert.equal(ready(documentFor([part('STM32F030')])), true);
+    assert.equal(ready(documentFor([part('x'.repeat(600) + 'STM32F030')])), true,
+        'extra SVG attributes or artwork before the target must not truncate the inspected element');
+    assert.equal(ready(documentFor([part('RP2040'), part('STM32F030')])), true);
+    assert.equal(ready(documentFor([part('x'.repeat(600) + 'RP2040')])), false);
+    assert.equal(ready(documentFor([])), false);
 });

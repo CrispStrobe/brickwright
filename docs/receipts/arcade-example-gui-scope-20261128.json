@@ -1,0 +1,696 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/brickwright",
+  "sourceCommit": "ae34fc7b4d8b9a724dcd9707a0694aa9aa61a363",
+  "sourceTree": "4e7f3eae01cb94f0059253c9b4f23358539a1cc7",
+  "parentCommit": "b2458db4038c7a07e6857d832bffcc5f49fa4e8a",
+  "branch": "fix/arcade-example-gui-scope-20261128",
+  "purpose": "Declare only the three measured Arcade example importers of the already-owned VM procedure-constraint model.",
+  "sourceFiles": {
+    "scripts/lib/gui-scope-allowed.json": {
+      "bytes": 39808,
+      "sha256": "c1f7c7956e6a3a7216c9a48e12f0cc9010c26b9318db42842c60d3c089d76916"
+    },
+    "scripts/check-gui-scope.mjs": {
+      "bytes": 4588,
+      "sha256": "57f99b8dea79f98e83662b290949e5237b7f921ea76886e955f9b975f0e26613"
+    },
+    "test/gui-scope-resolution.test.mjs": {
+      "bytes": 14195,
+      "sha256": "e6313fe96378860984694e02330308f66d8e1ad927d09375494b1b891d84b46a"
+    },
+    "test/arcade-code-example-controls.test.mjs": {
+      "bytes": 6053,
+      "sha256": "91c4d5c5cda70ebbf68eb2fc89d76431361b0f228e9c6fed37ce3a5760d7509b"
+    },
+    "test/arcade-code-example-effects.test.mjs": {
+      "bytes": 2716,
+      "sha256": "83ff2e8718f6a859285f201a7d6c6039c116312c19de5c77b7da99c6eb58f707"
+    },
+    "test/arcade-code-example-math-arrays.test.mjs": {
+      "bytes": 3153,
+      "sha256": "66fde3e8328181c9ed3d88683a4e4bbb16f10e58cedf502f1fa121461bc5a60d"
+    }
+  },
+  "change": {
+    "specifier": "scratch-vm/src/util/bw-procedure-constraint-model.js",
+    "addedImporters": [
+      "test/arcade-code-example-controls.test.mjs",
+      "test/arcade-code-example-effects.test.mjs",
+      "test/arcade-code-example-math-arrays.test.mjs"
+    ],
+    "previousRegistrySHA256": "eb45e8e104e39d36fe33da1c2283d67928cee4e1aa84dd391ef8aba0efb30b03",
+    "currentRegistrySHA256": "c1f7c7956e6a3a7216c9a48e12f0cc9010c26b9318db42842c60d3c089d76916",
+    "previousEntryCount": 403,
+    "currentEntryCount": 406,
+    "otherRegistryData": "Exactly unchanged after removing the three additions; no wildcard, new dependency, test body, product source, hook or judge changed."
+  },
+  "hostedEvidence": {
+    "repository": "CrispStrobe/brickwright",
+    "head": "88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea",
+    "run": 46199315544,
+    "job": 141149247398,
+    "jobURL": "https://github.com/CrispStrobe/brickwright/actions/runs/46199315544/job/141149247398",
+    "scope": [
+      {
+        "specifier": "scratch-vm/src/util/bw-procedure-constraint-model.js",
+        "tests": [
+          "test/animation-native-library-import.test.mjs",
+          "test/arcade-boolean-question.test.mjs",
+          "test/arcade-animation-lookup-id-literal.test.mjs",
+          "test/arcade-buffer-controller.test.mjs",
+          "test/arcade-code-example-controls.test.mjs",
+          "test/arcade-code-example-effects.test.mjs",
+          "test/arcade-code-example-math-arrays.test.mjs",
+          "test/arcade-controller-sprite-entry.test.mjs",
+          "test/arcade-direct-entry-reachability.test.mjs",
+          "test/arcade-dormant-sprite-declarations.test.mjs",
+          "test/arcade-import-truth-values.test.mjs",
+          "test/arcade-music-number-authoring.test.mjs",
+          "test/arcade-runtime-dispatch-addition.test.mjs",
+          "test/arcade-source-bitwise-export.test.mjs",
+          "test/arcade-whenused-staging.test.mjs",
+          "test/array-identity-constraint-prefix.test.mjs",
+          "test/makecode-arcade-animation-resources-export.test.mjs",
+          "test/makecode-arcade-array-search-order.test.mjs",
+          "test/makecode-arcade-buffer-base64.test.mjs",
+          "test/makecode-arcade-buffer-values.test.mjs",
+          "test/makecode-arcade-charat-order.test.mjs",
+          "test/makecode-arcade-class-primitive-valid-flow.test.mjs",
+          "test/makecode-arcade-fixed-dropdowns.test.mjs",
+          "test/makecode-arcade-generic-image-values.test.mjs",
+          "test/makecode-arcade-image-scroll.test.mjs",
+          "test/makecode-arcade-interval.test.mjs",
+          "test/makecode-arcade-kind-export.test.mjs",
+          "test/makecode-arcade-lazy-values.test.mjs",
+          "test/makecode-arcade-literal-images.test.mjs",
+          "test/makecode-arcade-loop-control.test.mjs",
+          "test/makecode-arcade-multiplayer-players.test.mjs",
+          "test/makecode-arcade-number-to-text.test.mjs",
+          "test/makecode-arcade-parallel-registration.test.mjs",
+          "test/makecode-arcade-particle-effects.test.mjs",
+          "test/makecode-arcade-reference-array-fallback.test.mjs",
+          "test/makecode-arcade-registration-forwarding.test.mjs",
+          "test/makecode-arcade-sdk-sprite-class.test.mjs",
+          "test/makecode-arcade-sdk-sprite-primitive-export.test.mjs",
+          "test/makecode-arcade-sign-number.test.mjs",
+          "test/makecode-arcade-sprite-collections.test.mjs",
+          "test/makecode-arcade-sprite-registration.test.mjs",
+          "test/makecode-arcade-tile-kind-import.test.mjs",
+          "test/makecode-arcade-tilemap-remaining-api.test.mjs",
+          "test/makecode-arcade-truncate-number.test.mjs",
+          "test/makecode-arcade-zero-image-sprite.test.mjs",
+          "test/makecode-callable-typeof-authoring.test.mjs",
+          "test/makecode-console-captured-cells.test.mjs",
+          "test/makecode-export-arcade.test.mjs",
+          "test/makecode-namespace-deferred-scope.test.mjs",
+          "test/makecode-owned-prompt-options-runtime.test.mjs",
+          "test/makecode-procedure-any-default.test.mjs",
+          "test/makecode-procedure-source-prefix-native.test.mjs",
+          "test/makecode-sdk-image-class-current-export.test.mjs",
+          "test/makecode-sdk-image-current-export-authority.test.mjs",
+          "test/project-conditional-array-entry.test.mjs"
+        ],
+        "originalLine": "2026-11-28T23:36:26.5812636Z   scratch-vm/src/util/bw-procedure-constraint-model.js  <-  test/animation-native-library-import.test.mjs, test/arcade-boolean-question.test.mjs, test/arcade-animation-lookup-id-literal.test.mjs, test/arcade-buffer-controller.test.mjs, test/arcade-code-example-controls.test.mjs, test/arcade-code-example-effects.test.mjs, test/arcade-code-example-math-arrays.test.mjs, test/arcade-controller-sprite-entry.test.mjs, test/arcade-direct-entry-reachability.test.mjs, test/arcade-dormant-sprite-declarations.test.mjs, test/arcade-import-truth-values.test.mjs, test/arcade-music-number-authoring.test.mjs, test/arcade-runtime-dispatch-addition.test.mjs, test/arcade-source-bitwise-export.test.mjs, test/arcade-whenused-staging.test.mjs, test/array-identity-constraint-prefix.test.mjs, test/makecode-arcade-animation-resources-export.test.mjs, test/makecode-arcade-array-search-order.test.mjs, test/makecode-arcade-buffer-base64.test.mjs, test/makecode-arcade-buffer-values.test.mjs, test/makecode-arcade-charat-order.test.mjs, test/makecode-arcade-class-primitive-valid-flow.test.mjs, test/makecode-arcade-fixed-dropdowns.test.mjs, test/makecode-arcade-generic-image-values.test.mjs, test/makecode-arcade-image-scroll.test.mjs, test/makecode-arcade-interval.test.mjs, test/makecode-arcade-kind-export.test.mjs, test/makecode-arcade-lazy-values.test.mjs, test/makecode-arcade-literal-images.test.mjs, test/makecode-arcade-loop-control.test.mjs, test/makecode-arcade-multiplayer-players.test.mjs, test/makecode-arcade-number-to-text.test.mjs, test/makecode-arcade-parallel-registration.test.mjs, test/makecode-arcade-particle-effects.test.mjs, test/makecode-arcade-reference-array-fallback.test.mjs, test/makecode-arcade-registration-forwarding.test.mjs, test/makecode-arcade-sdk-sprite-class.test.mjs, test/makecode-arcade-sdk-sprite-primitive-export.test.mjs, test/makecode-arcade-sign-number.test.mjs, test/makecode-arcade-sprite-collections.test.mjs, test/makecode-arcade-sprite-registration.test.mjs, test/makecode-arcade-tile-kind-import.test.mjs, test/makecode-arcade-tilemap-remaining-api.test.mjs, test/makecode-arcade-truncate-number.test.mjs, test/makecode-arcade-zero-image-sprite.test.mjs, test/makecode-callable-typeof-authoring.test.mjs, test/makecode-console-captured-cells.test.mjs, test/makecode-export-arcade.test.mjs, test/makecode-namespace-deferred-scope.test.mjs, test/makecode-owned-prompt-options-runtime.test.mjs, test/makecode-procedure-any-default.test.mjs, test/makecode-procedure-source-prefix-native.test.mjs, test/makecode-sdk-image-class-current-export.test.mjs, test/makecode-sdk-image-current-export-authority.test.mjs, test/project-conditional-array-entry.test.mjs"
+      },
+      {
+        "specifier": "jolt-physics/wasm-simd-compat",
+        "tests": [
+          "test/bw-sim-arm-lift.test.mjs",
+          "test/bw-sim-bit-keeper.test.mjs",
+          "test/bw-sim-cascade.test.mjs",
+          "test/bw-sim-echo-linger-crossline.test.mjs",
+          "test/bw-sim-integral.test.mjs",
+          "test/bw-sim-mats-b.test.mjs",
+          "test/bw-sim-model-real-robot.test.mjs",
+          "test/bw-sim-nxt-rxe-brick.test.mjs",
+          "test/bw-sim-paired-door-program.test.mjs",
+          "test/bw-sim-physics-worker.test.mjs",
+          "test/bw-sim-physics-workshops.test.mjs",
+          "test/bw-sim-program-clock.test.mjs",
+          "test/bw-sim-quickstroke.test.mjs",
+          "test/bw-sim-rack-frame.test.mjs",
+          "test/bw-sim-rotor-model.test.mjs",
+          "test/bw-sim-wall-stopper-program.test.mjs",
+          "test/lab-hubs-coverage.test.mjs",
+          "test/lab-ui-transport-routing.test.mjs"
+        ],
+        "originalLine": "2026-11-28T23:36:26.5815697Z   jolt-physics/wasm-simd-compat  <-  test/bw-sim-arm-lift.test.mjs, test/bw-sim-bit-keeper.test.mjs, test/bw-sim-cascade.test.mjs, test/bw-sim-echo-linger-crossline.test.mjs, test/bw-sim-integral.test.mjs, test/bw-sim-mats-b.test.mjs, test/bw-sim-model-real-robot.test.mjs, test/bw-sim-nxt-rxe-brick.test.mjs, test/bw-sim-paired-door-program.test.mjs, test/bw-sim-physics-worker.test.mjs, test/bw-sim-physics-workshops.test.mjs, test/bw-sim-program-clock.test.mjs, test/bw-sim-quickstroke.test.mjs, test/bw-sim-rack-frame.test.mjs, test/bw-sim-rotor-model.test.mjs, test/bw-sim-wall-stopper-program.test.mjs, test/lab-hubs-coverage.test.mjs, test/lab-ui-transport-routing.test.mjs"
+      }
+    ],
+    "tests": [
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "Rift Rally exports two independent d-pads and the three live monitors",
+        "lines": [
+          "2026-11-28T23:22:59.5221997Z # Subtest: Rift Rally exports two independent d-pads and the three live monitors",
+          "2026-11-28T23:22:59.5249740Z ok 44 - Rift Rally exports two independent d-pads and the three live monitors",
+          "2026-11-28T23:22:59.5288346Z   ---",
+          "2026-11-28T23:22:59.5331772Z   duration_ms: 325.320297",
+          "2026-11-28T23:22:59.5428024Z   type: 'test'",
+          "2026-11-28T23:22:59.5463752Z   ...",
+          "2026-11-28T23:22:59.5521536Z # Subtest: an ordinary arrow-only program keeps the stock controller mapping"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "an ordinary arrow-only program keeps the stock controller mapping",
+        "lines": [
+          "2026-11-28T23:22:59.5521536Z # Subtest: an ordinary arrow-only program keeps the stock controller mapping",
+          "2026-11-28T23:22:59.5542509Z ok 45 - an ordinary arrow-only program keeps the stock controller mapping",
+          "2026-11-28T23:22:59.5571470Z   ---",
+          "2026-11-28T23:22:59.5601044Z   duration_ms: 9.559887",
+          "2026-11-28T23:22:59.5601555Z   type: 'test'",
+          "2026-11-28T23:22:59.5625129Z   ...",
+          "2026-11-28T23:22:59.5661754Z # Subtest: additional Scratch keys receive different channels from the start key"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "additional Scratch keys receive different channels from the start key",
+        "lines": [
+          "2026-11-28T23:22:59.5661754Z # Subtest: additional Scratch keys receive different channels from the start key",
+          "2026-11-28T23:22:59.5694433Z ok 46 - additional Scratch keys receive different channels from the start key",
+          "2026-11-28T23:22:59.5695418Z   ---",
+          "2026-11-28T23:22:59.5721097Z   duration_ms: 682.903613",
+          "2026-11-28T23:22:59.5751019Z   type: 'test'",
+          "2026-11-28T23:22:59.5793298Z   ...",
+          "2026-11-28T23:22:59.5821718Z # Subtest: saved monitor visibility uses the variable ID and stale monitor references are reported"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "saved monitor visibility uses the variable ID and stale monitor references are reported",
+        "lines": [
+          "2026-11-28T23:22:59.5821718Z # Subtest: saved monitor visibility uses the variable ID and stale monitor references are reported",
+          "2026-11-28T23:22:59.5824295Z ok 47 - saved monitor visibility uses the variable ID and stale monitor references are reported",
+          "2026-11-28T23:22:59.5829201Z   ---",
+          "2026-11-28T23:22:59.5829828Z   duration_ms: 12.982741",
+          "2026-11-28T23:22:59.5830712Z   type: 'test'",
+          "2026-11-28T23:22:59.5831309Z   ...",
+          "2026-11-28T23:22:59.5832376Z # Subtest: Scratch thoughts preserve the text, duration and speaker in the Arcade bubble"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "Scratch thoughts preserve the text, duration and speaker in the Arcade bubble",
+        "lines": [
+          "2026-11-28T23:22:59.5832376Z # Subtest: Scratch thoughts preserve the text, duration and speaker in the Arcade bubble",
+          "2026-11-28T23:22:59.5833884Z ok 48 - Scratch thoughts preserve the text, duration and speaker in the Arcade bubble",
+          "2026-11-28T23:22:59.5834857Z   ---",
+          "2026-11-28T23:22:59.5835392Z   duration_ms: 5.039323",
+          "2026-11-28T23:22:59.5836129Z   type: 'test'",
+          "2026-11-28T23:22:59.5836647Z   ...",
+          "2026-11-28T23:22:59.5837711Z # Subtest: the PyBadge example preserves its screen variable under a name that compiles in Arcade"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "the PyBadge example preserves its screen variable under a name that compiles in Arcade",
+        "lines": [
+          "2026-11-28T23:22:59.5837711Z # Subtest: the PyBadge example preserves its screen variable under a name that compiles in Arcade",
+          "2026-11-28T23:22:59.5839272Z ok 49 - the PyBadge example preserves its screen variable under a name that compiles in Arcade",
+          "2026-11-28T23:22:59.5840244Z   ---",
+          "2026-11-28T23:22:59.5841002Z   duration_ms: 64.594287",
+          "2026-11-28T23:22:59.5841577Z   type: 'test'",
+          "2026-11-28T23:22:59.5842069Z   ...",
+          "2026-11-28T23:22:59.5843013Z # Subtest: Digital Art changes pen hue while drawing through the native Arcade palette"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "Digital Art changes pen hue while drawing through the native Arcade palette",
+        "lines": [
+          "2026-11-28T23:22:59.5843013Z # Subtest: Digital Art changes pen hue while drawing through the native Arcade palette",
+          "2026-11-28T23:22:59.5844377Z ok 50 - Digital Art changes pen hue while drawing through the native Arcade palette",
+          "2026-11-28T23:22:59.5845268Z   ---",
+          "2026-11-28T23:22:59.5845825Z   duration_ms: 9.428141",
+          "2026-11-28T23:22:59.5846373Z   type: 'test'",
+          "2026-11-28T23:22:59.5846820Z   ...",
+          "2026-11-28T23:22:59.5847535Z # Subtest: shipped size expressions stay numeric in Arcade"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-controls.test.mjs",
+        "title": "shipped size expressions stay numeric in Arcade",
+        "lines": [
+          "2026-11-28T23:22:59.5847535Z # Subtest: shipped size expressions stay numeric in Arcade",
+          "2026-11-28T23:22:59.5848486Z ok 51 - shipped size expressions stay numeric in Arcade",
+          "2026-11-28T23:22:59.5849085Z   ---",
+          "2026-11-28T23:22:59.5849502Z   duration_ms: 917.94439",
+          "2026-11-28T23:22:59.5849975Z   type: 'test'",
+          "2026-11-28T23:22:59.5850565Z   ...",
+          "2026-11-28T23:22:59.5852535Z # (node:6113) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS."
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-effects.test.mjs",
+        "title": "color conversion keeps the initial palette and leaves transparent pixels transparent",
+        "lines": [
+          "2026-11-28T23:22:59.5918346Z # Subtest: color conversion keeps the initial palette and leaves transparent pixels transparent",
+          "2026-11-28T23:22:59.5919835Z ok 52 - color conversion keeps the initial palette and leaves transparent pixels transparent",
+          "2026-11-28T23:22:59.5920986Z   ---",
+          "2026-11-28T23:22:59.5921479Z   duration_ms: 2.155326",
+          "2026-11-28T23:22:59.5922014Z   type: 'test'",
+          "2026-11-28T23:22:59.5922515Z   ...",
+          "2026-11-28T23:22:59.5923380Z # Subtest: color and ghost changes use native Arcade images and clear together"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-effects.test.mjs",
+        "title": "color and ghost changes use native Arcade images and clear together",
+        "lines": [
+          "2026-11-28T23:22:59.5923380Z # Subtest: color and ghost changes use native Arcade images and clear together",
+          "2026-11-28T23:22:59.5924401Z ok 53 - color and ghost changes use native Arcade images and clear together",
+          "2026-11-28T23:22:59.5925113Z   ---",
+          "2026-11-28T23:22:59.5925531Z   duration_ms: 145.205288",
+          "2026-11-28T23:22:59.5926061Z   type: 'test'",
+          "2026-11-28T23:22:59.5926661Z   ...",
+          "2026-11-28T23:22:59.5929250Z # (node:6113) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/packages/scratch-gui/src/lib/bw-makecode/pxt-runtime.js is not specified and it doesn't parse as CommonJS."
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-effects.test.mjs",
+        "title": "native Arcade renders the shifted hue with half its pixels transparent",
+        "lines": [
+          "2026-11-28T23:22:59.5935482Z # Subtest: native Arcade renders the shifted hue with half its pixels transparent",
+          "2026-11-28T23:22:59.5936769Z ok 54 - native Arcade renders the shifted hue with half its pixels transparent",
+          "2026-11-28T23:22:59.5937696Z   ---",
+          "2026-11-28T23:22:59.5938620Z   duration_ms: 6835.403723",
+          "2026-11-28T23:22:59.5939361Z   type: 'test'",
+          "2026-11-28T23:22:59.5939873Z   ...",
+          "2026-11-28T23:22:59.5942051Z # (node:6188) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS."
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-math-arrays.test.mjs",
+        "title": "shipped math and array lessons emit their native operations",
+        "lines": [
+          "2026-11-28T23:22:59.5948544Z # Subtest: shipped math and array lessons emit their native operations",
+          "2026-11-28T23:22:59.5949667Z ok 55 - shipped math and array lessons emit their native operations",
+          "2026-11-28T23:22:59.5950591Z   ---",
+          "2026-11-28T23:22:59.5951092Z   duration_ms: 960.374503",
+          "2026-11-28T23:22:59.5951664Z   type: 'test'",
+          "2026-11-28T23:22:59.5952153Z   ...",
+          "2026-11-28T23:22:59.5953246Z # Subtest: Tidegate Rush and Triple Bingo reach their existing named tones"
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-math-arrays.test.mjs",
+        "title": "Tidegate Rush and Triple Bingo reach their existing named tones",
+        "lines": [
+          "2026-11-28T23:22:59.5953246Z # Subtest: Tidegate Rush and Triple Bingo reach their existing named tones",
+          "2026-11-28T23:22:59.5954419Z ok 56 - Tidegate Rush and Triple Bingo reach their existing named tones",
+          "2026-11-28T23:22:59.5955211Z   ---",
+          "2026-11-28T23:22:59.5955693Z   duration_ms: 743.806276",
+          "2026-11-28T23:22:59.5956244Z   type: 'test'",
+          "2026-11-28T23:22:59.5956732Z   ...",
+          "2026-11-28T23:22:59.5958846Z # (node:6188) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/packages/scratch-gui/src/lib/bw-makecode/pxt-runtime.js is not specified and it doesn't parse as CommonJS."
+        ]
+      },
+      {
+        "file": "test/arcade-code-example-math-arrays.test.mjs",
+        "title": "PXT runs factorial, digit sums, divisibility, ranges and two-dimensional arrays",
+        "lines": [
+          "2026-11-28T23:22:59.5965213Z # Subtest: PXT runs factorial, digit sums, divisibility, ranges and two-dimensional arrays",
+          "2026-11-28T23:22:59.5982286Z ok 57 - PXT runs factorial, digit sums, divisibility, ranges and two-dimensional arrays",
+          "2026-11-28T23:22:59.5983243Z   ---",
+          "2026-11-28T23:22:59.5983747Z   duration_ms: 6010.044757",
+          "2026-11-28T23:22:59.5984323Z   type: 'test'",
+          "2026-11-28T23:22:59.5984804Z   ...",
+          "2026-11-28T23:22:59.5986837Z # (node:6277) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS."
+        ]
+      }
+    ],
+    "error": [
+      "2026-11-28T23:36:26.5480664Z ##[error]test(s) crossed the GUI-scope boundary for a declared specifier but are not listed for it: scratch-vm/src/util/bw-procedure-constraint-model.js <- test/arcade-code-example-controls.test.mjs; scratch-vm/src/util/bw-procedure-constraint-model.js <- test/arcade-code-example-effects.test.mjs; scratch-vm/src/util/bw-procedure-constraint-model.js <- test/arcade-code-example-math-arrays.test.mjs \u2014 add the test to the entry, or stop the import."
+    ],
+    "summary": [
+      "2026-11-28T23:36:26.5799078Z # tests 2077",
+      "2026-11-28T23:36:26.5799264Z # pass 2071",
+      "2026-11-28T23:36:26.5799358Z # fail 0",
+      "2026-11-28T23:36:26.5799551Z # skipped 1",
+      "2026-11-28T23:36:26.5799643Z # todo 5"
+    ],
+    "ordinaryTestsFailed": 0,
+    "sourceFocusedTestsPassed": 14
+  },
+  "hostedRunOutcome": "The original unit6 job failed its exact GUI-scope boundary, despite zero ordinary test failures. Its red result is retained; the local replays below do not relabel that hosted run as successful.",
+  "hostedArtifact": {
+    "id": 15286416558,
+    "url": "https://api.github.com/repos/CrispStrobe/brickwright/actions/artifacts/15286416558",
+    "downloadedZIPBytes": 10568641,
+    "downloadedZIPSHA256": "6000e8ea8fa027310633c791debde5b03d76cdfa27a7ee5ebc58d88902b02ed2",
+    "digestVerifiedAgainstGitHubMetadata": true,
+    "selectedFilesAndReplaySources": {
+      "sourceCommit": "88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea",
+      "artifact": {
+        "id": 15286416558,
+        "bytes": 10568641,
+        "sha256": "6000e8ea8fa027310633c791debde5b03d76cdfa27a7ee5ebc58d88902b02ed2"
+      },
+      "extracted": {
+        "tmp/unit.tap": {
+          "localName": "unit.tap",
+          "bytes": 1322452,
+          "sha256": "4bf446c2011cdd01c1307b0121ef98c4ebe65269aef0163eb7c84275e098e77d"
+        },
+        "home/runner/work/brickwright/brickwright/test-results/fast.census.json": {
+          "localName": "fast.census.json",
+          "bytes": 57302,
+          "sha256": "c22e06ca320dc9d690aa176ae9294147a4aaf78eb08c7d55c3c296d9a37b58df"
+        },
+        "home/runner/work/brickwright/brickwright/test-results/fast.gui-scope.tsv": {
+          "localName": "fast.gui-scope.tsv",
+          "bytes": 39923,
+          "sha256": "c95ceb98bcb8d3dae442538ba353d8d0bdaa820d6e4510cae983918bcfd4853a"
+        }
+      },
+      "auditorSources": {
+        "scripts/check-test-run.mjs": {
+          "bytes": 12201,
+          "sha256": "23b9a5b51f8604648c92bf9ab83570568687f4fe94b754f133ab928a1bd3eb25"
+        },
+        "scripts/list-tests.mjs": {
+          "bytes": 4974,
+          "sha256": "7f59fe6df6a00454cd3fa92fac96b7818b0e273d0be0cc8cf9b46a9682cac459"
+        },
+        "scripts/check-tap-failures.mjs": {
+          "bytes": 828,
+          "sha256": "d0ac9446c099dea6d96439b1d7d77091c19144d2ec4221c6947a64559f697c2e"
+        },
+        "scripts/lib/tap-outcomes.mjs": {
+          "bytes": 1086,
+          "sha256": "0de02b515fa59e1a497d6c21483f0b90746d0e47947c2321b02a2ff5afc995b4"
+        },
+        "scripts/lib/skip-pointers.mjs": {
+          "bytes": 10216,
+          "sha256": "2447f4feebea26eca9c7c52bd91db6f8a4166cfcfd51a145cd07c101cc97605e"
+        },
+        "scripts/data/unit-test-timings.json": {
+          "bytes": 95955,
+          "sha256": "f00dfe97bff206e4e0b78f774c28ddcb113838e893eb31cd10f46e890b98918f"
+        },
+        "CI-POINTERS.md": {
+          "bytes": 54519,
+          "sha256": "ccaa40fac92026fb952394ed9c77cdce00d5f73adccbf13d79fa2cde522e8bd8"
+        },
+        "docs/ARCADE-888-OPEN-FAILURES.md": {
+          "bytes": 38174,
+          "sha256": "9586b26345b053242a93508b5ad2b714bb31763354921f5c424f62fc636abdc8"
+        },
+        ".github/workflows/ack-z80-cpm.yml": {
+          "bytes": 6896,
+          "sha256": "b9ea861bfc684cd6762116e106a98e51d0289004af09a6dcdc6fb41eb7179dfc"
+        },
+        ".github/workflows/appstore-screenshots.yml": {
+          "bytes": 6209,
+          "sha256": "032e645dc428594e8c6361d5ecb98c40de8bc2f3b77bfb5a12e29564f8cb0642"
+        },
+        ".github/workflows/arcade-controls.yml": {
+          "bytes": 3561,
+          "sha256": "fa3c7df57766555f61278cfcc9b226755b37e397f293e876240677f7d8953f09"
+        },
+        ".github/workflows/arcade-private-assessment.yml": {
+          "bytes": 1144,
+          "sha256": "ee793a247f9c3923f71984bd1fb7b9e1a713298a13026938bef509b97da42e5d"
+        },
+        ".github/workflows/basic-oracle.yml": {
+          "bytes": 4554,
+          "sha256": "d78bf076c5ca21b75750f750fb8781dad2432d4fd5a152e906a8958d68ec39c0"
+        },
+        ".github/workflows/build.yml": {
+          "bytes": 365556,
+          "sha256": "4b05ea80defffd87e967a6d3ee536fbc27f72fab0c683fdba5b174d7a52236b8"
+        },
+        ".github/workflows/cardiac-lab.yml": {
+          "bytes": 8561,
+          "sha256": "f0466a2093d5d978a179575ffb1acaa60409af2a6d7918af08f3cbbce70a7e3e"
+        },
+        ".github/workflows/ci-metrics.yml": {
+          "bytes": 1773,
+          "sha256": "48214d076fdbc4644fbab52c004e0c20f950f9fdbebb4bcd245ad47d6fab3148"
+        },
+        ".github/workflows/circuit-instrument-regression.yml": {
+          "bytes": 4067,
+          "sha256": "5283a97674752f2fe7e30de0f08ab966f41d9d4427fc14b39eeee2ea4c234b40"
+        },
+        ".github/workflows/cp1-qualification.yml": {
+          "bytes": 12992,
+          "sha256": "e06fda5add2a819e7a5acb0d1d138798a6313978be55832f40c151a6b229beb4"
+        },
+        ".github/workflows/crispbasic-cpu-emulation.yml": {
+          "bytes": 2999,
+          "sha256": "cee3a8a73260e29e6b17abae250cfda710901e60923537a5041c4c32e3358eb2"
+        },
+        ".github/workflows/crispbasic.yml": {
+          "bytes": 15890,
+          "sha256": "8b8ae60e3c866e2fce4885eb2f0be0cccd7b5841604239c8aa9f004c75302e63"
+        },
+        ".github/workflows/cycle-core-qualification.yml": {
+          "bytes": 7210,
+          "sha256": "4789678c763ac201181c5bf236bbb9491fb0526b6d97533ac4bedd8f100a457e"
+        },
+        ".github/workflows/debugger.yml": {
+          "bytes": 5826,
+          "sha256": "8cba1858bd3614a4f1149e722d2cb91174e8d93d9645206c45b81b9eb9e9e329"
+        },
+        ".github/workflows/deploy-daily.yml": {
+          "bytes": 7299,
+          "sha256": "285cc505ddc2cba0133da690dcae6d403867b8f44541c0f99be2b63eb571d79c"
+        },
+        ".github/workflows/deploy-watchdog.yml": {
+          "bytes": 6305,
+          "sha256": "2901277505a32e41e57f428faea576d7b08e1c4aa2fc442872a1d948c3ef5091"
+        },
+        ".github/workflows/i80386-freedos-circuits-direct-actual.yml": {
+          "bytes": 9902,
+          "sha256": "e6aa56a4f5117eaef822a837557e23451722a4f77859ed594a9dffbcce47b9ca"
+        },
+        ".github/workflows/i80386-hdd-gui-actual.yml": {
+          "bytes": 64923,
+          "sha256": "0b45f11e5a02ff1b01bfc5127bcaf9c4603c9e13e279b3d6967356d7dd58d9b7"
+        },
+        ".github/workflows/i80386-native-font-selection.yml": {
+          "bytes": 11039,
+          "sha256": "2d59a0f8e74d2a05742c560c280c74e401d55dd46dfc8fb8584ffa00f9e5770b"
+        },
+        ".github/workflows/i8086-execution.yml": {
+          "bytes": 1986,
+          "sha256": "d4dcc760e7894e79d77bcfb09a0ee73f2f26589b1855be421daed86ab85f0a01"
+        },
+        ".github/workflows/kim1-app.yml": {
+          "bytes": 5949,
+          "sha256": "5eb10385953add63e44217e1432a06799ac1913ded3d75a91a4b076f6ca31485"
+        },
+        ".github/workflows/kim1-prepare.yml": {
+          "bytes": 3163,
+          "sha256": "7d69dc277b0788986b6c391b69da00a8968863aa0e8dfbc2f8cfbcbbfdd08c1f"
+        },
+        ".github/workflows/makecode-arcade-bases.yml": {
+          "bytes": 7575,
+          "sha256": "c7258a64595d7840d44867121c599ecb732bb6e13a6a53b67c7ee304ecea17d2"
+        },
+        ".github/workflows/mobile.yml": {
+          "bytes": 203245,
+          "sha256": "91f3e62c495972f030d0667cfa8a439f5aef3dd766520bdbf9d30dd9859acc43"
+        },
+        ".github/workflows/model-measurements.yml": {
+          "bytes": 9292,
+          "sha256": "d413cad6f94dc5540e7040fa5cc10cf87dfc3475d0b966f6d06c3fec116c18b5"
+        },
+        ".github/workflows/native-installed-qualification.yml": {
+          "bytes": 4684,
+          "sha256": "0641fab7263d3d2d2f3ac77f830577b89b8db8bb9ad6d8879382a73f41f67a7c"
+        },
+        ".github/workflows/nightly-corpus-differential.yml": {
+          "bytes": 3094,
+          "sha256": "58efeee3b8fbdec877bc4178ba71aa8119d4ad7e5cbafa64b840eea0419d0d74"
+        },
+        ".github/workflows/pascal-ack-image.yml": {
+          "bytes": 5618,
+          "sha256": "19983c1417db04aafcd5304fa007880aff3cc1190fa435251b02baa55834be01"
+        },
+        ".github/workflows/production-sw-probe.yml": {
+          "bytes": 6697,
+          "sha256": "92c1e02610a8f3534312666cfebe34bbbad9fbefe6e0488054ffbc427c209dd6"
+        },
+        ".github/workflows/reference-qualified-instrument-controls.yml": {
+          "bytes": 1593,
+          "sha256": "137b6077ef18759e5db069694c906877153ba67ab9b6e121ac3c14052d37463c"
+        },
+        ".github/workflows/reference-qualified-instruments.yml": {
+          "bytes": 8064,
+          "sha256": "be50bcf02a7c6b100d018f8a1f0ed4d96a199c713072bc13111f7d88d74cecea"
+        },
+        ".github/workflows/release.yml": {
+          "bytes": 23047,
+          "sha256": "8ea50f175dd62f58851f2444b3cf58e2a867de9f78005f38f82756f01f8b2d6b"
+        },
+        ".github/workflows/robot-lab-own-firmware.yml": {
+          "bytes": 14240,
+          "sha256": "e62944022a6850dfcc2b323057f5eda96bba09db2447913167d0b823cb0c7f63"
+        },
+        ".github/workflows/robot-model-webkit-comparison.yml": {
+          "bytes": 3832,
+          "sha256": "b8b219fb477f6cd59cdfb651e2b8db6c89e5703693543e7514ec4ed24ff7dcfa"
+        },
+        ".github/workflows/rust-notices.yml": {
+          "bytes": 1860,
+          "sha256": "e39df97ad8a20425f0358444b1f9b6162d507cc1991df71e349ac60c86e81164"
+        },
+        ".github/workflows/samd-native-game-qualification.yml": {
+          "bytes": 6963,
+          "sha256": "450c29e74c4f69c216d49b4a8be85981f0d9c17569e26e69eb12c58f96cb5b22"
+        },
+        ".github/workflows/service-worker-browser.yml": {
+          "bytes": 6316,
+          "sha256": "f616e2e09ead99a6b638ec5552a6f1a0849d0650b9a4630570ad60c2a8357682"
+        },
+        ".github/workflows/spike-linux-package.yml": {
+          "bytes": 4757,
+          "sha256": "fe3a2a6272483fd166b6d8b879bfd89ab8fe6d9d4f79359ca646bd2350b9e209"
+        },
+        ".github/workflows/target-performance.yml": {
+          "bytes": 3317,
+          "sha256": "1fc130cf0a15544874549c379e6972b30c1d5f5abed6042741e3b11088a075d9"
+        },
+        ".github/workflows/tauri.yml": {
+          "bytes": 30827,
+          "sha256": "da86f369b973fa76efe35ad452a7e717d7666ee1d56472b2f8a1b45fffad2d82"
+        },
+        ".github/workflows/testflight-release-audit.yml": {
+          "bytes": 2280,
+          "sha256": "0830a2af0255d98d17979f482e8e629d24672adb2f97682340670bdd48f46e1a"
+        },
+        ".github/workflows/testflight-release-recovery.yml": {
+          "bytes": 1936,
+          "sha256": "a4a30ca29c0adae93e031f26712d5381c8b2b6ca4d61d7d885469568455834d4"
+        },
+        ".github/workflows/vendor-freshness.yml": {
+          "bytes": 11932,
+          "sha256": "12250451ae7219b285571ea9543fca94e4985581b5ff81f6f217501a1f62bebf"
+        }
+      },
+      "filenameInventoryOnly": "No test bodies executed or simulated: placeholders supply the exact Git directory entries read by list-tests, while the TAP and per-file census are original hosted artifact bytes.",
+      "rootTestFilenameInventory": {
+        "count": 2249,
+        "sha256": "7c40e1ad326cb5746296c112f2cee2a4b66c3afa6bc28cf72c07bc0408598793",
+        "deriveCommand": "git ls-tree -r --name-only 88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea test; retain immediate root *.test.mjs entries"
+      }
+    }
+  },
+  "localChecks": {
+    "existingCheckerTests": {
+      "command": "node --test --test-reporter=tap --test-name-pattern='^(the checker judges by name|the checker exits 0|both CI test steps)' test/gui-scope-resolution.test.mjs",
+      "exitCode": 0,
+      "log": {
+        "bytes": 839,
+        "sha256": "ee0471ffe6d3e9d5418bb4f8f3076b5ae002411aa256447fbe5f6aad407798eb",
+        "text": "TAP version 13\n# Subtest: the checker judges by name: undeclared specifier, undeclared test, unused entry\nok 1 - the checker judges by name: undeclared specifier, undeclared test, unused entry\n  ---\n  duration_ms: 1.584741\n  type: 'test'\n  ...\n# Subtest: the checker exits 0 on the declared boundary and on an empty log, 1 by name on anything undeclared\nok 2 - the checker exits 0 on the declared boundary and on an empty log, 1 by name on anything undeclared\n  ---\n  duration_ms: 209.85804\n  type: 'test'\n  ...\n# Subtest: both CI test steps run the checker right after printing the redirect summary\nok 3 - both CI test steps run the checker right after printing the redirect summary\n  ---\n  duration_ms: 1.346793\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 296.146897\n",
+        "summary": {
+          "tests": 3,
+          "pass": 3,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "scope": "Three selected existing tests; unselected hook/dependency cases were not executed and are not claimed."
+    },
+    "observedBoundaryReplay": {
+      "command": "node --test --test-reporter=tap .build/arcade-scope-boundary.test.mjs",
+      "exitCode": 0,
+      "log": {
+        "bytes": 2119,
+        "sha256": "fe21e1fac2da27227497aaf8b16ea238db5382d5d0ba877e575efc08fdfcb156",
+        "text": "TAP version 13\n# Subtest: the entire registry changes only the three observed importer names\nok 1 - the entire registry changes only the three observed importer names\n  ---\n  duration_ms: 3.448465\n  type: 'test'\n  ...\n# Subtest: all 73 actual hosted pairs pass, while the original registry refuses exactly these three\nok 2 - all 73 actual hosted pairs pass, while the original registry refuses exactly these three\n  ---\n  duration_ms: 0.466073\n  type: 'test'\n  ...\n# Subtest: removing test/arcade-code-example-controls.test.mjs restores its named failure\nok 3 - removing test/arcade-code-example-controls.test.mjs restores its named failure\n  ---\n  duration_ms: 0.254504\n  type: 'test'\n  ...\n# Subtest: removing test/arcade-code-example-effects.test.mjs restores its named failure\nok 4 - removing test/arcade-code-example-effects.test.mjs restores its named failure\n  ---\n  duration_ms: 0.346113\n  type: 'test'\n  ...\n# Subtest: removing test/arcade-code-example-math-arrays.test.mjs restores its named failure\nok 5 - removing test/arcade-code-example-math-arrays.test.mjs restores its named failure\n  ---\n  duration_ms: 0.232641\n  type: 'test'\n  ...\n# Subtest: an unrelated importer remains refused under the existing VM model\nok 6 - an unrelated importer remains refused under the existing VM model\n  ---\n  duration_ms: 0.163767\n  type: 'test'\n  ...\n# Subtest: an undeclared dependency remains refused for an admitted importer\nok 7 - an undeclared dependency remains refused for an admitted importer\n  ---\n  duration_ms: 0.146631\n  type: 'test'\n  ...\n# Subtest: a wildcard cannot substitute for any exact new importer declaration\nok 8 - a wildcard cannot substitute for any exact new importer declaration\n  ---\n  duration_ms: 0.318511\n  type: 'test'\n  ...\n# Subtest: all 14 hosted test bodies are retained and each file actually calls the owned Arcade exporter\nok 9 - all 14 hosted test bodies are retained and each file actually calls the owned Arcade exporter\n  ---\n  duration_ms: 52.541062\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 9\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 166.234723\n",
+        "summary": {
+          "tests": 9,
+          "pass": 9,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "script": {
+        "bytes": 4888,
+        "sha256": "230f32beb414fe12c295cd0bac48a2b3464b47217e5234a20310ccab9af8cdc4",
+        "text": "// Read-only replay of actual hosted unit6 evidence against the existing judge.\nimport assert from 'node:assert/strict';\nimport {readFileSync} from 'node:fs';\nimport {execFileSync} from 'node:child_process';\nimport test from 'node:test';\nimport {judge} from '../scripts/check-gui-scope.mjs';\n\nconst base = 'b2458db4038c7a07e6857d832bffcc5f49fa4e8a';\nconst hosted = '88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea';\nconst specifier = 'scratch-vm/src/util/bw-procedure-constraint-model.js';\nconst added = ['test/arcade-code-example-controls.test.mjs',\n    'test/arcade-code-example-effects.test.mjs', 'test/arcade-code-example-math-arrays.test.mjs'];\nconst before = JSON.parse(execFileSync('git', ['show', `${base}:scripts/lib/gui-scope-allowed.json`], {encoding: 'utf8'}));\nconst after = JSON.parse(readFileSync(new URL('../scripts/lib/gui-scope-allowed.json', import.meta.url)));\nconst evidence = JSON.parse(readFileSync(new URL('./arcade-scope-hosted.json', import.meta.url)));\n// The hosted checker prints specifier/test pairs, but no original parentURL.\n// Preserve those measured pairs directly rather than inventing a raw hook TSV.\nconst observed = new Map(evidence.scope.map(row => [row.specifier, new Set(row.tests)]));\nconst expectedMissing = added.map(file => `${specifier} <- ${file}`).sort();\nconst clean = result => {\n    assert.deepEqual(result.undeclaredSpecifiers, []);\n    assert.deepEqual(result.undeclaredTests, []);\n};\n\ntest('the entire registry changes only the three observed importer names', () => {\n    const restored = structuredClone(after);\n    for (const file of added) assert.equal(after[specifier].tests.filter(name => name === file).length, 1);\n    restored[specifier].tests = restored[specifier].tests.filter(file => !added.includes(file));\n    assert.deepEqual(restored, before);\n    for (const [name, entry] of Object.entries(after).filter(([key]) => !key.startsWith('$'))) {\n        assert.doesNotMatch(name, /[*?]/);\n        const growth = name === specifier ? 3 : 0;\n        assert.equal(entry.tests.length - before[name].tests.length, growth);\n        assert.equal(new Set(entry.tests).size - new Set(before[name].tests).size, growth);\n        for (const file of entry.tests) assert.match(file, /^test\\/[^/*?]+\\.test\\.mjs$/);\n    }\n});\n\ntest('all 73 actual hosted pairs pass, while the original registry refuses exactly these three', () => {\n    assert.equal([...observed.values()].reduce((total, files) => total + files.size, 0), 73);\n    assert.deepEqual(judge(observed, before).undeclaredTests, expectedMissing);\n    assert.deepEqual(judge(observed, before).undeclaredSpecifiers, []);\n    clean(judge(observed, after));\n});\n\nfor (const file of added) test(`removing ${file} restores its named failure`, () => {\n    const missing = structuredClone(after);\n    missing[specifier].tests = missing[specifier].tests.filter(name => name !== file);\n    assert.deepEqual(judge(observed, missing).undeclaredTests, [`${specifier} <- ${file}`]);\n});\n\ntest('an unrelated importer remains refused under the existing VM model', () => {\n    const file = 'test/arcade-code-example-unreviewed.test.mjs';\n    const extra = new Map([[specifier, new Set([...observed.get(specifier), file])]]);\n    assert.deepEqual(judge(extra, after).undeclaredTests, [`${specifier} <- ${file}`]);\n});\n\ntest('an undeclared dependency remains refused for an admitted importer', () => {\n    assert.equal(after.jszip, undefined);\n    assert.deepEqual(judge(new Map([['jszip', new Set([added[0]])]]), after).undeclaredSpecifiers, ['jszip']);\n});\n\ntest('a wildcard cannot substitute for any exact new importer declaration', () => {\n    const wildcard = structuredClone(before);\n    wildcard[specifier].tests.push('test/arcade-code-example-*.test.mjs');\n    assert.deepEqual(judge(observed, wildcard).undeclaredTests, expectedMissing);\n});\n\ntest('all 14 hosted test bodies are retained and each file actually calls the owned Arcade exporter', () => {\n    assert.equal(evidence.sourceFocusedTestsPassed, 14);\n    assert.equal(evidence.tests.length, 14);\n    for (const file of added) {\n        const old = execFileSync('git', ['show', `${hosted}:${file}`], {encoding: 'utf8'});\n        const current = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');\n        assert.equal(current, old);\n        assert.equal(execFileSync('git', ['show', `${base}:${file}`], {encoding: 'utf8'}), old);\n        assert.match(current, /import \\{projectJsonToArcade\\} from '\\.\\.\\/overlay\\/scratch-gui\\/src\\/lib\\/bw-makecode\\/export-arcade\\.js'/);\n        assert.match(current, /return projectJsonToArcade\\(/);\n        for (const proof of evidence.tests.filter(item => item.file === file)) {\n            assert.ok(proof.lines.some(line => /\\bok \\d+ - /.test(line) && line.endsWith(proof.title)));\n            assert.ok(proof.lines.every(line => !/\\bnot ok\\b|# SKIP|# TODO/.test(line)));\n        }\n    }\n});\n"
+      },
+      "negativeControls": [
+        "Removing each new importer recreates its exact named failure (three controls).",
+        "An unrelated importer is still refused.",
+        "An unrelated dependency is still refused.",
+        "A wildcard does not substitute for the three exact importer names."
+      ],
+      "sourceEvidence": "All three test files are byte-identical at hosted889, parentb245 and sourceae34; all fourteen corresponding test bodies passed in the hosted log, including two actual PXT runtime cases."
+    },
+    "realPostTestAudits": {
+      "registry": {
+        "command": "node scripts/check-gui-scope.mjs --log <original fast.gui-scope.tsv>",
+        "exitCode": 0,
+        "log": {
+          "bytes": 3649,
+          "sha256": "32d4729d9e1fa03bb992b15a7aa7623f01b43e3e26c69264c97bb2b41321923d",
+          "text": "  scratch-vm/src/util/bw-procedure-constraint-model.js  <-  test/animation-native-library-import.test.mjs, test/arcade-boolean-question.test.mjs, test/arcade-animation-lookup-id-literal.test.mjs, test/arcade-buffer-controller.test.mjs, test/arcade-code-example-controls.test.mjs, test/arcade-code-example-effects.test.mjs, test/arcade-code-example-math-arrays.test.mjs, test/arcade-controller-sprite-entry.test.mjs, test/arcade-direct-entry-reachability.test.mjs, test/arcade-dormant-sprite-declarations.test.mjs, test/arcade-import-truth-values.test.mjs, test/arcade-music-number-authoring.test.mjs, test/arcade-runtime-dispatch-addition.test.mjs, test/arcade-source-bitwise-export.test.mjs, test/arcade-whenused-staging.test.mjs, test/array-identity-constraint-prefix.test.mjs, test/makecode-arcade-animation-resources-export.test.mjs, test/makecode-arcade-array-search-order.test.mjs, test/makecode-arcade-buffer-base64.test.mjs, test/makecode-arcade-buffer-values.test.mjs, test/makecode-arcade-charat-order.test.mjs, test/makecode-arcade-class-primitive-valid-flow.test.mjs, test/makecode-arcade-fixed-dropdowns.test.mjs, test/makecode-arcade-generic-image-values.test.mjs, test/makecode-arcade-image-scroll.test.mjs, test/makecode-arcade-interval.test.mjs, test/makecode-arcade-kind-export.test.mjs, test/makecode-arcade-lazy-values.test.mjs, test/makecode-arcade-literal-images.test.mjs, test/makecode-arcade-loop-control.test.mjs, test/makecode-arcade-multiplayer-players.test.mjs, test/makecode-arcade-number-to-text.test.mjs, test/makecode-arcade-parallel-registration.test.mjs, test/makecode-arcade-particle-effects.test.mjs, test/makecode-arcade-reference-array-fallback.test.mjs, test/makecode-arcade-registration-forwarding.test.mjs, test/makecode-arcade-sdk-sprite-class.test.mjs, test/makecode-arcade-sdk-sprite-primitive-export.test.mjs, test/makecode-arcade-sign-number.test.mjs, test/makecode-arcade-sprite-collections.test.mjs, test/makecode-arcade-sprite-registration.test.mjs, test/makecode-arcade-tile-kind-import.test.mjs, test/makecode-arcade-tilemap-remaining-api.test.mjs, test/makecode-arcade-truncate-number.test.mjs, test/makecode-arcade-zero-image-sprite.test.mjs, test/makecode-callable-typeof-authoring.test.mjs, test/makecode-console-captured-cells.test.mjs, test/makecode-export-arcade.test.mjs, test/makecode-namespace-deferred-scope.test.mjs, test/makecode-owned-prompt-options-runtime.test.mjs, test/makecode-procedure-any-default.test.mjs, test/makecode-procedure-source-prefix-native.test.mjs, test/makecode-sdk-image-class-current-export.test.mjs, test/makecode-sdk-image-current-export-authority.test.mjs, test/project-conditional-array-entry.test.mjs\n  jolt-physics/wasm-simd-compat  <-  test/bw-sim-arm-lift.test.mjs, test/bw-sim-bit-keeper.test.mjs, test/bw-sim-cascade.test.mjs, test/bw-sim-echo-linger-crossline.test.mjs, test/bw-sim-integral.test.mjs, test/bw-sim-mats-b.test.mjs, test/bw-sim-model-real-robot.test.mjs, test/bw-sim-nxt-rxe-brick.test.mjs, test/bw-sim-paired-door-program.test.mjs, test/bw-sim-physics-worker.test.mjs, test/bw-sim-physics-workshops.test.mjs, test/bw-sim-program-clock.test.mjs, test/bw-sim-quickstroke.test.mjs, test/bw-sim-rack-frame.test.mjs, test/bw-sim-rotor-model.test.mjs, test/bw-sim-wall-stopper-program.test.mjs, test/lab-hubs-coverage.test.mjs, test/lab-ui-transport-routing.test.mjs\nnote: declared but not redirected this run: avr8js, core-js/fn/promise/finally.js, jolt-physics/wasm-compat, react-tooltip, rp2040js, three, three/addons/controls/OrbitControls.js (a parent node_modules may have answered first, or the importer is gone \u2014 prune when it is)\n"
+        }
+      },
+      "census": {
+        "command": "node scripts/check-test-run.mjs --set fast --shard 6/8 --tap <original unit.tap> --census <original fast.census.json> --max-stdout-bytes 0",
+        "exitCode": 0,
+        "log": {
+          "bytes": 1419,
+          "sha256": "649cfbc8947385e8452c8cf2feb222d13458bba895b30e2c44bb4d5d6af23c69",
+          "text": "ok   the runner printed a summary \u2014 tests 2077, pass 2071, fail 0, cancelled 0\nok   every known-open (TODO) test points at the doc entry that tracks it \u2014 5 TODO(s), each with its doc\nok   every `not ok` is counted by the summary \u2014 no failures\nok   # tests is at least the 284 files in set \"fast\" \u2014 2077 tests reported\nok   the census file parses \u2014 284 files, 2080 events\nok   every one of the 284 files in set \"fast\" reported tests \u2014 284 files, all with tests\nok   nothing ran that the set does not list \u2014 no strays\nok   no file wrote more than 0 raw byte(s) to the runner's stdout pipe \u2014 no raw stdout from any file\nok   the census records every skip the TAP printed \u2014 TAP # SKIP lines 1, census skips 1\nok   every skipped test (1) points at the place it executes (\"## Skips that execute elsewhere\", 30 pointer(s)) \u2014 gallery-project-extensions.test.mjs: each of TurboWarp's published samples asks for exa\nok   the census retains detailed TODO records, not numeric totals \u2014 name, reason, passed and type retained\nok   the census records every TODO the TAP printed \u2014 TAP # TODO lines 5, census TODOs 5\nok   pending leaf tests agree with the runner summary \u2014 census pending tests 5, summary TODO 5; pending suites are separate outcomes\nok   the census and the summary agree on whether anything failed \u2014 census failed 0, summary fail+cancelled 0\n\ncheck-test-run: the run accounts for its files\n"
+        }
+      },
+      "tap": {
+        "command": "node scripts/check-tap-failures.mjs <original unit.tap>",
+        "exitCode": 0,
+        "log": {
+          "bytes": 64,
+          "sha256": "18c68d4f38d6a6d67ab9515a467d5f808f2d547f06529d6b8f4131dd41a4ddf9",
+          "text": "TAP: no ordinary failed outcomes; 5 explicit pending outcome(s)\n"
+        }
+      },
+      "qualification": "Original downloaded TAP, census and raw hook TSV bytes were replayed. The unchanged auditors used the exact hosted Git root filename inventory to reproduce source selection. No unit test body was executed again or simulated by this inventory-only audit."
+    },
+    "auditSetupNote": {
+      "description": "The first audit-only script assumed unrelated historical registry lists had no duplicates. The unchanged baseline contains the duplicate entries below. The final control preserves all existing entries exactly and requires each new name once, rather than silently cleaning unrelated declarations. No production source or existing test expectation was modified.",
+      "baselineDuplicatesUnchanged": {
+        "jolt-physics/wasm-compat": {
+          "test/spikeprime-motor-power-adoption.test.mjs": 2,
+          "test/bw-sim-integral.test.mjs": 2
+        },
+        "jolt-physics/wasm-simd-compat": {
+          "test/bw-sim-integral.test.mjs": 2
+        }
+      },
+      "initialAuditLog": {
+        "bytes": 2851,
+        "sha256": "7a046c3a002a733a4bace2e06ab6a9243133fa5e005b887ce870cddf50b68b6d",
+        "text": "TAP version 13\n# Subtest: the entire registry changes only the three observed importer names\nnot ok 1 - the entire registry changes only the three observed importer names\n  ---\n  duration_ms: 3.963283\n  type: 'test'\n  location: '/workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/arcade-scope-boundary.test.mjs:25:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    138 !== 140\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 140\n  actual: 138\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/brickwright-compiler-asset-fix/.build/arcade-scope-boundary.test.mjs:32:16)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.start (node:internal/test_runner/test:1262:17)\n    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)\n  ...\n# Subtest: all 73 actual hosted pairs pass, while the original registry refuses exactly these three\nok 2 - all 73 actual hosted pairs pass, while the original registry refuses exactly these three\n  ---\n  duration_ms: 2.372771\n  type: 'test'\n  ...\n# Subtest: removing test/arcade-code-example-controls.test.mjs restores its named failure\nok 3 - removing test/arcade-code-example-controls.test.mjs restores its named failure\n  ---\n  duration_ms: 0.298341\n  type: 'test'\n  ...\n# Subtest: removing test/arcade-code-example-effects.test.mjs restores its named failure\nok 4 - removing test/arcade-code-example-effects.test.mjs restores its named failure\n  ---\n  duration_ms: 0.497932\n  type: 'test'\n  ...\n# Subtest: removing test/arcade-code-example-math-arrays.test.mjs restores its named failure\nok 5 - removing test/arcade-code-example-math-arrays.test.mjs restores its named failure\n  ---\n  duration_ms: 0.479303\n  type: 'test'\n  ...\n# Subtest: an unrelated importer remains refused under the existing VM model\nok 6 - an unrelated importer remains refused under the existing VM model\n  ---\n  duration_ms: 0.43691\n  type: 'test'\n  ...\n# Subtest: an undeclared dependency remains refused for an admitted importer\nok 7 - an undeclared dependency remains refused for an admitted importer\n  ---\n  duration_ms: 0.229726\n  type: 'test'\n  ...\n# Subtest: a wildcard cannot substitute for any exact new importer declaration\nok 8 - a wildcard cannot substitute for any exact new importer declaration\n  ---\n  duration_ms: 0.926388\n  type: 'test'\n  ...\n# Subtest: all 14 hosted test bodies are retained and each file actually calls the owned Arcade exporter\nok 9 - all 14 hosted test bodies are retained and each file actually calls the owned Arcade exporter\n  ---\n  duration_ms: 66.674975\n  type: 'test'\n  ...\n1..9\n# tests 9\n# suites 0\n# pass 8\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 271.426142\n",
+        "summary": {
+          "tests": 9,
+          "pass": 8,
+          "fail": 1,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    "node": "v24.22.3"
+  },
+  "limitations": [
+    "No full local unit shard, dependency installation or browser journey was repeated for this three-entry metadata correction.",
+    "The exact composed feature must still complete its hosted Build gates; this receipt covers the observed unit6 cause and bounded correction only."
+  ],
+  "savedDecodedJobLog": {
+    "bytes": 2060789,
+    "sha256": "6a6fc2aa540371b1b7cc6430faef6cb2551802dfa3cd435be62b1fa7129156a5"
+  }
+}

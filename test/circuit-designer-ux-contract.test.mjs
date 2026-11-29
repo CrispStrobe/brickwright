@@ -2,9 +2,34 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {createRequire} from 'node:module';
+import {scopeAfter} from './helpers/js-scope.mjs';
+import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const read = file => readFileSync(resolve(root, file), 'utf8');
+const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
+const requireBabel = createRequire(requireGui.resolve('@babel/core'));
+const {parse} = requireBabel('@babel/parser');
+const parseSource = source => parse(source, {sourceType: 'module', plugins: ['jsx']});
+const classMethod = (source, className, name) => {
+    const owner = parseSource(source).program.body.find(node =>
+        node.type === 'ClassDeclaration' && node.id.name === className);
+    const method = owner?.body.body.find(node => node.type === 'ClassMethod' && node.key.name === name);
+    assert.ok(method, `actual ${className}.${name} method exists`);
+    return method;
+};
+const executableMethod = (source, className, name, globals) => {
+    const method = classMethod(source, className, name);
+    const args = method.params.map(param => source.slice(param.start, param.end)).join(', ');
+    return new Function(...Object.keys(globals),
+        `return function (${args}) ${source.slice(method.body.start, method.body.end)};`)(...Object.values(globals));
+};
+function* nodes (node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.type) yield node;
+    for (const child of Object.values(node)) yield* nodes(child);
+}
 const {t: designerText} = await import(new URL('../node_modules/bw-circuit-ui/src/i18n/strings.js', import.meta.url));
 
 test('Circuit Designer has a view toggle (realistic / schematic) and a mode attribute', () => {
@@ -46,7 +71,14 @@ test('Circuit Designer side selectors expose toggle and divider', () => {
     assert.match(designer, /data-selectors-panel/);
     assert.match(designer, /data-selector-divider/);
     assert.match(designer, /data-parts-selector/);
-    assert.match(designer, /data-examples-selector/);
+    const ast = parseSource(designer);
+    const examplesImport = ast.program.body.find(node => node.type === 'ImportDeclaration' &&
+        node.specifiers.some(specifier => specifier.imported?.name === 'ExamplesBrowser'));
+    assert.equal(examplesImport?.source.value, './ExamplesBrowser.jsx');
+    const examplesName = examplesImport.specifiers.find(specifier => specifier.imported?.name === 'ExamplesBrowser').local.name;
+    assert.ok([...nodes(ast)].some(node => node.type === 'JSXOpeningElement' && node.name.name === examplesName),
+        'the designer must mount its imported examples selector');
+    assert.match(read('node_modules/bw-circuit-ui/src/components/ExamplesBrowser.jsx'), /data-examples-selector/);
 });
 
 test('Circuit Designer keeps simulation and debugger controls in the instruments column', () => {
@@ -99,18 +131,24 @@ test('oscilloscope exposes real scale, edge trigger, and time-cursor controls', 
 
 test('debugger selection is not disabled merely because the Circuit tab is active', () => {
     const source = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
-    // `dock` is debugDock with 'solo' folded back to 'top' on the dedicated
-    // Circuit tab — the designer keeps its instruments-column debugger there.
-    assert.match(source, /const dock = this\.state\.debugDock === 'solo' \? 'top'\s*:\s*CIRCUIT_DOCKS\.has\(this\.state\.debugDock\) \? this\.state\.debugDock : 'off';/);
-    // All circuit docks retain their prior behaviour; a device-owned dock must
-    // not leave the instruments-column debugger covering the device pane.
-    const dockExpression = source.match(/const dock = (this\.state\.debugDock === 'solo'[\s\S]*?);/);
-    assert.ok(dockExpression, 'actual Circuit tab dock selection');
-    const chooseDock = new Function('CIRCUIT_DOCKS', `return function () { return ${dockExpression[1]}; };`)(
-        new Set(['top', 'right', 'off', 'solo']));
-    for (const [input, expected] of [['solo', 'top'], ['top', 'top'], ['right', 'right'],
-        ['off', 'off'], ['controller', 'off'], ['microbit', 'off']]) {
-        assert.equal(chooseDock.call({state: {debugDock: input}}), expected, input);
+    // Execute the declarations inside the actual render method. The controller
+    // dock shares CP1's debugger; other device docks retain their own column.
+    const host = parseSource(source).program.body.find(node => node.type === 'ClassDeclaration' && node.id.name === 'CircuitTab');
+    const render = host?.body.body.find(node => node.key?.name === 'render');
+    assert.ok(render, 'actual Circuit tab render method');
+    const declarations = ['cp1ControllerDock', 'dock'].map(name => {
+        const declaration = render.body.body.find(node => node.type === 'VariableDeclaration' &&
+            node.declarations.some(binding => binding.id.name === name));
+        assert.ok(declaration, `actual render declaration ${name}`);
+        return source.slice(declaration.start, declaration.end);
+    }).join('\n');
+    const makeChooseDock = new Function('CIRCUIT_DOCKS', 'window', `return function () { ${declarations}\nreturn dock; };`);
+    for (const machine of [undefined, {kind: 'cp1'}, {kind: 'other'}]) {
+        const chooseDock = makeChooseDock(new Set(['top', 'right', 'off', 'solo']), {__bwMachineExtracted: machine});
+        for (const [input, expected] of [['solo', 'top'], ['top', 'top'], ['right', 'right'],
+            ['off', 'off'], ['controller', machine?.kind === 'cp1' ? 'top' : 'off'], ['microbit', 'off']]) {
+            assert.equal(chooseDock.call({state: {debugDock: input}}), expected, `${input}, machine=${machine?.kind}`);
+        }
     }
     assert.match(source, /debuggerOn=\{dock === 'top'\}/);
     // The panel now renders through ONE portal into a persistent host node;
@@ -122,9 +160,29 @@ test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding",
     const source = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
     const header = read('overlay/scratch-gui/src/components/stage-header/stage-header.jsx');
     const settings = read('overlay/scratch-gui/src/components/menu-bar/settings-menu.jsx');
-    // The solo branch renders before the Designer-chunk gate (the panel has
-    // its own Suspense) and only while portalled into the stage column.
-    assert.match(source, /\(this\.state\.debugDock === 'solo' \|\| this\.state\.debugDock === 'right' \|\|\s*this\._controllerSplitLive\(\)\) && this\._stagePortalOn\(\)/);
+    // Execute the actual pane predicate, including CAD's temporary need for
+    // the Designer. Do not infer scope from a former controller-helper name.
+    const render = classMethod(source, 'CircuitTab', 'render');
+    const soloBranches = render.body.body.filter(node => node.type === 'IfStatement' &&
+        [...nodes(node.test)].some(child => child.type === 'StringLiteral' && child.value === 'solo') &&
+        [...nodes(node.consequent)].some(child => child.type === 'JSXAttribute' && child.name.name === 'data-debugger-solo-pane'));
+    assert.equal(soloBranches.length, 1, 'one actual render branch owns the debugger-only pane');
+    const [solo] = soloBranches;
+    const loading = render.body.body.find(node => node.type === 'IfStatement' &&
+        node.test.type === 'UnaryExpression' && node.test.operator === '!' && node.test.argument.name === 'Designer');
+    assert.ok(solo && loading && solo.start < loading.start, 'the solo pane precedes the Designer chunk gate');
+    assert.ok([...nodes(solo.consequent)].some(node => node.type === 'CallExpression' &&
+        node.callee.object?.type === 'ThisExpression' && node.callee.property.name === 'renderDebugPanel'),
+    'the pane renders the actual debugger');
+    assert.equal([...nodes(solo.consequent)].some(node => node.type === 'JSXOpeningElement' && node.name.name === 'Designer'), false);
+    const chooseSolo = new Function(`return function () { return ${source.slice(solo.test.start, solo.test.end)}; };`)();
+    for (const debugDock of ['solo', 'right', 'top', 'controller', 'off']) {
+        for (const portal of [false, true]) for (const cadCircuitRequested of [false, true]) {
+            const actual = chooseSolo.call({state: {debugDock, cadCircuitRequested}, _stagePortalOn: () => portal});
+            assert.equal(actual, ['solo', 'right'].includes(debugDock) && portal && !cadCircuitRequested,
+                `${debugDock}, portal=${portal}, CAD=${cadCircuitRequested}`);
+        }
+    }
     // Fresh declarations reach the pane: "To blocks" announces via
     // PROJECT_CHANGED and the tab re-reads runtime.stc.
     assert.match(source, /runtime\.on\('PROJECT_CHANGED', this\.handleProjectChanged\)/);
@@ -147,9 +205,35 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
     // The start event goes out BEFORE the VM starts, synchronously: the designer
     // clears its board on it, and the program's first write must follow the clear
     // (task B7; scripts/verify-green-flag-first-write.mjs is the browser gate).
-    assert.match(controls, /window\.dispatchEvent\(new CustomEvent\('bw-green-flag'\)\);\s*this\.props\.vm\.greenFlag\(\);/);
-    assert.doesNotMatch(controls, /setTimeout\(\(\) => window\.dispatchEvent\(new CustomEvent\('bw-green-flag'\)\)/);
-    assert.match(controls, /setTimeout\(\(\) => window\.dispatchEvent\(new CustomEvent\('bw-stop-all'\)\), 0\)/);
+    for (const activeTabIndex of [0, 1]) for (const isStarted of [false, true]) {
+        const calls = [], timers = [], events = [];
+        let admit = true;
+        const window = {
+            dispatchEvent (event) { events.push(event); calls.push(event.type); return admit; },
+            setTimeout (callback, delay) { assert.equal(delay, 0); timers.push(callback); }
+        };
+        const host = {props: {activeTabIndex, isStarted, vm: {runtime: {},
+            start: () => calls.push('vm-start'), greenFlag: () => calls.push('vm-green-flag'),
+            stopAll: () => calls.push('vm-stop')}}};
+        const green = executableMethod(controls, 'Controls', 'handleGreenFlagClick', {window, CustomEvent});
+        const red = executableMethod(controls, 'Controls', 'handleStopAllClick', {window, CustomEvent});
+        const click = {shiftKey: false, preventDefault () {}};
+        green.call(host, click);
+        assert.deepEqual(calls, ['bw-run-active-code', ...(!isStarted ? ['vm-start'] : []), 'bw-green-flag', 'vm-green-flag']);
+        assert.equal(events[0].detail.editor, activeTabIndex === 0 ? 'blocks' : null);
+        assert.equal(events.find(event => event.type === 'bw-green-flag').detail.runMachine, activeTabIndex !== 0);
+        assert.equal(timers.length, 0, 'the board clear is synchronous and precedes the first VM write');
+        calls.length = 0;
+        red.call(host, click);
+        assert.deepEqual(calls, ['vm-stop'], 'the stop event is deferred until after the VM stops');
+        assert.equal(timers.length, 1);
+        timers.shift()();
+        assert.deepEqual(calls, ['vm-stop', 'bw-stop-all']);
+        calls.length = 0;
+        admit = false;
+        green.call(host, click);
+        assert.deepEqual(calls, ['bw-run-active-code'], 'an owning Code action cancels the ordinary VM run');
+    }
     // vm.greenFlag() emits PROJECT_STOP_ALL then PROJECT_START: the VM's own stop
     // is held and dropped when a start follows, or the designer ends in build mode.
     assert.match(source, /runtime\.on\('PROJECT_STOP_ALL', this\.handleVmStopAll\)/);
@@ -160,7 +244,43 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
 test('SIM starts the same MCU program path as Green Flag', () => {
     const tab = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
     const designer = read('node_modules/bw-circuit-ui/src/components/CircuitDesigner.jsx');
-    assert.match(tab, /onSimulationStart=\{this\.handleProjectStart\}/);
+    const ast = parseSource(tab);
+    const callbacks = [...nodes(ast)].filter(node => node.type === 'JSXAttribute' &&
+        node.name.name === 'onSimulationStart');
+    assert.equal(callbacks.length, 1, 'the real Designer mount has one SIM callback');
+    const callback = callbacks[0].value?.expression;
+    assert.equal(callback?.object?.type, 'ThisExpression');
+    assert.equal(callback?.property?.name, 'handleSimulationStart');
+    const drives = [...nodes(ast)].find(node => node.type === 'VariableDeclarator' && node.id.name === 'stcDrives');
+    assert.ok(drives, 'actual pin/part capability predicate');
+    const stcDrives = new Function(`return (${tab.slice(drives.init.start, drives.init.end)});`)();
+    const body = scopeAfter(tab, `${callback.property.name} () {`);
+    class Event { constructor (type) { this.type = type; } }
+    for (const [name, overrides, expected] of [
+        ['declared pins', {}, ['start', 'bw-green-flag', 'vm-green-flag']],
+        ['declared parts', {stc: {parts: [{kind: 'led'}]}}, ['start', 'bw-green-flag', 'vm-green-flag']],
+        ['catalog program', {circuitData: {fileOnly: true, catalogProgramDevice: 'stc15w408as'}},
+            ['start', 'bw-green-flag', 'vm-green-flag']],
+        ['file-only circuit', {circuitData: {fileOnly: true}}, ['project-start']],
+        ['wrong catalog device', {circuitData: {fileOnly: true, catalogProgramDevice: 'atmega328p'}}, ['project-start']],
+        ['coupled board', {coupled: true}, ['project-start']],
+        ['booted machine', {machineBooted: true}, ['project-start']],
+        ['no MCU declarations', {stc: {}}, ['project-start']],
+        ['microbit simulator', {device: 'microbit'}, ['project-start']],
+        ['Calliope simulator', {device: 'calliopemini'}, ['project-start']],
+        ['no VM', {noVm: true}, ['project-start']]
+    ]) {
+        const calls = [];
+        const run = new Function('stcDrives', 'normalizeDeviceId', 'window', 'CustomEvent',
+            `return function () ${body};`)(stcDrives, normalizeDeviceId,
+            {dispatchEvent: event => calls.push(event.type)}, Event);
+        const vm = {runtime: {bwDeviceId: overrides.device || 'stc15w408as'},
+            start: () => calls.push('start'), greenFlag: () => calls.push('vm-green-flag')};
+        run.call({props: {vm: overrides.noVm ? null : vm}, _coupledBoard: overrides.coupled,
+            state: {stc: {pins: ['P1.0']}, circuitData: {}, machineBooted: false, ...overrides},
+            handleProjectStart: () => calls.push('project-start')});
+        assert.deepEqual(calls, expected, name);
+    }
     // SAME BLOCK, not the same LINE. The old assertion pinned the exact
     // one-line spelling, so inserting any statement into the block -- which the
     // React update-source work does routinely -- split the line and turned this

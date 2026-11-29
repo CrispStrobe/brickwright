@@ -1,0 +1,20 @@
+{
+  "pureBoundaryAssertions": 4,
+  "cliChecks": [
+    {
+      "name": "declared",
+      "exitStatus": 0,
+      "expected": 0
+    },
+    {
+      "name": "unknown-importer",
+      "exitStatus": 1,
+      "expected": 1
+    },
+    {
+      "name": "unknown-module",
+      "exitStatus": 1,
+      "expected": 1
+    }
+  ]
+}

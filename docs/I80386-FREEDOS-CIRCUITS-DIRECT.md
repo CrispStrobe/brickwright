@@ -158,3 +158,11 @@ This bounded input check does not establish drag capture beyond the canvas,
 browser-reserved key handling, an INT33 mouse application, disk writeback,
 or a general native 386 backend. A live terminal CLI scenario remains a
 separate acceptance task.
+
+## Current source proposal and historical acceptance
+
+The passing result above remains bound to source `327143c40bfd0e0655395ec7c6cdb940de72c305` and its original artifact. The accepted parent is now retained byte-for-byte as [accepted-browser-2026-10-07.mjs](../test/fixtures/i80386-freedos/accepted-browser-2026-10-07.mjs); its fixed SHA-256 remains `0cb78e14ac17c882fa4bfe62d65320f5fe27d66891d76ccaa1cd01436d75fc92`. A changed fixture or the current mutable browser driver is rejected before derivative generation.
+
+The current derivative is explicitly **unqualified on the current app and pins**. It selects the i80386 machine through the public selector, observes the current full-screen button state while retaining the canvas-size assertion, and moves the debugger back to the instrument dock through its visible control before clicking the real Circuit VDP canvas. It preserves the accepted pixel hashes, physical keyboard and mouse inputs, exact scancode sequence, guest shell output, and Code/Controller continuity assertions. Every edit still reverses to the authenticated historical parent. Its source receipt names the historical fixture and `unqualified-current-ui-derivative` status, and its result schema is version 2.
+
+The separate `verify-i80386-freedos-real-browser.mjs` driver may evolve independently. Its optional portable-canvas mode is not used by this derivative and is not treated as the accepted raster oracle. Source controls establish provenance and wiring only; they establish no fresh FreeDOS guest verdict. The dedicated actual workflow is unchanged and opt-in through the `x86-freedos-circuits-actual` pull-request label. Current-source acceptance still requires a separately reviewed, exact-head browser qualification.

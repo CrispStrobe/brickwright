@@ -1,0 +1,201 @@
+TAP version 13
+# Subtest: the preset list is actually parsed — a parse that finds nothing cannot pass
+ok 1 - the preset list is actually parsed — a parse that finds nothing cannot pass
+  ---
+  duration_ms: 12.395188
+  type: 'test'
+  ...
+# Subtest: every preset ROM resolves the way the loader builds the path
+ok 2 - every preset ROM resolves the way the loader builds the path
+  ---
+  duration_ms: 16.80947
+  type: 'test'
+  ...
+# Subtest: the loader honors explicit example paths and still checks the default ROM directory
+ok 3 - the loader honors explicit example paths and still checks the default ROM directory
+  ---
+  duration_ms: 12.427017
+  type: 'test'
+  ...
+# Subtest: a generated four-bit LCD preset supplies bytes without a static ROM file
+ok 4 - a generated four-bit LCD preset supplies bytes without a static ROM file
+  ---
+  duration_ms: 3.705683
+  type: 'test'
+  ...
+# Subtest: the vendored demo ROMs carry provenance naming their upstream and bytes
+ok 5 - the vendored demo ROMs carry provenance naming their upstream and bytes
+  ---
+  duration_ms: 1.518932
+  type: 'test'
+  ...
+# Subtest: every vendored i8086 demo ROM is reachable from a preset
+ok 6 - every vendored i8086 demo ROM is reachable from a preset
+  ---
+  duration_ms: 2.099339
+  type: 'test'
+  ...
+# Subtest: INSTRUMENT: the corpus walk actually derived something
+ok 7 - INSTRUMENT: the corpus walk actually derived something
+  ---
+  duration_ms: 11.244361
+  type: 'test'
+  ...
+# \\nTier 2.1 survey: 811 index entries, 191 contain program text, 144 declare pins, 780 have a circuit, 769 resolved a non-empty netlist, 11 validated CP1 listings use only the machine's internal wiring
+# Subtest: an example with no circuit is a deviceOnly board, not a missing circuit
+ok 8 - an example with no circuit is a deviceOnly board, not a missing circuit
+  ---
+  duration_ms: 0.394295
+  type: 'test'
+  ...
+# Subtest: every declared pin is wired to something
+ok 9 - every declared pin is wired to something
+  ---
+  duration_ms: 1.2789
+  type: 'test'
+  ...
+# declared-but-unwired: 0 example(s), 0 ratcheted
+# Subtest: every affordance part is wired to something
+ok 10 - every affordance part is wired to something
+  ---
+  duration_ms: 2.586384
+  type: 'test'
+  ...
+# Subtest: every affordance on a pad is read or driven by the program
+ok 11 - every affordance on a pad is read or driven by the program
+  ---
+  duration_ms: 1.064787
+  type: 'test'
+  ...
+# affordance-not-read: 4, 4 ratcheted
+# Subtest: a declared name matches the kind of part on its pad
+ok 12 - a declared name matches the kind of part on its pad
+  ---
+  duration_ms: 3.529237
+  type: 'test'
+  ...
+# name-vs-kind mismatches: 0, 0 ratcheted
+# Subtest: CANARY: onboard CP1 admission rejects broken metadata, structure and device registration
+ok 13 - CANARY: onboard CP1 admission rejects broken metadata, structure and device registration
+  ---
+  duration_ms: 44.228152
+  type: 'test'
+  ...
+# Subtest: CANARY: CP1 port instructions and stripped peripheral lessons still require external nets
+ok 14 - CANARY: CP1 port instructions and stripped peripheral lessons still require external nets
+  ---
+  duration_ms: 8.949788
+  type: 'test'
+  ...
+# Subtest: CANARY: the PIN extractor reads program declarations and ignores comment-only lessons
+ok 15 - CANARY: the PIN extractor reads program declarations and ignores comment-only lessons
+  ---
+  duration_ms: 0.38425
+  type: 'test'
+  ...
+# Subtest: CANARY: an unwired declared pin is detected
+ok 16 - CANARY: an unwired declared pin is detected
+  ---
+  duration_ms: 0.257218
+  type: 'test'
+  ...
+# Subtest: CANARY: rails are excluded, and excluding them is what makes the pad test meaningful
+ok 17 - CANARY: rails are excluded, and excluding them is what makes the pad test meaningful
+  ---
+  duration_ms: 0.160062
+  type: 'test'
+  ...
+# Subtest: CANARY: an indirect-pad device resolves through the emitter, and an unmappable pad is flagged
+ok 18 - CANARY: an indirect-pad device resolves through the emitter, and an unmappable pad is flagged
+  ---
+  duration_ms: 0.390089
+  type: 'test'
+  ...
+# Subtest: CANARY: the ratchets are live, not decorative
+ok 19 - CANARY: the ratchets are live, not decorative
+  ---
+  duration_ms: 0.728609
+  type: 'test'
+  ...
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every example with no circuit file is device-only, and gets an explanation not a fault
+ok 20 - every example with no circuit file is device-only, and gets an explanation not a fault
+  ---
+  duration_ms: 3.124757
+  type: 'test'
+  ...
+# Subtest: mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOnly flag
+ok 21 - mb05-lesson is the case the owner hit, and it qualifies WITHOUT a deviceOnly flag
+  ---
+  duration_ms: 0.369167
+  type: 'test'
+  ...
+# Subtest: CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit
+ok 22 - CARDIAC strip programs are self-contained, while the wired adapter example still needs its circuit
+  ---
+  duration_ms: 1.077546
+  type: 'test'
+  ...
+# Subtest: an example that really is missing its circuit still gets the fault (mutation)
+ok 23 - an example that really is missing its circuit still gets the fault (mutation)
+  ---
+  duration_ms: 0.240102
+  type: 'test'
+  ...
+# Subtest: the surface and the gate share one predicate, not two copies of it
+ok 24 - the surface and the gate share one predicate, not two copies of it
+  ---
+  duration_ms: 2.354373
+  type: 'test'
+  ...
+# Subtest: device-only and missing-circuit messages follow the selected locale with English fallback
+ok 25 - device-only and missing-circuit messages follow the selected locale with English fallback
+  ---
+  duration_ms: 0.778044
+  type: 'test'
+  ...
+# (node:15) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/example-device-only.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# node:internal/modules/run_main:107
+#     triggerUncaughtException(
+#     ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'scratch-vm' imported from /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/bw-makecode/array-definite-overwrite.js
+#     at Object.getPackageJSONURL (node:internal/modules/package_json_reader:331:9)
+#     at packageResolve (node:internal/modules/esm/resolve:784:25)
+#     at moduleResolve (node:internal/modules/esm/resolve:873:18)
+#     at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+#     at nextResolve (node:internal/modules/esm/hooks:785:28)
+#     at resolve (file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/scripts/lib/gui-scope-hooks.mjs:65:22)
+#     at nextResolve (node:internal/modules/esm/hooks:785:28)
+#     at AsyncLoaderHooksOnLoaderHookWorker.resolve (node:internal/modules/esm/hooks:269:30)
+#     at handleMessage (node:internal/modules/esm/worker:251:24)
+#     at Immediate.checkForMessages (node:internal/modules/esm/worker:193:28) {
+#   code: 'ERR_MODULE_NOT_FOUND'
+# }
+# Node.js v24.22.3
+# Subtest: test/makecode-export-arcade.test.mjs
+not ok 4 - test/makecode-export-arcade.test.mjs
+  ---
+  duration_ms: 417.972172
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/brickwright-unit-gates/test/makecode-export-arcade.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 25
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6857.119952

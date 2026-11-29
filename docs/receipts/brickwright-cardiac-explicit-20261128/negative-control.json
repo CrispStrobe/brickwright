@@ -1,0 +1,7 @@
+{
+  "fixture": "cardiac-night-light",
+  "mutation": "removed circuit field",
+  "oldDeviceOnly": true,
+  "fixedDeviceOnly": false,
+  "fixedMessage": "\"cardiac-night-light\" lists no circuit file, so there is nothing to place on the board."
+}

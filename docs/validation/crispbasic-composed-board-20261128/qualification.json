@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-28",
+  "testedSourceTree": "ea79f5dabfcff00d17c60e858a4b46df28de0494",
+  "compositionSourceTree": "40f29544e807f90f660f8933fc594d6c5b00fc6a",
+  "sourceChangesSinceTests": [],
+  "receiptOnlyChangesSinceTests": 34,
+  "checks": [
+    {
+      "log": "combined-board-editor.tap",
+      "passed": 156,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Complete source/editor registry, browser-profile, conversion, firmware-delivery and localization suites."
+    },
+    {
+      "log": "final-composed-gates.tap",
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "scope": "Complete gate coverage, direct child-process execution and source-shape suites; original manual video test restored."
+    },
+    {
+      "log": "combined-mirrors.json",
+      "findings": [],
+      "scope": "Actual check-mirrors.mjs including the canonical e2 live pin companion assertions."
+    }
+  ],
+  "canonicalSupplierEvidence": "../../docs/receipts/brickwright-i8086-corpus-20261128.json",
+  "hostedQualification": "Pending on the eventual final feature head. A separate312fffa6 production run reached12/14; the portable-library checkbox still causes implicit source regeneration and needs a product repair. These source checks do not substitute for that browser contract.",
+  "artifacts": {
+    "landing-gates.md": {
+      "sha256": "98112c9a8eb86a39bcb031e302e1b6fd1a60624b8a998a77cba4b5936b3bfb76",
+      "bytes": 7210
+    },
+    "arcade-checksum-triage.md": {
+      "sha256": "4e3b1f941b0c18c3a1eb4af5458d4b4a3337a4c4516cd77269ae393b6eeaebbb",
+      "bytes": 8044
+    },
+    "combined-mirrors.json": {
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "bytes": 3
+    },
+    "combined-board-editor.tap": {
+      "sha256": "4dc83858dfe42823ed9393c4b98dd0075771f09152313f463ac2bb668fddb4ee",
+      "bytes": 39215
+    },
+    "final-composed-gates.tap": {
+      "sha256": "633019eebf5a96aa5b74dfdc590791a68843bb7ed76003bd5741baf78b9b8b9a",
+      "bytes": 6395
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "pointers": 2,
+  "exactReasonsAccepted": true,
+  "movedReasonsRefused": true,
+  "missingDatesRefused": true,
+  "missingWorkflowsRefused": true,
+  "unitAndScopeGatesRetained": true
+}

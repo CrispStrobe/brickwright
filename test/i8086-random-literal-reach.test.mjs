@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {addedAnalogPrograms, assertAddedAnalogPrograms} from './helpers/i8086-gallery-cohort.mjs';
 import {existsSync, readdirSync} from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -99,7 +100,7 @@ const integerRandomEdges = [{
     inputName: 'VALUE'
 }];
 
-test('N2f production holds device 62 and mixed generation 62 without neutralisation',
+test('N2f production holds device 61 and mixed generation 61 without neutralisation',
     {timeout: 120000}, async () => {
         const report = await measureN2f({examples});
         assert.equal(report.schema, 'n2f-i8086-random-literal-reach-v1');
@@ -159,20 +160,35 @@ test('N2f production holds device 62 and mixed generation 62 without neutralisat
         // lattice variant. Parsed, refused and generated counts are unchanged.
         const labPrograms = readdirSync(examples).filter(name => name.startsWith('lab-') &&
             existsSync(join(examples, name, 'program.bw')));
-        assert.equal(labPrograms.length, 92, 'the lab-* gallery program count moved');
+        // Current shipping gallery compared with f906dba5c: the original 399
+        // programs all remain; 244 additional lab programs and 56 CP1 programs
+        // are all refused at retarget in each of the four variants. Their
+        // separate device/analog routes must not inflate i8086 generated reach.
+        const cp1Programs = readdirSync(examples).filter(name => name.startsWith('cp1-') &&
+            existsSync(join(examples, name, 'program.bw')));
+        // Since 9cf06d9b, 29 additional named analog benches contain no MCU
+        // statements and retain their retarget refusal. The real HC-SR04 Ping
+        // rewrite (ab87dc9f) is now a named parse refusal on i8086, rather than
+        // the former one-bit input approximation. No other emitted program is lost.
+        assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
+        assert.equal(cp1Programs.length, 56, 'the CP1 gallery program count moved');
         for (const variant of Object.values(report.variants)) {
-            for (const name of labPrograms) assert.ok(variant.retargetRefused.includes(name), name);
+            assertAddedAnalogPrograms(examples, variant.retargetRefused);
+            assert.ok(variant.parseFailed.includes('arduino-06-ping'), 'real HC-SR04 Ping must retain its named i8086 refusal');
+            for (const name of [...labPrograms, ...cp1Programs]) {
+                assert.ok(variant.retargetRefused.includes(name), name);
+            }
         }
         assert.deepEqual(report.variants.baseline.counts, {
-            programs: 399, retargetRefused: 227, parsed: 164, parseFailed: 8,
-            refused: 102, generatedHost: 0, generatedDevice: 62, generatedTotal: 62
+            programs: 728, retargetRefused: 556, parsed: 163, parseFailed: 9,
+            refused: 102, generatedHost: 0, generatedDevice: 61, generatedTotal: 61
         });
-        assert.equal(report.variants.literalOnly.counts.generatedTotal, 62);
+        assert.equal(report.variants.literalOnly.counts.generatedTotal, 61);
         assert.deepEqual(report.delta.literalOnly, [], 'literal neutralisation changed production reach');
-        assert.equal(report.variants.randomOnly.counts.generatedTotal, 62);
+        assert.equal(report.variants.randomOnly.counts.generatedTotal, 61);
         assert.deepEqual(report.delta.randomOnly, [], 'random neutralisation changed production reach');
-        assert.equal(report.variants.randomAndLiteral.counts.generatedTotal, 62);
-        assert.equal(report.variants.randomAndLiteral.counts.generatedDevice, 62);
+        assert.equal(report.variants.randomAndLiteral.counts.generatedTotal, 61);
+        assert.equal(report.variants.randomAndLiteral.counts.generatedDevice, 61);
         assert.deepEqual(report.delta.randomAndLiteral, [],
             'combined neutralisation changed production reach');
         assert.deepEqual(report.transforms.randomAndLiteral.integerRandomEdges, integerRandomEdges,
@@ -313,19 +329,19 @@ test('hosted CI compile-backs every production DEVICE C body', {skip: !process.e
         // literal text, so it adds a neutralised body too (60 -> 65 across
         // variants, 54 -> 58 distinct per variant; measured locally with the
         // same SmallerC route, every body compiled).
-        assert.equal(report.compile.baseline.compiled.length, 62);
-        assert.deepEqual(report.compile.baseline.failed, []);
-        assert.equal(report.compile.literalOnly.compiled.length, 62);
-        assert.deepEqual(report.compile.literalOnly.failed, []);
-        assert.equal(report.compile.randomOnly.compiled.length, 62);
-        assert.deepEqual(report.compile.randomOnly.failed, []);
-        assert.equal(report.compile.randomAndLiteral.compiled.length, 62);
-        assert.deepEqual(report.compile.randomAndLiteral.failed, []);
-        assert.equal(report.compile.uniqueDeviceBodies, 65,
-            'lesson 56 adds one body; crystal-ball, three #49 literal-print programs and ascii-table each add a neutralised body');
+        // Real HC-SR04 Ping no longer emits on i8086. The other 61 programs
+        // must all compile, including every raw electrical pin write fixed by
+        // the canonical producer; a missing/failed body is never a new baseline.
+        for (const variant of ['baseline', 'literalOnly', 'randomOnly', 'randomAndLiteral']) {
+            assert.equal(report.compile[variant].compiled.length, 61);
+            assert.deepEqual(report.compile[variant].compiled, report.variants[variant].generatedDevice);
+            assert.deepEqual(report.compile[variant].failed, []);
+        }
+        assert.equal(report.compile.uniqueDeviceBodies, 64,
+            'real HC-SR04 Ping leaves the former 65 bodies; crystal-ball, three #49 literal-print programs and ascii-table each still add a neutralised body');
         assert.deepEqual(report.compile.bodyDelta, {
-            baselineDistinct: 58,
-            completeDistinct: 58,
+            baselineDistinct: 57,
+            completeDistinct: 57,
             addedPrograms: ['arduino-04-ascii-table', 'arduino-sk-p11-crystal-ball', 'idea-generator', 'reaction-duel', 'sense-pir-alarm'],
             removedPrograms: ['arduino-04-ascii-table', 'arduino-sk-p11-crystal-ball', 'idea-generator', 'reaction-duel', 'sense-pir-alarm']
         }, 'neutralising both released features did not replace exactly the ascii-table, crystal-ball and #49 literal-print bodies');

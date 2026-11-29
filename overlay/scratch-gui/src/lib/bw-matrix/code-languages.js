@@ -11,7 +11,18 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true}
 ];
 
-export const basicProfilesFor = device => basicProfiles.filter(profile => device ? profile.device === device : profile.device !== 'pico');
+// A browser interpreter executes the authored program on the host. Its
+// optional Circuit connection validates the displayed board separately; this
+// profile does not claim a native interpreter or a firmware toolchain.
+const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
+
+export const basicProfilesFor = device => {
+    const profiles = basicProfiles.filter(profile => device ? profile.device === device :
+        profile.device !== 'pico' && !profile.compiled);
+    // Preserve existing machine/profile defaults. Generic BBC BASIC already
+    // offers CrispBASIC; other targets need a separate public browser choice.
+    return !device || profiles.some(profile => profile.id === 'bbc') ? profiles : [...profiles, browserBasicProfile];
+};
 
 export const basicProfileFor = (device, preferred) => {
     const profiles = basicProfilesFor(device);
@@ -27,7 +38,7 @@ export function standaloneBasicDrafts (buffers) {
 
 export function codeLanguageAvailable (lang, device, {remoteImages = true, riscvHosted = true} = {}) {
     if (!device || lang === 'pseudocode') return true;
-    if (lang === 'basic') return (device !== 'pico' || remoteImages) && basicProfilesFor(device).length > 0;
+    if (lang === 'basic') return basicProfilesFor(device).some(profile => !profile.media || remoteImages);
     if (['fe', 'forth', 'tcl'].includes(lang)) return device === 'i8086' || (device === 'riscv32' && riscvHosted);
     if (device === 'spike') return lang === 'python';
     // DEVICE headers shared with extensions can predate the capability matrix.

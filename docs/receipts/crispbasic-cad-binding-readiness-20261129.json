@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-29T01:07:34.484386+00:00",
+  "purpose": "Await the actual rendered CAD motor and joint bindings before asserting their values",
+  "phase": "reviewed focused checkpoint; complete composed browser qualification required",
+  "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+  "compilerBase": "1b8c2053e284242e76c47e09ffe3fdac880b42b8",
+  "observedFailure": {
+    "run": 46205724017,
+    "artifact": 15288205465,
+    "zipSHA256": "ac6a011b8570080ad62b98acfc04d784706f322193248fb9b7a52bf89fb60e79",
+    "passed": 13,
+    "failed": 2,
+    "actualMotorValues": [
+      "",
+      ""
+    ],
+    "expectedMotorValues": [
+      "left",
+      "right"
+    ],
+    "laterScreenshot": "Correct left to drive-a and right to drive-b bindings are visible; no JavaScript page errors."
+  },
+  "qualification": {
+    "schema": "brickwright.crispbasic-cad-binding-readiness-review.v1",
+    "scope": "Driver-only public-DOM readiness correction. No app state, connections, scenario bodies, assertions or deadlines changed. Focused Node tests are not full browser qualification.",
+    "observedPush": {
+      "run": 46205724017,
+      "head": "1b8c2053e284242e76c47e09ffe3fdac880b42b8",
+      "artifact": 15288205465,
+      "archiveSha256": "ac6a011b8570080ad62b98acfc04d784706f322193248fb9b7a52bf89fb60e79",
+      "passed": 13,
+      "failed": 2,
+      "actualMotors": [
+        "",
+        ""
+      ],
+      "expectedMotors": [
+        "left",
+        "right"
+      ],
+      "laterScreenshotShowsExpectedBindings": true
+    },
+    "variants": {
+      "fe": {
+        "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+        "driverBefore": "9936939be41e6edfa6ecff1920a8abf544adbb21",
+        "driverAfter": "6248a76a40ee207ba91b9a9e560148e46694614b",
+        "testAfter": "306d4b69ff9be3192dfb7408529736148c7131f2",
+        "driverSha256": "0f7ae3ade4eb0fe782d39db2fb726805943b281c323a9ab0ae2028e4bbb848d8",
+        "commonInsertionLines": 13,
+        "scenarios": [
+          "production CodeMirror generates BBC BASIC from blocks and loads the interpreter only on Run",
+          "production portable source round trip survives reopening and preserves its required runtime",
+          "production portable generation drives the Circuit and To blocks preserves the refused source and project",
+          "production portable toggle drives the retained latch while the clamped net remains low",
+          "production undefined polling refuses and disables Run even after an error-banner newline",
+          "production file import preserves error lines, Latin-1 and recursive input suspension",
+          "production VDU renderer paints the expected pixels on identical repeated runs",
+          "production Stop interrupts a tight interpreter loop and Reset permits a fresh run",
+          "production Circuit import connects the displayed electrical solver and releases it on completion",
+          "production Circuit Stop and circuit-file replacement revoke a waiting run without late output",
+          "production BASIC drives the shipped Scout project and a second run resumes the same CAD world",
+          "production BASIC Stop releases pins and motor ownership without discarding or stepping CAD",
+          "production Connect Circuit refuses an absent supported board and ordinary BASIC stays usable",
+          "production missing runtime reports the build instruction without silently loading another engine"
+        ],
+        "assertionCalls": 183,
+        "deadlines": [
+          "timeout: 60000",
+          "setDefaultTimeout(30000)",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 30000",
+          "timeout: 60000",
+          "timeout: 30000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 120000",
+          "timeout: 120000",
+          "timeoutMs: 240000",
+          "timeout: 30000",
+          "timeoutMs: 240000"
+        ]
+      },
+      "compiler": {
+        "base": "1b8c2053e284242e76c47e09ffe3fdac880b42b8",
+        "driverBefore": "0f366ac302a64be48e0ddbdb943b14b81b66d48c",
+        "driverAfter": "da6c4aa5e941971cebd193a8aebed3f265f586d1",
+        "testAfter": "306d4b69ff9be3192dfb7408529736148c7131f2",
+        "driverSha256": "0869955f661e0d229c6fcf0b64638f40fe88cd4342e3963a461b0976b5fcda1f",
+        "commonInsertionLines": 13,
+        "scenarios": [
+          "production CodeMirror generates BBC BASIC from blocks and loads the interpreter only on Run",
+          "production portable source round trip survives reopening and preserves its required runtime",
+          "production portable generation drives the Circuit and To blocks preserves the refused source and project",
+          "production portable toggle drives the retained latch while the clamped net remains low",
+          "production undefined polling refuses and disables Run even after an error-banner newline",
+          "production file import preserves error lines, Latin-1 and recursive input suspension",
+          "production VDU renderer paints the expected pixels on identical repeated runs",
+          "production Stop interrupts a tight interpreter loop and Reset permits a fresh run",
+          "production Circuit import connects the displayed electrical solver and releases it on completion",
+          "production Circuit Stop and circuit-file replacement revoke a waiting run without late output",
+          "production BASIC drives the shipped Scout project and a second run resumes the same CAD world",
+          "production BASIC Stop releases pins and motor ownership without discarding or stepping CAD",
+          "production Connect Circuit refuses an absent supported board and ordinary BASIC stays usable",
+          "production missing runtime reports the build instruction without silently loading another engine",
+          "production Compile BASIC loads the locked C99 compiler and retains authored BASIC"
+        ],
+        "assertionCalls": 201,
+        "deadlines": [
+          "timeout: 60000",
+          "setDefaultTimeout(30000)",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 30000",
+          "timeout: 60000",
+          "timeout: 30000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 120000",
+          "timeout: 120000",
+          "timeoutMs: 240000",
+          "timeout: 30000",
+          "timeoutMs: 240000"
+        ]
+      }
+    },
+    "validation": {
+      "casesPerVariant": 11,
+      "passesPerVariant": 11,
+      "failures": 0,
+      "skips": 0,
+      "delayedFrames": [
+        false,
+        false,
+        true
+      ],
+      "missingControls": 5,
+      "wrongControls": 8,
+      "removedWaitRejected": true,
+      "unchangedBaselineReproducesEmptyValues": true,
+      "shapeFindingsPerVariant": 0
+    }
+  },
+  "independentReview": {
+    "approved": true,
+    "exactDriverAndTestBlobsVerified": true,
+    "baselineReconstructedByRemovingOnly13LineInsertion": true,
+    "publicSelectorsMatchRenderedComponent": true,
+    "callbackSelfContainedForPlaywright": true,
+    "readOnlyDom": true,
+    "originalAssertionsAndAllDeadlinesUnchanged": true
+  },
+  "boundary": "The controlled regressions execute the actual predicate, with delayed, absent, wrong, reversed, duplicated and extra controls plus removal and no-write controls. They do not replace fresh production browser execution."
+}
