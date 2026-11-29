@@ -35,6 +35,7 @@
  */
 
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from './basic-startup.js';
+import {boardAtClockOrigin} from './board-clock-origin.js';
 import {loadCp1Monitor} from '../cp1-monitor.js';
 import {
     listBreakpoints, subscribeBreakpoints, toggleBreakpoint,
@@ -475,20 +476,6 @@ export function boardTimeBase (board, target) {
     const targetNs = target.timeNs();
     const base = boardNs - (typeof targetNs === 'bigint' ? targetNs : BigInt(Math.round(Number(targetNs) || 0)));
     return base > 0n ? base : 0n;
-}
-
-/** Give the 6502 adapter a board clock whose zero is the CPU's reset time. */
-export function boardAtClockOrigin (board) {
-    const origin = board.timeNs;
-    if (typeof origin !== 'bigint' || origin === 0n) return board;
-    const advanceTo = time => board.advanceTo(origin + time);
-    return new Proxy(board, {
-        get (target, key) {
-            if (key === 'advanceTo') return advanceTo;
-            const value = Reflect.get(target, key);
-            return typeof value === 'function' ? value.bind(target) : value;
-        }
-    });
 }
 
 /**
@@ -3405,7 +3392,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (wiredBoard && (db.board !== wiredBoard || !machineConfig)) throw new Error('The Z80 circuit changed before boot.');
         if (declaredMachine && typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board) {
-            targetOpts.board = db.board;
+            targetOpts.board = boardAtClockOrigin(db.board);
             board = db.board;
         }
         readyMsg += ` — ${db.why}`;
@@ -3789,7 +3776,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const db = virtualHardware || floppyBoot ? {board: null, why: 'virtual PC'} : designerBoard();
         if (typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board) {
-            targetOpts.board = db.board;
+            targetOpts.board = boardAtClockOrigin(db.board);
             board = db.board;
         }
         readyMsg += ` — ${db.why}`;
