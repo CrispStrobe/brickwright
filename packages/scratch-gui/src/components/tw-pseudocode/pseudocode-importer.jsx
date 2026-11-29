@@ -104,6 +104,14 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
+import AcademyPanel from './academy-panel.jsx';
+import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
+import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academyRuntimeIdentity,
+    normalizeAcademyAssistance}
+    from '../../lib/academy-assessment.mjs';
+import {loadAcademyProgress, saveAcademyProgress, appendAcademyAttempt, exportAcademyProgress}
+    from '../../lib/academy-progress.mjs';
+import {exportAcademySource} from '../../lib/academy-export.mjs';
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
@@ -115,6 +123,11 @@ import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.
 // gui.jsx's tab order: the FPGA tab follows Circuit. Stated here because the
 // handoff has to name a tab index and a wrong one silently switches to Sounds.
 const FPGA_TAB_INDEX = 5;
+
+// The upstream locale-keyed IntlProvider remounts the GUI when its language
+// changes. Keep only an owned in-memory Academy handoff for that same VM; a
+// page reload has no such handoff and uses the explicit saved-progress entry.
+const academyWorkspaceHandoffs = new WeakMap();
 
 const L10N = {
     en: {
@@ -1367,6 +1380,7 @@ class PseudocodeImporter extends React.Component {
             // driver (shim / remote / on-brick), plus async/await and event-hat switches.
             driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic',
             codeDocument: null, codeTarget: null, codeRuntime: null,
+            academy: null,
             spikeUsbRoute: typeof navigator !== 'undefined' &&
                 (/iPad|iPhone|Android/i.test(navigator.userAgent) ||
                     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'bridge' : 'direct',
@@ -1429,6 +1443,8 @@ class PseudocodeImporter extends React.Component {
         this.openCodeFile = this.openCodeFile.bind(this);
         this.saveCodeFile = this.saveCodeFile.bind(this);
         this._autosaveTimer = null;
+        this._academyRequestSerial = 0;
+        this._onAcademyBeforeUnload = event => this.onAcademyBeforeUnload(event);
     }
 
     onHardwareState = () => this.forceUpdate();
@@ -1538,6 +1554,7 @@ class PseudocodeImporter extends React.Component {
     };
 
     componentDidMount () {
+        window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onStopCodeRun);
         this.bindCodeStopRuntime();
         this._unmounted = false;
@@ -1757,6 +1774,8 @@ class PseudocodeImporter extends React.Component {
             this.props.onPendingBundleHandled();
         }
         this.props.onReady();
+        this.restoreAcademyWorkspace();
+        if (this.props.academyRequest) this.openAcademyRequest(this.props.academyRequest);
     }
 
     /**
@@ -1813,6 +1832,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        this.updateAcademyOwnership(prevProps, prevState);
+        if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
+            this.openAcademyRequest(this.props.academyRequest);
+        }
         const hardware = this._picoBasicHardware;
         if (hardware && (prevProps.vm !== this.props.vm || this.state.lang !== 'basic' ||
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
@@ -1849,9 +1872,9 @@ class PseudocodeImporter extends React.Component {
         // once per keystroke. Watches the ACTIVE tab, both its language and
         // its text, so switching tabs re-saves under the new language.
         const activeBuffer = this.state.lang === 'basic' ? this.standaloneBasicProfile()?.id || 'basic' : this.state.lang;
-        if (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
+        if (!this.academyOwnsDocument() && (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
             prevState.basicProfile !== this.state.basicProfile ||
-            prevState.buffers[activeBuffer] !== this.state.buffers[activeBuffer]) {
+            prevState.buffers[activeBuffer] !== this.state.buffers[activeBuffer])) {
             if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
             this._autosaveTimer = setTimeout(() => {
                 this._autosaveTimer = null;
@@ -1906,7 +1929,483 @@ class PseudocodeImporter extends React.Component {
         return {buffers: {...state.buffers, [saved.lang]: saved.code}};
     }
 
+    async loadAcademyPack () {
+        const module = await import(/* webpackChunkName: "academy-python-trial" */ '../../lib/academy/pack.json');
+        return module.default || module;
+    }
+
+    onAcademyBeforeUnload (event) {
+        // The platform cannot promise to finish asynchronous storage work while
+        // unloading. Warn only while this session has work that is not durable.
+        if (!this._academyRestoring && (!this._academyRecord ||
+            !(this._academyDirty || this._academyDraftTimer || this._academySaveTask ||
+            this._academySaveError || Object.keys(this._academyTransientDrafts || {}).length))) return;
+        event.preventDefault();
+        event.returnValue = '';
+    }
+
+    retainAcademyWorkspace () {
+        // A failed project commit can replace the VM's project without a
+        // bundle-loaded event. Preserve the draft, but never hand its retired
+        // document back to the replacement project during a locale remount.
+        if (this.state.codeDocument === this._academyOwnedDocument) this.captureAcademyDraft();
+        const saved = this._academyRecord ? this.persistAcademyProgress() : Promise.resolve(false);
+        if (!this.academyOwnsDocument() || !this._academyPrevious) return;
+        const handoff = {vm: this.props.vm, targets: this._academyTargets,
+            previous: this._academyPrevious, pack: this._academyPack,
+            sourceState: this.codeDocumentState(this.codeDocumentSnapshot()),
+            lessonId: this.state.academy.lessonId, activityId: this.state.academy.activityId,
+            transientDrafts: this._academyTransientDrafts, storage: this._academyStorage,
+            requestSerial: this._academyRequestSerial};
+        // The old owner may still be writing the last draft. The replacement
+        // must receive its acknowledged revision before attempting another save.
+        handoff.ready = Promise.resolve(saved).then(() => ({record: this._academyRecord,
+            writable: this._academyWritable, error: this._academySaveError}));
+        academyWorkspaceHandoffs.set(this.props.vm, handoff);
+    }
+
+    restoreAcademyWorkspace () {
+        const handoff = academyWorkspaceHandoffs.get(this.props.vm);
+        if (!handoff) return Promise.resolve(false);
+        academyWorkspaceHandoffs.delete(this.props.vm);
+        const restoring = (async () => {
+            const saved = await handoff.ready;
+            if (this._unmounted || this.props.vm !== handoff.vm ||
+                this.props.vm.runtime?.targets !== handoff.targets || this.state.academy || this._academyOpening) return false;
+            // A project/bundle/source loaded during the remount takes priority.
+            // Reopen only over the exact retained ordinary Code document.
+            const previousDocument = handoff.previous.state.codeDocument;
+            try {
+                if (serializeCodeDocument(this.codeDocumentSnapshot()) !== serializeCodeDocument(previousDocument)) return false;
+            } catch { return false; }
+            this._academyPack = handoff.pack;
+            this._academyRecord = saved.record;
+            this._academyWritable = saved.writable;
+            this._academySaveError = saved.error;
+            this._academyStorage = handoff.storage;
+            this._academyTransientDrafts = handoff.transientDrafts;
+            this._academyPrevious = handoff.previous;
+            this._academyRequestSerial = handoff.requestSerial;
+            this._academyVm = this.props.vm;
+            this._academyTargets = handoff.targets;
+            this._academyOwnedDocument = handoff.sourceState.codeDocument;
+            this._academyRetiredDocument = null;
+            this._academyCheckRequestId = null;
+            this._academyNextCheck = null;
+            this.setState({...handoff.sourceState,
+                academy: {lessonId: handoff.lessonId, activityId: handoff.activityId, record: saved.record,
+                    result: null, choiceId: '', detached: false, notice: '', saveError: saved.error,
+                    saveStatus: saved.error || Object.keys(handoff.transientDrafts || {}).length ? 'unsaved' : 'saved'},
+                libraryProgram: null, libraryTarget: null, cp1Active: false, cardiacActive: false,
+                kim1Active: false, microtronicActive: false, asmRunDevice: null, importedPython: true,
+                authoredSources: {python: handoff.sourceState.buffers.python}, output: null, status: '',
+                busy: false, running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '',
+                codeRunLabel: '', conversionReport: null}, () => {
+                this.captureAcademyDraft();
+                this.persistAcademyProgress();
+            });
+            return true;
+        })();
+        this._academyRestoring = restoring;
+        return restoring.finally(() => {
+            if (this._academyRestoring === restoring) this._academyRestoring = null;
+        });
+    }
+
+    academyContext (state = this.state) {
+        const academy = state.academy;
+        const pack = this._academyPack;
+        if (!academy || !pack) return null;
+        const lesson = pack.lessons.find(item => item.id === academy.lessonId);
+        const activity = lesson?.activities.find(item => item.id === academy.activityId);
+        if (!lesson || !activity) return null;
+        return {pack, lesson, activity, locale: academyLocale(this.props.locale),
+            source: state.buffers.python || '', sourceRevision: state.codeDocument?.revision,
+            assistance: normalizeAcademyAssistance(this._academyRecord?.assistance[activity.id])};
+    }
+
+    academyOwnsDocument (state = this.state) {
+        return Boolean(state.academy && !state.academy.detached && this._academyVm === this.props.vm &&
+            this._academyTargets === this.props.vm.runtime?.targets &&
+            state.codeDocument === this._academyOwnedDocument && state.lang === 'python' &&
+            state.codeDocument?.runtime === 'skulpt' && state.codeDocument?.target === null &&
+            state.buffers.python === state.codeDocument.code && !state.libraryProgram && !state.libraryTarget &&
+            !state.cp1Active && !state.cardiacActive && !state.kim1Active && !state.microtronicActive);
+    }
+
+    async openAcademyRequest (request) {
+        if (!request || typeof request.lessonId !== 'string') return;
+        if (this._academyRestoring) await this._academyRestoring;
+        if (this._unmounted) return;
+        const opening = {request, vm: this.props.vm, document: this.state.codeDocument,
+            targets: this.props.vm.runtime?.targets, lang: this.state.lang, source: this.activeCode()};
+        this._academyOpening = opening;
+        try {
+            const pack = await this.loadAcademyPack();
+            if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
+                this.props.vm.runtime?.targets !== opening.targets) return;
+            const requestedLesson = pack.lessons.find(item => item.id === request.lessonId);
+            if (!requestedLesson) throw new Error('unknown-lesson');
+            if (!this.academyOwnsDocument()) {
+                if (opening.source.trim() && !(await confirmAsync(academyUI(this.props.locale).openConfirm))) return;
+                if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
+                    this.props.vm.runtime?.targets !== opening.targets) return;
+                if (this.state.codeDocument !== opening.document || this.state.lang !== opening.lang ||
+                    this.activeCode() !== opening.source) {
+                    this.setState({status: academyUI(this.props.locale).changedWhileOpening});
+                    return;
+                }
+                if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
+                this._autosaveTimer = null;
+                const saved = this.writeAutosave();
+                if (!saved && opening.source.length) {
+                    this.setState({status: this._codeSaveError || this._codeRestoreError ||
+                        academyUI(this.props.locale).storageError});
+                    return;
+                }
+                const state = this.state;
+                // Keep the prior source owner and independent machine drafts,
+                // without reviving an old run or its output on return.
+                const retained = this.codeDocumentState(this.codeDocumentSnapshot());
+                for (const key of ['lang', 'buffers', 'authoredSources', 'importedPython', 'libraryProgram',
+                    'libraryTarget', 'cp1Active', 'cardiacActive', 'kim1Active', 'microtronicActive',
+                    'asmRunDevice', 'asmMode', 'asmDialect', 'asmListing', 'basicProfile', 'basicEngine',
+                    'basicLineNumbers', 'basicPortableLibrary', 'basicFilename']) retained[key] = state[key];
+                this._academyPrevious = {vm: this.props.vm, targets: opening.targets, state: retained,
+                    restoreError: this._codeRestoreError, saveError: this._codeSaveError};
+            }
+            this._academyPack = pack;
+            if (!this._academyRecord || this._academyRecord.packId !== pack.id) {
+                try { this._academyStorage = localStorage; } catch { this._academyStorage = null; }
+                const restored = loadAcademyProgress(this._academyStorage, pack);
+                this._academyRecord = restored.record;
+                this._academyWritable = restored.writable;
+                this._academySaveError = restored.error;
+            }
+            const selection = this._academyRecord.selection;
+            const lesson = request.resume === true && selection ?
+                pack.lessons.find(item => item.id === selection.lessonId) || requestedLesson : requestedLesson;
+            const activityId = request.activityId || (selection?.lessonId === lesson.id && selection.activityId);
+            this.selectAcademyActivity(lesson.id,
+                lesson.activities.find(item => item.id === activityId)?.id || lesson.activities[0].id);
+        } catch (error) {
+            if (!this._unmounted && this._academyOpening === opening) {
+                this.setState({status: academyUI(this.props.locale).loadFailed});
+            }
+        } finally {
+            if (this._academyOpening === opening) {
+                this._academyOpening = null;
+                this.props.onAcademyRequestHandled(request.requestId);
+            }
+        }
+    }
+
+    selectAcademyActivity (lessonId, activityId, {reset = false} = {}) {
+        if (!this._academyPrevious || this._academyPrevious.vm !== this.props.vm ||
+            this._academyPrevious.targets !== this.props.vm.runtime?.targets) return false;
+        const pack = this._academyPack;
+        const lesson = pack?.lessons.find(item => item.id === lessonId);
+        const activity = lesson?.activities.find(item => item.id === activityId);
+        const asset = pack?.codeAssets.find(item => item.id === (activity?.starterRef || activity?.exampleRef));
+        if (!lesson || !activity || !asset || typeof asset.source !== 'string') return false;
+        if (!reset && this.academyOwnsDocument()) this.captureAcademyDraft();
+        this._academyCheckRequestId = null;
+        this.disposeCodeRun();
+        const draft = activity.kind === 'code' &&
+            (this._academyTransientDrafts?.[activity.id] || this._academyRecord.drafts[activity.id]);
+        const source = draft ? draft.source : asset.source;
+        const document = createCodeDocument({lang: 'python', code: source, target: null, runtime: 'skulpt'});
+        if (draft) document.revision = draft.sourceRevision + 1;
+        const sourceState = this.codeDocumentState(document);
+        this._academyOwnedDocument = sourceState.codeDocument;
+        this._academyVm = this.props.vm;
+        this._academyTargets = this.props.vm.runtime?.targets;
+        this._academyRetiredDocument = null;
+        const record = {...this._academyRecord, selection: {lessonId, activityId}};
+        // Revisiting a prediction after its worked example cannot be presented
+        // as an unseen prediction. Locale switches retain the same assistance.
+        if (activity.kind === 'workedExample') {
+            const prediction = lesson.activities.find(item => item.kind === 'prediction');
+            if (prediction) record.assistance = {...record.assistance, [prediction.id]:
+                normalizeAcademyAssistance({...record.assistance[prediction.id], workedExampleRevealed: true})};
+        }
+        this._academyRecord = record;
+        this.setState({...sourceState, academy: {lessonId, activityId, record,
+            result: null, choiceId: '', detached: false, notice: '', saveStatus: 'unsaved',
+            saveError: this._academySaveError || null},
+        libraryProgram: null, libraryTarget: null, cp1Active: false, cardiacActive: false,
+        kim1Active: false, microtronicActive: false, asmRunDevice: null, importedPython: true,
+        authoredSources: {python: source}, output: null, status: '', langMenuOpen: false,
+        busy: false, running: false, conversionReport: null}, () => {
+            this.captureAcademyDraft();
+            this.persistAcademyProgress();
+        });
+        return true;
+    }
+
+    captureAcademyDraft (state = this.state) {
+        const context = this.academyContext(state);
+        if (!context || context.activity.kind !== 'code' || state.lang !== 'python') return;
+        const draft = {source: context.source, sourceRevision: context.sourceRevision,
+            locale: context.locale, semanticRevision: context.lesson.semanticRevision,
+            translationVersion: context.lesson.localeRevisions[context.locale].revision};
+        if (context.source.length > 65536) {
+            this._academyTransientDrafts = {...this._academyTransientDrafts, [context.activity.id]: draft};
+            if (!this._unmounted) this.setState(current => current.academy ? {
+                academy: {...current.academy, saveStatus: 'unsaved'}} : null);
+            return;
+        }
+        if (this._academyTransientDrafts) delete this._academyTransientDrafts[context.activity.id];
+        this._academyRecord = {...this._academyRecord, drafts: {...this._academyRecord.drafts,
+            [context.activity.id]: draft}};
+        this._academyDirty = true;
+    }
+
+    updateAcademyOwnership (prevProps, prevState) {
+        if (!this.state.academy) return;
+        if (!this.academyOwnsDocument() && !this.state.academy.detached) {
+            const previousOwned = prevState.codeDocument === this._academyOwnedDocument;
+            if (this.state.codeDocument === this._academyOwnedDocument) {
+                this._academyRetiredDocument = this._academyOwnedDocument;
+            }
+            this._academyOwnedDocument = null;
+            this._academyVm = null;
+            this._academyTargets = null;
+            this._academyPrevious = null;
+            this._academyCheckRequestId = null;
+            if (previousOwned) this.captureAcademyDraft(prevState);
+            this.disposeCodeRun();
+            this.setState(state => ({academy: {...state.academy, detached: true, result: null,
+                record: this._academyRecord}}));
+            this.persistAcademyProgress();
+        } else if (prevProps.locale !== this.props.locale) {
+            this._academyCheckRequestId = null;
+            this.setState(state => ({academy: {...state.academy, result: null, choiceId: ''}}));
+        }
+    }
+
+    persistAcademyProgress () {
+        this._academyDirty = true;
+        if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
+        this._academyDraftTimer = null;
+        if (this._academySaveTask) return this._academySaveTask;
+        if (!this._academyWritable) {
+            if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                record: this._academyRecord, saveStatus: 'unsaved', saveError: this._academySaveError}} : null);
+            return Promise.resolve(false);
+        }
+        const task = async () => {
+            while (this._academyDirty) {
+                this._academyDirty = false;
+                const snapshot = this._academyRecord;
+                if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                    record: this._academyRecord, saveStatus: 'saving'}} : null);
+                const saved = await saveAcademyProgress(this._academyStorage, snapshot);
+                if (!saved.ok) {
+                    this._academySaveError = saved.error;
+                    this._academyWritable = false;
+                    if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                        record: this._academyRecord, saveStatus: 'unsaved', saveError: saved.error}} : null);
+                    return false;
+                }
+                const changed = this._academyRecord !== snapshot;
+                this._academyRecord = changed ? {...this._academyRecord, revision: saved.record.revision} : saved.record;
+                this._academyDirty = changed;
+                this._academySaveError = null;
+                if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                    record: this._academyRecord, saveStatus: Object.keys(this._academyTransientDrafts || {}).length ? 'unsaved' :
+                        changed ? 'saving' : 'saved', saveError: null}} : null);
+            }
+            return true;
+        };
+        this._academySaveTask = task().finally(() => { this._academySaveTask = null; });
+        return this._academySaveTask;
+    }
+
+    academyCurrentAttempt (requestId = this._academyCheckRequestId) {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'code' || !requestId) return null;
+        try { return createAcademyAttempt({...context, requestId}); } catch { return null; }
+    }
+
+    async checkAcademyActivity () {
+        if (!this.academyOwnsDocument() || this.state.running) return;
+        const requestId = `academy-${Date.now()}-${++this._academyRequestSerial}`;
+        this._academyCheckRequestId = requestId;
+        const attempt = this.academyCurrentAttempt(requestId);
+        if (!attempt) {
+            this.setState(state => ({academy: {...state.academy, result: {status: 'unsupported'}}}));
+            return;
+        }
+        this.captureAcademyDraft();
+        this.setState(state => ({academy: {...state.academy, result: null}}));
+        // One-shot internal handoff: React's ordinary onClick event is never
+        // interpreted as a grading request by run().
+        this._academyNextCheck = attempt;
+        await this.run();
+    }
+
+    finishAcademyCheck (attempt, execution) {
+        if (this._unmounted || this._academyRecord?.packId !== attempt.packId) return;
+        const result = gradeAcademyOutput(attempt, execution, this.academyCurrentAttempt());
+        this._academyRecord = appendAcademyAttempt(this._academyRecord, attempt.activityId, result);
+        this.setState(state => state.academy ? {academy: {...state.academy, record: this._academyRecord,
+            ...(state.academy.activityId === attempt.activityId && this._academyCheckRequestId === attempt.requestId
+                ? {result} : {})}} : null);
+        this.persistAcademyProgress();
+    }
+
+    chooseAcademyPrediction (choiceId) {
+        const context = this.academyContext();
+        if (!this.academyOwnsDocument() || context?.activity.kind !== 'prediction' ||
+            !context.activity.choices.some(choice => choice.id === choiceId)) return;
+        this.setState(state => ({academy: {...state.academy, choiceId, result: null}}));
+    }
+
+    checkAcademyPrediction () {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'prediction') return;
+        const choiceId = this.state.academy.choiceId;
+        if (!context.activity.choices.some(choice => choice.id === choiceId)) return;
+        const grade = gradeAcademyPrediction({activity: context.activity, choiceId, assistance: context.assistance});
+        const result = {...grade, packId: context.pack.id, packVersion: context.pack.contentVersion,
+            packDigest: context.pack.packDigest,
+            lessonId: context.lesson.id, activityId: context.activity.id, semanticRevision: context.lesson.semanticRevision,
+            locale: context.locale, translationVersion: context.lesson.localeRevisions[context.locale].revision,
+            source: context.source, sourceRevision: context.sourceRevision,
+            graderVersion: 'academy-prediction-v1', requestId: `prediction-${Date.now()}-${++this._academyRequestSerial}`,
+            runtimeIdentity: academyRuntimeIdentity(context.pack)};
+        this._academyRecord = appendAcademyAttempt(this._academyRecord, context.activity.id, result);
+        this._academyRecord = {...this._academyRecord, assistance: {...this._academyRecord.assistance,
+            [context.activity.id]: {...context.assistance, workedExampleRevealed: true}}};
+        this.setState(state => ({academy: {...state.academy, result, record: this._academyRecord}}));
+        this.persistAcademyProgress();
+    }
+
+    revealAcademyAssistance (hintId, solution = false) {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'code') return;
+        if (!solution && !context.activity.hints.some(hint => hint.id === hintId)) return;
+        const assistance = {...context.assistance,
+            hintIds: solution ? context.assistance.hintIds || [] :
+                [...new Set([...(context.assistance.hintIds || []), hintId])],
+            solutionRevealed: Boolean(solution || context.assistance.solutionRevealed)};
+        this._academyRecord = {...this._academyRecord, assistance: {...this._academyRecord.assistance,
+            [context.activity.id]: assistance}};
+        this.setState(state => ({academy: {...state.academy, record: this._academyRecord}}));
+        this.persistAcademyProgress();
+    }
+
+    async resetAcademyActivity () {
+        const academy = this.state.academy;
+        const document = this.state.codeDocument;
+        if (!this.academyOwnsDocument() || !(await confirmAsync(academyUI(this.props.locale).resetConfirm))) return;
+        if (this._unmounted || this.state.academy?.activityId !== academy.activityId ||
+            this.state.codeDocument !== document || !this.academyOwnsDocument()) return;
+        const record = {...this._academyRecord};
+        for (const field of ['drafts', 'attempts', 'assistance', 'historyOmitted']) {
+            record[field] = {...record[field]};
+            delete record[field][academy.activityId];
+        }
+        this._academyRecord = record;
+        if (this._academyTransientDrafts) delete this._academyTransientDrafts[academy.activityId];
+        this.selectAcademyActivity(academy.lessonId, academy.activityId, {reset: true});
+    }
+
+    closeAcademy () {
+        if (!this.state.academy) return;
+        const owns = this.academyOwnsDocument();
+        const retainedDocument = this._academyOwnedDocument;
+        const retainedSource = this.state.codeDocument === retainedDocument;
+        if (retainedSource) this.captureAcademyDraft();
+        const previous = this._academyPrevious;
+        this._academyCheckRequestId = null;
+        if (retainedSource) this.disposeCodeRun();
+        if (!owns && retainedSource) this._academyRetiredDocument = retainedDocument;
+        this._academyOwnedDocument = null;
+        this._academyVm = null;
+        this._academyTargets = null;
+        this._academyPrevious = null;
+        this.persistAcademyProgress();
+        const restore = owns && previous && previous.vm === this.props.vm &&
+            previous.targets === this.props.vm.runtime?.targets;
+        if (restore) {
+            this._codeRestoreError = previous.restoreError;
+            this._codeSaveError = previous.saveError;
+        }
+        this.setState({...(restore ? previous.state : {}), academy: null,
+            ...(restore ? {status: '', output: null, running: false} : {})});
+    }
+
+    async exportAcademyCode (copy = false) {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument()) return;
+        const activityId = context.activity.id;
+        let notice;
+        try {
+            const exported = exportAcademySource(context.pack, context.activity, context.source);
+            if (copy) {
+                if (!navigator.clipboard?.writeText) throw new Error('clipboard-unavailable');
+                await navigator.clipboard.writeText(exported.text);
+            } else await downloadBlob(exported.filename, new Blob([exported.text], {type: 'text/x-python;charset=utf-8'}));
+            notice = copy ? 'copied' : 'exported';
+        } catch { notice = copy ? 'copy-failed' : 'export-failed'; }
+        if (!this._unmounted) this.setState(state => state.academy?.activityId === activityId ? {
+            academy: {...state.academy, notice}} : null);
+    }
+
+    async exportAcademyRecovery () {
+        if (!this._academyRecord) return;
+        if (this.academyOwnsDocument()) this.captureAcademyDraft();
+        try {
+            let record = {...this._academyRecord,
+                drafts: {...this._academyRecord.drafts, ...this._academyTransientDrafts}};
+            const context = this.academyOwnsDocument() && this.academyContext();
+            if (context?.activity?.kind === 'code') record = {...record, drafts: {...record.drafts,
+                [context.activity.id]: {source: context.source, sourceRevision: context.sourceRevision,
+                    locale: context.locale, semanticRevision: context.lesson.semanticRevision,
+                    translationVersion: context.lesson.localeRevisions[context.locale].revision}}};
+            const text = exportAcademyProgress(record, this._academyPack);
+            await downloadBlob('brickwright-academy-progress.json', new Blob([text], {type: 'application/json'}));
+        } catch {
+            if (!this._unmounted) this.setState(state => state.academy ? {
+                academy: {...state.academy, notice: 'export-failed'}} : null);
+        }
+    }
+
+    renderAcademyPanel () {
+        const context = this.academyContext();
+        if (!context) return null;
+        const academy = this.state.academy;
+        return <AcademyPanel {...context} record={academy.record} result={academy.result}
+            choiceId={academy.choiceId} running={this.state.running} owned={this.academyOwnsDocument()}
+            unsavedDrafts={Object.keys(this._academyTransientDrafts || {}).length}
+            saveStatus={academy.saveStatus} saveError={academy.saveError} notice={academy.notice}
+            onLesson={lessonId => {
+                const lesson = context.pack.lessons.find(item => item.id === lessonId);
+                if (lesson) this.selectAcademyActivity(lessonId, lesson.activities[0].id);
+            }}
+            onActivity={activityId => this.selectAcademyActivity(context.lesson.id, activityId)}
+            onChoice={choiceId => this.chooseAcademyPrediction(choiceId)}
+            onPrediction={() => this.checkAcademyPrediction()} onRun={() => this.run()}
+            onCheck={() => this.checkAcademyActivity()} onStop={this._onStopCodeRun}
+            onHint={hintId => this.revealAcademyAssistance(hintId)}
+            onSolution={() => this.revealAcademyAssistance(null, true)}
+            onClose={() => this.closeAcademy()}
+            onResume={() => this.openAcademyRequest({lessonId: context.lesson.id, activityId: context.activity.id})}
+            onReset={() => this.resetAcademyActivity()} onExport={() => this.exportAcademyCode()}
+            onCopy={() => this.exportAcademyCode(true)} onRecovery={() => this.exportAcademyRecovery()} />;
+    }
+
     writeAutosave () {
+        // Academy drafts have their own versioned record. Project exports and
+        // ordinary Code autosave keep the document retained before the trial.
+        if (this.academyOwnsDocument()) return !(this._academyPrevious?.restoreError || this._academyPrevious?.saveError);
+        // Ownership can expire before the loader publishes a replacement Code
+        // document. Do not promote the still-visible Academy source into the
+        // newly accepted project's autosave, including after the panel closes.
+        if (this.state.codeDocument && (this.state.codeDocument === this._academyOwnedDocument ||
+            this.state.codeDocument === this._academyRetiredDocument)) return false;
         // An unreadable/future record is retained until an explicit new edit or
         // source load. Merely opening a tab must not overwrite it with emptiness.
         if (this._codeRestoreError) return false;
@@ -2506,6 +3005,7 @@ class PseudocodeImporter extends React.Component {
     // program but not a single comment — blocks carry no file-level text — so
     // a documented source can only survive as its own file.
     saveCodeFile () {
+        if (this.state.academy && this.academyOwnsDocument()) return this.exportAcademyCode();
         const code = this.activeCode() || '';
         if (!code.trim()) { this.setState({status: this.L.saveEmpty}); return; }
         const name = this.saveFileName();
@@ -3080,6 +3580,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
+        this._unmounted = true;
+        if (this._academyRecord) this.retainAcademyWorkspace();
+        if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
         window.removeEventListener('bw-library-code', this.openLibraryCode);
         window.removeEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
@@ -3304,6 +3808,7 @@ class PseudocodeImporter extends React.Component {
         return this.state.buffers[this.state.lang] ?? '';
     }
     setActiveCode (text) {
+        if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         this.invalidateArcadeReport();
         // A standalone BASIC profile edits its own draft beside the authored
@@ -3330,8 +3835,17 @@ class PseudocodeImporter extends React.Component {
             const target = nextDevice?.[1]?.toLowerCase() || s.libraryTarget;
             const next = this.withRetainedDrafts(this.codeDocumentState(editCodeDocument(this.codeDocumentSnapshot(s),
                 {lang: s.lang, code: text, generationOptions: this.codeGenerationOptions(s)})), s, s.lang, target);
+            const academy = this.academyOwnsDocument(s) ? {...s.academy, saveStatus: 'unsaved',
+                result: s.academy.result ? {...s.academy.result, status: 'stale'} : null} : null;
+            if (academy) this._academyOwnedDocument = next.codeDocument;
             return {...next, ...basicState, ...(nextDevice && {libraryTarget: null}),
+                ...(academy ? {academy} : {}),
                 authoredSources: {...hiddenCodeDrafts(s.authoredSources, s.buffers, target, s.lang), [s.lang]: text}};
+        }, () => {
+            if (!this.academyOwnsDocument()) return;
+            this.captureAcademyDraft();
+            if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
+            this._academyDraftTimer = setTimeout(() => this.persistAcademyProgress(), 600);
         });
     }
 
@@ -5479,12 +5993,18 @@ class PseudocodeImporter extends React.Component {
     // A worker is a Stop/responsiveness boundary, not a complete security sandbox.
     // Owned generated programs register their task lifetime with the worker.
     async run () {
+        const academyCheck = this._academyNextCheck || null;
+        this._academyNextCheck = null;
+        if (this.state.academy && this.academyOwnsDocument() &&
+            this.academyContext()?.activity.kind === 'prediction' && !this.state.academy.result) return;
+        if (!academyCheck) this._academyCheckRequestId = null;
         const lang = this.state.lang;
         this.disposeCodeRun();
         const document = this.codeDocumentSnapshot();
         const expectedRuntime = this.codeRuntimeFor(lang, document.target);
         if (document.runtime && document.runtime !== expectedRuntime) {
             this.setState({status: `The saved runtime ${document.runtime} is not available for this target. Source is preserved.`});
+            if (academyCheck) this.finishAcademyCheck(academyCheck, {status: 'unavailable'});
             return;
         }
         // Pico + Python: run in the SIMULATOR — boot MicroPython in rp2040js and
@@ -5542,6 +6062,7 @@ class PseudocodeImporter extends React.Component {
         });
         this._codeSession = session;
         const result = await session.promise;
+        if (academyCheck) this.finishAcademyCheck(academyCheck, result);
         if (!ownsRequest() || this._codeSession !== session) return;
         this._codeSession = null;
         const note = result.status === 'timeout' ? this.L.codeTimeout :
@@ -7670,6 +8191,9 @@ class PseudocodeImporter extends React.Component {
 
     render () {
         const codeInput = this.state.codeInput;
+        const academyReadOnly = this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code';
+        const academyPredictionPending = this.academyOwnsDocument() &&
+            this.academyContext()?.activity.kind === 'prediction' && !this.state.academy.result;
         // The selected .tab-panel is display:flex (row); like .blocks-wrapper we must
         // flex-grow to fill the column width, else we shrink to content (~660px) and
         // leave a big gap before the stage.
@@ -8021,7 +8545,7 @@ class PseudocodeImporter extends React.Component {
                             </span>
                         ) : null}
                         {(this.state.lang === 'python' || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button onClick={this.run} disabled={this.state.running}
+                            <button onClick={this.run} disabled={this.state.running || academyPredictionPending}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
                                 ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : 'JavaScript'}
@@ -8390,6 +8914,7 @@ class PseudocodeImporter extends React.Component {
                         {languageBar}
                     </div>
                 </details> : languageBar}
+                {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.state.microtronicActive ? (
                     <React.Suspense fallback={null}>
@@ -8667,14 +9192,14 @@ class PseudocodeImporter extends React.Component {
                         <FallbackEditor
                         value={this.activeCode()}
                         onChange={text => this.setActiveCode(text)}
-                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode)}
+                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                     }>
                         <CMEditor
                             ref={ref => { this._cmEditor = ref; }}
                             value={this.activeCode()}
                             onChange={text => this.setActiveCode(text)}
-                            readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode)}
+                            readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                         />
@@ -8684,7 +9209,7 @@ class PseudocodeImporter extends React.Component {
                     <FallbackEditor
                         value={this.activeCode()}
                         onChange={text => this.setActiveCode(text)}
-                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode)}
+                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                 )}
 
@@ -8889,6 +9414,9 @@ class PseudocodeImporter extends React.Component {
 }
 
 PseudocodeImporter.propTypes = {
+    academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
+        requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
+    onAcademyRequestHandled: PropTypes.func,
     onCp1CodeSlot: PropTypes.func,
     onCardiacCodeSlot: PropTypes.func,
     onCardiacToolsSlot: PropTypes.func,
@@ -8907,6 +9435,8 @@ PseudocodeImporter.propTypes = {
 };
 
 PseudocodeImporter.defaultProps = {
+    academyRequest: null,
+    onAcademyRequestHandled: () => {},
     isVisible: true,
     pendingBundleDetail: null,
     onPendingBundleHandled: () => {},

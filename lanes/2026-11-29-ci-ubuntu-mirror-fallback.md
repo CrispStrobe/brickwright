@@ -1,7 +1,8 @@
 # Preserve distinct official Ubuntu mirror fallbacks — 2026-11-29
 
 - Owner: Codex, completing the owner's approved Academy work and proper main landing.
-- Status: CLAIMED; implementation begins only after this claim merges.
+- Status: DONE — bounded implementation and local controls in PR #1875;
+  final-head hosted qualification remains required before landing.
 - Base: `ef4383dc651009d028d8899cfc1e53f1667c045c`.
 - Isolation: dedicated Academy checkout; carry this bounded prerequisite repair in `work/academy-foundations-2026-11-29` / PR #1875.
 
@@ -24,3 +25,21 @@ Preserve suites, components, architecture restrictions, signing keys and signatu
 The existing `scripts/prepare-playwright-apt.mjs` is independently hard-pinned by sealed x86 bootstrap proofs. Keep that helper, its existing tests, the x86/Tauri workflows, controllers/readers and all of their authorization hashes byte-identical. The new entry point applies only to ordinary Build jobs. Do not auto-refresh the old proof's pins or reopen its authorization.
 
 Main advanced through #1876 and #1878 during diagnosis. Preserve those project-state and documentation changes, integrate their exact main ancestry, and exercise the project-state ownership controls alongside the Academy checks before the next hosted qualification.
+
+## Implementation receipt
+
+Claim #1880 merged as `c63c783996d187019590c6280c1a085ee92878a8` before implementation.
+The new entry point exchanges only existing URI tokens for an unambiguous pair
+with distinct explicit priorities and equal selection metadata. It retains the
+archive preference and Azure fallback; ambiguous layouts stay unchanged.
+Only the five ordinary Build preparation calls change. The Academy-owned
+ordinary-build browser gate is a separate acceptance addition in the same PR.
+
+The original transform fails six of the 13 complete mirror/setup controls;
+the repaired transform passes 13/13. Existing x86 setup/consumer controls pass
+35/35, and existing browser resource controls pass 9/9, without skips. The
+sealed helper retains blob `56b92f9c138ef028209a00591968e1e4dae0567b` and SHA-256
+`96a9eca89dda196a4b2013919eee1b7240cc83810b3ec120326676ac4ad59857`.
+The final combined local group passes 408/408. The [failure and repair receipt](../docs/academy-trial/2026-11-29/ci-mirror-repair.json)
+retains evidence and the exact remaining hosted gate. No mirror-availability,
+package-installation or CI success is inferred from these local controls.

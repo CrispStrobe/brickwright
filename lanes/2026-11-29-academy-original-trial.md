@@ -1,7 +1,9 @@
 # Academy original Python trial — 2026-11-29
 
 - Owner: Codex, implementing the owner's approved Academy audit and next steps.
-- Status: CLAIM; implementation begins only once this claim is merged into main.
+- Status: DONE — bounded technical implementation and local qualification in
+  [PR #1875](https://github.com/CrispStrobe/brickwright/pull/1875); the full
+  learner/content gate remains open and landing requires the final-head CI gate.
 - Base: `8643ce9c0e26f047210b29b6108e410a6e2e8111`.
 - Isolation: one dedicated checkout and implementation branch with incremental remote checkpoints.
 
@@ -74,3 +76,67 @@ sources, runtime packages, board/device routes or pins.
 - Follow normal exact-head qualification and reviewed non-force landing.
   Publish incremental commits before expanding the slice; release the claim
   with implementation receipts and remaining gates, not claims of mastery.
+
+## Implementation and acceptance receipt
+
+PR #1874 merged this claim before implementation. The trial now has three
+canonical EN/DE lessons and 12 activities, including six code tasks, with
+23 original Python assets and one separately admitted optional 0BSD code
+reference. The deterministic generator enforces component provenance, exact
+evidence/notices, the bounded Skulpt 1.2.0 runtime and supported schemas.
+
+The existing Code document and owned worker execute the trial. Exact-source
+attempts, separate prediction evidence, assistance records, scoped reset,
+revision-checked local persistence and attributed source/recovery downloads
+are implemented. Prior Code work and its separate drafts survive admission
+and closing; source/project ownership changes prevent stale restoration.
+The actual browser uncovered the locale provider's full GUI remount. A
+same-VM/project/source handoff now waits for pending saves and retains the
+active Academy workspace, while clearing old feedback and worker ownership.
+
+Local acceptance at source commit
+[`fea4c981`](https://github.com/CrispStrobe/brickwright/commit/fea4c9813aeb1dd801bd71dbce5a8d73f9a9b9a6):
+
+- 190 focused tests pass, with no failures or skips; this includes the
+  Academy, complete catalogue, existing document/worker and CI-wiring checks.
+- Production webpack build succeeds. Its two warnings concern the existing
+  asset and entrypoint size recommendations, not compilation failures.
+- The real desktop Chromium journey passes 22/22 scenarios: all 21 distinct
+  prediction/reference/alternate/wrong fixtures, EN/DE UI, actual locale
+  remount, stale-result refusal, assistance, save/reopen/reload, downloads,
+  Stop/rerun and continued access to all 102 legacy lessons. It observes
+  32 real workers and zero page errors. The optional source yields `900`
+  through ordinary Code without awarding Academy credit.
+- Generator `--check`, dependency-store verification and mirrored-source
+  checks pass. The browser proof is called by the existing lightartwork CI
+  shard, retaining verdicts, logs and artifacts.
+
+[Qualification metadata](../docs/academy-trial/2026-11-29/qualification.json),
+[raw browser receipt](../docs/academy-trial/2026-11-29/result.json) and
+[focused-test log](../docs/academy-trial/2026-11-29/focused-tests.log) preserve
+the source tree, hashes, browser/flags, results and limits. The initial receipt
+commit adds documentation only to that qualified product source. Hosted CI
+then found a missing production ownership helper in the generated BASIC
+browser shell. The narrow helper repair and its 87 passing consumer checks
+are recorded in [the CI repair receipt](../docs/academy-trial/2026-11-29/ci-harness-repair.json);
+at that checkpoint all 66 previously qualified product file hashes remained unchanged. Normal
+automatic final-head GitHub qualification remains the landing gate; no
+duplicate workflow is manually dispatched.
+
+Main subsequently advanced through #1876 and #1878. The composed source retains
+those changes and now fences active/pending Academy ownership by project-target
+identity, including accepted-project final-commit failure. The actual loader
+regression failed before the fix; current Academy and project-state controls
+pass without restoring retired Code or losing the recoverable draft. The
+ordinary PR build runs the full Academy browser journey against its own build,
+with the child failure verdict and evidence retained. The final local group
+passes 408 checks without failures or skips; separate sealed-x86 compatibility
+controls pass 35/35. See the [composed receipt](../docs/academy-trial/2026-11-29/composed-qualification.json).
+The separately merged #1880 claim owns only the ordinary-Build mirror fallback
+repair; sealed bootstrap helpers and their authorization hashes are unchanged.
+
+This releases the technical slice, not the full EDU-9a acceptance gate.
+Novice observation, proficient human English/German review, native/offline
+behavior and broader CPython compatibility remain open. Saved-draft recovery
+and an unload warning are implemented; instant crash-proof persistence,
+recovery-file import and high-stakes assessment are not claimed.

@@ -1,0 +1,21 @@
+✔ Ubuntu mirror preparation retains suites, components, architectures and signing authority (1.332725ms)
+✔ unrelated repositories, lookalike hosts and signing fields are never rewritten (0.235171ms)
+✔ actual apt files are updated once, retaining permissions and unrelated content (13.211235ms)
+✔ the actual runner mirror-list indirection preserves fallback priorities and signing fields (8.314111ms)
+✔ Tauri test prepares the official mirror from repository root before package installation (1.885939ms)
+✔ ordinary CI prefers the official archive without discarding the distinct runner fallback (2.247738ms)
+✔ numeric priorities determine preference regardless of line order and retain matching metadata (0.320818ms)
+✔ an already preferred archive leaves all bytes unchanged (0.240738ms)
+✔ ambiguous priorities, endpoint multiplicity and different mirror scopes are not reconfigured (0.668105ms)
+✔ comments, unrelated repositories and lookalike hosts remain byte-identical around the known pair (0.360707ms)
+✔ real source files retain direct normalization, signatures, mirror indirection, permissions and idempotence (20.481573ms)
+✔ ordinary Build uses the fallback entry point in all five existing preparation steps (17.411862ms)
+✔ sealed x86 and Tauri consumers keep the original entry point (2.074059ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 177.812879

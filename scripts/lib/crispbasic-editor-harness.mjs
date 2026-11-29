@@ -17,6 +17,9 @@ export function extractCrispBasicEditorMethods(sourceText) {
         ['    async runCrispBasic (code) {', '    // Fetch examples/index.json once'],
         ['    componentWillUnmount () {', '    // Current-locale string table'],
         ['    activeCode () {', '    // Lazily import the compiler'],
+        // Editing and teardown consult this production ownership predicate.
+        // The BASIC-only shell has no active Academy workspace.
+        ['    academyOwnsDocument (state = this.state) {', '    async openAcademyRequest (request) {'],
         ['    codeDevice () {', '    // Publish the device of the successfully loaded project'],
         ['    selectedBasicProfile () {', '    picoBasicHardwareText (key) {'],
         ['    disposeCodeRun () {', '    submitCodeInput (event, expectedInput = this.state.codeInput) {'],
@@ -65,7 +68,7 @@ export default class CrispBasicEditorHarness extends React.Component {
         this.state = {
             lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicConnectCircuit: false,
             basicConnectCad: false, basicPortableLibrary: false, basicLineNumbers: false,
-            libraryTarget: null, authoredSources: {},
+            libraryTarget: null, authoredSources: {}, academy: null,
             basicFilename: props.filename || 'browser-editor.bas', basicOutputRunId: 0,
             basicInputMethod: null, basicInputValue: '', basicInputError: '', basicDiagnostic: null,
             basicWarnings: [], basicGenerationFailed: false,
