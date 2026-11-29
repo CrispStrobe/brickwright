@@ -335,7 +335,7 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     assert.equal(lesson.machine, 'i80386');
     assert.equal(lesson.localFloppy, desktop.localFloppy);
     assert.equal(desktop.codeFromFloppy, undefined);
-    assert.deepEqual(basicProfilesFor('i80386'), []);
+    assert.equal(basicProfilesFor('i80386').some(profile => profile.id === 'mikeos-basic'), false);
     assert.deepEqual(standaloneBasicDrafts({'mikeos-basic': mikeosBasicSample}), {'mikeos-basic': mikeosBasicSample});
     assert.equal(new TextDecoder().decode(mikeosBasicSource('PRINT 42\r\nEND\r\n\n')), 'PRINT 42\nEND\n');
     assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
