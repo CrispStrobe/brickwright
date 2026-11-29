@@ -11,6 +11,8 @@ import {bindPanelToBoard} from 'bw-board/controller-binding.js';
 import {createDebugTarget} from 'bw-board/debug-target-factory.js';
 import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
+import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
+import {extract8086Machine} from 'bw-board/i8086-extract.js';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
 
 import {MS_PROFILE} from 'bw-board/basic-machine-runner.js';
@@ -25,6 +27,7 @@ const cui = new URL('file://' + require.resolve('bw-circuit-ui'));
 const {Circuit} = await import(new URL('./model/circuit.js', cui));
 const {setEngine} = await import(new URL('./engine.js', cui));
 const {flatWire} = await import(new URL('./model/wire-endpoints.js', cui));
+const {registerSidecar} = await import(new URL('./model/parts-registry.js', cui));
 const {find6502LcdWiring, make6502LcdHelloRom} =
     await import(new URL('./model/m6502-lcd-preset.js', cui));
 registerAllDevices();
@@ -189,6 +192,28 @@ test('BASIC startup ignores other lines, retries refused serial input and stops 
     startup.answer('WIDTH? ', send(true));
     startup.answer('WIDTH? ', send(true));
     assert.deepEqual(calls, ['\r', '\r', '\r']);
+});
+
+test('the extracted 8086 drives the seated LEDs on the physical board', () => {
+    const {files} = index.find(item => item.id === 'i8086-blink');
+    for (const kind of ['i8255', '74hc138', '74hc04']) {
+        registerSidecar(json(cui, `./parts-data/${kind}.json`));
+    }
+    const circuit = Circuit.fromJSON(json(examples, files.circuit));
+    assert.equal(circuit.netlistError, null);
+    assert.ok(circuit.getPart('ppi86').seat);
+    const config = extract8086Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    assert.ok(config.ok, config.reasons.join(', '));
+    const rom = readFileSync(new URL(files.rom, examples));
+    const adapter = createI8086Adapter({config: {clockHz: 4_772_727, ...config}, rom,
+        romAt: 0x100000 - rom.length});
+    adapter.attachBoard(circuit.board);
+    adapter.advanceNs(250_000_000);
+    for (const lit of [true, false, true]) {
+        assert.equal(circuit.board.ledBrightness('led0') > 0.1, lit);
+        for (let led = 1; led < 8; led++) assert.equal(circuit.board.ledBrightness(`led${led}`), 0);
+        adapter.advanceNs(500_000_000);
+    }
 });
 
 test('the actual display bench selects the four-bit ROM and mirrors physical LCD text into Controller', () => {

@@ -72,6 +72,8 @@ const FILES = [
     ['src/utils/cardiacExamples.js', path.join(lib, 'cardiac-examples.js')],
     ['src/utils/cp1Program.js', path.join(lib, 'cp1-program.js')],
     ['src/utils/sb3Creator.js', path.join(lib, 'sb3-creator.js')],
+    ['src/utils/cowgol.js', path.join(lib, 'cowgol.js')],
+    ['src/utils/riscvConsole.js', path.join(lib, 'riscvConsole.js')],
     ['src/utils/procedureParameterConstraints.js', path.join(lib, 'procedureParameterConstraints.js')],
     // The referee: reference trace interpreter + comparator (corpus-and-oracles.md).
     ['src/utils/traceOracle.js', path.join(lib, 'trace-oracle.js')],
