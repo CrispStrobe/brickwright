@@ -18,6 +18,10 @@ try {
         localStorage.setItem('bw-right-pane-hidden', '1');
     });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
+    const menuOrder = ['bw-file-menu-trigger', 'bw-edit-menu-trigger', 'bw-settings-menu-trigger'];
+    await page.getByTestId(menuOrder[2]).waitFor();
+    assert.deepEqual(await page.locator(menuOrder.map(id => `[data-testid="${id}"]`).join(',')).evaluateAll(
+        buttons => buttons.map(button => button.dataset.testid)), menuOrder);
     const openTab = name => page.getByRole('tab', {name, exact: true}).click();
     const blocksTools = page.getByTestId('bw-blocks-actions-trigger');
     await blocksTools.click();
