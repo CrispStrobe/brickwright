@@ -1355,7 +1355,11 @@ class CircuitTab extends React.Component {
                 ? (circuit.parts.size ?? circuit.parts.length ?? 0) : 0;
             const hadParts = this.state.circuit && this.state.circuit.parts
                 ? (this.state.circuit.parts.size ?? this.state.circuit.parts.length ?? 0) : 0;
-            if (nParts === 0 && hadParts > 0 && !virtualCardiac) {
+            // Moving the designer to a different pane mounts an empty model
+            // before it reapplies the current file. Keep the runner through that
+            // transient frame; an empty replacement or actual edit can stop it.
+            const restoringFile = this.state.circuitData?.parts?.length > 0;
+            if (nParts === 0 && hadParts > 0 && !virtualCardiac && !restoringFile) {
                 this.setState(st => ({stopToken: (st.stopToken || 0) + 1}));
             }
         } catch { /* never block circuit publication */ }
@@ -1424,6 +1428,9 @@ class CircuitTab extends React.Component {
      * fire on the circuit arriving, only on a change to it.
      */
     handleCircuitEdit (detail) {
+        if (detail?.parts === 0 && this.state.board && window.__bwMachineExtracted?.kind !== 'cardiac') {
+            this.handleProjectStop();
+        }
         notifyUndoState();
         if (typeof window === 'undefined') return;
         window.dispatchEvent(new CustomEvent('bw-circuit-changed', {detail: detail || {}}));
