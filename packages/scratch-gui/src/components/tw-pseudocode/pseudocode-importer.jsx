@@ -1616,10 +1616,11 @@ class PseudocodeImporter extends React.Component {
             python: () => this.run(),
             javascript: () => this.run(),
             asm: this.state.asmMode === 'source' && (() => this.assembleAndRun()),
-            c: libraryProgram ? this.runLibraryProgram : target === 'riscv32' ? () => this.runCOnRiscv()
-                : target === 'z80' ? () => this.runCOnZ80()
-                    : target === 'i8086' ? () => this.runCOn8086()
-                        : sketchBoardFor(this.currentDevice()) ? () => this.runSketchOnAvr() : null
+            c: libraryProgram ? this.runLibraryProgram : this.directCExecutionTarget() ?
+                () => this.runDirectC() : target === 'riscv32' ? () => this.runCOnRiscv()
+                    : target === 'z80' ? () => this.runCOnZ80()
+                        : target === 'i8086' ? () => this.runCOn8086()
+                            : sketchBoardFor(this.currentDevice()) ? () => this.runSketchOnAvr() : null
         };
         if (!actions[lang]) return;
         event.preventDefault();
@@ -4961,6 +4962,68 @@ ${pseudo}`;
         return String(t).trim() || 'program';
     }
 
+    directCExecutionTarget () {
+        const device = this.codeDevice();
+        if (!device) return {kind: 'stage', label: this.L.noChips};
+        if (!remoteToolchainsAllowed()) return null;
+        const target = asmTargetForDevice(device);
+        if (stcRunFor(target)) return {kind: 'emulator', target, format: 'ihx', label: device.toUpperCase()};
+        const arm = armRunFor(target);
+        if (arm && ['rp2040', 'stm32f030'].includes(target)) {
+            return {kind: arm.kind, target, format: 'bin', label: DEVICE_BY_ID[device]?.label || device};
+        }
+        if (target === 'eater6502' || device === 'w65c02') {
+            return {kind: 'rom', target: 'eater6502', format: 'bin', label: 'Ben Eater 6502'};
+        }
+        if (device === 'esp8266') return {kind: 'esp8266', target: device, format: 'bin', label: 'ESP8266'};
+        return null;
+    }
+
+    async runDirectC () {
+        if (this.state.lang !== 'c' || this.state.busy || this.state.running) return;
+        const route = this.directCExecutionTarget();
+        const device = this.codeDevice();
+        const source = this.activeCode();
+        if (!route || !source.trim()) return;
+        const german = pickLocale(this.props.locale) === 'de';
+        if (route.kind === 'stage') {
+            if (!/^\/\* @bw-program\b/m.test(source)) {
+                this.setState({status: german ?
+                    'Die Scratch-Bühne führt C-Programme im Brickwright-Format aus. Wähle für C-Firmware eine Maschine.' :
+                    'Scratch stage runs C programs in Brickwright’s format. Select a machine to run C firmware.'});
+                return;
+            }
+            try {
+                const applied = await this.compile({strict: true, scratchExample: true});
+                if (applied?.isCurrent() && !applied.stc?.device) this.props.vm.greenFlag();
+            } catch { /* compile publishes the refusal with its line information. */ }
+            return;
+        }
+
+        const vm = this.props.vm;
+        const buffers = this.state.buffers;
+        const current = () => !this._unmounted && this.props.vm === vm &&
+            this.state.lang === 'c' && this.state.buffers === buffers && this.codeDevice() === device;
+        this.setState({busy: true, output: null, status: german ? 'C wird kompiliert…' : 'Compiling C…'});
+        try {
+            const built = await this.hostedCompileC(source, route.target, route.format);
+            if (!current()) return;
+            const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
+            if (!bytes.length) throw new Error(german ? 'Der Compiler hat kein Programm geliefert.' :
+                'The compiler returned an empty program.');
+            const detail = route.kind === 'emulator' ?
+                stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
+                route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom'} :
+                    {format: 'firmware', kind: route.kind, target: route.target,
+                        firmware: {name: built.filename || 'program.bin', bytes, device}};
+            this.deliverAssembly(detail, null, german ? `C für ${route.label} erstellt.` : `Built C for ${route.label}.`);
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message), output: error.log || null});
+        } finally {
+            if (!this._unmounted) this.setState({busy: false});
+        }
+    }
+
     /**
      * ▶ Run C on 8086 — the C tab's offline route, and the last cell of the
      * 8086 column to close.
@@ -7814,6 +7877,12 @@ ${document.code}` : document.code;
                     else parseWarnings.push(`could not reach the Keil translator (${t.error}) — parsing the original`);
                 }
                 const res = await this.readC(text);
+                if (strict && scratchExample && /@bw-program/.test(text)) {
+                    // The host reader places its diagnostics before the script
+                    // headers. Refuse them instead of running a partial program.
+                    const diagnostics = /^(?:# [^\n]*\n)+/.exec(res.pseudocode)?.[0];
+                    if (diagnostics) throw new Error(diagnostics.trimEnd().split('\n').map(line => line.slice(2)).join(' · '));
+                }
                 source = this.convertedSource(res); parseWarnings = parseWarnings.concat(res.warnings || []);
             }
             if (validateCrispBasicPseudocode(source)) throw crispBasicModeError('To blocks');
@@ -9113,6 +9182,7 @@ ${document.code}` : document.code;
         const showDriverOptions = ['python', 'javascript'].includes(this.state.lang) &&
             !(this.state.lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) && Boolean(codeDevice) &&
             /_[a-z]+\.|Driver/.test(this.activeCode());
+        const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const renderCodeControls = menu => (
             <React.Fragment>
                     <div data-testid={menu ? undefined : "bw-code-action-row"} style={{display: 'inline-flex', alignSelf: 'center',
@@ -9146,7 +9216,7 @@ ${document.code}` : document.code;
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
-                        {this.currentDevice() === 'pico' && !picoBasicHardware && this.state.lang !== 'basic' ? (
+                        {this.currentDevice() === 'pico' && !picoBasicHardware && !['basic', 'c'].includes(this.state.lang) ? (
                             <button data-code-action="run" onClick={this.deployToPico} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
@@ -9209,6 +9279,16 @@ ${document.code}` : document.code;
                             <button data-code-action="download" type="button" onClick={() => this.exportI8086('img')} disabled={this.state.busy}
                                 data-testid="bw-export-8086-img-menu" title={this.L.export8086ImgTitle}>{this.L.export8086Img}</button>
                         </>}
+                        {directC && <button data-code-action="run" type="button" data-testid="bw-run-direct-c-menu"
+                            disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
+                            onClick={() => this.runDirectC()} style={actionBtn}>
+                            {german ? `Auf ${directC.label} ausführen` : `Run on ${directC.label}`}
+                        </button>}
+                        {menu && this.state.lang === 'c' && codeDevice === 'pico' && remoteToolchainsAllowed() &&
+                            <button data-code-action="download" type="button" data-testid="bw-c-pico-uf2-menu"
+                                disabled={this.state.busy || !this.activeCode().trim()} onClick={this.deployPicoUf2} style={actionBtn}>
+                                {german ? 'Pico-Firmware (.uf2) herunterladen' : 'Download Pico firmware (.uf2)'}
+                            </button>}
                         {/* The C tab's ▶, and it is the same shape as the one
                             above: build for the selected device and start it. It
                             appears only where a LOCAL C route exists, because the
