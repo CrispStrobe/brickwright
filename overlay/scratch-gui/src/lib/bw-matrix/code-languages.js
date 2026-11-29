@@ -11,11 +11,11 @@ const basicProfiles = [
     {id: 'pico-bbcbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040'},
     {id: 'pico-piccolo', device: 'pico', dialect: 'piccolo', media: 'piccolobasic-rp2040', standalone: true},
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
+    // Unmodified PicoBB plus the CrispBASIC portable library typed in as BASIC.
+    {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
-    {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true},
-    // Unmodified PicoBB plus the CrispBASIC portable library typed in as BASIC.
-    {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'}
+    {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
 ];
 
 // A browser interpreter executes the authored program on the host. Its
