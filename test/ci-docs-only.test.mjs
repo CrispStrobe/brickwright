@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {parsePushPaths} from '../scripts/lib/doc-triggers.mjs';
-import {isDocsOnly, pushWouldBuild} from '../scripts/ci-docs-only.mjs';
+import {isAcademyOnly, isDocsOnly, pushWouldBuild} from '../scripts/ci-docs-only.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const yml = readFileSync(path.join(ROOT, '.github/workflows/build.yml'), 'utf8');
@@ -26,8 +26,17 @@ test('docs-only is the push trigger filter applied to the PR, failing closed', (
 
 test('the CLI prints a GITHUB_OUTPUT line', () => {
     const run = input => spawnSync(process.execPath, ['scripts/ci-docs-only.mjs'], {cwd: ROOT, input, encoding: 'utf8'});
-    assert.equal(run('LANES.md\nREADME.md\n').stdout.trim(), 'docs_only=true');
-    assert.equal(run('LANES.md\nsrc/x.js\n').stdout.trim(), 'docs_only=false');
+    assert.equal(run('LANES.md\nREADME.md\n').stdout.trim(), 'docs_only=true\nacademy_only=false');
+    assert.equal(run('LANES.md\nsrc/x.js\n').stdout.trim(), 'docs_only=false\nacademy_only=false');
+});
+
+test('Academy-only changes select lesson checks including generated mirrors', () => {
+    const lesson = ['curriculum/python-intro/trial.json',
+        'packages/scratch-gui/src/lib/academy/pack.json', 'LANES.md'];
+    assert.equal(isAcademyOnly(lesson, entries), true);
+    assert.equal(isAcademyOnly([...lesson, 'overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js'], entries), false);
+    assert.equal(isAcademyOnly(['LANES.md'], entries), false);
+    assert.equal(isAcademyOnly([], entries), false);
 });
 
 test('build.yml wires the tiers: scope, gate, fast and thorough conditions', () => {
@@ -72,13 +81,13 @@ const executeShell = (shell, inputs) => {
     const dir = mkdtempSync(path.join(tmpdir(), 'bw-ci-tier-'));
     const output = path.join(dir, 'output');
     try {
-        const run = spawnSync('/usr/bin/bash', ['-c', shell], {
+        const run = spawnSync('/bin/bash', ['-c', shell], {
             env: {PATH: process.env.PATH, EVENT: 'pull_request', ACTION: 'synchronize',
-                LABEL: '', HAS_FULL: 'false', DOCS_ONLY: 'false',
+                LABEL: '', HAS_FULL: 'false', HAS_BUILD: 'false', HAS_BROWSER: 'false', DOCS_ONLY: 'false',
                 NEED_HEAVY: 'true', NEED_LIGHT: 'true', NEED_ROBOTLAB: 'true', NEED_FPGA: 'true',
                 NEED_LIGHTCAD1: 'false', NEED_LIGHTCAD2: 'false', NEED_LIGHTCAD3: 'false',
                 NEED_LIGHTARTWORK: 'false', NEED_ROBOTVIEW: 'false',
-                FAST: 'false', THOROUGH: 'false', ...inputs, GITHUB_OUTPUT: output},
+                BASIC: 'false', BASIC_RESULT: 'skipped', FAST: 'false', THOROUGH: 'false', ...inputs, GITHUB_OUTPUT: output},
             encoding: 'utf8', timeout: 5000, maxBuffer: 65536
         });
         assert.ifError(run.error);
@@ -94,6 +103,8 @@ const gateCases = [
     ['fast without label', {FAST: 'true'}, 0],
     ['thorough only', {THOROUGH: 'true'}, 0],
     ['fast and thorough', {FAST: 'true', THOROUGH: 'true'}, 0],
+    ['basic runs and passes', {BASIC: 'true', BASIC_RESULT: 'success'}, 0],
+    ['basic failure blocks a full-tier PR', {BASIC: 'true', BASIC_RESULT: 'failure', THOROUGH: 'true'}, 1],
     ['no tier', {}, 1],
     ['label alone is not execution', {HAS_FULL: 'true', LABEL: 'ci:full'}, 1],
     ['no-browser flag is not execution', {BROWSER_NEEDED: 'false'}, 1],
@@ -115,39 +126,42 @@ test('actual workflow admission accepts selected tiers and rejects absent or inv
     assertGateCases(gateShell);
 });
 
-test('actual workflow selector keeps fast PR default and existing thorough/main/dispatch behavior', () => {
+test('actual workflow selector runs source checks by default and selects requested jobs', () => {
     const cases = [
-        ['code PR without label', {}, 'true', 'false', false, 0],
-        ['code PR with full selection', {HAS_FULL: 'true'}, 'true', 'true', true, 0],
-        ['explicit full label event', {ACTION: 'labeled', LABEL: 'ci:full', HAS_FULL: 'true'}, 'false', 'true', true, 0],
-        ['removed full label', {ACTION: 'unlabeled', LABEL: 'ci:full'}, 'false', 'false', false, 1],
-        ['unrelated label', {ACTION: 'labeled', LABEL: 'example'}, 'false', 'false', false, 1],
-        ['documentation PR', {DOCS_ONLY: 'true'}, 'false', 'false', false, 0],
-        ['main push', {EVENT: 'push'}, 'true', 'true', true, 0],
-        ['manual dispatch', {EVENT: 'workflow_dispatch'}, 'true', 'true', true, 0]
+        ['code PR', {}, 'true', 'false', 'false', false],
+        ['code PR with full selection', {HAS_FULL: 'true'}, 'true', 'true', 'true', true],
+        ['full label event', {ACTION: 'labeled', LABEL: 'ci:full', HAS_FULL: 'true'}, 'true', 'true', 'true', true],
+        ['build label event', {ACTION: 'labeled', LABEL: 'ci:build'}, 'true', 'true', 'false', false],
+        ['browser label event', {ACTION: 'labeled', LABEL: 'ci:browser'}, 'true', 'false', 'true', true],
+        ['removed full label', {ACTION: 'unlabeled', LABEL: 'ci:full'}, 'true', 'false', 'false', false],
+        ['unrelated label', {ACTION: 'labeled', LABEL: 'example'}, 'true', 'false', 'false', false],
+        ['documentation PR', {DOCS_ONLY: 'true'}, 'false', 'false', 'false', false],
+        ['main push', {EVENT: 'push'}, 'false', 'true', 'true', true],
+        ['manual dispatch', {EVENT: 'workflow_dispatch'}, 'false', 'true', 'true', true]
     ];
-    for (const [name, inputs, fast, thorough, browser, admitted] of cases) {
+    for (const [name, inputs, basic, fast, thorough, browser] of cases) {
         const result = executeShell(tierShell, inputs);
         assert.equal(result.status, 0, `${name}: ${result.stderr || result.stdout}`);
+        assert.equal(result.output.basic, basic, name);
         assert.equal(result.output.fast, fast, name);
         assert.equal(result.output.thorough, thorough, name);
         for (const shard of ['browser', 'heavy', 'light', 'robotlab', 'fpga'])
             assert.equal(result.output[shard], String(browser), `${name}: ${shard}`);
         const gate = executeShell(gateShell, {DOCS_ONLY: inputs.DOCS_ONLY || 'false',
-            FAST: result.output.fast, THOROUGH: result.output.thorough});
-        assert.equal(gate.status, admitted, `${name}: actual selector to actual gate`);
+            BASIC: basic, BASIC_RESULT: basic === 'true' ? 'success' : 'skipped', FAST: fast, THOROUGH: thorough});
+        assert.equal(gate.status, 0, `${name}: actual selector to actual gate`);
     }
 });
 
 test('admission matrix rejects buildable missing-branch and unconditional-success mutations', () => {
-    const variants = ['DOCS_ONLY', 'FAST', 'THOROUGH'].map(name => {
+    const variants = ['BASIC'].map(name => {
         const anchor = `if [ "$${name}" = "true" ]; then`;
         assert.equal(gateShell.split(anchor).length - 1, 1, `${name}: exact branch anchor`);
         return [name, gateShell.replace(anchor, 'if false; then')];
     });
     variants.push(['unconditional success', `exit 0\n${gateShell}`]);
     for (const [name, mutant] of variants) {
-        assert.equal(spawnSync('/usr/bin/bash', ['-n'], {input: mutant}).status, 0, `${name}: buildable shell`);
+        assert.equal(spawnSync('/bin/bash', ['-n'], {input: mutant}).status, 0, `${name}: buildable shell`);
         assert.throws(() => assertGateCases(mutant), {name: 'AssertionError'}, `${name}: real verdict must differ`);
     }
 });

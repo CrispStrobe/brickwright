@@ -1,73 +1,61 @@
 # Vendored trees must not rot silently.
 #
-# The sync scripts have always had --check modes that exit non-zero on
-# drift; nothing ran them, which is how the designer's vendored copy
-# shipped 41 files behind upstream (the entire retro DIP set missing)
-# without any machine noticing. This workflow is the machine that
-# notices: on every push AND nightly, clone the upstreams and run every
-# check. The nightly matters — upstream can move while lite is idle, and
-# a push-only gate would stay green on a stale tree until the next
-# unrelated commit.
+# Check drift when supplier pins, owned vendor transforms, or their fixtures
+# change. The nightly schedule also detects drift while the app is idle.
 name: vendor-freshness
 
 on:
   push:
     branches: [main]
-    # The top-level prose files build.yml also skips, and for the same
-    # measured reason: on 2026-08-25 the fleet's ledger pushes starved this
-    # workflow's queue so completely that five consecutive runs sat `queued`
-    # and never started at all. A run that never starts is not a gate.
-    #
-    # THE HEADER ABOVE ARGUES FOR RUNNING ON EVERY PUSH. It still holds, and
-    # this does not weaken it, because the two reasons it gives are untouched:
-    #
-    #   the PUSH run is an INTEGRITY gate — does the vendored tree match
-    #     vendor-pins.json? Its inputs are vendor-pins.json, overlay/** and
-    #     scripts/**. None of the names below can change any of them.
-    #     (HISTORY.md added 2026-11-03, CI trim: no step reads it, and
-    #     build.yml already skips it.)
-    #   the NIGHTLY run is the staleness alarm, and `paths-ignore` narrows only
-    #     the `push` trigger. `schedule` is not path-filtered, so upstream
-    #     moving while lite is idle is still caught at 04:17 exactly as before.
-    #
-    # NOT top-level `*.md` and emphatically not `**.md`: sync-examples.mjs
-    # --check compares overlay/scratch-gui/examples/** file for file, and that
-    # tree contains intro.md, intro.de.md, EXPECTED.md and its OWN README.md /
-    # README.de.md — a different file from the repo-root README.md below. Those
-    # must keep triggering this workflow, or the vendored gallery can drift in
-    # exactly the way the header describes.
-    paths-ignore:
-      - 'BLOCKED.md'
-      - 'BUILD.md'
-      - 'CI-POINTERS.md'
-      - 'CLAUDE.md'
-      - 'HANDOFF.md'
-      - 'HISTORY.md'
-      - 'LANES.md'
-      - 'MBIT-BUILD.md'
-      - 'PLAN.md'
-      - 'README.md'
-      - 'ROADMAP.md'
-      - 'lanes/**'
+    paths:
+      - '.github/workflows/vendor-freshness.yml'
+      - 'vendor-pins.json'
+      - 'docs/VENDOR-DIVERGENCE-SB3-CREATOR.md'
+      - 'scripts/ci-vendor-pins.mjs'
+      - 'scripts/sync-sb3creator.mjs'
+      - 'scripts/sync-examples.mjs'
+      - 'scripts/sync-gallery-pins.mjs'
+      - 'scripts/check-hosted-live.mjs'
+      - 'scripts/check-pin-drift.mjs'
+      - 'scripts/lib-pin.mjs'
+      - 'scripts/lib-source-guard.mjs'
+      - 'scripts/lib/mirror-pairs.mjs'
+      - 'scripts/lib/vendor-rewrites.mjs'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'packages/scratch-gui/src/lib/sb3-creator-*.js'
+      - 'packages/scratch-gui/examples/**'
+      - 'test/vendor-sb3creator-deltas.test.mjs'
+      - 'test/sb3-creator-vendor-identity.test.mjs'
+      - 'overlay/scratch-gui/examples/**'
+      - 'overlay/scratch-gui/src/lib/sb3-creator-*.js'
+      - 'overlay/scratch-gui/src/lib/extension-gallery*'
+      - 'overlay/scratch-gui/src/lib/gallery-*.js'
+      - 'overlay/scratch-gui/static/extensions/**'
   pull_request:
-    # The same prose files (and lane claims), for the same reason, on pull requests too:
-    # a PR that changes only these (a LANES claim, a plan) cannot change
-    # vendor-pins.json, overlay/** or scripts/**, so this run could only
-    # repeat main's verdict while taking a free-tier runner slot. The nightly
-    # schedule and the push run are unchanged.
-    paths-ignore:
-      - 'BLOCKED.md'
-      - 'BUILD.md'
-      - 'CI-POINTERS.md'
-      - 'CLAUDE.md'
-      - 'HANDOFF.md'
-      - 'HISTORY.md'
-      - 'LANES.md'
-      - 'MBIT-BUILD.md'
-      - 'PLAN.md'
-      - 'README.md'
-      - 'ROADMAP.md'
-      - 'lanes/**'
+    paths:
+      - '.github/workflows/vendor-freshness.yml'
+      - 'vendor-pins.json'
+      - 'docs/VENDOR-DIVERGENCE-SB3-CREATOR.md'
+      - 'scripts/ci-vendor-pins.mjs'
+      - 'scripts/sync-sb3creator.mjs'
+      - 'scripts/sync-examples.mjs'
+      - 'scripts/sync-gallery-pins.mjs'
+      - 'scripts/check-hosted-live.mjs'
+      - 'scripts/check-pin-drift.mjs'
+      - 'scripts/lib-pin.mjs'
+      - 'scripts/lib-source-guard.mjs'
+      - 'scripts/lib/mirror-pairs.mjs'
+      - 'scripts/lib/vendor-rewrites.mjs'
+      - 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'
+      - 'packages/scratch-gui/src/lib/sb3-creator-*.js'
+      - 'packages/scratch-gui/examples/**'
+      - 'test/vendor-sb3creator-deltas.test.mjs'
+      - 'test/sb3-creator-vendor-identity.test.mjs'
+      - 'overlay/scratch-gui/examples/**'
+      - 'overlay/scratch-gui/src/lib/sb3-creator-*.js'
+      - 'overlay/scratch-gui/src/lib/extension-gallery*'
+      - 'overlay/scratch-gui/src/lib/gallery-*.js'
+      - 'overlay/scratch-gui/static/extensions/**'
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:

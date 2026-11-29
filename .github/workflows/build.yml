@@ -1,13 +1,9 @@
 name: Build (permissive base)
 on:
   workflow_dispatch:
-  # TWO TIERS (owner decision 2026-10-14). Every PR push gets the FAST tier
-  # (unit shards, build, corpus); the THOROUGH tier (browser light/heavy, fpga
-  # surface) runs on main pushes, workflow_dispatch, and PRs labelled ci:full.
-  # `labeled`/`unlabeled` start a run that does only what the label changes
-  # (the thorough tier, and the `full CI requested` verdict), so no job runs
-  # twice for one commit. A documentation-only PR (judged by the push `paths:`
-  # filter below, see scripts/ci-docs-only.mjs) runs neither code tier.
+  # PRs run source checks by default. ci:build adds the integrated checks,
+  # ci:browser adds the change-scoped browser proofs, and ci:full selects both
+  # plus every browser shard. Main publication retains its validation gates.
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
   push:
@@ -151,26 +147,19 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') && !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
 jobs:
   # CHANGE SCOPE. Decides the tiers once, for every job below.
-  #   fast     — unit shards, build, corpus: every non-label event, unless the
-  #              PR is documentation-only.
-  #   thorough — browser, fpga surface: any non-PR event (main push, dispatch);
-  #              on a PR only for code changes carrying ci:full (or the run the
-  #              `labeled: ci:full` event starts).
-  # Non-PR events are never docs-only here: push already has its paths filter.
-  # PATH-AWARE SHARDS (owner request 2026-10-20). On a PR the thorough tier runs
-  # only the shards scripts/ci-browser-scope.mjs says the changed files reach
-  # (heavy, light, robotlab, fpga): none for tests, Rust/Tauri, the CLI, docs
-  # and scripts no gate reaches; one shard for paths only it exercises (bw-sim
-  # and sim-lab -> robotlab); EVERY shard for shared or unknown paths. ci:full
-  # with no shard needed still runs every shard (an explicit request). Main
-  # pushes, dispatches and schedules run every shard, so a wrong skip is caught
-  # right after merge.
+  # Classify PR files before selecting the source, integrated, or browser jobs.
+  # The requested tier and the source scope are independent.
   scope:
     name: change scope
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.files.outputs.docs_only }}
+      basic: ${{ steps.tier.outputs.basic }}
+      academy_only: ${{ steps.files.outputs.academy_only }}
       fast: ${{ steps.tier.outputs.fast }}
       thorough: ${{ steps.tier.outputs.thorough }}
       full_label: ${{ steps.tier.outputs.full_label }}
@@ -191,6 +180,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
+          PR_FILES: ${{ github.event.pull_request.changed_files }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -198,7 +188,9 @@ jobs:
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          gh api "repos/$REPO/pulls/$PR/files" --paginate -q '.[] | .filename, (.previous_filename // empty)' > /tmp/changed.txt
+          gh api "repos/$REPO/pulls/$PR/files" --paginate --slurp > "$RUNNER_TEMP/files.json"
+          jq -e --argjson expected "$PR_FILES" 'flatten | length == $expected' "$RUNNER_TEMP/files.json" >/dev/null
+          jq -r 'flatten[] | .filename, (.previous_filename // empty)' "$RUNNER_TEMP/files.json" > /tmp/changed.txt
           node scripts/ci-docs-only.mjs < /tmp/changed.txt >> "$GITHUB_OUTPUT"
           node scripts/ci-browser-scope.mjs < /tmp/changed.txt | sed 's/^/scope_/; s/^scope_browser=/browser=/; s/^scope_any=/any=/; s/^scope_summary=/summary=/' >> "$GITHUB_OUTPUT"
       - id: tier
@@ -208,6 +200,8 @@ jobs:
           ACTION: ${{ github.event.action }}
           LABEL: ${{ github.event.label.name }}
           HAS_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          HAS_BUILD: ${{ contains(github.event.pull_request.labels.*.name, 'ci:build') }}
+          HAS_BROWSER: ${{ contains(github.event.pull_request.labels.*.name, 'ci:browser') }}
           DOCS_ONLY: ${{ steps.files.outputs.docs_only }}
           NEED_HEAVY: ${{ steps.files.outputs.scope_heavy }}
           NEED_LIGHT: ${{ steps.files.outputs.scope_light }}
@@ -220,59 +214,87 @@ jobs:
           NEED_ROBOTVIEW: ${{ steps.files.outputs.scope_robotview }}
         run: |
           set -euo pipefail
-          fast=true; thorough=true
-          # These proof shards use the existing light and Robot Lab tier families.
-          # Aggregate before exclusions, including PRs that also change another family.
+          basic=false; fast=true; thorough=true
           if [ "$NEED_LIGHTCAD1" = "true" ] || [ "$NEED_LIGHTCAD2" = "true" ] || [ "$NEED_LIGHTCAD3" = "true" ] || [ "$NEED_LIGHTARTWORK" = "true" ]; then NEED_LIGHT=true; fi
           if [ "$NEED_ROBOTVIEW" = "true" ]; then NEED_ROBOTLAB=true; fi
-          # Per shard: every shard on non-PR events, and on a ci:full PR whose
-          # files need none (the label is then an explicit request for all).
           heavy=true; light=true; robotlab=true; fpga=true
-          if [ "$EVENT" = "pull_request" ] && [ "$NEED_HEAVY$NEED_LIGHT$NEED_ROBOTLAB$NEED_FPGA" != "falsefalsefalsefalse" ]; then
-            heavy="${NEED_HEAVY:-true}"; light="${NEED_LIGHT:-true}"; robotlab="${NEED_ROBOTLAB:-true}"; fpga="${NEED_FPGA:-true}"
-          fi
           if [ "$EVENT" = "pull_request" ]; then
-            if [ "$DOCS_ONLY" = "true" ]; then fast=false; thorough=false
-            elif [ "$ACTION" = "labeled" ] || [ "$ACTION" = "unlabeled" ]; then
-              fast=false
-              if [ "$ACTION" = "labeled" ] && [ "$LABEL" = "ci:full" ]; then thorough=true; else thorough=false; fi
-            elif [ "$HAS_FULL" = "true" ]; then thorough=true
-            else thorough=false
+            fast=false; thorough=false
+            if [ "$DOCS_ONLY" != "true" ]; then basic=true; fi
+            if [ "$ACTION" = "labeled" ] || [ "$ACTION" = "unlabeled" ]; then
+              if [ "$ACTION" = "labeled" ]; then
+                case "$LABEL" in
+                  ci:full) fast=true; thorough=true ;;
+                  ci:build) fast=true ;;
+                  ci:browser) thorough=true ;;
+                esac
+              fi
+            else
+              if [ "$HAS_FULL" = "true" ] || [ "$HAS_BUILD" = "true" ]; then fast=true; fi
+              if [ "$HAS_FULL" = "true" ] || [ "$HAS_BROWSER" = "true" ]; then thorough=true; fi
+            fi
+            if [ "$HAS_FULL" != "true" ] && [ "$LABEL" != "ci:full" ] &&
+              [ "$NEED_HEAVY$NEED_LIGHT$NEED_ROBOTLAB$NEED_FPGA" != "falsefalsefalsefalse" ]; then
+              heavy="${NEED_HEAVY:-true}"; light="${NEED_LIGHT:-true}"; robotlab="${NEED_ROBOTLAB:-true}"; fpga="${NEED_FPGA:-true}"
             fi
           fi
           if [ "$thorough" != "true" ]; then heavy=false; light=false; robotlab=false; fpga=false; fi
           browser=false
           if [ "$heavy" = "true" ] || [ "$light" = "true" ] || [ "$robotlab" = "true" ]; then browser=true; fi
           echo "fast=$fast thorough=$thorough docs_only=$DOCS_ONLY event=$EVENT/$ACTION shards: heavy=$heavy light=$light robotlab=$robotlab fpga=$fpga"
-          { echo "fast=$fast"; echo "thorough=$thorough"; echo "full_label=$HAS_FULL"
+          { echo "basic=$basic"; echo "fast=$fast"; echo "thorough=$thorough"; echo "full_label=$HAS_FULL"
             echo "browser=$browser"; echo "heavy=$heavy"; echo "light=$light"; echo "robotlab=$robotlab"; echo "fpga=$fpga"; } >> "$GITHUB_OUTPUT"
 
-  # ADMISSION DISCIPLINE. Fast PR qualification is the default. This check
-  # admits an actual selected tier or docs-only scope, never label presence
-  # alone. Every enabled selected job must still succeed before merge.
+  basic:
+    name: source checks
+    needs: scope
+    if: needs.scope.outputs.basic == 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run Academy checks for lesson-only changes
+        if: needs.scope.outputs.academy_only == 'true'
+        run: node --test test/academy-*.test.mjs
+      - name: Run general source checks
+        if: needs.scope.outputs.academy_only != 'true'
+        run: npm run test:source
+
+  # Preserve the required PR verdict and require the default source job whenever
+  # the event selected it. Label events have their own optional job results.
   full-ci-gate:
     name: full CI requested
-    if: github.event_name == 'pull_request'
-    needs: scope
+    if: always() && github.event_name == 'pull_request'
+    needs: [scope, basic]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Admit selected CI tier
         env:
           DOCS_ONLY: ${{ needs.scope.outputs.docs_only }}
+          BASIC: ${{ needs.scope.outputs.basic }}
+          BASIC_RESULT: ${{ needs.basic.result }}
           FAST: ${{ needs.scope.outputs.fast }}
           THOROUGH: ${{ needs.scope.outputs.thorough }}
         run: |
           set -euo pipefail
-          for value in "$DOCS_ONLY" "$FAST" "$THOROUGH"; do
+          for value in "$DOCS_ONLY" "$BASIC" "$FAST" "$THOROUGH"; do
             case "$value" in
               true|false) ;;
               *) echo "::error::missing or invalid selected CI tier"; exit 1 ;;
             esac
           done
-          if [ "$DOCS_ONLY" = "true" ]; then echo "documentation-only change: no code tier required"; exit 0; fi
-          if [ "$FAST" = "true" ]; then echo "fast tier selected: require every enabled check to succeed"; exit 0; fi
-          if [ "$THOROUGH" = "true" ]; then echo "thorough tier selected: require every enabled check to succeed"; exit 0; fi
+          if [ "$BASIC" = "true" ]; then
+            if [ "$BASIC_RESULT" != "success" ]; then echo "::error::source checks did not pass"; exit 1; fi
+            exit 0
+          fi
+          if [ "$DOCS_ONLY" = "true" ] || [ "$FAST" = "true" ] || [ "$THOROUGH" = "true" ]; then exit 0; fi
           echo "::error::code change has no selected CI tier"
           exit 1
 

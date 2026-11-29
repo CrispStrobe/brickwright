@@ -1,0 +1,21 @@
+name: Optional compiler qualification
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  crispbasic:
+    if: github.event.label.name == 'ci:compiler' || github.event.label.name == 'ci:full'
+    uses: ./.github/workflows/crispbasic.yml
+
+  ack-cpm:
+    if: github.event.label.name == 'ci:compiler' || github.event.label.name == 'ci:full'
+    uses: ./.github/workflows/ack-z80-cpm.yml
+
+  basic-oracle:
+    if: github.event.label.name == 'ci:compiler' || github.event.label.name == 'ci:full'
+    uses: ./.github/workflows/basic-oracle.yml
