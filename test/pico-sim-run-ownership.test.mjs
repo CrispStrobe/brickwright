@@ -267,11 +267,20 @@ test('late completion of an aborted Pico deployment preserves its successor', as
     const controller = new AbortController();
     const first = f.start('first', controller.signal);
     await f.until(() => f.stats.programs.includes('first'));
-    const second = await f.running(f.start('second'));
+    // A live (unaborted) preparation still excludes a second run (CrispBASIC's
+    // circuit-run exclusion); the Code tab aborts the old request first
+    // (stopPicoSim) and only then starts its successor.
+    const refused = f.start('refused');
+    await assert.rejects(refused.promise, /Another circuit run is preparing/);
+    assert.ok(!f.stats.programs.includes('refused'));
+    // The successor starts synchronously after the abort, before the aborted
+    // preparation's finally has run: the aborted marker must not block it.
+    controller.abort();
+    const pendingSecond = f.start('second');
+    await assert.rejects(first.promise, {name: 'AbortError'});
+    const second = await f.running(pendingSecond);
     const board = f.vm.runtime.bwRunBoard;
     const observation = f.window.__bwPicoSim;
-    controller.abort();
-    await assert.rejects(first.promise, {name: 'AbortError'});
     gate.resolve();
     await flush();
     await f.tick();

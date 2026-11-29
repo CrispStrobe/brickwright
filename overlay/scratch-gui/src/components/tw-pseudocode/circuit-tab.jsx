@@ -798,12 +798,12 @@ class CircuitTab extends React.Component {
 
     componentWillUnmount () {
         this.galleryArtworkRequest = null;
-        this._coupledOwner?.stop?.();
-        this._coupledOwner = null;
-        this._coupledBoard = null;
         window.removeEventListener('bw-circuit-clock-owner', this._couplingHandler);
         window.removeEventListener('bw-circuit-ensure-ready', this._couplingOpen);
         this.releaseEsp32S040Input();
+        this._coupledOwner?.stop?.();
+        this._coupledOwner = null;
+        this._coupledBoard = null;
         this._menuMounted = false;
         this._designerMenuActions = [];
         if (this.unregisterMenu) this.unregisterMenu();
