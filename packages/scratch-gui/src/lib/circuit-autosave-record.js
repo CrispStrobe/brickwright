@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
+// A mounted Circuit belongs to the project generation it has adopted. A load
+// replaces storage before the VM finishes, so an older view must not flush its
+// model over that accepted replacement while the tab is being hidden.
+let circuitProjectGeneration = 0;
+const getCircuitProjectGeneration = () => circuitProjectGeneration;
+const setCircuitProjectGeneration = value => { circuitProjectGeneration = value; };
+
 /**
  * The ONE serialization of `bw-circuit-autosave` the host writes when it
  * flushes the Designer's circuit (circuit-tab.jsx, on hide).
@@ -40,4 +47,4 @@ const readCircuitOwner = storage => {
     return {fileLoaded, fileNets};
 };
 
-export {circuitAutosaveRecord, readCircuitOwner};
+export {circuitAutosaveRecord, readCircuitOwner, getCircuitProjectGeneration, setCircuitProjectGeneration};

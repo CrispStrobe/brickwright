@@ -122,8 +122,27 @@ test('production refusal waits and result reads use the same current operation s
     await f.waitForCodeStatus(f.page, 'roundtrip.bas'); assert.equal(result, false);
 });
 
-async function runCadSequence(text = cadMethod) {
+async function runCadSequence(text = cadMethod, {
+    bindingFrames = [{motors: ['left', 'right'], joints: ['drive-a', 'drive-b']}],
+    onBindingCheck = () => {}, onBindingRead = () => {}
+} = {}) {
     const actions = [];
+    assert.ok(bindingFrames.length > 0);
+    let bindingFrame = 0, bindingProbes = 0;
+    const rendered = () => bindingFrames[bindingFrame];
+    const inputs = values => (values || []).map(value => Object.defineProperty({}, 'value', {
+        get: () => value,
+        set: () => assert.fail('the readiness observer must not write select values')
+    }));
+    const document = {querySelector(selector) {
+        assert.equal(selector, '[data-testid="bw-cad-circuit-panel"]');
+        bindingProbes++;
+        if (rendered().panel === false) return null;
+        return {querySelectorAll(selector) {
+            assert.ok(['select[aria-label="Circuit motor"]', 'select[aria-label="CAD joint"]'].includes(selector));
+            return inputs(selector.includes('Circuit motor') ? rendered().motors : rendered().joints);
+        }};
+    }};
     const gui = {vm: {runtime: {circuitBoard: {parts: []}, circuitModel: {}}}};
     const window = {__circuit: {}, __board: gui.vm.runtime.circuitBoard,
         __brickwrightStore: {getState: () => ({scratchGui: gui})},
@@ -149,8 +168,11 @@ async function runCadSequence(text = cadMethod) {
             }};
         },
         getByTestId() { return {...control, getByRole(role, {name}) {
-            return {...control, async evaluateAll() {
-                return name === 'Circuit motor' ? ['left', 'right'] : ['drive-a', 'drive-b'];
+            return {...control, async evaluateAll(callback) {
+                assert.ok(['Circuit motor', 'CAD joint'].includes(name));
+                const values = name === 'Circuit motor' ? rendered().motors : rendered().joints;
+                onBindingRead(name, values);
+                return callback(inputs(values));
             }};
         }}; },
         getByText() { return control; },
@@ -160,13 +182,27 @@ async function runCadSequence(text = cadMethod) {
             gui.projectState = {loadingState: 'SHOWING_WITHOUT_ID'};
             gui.vm.runtime.circuitBoard = null; window.__board = null;
         }}; },
-        async waitForFunction(predicate, argument) {
-            assert.equal(Boolean(predicate(argument)), true, 'gate waited before opening the replacement Circuit');
+        async waitForFunction(predicate, argument, options) {
+            const before = bindingProbes;
+            let complete = Boolean(predicate(argument));
+            if (bindingProbes === before) {
+                assert.equal(complete, true, 'gate waited before opening the replacement Circuit');
+                return;
+            }
+            assert.equal(options, undefined, 'binding readiness retains the existing page deadline');
+            onBindingCheck(complete);
+            while (!complete && bindingFrame + 1 < bindingFrames.length) {
+                await Promise.resolve(); // the next rendered catalog delivery, without a fixed sleep
+                bindingFrame++;
+                complete = Boolean(predicate(argument));
+                onBindingCheck(complete);
+            }
+            assert.equal(complete, true, 'CAD binding readiness never reached exact rendered selections');
         },
         async evaluate(predicate) { return predicate(); }
     };
-    const open = new Function('window', 'assert', 'cadPayload', 'codeTab', `${text}\nreturn openCadRobot;`)(
-        window, assert, async () => ({project: Buffer.from('uploaded archive'), source: 'PRINT "CAD"'}),
+    const open = new Function('window', 'document', 'assert', 'cadPayload', 'codeTab', `${text}\nreturn openCadRobot;`)(
+        window, document, assert, async () => ({project: Buffer.from('uploaded archive'), source: 'PRINT "CAD"'}),
         async () => actions.push('tab:Code'));
     const result = await open(page);
     assert.equal(result.design.text, 'unchanged CAD document');
@@ -175,6 +211,64 @@ async function runCadSequence(text = cadMethod) {
 
 test('CAD qualification reopens Circuit after the successful SB3 upload before requiring its live board', async () => {
     assert.deepEqual(await runCadSequence(), ['tab:/Circuit/', 'upload', 'selected:Blocks', 'tab:/Circuit/', 'tab:CAD', 'tab:Code']);
+});
+
+test('CAD qualification awaits both exact rendered binding lists after delayed catalog delivery', async () => {
+    const checked = [], read = [];
+    const bindingFrames = [
+        {motors: ['', ''], joints: ['', '']},
+        {motors: ['left', 'right'], joints: ['', '']},
+        {motors: ['left', 'right'], joints: ['drive-a', 'drive-b']}
+    ];
+    await runCadSequence(cadMethod, {bindingFrames,
+        onBindingCheck: value => checked.push(value),
+        onBindingRead: (name, values) => read.push([name, values])});
+    assert.deepEqual(checked, [false, false, true]);
+    assert.deepEqual(read, [['Circuit motor', ['left', 'right']], ['CAD joint', ['drive-a', 'drive-b']]]);
+    assert.deepEqual(bindingFrames[0], {motors: ['', ''], joints: ['', '']});
+    assert.deepEqual(bindingFrames[1], {motors: ['left', 'right'], joints: ['', '']});
+});
+
+test('CAD binding readiness refuses absent panels and missing motor or joint controls', async () => {
+    for (const frame of [
+        {panel: false, motors: ['left', 'right'], joints: ['drive-a', 'drive-b']},
+        {motors: [], joints: ['drive-a', 'drive-b']},
+        {motors: ['left'], joints: ['drive-a', 'drive-b']},
+        {motors: ['left', 'right'], joints: []},
+        {motors: ['left', 'right'], joints: ['drive-a']}
+    ]) {
+        await assert.rejects(runCadSequence(cadMethod, {bindingFrames: [frame],
+            onBindingRead: () => assert.fail('binding assertions must wait for complete controls')}),
+        /CAD binding readiness never reached exact rendered selections/);
+    }
+});
+
+test('CAD binding readiness refuses wrong, reversed, duplicated and extra selections', async () => {
+    for (const frame of [
+        {motors: ['right', 'left'], joints: ['drive-a', 'drive-b']},
+        {motors: ['left', 'left'], joints: ['drive-a', 'drive-b']},
+        {motors: ['left', 'unknown'], joints: ['drive-a', 'drive-b']},
+        {motors: ['left', 'right', 'extra'], joints: ['drive-a', 'drive-b']},
+        {motors: ['left', 'right'], joints: ['drive-b', 'drive-a']},
+        {motors: ['left', 'right'], joints: ['drive-a', 'drive-a']},
+        {motors: ['left', 'right'], joints: ['drive-a', 'unknown']},
+        {motors: ['left', 'right'], joints: ['drive-a', 'drive-b', 'extra']}
+    ]) {
+        await assert.rejects(runCadSequence(cadMethod, {bindingFrames: [frame],
+            onBindingRead: () => assert.fail('binding assertions must wait for the expected selections')}),
+        /CAD binding readiness never reached exact rendered selections/);
+    }
+});
+
+test('the CAD regression detects removing the binding wait before the unchanged assertions', async () => {
+    const wait = section(cadMethod, '    // The drawer can render before',
+        "    assert.deepEqual(await panel.getByRole('combobox', {name: 'Circuit motor'");
+    const mutated = cadMethod.replace(wait, '');
+    assert.notEqual(mutated, cadMethod);
+    await assert.rejects(runCadSequence(mutated, {bindingFrames: [
+        {motors: ['', ''], joints: ['', '']},
+        {motors: ['left', 'right'], joints: ['drive-a', 'drive-b']}
+    ]}), /Expected values to be strictly deep-equal/);
 });
 
 test('the CAD gate regression control detects omitting the post-upload Circuit activation', async () => {

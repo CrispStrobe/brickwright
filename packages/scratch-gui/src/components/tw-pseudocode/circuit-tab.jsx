@@ -13,7 +13,7 @@ import {shouldLoadCircuitDesigner} from '../../lib/bw-debug/circuit-designer-loa
 import {getReactPerformanceProbe, profileReactSubtree} from '../../lib/bw-debug/react-perf-profiler.js';
 import {shouldRefreshDesignerDebugState} from '../../lib/bw-debug/debug-ui-refresh.js';
 import {s040PartIds, sameS040PartIds} from '../../lib/bw-debug/s040-part-ids.js';
-import {circuitAutosaveRecord, readCircuitOwner} from '../../lib/circuit-autosave-record.js';
+import {circuitAutosaveRecord, readCircuitOwner, getCircuitProjectGeneration} from '../../lib/circuit-autosave-record.js';
 import {setProjectTitle} from '../../reducers/project-title';
 import {activateTab} from '../../reducers/editor-tab';
 import {noCircuitMessage} from '../../lib/example-device-only.js';
@@ -196,6 +196,7 @@ class CircuitTab extends React.Component {
         this.selectPanel = this.selectPanel.bind(this);
         this.openInlineExamples = this.openInlineExamples.bind(this);
         this._boxRef = React.createRef();
+        this._circuitProjectGeneration = getCircuitProjectGeneration();
         this._measureBox = this._measureBox.bind(this);
         this.handleDeclarationChange = this.handleDeclarationChange.bind(this);
         this.handleCircuitEdit = this.handleCircuitEdit.bind(this);
@@ -422,7 +423,10 @@ class CircuitTab extends React.Component {
         this._applyToLiveCircuit = data => {
             const rt = this.props.vm && this.props.vm.runtime;
             const model = rt && rt.circuitModel;
-            if (!model || !data || !Array.isArray(data.parts)) return;
+            if (!data || !Array.isArray(data.parts)) return false;
+            // With no live model there is no retired circuit which can flush.
+            // The lazy Designer will seed from the accepted circuitData.
+            if (!model) return true;
             try {
                 if (!data.parts.length && !(data.wires && data.wires.length)) {
                     // Emptying needs no parser, so replacement stays atomic even
@@ -442,7 +446,7 @@ class CircuitTab extends React.Component {
                 } else {
                     // No chunk yet means no Designer has ever run, so nothing has
                     // published a model to be stale — leave it to seed on mount.
-                    return;
+                    return false;
                 }
                 if (typeof model._syncNetlist === 'function') model._syncNetlist();
                 // Publish hidden replacements through the same authority/event
@@ -452,8 +456,10 @@ class CircuitTab extends React.Component {
                     window.__board = model.board;
                     window.dispatchEvent(new CustomEvent('bw-board-ready'));
                 }
+                return true;
             } catch (e) {
                 console.warn('[brickwright] could not apply the loaded circuit to the live model', e);
+                return false;
             }
         };
         this._onBundleLoaded = event => {
@@ -467,7 +473,8 @@ class CircuitTab extends React.Component {
                     try { localStorage.setItem('bw-circuit-file-loaded', '1'); } catch (e) { /* full */ }
                     this._markReactUpdate('host:circuit-data');
                     this.setState({circuitData: parsed});
-                    this._applyToLiveCircuit(parsed);
+                    const replacementApplied = this._applyToLiveCircuit(parsed);
+                    if (replacementApplied) this._circuitProjectGeneration = getCircuitProjectGeneration();
                     const cp1 = this.activateCp1Circuit(parsed);
                     const cardiacPart = parsed.parts?.find(part => part.kind === 'cardiac');
                     if (cp1) {
@@ -481,7 +488,8 @@ class CircuitTab extends React.Component {
                     const emptied = {version: 1, parts: [], wires: []};
                     this._markReactUpdate('host:circuit-data');
                     this.setState({circuitData: emptied});
-                    this._applyToLiveCircuit(emptied);
+                    const replacementApplied = this._applyToLiveCircuit(emptied);
+                    if (replacementApplied) this._circuitProjectGeneration = getCircuitProjectGeneration();
                     this.activateCp1Circuit(emptied);
                     if (readCardiacWorkspaceActive(localStorage)) this.activateCardiac();
                     else this._onCardiacCodeSelection({detail: {active: false}});
@@ -696,7 +704,8 @@ class CircuitTab extends React.Component {
         // The record must be bw-circuit-ui's own (lib/circuit-autosave-record.js):
         // a differently shaped record for the same circuit made opening a project
         // with a refused sidecar rewrite the known circuit (task I5).
-        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current && this._designerShown) {
+        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current && this._designerShown &&
+            this._circuitProjectGeneration === getCircuitProjectGeneration()) {
             const record = circuitAutosaveRecord(this.state.circuit, readCircuitOwner(localStorage));
             if (record !== null) {
                 try { localStorage.setItem('bw-circuit-autosave', record); } catch (e) { /* storage blocked */ }
