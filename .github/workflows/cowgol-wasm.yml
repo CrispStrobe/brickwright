@@ -116,6 +116,7 @@ jobs:
           _emsdk/emsdk install 3.1.64
           _emsdk/emsdk activate 3.1.64
       - name: Build the WASM payloads
+        shell: bash
         run: |
           . _emsdk/emsdk_env.sh
           bash overlay/scratch-gui/src/lib/cowgol-wasm/build.sh --cowgol _cowgol --sources /tmp/debsrc \

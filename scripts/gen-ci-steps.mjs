@@ -29,7 +29,7 @@
  * build job, the rest trigger/tag/matrix conditions by design; the only "in
  * the file, in no run" steps were younger than the readings.
  */
-import {readFileSync, writeFileSync, readdirSync} from 'node:fs';
+import {readFileSync, writeFileSync, readdirSync, realpathSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -251,7 +251,7 @@ const fetchAll = (selectedWorkflow, recordedMainSha, selectedBranch) => {
     return {repo, repositoryId, runs, newestMain, yamlAtSha, sourceShas, wfs};
 };
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
     const option = flag => {
         const index = process.argv.indexOf(flag);

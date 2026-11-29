@@ -280,7 +280,7 @@ test('a later observed reintroduction becomes active without a stale retirement 
 test('the real retirement CLI reads the workflow directory and cannot silently fetch or retire active code', t => {
     const directory = mkdtempSync(path.join(tmpdir(), 'ci-retirement-'));
     t.after(() => rmSync(directory, {recursive: true, force: true}));
-    for (const name of ['scripts/gen-ci-steps.mjs', 'scripts/lib/workflow-gates.mjs', 'scripts/lib/skip-pointers.mjs']) {
+    for (const name of ['scripts/gen-ci-steps.mjs', 'scripts/lib/workflow-gates.mjs', 'scripts/lib/skip-pointers.mjs', 'scripts/lib/brickwright-repository.mjs']) {
         const destination = path.join(directory, name);
         mkdirSync(path.dirname(destination), {recursive: true});
         writeFileSync(destination, readFileSync(path.join(ROOT, name)));

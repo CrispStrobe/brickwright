@@ -9,7 +9,7 @@ import {homedir, tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {validateCrispBasicPseudocode, crispBasicModeError}
-    from '../packages/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
+    from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const guiRequire = createRequire(resolve(root, 'packages/scratch-gui/package.json'));
@@ -109,7 +109,10 @@ const loadPseudocode = async (file, {portable = false} = {}) => {
     else if (/\.bw$/i.test(file)) { validateCrispBasicPseudocode(source); return source; }
     else throw new Error('Input must be .bw, .c, .py, .js, .bas, .cow, .cowgol, or .sb3');
     const result = reader(source, portable && /\.(bas|basic)$/i.test(file) ? {mode: 'crispbasic'} : {});
-    if (result.ok === false) throw new Error((result.reasons || []).join('\n') || `${file}: conversion refused`);
+    if (result.ok === false) {
+        const reason = (result.reasons || []).join('\n') || `${file}: conversion refused`;
+        throw new Error(/\.(cow|cowgol)$/i.test(file) ? `Cowgol import refused: ${reason}` : reason);
+    }
     for (const warning of result.warnings || []) console.error(`warning: ${warning}`);
     return result.pseudocode ?? result;
 };
