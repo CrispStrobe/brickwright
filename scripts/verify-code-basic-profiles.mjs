@@ -32,7 +32,13 @@ try {
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
             await page.getByRole('button', {name: /BAS$/, exact: false}).click();
             await typeIntoEditor(page, '10 PRINT 37*3\n20 END\n');
-            await page.getByRole('combobox', {name: /Profile/}).selectOption(profile);
+            const picker = page.getByRole('combobox', {name: /Profile/});
+            const option = picker.locator(`option[value="${profile}"]`);
+            if (await option.isDisabled()) {
+                await picker.selectOption('__all_profiles__');
+                assert.equal(await option.isDisabled(), false, 'Explicitly allow BASIC profiles for other machines');
+            }
+            await picker.selectOption(profile);
             assert.match(await page.locator('.cm-content').innerText(), /37\*3/);
             const run = page.getByRole('button', {name: /Run BASIC/});
             if (!await run.isVisible()) await page.getByTestId('bw-code-actions-trigger').click();

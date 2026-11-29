@@ -33,8 +33,11 @@ const ScrollRow = ({children, trailing = null, testId, label, style = null, scro
     const onPointerDown = event => {
         suppressClick.current = false;
         if (event.pointerType !== 'mouse' || event.button !== 0 ||
-            event.target.closest('select, input, textarea, [contenteditable]')) return;
+            event.target.closest('button, a, select, input, textarea, [contenteditable]')) return;
         const box = event.currentTarget;
+        const boxRect = box.getBoundingClientRect();
+        // The native thumb and track own the browser scrollbar gutter.
+        if (event.clientY - boxRect.top >= box.clientHeight) return;
         if (box.scrollWidth > box.clientWidth) {
             gesture.current = {id: event.pointerId, startX: event.clientX, startScroll: box.scrollLeft, moved: false};
         }
@@ -83,6 +86,9 @@ const ScrollRow = ({children, trailing = null, testId, label, style = null, scro
                 style={{display: 'flex', flexWrap: 'nowrap', alignItems: 'flex-end', gap: 2, flex: '1 1 0', minWidth: 0,
                     overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'thin', ...scrollerStyle}}>
                 <style>{'[data-bw-scroll-row] > * {flex-shrink: 0 !important;}'}</style>
+                {mouseScroll && <span data-bw-scroll-grip aria-hidden="true"
+                    style={{cursor: 'grab', alignSelf: 'stretch', display: 'grid', placeItems: 'center',
+                        paddingInline: 4, color: '#64748b'}}>⋮</span>}
                 {children}
             </div>
             {trailing ? (

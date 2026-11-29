@@ -41,7 +41,7 @@ import {
     summarize as matrixSummary, explain as matrixExplain, LANGUAGES as MATRIX_LANGUAGES,
     DEVICES, DEVICE_GROUPS, cell as matrixCell
 } from '../../lib/bw-matrix/capabilities.js';
-import {basicProfileFor, basicProfilesFor, basicProfileChoices, codeLanguageAvailable, hiddenCodeDrafts,
+import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
@@ -1433,6 +1433,7 @@ class PseudocodeImporter extends React.Component {
             maximized: false,
             compactChrome: false,
             basicOptionsCollapsed: false,
+            basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false,
             // micro:bit debug granularity: 'block' (marker debugger on stock firmware,
             // the lightweight default) or 'line' (settrace line-level on the debug firmware).
             debugLevel: (() => { try { return localStorage.getItem('bw-microbit-debug-level') === 'line' ? 'line' : 'block'; } catch { return 'block'; } })(),
@@ -5613,9 +5614,54 @@ ${pseudo}`;
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
         if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
         if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
-        return codeLanguageAvailable(lang, this.codeDevice(), {
+        return this.codeModeSupported(lang, this.codeDevice());
+    }
+
+    codeModeSupported (lang, device) {
+        if (device === 'kosmos-cp1') return lang === 'pseudocode' || lang === 'cp1';
+        if (isDosSourceLanguage(lang)) return device == null || DOS_SOURCE_LANGUAGES[lang] === device;
+        if (lang === 'nqc') return !device || device === 'rcx';
+        if (lang === 'micropython' && device === 'pico') return true;
+        return codeLanguageAvailable(lang, device || null, {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
+    }
+
+    machinePermitsEditorMode (device) {
+        if (this.state.cp1Active || this.state.cardiacActive || this.state.kim1Active || this.state.microtronicActive) {
+            return !device || (this.state.cp1Active && device === 'kosmos-cp1');
+        }
+        if (this.state.lang === 'basic') {
+            const profile = this.selectedBasicProfile();
+            if (profile?.device && !this.usesCrispBasicInterpreter(profile, this.state)) return device === profile.device;
+        }
+        return this.codeModeSupported(this.state.lang, device);
+    }
+
+    chooseEditorMachine (device) {
+        if (device === '__all_machines__') {
+            this.setState(state => ({machineModeOverride: !state.machineModeOverride}));
+            return;
+        }
+        const incompatible = device !== '__manage__' && !this.machinePermitsEditorMode(device);
+        if (incompatible && !this.state.machineModeOverride) return;
+        this.setState({machineModeOverride: false});
+        if (incompatible && device !== 'kosmos-cp1') {
+            return this.resetCode({device: device || null});
+        }
+        return this.setDevice(device);
+    }
+
+    async chooseEditorLanguage (lang) {
+        const de = pickLocale(this.props.locale) === 'de';
+        if (!this.state.languageModeOverride || this.state.busy) return;
+        this.setState({languageModeOverride: false, langMenuOpen: false, actionsOpen: false});
+        const options = [{id: '', label: this.L.noChips}, ...DEVICE_GROUPS.flatMap(group => group.devices)]
+            .filter(device => this.codeModeSupported(lang, device.id));
+        const target = await this.chooseCodeTarget(de ? 'Zielsystem für neuen Modus wählen' :
+            'Choose a machine for the new mode', options);
+        if (target === null || this._unmounted) return;
+        await this.resetCode({lang, device: target || null});
     }
 
     codeDevice () {
@@ -7245,10 +7291,16 @@ ${document.code}` : document.code;
     }
 
     selectBasicProfile (id) {
-        const profile = basicProfileChoices(this.codeDevice()).find(candidate => candidate.id === id);
-        if (!profile || (profile.media && !remoteMachineImagesAllowed())) return;
+        if (id === '__all_profiles__') {
+            this.setState(state => ({basicProfileOverride: !state.basicProfileOverride}));
+            return;
+        }
+        const device = this.codeDevice();
+        const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
+        if (!profile || (profile.media && !remoteMachineImagesAllowed()) ||
+            (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
         const libraryTarget = profile.device || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
-        this.setState({libraryTarget, basicProfileDevice: profile.device || null}, () => {
+        this.setState({libraryTarget, basicProfileDevice: profile.device || null, basicProfileOverride: false}, () => {
             this.setGenOpt({basicProfile: id, ...(id === 'bbc' && {basicEngine: 'z80'}),
                 ...(profile.browser && {basicEngine: 'crispbasic'}),
                 basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
@@ -8552,19 +8604,26 @@ ${document.code}` : document.code;
     }
 
     renderMacDevicePicker (current, picoBasicMachine) {
+        const de = pickLocale(this.props.locale) === 'de';
         const close = () => this.macDeviceDialog?.close();
         const choose = id => {
+            this.chooseEditorMachine(id);
             close();
-            this.setDevice(id);
         };
-        const item = (id, label) => <button type="button" key={id || 'none'} role="menuitemradio"
-            aria-checked={id === current} data-device-option={id} title={label}
-            style={{...toolStyles(false).button, display: 'block', textAlign: 'left', width: '100%',
-                overflow: 'hidden', textOverflow: 'ellipsis'}}
-            onClick={() => choose(id)}>{label}</button>;
+        const item = (id, label) => {
+            const incompatible = id !== current && !this.machinePermitsEditorMode(id);
+            return <button type="button" key={id || 'none'} role="menuitemradio"
+                aria-checked={id === current} data-device-option={id} title={label}
+                disabled={incompatible && !this.state.machineModeOverride}
+                style={{...toolStyles(false).button, display: 'block', textAlign: 'left', width: '100%',
+                    overflow: 'hidden', textOverflow: 'ellipsis',
+                    ...(incompatible && !this.state.machineModeOverride && {opacity: 0.45, cursor: 'not-allowed'})}}
+                onClick={() => choose(id)}>{label}</button>;
+        };
         const heading = {display: 'block', padding: '5px 8px 2px', fontSize: 11, color: '#64748b'};
         return createPortal(<dialog ref={element => {this.macDeviceDialog = element;}}
             data-testid="bw-mac-device-menu" aria-label={this.L.deviceTitle}
+            onClose={() => this.setState({machineModeOverride: false})}
             onClick={event => {
                 if (isMachinePickerBackdrop(event)) close();
             }}
@@ -8576,6 +8635,12 @@ ${document.code}` : document.code;
             </div>
             <button type="button" style={{...toolStyles(false).button, justifyContent: 'flex-start', width: '100%'}}
                 onClick={() => choose('__manage__')}>{pickLocale(this.props.locale) === 'de' ? 'Maschinen verwalten…' : 'Manage machines…'}</button>
+            <button type="button" aria-pressed={this.state.machineModeOverride}
+                data-testid="bw-code-machine-mode-override"
+                style={{...toolStyles(false).button, justifyContent: 'flex-start', width: '100%'}}
+                onClick={() => this.chooseEditorMachine('__all_machines__')}>
+                {de ? 'Andere Maschinen zulassen' : 'Allow other machines'}
+            </button>
             {item('', this.L.noChips)}
             {picoBasicMachine && <button type="button" role="menuitemradio" aria-checked="true"
                 data-device-option="pico-basic-machine" onClick={close}
@@ -8797,7 +8862,7 @@ ${document.code}` : document.code;
         </Popup>;
     }
 
-    async resetCode () {
+    async resetCode ({lang = 'pseudocode', device = null} = {}) {
         const de = pickLocale(this.props.locale) === 'de';
         this.setState({actionsOpen: false, quickExamplesOpen: false});
         if (!await confirmAsync(de ? 'Quelltext, Entwürfe und Zielsystem im Code-Editor zurücksetzen?' :
@@ -8832,10 +8897,12 @@ ${document.code}` : document.code;
         }
         if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
         try { localStorage.removeItem(BW_AUTOSAVE_KEY); } catch { /* storage unavailable */ }
-        const document = createCodeDocument({lang: 'pseudocode', code: '', target: null});
+        const code = lang === 'pseudocode' && device ? `DEVICE ${device.toUpperCase()}\n` : '';
+        const document = createCodeDocument({lang, code, target: device, runtime: this.codeRuntimeFor(lang, device)});
         const reset = {
             ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+            basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false, langMenuOpen: false,
             basicProfile: 'bbc', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
             basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
@@ -8858,7 +8925,7 @@ ${document.code}` : document.code;
                 open={this.props.isVisible !== false && this.state.actionsOpen} align="right" width={270} keepMounted
                 label={this.L.fileMenuTitle}
                 onToggle={() => this.setState(state => ({actionsOpen: !state.actionsOpen}))}
-                onClose={() => this.setState({actionsOpen: false})}
+                onClose={() => this.setState({actionsOpen: false, languageModeOverride: false})}
                 button={<button type="button" data-testid="bw-code-actions-trigger" style={toolStyles(false).button}
                     title={L10N[pickLocale(this.props.locale)].fileMenuTitle}
                     aria-label={this.L.fileMenuTitle}><Icon name="more" /></button>}>
@@ -9136,22 +9203,33 @@ ${document.code}` : document.code;
                             })}>
                             {machineLabel} ▾
                         </button> : (
-                        <select value={selectedMachine || codeDevice || ''} onChange={e => this.setDevice(e.target.value)}
+                        <select value={selectedMachine || codeDevice || ''} onChange={e => this.chooseEditorMachine(e.target.value)}
                             style={{...csel, alignSelf: 'center', maxWidth: '100%', minWidth: 0, whiteSpace: 'nowrap',
                                 flexShrink: menu ? 1 : 0}} title={this.L.deviceTitle}
                             data-testid={menu ? "bw-device-select-menu" : "bw-device-select"}>
-                            <option value="">{this.L.noChips}</option>
+                            <option value="" disabled={Boolean(codeDevice) && !this.state.machineModeOverride &&
+                                !this.machinePermitsEditorMode('')}>{this.L.noChips}</option>
                             {selectedMachine && selectedMachine !== 'kosmos-cp1' &&
                                 <option value={selectedMachine} disabled>{machineLabel}</option>}
                             <optgroup label="Intel 8049">
-                                <option value="kosmos-cp1" data-machine-launch="">Kosmos CP1</option>
+                                <option value="kosmos-cp1" data-machine-launch=""
+                                    disabled={!this.state.machineModeOverride && !this.machinePermitsEditorMode('kosmos-cp1')}>
+                                    Kosmos CP1
+                                </option>
                             </optgroup>
                             {DEVICE_GROUPS.map(g => (
                                 <optgroup key={g.label} label={g.label}>
-                                    {g.devices.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+                                    {g.devices.map(d => <option key={d.id} value={d.id}
+                                        disabled={d.id !== codeDevice && !this.state.machineModeOverride &&
+                                            !this.machinePermitsEditorMode(d.id)}>{d.label}</option>)}
                                 </optgroup>
                             ))}
                             {/* Opens the machine library (gui.jsx renders it); not a device. */}
+                            <option value="__all_machines__" data-machine-launch="">
+                                {this.state.machineModeOverride ?
+                                    (german ? 'Nur kompatible Maschinen' : 'Only compatible machines') :
+                                    (german ? 'Andere Maschinen zulassen' : 'Allow other machines')}
+                            </option>
                             <option value="__manage__" data-machine-launch="">{'Manage machines…'}</option>
                         </select>)}
                         </div>
@@ -9705,6 +9783,18 @@ ${document.code}` : document.code;
         // Keep the current language visible even if it was chosen from More.
         const narrowLanguages = new Set([this.state.lang,
             ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== this.state.lang).slice(0, 3).map(([lang]) => lang)]);
+        const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython'], ['nqc', 'NQC']]
+            .filter(([lang], index, all) => !languageAvailable(lang) && all.findIndex(([id]) => id === lang) === index);
+        const renderUnavailableLanguages = () => unavailableLanguages.length > 0 && <>
+            {unavailableLanguages.map(([lang]) => <button key={lang} type="button"
+                disabled={!this.state.languageModeOverride}
+                onClick={() => this.chooseEditorLanguage(lang)}>{LANG_LABEL[lang]}</button>)}
+            <button type="button" data-keep-open aria-pressed={this.state.languageModeOverride}
+                data-testid="bw-code-language-mode-override"
+                onClick={() => this.setState(state => ({languageModeOverride: !state.languageModeOverride}))}>
+                {german ? 'Anderen Modus zulassen' : 'Allow a different mode'}
+            </button>
+        </>;
         const renderLanguages = menu => (
             <React.Fragment>
                     {languageRows.filter(([l]) => languageAvailable(l)).map(([l, label]) => {
@@ -9751,16 +9841,16 @@ ${document.code}` : document.code;
                         const narrowOverflow = menu ? [] : languageRows.filter(([l]) =>
                             languageAvailable(l) && !narrowLanguages.has(l))
                             .map(([l, label]) => [l, label, LANG_LABEL[l], () => this.switchTab(l)]);
-                        if (!hidden.length && !narrowOverflow.length) return null;
-                        if (menu) return hidden.map(([language, label, name, open]) =>
+                        if (!hidden.length && !narrowOverflow.length && !unavailableLanguages.length) return null;
+                        if (menu) return <>{hidden.map(([language, label, name, open]) =>
                             <button key={language} type="button" title={name} disabled={this.state.busy}
-                                onClick={open}>{LANG_LABEL[language] || label}</button>);
+                                onClick={open}>{LANG_LABEL[language] || label}</button>)}{renderUnavailableLanguages()}</>;
                         return (
                             <Popup id="code-lang-more" anchorTestId="bw-lang-more-anchor" testId="bw-lang-more-menu" role="menu"
                                 open={this.props.isVisible !== false && this.state.langMenuOpen} align="left" width={220}
                                 label={this.L.moreLanguages}
                                 onToggle={() => { if (!this.state.busy) this.setState(s => ({langMenuOpen: !s.langMenuOpen})); }}
-                                onClose={() => this.setState({langMenuOpen: false})}
+                                onClose={() => this.setState({langMenuOpen: false, languageModeOverride: false})}
                                 button={<button type="button" data-testid="bw-lang-more" disabled={this.state.busy}
                                     aria-label={this.L.moreLanguages} title={this.L.moreLanguages}
                                     style={{padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: '8px 8px 0 0', cursor: 'pointer',
@@ -9774,6 +9864,7 @@ ${document.code}` : document.code;
                                         {label}
                                     </button>
                                 ))}
+                                {renderUnavailableLanguages()}
                             </Popup>
                         );
                     })()}
@@ -9849,8 +9940,17 @@ ${document.code}` : document.code;
                                 onChange={e => this.selectBasicProfile(e.target.value)}
                                 style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
                                 {(picoBasicMachine ? [picoBasicMachine.profile] : basicProfileChoices(codeDevice))
-                                    .filter(profile => !profile.media || remoteMachineImagesAllowed()).map(({id}) =>
-                                    <option key={id} value={id}>{basicProfileLabels[id]}</option>)}
+                                    .map(profile => <option key={profile.id} value={profile.id}
+                                        disabled={Boolean(profile.media && !remoteMachineImagesAllowed()) ||
+                                            (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
+                                            !basicProfileCompatible(profile, codeDevice))}>
+                                        {basicProfileLabels[profile.id]}
+                                    </option>)}
+                                {!picoBasicMachine && <option value="__all_profiles__">
+                                    {this.state.basicProfileOverride ?
+                                        (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
+                                        (german ? 'Profile anderer Maschinen zulassen' : 'Allow profiles for other machines')}
+                                </option>}
                             </select>
                         </label>
                         {basicProfile.browser || basicProfile.id === 'bbc' ? (
@@ -9942,7 +10042,7 @@ ${document.code}` : document.code;
                 {usesMacDevicePicker && this.renderMacDevicePicker(selectedMachine || codeDevice || '', picoBasicMachine)}
                 {compactCode ? (compactToolsSlot ? createPortal(compactTools, compactToolsSlot) : compactTools) :
                     <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel} mouseScroll
-                        style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none'}}
+                        style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none', scrollbarWidth: 'auto'}}
                         trailing={<>{codeTools}{maximizeButton}</>}>
                         {renderDeviceSelect(false)}
                         {this.renderExamplePicker(false, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
