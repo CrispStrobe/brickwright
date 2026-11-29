@@ -1,5 +1,7 @@
 import {cell, deviceById} from './capabilities.js';
 
+export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
+
 const basicProfiles = [
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
@@ -35,7 +37,7 @@ export const basicProfileFor = (device, preferred) => {
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
 export function standaloneBasicDrafts (buffers) {
-    return Object.fromEntries(basicProfiles.filter(profile => profile.standalone && buffers[profile.id] != null)
+    return Object.fromEntries([...basicProfiles, mikeosBasicProfile].filter(profile => profile.standalone && buffers[profile.id] != null)
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 

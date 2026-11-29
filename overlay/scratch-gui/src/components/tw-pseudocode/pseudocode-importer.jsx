@@ -6929,7 +6929,7 @@ class PseudocodeImporter extends React.Component {
                 return;
             }
         }
-        if (profile === this.state.libraryProgram?.basicProfile ||
+        if (selection === this.state.libraryProgram?.basicProfile ||
             (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName)) {
             return this.runLibraryProgram();
         }
