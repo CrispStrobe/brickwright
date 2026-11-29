@@ -11,6 +11,7 @@
 // app. Inline styles, matching the rest of tw-pseudocode.
 
 import React from 'react';
+import {readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {currentBox, overlayStyleFor, subscribeVisualViewport} from '../../lib/visual-viewport.js';
@@ -18,17 +19,21 @@ import {
     fromMediaManifest, fromDosboxConf
 } from '../../lib/bw-machines/importers.js';
 import {
-    newMachineConfig, validateMachineConfig
+    newMachineConfig, usesWiredCircuit, validateMachineConfig
 } from '../../lib/bw-machines/machine-config.js';
 import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
+import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
+import {canDownloadGuest, canDownloadGuestOnWeb, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
+import {freedosFloppyZipUrl} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
-import {defaultImageFetcher} from '../../lib/bw-machines/activate.js';
+import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activate.js';
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    libraryMedia, libraryLicenseUrl, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -38,6 +43,31 @@ import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 const T = {
     en: {
         wiredFirmware: 'Wired firmware',
+        ambHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the original AMB Reader ZIP. The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
+        ambBook: 'AMB book (optional)',
+        localXt: 'Boot a local 8086 floppy',
+        localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
+        tinyasmHelp: 'Choose the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and TinyASM 2020-11-27a. Edit the sample in Code and choose Assemble & Run (TinyASM). Output appears in Controller. You can also import ASCII ASM. Use Save image to keep the source, listing and COM file.',
+        tinyasmSource: 'ASM source (optional)',
+        uhexXtHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the uHex ZIP. Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
+        microwebHelp: 'Select FreeDOS 1.4 or 120m/x86BOOT.img and the MicroWeb release ZIP. In Controller, Tab selects a link, Enter follows it and Esc returns to DOS. An optional ASCII HTML file replaces INDEX.HTM.',
+        microwebPage: 'Start page (optional)',
+        djgppRuntime: 'DJGPP 2.05 ZIP',
+        sqliteDatabase: 'Saved LAB.DB (optional)',
+        sqliteHelp: 'Edit and run SQL in Code. Results and the SQLite prompt appear in Controller. Type .quit before downloading LAB.DB.',
+        dojsHelp: 'Edit the sketch in Code. Click the Controller screen and press Space to move the square and save FRAME.BMP.',
+        tpasmHelp: 'Edit the 6502 source in Code and assemble it in FreeDOS. Download PROG.HEX in Controller, then open it in the KIM-1 Code tab.',
+        grafx2Tile: 'Saved TILE.BMP (optional)',
+        grafx2Help: 'Choose a color and paint in Controller. Right-click the disk icon and confirm to save, then download TILE.BMP. Select it here to continue editing.',
+        imgEditHelp: 'Draw on DOT.BMP with the Controller mouse. Choose File → Save in ImgEdit, then Save image in Controller.',
+        cuteMousePackage: 'CuteMouse ZIP',
+        gifsicleHelp: 'Select FreeDOS 1.4, gifsicle and CWSDPMI. Controller builds DEMO.GIF with two frame delays. Use Save image to keep it.',
+        cwsdpmiPackage: 'CWSDPMI ZIP',
+        wdeHelp: 'Select the FreeDOS 1.4 Floppy Edition boot image and the WDe ZIP. Inspect and edit the sample FAT12 volume in Controller. F7 saves the current sector.',
+        ldebugHelp: 'Select FreeDOS 1.4 Floppy Edition or 120m/x86BOOT.img and the lDebug r10 ZIP. In Controller, type G 103 to break at CMP, T to step, and G to finish. Q returns to DOS.',
+        uhexHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img and the uHex ZIP. In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
+        path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
+        circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
         local386: 'Local 386 media',
         localDos: 'Boot a local DOSBox HDD',
         localDosInfo: 'Select a raw hard-disk image. An optional DOSBox configuration supplies the 386 CPU and disk geometry. Its imgmount filename must match the image.',
@@ -48,6 +78,17 @@ const T = {
         bootDisk: 'Boot disk',
         bootPackage: 'Boot package HDD',
         bootFreeDos: 'Boot FreeDOS VGA',
+        freedosMedia: 'FreeDOS media',
+        localFloppyOverride: 'Local image (optional)',
+        autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
+        guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
+        autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
+        berkeleyLogoHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
+        sopwithHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the original Sopwith ZIP. Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
+        zmiyHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img, and the Zmiy 0.85.2 ZIP. In Controller, use the arrows to steer, P to pause and Esc to quit.',
+        sudoku86Help: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the Sudoku86 1.0.3 ZIP. In Controller, left-click to enter a digit or right-click to make a pencil mark. F5 saves the puzzle and F7 restores it.',
+        openGemHelp: 'Select the official FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. Move the pointer over the Controller screen to use the mouse.',
+        aliceHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. ALICE opens DEMO.AP in Controller. Press F1 to run it. Use Save image in Controller to keep guest files.',
         bootBios: 'Boot BIOS only',
         diskImage: 'Disk image',
         zipFile: 'ZIP file',
@@ -62,6 +103,31 @@ const T = {
     },
     de: {
         wiredFirmware: 'Firmware für die Schaltung',
+        ambHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das AMB-Reader-ZIP. Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
+        ambBook: 'AMB-Buch (optional)',
+        localXt: 'Lokale 8086-Diskette starten',
+        localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
+        tinyasmHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und TinyASM 2020-11-27a. Bearbeite das Beispiel im Code-Tab und wähle Assemblieren & starten (TinyASM). Die Ausgabe erscheint im Controller. Du kannst auch eine ASCII-ASM-Datei importieren. Mit Abbild speichern bleiben Quelltext, Listing und COM-Datei erhalten.',
+        tinyasmSource: 'ASM-Quelltext (optional)',
+        uhexXtHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
+        microwebHelp: 'Wähle FreeDOS 1.4 oder 120m/x86BOOT.img und das MicroWeb-Release-ZIP. Tab wählt im Controller einen Link, Enter öffnet ihn und Esc kehrt zu DOS zurück. Eine optionale ASCII-HTML-Datei ersetzt INDEX.HTM.',
+        microwebPage: 'Startseite (optional)',
+        djgppRuntime: 'DJGPP 2.05 ZIP',
+        sqliteDatabase: 'Gespeicherte LAB.DB (optional)',
+        sqliteHelp: 'Bearbeite und starte SQL im Code-Tab. Ergebnisse und die SQLite-Eingabe erscheinen im Controller. Beende SQLite mit .quit, bevor du LAB.DB herunterlädst.',
+        dojsHelp: 'Bearbeite die Skizze im Code-Tab. Klicke auf den Controller-Bildschirm und drücke die Leertaste, um das Quadrat zu bewegen und FRAME.BMP zu speichern.',
+        tpasmHelp: 'Bearbeite den 6502-Quelltext im Code-Tab und assembliere ihn in FreeDOS. Lade PROG.HEX im Controller herunter und öffne die Datei im KIM-1-Code-Tab.',
+        grafx2Tile: 'Gespeicherte TILE.BMP (optional)',
+        grafx2Help: 'Wähle im Controller eine Farbe und zeichne. Klicke mit der rechten Maustaste auf das Diskettensymbol und bestätige. Lade TILE.BMP herunter, um die Datei hier weiterzubearbeiten.',
+        imgEditHelp: 'Zeichne mit der Controller-Maus auf DOT.BMP. Wähle in ImgEdit File → Save und dann im Controller Abbild speichern.',
+        cuteMousePackage: 'CuteMouse ZIP',
+        gifsicleHelp: 'Wähle FreeDOS 1.4, gifsicle und CWSDPMI. Im Controller entsteht DEMO.GIF mit zwei Bildlaufzeiten. Speichere anschließend das Abbild.',
+        cwsdpmiPackage: 'CWSDPMI ZIP',
+        wdeHelp: 'Wähle das FreeDOS-1.4-Startabbild und das WDe-ZIP. Im Controller kannst du das FAT12-Beispielabbild untersuchen und bearbeiten. F7 speichert den aktuellen Sektor.',
+        ldebugHelp: 'Wähle FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das lDebug-r10-ZIP. Gib im Controller G 103 für den Haltepunkt bei CMP, T für einen Schritt und G zum Fortsetzen ein. Q kehrt zu DOS zurück.',
+        uhexHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
+        path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
+        circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
         local386: 'Lokale 386-Medien',
         localDos: 'Lokales DOSBox-Festplattenabbild starten',
         localDosInfo: 'Wähle ein Rohabbild der Festplatte. Eine optionale DOSBox-Konfiguration legt die 386-CPU und die Geometrie fest. Der Dateiname im imgmount-Befehl muss zum Abbild passen.',
@@ -72,6 +138,17 @@ const T = {
         bootDisk: 'Festplatte starten',
         bootPackage: 'Paket-Festplatte starten',
         bootFreeDos: 'FreeDOS VGA starten',
+        freedosMedia: 'FreeDOS-Medium',
+        localFloppyOverride: 'Lokales Abbild (optional)',
+        autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
+        guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
+        autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
+        berkeleyLogoHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
+        sopwithHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das originale Sopwith-ZIP. Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
+        zmiyHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das ZIP von Zmiy 0.85.2. Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
+        sudoku86Help: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das ZIP von Sudoku86 1.0.3. Im Controller trägt ein Linksklick eine Ziffer ein, ein Rechtsklick setzt eine Notiz. F5 speichert das Rätsel, F7 lädt es.',
+        openGemHelp: 'Wähle das ZIP der offiziellen FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. Bewege den Zeiger über den Controller-Bildschirm, um die Maus zu verwenden.',
+        aliceHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. ALICE öffnet DEMO.AP im Controller. F1 startet das Programm. Abbild speichern im Controller sichert die Gastdateien.',
         bootBios: 'Nur BIOS starten',
         diskImage: 'Festplattenabbild',
         zipFile: 'ZIP-Datei',
@@ -157,7 +234,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [query, setQuery] = React.useState('');
     const [openGroups, setOpenGroups] = React.useState({});
     const [graphics8086, setGraphics8086] = React.useState('cga-demo');
-    const virtual8086 = !(preferredMachine === 'i8086' && wiredPresets?.length);
+    const [machinePaths, setMachinePaths] = React.useState(() =>
+        preferredMachine && wiredPresets?.length ? {[preferredMachine]: 'circuit'} : {});
     const openByDefault = Boolean(machineFilter || query.trim());
     const infoPrefix = /^de/i.test(locale) ? 'Informationen zu' : 'About';
     const matchesType = kind => !machineFilter || kind === machineFilter;
@@ -167,8 +245,18 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         ? (wiredPresets || []).filter(preset => matchesTitle(preset.title)) : [];
     const showLocal386 = matchesType('i80386');
     const mediaAllowed = remoteMachineImagesAllowed();
-    const matchingMedia = mediaAllowed ? libraryMedia.map(item => localizedMedia(item, locale))
-        .filter(item => matchesType(item.machine) && matchesTitle(item.title)) : [];
+    const [nativeGuestDownloads, setNativeGuestDownloads] = React.useState(false);
+    React.useEffect(() => {
+        if (!mediaAllowed) return;
+        let active = true;
+        nativeDocumentsAvailable().then(available => {
+            if (active) setNativeGuestDownloads(available);
+        });
+        return () => { active = false; };
+    }, [mediaAllowed]);
+    const availableMedia = libraryMedia.filter(item => mediaAllowed || item.localFloppy || item.guestPackage?.localOnly);
+    const matchingMedia = availableMedia.map(item => localizedMedia(item, locale))
+        .filter(item => matchesType(item.machine) && matchesTitle(item.title));
     const [circuits, setCircuits] = React.useState(null);
     const [cpmProfile, setCpmProfile] = React.useState(kim1CpmProfiles[0]);
     const [cpmFile, setCpmFile] = React.useState(null);
@@ -182,9 +270,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
     const [localDisk, setLocalDisk] = React.useState(null);
+    const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
     const [dosPackageFile, setDosPackageFile] = React.useState(null);
     const [dosPackageBusy, setDosPackageBusy] = React.useState(false);
+    const [guestMedia, setGuestMedia] = React.useState({});
+    const [guestPackages, setGuestPackages] = React.useState({});
+    const [guestFiles, setGuestFiles] = React.useState({});
+    const mediaLaunch = React.useRef(null);
+    React.useEffect(() => () => mediaLaunch.current?.abort(), []);
     const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
@@ -213,12 +307,18 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     };
     const closeManager = event => {
         invalidateDosPackage();
+        mediaLaunch.current?.abort();
         controllerRequest.current = null;
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
         try {
-            if (onRun) await onRun(cfg, opts);
+            const result = await onRun?.(cfg, opts);
+            if (result?.mode === 'wired') {
+                if (!onOpenExample) throw new Error('Circuit editor unavailable');
+                const id = result.activated.circuit.ref.replace(/^circuits\//, '');
+                if (await onOpenExample(id, false) === false) return;
+            }
             if (onClose) onClose();
         } catch (e) { setStatus(e.message); }
     };
@@ -308,7 +408,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const allLessons = React.useMemo(() => lessonMachines(locale), [locale]);
     const lessons = allLessons.filter(lesson => matchesType(lesson.config.machine) && matchesTitle(lesson.config.title));
     const machineKinds = [...new Set([preferredMachine, 'i8086', 'i80386', ...CIRCUIT_LIBRARY_MACHINES,
-        ...allLessons.map(lesson => lesson.config.machine), ...(mediaAllowed ? libraryMedia.map(item => item.machine) : []),
+        ...allLessons.map(lesson => lesson.config.machine), ...availableMedia.map(item => item.machine),
         ...machines.map(machine => machine.machine)].filter(Boolean))].sort(sortMachines);
     const circuitTitle = example => example.title?.[/^de/i.test(locale) ? 'de' : 'en'] || example.title?.en || example.id;
     const canOpenExample = !!onOpenExample;
@@ -354,6 +454,25 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             setStatus(lessonT(locale, 'lessons.failed', {title, reason: (e && e.message) || String(e)}));
         }
     };
+    const runWiredLesson = lesson => launch(lesson.config.id, async () => {
+        const ref = lesson.config.slots.rom;
+        const {bytes} = await defaultImageFetcher(ref);
+        return onOpenExample(lesson.wiredExample, false, {circuitFirmware: {
+            slotId: 'rom', kind: lesson.config.machine, bytes,
+            name: ref.url.split('/').pop(), machineView: 'controller'
+        }});
+    });
+    const runWiredMedia = item => launch(item.id, async () => {
+        const request = {};
+        controllerRequest.current = request;
+        const config = await openLibraryMedia(item);
+        const {bootMedia, machineConfig, widgets} = await activateConfig(config);
+        if (controllerRequest.current !== request) return false;
+        return onOpenExample(item.wiredExample, false, {circuitFirmware: {
+            slotId: bootMedia.slot, kind: config.machine, bytes: bootMedia.bytes, name: bootMedia.name,
+            machineView: 'controller', widgets, circuitVideo6502: machineConfig
+        }});
+    });
     const dup = async id => { try { await store.duplicate(id); setStatus(t('duped')); await refresh(); } catch (e) { setStatus(e.message); } };
     const del = async id => { try { await store.remove(id); setStatus(t('removed')); await refresh(); } catch (e) { setStatus(e.message); } };
     const setNativeBlocks = async (cfg, enabled) => {
@@ -405,8 +524,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const groups = machineKinds.filter(matchesType).map(kind => ({
         kind,
         bios: kind === 'i80386' && matchesTitle('386 AT BIOS'),
-        graphics: kind === 'i8086' && virtual8086 ? graphicsPreset : null,
-        virtual: kind === 'i8086' && virtual8086 ?
+        localXt: kind === 'i8086' && matchesTitle(t('localXt')),
+        graphics: kind === 'i8086' ? graphicsPreset : null,
+        virtual: kind === 'i8086' ?
             virtual8086Presets.filter(([title]) => matchesTitle(title)) : [],
         presets: kind === preferredMachine ? matchingPresets : [],
         lessons: lessons.filter(lesson => lesson.config.machine === kind),
@@ -417,8 +537,36 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         examples: showCircuitPrograms ? matchingCircuits.filter(example => example.machine === kind) : [],
         local: kind === 'i80386' && (
             !query.trim() || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
-    })).filter(group => group.bios || group.local || group.graphics || group.virtual.length || group.presets.length ||
-        group.lessons.length || group.saved.length || group.media.length || group.examples.length || group.cpm65 || group.xkim);
+    })).filter(group => group.bios || group.local || group.localXt || group.graphics || group.virtual.length || group.presets.length ||
+        group.lessons.length || group.saved.length || group.media.length || group.examples.length || group.cpm65 || group.xkim)
+        .map(group => {
+            const isCircuitExample = example => !example.codeOnly;
+            const isCircuitMedia = item => Boolean(item.kim1Tape);
+            const hasCircuitPath = group.presets.length || group.examples.some(isCircuitExample) ||
+                (canOpenExample && group.lessons.some(lesson => lesson.wiredExample)) ||
+                group.saved.some(usesWiredCircuit) ||
+                group.media.some(item => isCircuitMedia(item) || (canOpenExample && item.wiredExample));
+            const hasFunctionalPath = group.bios || group.local || group.localXt || group.graphics || group.virtual.length ||
+                group.lessons.length || group.cpm65 || group.xkim || group.examples.some(example => !isCircuitExample(example)) ||
+                group.saved.some(config => !usesWiredCircuit(config)) || group.media.some(item => !isCircuitMedia(item));
+            const bothPaths = Boolean(hasCircuitPath && hasFunctionalPath);
+            const path = bothPaths ? machinePaths[group.kind] || '' : '';
+            if (!path) return {...group, bothPaths, path};
+            const circuit = path === 'circuit';
+            const matchesPath = isCircuit => item => isCircuit(item) === circuit;
+            return {
+                ...group, bothPaths, path,
+                bios: !circuit && group.bios, localXt: !circuit && group.localXt, graphics: !circuit && group.graphics,
+                virtual: circuit ? [] : group.virtual,
+                lessons: circuit ? group.lessons.filter(lesson => canOpenExample && lesson.wiredExample) : group.lessons,
+                presets: circuit ? group.presets : [],
+                saved: group.saved.filter(matchesPath(usesWiredCircuit)),
+                media: group.media.filter(item => circuit ?
+                    isCircuitMedia(item) || (canOpenExample && item.wiredExample) : !isCircuitMedia(item)),
+                examples: group.examples.filter(matchesPath(isCircuitExample)),
+                cpm65: !circuit && group.cpm65, xkim: !circuit && group.xkim, local: !circuit && group.local
+            };
+        });
 
     return (
         <div onClick={closeManager} data-testid="bw-machine-manager"
@@ -465,6 +613,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             {title}
                                         </button>
                                     </h3>
+                                    {group.bothPaths && <select aria-label={`${t('path')} · ${title}`}
+                                        data-testid={`bw-mm-path-${group.kind}`} style={btn} value={group.path}
+                                        onChange={event => {
+                                            const path = event.target.value;
+                                            setMachinePaths(current => ({...current, [group.kind]: path}));
+                                            setOpenGroups(current => ({...current, [group.kind]: true}));
+                                        }}>
+                                        <option value="">{t('allPaths')}</option>
+                                        <option value="circuit">{t('circuitPath')}</option>
+                                        <option value="functional">{t('functionalPath')}</option>
+                                    </select>}
                                     {group.graphics && <select aria-label={/^de/i.test(locale) ? '8086-Grafik' : '8086 graphics'}
                                         data-testid="bw-mm-8086-graphics" style={btn} value={group.graphics[1]}
                                         onChange={event => {
@@ -509,12 +668,16 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         data-testid="bw-mm-lesson-source">{lesson.sourceLabel}</a>
                                                 </div>
                                             </>} actions={<>
-                                                <button onClick={() => {invalidateDosPackage(); return runLesson(lesson);}} style={primary}
-                                                    disabled={lessonBusy === lesson.config.id}
-                                                    data-testid="bw-mm-lesson-run">{lessonT(locale, 'lessons.run')}</button>
+                                                {group.path !== 'circuit' && <button onClick={() => {invalidateDosPackage(); return runLesson(lesson);}} style={primary}
+                                                    disabled={lessonBusy !== null || launching !== null}
+                                                    data-testid="bw-mm-lesson-run">{lessonT(locale, 'lessons.run')}</button>}
+                                                {group.path !== 'functional' && canOpenExample && lesson.wiredExample &&
+                                                    <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
+                                                        data-testid="bw-mm-lesson-wired"
+                                                        onClick={() => runWiredLesson(lesson)}>{t('runOnCircuit')}</button>}
                                                 {lesson.coldConfig && (
                                                     <button onClick={() => {invalidateDosPackage(); return runLesson(lesson, true);}} style={btn}
-                                                        disabled={lessonBusy === lesson.config.id}
+                                                        disabled={lessonBusy !== null || launching !== null}
                                                         data-testid="bw-mm-lesson-cold">{lesson.coldLabel}</button>
                                                 )}
                                             </>} />
@@ -538,19 +701,76 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         </MachineEntry>
                                     ))}
                                     {group.media.length > 0 && <div data-testid="bw-mm-downloadable-media">
-                                        {group.media.map(item => <MachineEntry key={item.id} title={item.title} infoPrefix={infoPrefix}
+                                        {group.media.map(item => {
+                                            const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
+                                            const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
+                                            const autoFloppy = Boolean(mediaAllowed && item.localFloppy?.file);
+                                            const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
+                                            const autoGuest = webGuest || (nativeGuestDownloads && canDownloadGuest(item.id));
+                                            const needsFloppy = !autoGuest && (item.freedosGuest || (item.localFloppy && !autoFloppy));
+                                            const fileInputs = <>
+                                                {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
+                                                    {autoFloppy ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
+                                                    <input type="file" accept={item.localFloppy ? (item.localFloppy.archive ? '.zip,.flp,.img,.ima' : '.img,.ima') : '.zip,.img,.ima'}
+                                                        data-testid={item.localFloppy ? 'bw-mm-local-floppy' : 'bw-mm-freedos-guest-media'}
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const selected = event.target.files?.[0] || null;
+                                                            setGuestMedia(current => ({...current, [item.id]: selected}));
+                                                        }} />
+                                                </label>}
+                                                {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
+                                                    <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const selected = event.target.files?.[0] || null;
+                                                            setGuestPackages(current => ({...current, [item.id]: selected}));
+                                                        }} />
+                                                </label>}
+                                                {inputs.map(input => <label style={fieldsStyle} key={input.testId}>{t(input.label)}{' '}
+                                                    <input type="file" accept={input.accept} data-testid={input.testId}
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const file = event.target.files?.[0] || null;
+                                                            setGuestFiles(current => ({...current, [`${item.id}/${input.testId}`]: file}));
+                                                        }} />
+                                                </label>)}
+                                            </>;
+                                            return <MachineEntry key={item.id} title={item.title} infoPrefix={infoPrefix}
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
+                                                {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={guestMediaProject}
+                                                    target="_blank" rel="noopener noreferrer">Media Lab</a></>}</div>}
+                                                {item.freedosGuest && <div>{!autoGuest && t(item.freedosHelp)}{' '}
+                                                    <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
+                                                </div>}
+                                                {autoFloppy && <div>{t('autoFloppy')}</div>}
+                                                {item.localFloppy && <div>
+                                                    <a href={item.localFloppy.url} target="_blank" rel="noopener noreferrer">{item.localFloppy.name}</a>
+                                                </div>}
+                                                {item.guestPackage && <div>
+                                                    <a href={item.guestPackage.url} target="_blank" rel="noopener noreferrer">{item.guestPackage.title}</a>
+                                                </div>}
+                                                {inputs.filter(input => input.url).map(input => <div key={input.testId}>
+                                                    <a href={input.url} target="_blank" rel="noopener noreferrer">{t(input.label)}</a>
+                                                </div>)}
+                                                {item.supportSource && <div>
+                                                    <a href={item.supportSource.url} target="_blank" rel="noopener noreferrer">{item.supportSource.title}</a>
+                                                </div>}
                                                 {item.aceKim ? aceKimLicenses.map(({label, url}) => <div key={label}>
                                                     <a href={url} target="_blank" rel="noopener noreferrer">{label} · MIT</a>
                                                 </div>) : item.licenseFile ? <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                     {item.license}
                                                 </a> : (/^de/i.test(locale) ? `Lizenz · ${item.license}` : `License · ${item.license}`)}
+                                                {autoGuest && fileInputs}
                                             </>}
-                                            actions={
+                                            actions={<>
+                                                {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
-                                                        item.kim1Tape ? !onOpenExample : !item.benchmark && !onRun)} style={btn}
+                                                        item.kim1Tape ? !onOpenExample : !item.benchmark && !onRun) ||
+                                                        (needsFloppy && !guestMedia[item.id]) || (!autoGuest && ((item.guestPackage && !guestPackages[item.id]) ||
+                                                            inputs.some((input, index) => input.required && !selectedFiles[index])))} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',
@@ -569,12 +789,56 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             const kim1Tape = await readKim1LibraryTape(item);
                                                             return onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                         }
-                                                        const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
-                                                        return onRun(config, {code});
+                                                        const build = item.freedosGuest || item.localFloppy || item.code?.compilerTarget === 'i8086-smallc'
+                                                            ? new AbortController() : null;
+                                                        if (build) mediaLaunch.current = build;
+                                                        try {
+                                                            if (item.localFloppy) {
+                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal);
+                                                                const code = item.codeFromFloppy?.(media);
+                                                                if (code) media = await code.rebuild(code.text, build.signal);
+                                                                return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});
+                                                            }
+                                                            if (item.freedosGuest) {
+                                                                const local = [guestMedia[item.id], guestPackages[item.id], ...selectedFiles];
+                                                                let files = local;
+                                                                if (autoGuest) {
+                                                                    try {
+                                                                        files = await resolveGuestDownloads(item.id, local, {
+                                                                            invoke: window.__TAURI__?.core?.invoke, signal: build.signal,
+                                                                            artifacts: guestArtifacts, web: webGuest
+                                                                        });
+                                                                    } catch (error) {
+                                                                        throw new Error(t('guestDownloadFailed') + (error?.message || error));
+                                                                    }
+                                                                }
+                                                                const [floppy, archive, ...extras] = files;
+                                                                const code = item.readGuestCode && await item.readGuestCode(floppy, archive, ...extras);
+                                                                const {config, fetcher} = code
+                                                                    ? await code.rebuild(code.text, build.signal)
+                                                                    : await item.freedosGuest(floppy, build.signal, archive, ...extras);
+                                                                return await onRun(config, {code, fetcher, signal: build.signal});
+                                                            }
+                                                            const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
+                                                            if (build?.signal.aborted) return false;
+                                                            return await onRun(config, {code, signal: build?.signal});
+                                                        } catch (error) {
+                                                            if (build?.signal.aborted) return false;
+                                                            throw error;
+                                                        } finally {
+                                                            if (build) mediaLaunch.current = null;
+                                                        }
                                                     })}>
                                                     {t('run')}
-                                                </button>
-                                            } />)}
+                                                </button>}
+                                                {group.path !== 'functional' && canOpenExample && item.wiredExample &&
+                                                    <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
+                                                        data-testid="bw-mm-media-wired"
+                                                        onClick={() => runWiredMedia(item)}>{t('runOnCircuit')}</button>}
+                                            </>}>
+                                            {!autoGuest && fileInputs}
+                                        </MachineEntry>;
+                                        })}
                                     </div>}
                                     {group.cpm65 && <MachineEntry title={kim('cpmTitle')} infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}
@@ -652,6 +916,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 })}>{t('run')}</button>
                                         </>} />}
                                     {group.examples.length > 0 && <div data-testid="bw-mm-circuit-programs">
+                                        {group.examples.some(example => !example.codeOnly) &&
+                                            <h4 style={{margin: '8px 0 2px', fontSize: 12}}>{t('circuitExamples')}</h4>}
                                         {group.examples.map(example => <MachineEntry key={example.id} title={circuitTitle(example)} rowAttributes={{'data-machine-example': example.id}} actions={
                                             <button type="button" disabled={launching !== null} style={btn}
                                                 onClick={() => launch(example.id, () => onOpenExample(example.id, example.codeOnly))}>
@@ -659,6 +925,19 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </button>
                                         } />)}
                                     </div>}
+                                    {group.localXt && <MachineEntry title={t('localXt')} infoPrefix={infoPrefix}
+                                        info={t('localXtInfo')}
+                                        actions={<button type="button" style={primary}
+                                            data-testid="bw-mm-local-xt-run" disabled={!xtFloppy || launching !== null || !onRun}
+                                            onClick={() => launch('local-xt', async () => {
+                                                const {config, fetcher} = await readLocalXtFloppy(xtFloppy);
+                                                return onRun(config, {fetcher});
+                                            })}>{t('bootDisk')}</button>}>
+                                        <label style={fieldsStyle}>{t('floppy')}{' '}
+                                            <input type="file" accept=".img,.ima,.dsk" data-testid="bw-mm-local-xt-floppy"
+                                                onChange={e => setXtFloppy(e.target.files?.[0] || null)} />
+                                        </label>
+                                    </MachineEntry>}
                                     {group.local && <div data-testid="bw-mm-local-386" aria-label={t('local386')}>
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             info={t('localDosInfo')}
@@ -705,7 +984,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </>}>
                                             <div style={fieldsStyle}>
                                                 {[
-                                                    ['floppy', t('floppy'), '.img,.ima,.dsk'],
+                                                    ['floppy', t('floppy'), '.img,.ima,.dsk,.flp'],
                                                     ['hdd', 'HDD', '.img,.ima'],
                                                     ['bios', 'AT BIOS', '.rom,.bin'],
                                                     ['vgaRom', 'VGA ROM', '.rom,.bin'],

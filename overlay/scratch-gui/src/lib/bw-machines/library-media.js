@@ -1,22 +1,54 @@
+import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
+import {cuteMouseDownload} from './freedos-mouse.js';
+import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
+import {createDojsMachine, readDojsCode, dojsDownload, dojsLicense} from './dojs-dos.js';
+import {cwsdpmiDownload, djgppDownload} from './freedos-djgpp.js';
+import {createTpasmMachine, readTpasmCode, tpasmDownload, tpasmLicense} from './tpasm-dos.js';
+import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl} from './imgedit-dos.js';
+import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gifsicle-dos.js';
+import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
+import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
+import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
+import {mikeosBasicCode} from './mikeos-basic.js';
+import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
+import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
+import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
+import {berkeleyLogoDosUrl, berkeleyLogoProjectUrl, createBerkeleyLogoMachine, readBerkeleyLogoCode} from './berkeley-logo.js';
+import {createOpenGemMachine, cuteMouseSourceUrl, openGemLicenseUrl} from './opengem.js';
+import {aliceLicenseUrl, createAlicePascalMachine} from './alice-pascal.js';
+import {createZmiyMachine, zmiyDownloadUrl, zmiyProjectUrl} from './zmiy.js';
+import {createSopwithMachine, sopwithDosUrl, sopwithSourceUrl} from './sopwith.js';
+import {createSudoku86Machine, sudoku86DownloadUrl, sudoku86ProjectUrl} from './sudoku86.js';
 import {aceKimMedia} from './ace-kim-library.js';
 import {makeT} from '../bw-i18n.js';
 import {activateConfig, defaultImageFetcher} from './activate.js';
 import {fromMediaManifest} from './importers.js';
 import {validateMachineConfig} from './machine-config.js';
+import {readLibraryFloppy} from './local-floppy.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
+    en: {mikeosBasic: 'Select the original MikeOS ZIP or floppy. Edit the sample in BAS, run it, and answer its prompt in Controller.',
+        mikeos: 'Select the original ZIP or mikeos.flp. In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
+        pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
+        pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
+        minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
+        smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
+    de: {mikeosBasic: 'Wähle das originale MikeOS-ZIP oder die Diskette. Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
+        mikeos: 'Wähle das Original-ZIP oder mikeos.flp. Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
+        pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
+        pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
+        minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
+        smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
         ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
 });
 
@@ -47,6 +79,22 @@ const ackSamples = [
     sample: {language, file, sha256}
 }));
 
+const pdos86 = {
+    project: 'pdos86',
+    revision: 'ce65b6ffc4835d0d0ae014cbd6aea6f40890485f',
+    license: 'CC0-1.0',
+    licenseFile: 'https://github.com/pdos-project/pdos/blob/0fe81209e78d022b40301f86f97c7f4d3e406d0a/readme.txt',
+    localFloppy: {name: 'flop360.img', url: 'https://www.pdos.org/flop360.img', file: 'flop360.img', cylinders: 40,
+        sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f'}
+};
+
+const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', license: 'BSD-3-Clause',
+        infoKey: 'mikeos', licenseFile: 'https://mikeos.sourceforge.net/LICENSE.TXT',
+        localFloppy: {name: 'MikeOS ZIP or mikeos.flp', url: 'https://mikeos.sourceforge.net/mikeos-4.7.0.zip',
+            cylinders: 80, sectors: 18, sha256: 'e48ff6be7482589deeb190c2fd7cc265f180cfa98595bf42980efdb0cd94a9c0',
+            archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
+                member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
+
 export const libraryMedia = [
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80', license: 'MIT'},
     {id: 'cpm-software', title: mediaInfo('en', 'sieve'), titleKey: 'sieve', machine: 'z80', license: 'BSD-2-Clause',
@@ -61,6 +109,86 @@ export const libraryMedia = [
     {id: 'ubasic-dos', title: 'uBASIC (DOS)', machine: 'i8086', license: 'BSD-3-Clause',
         infoKey: 'ubasic',
         code: {language: 'basic', path: 'samples/demo.bas', dosSourceName: 'PROG.BAS'}},
+    {id: 'small-c', title: 'Small-C 2.5 (DOS)', machine: 'i8086', license: 'LicenseRef-Public-Domain',
+        licenseFile: 'PUBLIC-DOMAIN.txt', infoKey: 'smallC', revision: '925c5b12902867b3cd6c87b2450a7183c9db8848',
+        code: {language: 'c', path: 'samples/demo.c', compilerTarget: 'i8086-smallc'}},
+    {...pdos86, id: 'pdos86', title: 'PDOS/86', machine: 'i8086', infoKey: 'pdos86'},
+    {id: 'berkeley-logo-dos', title: 'Berkeley Logo 3.6 (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
+        licenseFile: berkeleyLogoDosUrl, freedosGuest: createBerkeleyLogoMachine, readGuestCode: readBerkeleyLogoCode, freedosHelp: 'berkeleyLogoHelp',
+        supportSource: {title: 'Berkeley Logo', url: berkeleyLogoProjectUrl}},
+    {id: 'sopwith-dos', title: 'Sopwith Author’s Edition (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
+        licenseFile: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html',
+        freedosGuest: createSopwithMachine, freedosHelp: 'sopwithHelp',
+        guestPackage: {url: sopwithDosUrl, title: 'Sopwith Author’s Edition ZIP', localOnly: true},
+        supportSource: {title: 'Sopwith source ZIP', url: sopwithSourceUrl}},
+    {id: 'tinyasm-dos', title: 'TinyASM (DOS)', machine: 'i8086', license: 'BSD-2-Clause',
+        licenseFile: tinyasmLicenseUrl, freedosGuest: createTinyasmMachine, readGuestCode: readTinyasmCode, freedosHelp: 'tinyasmHelp',
+        guestPackage: {url: tinyasmDownloadUrl, title: 'FreeDOS TinyASM 2020-11-27a ZIP', localOnly: true},
+        guestFile: {label: 'tinyasmSource', accept: '.asm', testId: 'bw-mm-freedos-guest-source'}},
+    {id: 'amb-reader', title: 'AMB Reader (DOS)', machine: 'i8086', license: 'MIT',
+        licenseFile: ambProjectUrl, freedosGuest: createAmbMachine, freedosHelp: 'ambHelp',
+        guestPackage: {url: ambReaderUrl, title: 'AMB Reader ZIP', localOnly: true}, guestFile: {label: 'ambBook', accept: '.amb', testId: 'bw-mm-freedos-guest-book'}},
+    {id: 'microweb-dos', title: 'MicroWeb 2.1 (offline)', machine: 'i8086', license: 'GPL-3.0-or-later',
+        licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
+        guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
+        guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
+    {id: 'sqlite-dos', title: 'SQLite 3.46 (DOS)', machine: 'i80386', license: 'Public domain core · separate DOS runtime',
+        licenseFile: sqliteLicense, freedosGuest: createSqliteMachine, readGuestCode: readSqliteCode, freedosHelp: 'sqliteHelp',
+        guestPackage: {url: sqliteDownload, title: 'FreeDOS SQLite 3.46.1r1 ZIP', localOnly: true},
+        guestFiles: [
+            {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-sqlite-cwsdpmi', required: true, url: cwsdpmiDownload},
+            {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-sqlite-djgpp', required: true, url: djgppDownload},
+            {label: 'sqliteDatabase', accept: '.db,.sqlite,.sqlite3', testId: 'bw-mm-sqlite-db'}
+        ]},
+    {id: 'dojs-dos', title: 'DOjS 1.14 (DOS)', machine: 'i80386', license: 'MIT core · bundled notices',
+        licenseFile: dojsLicense, freedosGuest: createDojsMachine, readGuestCode: readDojsCode, freedosHelp: 'dojsHelp',
+        guestPackage: {url: dojsDownload, title: 'DOjS 1.14 DOS ZIP', localOnly: true},
+        guestFile: {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-dojs-runtime', required: true},
+        supportSource: {title: 'DJGPP 2.05 ZIP', url: djgppDownload}},
+    {id: 'tpasm-dos', title: 'TPASM 1.12 (DOS)', machine: 'i80386', license: 'GPL-2.0-only',
+        licenseFile: tpasmLicense, freedosGuest: createTpasmMachine, readGuestCode: readTpasmCode, freedosHelp: 'tpasmHelp',
+        guestPackage: {url: tpasmDownload, title: 'TPASM 1.12 DOS ZIP', localOnly: true},
+        guestFile: {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-tpasm-runtime', required: true},
+        supportSource: {title: 'DJGPP 2.05 ZIP', url: djgppDownload}},
+    {id: 'grafx2-dos', title: 'GrafX2 2.2 (DOS)', machine: 'i80386', license: 'GPL-2.0-only core · separate runtime',
+        licenseFile: grafx2License, freedosGuest: createGrafx2Machine, freedosHelp: 'grafx2Help',
+        guestPackage: {url: grafx2Download, title: 'GrafX2 DOS ZIP', localOnly: true},
+        guestFiles: [
+            {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-grafx2-cwsdpmi', required: true, url: cwsdpmiDownload},
+            {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-grafx2-djgpp', required: true, url: djgppDownload},
+            {label: 'cuteMousePackage', accept: '.zip', testId: 'bw-mm-grafx2-mouse', required: true, url: cuteMouseDownload},
+            {label: 'grafx2Tile', accept: '.bmp', testId: 'bw-mm-grafx2-tile'}
+        ]},
+    {id: 'imgedit-dos', title: 'ImgEdit (DOS)', machine: 'i80386', license: 'BSD-3-Clause',
+        licenseFile: imgEditLicenseUrl, freedosGuest: createImgEditMachine, freedosHelp: 'imgEditHelp',
+        guestPackage: {url: imgEditDownload, title: 'FreeDOS ImgEdit ZIP', localOnly: true},
+        guestFile: {label: 'cuteMousePackage', accept: '.zip', testId: 'bw-mm-cutemouse-package', required: true},
+        supportSource: {title: 'CuteMouse 2.1 beta 4 ZIP', url: cuteMouseDownload}},
+    {id: 'gifsicle-dos', title: 'gifsicle 1.92a (DOS)', machine: 'i80386', license: 'GPL-2.0-only',
+        licenseFile: gifsicleLicenseUrl, freedosGuest: createGifsicleMachine, freedosHelp: 'gifsicleHelp',
+        guestPackage: {url: gifsicleDownload, title: 'FreeDOS gifsicle ZIP', localOnly: true},
+        guestFile: {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-cwsdpmi-package', required: true},
+        supportSource: {title: 'FreeDOS CWSDPMI ZIP', url: cwsdpmiDownload}},
+    {id: 'wde-dos', title: 'WDe 1.1 (FAT12)', machine: 'i80386', license: 'GPL-2.0-only',
+        licenseFile: wdeLicenseUrl, freedosGuest: createWdeMachine, freedosHelp: 'wdeHelp',
+        guestPackage: {url: wdeDownload, title: 'FreeDOS WDe 1.1 ZIP', localOnly: true},
+        supportSource: {title: 'FAT12 exercise',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8905aa6/projects/wde-fat12/README.md'}},
+    {id: 'ldebug-dos', title: 'lDebug r10 (DOS)', machine: 'i80386', license: 'MIT',
+        licenseFile: ldebugManual, freedosGuest: createLdebugMachine, freedosHelp: 'ldebugHelp',
+        guestPackage: {url: ldebugDownload, title: 'Original lDebug r10 ZIP', localOnly: true},
+        supportSource: {title: 'Branch exercise',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/0de786b/projects/ldebug-r10/README.md'}},
+    {id: 'uhex-dos', title: 'uHex 1.0.4a (DOS)', machine: 'i80386', license: 'BSD-2-Clause',
+        licenseFile: uhexProjectUrl, freedosGuest: createUhexMachine, freedosHelp: 'uhexHelp',
+        guestPackage: {url: uhexDownloadUrl, title: 'FreeDOS uHex ZIP', localOnly: true}},
+    {id: 'uhex-dos-xt', title: 'uHex 1.0.4a (DOS)', machine: 'i8086', license: 'BSD-2-Clause',
+        licenseFile: uhexProjectUrl, freedosGuest: (floppy, signal, file) => createUhexMachine(floppy, signal, file, 'i8086'),
+        freedosHelp: 'uhexXtHelp',
+        guestPackage: {url: uhexDownloadUrl, title: 'FreeDOS uHex ZIP', localOnly: true}},
+    {id: 'zmiy', title: 'Zmiy 0.85.2', machine: 'i8086', license: 'BSD-2-Clause',
+        licenseFile: zmiyProjectUrl, freedosGuest: createZmiyMachine, freedosHelp: 'zmiyHelp',
+        guestPackage: {url: zmiyDownloadUrl, title: 'Zmiy 0.85.2 ZIP', localOnly: true}},
     ...ackSamples,
     aceKimMedia,
     ...[
@@ -77,14 +205,28 @@ export const libraryMedia = [
     })),
     {id: '6502-animation', title: '6502 Animation Lab', machine: 'eater6502',
         license: 'MIT', licenseFile: 'LICENSE', infoKey: 'animation6502', framebufferFormat: 'gray6',
+        wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '45504aefefd3adc676028013b568332289876da79afc3f682045d6052e41c396'},
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
+        wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
+    mikeos,
+    {...mikeos, id: 'mikeos-basic', title: 'MikeOS BASIC', infoKey: 'mikeosBasic', codeFromFloppy: mikeosBasicCode},
+    {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
+    {id: 'alice-pascal', title: 'ALICE Pascal', machine: 'i80386', license: 'Artistic-1.0',
+        licenseFile: aliceLicenseUrl, freedosGuest: createAlicePascalMachine, freedosHelp: 'aliceHelp'},
+    {id: 'opengem', title: 'OpenGEM 7 RC3', machine: 'i80386', license: 'GPL-2.0-or-later',
+        licenseFile: openGemLicenseUrl, freedosGuest: createOpenGemMachine, freedosHelp: 'openGemHelp',
+        supportSource: {title: 'CuteMouse', url: cuteMouseSourceUrl}},
+    {id: 'sudoku86', title: 'Sudoku86 1.0.3', machine: 'i80386', license: 'BSD-2-Clause',
+        licenseFile: sudoku86ProjectUrl, freedosGuest: createSudoku86Machine, freedosHelp: 'sudoku86Help',
+        guestPackage: {url: sudoku86DownloadUrl, title: 'Sudoku86 1.0.3 ZIP'},
+        supportSource: {title: 'CuteMouse', url: cuteMouseSourceUrl}},
     {id: 'x86-benchmarks/native-sieve', title: 'Native 386 Sieve', machine: 'i80386', license: 'MIT',
         licenseFile: 'LICENSE', revision: 'c8dc584d39b69b1ed9f98af69e548d9da3d5b240', benchmark: 'native-sieve'},
     {id: 'x86-benchmarks/topbench', title: 'TOPBENCH (386)', machine: 'i80386', license: 'MIT', benchmark: 'topbench'},
@@ -149,6 +291,15 @@ export async function openLibraryMedia (item) {
 
 export function libraryLicenseUrl (item) {
     return item.licenseFile ? new URL(item.licenseFile, mediaDirectory(item)).href : null;
+}
+
+export async function loadLibraryFloppy (item, localFile, signal) {
+    if (localFile || !item.localFloppy.file) return readLibraryFloppy(localFile, item, signal);
+    const {file, sha256} = item.localFloppy;
+    const url = new URL(file, mediaDirectory(item)).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return readLibraryFloppy(new Blob([bytes]), item, signal);
 }
 
 export async function readKim1LibraryTape (item) {

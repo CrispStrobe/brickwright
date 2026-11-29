@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, selectCodeDocumentLanguage,
     CODE_DOCUMENT_MAX_BYTES, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -107,6 +108,20 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
         replaceProject () { project = {...project, changed: true}; }
     };
 }
+
+test('Pico Python shows executable MicroPython and preserves active-low GPIO', async () => {
+    const code = 'DEVICE PICO\nPIN led1 = GP25 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1\n';
+    const {editor} = fixture({code, target: 'pico'});
+    editor.lib = async () => ({default: SB3Creator});
+    await editor.switchTab('python');
+    await turn();
+    assert.equal(editor.state.lang, 'python');
+    assert.match(editor.activeCode(), /from machine import Pin/);
+    assert.match(editor.activeCode(), /_pin_led1 = Pin\(25, Pin.OUT\)/);
+    assert.match(editor.activeCode(), /_pin_led1.value\(0\)/);
+    assert.doesNotMatch(editor.activeCode(), /class _Stc12Driver|scratch\.device/);
+    assert.equal(editor.state.codeDocument.code, code);
+});
 
 test('owned JavaScript is selected explicitly and remains a projection of its untouched author', async () => {
     const f = fixture({owned: true});
@@ -227,6 +242,24 @@ test('actual source edits and an undo revoke a pending derivation even when sour
     assert.deepEqual(document.projections, {});
     assert.equal(f.editor.activeCode(), defaultSource);
     assert.equal(f.editor.state.busy, false);
+});
+
+test('Logo and SQL save their own source and machine through Code autosave', () => {
+    for (const [language, target, code] of [
+        ['logo', 'i8086', 'repeat 4 [fd 40 rt 90]\n'],
+        ['sql', 'i80386', 'SELECT 42;\n']
+    ]) {
+        const f = fixture();
+        f.editor.state.lang = language;
+        f.editor.setActiveCode(code);
+        assert.equal(f.editor.state.codeDocument.lang, 'pseudocode', 'the guest draft leaves the prior author intact');
+        assert.equal(f.editor.writeAutosave(), true);
+        const reopened = fixture({storage: f.storage});
+        const saved = reopened.editor.readAutosave();
+        assert.equal(saved.lang, language);
+        assert.equal(saved.target, target);
+        assert.equal(saved.code, code);
+    }
 });
 
 test('authored Python keeps explicit target and runtime through editing, saving and reopening', async () => {
@@ -405,4 +438,20 @@ test('machine-generated assembly registers a view without replacing an authored 
     const own = fixture({lang: 'asm', code: '; authored assembly\nMOV AX, 7'});
     assert.deepEqual(own.editor.codeProjectionState(own.editor.state, own.editor.state.codeDocument,
         own.editor.state.buffers, 'asm', 'generated replacement'), {});
+});
+
+
+test('a guest worksheet keeps the canonical Code document and its own draft', async () => {
+    const {editor} = fixture();
+    const original = editor.state.codeDocument;
+    for (const [lang, source] of [['sql', 'SELECT 42;'], ['logo', 'repeat 4 [fd 20 rt 90]']]) {
+        editor.setState({lang});
+        editor.setActiveCode(source);
+        assert.equal(editor.codeDocumentSnapshot(), original);
+        assert.equal(editor.activeCode(), source);
+        await editor.switchTab('pseudocode');
+        assert.equal(editor.state.lang, 'pseudocode');
+        assert.equal(editor.state.buffers[lang], source);
+        assert.equal(editor.codeDocumentSnapshot(), original);
+    }
 });

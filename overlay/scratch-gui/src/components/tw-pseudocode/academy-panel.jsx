@@ -1,8 +1,9 @@
 /* eslint-disable react/jsx-no-bind */
 // SPDX-License-Identifier: BSD-3-Clause
-import React from 'react';
+import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {academyText, academyUI} from '../../lib/academy-ui-text.mjs';
+import {academyDisplaySource} from '../../lib/academy-export.mjs';
 import styles from './academy-panel.css';
 
 // Content is plain text from the admitted local pack. No Markdown HTML, remote
@@ -11,6 +12,7 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
     saveStatus, saveError, notice, unsavedDrafts, onLesson, onActivity, onChoice, onPrediction, onRun, onCheck, onStop,
     onHint, onSolution, onClose, onResume, onReset, onExport, onCopy, onRecovery,
     recoveryPreview, recoveryBusy, onImportRecovery, onApplyRecovery, onCancelRecovery}) => {
+    const [creditsOpen, setCreditsOpen] = useState(false);
     const text = academyUI(locale);
     const localized = value => academyText(value, locale);
     const assistance = record.assistance[activity.id] || {};
@@ -49,8 +51,45 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
                 assistance.workedExampleRevealed ? 'example' : 'none'}>
             <header className={styles.header}>
                 <h2>{text.title}</h2>
-                <button type="button" onClick={onClose} data-testid="bw-academy-close">{text.close}</button>
+                <div className={styles.headerActions}>
+                    <button type="button" aria-label={text.sources} title={text.sources}
+                        aria-expanded={creditsOpen} aria-controls="bw-academy-sources"
+                        data-testid="bw-academy-credits-toggle" onClick={() => setCreditsOpen(open => !open)}>©</button>
+                    <button type="button" onClick={onClose} data-testid="bw-academy-close">{text.close}</button>
+                </div>
             </header>
+            {creditsOpen ? <div id="bw-academy-sources" className={styles.credits} data-testid="bw-academy-sources">
+                {sources.map(source => (
+                    <div key={source.id}>
+                        <p><a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title}</a>
+                            {` · ${[].concat(source.authors || []).join(', ')} · ${source.selectedLicenseExpression}`}</p>
+                        {(source.noticeIds || []).map(id => (
+                            <details key={id}>
+                                <summary>{`${text.licenseText} · ${id}`}</summary>
+                                <pre className={styles.license}>{pack.licenseTexts[id]}</pre>
+                            </details>
+                        ))}
+                    </div>
+                ))}
+                {(pack.references || []).map(reference => {
+                    const code = asset(reference.codeAssetId);
+                    const referenceSources = (pack.sources || []).filter(source =>
+                        [...(reference.sourceIds || []), ...(code?.sourceIds || [])].includes(source.id));
+                    return <details key={reference.id} data-academy-reference={reference.id}>
+                        <summary>{`${text.reference}: ${localized(reference.title)}`}</summary>
+                        <p>{localized(reference.description)}</p>
+                        <pre data-testid="bw-academy-reference-code">{academyDisplaySource(pack, code)}</pre>
+                        {referenceSources.map(source => <div key={source.id}>
+                            <a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title}</a>
+                            {` · ${source.selectedLicenseExpression}`}
+                            {source.noticeIds.map(id => <details key={id}>
+                                <summary>{`${text.licenseText} · ${id}`}</summary>
+                                <pre className={styles.license}>{pack.licenseTexts[id]}</pre>
+                            </details>)}
+                        </div>)}
+                    </details>;
+                })}
+            </div> : null}
             <p className={styles.note}>{text.trial}</p>
             {!owned ? (
                 <div className={styles.error} role="status" data-testid="bw-academy-detached">
@@ -127,7 +166,7 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
                             {assistance.solutionRevealed ? (
                                 <div data-testid="bw-academy-revealed-solution">
                                     <p>{localized(activity.solutionFeedback)}</p>
-                                    <pre>{asset(activity.solutionRef)?.source || ''}</pre>
+                                    <pre>{academyDisplaySource(pack, asset(activity.solutionRef))}</pre>
                                 </div>
                             ) : null}
                             <details>
@@ -215,39 +254,6 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
             {unsavedDrafts ? <p className={styles.error} role="status" data-testid="bw-academy-transient-drafts">
                 {text.draftLimit}</p> : null}
             {notice ? <p role="status">{text[notice] || notice}</p> : null}
-            <details data-testid="bw-academy-sources">
-                <summary>{text.sources}</summary>
-                {sources.map(source => (
-                    <div key={source.id}>
-                        <p><a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title}</a>
-                            {` · ${[].concat(source.authors || []).join(', ')} · ${source.selectedLicenseExpression}`}</p>
-                        {(source.noticeIds || []).map(id => (
-                            <details key={id}>
-                                <summary>{`${text.licenseText} · ${id}`}</summary>
-                                <pre className={styles.license}>{pack.licenseTexts[id]}</pre>
-                            </details>
-                        ))}
-                    </div>
-                ))}
-                {(pack.references || []).map(reference => {
-                    const code = asset(reference.codeAssetId);
-                    const referenceSources = (pack.sources || []).filter(source =>
-                        [...(reference.sourceIds || []), ...(code?.sourceIds || [])].includes(source.id));
-                    return <details key={reference.id} data-academy-reference={reference.id}>
-                        <summary>{`${text.reference}: ${localized(reference.title)}`}</summary>
-                        <p>{localized(reference.description)}</p>
-                        <pre data-testid="bw-academy-reference-code">{code?.source || ''}</pre>
-                        {referenceSources.map(source => <div key={source.id}>
-                            <a href={source.sourceUrl} target="_blank" rel="noreferrer">{source.title}</a>
-                            {` · ${source.selectedLicenseExpression}`}
-                            {source.noticeIds.map(id => <details key={id}>
-                                <summary>{`${text.licenseText} · ${id}`}</summary>
-                                <pre className={styles.license}>{pack.licenseTexts[id]}</pre>
-                            </details>)}
-                        </div>)}
-                    </details>;
-                })}
-            </details>
         </section>
     );
 };

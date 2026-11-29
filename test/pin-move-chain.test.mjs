@@ -107,6 +107,8 @@ const HEX40 = /\b[0-9a-f]{40}\b/g;
 // The role is admitted only for these exact complete-file bytes; changing even
 // a comment refuses. Ordinary source and never-pinned receipt checks stay live.
 export const SEALED_STUDY_FILES = Object.freeze({
+    'docs/receipts/project-state-publication-20261129/qualification.json': 'a91a125cb576b9bf9665b794e4faf4de4f9a168da90a1930c74abda0df31b466',
+    'docs/validation/crispbasic-unit-gates-20261128/qualification.json': '41ad883476ce1b61b76bbeec4e6525ad201fc38712a40f5ea32dc120ec5b2c5c',
     // Completed compiler qualification and this adoption's historical measurements.
     'docs/validation/crispbasic-composed-compiler-20261128/qualification.json': 'e069e6a7a23cd0fc819a8bb14a1dc603a85a2d0aa51f8d9e39a8bb557a116e68',
     'docs/receipts/crispbasic-refresh-20261129/adoption-local.json': 'c6707f8752514b5f2da155dc3d0eac2ae93de52f7049cf3a29b188288049e910',
@@ -234,6 +236,14 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
     'docs/receipts/brickwright-i8086-corpus-20261128/supplier-files-identity.json': '72c7f0f158f512215f61b83d68fec0587fb3ceda9c16fa846a7f27cb77b1578d'
 });
 
+// These fixed validation outputs record runs at the source versions installed
+// when the measurements were taken. Bind each exact file to its original bytes.
+const SEALED_VALIDATION_RUN_FILES = Object.freeze({
+    'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
+    'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
+    'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb'
+});
+
 // These supplier-source captures record upstream work before adoption or an
 // explicitly rejected sync source; their source identity is not an installed pin.
 // Admit only the reviewed JSON fields in the exact original bytes. They do
@@ -281,6 +291,7 @@ export const historicalSupplierSourceSpans = (file, text, known) => {
 /** Role of a tracked file for this test: 'ledger' | 'receipt' | 'docs-prose' | 'skip' | 'code'. */
 export const roleOf = file => {
     if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) return 'receipt';
+    if (Object.hasOwn(SEALED_VALIDATION_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_STUDY_FILES, file) || Object.hasOwn(SOURCE_COMPARISON_RECEIPTS, file)) return 'receipt';
     if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file)) return 'ledger';
     if (/^docs\/generated\//.test(file)) return 'code';
@@ -702,6 +713,10 @@ export const judgeFile = (file, text, known, frozenAdmissions = new Map()) => {
         assert.equal(createHash('sha256').update(text).digest('hex'), SEALED_GALLERY_RUN_FILES[file],
             `${file}: frozen gallery run attachment changed; preserve the original measurement`);
     }
+    if (Object.hasOwn(SEALED_VALIDATION_RUN_FILES, file)) {
+        assert.equal(createHash('sha256').update(text).digest('hex'), SEALED_VALIDATION_RUN_FILES[file],
+            `${file}: frozen validation run changed; preserve the original measurement`);
+    }
     if (Object.hasOwn(SEALED_STUDY_FILES, file)) {
         assert.equal(studyBeforeConcurrencyPolicy(file, text), sealedStudyBody(file, text),
             'reviewed completed-study projections preserve the same historical bytes');
@@ -889,7 +904,8 @@ const historicalTestKnown = () => ({current: new Set([CURRENT_X86_CUI]),
 const historicalFixtureSpans = f => (file, text, known) =>
     historicalCuiSpansForProfile(file, text, known, f.profiles);
 const historicalJudgeWith = (recognize, recognizeBoard = () => [], recognizeV8 = () => [], recognizeV10 = () => []) => vm.runInNewContext(`(${judgeFile.toString()})`,
-    {roleOf, PROVENANCE, COMMENT, CODE_EXT, HEX40, SEALED_STUDY_FILES, SEALED_GALLERY_RUN_FILES, assert, createHash, studyBeforeConcurrencyPolicy, sealedStudyBody,
+    {roleOf, PROVENANCE, COMMENT, CODE_EXT, HEX40, SEALED_STUDY_FILES, SEALED_GALLERY_RUN_FILES, SEALED_VALIDATION_RUN_FILES,
+        assert, createHash, studyBeforeConcurrencyPolicy, sealedStudyBody,
         historicalSupplierSourceSpans,
         historicalCuiSpans: recognize,
         historicalBoardSpans: recognizeBoard, historicalV8CuiSpans: recognizeV8, historicalV10Spans: recognizeV10});
@@ -1652,6 +1668,26 @@ test('gallery attachment roles reject altered bytes, moved paths and never-insta
             assert.equal(roleOf(moved), 'code');
             assert.ok(judgeFile(moved, text, later).some(row => row.sha === old), moved);
         }
+    }
+});
+
+test('dated validation runs retain the exact results and their measured Board pin', () => {
+    const measured = [...known.previous].find(([sha, identity]) =>
+        identity.repo === 'bw-board' && Object.keys(SEALED_VALIDATION_RUN_FILES).every(file =>
+            readFileSync(path.join(ROOT, file), 'utf8').includes(sha)));
+    assert.ok(measured, 'the dated validation runs contain a previously installed Board commit');
+    const [old] = measured;
+    const neverInstalled = {...known, previous: new Map(known.previous), history: new Map(known.history)};
+    neverInstalled.previous.delete(old);
+    neverInstalled.history.set(old, 'bw-board');
+    for (const file of Object.keys(SEALED_VALIDATION_RUN_FILES)) {
+        const text = readFileSync(path.join(ROOT, file), 'utf8');
+        assert.equal(roleOf(file), 'receipt');
+        assert.deepEqual(judgeFile(file, text, known), []);
+        assert.throws(() => judgeFile(file, text.replace(old, currentPins()['bw-board']), known),
+            /frozen validation run changed/);
+        assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
+        assert.ok(judgeFile(file + '.active', text, known).some(row => row.sha === old));
     }
 });
 

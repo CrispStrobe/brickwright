@@ -30,16 +30,19 @@ function extractBlock () {
     // Take the WHOLE try/catch, not just the body: the catch is what makes a
     // missing image non-fatal, and a harness that supplied its own would be
     // testing the harness.
-    const start = src.lastIndexOf('let wiredMedia = null;', anchor);
+    const setupStart = src.indexOf('const circuitFirmware = opts?.circuitFirmware;');
+    const setupEnd = src.indexOf('const microtronicPart', setupStart);
+    const start = src.lastIndexOf('let wiredMedia = circuitFirmware || null;', anchor);
     const tryStart = src.lastIndexOf('try {', anchor);
     const warn = src.indexOf("console.warn('[brickwright] example ROM load failed'", anchor);
     assert.ok(start > 0 && tryStart > start && warn > anchor, 'the block no longer sits in its own try/catch');
     const end = src.indexOf('}', src.indexOf('\n', warn)) + 1;
-    return src.slice(start, end);
+    assert.ok(setupStart > 0 && setupEnd > setupStart, 'the wired boot decision is missing');
+    return src.slice(setupStart, setupEnd) + src.slice(start, end);
 }
 
 /** Run the block against a fake example, circuit and window. */
-async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampleBoot = false, opts = {}}) {
+async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampleBoot = false, circuitFirmware, opts = {}}) {
     const events = [];
     const win = {
         dispatchEvent: (e) => events.push(e),
@@ -57,7 +60,7 @@ async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampl
     const fakeConsole = {warn: (...a) => warnings.push(a.join(' '))};
     const fn = new Function('ex', 'data', 'fetch', 'window', 'CustomEvent', 'console', 'supportsWiredExampleBoot', 'opts',
         `return (async function () { ${body}; return {wiredMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
-    const result = await fn(ex, {parts}, fetch, win, win.CustomEvent, fakeConsole, supportsWiredExampleBoot, opts);
+    const result = await fn(ex, {parts}, fetch, win, win.CustomEvent, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware});
     return {events, fetched, warnings, ...result};
 }
 
@@ -103,6 +106,20 @@ describe('an example that declares a ROM loads it', () => {
             kind: 'eater6502', profile: null, name: 'rom.bin'});
     });
 
+    test('a paired Z80 lesson passes its selected ROM to the designer without fetching a second image', async () => {
+        const circuitFirmware = {kind: 'z80', slotId: 'rom', bytes: Uint8Array.of(0x3e, 3)};
+        const {events, fetched, wiredMedia, warnings} = await runBlock({
+            ex: {id: 'z80-pd-bench', files: {rom: 'z80-pd-bench/rom.bin'}},
+            parts: [{kind: 'z80'}],
+            supportsWiredExampleBoot: true,
+            circuitFirmware
+        });
+        assert.deepEqual(events, []);
+        assert.deepEqual(fetched, []);
+        assert.deepEqual(warnings, []);
+        assert.equal(wiredMedia, circuitFirmware);
+    });
+
     test('opening the CRTC and VDP from Circuit stages their ROM without running it', async () => {
         for (const id of ['eater6502-crtc80', 'eater6502-vdp-hello']) {
             const args = {ex: {id, files: {rom: `${id}/rom.bin`}}, parts: [{kind: 'w65c02'}],
@@ -121,6 +138,16 @@ describe('an example that declares a ROM loads it', () => {
         assert.deepEqual(events, []);
         assert.deepEqual(wiredMedia, {slotId: 'rom', kind: 'i8086', name: 'rom.bin', profile: 'blink',
             startPaused: true, wiredExample: true, bytes: Uint8Array.of(0xfa)});
+    });
+
+    test('an explicit 6502 firmware keeps precedence over the gallery LCD fallback', async () => {
+        const circuitFirmware = {slotId: 'rom', bytes: Uint8Array.of(0xff), kind: 'eater6502', name: 'Selected ROM'};
+        const {wiredMedia, events} = await runBlock({
+            ex: {id: 'eater6502-full-build', files: {circuit: 'eater6502-full-build/circuit.json'}},
+            parts: [{kind: 'w65c02'}], supportsWiredExampleBoot: true, circuitFirmware
+        });
+        assert.equal(wiredMedia, circuitFirmware);
+        assert.deepEqual(events, []);
     });
 
     test('an example with no ROM dispatches nothing', async () => {

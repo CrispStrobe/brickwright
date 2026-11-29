@@ -7,9 +7,11 @@
 export const CODE_DOCUMENT_VERSION = 1;
 export const CODE_DOCUMENT_MAX_BYTES = 512 * 1024;
 export const OWNED_CONSOLE_EXECUTION = 'owned-console-v1';
+export const DOS_SOURCE_LANGUAGES = Object.freeze({sql: 'i80386', logo: 'i8086'});
+export const isDosSourceLanguage = lang => Object.hasOwn(DOS_SOURCE_LANGUAGES, lang);
 export const CODE_DOCUMENT_LANGUAGES = Object.freeze([
     'pseudocode', 'python', 'javascript', 'c', 'basic', 'asm', 'micropython',
-    'nqc', 'fe', 'tcl', 'forth'
+    'nqc', 'fe', 'tcl', 'forth', 'cowgol', ...Object.keys(DOS_SOURCE_LANGUAGES)
 ]);
 
 const languages = new Set(CODE_DOCUMENT_LANGUAGES);

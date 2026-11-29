@@ -49,12 +49,14 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 async inputValue() { return profile; }
             };
             if (id === 'bw-code-actions-trigger') return {async click() {
+                assert.equal(lang, 'basic');
                 codeActionsMenu = !codeActionsMenu;
                 events.push(`menu:${codeActionsMenu ? 'open' : 'close'}`);
             }};
             if (id === 'bw-basic-compile-menu') return {async click() {
                 assert.equal(codeActionsMenu, true, 'the Code actions menu must open before Compile BASIC');
                 assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99');
+                codeActionsMenu = false;
                 events.push('click:Compile BASIC');
                 // The driver's simulated control boundary still executes the
                 // real adapter and exact five-file locked compiler package.
