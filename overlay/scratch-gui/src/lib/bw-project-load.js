@@ -1,6 +1,8 @@
 import {
     inspectBrickwrightState,
     applyBrickwrightInspection,
+    commitBrickwrightInspection,
+    failBrickwrightCommit,
     rollbackBrickwrightInspection
 } from './bw-project-bundle.js';
 import {restorePicoFlashProject} from './bw-machines/pico-basic-flash.js';
@@ -53,10 +55,26 @@ const loadProjectFile = async (vm, input, filename) => {
             }
             throw error;
         });
-        restorePicoFlashProject(vm.runtime?.getTargetForStage?.(), inspection.picoFlash);
-        applyArtwork(artwork, vm);
-        if (lms) setActiveLms(lms);
-        else clearActiveLms();
+        try {
+            restorePicoFlashProject(vm.runtime?.getTargetForStage?.(), inspection.picoFlash);
+            applyArtwork(artwork, vm);
+            if (lms) setActiveLms(lms);
+            else clearActiveLms();
+            const committed = commitBrickwrightInspection(bundle);
+            if (committed.outcome === 'storage-failed') {
+                const error = new Error(`Brickwright project state commit failed after the Scratch project loaded: ${committed.reason}`);
+                error.code = 'BRICKWRIGHT_STATE_COMMIT_FAILED';
+                error.storageRolledBack = committed.rolledBack;
+                if (committed.rollbackReason) error.storageRollbackReason = committed.rollbackReason;
+                throw error;
+            }
+        } catch (error) {
+            // Scratch has accepted the new archive. Keep the original failure
+            // and refuse saving until a later load commits all of its state.
+            failBrickwrightCommit(error);
+            error.vmAccepted = true;
+            throw error;
+        }
         // A project that spans four tabs is only really loaded when all four are. Tell the tabs
         // their storage changed; they seed from localStorage on mount and this is what makes an
         // already-mounted tab notice.
