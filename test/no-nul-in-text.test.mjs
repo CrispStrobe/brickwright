@@ -82,6 +82,9 @@ export const BINARY_BY_ROLE = {
     // stream containing its firmware qualification tar archive. Its NULs are
     // compressed binary data, as for .gz, not accidental NULs in source text.
     archive: ['zip', 'sb3', 'sb2', 'sprite3', 'sprite2', 'gz', 'tgz', 'io', 'lxf', 'pack', 'xz'],
+    // AMB1 books store article offsets, lengths and checksums in a binary
+    // directory. The shipped Machine Notes book's NULs belong to that format.
+    book: ['amb'],
     object: ['lib', 'o', 'a'],
     // Typefaces. A font is binary by role in the same way a ROM is: the bytes
     // ARE the artefact. Added 2026-09-07 with the vendored replacement for the
@@ -258,6 +261,22 @@ test('XZ is binary by format while the same NUL bytes in source text still fail'
     assert.deepEqual(binary.findings, []);
     assert.equal(binary.scanned, 0);
     for (const file of ['source.js', 'receipt.json', 'receipt.tar.xz.js']) {
+        const text = judge([{file, buf}], []);
+        assert.equal(text.scanned, 1);
+        assert.ok(text.findings.some(finding => finding.includes('literal NUL')), `${file} must still report NUL bytes`);
+    }
+});
+
+test('AMB is binary by format while the same NUL bytes in book or source text still fail', () => {
+    const file = 'overlay/scratch-gui/static/roms/brickwright-manual.amb';
+    const buf = readFileSync(path.join(ROOT, file));
+    assert.equal(buf.subarray(0, 4).toString(), 'AMB1');
+    assert.ok(buf.includes(0), 'the retained indexed book contains NUL bytes');
+    assert.equal(isBinaryByRole('another/path/renamed.AMB'), true, 'the role is a format, not one filename');
+    const binary = judge([{file, buf}], []);
+    assert.deepEqual(binary.findings, []);
+    assert.equal(binary.scanned, 0);
+    for (const file of ['article.ama', 'article.txt', 'source.js', 'receipt.json', 'book.amb.js']) {
         const text = judge([{file, buf}], []);
         assert.equal(text.scanned, 1);
         assert.ok(text.findings.some(finding => finding.includes('literal NUL')), `${file} must still report NUL bytes`);

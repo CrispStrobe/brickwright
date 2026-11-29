@@ -130,11 +130,47 @@ const CEILING = {
     scratchFiles: 10        // _tmp- scripts that contain waits
 };
 
+// 2026-11-29: main added verify-grafx2-machine.mjs, and the manual-only
+// machine-route-qualification workflow now executes it when GrafX2 is selected.
+// Its eight literal sites add 5,790 ms to the static catalog: CI 110/120,080
+// becomes 118/125,870, and repository sites 197 become 205. All older limits
+// above remain binding on every other file; this exact addition cannot lend
+// budget to another gate. These are static sites, NOT a runtime measurement:
+// the 240 ms mouse-move helper can run repeatedly in each bounded 50-step aim.
+// This admission does not claim that the DOS guest was qualified in a browser.
+const GRAFX2_SLEEP_ADMISSION = {
+    file: 'scripts/verify-grafx2-machine.mjs',
+    values: [240, 700, 400, 450, 500, 600, 700, 2200]
+};
+const assertGrafx2SleepAdmission = sleeps => {
+    assert.deepEqual(sleeps.filter(s => s.file === GRAFX2_SLEEP_ADMISSION.file).map(s => s.value),
+        GRAFX2_SLEEP_ADMISSION.values, 'GrafX2 must retain exactly its reviewed eight literal sleep sites');
+};
+
 describe('the wait census: fixed sleeps are counted, and may only shrink', () => {
     const c = censusJson();
     const isScratch = (f) => /(^|\/)_tmp-/.test(f);
     const ci = new Set(c.ci);
-    const ciSleeps = c.census.sleeps.filter((s) => ci.has(s.file));
+    const existingSleeps = c.census.sleeps.filter(s => s.file !== GRAFX2_SLEEP_ADMISSION.file);
+    const ciSleeps = existingSleeps.filter((s) => ci.has(s.file));
+
+    test('the manually selected GrafX2 gate has only its exact reviewed sleep allowance', t => {
+        assert.ok(ci.has(GRAFX2_SLEEP_ADMISSION.file), 'the actual manual workflow must still call GrafX2');
+        assertGrafx2SleepAdmission(c.census.sleeps);
+        t.diagnostic('GrafX2 adds eight static sites / 5790 ms only when its manual route is selected; repeated calls multiply runtime.');
+    });
+
+    test('GrafX2 sleep admission refuses a longer duration, added site or relocated allowance', () => {
+        const at = c.census.sleeps.findIndex(s => s.file === GRAFX2_SLEEP_ADMISSION.file);
+        assert.notEqual(at, -1, 'mutations use a real measured GrafX2 sleep');
+        const changed = structuredClone(c.census.sleeps);
+        changed[at].value++;
+        assert.throws(() => assertGrafx2SleepAdmission(changed), /GrafX2 must retain/);
+        assert.throws(() => assertGrafx2SleepAdmission([...c.census.sleeps, c.census.sleeps[at]]), /GrafX2 must retain/);
+        const moved = structuredClone(c.census.sleeps);
+        moved[at].file = 'scripts/verify-editor.mjs';
+        assert.throws(() => assertGrafx2SleepAdmission(moved), /GrafX2 must retain/);
+    });
 
     test('the census parsed a real tree (instrument before subject)', () => {
         // Every assertion below is a sum over a list, and a broken scan returns
@@ -151,7 +187,7 @@ describe('the wait census: fixed sleeps are counted, and may only shrink', () =>
             + 'gates or the CI_GATES resolution broke; both make the ratchet below vacuous.');
     });
 
-    test('the CI browser gates sleep no longer than the current measured baseline', () => {
+    test('every other CI browser gate retains the previous measured sleep limits', () => {
         const total = ciSleeps.reduce((a, s) => a + s.value, 0);
         assert.ok(total <= CEILING.ciSleepMs,
             `the scripts CI runs now spend ${(total / 1000).toFixed(1)} s in waitForTimeout() per run, `
@@ -164,9 +200,9 @@ describe('the wait census: fixed sleeps are counted, and may only shrink', () =>
             `${ciSleeps.length} fixed sleeps in CI-run scripts, up from ${CEILING.ciSleeps}.`);
     });
 
-    test('the repository-wide sleep count does not grow', () => {
-        assert.ok(c.census.sleeps.length <= CEILING.totalSleeps,
-            `${c.census.sleeps.length} fixed sleeps across scripts/ and test/, up from `
+    test('the repository-wide sleep count outside the exact GrafX2 addition does not grow', () => {
+        assert.ok(existingSleeps.length <= CEILING.totalSleeps,
+            `${existingSleeps.length} fixed sleeps outside GrafX2 across scripts/ and test/, up from `
             + `${CEILING.totalSleeps}. A new one needs the same justification as any other `
             + 'unmeasured number bounding CI.');
     });

@@ -8,6 +8,7 @@ const native = path.join(root, 'apps/tauri/src-tauri');
 const BROKER_PREFIX = 'native_broker_';
 const BROKER_WEBVIEW = 'capability-broker';
 const ACK_COMMAND = 'native_broker_ready';
+const DESKTOP_APP_COMMANDS = ['update_editor_menu', 'download_machine_media'];
 // Peer sessions (task E11): registered and permitted ONLY in a `peers` Cargo-feature build.
 const PEER_CFG = 'feature = "peers"';
 const PEER_COMMANDS = ['peer_status', 'peer_enable', 'peer_disable', 'peer_send', 'peer_reply'];
@@ -103,7 +104,7 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
 
     const entries = all.filter(entry => entry.cfg !== PEER_CFG);
     const registered = entries.map(entry => entry.name);
-    assert.equal(registered.length, 47, 'review a deliberate command-count change');
+    assert.equal(registered.length, 48, 'review a deliberate command-count change');
     assert.equal(new Set(registered).size, registered.length, 'handler commands must be unique');
     assert.equal(new Set(manifested).size, manifested.length, 'manifest commands must be unique');
     assert.deepEqual(uniqueSorted(manifested), uniqueSorted(registered),
@@ -118,8 +119,10 @@ const audit = ({handler, build, main, mobile, ack, runtime, peers, editor}) => {
         assert.equal(entry.cfg, 'desktop', `${entry.name} must be registered only on desktop`);
     }
     for (const entry of ordinary) {
-        assert.equal(entry.cfg, entry.name === 'update_editor_menu' ? 'desktop' : null, `${entry.name} registration platform`);
+        assert.equal(entry.cfg, DESKTOP_APP_COMMANDS.includes(entry.name) ? 'desktop' : null, `${entry.name} registration platform`);
     }
+    assert.deepEqual(uniqueSorted(ordinary.filter(entry => entry.cfg === 'desktop').map(entry => entry.name)),
+        uniqueSorted(DESKTOP_APP_COMMANDS), 'exactly the reviewed ordinary desktop commands are registered');
 
     const brokerAllows = broker.map(entry => allowName(entry.name));
     const ordinaryAllows = ordinary.map(entry => allowName(entry.name));
@@ -224,6 +227,9 @@ test('Tauri application-command manifest and main grants exactly match generate_
 
 test('Tauri application-command ACL rejects omissions, extras, and mobile duplication', () => {
     const mutations = [
+        input => { input.main.permissions = input.main.permissions.filter(value => value !== 'allow-download-machine-media'); },
+        input => { input.build = input.build.replace('        "download_machine_media",\n', ''); },
+        input => { input.handler = input.handler.replace('#[cfg(desktop)]\n            machine_media::download_machine_media', 'machine_media::download_machine_media'); },
         input => { input.main.permissions = input.main.permissions.filter(value => value !== 'allow-update-editor-menu'); },
         input => { input.build = input.build.replace('        "update_editor_menu",\n', ''); },
         input => { input.handler = input.handler.replace('#[cfg(desktop)]\n            editor_menu::update_editor_menu', 'editor_menu::update_editor_menu'); },
@@ -286,9 +292,11 @@ test('Tauri application-command ACL rejects omissions, extras, and mobile duplic
         input => { input.build = input.build.replace('        "peer_reply",\n', ''); }
     ];
     const base = live();
+    audit(base);
     for (const mutate of mutations) {
         const input = structuredClone(base);
         mutate(input);
+        assert.notDeepEqual(input, base, 'the mutation must change the actual command or permission input');
         assert.throws(() => audit(input), `mutation did not turn the gate red`);
     }
 });

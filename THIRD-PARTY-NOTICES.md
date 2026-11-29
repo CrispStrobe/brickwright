@@ -170,6 +170,19 @@ in your own work isn't bound by whichever repo it happens to sit in:
 - `overlay/scratch-gui/static/roms/i8086-bios.bin` and the nine `i8086-*-demo.bin`
   ROMs with a `*.provenance.json` beside them -- (c) CrispStrobe, built from
   CrispStrobe/bw-board (MIT) at the pinned sha the manifest names.
+- `overlay/scratch-gui/static/roms/i8086-xt-bios.bin` -- (c) CrispStrobe,
+  **MIT**. `scripts/build-i8086-xt-bios.mjs` derives this XT keyboard variant
+  from the provenance-checked `overlay/scratch-gui/static/roms/i8086-bios.asm`
+  source, adding BIOS Alt-letter scan codes. Running that script without
+  `--write` checks the shipped bytes against a fresh assembly.
+- `overlay/scratch-gui/static/roms/z80-acia-echo.bin` -- (c) 2026 Christian
+  Ströbele (CrispStrobe), **BSD-3-Clause**. The original MC6850 serial echo
+  lesson is assembled from `overlay/scratch-gui/static/roms/z80-acia-echo.asm`,
+  which carries the same licence declaration.
+- `overlay/scratch-gui/static/roms/brickwright-manual.amb` -- (c) 2026 Christian
+  Ströbele (CrispStrobe), **BSD-3-Clause**. The original *Brickwright Machine
+  Notes* book contains four articles about navigation, execution paths and
+  saved disks, stored in the AMB1 indexed book format.
 - `overlay/scratch-gui/static/roms/i8086-cga-demo.bin`, `i8086-serial-monitor.bin`,
   `i8086-timer-demo.bin`, `lcd-hello.bin`, `z80-mirror.bin` -- (c) CrispStrobe,
   demo ROMs assembled from the owner's own sources (bw-board's `rom/` and the
