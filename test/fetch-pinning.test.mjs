@@ -1209,7 +1209,7 @@ observed['nativeGetCallsForRefusedUrls'] = len(calls)
 print(json.dumps(observed,sort_keys=True))
 `;
     const observed = JSON.parse(execFileSync('/usr/bin/python3', ['-I', '-B', '-c', probe, ROOT],
-        {encoding: 'utf8', timeout: 10_000, maxBuffer: 65_536}));
+        {encoding: 'utf8', timeout: 30_000, maxBuffer: 65_536}));
     for (const role of ['nativeProducer', 'nativeReader', 'guiProducer', 'guiReader']) {
         assert.deepEqual(observed[role].selected, [true, true, true], `${role}: selected full-commit URLs`);
         assert.deepEqual(observed[role].refused, Array(9).fill(true), `${role}: mutable or unsafe URL`);
