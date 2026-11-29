@@ -229,6 +229,24 @@ test('actual source edits and an undo revoke a pending derivation even when sour
     assert.equal(f.editor.state.busy, false);
 });
 
+test('Logo and SQL save their own source and machine through Code autosave', () => {
+    for (const [language, target, code] of [
+        ['logo', 'i8086', 'repeat 4 [fd 40 rt 90]\n'],
+        ['sql', 'i80386', 'SELECT 42;\n']
+    ]) {
+        const f = fixture();
+        f.editor.state.lang = language;
+        f.editor.setActiveCode(code);
+        assert.equal(f.editor.state.codeDocument.lang, 'pseudocode', 'the guest draft leaves the prior author intact');
+        assert.equal(f.editor.writeAutosave(), true);
+        const reopened = fixture({storage: f.storage});
+        const saved = reopened.editor.readAutosave();
+        assert.equal(saved.lang, language);
+        assert.equal(saved.target, target);
+        assert.equal(saved.code, code);
+    }
+});
+
 test('authored Python keeps explicit target and runtime through editing, saving and reopening', async () => {
     const f = fixture({lang: 'python', code: '# authored Python\nprint(1)\n', target: 'pico'});
     f.editor.setActiveCode('# authored Python\nprint(2)\n');

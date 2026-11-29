@@ -117,7 +117,8 @@ import {ACADEMY_RECOVERY_MAX_BYTES, parseAcademyRecovery, prepareAcademyRecovery
 import {
     createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
     addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
-    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION
+    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION,
+    DOS_SOURCE_LANGUAGES, isDosSourceLanguage
 } from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';
@@ -1183,8 +1184,6 @@ const dosLangBuffersFor = async (proj, openLang) => {
  * "can this round-trip" but "is this mine to edit", which is what it should
  * have been asking all along.
  */
-const DOS_SOURCE_LANGUAGES = {sql: 'i80386', logo: 'i8086'};
-const isDosSourceLanguage = lang => Object.hasOwn(DOS_SOURCE_LANGUAGES, lang);
 const EDITABLE_ONE_WAY = (lang, asmMode) =>
     lang === 'nqc' || isDosSourceLanguage(lang) || (lang === 'asm' && asmMode === 'source');
 
@@ -3916,6 +3915,11 @@ class PseudocodeImporter extends React.Component {
         const standalone = lang === 'basic' && basicProfileFor(machine, state.basicProfile);
         const code = state.buffers[standalone && standalone.standalone ? standalone.id : lang] || '';
         const document = state.codeDocument;
+        if (isDosSourceLanguage(lang)) {
+            const target = DOS_SOURCE_LANGUAGES[lang];
+            if (document?.lang === lang && document.target === target && document.code === code) return document;
+            return createCodeDocument({lang, code, target});
+        }
         if (document) {
             const expected = document.lang === lang ? document.code : document.projections[lang]?.code;
             if (expected === code || (expected === undefined && !code)) {
