@@ -39,3 +39,7 @@ The later main CI-selection policy is composed on a separate remote checkpoint w
 ### Full-Build compatibility closure
 
 The original candidate's dedicated eight-job runtime/production set completed successfully. Full Build separately identified an unregistered real XZ archive format and an inherited stale CAD fixture SDK qualification stamp. Both bounded fixes are preserved through normal merge ancestry; complete local guards pass 9/9 and 4/4, and all supplier/product/fixture/license bytes remain unchanged. Original failures and the successful full 393-file identity/history shard are retained in the receipt directory, including complete lossless hosted logs. Fresh composed-head integrated qualification uses the repository's ci:build selector; no failed old SHA is rerun.
+
+### Host compiler binding review
+
+The literal host-GCC call in the adoption proof now has two retained actual-path missing/nonzero controls, followed by one reviewed-site annotation. All original positive controls, scanner source and threshold remain intact. Complete adoption plus gate-shape suites pass 17/17; the unchanged 3,487-file scope returns the original ten findings. Complete official failure artifact and local proof are in the receipt directory. The host compiler version is recorded for the local observation and remains unpinned.
