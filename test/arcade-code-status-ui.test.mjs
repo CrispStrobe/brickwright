@@ -6,13 +6,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {waitForBlocksLoaded, dismissConversionReport} from '../scripts/lib-code-actions.mjs';
+import {waitForBlocksLoaded, waitForProjectRead, dismissConversionReport} from '../scripts/lib-code-actions.mjs';
+import {collectCodeNotices} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-notices.js';
 
 function fixture ({status = 'Blocks loaded.', history = [], open = false,
-    missingCurrent = false, blockedInfo = false, onStatusWait} = {}) {
+    operationStatus = status, missingCurrent = false, blockedInfo = false, onStatusWait} = {}) {
     let shown = open;
     const events = [];
     const current = {testId: 'bw-code-status', text: status};
+    const operation = {status: operationStatus};
     const close = {role: 'button', name: 'Close Code help', click: () => { shown = false; }};
     const panel = {testId: 'bw-code-info-popover', children: [
         ...history.map(text => ({text})), ...(missingCurrent ? [] : [current]), close
@@ -38,7 +40,7 @@ function fixture ({status = 'Blocks loaded.', history = [], open = false,
         },
         async waitFor (options) {
             events.push({operation: 'waitFor', target: label, options});
-            if (label === 'bw-code-status') onStatusWait?.({current, shown});
+            if (label === 'bw-code-status') onStatusWait?.({current, shown, operation});
             const found = select();
             assert.equal(found.length, 1, 'the exact current status must resolve uniquely');
             assert.ok(visible(found[0]), 'the observed status must be visible');
@@ -56,13 +58,19 @@ function fixture ({status = 'Blocks loaded.', history = [], open = false,
         }
     });
     const page = locator(() => [root], 'page');
+    page.locator = selector => {
+        const match = /^body:has\(\[data-testid="bw-code-editor"\]\[data-code-operation-status=(.+)\]\)$/.exec(selector);
+        assert.ok(match, 'the completion scope must observe the public live operation attribute');
+        const expected = JSON.parse(match[1]);
+        return locator(() => operation.status === expected ? [root] : [], 'live-operation');
+    };
     // This generic text query is also used by the local before-fix replay of
     // the original driver expression. It obeys the same visibility boundary.
     page.getByText = (text, {exact}) => {
         assert.equal(exact, true);
         return locator(() => descendants(root).filter(node => node.text === text), text);
     };
-    return {page, events, current, isOpen: () => shown};
+    return {page, events, current, operation, isOpen: () => shown};
 }
 
 test('closed Info is opened, the latest completion is observed, and the public Close control restores it', async () => {
@@ -83,10 +91,11 @@ test('an already-open Info popup remains open until the exact completion is read
 });
 
 test('a later current notice is observed while Info is open', async () => {
-    const f = fixture({status: 'Loading...', onStatusWait: ({current, shown}) => {
+    const f = fixture({status: 'Loading...', onStatusWait: ({current, shown, operation}) => {
         assert.equal(shown, true);
         assert.equal(current.text, 'Loading...');
         current.text = 'Blocks loaded.';
+        operation.status = 'Blocks loaded.';
     }});
     await waitForBlocksLoaded(f.page);
     assert.equal(f.current.text, 'Blocks loaded.');
@@ -332,3 +341,124 @@ for (const commit of ['none', 'older', 'clear-all', 'lose-older', 'rewrite-older
         assert.equal(f.disposed(), 1, 'the captured DOM handle is released on refusal');
     });
 }
+
+const projectReadStatus = 'Read the current project into all languages. Edit any of them, then “To blocks”.';
+const completionOperations = [
+    {name: 'To blocks', helper: waitForBlocksLoaded, complete: 'Blocks loaded.', progress: 'Compiling…'},
+    {name: 'From blocks', helper: waitForProjectRead, complete: projectReadStatus, progress: 'Reading…'}
+];
+
+test('From blocks opens Info, observes the exact current completion and uses the public Close control', async () => {
+    const f = fixture({status: projectReadStatus});
+    await waitForProjectRead(f.page);
+    assert.equal(f.isOpen(), false);
+    assert.deepEqual(f.events.filter(event => event.operation === 'click').map(event => event.target),
+        ['bw-code-info', 'Close Code help']);
+});
+
+test('From blocks does not toggle an already-open Info popup before reading completion', async () => {
+    const f = fixture({status: projectReadStatus, open: true});
+    await waitForProjectRead(f.page);
+    assert.equal(f.isOpen(), false);
+    assert.deepEqual(f.events.filter(event => event.operation === 'click').map(event => event.target),
+        ['Close Code help']);
+});
+
+test('From blocks waits for the live operation and visible notice to complete together', async () => {
+    const f = fixture({status: projectReadStatus, operationStatus: 'Reading…',
+        onStatusWait: ({current, shown, operation}) => {
+            assert.equal(shown, true);
+            assert.equal(operation.status, 'Reading…');
+            operation.status = projectReadStatus;
+            current.text = projectReadStatus;
+        }});
+    await waitForProjectRead(f.page);
+    assert.equal(f.isOpen(), false);
+});
+
+test('From blocks refuses partial completion text and unsupported-diagnostic results', async () => {
+    for (const status of ['Read the current project into all languages.',
+        projectReadStatus + ' Extra text', 'Read into all languages — 1 unsupported diagnostic(s) retained in Code.']) {
+        const f = fixture({status});
+        await assert.rejects(waitForProjectRead(f.page), {code: 'ERR_ASSERTION'});
+        assert.equal(f.isOpen(), true);
+    }
+});
+
+for (const operation of completionOperations) {
+    test(operation.name + ': actual collector retains old success during repeated pending operations, which must not pass', async () => {
+        let state = {busy: false, status: '', conversionReport: null, showInfo: false,
+            codeNotices: [], codeNoticeId: 0, noticedStatus: '', noticedReport: null};
+        const update = patch => {
+            state = {...state, ...patch};
+            state = {...state, ...collectCodeNotices(state, true)};
+        };
+        const currentFixture = () => fixture({status: state.codeNotices.find(notice => notice.status)?.status,
+            operationStatus: state.status, history: state.codeNotices.filter(notice => notice.status).slice(1).map(notice => notice.status)});
+        update({status: operation.complete});
+        let priorId = state.codeNotices[0].id;
+        for (let repeat = 0; repeat < 2; repeat++) {
+            update({busy: true, status: operation.progress});
+            assert.equal(state.codeNotices.find(notice => notice.status).id, priorId);
+            assert.equal(state.codeNotices.find(notice => notice.status).status, operation.complete);
+            await assert.rejects(operation.helper(currentFixture().page), {code: 'ERR_ASSERTION'});
+            update({status: 'Error: conversion failed.'});
+            assert.equal(state.codeNotices.find(notice => notice.status).status, operation.complete,
+                'busy errors are not yet historical notices either');
+            await assert.rejects(operation.helper(currentFixture().page), {code: 'ERR_ASSERTION'});
+            update({busy: false});
+            assert.equal(state.codeNotices.find(notice => notice.status).status, 'Error: conversion failed.');
+            await assert.rejects(operation.helper(currentFixture().page), {code: 'ERR_ASSERTION'});
+            update({status: operation.complete});
+            assert.ok(state.codeNotices[0].id > priorId, 'completion publishes a new notice identity');
+            priorId = state.codeNotices[0].id;
+            const completed = currentFixture();
+            await operation.helper(completed.page);
+            assert.equal(completed.isOpen(), false);
+        }
+    });
+
+    test(operation.name + ': a visible old success cannot replace an absent, pending or failed live status', async () => {
+        for (const operationStatus of [null, '', operation.progress, 'Error: conversion failed.', operation.complete + ' Extra text']) {
+            const f = fixture({status: operation.complete, operationStatus});
+            await assert.rejects(operation.helper(f.page), {code: 'ERR_ASSERTION'});
+            assert.equal(f.isOpen(), true);
+            assert.equal(f.events.some(event => event.target === 'Close Code help'), false);
+        }
+    });
+
+    test(operation.name + ': a completed live status still requires the matching visible current notice', async () => {
+        for (const entry of [{missingCurrent: true}, {status: ''}, {status: operation.progress},
+            {status: 'Error: conversion failed.'}, {status: operation.complete + ' Extra text'}]) {
+            const f = fixture({status: operation.complete, operationStatus: operation.complete,
+                history: [operation.complete], ...entry});
+            await assert.rejects(operation.helper(f.page), {code: 'ERR_ASSERTION'});
+            assert.equal(f.isOpen(), true);
+        }
+    });
+
+    test(operation.name + ': live freshness and visible completion share the original single deadline', async () => {
+        for (const options of [undefined, {timeout: 60000}]) {
+            const f = fixture({status: operation.complete});
+            await operation.helper(f.page, options);
+            const waits = f.events.filter(event => event.operation === 'waitFor' && event.target === 'bw-code-status');
+            assert.equal(waits.length, 1);
+            assert.equal(waits[0].options, options);
+        }
+    });
+}
+
+test('owned-image has exactly two From blocks completion waits with unchanged default and journey deadlines', () => {
+    const source = readFileSync(new URL('../scripts/verify-arcade-owned-image-authoring-browser.mjs', import.meta.url), 'utf8');
+    const ast = parse(source, {ecmaVersion: 'latest', sourceType: 'module'});
+    const waits = nodes(ast).filter(node => node.type === 'CallExpression' && node.callee.name === 'waitForProjectRead');
+    assert.equal(waits.length, 2);
+    for (const wait of waits) {
+        assert.equal(wait.arguments.length, 1, 'retain the previous default wait deadline');
+        assert.equal(wait.arguments[0].name, 'page');
+    }
+    assert.equal(nodes(ast).filter(node => node.type === 'CallExpression' && node.callee.property?.name === 'getByText' &&
+        node.arguments[0]?.value === 'Read the current project into all languages.').length, 0);
+    assert.equal(nodes(ast).filter(node => node.type === 'CallExpression' && node.callee.name === 'setTimeout' &&
+        node.arguments[1]?.value === 180000).length, 1, 'the whole owned-image journey stays bounded to 180 seconds');
+});
