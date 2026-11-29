@@ -227,3 +227,19 @@ test('uHex requires the selected FreeDOS package and pins the original download'
     const {createUhexMachine} = await import('../overlay/scratch-gui/src/lib/bw-machines/uhex-dos.js');
     await assert.rejects(createUhexMachine(new Blob([]), undefined, new Blob([])), /120m\/x86BOOT/);
 });
+
+test('the local XT floppy picker mounts each supported raw geometry and rejects other sizes', async () => {
+    const {readLocalXtFloppy} = await import('../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js');
+    for (const [size, cylinders, sectors] of [[360, 40, 9], [720, 80, 9], [1200, 80, 15], [1440, 80, 18]]) {
+        const bytes = new Uint8Array(size * 1024);
+        bytes[bytes.length - 1] = 42;
+        const file = new Blob([bytes]);
+        file.name = 'saved.img';
+        const {config, fetcher} = await readLocalXtFloppy(file);
+        const {detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
+        assert.equal(detail.kind, 'i8086');
+        assert.deepEqual(detail.geometry, {cylinders, sectors, heads: 2, bytesPerSector: 512});
+        assert.deepEqual(detail.bytes, bytes);
+    }
+    await assert.rejects(readLocalXtFloppy(new Blob([new Uint8Array(512)])), /raw 360 KiB/);
+});

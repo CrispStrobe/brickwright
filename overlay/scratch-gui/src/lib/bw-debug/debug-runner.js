@@ -3634,8 +3634,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const { PCXT8086 } =
                 await import(/* webpackChunkName: "bw-board" */ 'bw-board/i8086-machine.js');
             const img = await resolveMediaImage(bootMedia);
-            const res = await fetch(new URL('static/roms/i8086-bios.bin', document.baseURI).href);
-            if (!res.ok) throw new Error(`Failed to load i8086-bios.bin: HTTP ${res.status}`);
+            const res = await fetch(new URL('static/roms/i8086-xt-bios.bin', document.baseURI).href);
+            if (!res.ok) throw new Error(`Failed to load i8086-xt-bios.bin: HTTP ${res.status}`);
             const bios = new Uint8Array(await res.arrayBuffer());
             targetOpts.config = PCXT8086;
             targetOpts.rom = bios;
@@ -3776,8 +3776,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
                 if (priorInt) priorInt(ev);
             };
-            machine.chips.fdc1.insert(0, floppyBoot.bytes, floppyBoot.geom);
+            const fdc = machine.chips.fdc1;
+            fdc.insert(0, new Uint8Array(floppyBoot.bytes), floppyBoot.geom);
             machine.reset();
+            const captureFloppy = () => {
+                if (destroyed || runner.captureFloppy !== captureFloppy || i8086ExecutionResult !== result) {
+                    throw new Error('The floppy session is closed.');
+                }
+                const image = fdc.drives[0]?.image;
+                if (!(image instanceof Uint8Array)) throw new Error('No floppy is mounted in drive A:');
+                if (fdc.phase !== 'command' || fdc.cmdBuf.length || fdc.exec) {
+                    throw new Error('The floppy drive is busy. Wait for disk activity to finish, then try again.');
+                }
+                return new Uint8Array(image);
+            };
+            runner.captureFloppy = captureFloppy;
         }
         wireMachineBench(result, createDebugSession);
         const machine = result.adapter?.machine || result.target?.machine;

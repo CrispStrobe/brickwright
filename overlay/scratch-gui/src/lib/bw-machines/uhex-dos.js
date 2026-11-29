@@ -11,9 +11,9 @@ const release = {
     directory: 'EDIT/UHEX', files: ['UHEX.COM', 'UHEX.TXT']
 };
 
-export function createUhexMachine (floppy, signal, packageFile) {
+export function createUhexMachine (floppy, signal, packageFile, machine = 'i80386') {
     return createFreedosGuest(floppy, {
-        title: release.title,
+        title: release.title, machine,
         readFiles: async () => [
             ...await readFreedosGuestPackage(packageFile, release),
             {name: 'SAMPLE.BIN', bytes: dosText(['BRICKWRIGHT HEX LAB'])}

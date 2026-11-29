@@ -16,6 +16,9 @@ For runnable Node commands, see the [board user paths](https://github.com/CrispS
 
 ## Open a local disk
 
+**Boot a local 8086 floppy** accepts raw 360 KiB, 720 KiB, 1.2 MB and 1.44 MB images. Controller’s **Save image** copies mounted drive A: after disk activity finishes. Close the guest application first so DOS can flush writes. The XT floppy route uses the MIT BIOS derived by `node scripts/build-i8086-xt-bios.mjs --write` from the vendored, provenance-checked BIOS source. Its keyboard interrupt handler translates Alt+letter into the BIOS scan-code word used by software such as uHex. The derivation is checked byte-for-byte in the BIOS tests.
+
+
 1. In **Code**, open **Manage machines…** from the machine/device controls.
 2. For an arbitrary supported raw HDD, use **Boot a local DOSBox HDD**. Select the disk and optionally its `.conf`, then **Boot disk**. This always selects the functional 386 AT. The selected filename and explicit `imgmount -size` geometry must agree. Explicit geometry requires four values and 512-byte sectors; malformed, repeated or unsupported `-size` declarations are rejected. Automatic geometry applies only when `-size` is omitted and only covers the documented 4-head/17-sector case.
 3. For the named route, use **FreeDOS VGA (named 386 profile)**, choose supported floppy/HDD files and optionally BIOS/VGA ROM files, then **Boot FreeDOS VGA**. This applies media, resets and starts the machine. The preset's fixed HDD geometry is not an arbitrary-disk geometry detector.

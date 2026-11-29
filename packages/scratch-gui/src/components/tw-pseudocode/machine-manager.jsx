@@ -11,7 +11,7 @@
 // app. Inline styles, matching the rest of tw-pseudocode.
 
 import React from 'react';
-import {readLibraryFloppy} from '../../lib/bw-machines/local-floppy.js';
+import {readLibraryFloppy, readLocalXtFloppy} from '../../lib/bw-machines/local-floppy.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {currentBox, overlayStyleFor, subscribeVisualViewport} from '../../lib/visual-viewport.js';
 import {
@@ -39,6 +39,9 @@ import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 const T = {
     en: {
         wiredFirmware: 'Wired firmware',
+        localXt: 'Boot a local 8086 floppy',
+        localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
+        uhexXtHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the uHex ZIP. Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
         uhexHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img and the uHex ZIP. In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
         circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
@@ -73,6 +76,9 @@ const T = {
     },
     de: {
         wiredFirmware: 'Firmware für die Schaltung',
+        localXt: 'Lokale 8086-Diskette starten',
+        localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
+        uhexXtHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
         uhexHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
         circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
@@ -205,6 +211,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
     const [localDisk, setLocalDisk] = React.useState(null);
+    const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
     const [dosPackageFile, setDosPackageFile] = React.useState(null);
     const [dosPackageBusy, setDosPackageBusy] = React.useState(false);
@@ -456,6 +463,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const groups = machineKinds.filter(matchesType).map(kind => ({
         kind,
         bios: kind === 'i80386' && matchesTitle('386 AT BIOS'),
+        localXt: kind === 'i8086' && matchesTitle(t('localXt')),
         graphics: kind === 'i8086' ? graphicsPreset : null,
         virtual: kind === 'i8086' ?
             virtual8086Presets.filter(([title]) => matchesTitle(title)) : [],
@@ -468,7 +476,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         examples: showCircuitPrograms ? matchingCircuits.filter(example => example.machine === kind) : [],
         local: kind === 'i80386' && (
             !query.trim() || ['local386', 'localDos', 'localPackage', 'localFreeDos'].some(key => matchesTitle(t(key))))
-    })).filter(group => group.bios || group.local || group.graphics || group.virtual.length || group.presets.length ||
+    })).filter(group => group.bios || group.local || group.localXt || group.graphics || group.virtual.length || group.presets.length ||
         group.lessons.length || group.saved.length || group.media.length || group.examples.length || group.cpm65 || group.xkim)
         .map(group => {
             const isCircuitExample = example => !example.codeOnly;
@@ -477,7 +485,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 (canOpenExample && group.lessons.some(lesson => lesson.wiredExample)) ||
                 group.saved.some(usesWiredCircuit) ||
                 group.media.some(item => isCircuitMedia(item) || (canOpenExample && item.wiredExample));
-            const hasFunctionalPath = group.bios || group.local || group.graphics || group.virtual.length ||
+            const hasFunctionalPath = group.bios || group.local || group.localXt || group.graphics || group.virtual.length ||
                 group.lessons.length || group.cpm65 || group.xkim || group.examples.some(example => !isCircuitExample(example)) ||
                 group.saved.some(config => !usesWiredCircuit(config)) || group.media.some(item => !isCircuitMedia(item));
             const bothPaths = Boolean(hasCircuitPath && hasFunctionalPath);
@@ -487,7 +495,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const matchesPath = isCircuit => item => isCircuit(item) === circuit;
             return {
                 ...group, bothPaths, path,
-                bios: !circuit && group.bios, graphics: !circuit && group.graphics,
+                bios: !circuit && group.bios, localXt: !circuit && group.localXt, graphics: !circuit && group.graphics,
                 virtual: circuit ? [] : group.virtual,
                 lessons: circuit ? group.lessons.filter(lesson => canOpenExample && lesson.wiredExample) : group.lessons,
                 presets: circuit ? group.presets : [],
@@ -812,6 +820,19 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </button>
                                         } />)}
                                     </div>}
+                                    {group.localXt && <MachineEntry title={t('localXt')} infoPrefix={infoPrefix}
+                                        info={t('localXtInfo')}
+                                        actions={<button type="button" style={primary}
+                                            data-testid="bw-mm-local-xt-run" disabled={!xtFloppy || launching !== null || !onRun}
+                                            onClick={() => launch('local-xt', async () => {
+                                                const {config, fetcher} = await readLocalXtFloppy(xtFloppy);
+                                                return onRun(config, {fetcher});
+                                            })}>{t('bootDisk')}</button>}>
+                                        <label style={fieldsStyle}>{t('floppy')}{' '}
+                                            <input type="file" accept=".img,.ima,.dsk" data-testid="bw-mm-local-xt-floppy"
+                                                onChange={e => setXtFloppy(e.target.files?.[0] || null)} />
+                                        </label>
+                                    </MachineEntry>}
                                     {group.local && <div data-testid="bw-mm-local-386" aria-label={t('local386')}>
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             info={t('localDosInfo')}

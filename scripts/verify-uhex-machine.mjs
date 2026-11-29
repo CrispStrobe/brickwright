@@ -4,8 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
-const [url, floppy, archive] = process.argv.slice(2);
-assert.ok(url && floppy && archive, 'Pass the app URL, FreeDOS 1.4 ZIP or 120m/x86BOOT.img, and the uHex ZIP.');
+const [url, floppy, archive, profile] = process.argv.slice(2);
+const xt = profile === 'xt';
+assert.ok(url && floppy && archive, 'Pass the app URL, FreeDOS 1.4 ZIP or its boot floppy, and the uHex ZIP.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({
     viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true
@@ -33,7 +34,8 @@ const waitText = text => page.waitForFunction(
 try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await openMachines('uHex');
-    const row = dialog.locator('[data-machine-media="uhex-dos"]');
+    const row = dialog.locator(`[data-machine-media="uhex-dos${xt ? '-xt' : ''}"]`)
+        .filter({visible: true});
     const run = row.getByRole('button', {name: 'Run', exact: true});
     assert.equal(await run.isDisabled(), true);
     await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
@@ -57,21 +59,21 @@ try {
     const download = await exported;
     const imagePath = await download.path();
     const bytes = await readFile(imagePath);
-    assert.equal(bytes.length, 1200 * 1024);
+    assert.equal(bytes.length, (xt ? 720 : 1200) * 1024);
     const sample = readXkimFatImage(bytes).find(file => file.name === 'SAMPLE.BIN');
     assert.equal(new TextDecoder().decode(sample.bytes), 'CRICKWRIGHT HEX LAB\r\n');
 
-    await openMachines('FreeDOS VGA');
-    await dialog.getByTestId('bw-mm-free386-floppy').setInputFiles({
+    await openMachines(xt ? 'Boot a local 8086 floppy' : 'FreeDOS VGA');
+    await dialog.getByTestId(xt ? 'bw-mm-local-xt-floppy' : 'bw-mm-free386-floppy').setInputFiles({
         name: download.suggestedFilename(), mimeType: 'application/octet-stream', buffer: bytes
     });
     await page.evaluate(() => { window.__uhexPriorTarget = window.__benchTarget; });
-    await dialog.getByTestId('bw-mm-free386-run').click();
+    await dialog.getByTestId(xt ? 'bw-mm-local-xt-run' : 'bw-mm-free386-run').click();
     await dialog.waitFor({state: 'hidden'});
     await page.waitForFunction(() => window.__benchTarget && window.__benchTarget !== window.__uhexPriorTarget);
     await waitText('CRICKWRIGHT HEX');
     assert.deepEqual(errors, []);
-    console.log('uHex changed byte $42 to $43, saved it on the AT floppy, and reopened it after booting the exported image.');
+    console.log(`uHex changed byte $42 to $43, saved it on the ${xt ? 'XT' : 'AT'} floppy, and reopened it after booting the exported image.`);
 } catch (error) {
     console.error(errors, await dialog.getByTestId('bw-mm-status').allTextContents(), await page.evaluate(videoText));
     throw error;
