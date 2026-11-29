@@ -73,6 +73,7 @@ try {
     await page.getByTestId('bw-basic-run').click();
     assert.equal((await wasm).headers()['content-type'], 'application/wasm');
     await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+    assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
     if (!process.env.BW_SKIP_CONSOLE_CONVERSION_PROOF) {
         await tab('🐍 Py').click();
         await waitSource('print("Hallo")');
@@ -96,13 +97,20 @@ try {
     for (const [id, device] of [['bbc', 'z80'], ['ms', 'eater6502'], ['i8086', 'i8086'],
         ['i8086-dos', 'i8086'], ['i8086-ubasic', 'i8086']]) {
         const option = profile.locator(`option[value="${id}"]`);
-        if (await option.isDisabled()) await profile.selectOption('__all_profiles__');
+        if (await option.evaluate(element => element.disabled)) {
+            await profile.selectOption('__all_profiles__');
+            await page.waitForFunction(id => !document.querySelector(
+                '[data-testid="bw-basic-profile"] option[value="' + id + '"]')?.disabled, id);
+        }
         await profile.selectOption(id);
-        assert.equal(await picker.inputValue(), device);
+        await page.waitForFunction(({device: target, id: selected}) =>
+            document.querySelector('[data-testid="bw-device-select"]')?.value === target &&
+            document.querySelector('[data-testid="bw-basic-profile"]')?.value === selected, {device, id});
         assert.match(await source.innerText(), /PRINT "Hallo"/);
     }
     await page.getByTestId('bw-basic-run').click();
     await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+    assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
 
     await actions.click();
     await menu.getByTestId('bw-examples-library').click();
