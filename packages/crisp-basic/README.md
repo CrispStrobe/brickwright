@@ -81,6 +81,12 @@ optional Box2D export in this source build. Manifests report these boundaries. C
 rejects excluded language features with source-line diagnostics; its supported
 syntax and target numeric profiles are specified in [COMPILER.md](COMPILER.md).
 
+The repeatable [repository audit](AUDITING.md) sends every tracked BASIC program
+and the shared fixture corpora through both interpreter paths and four compiler
+profiles. Run `npm run audit:corpus` after building the native and WASM runtimes;
+its receipt distinguishes executable comparisons, explicit compiler exclusions,
+and host facilities that are unavailable on a selected route.
+
 ## Try it
 
 ### Native CLI
@@ -224,6 +230,21 @@ numbers must increase and lie in `1..65279`. Source preparation allows up to
 4096 bytes per numbered source line; the interpreter separately checks the
 255-byte tokenized record limit. The native loader bounds total prepared
 source at 4 MiB. Unicode source beyond Latin-1 is a future capability.
+
+For files, run, bundle and compile give text precedence when the bytes decode
+losslessly as UTF-8 without forbidden source controls (TAB, CR and LF are
+allowed). Otherwise a complete BBC BASIC record sequence selects tokenized
+input; run and bundle detokenize it, while compile refuses it. A filename
+extension does not override this rule. Printable Unicode outside Latin-1 still
+receives the normal source-character diagnostic. Other malformed input retains
+the source controls and encoding diagnostics.
+
+This rule is deterministic rather than a perfect binary/text distinction:
+CR-only numbered text can itself satisfy the binary record framing. Such
+ambiguous files are treated as text. To interpret deliberately ambiguous bytes
+as binary, pass a `Uint8Array` explicitly to the interpreter or bundle API;
+those APIs retain binary semantics. `isTokenizedBbc` tests record structure,
+not the automatic file policy.
 
 ## CLI
 
@@ -507,6 +528,11 @@ lives in this repository; Brickwright consumes an immutable compiler revision
 with per-file integrity checks. Core implementation does not import Scratch,
 React or `bw-board`. The optional board verifier takes an explicit `bw-board`
 checkout to execute generated firmware through its AVR and RP2040 adapters.
+
+[ACK integration boundaries](ACK-INTEGRATION.md) connect this package to the
+coordinated retro-language plan. BBCSDL interpretation and the qualified C99
+compiler remain distinct from ACK BASIC and ACK's ANSI-era C runtime; a future
+compatibility port requires its own semantic and execution evidence.
 
 Interpreter changes from the separate Pico/board route can be imported and
 reviewed normally without replacing compiler work. See [.github/README.md](.github/README.md)

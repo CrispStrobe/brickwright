@@ -1,0 +1,18 @@
+✔ release event policy: branch push (2.463148ms)
+✔ release event policy: release tag push (0.814884ms)
+✔ release event policy: pull request (0.797057ms)
+✔ release event policy: other event on a tag (0.65793ms)
+✔ release event policy: dispatch on branch, input omitted (0.813131ms)
+✔ release event policy: dispatch on branch, dry run false (0.773252ms)
+✔ release event policy: dispatch on branch, dry run true (0.681345ms)
+✔ release event policy: dispatch on tag, input omitted (0.634636ms)
+✔ release event policy: dispatch on tag, dry run false (0.692191ms)
+✔ release event policy: dispatch on tag, dry run true (0.730468ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.311

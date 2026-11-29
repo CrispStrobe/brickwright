@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-29T10:30:23.270252+00:00",
+  "revision": "1c3598e96b8963c93bebea5ed3ab0b59ad0969e0",
+  "nodeVersion": "v24.22.3",
+  "supplier": {
+    "repository": "CrispStrobe/bw-board",
+    "commit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+    "source": "src/portable-gpio.js",
+    "gitBlob": "36ae842f33b5b9a7831b4d6b28a10da3f7c61943",
+    "sourceSha256": "f6be125d0fc6d61424223f06a6f0ee8135431f9885af6d89f339368b7b4d2854",
+    "cleanAfterControls": true
+  },
+  "inputsSha256": {
+    "scripts/sync-board-targets.mjs": "06c94a939ed6ed0d95136ebb04b57ff5835aab22139a690af3af9fc167a42000",
+    "src/board-target-catalog.mjs": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+    "pins.json": "54a9340b9a015dd70549112ebf7bdf8a298d79f744270d99158b5b816deff671",
+    "package.json": "edec13ed303db63803079bdae273268825162dc5955c0294895056b26a83e3cd"
+  },
+  "catalogProfileCount": 18,
+  "cases": [
+    {
+      "name": "pinned supplier check",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "expectedErrorFragment": null,
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "legacy supplier option alias",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "expectedErrorFragment": null,
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "byte-identical regeneration",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "expectedErrorFragment": null,
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "second byte-identical regeneration",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "expectedErrorFragment": null,
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "supplier required for check",
+      "exitCode": 1,
+      "expectedExitCode": 1,
+      "expectedErrorFragment": "Missing --bw-board-dir",
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "supplier required for generation",
+      "exitCode": 1,
+      "expectedExitCode": 1,
+      "expectedErrorFragment": "Missing --bw-board-dir",
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "tampered catalog refused without overwrite",
+      "exitCode": 1,
+      "expectedExitCode": 1,
+      "expectedErrorFragment": "target catalog differs",
+      "catalogUnchanged": true,
+      "catalogSha256After": "2d895f088ada3e47957a70602384b79276522d1d5b0c5a4c4bf69ef215a78933",
+      "passed": true
+    },
+    {
+      "name": "dirty tracked supplier refused",
+      "exitCode": 1,
+      "expectedExitCode": 1,
+      "expectedErrorFragment": "has tracked changes",
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "wrong supplier commit refused",
+      "exitCode": 1,
+      "expectedExitCode": 1,
+      "expectedErrorFragment": "must be checked out at pins.json",
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    },
+    {
+      "name": "restored supplier final check",
+      "exitCode": 0,
+      "expectedExitCode": 0,
+      "expectedErrorFragment": null,
+      "catalogUnchanged": true,
+      "catalogSha256After": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+      "passed": true
+    }
+  ],
+  "passed": 10,
+  "failed": 0,
+  "scope": "Actual catalog generation/check and refusal paths against the pinned supplier; no MCU or electrical execution is claimed."
+}

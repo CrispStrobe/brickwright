@@ -1,0 +1,266 @@
+{
+  "recordedAt": "2026-11-28T21:59:18.197Z",
+  "repository": "CrispStrobe/crispbasic",
+  "main": "15693cec5c790ee1b60370c19a817ddebc324536",
+  "mainRuns": [
+    {
+      "id": 46191003047,
+      "name": "CrispBASIC native and WASM runtimes",
+      "head_sha": "15693cec5c790ee1b60370c19a817ddebc324536",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047",
+      "updated_at": "2026-11-28T21:45:44Z"
+    },
+    {
+      "id": 46191003041,
+      "name": "CrispBASIC ARM CPU emulation",
+      "head_sha": "15693cec5c790ee1b60370c19a817ddebc324536",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003041",
+      "updated_at": "2026-11-28T21:29:46Z"
+    },
+    {
+      "id": 46191003037,
+      "name": "Full BBCSDL executable and offline page bundles",
+      "head_sha": "15693cec5c790ee1b60370c19a817ddebc324536",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003037",
+      "updated_at": "2026-11-28T21:38:33Z"
+    }
+  ],
+  "frozenSource": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+  "frozenRuns": [
+    {
+      "id": 46190713131,
+      "name": "CrispBASIC ARM CPU emulation",
+      "head_sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46190713131",
+      "updated_at": "2026-11-28T21:26:10Z"
+    },
+    {
+      "id": 46190713163,
+      "name": "Full BBCSDL executable and offline page bundles",
+      "head_sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46190713163",
+      "updated_at": "2026-11-28T21:32:42Z"
+    },
+    {
+      "id": 46190713132,
+      "name": "CrispBASIC native and WASM runtimes",
+      "head_sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46190713132",
+      "updated_at": "2026-11-28T21:40:14Z"
+    },
+    {
+      "id": 46190708584,
+      "name": "CrispBASIC ARM CPU emulation",
+      "head_sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46190708584",
+      "updated_at": "2026-11-28T21:23:52Z"
+    },
+    {
+      "id": 46190708381,
+      "name": "Full BBCSDL executable and offline page bundles",
+      "head_sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46190708381",
+      "updated_at": "2026-11-28T21:24:57Z"
+    },
+    {
+      "id": 46190708388,
+      "name": "CrispBASIC native and WASM runtimes",
+      "head_sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "attempt": 1,
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46190708388",
+      "updated_at": "2026-11-28T21:45:52Z"
+    }
+  ],
+  "mainJobs": [
+    {
+      "run": 46191003047,
+      "id": 141121531476,
+      "name": "Native x64",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141121531476",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141121531616,
+      "name": "Native arm64",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141121531616",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141121531690,
+      "name": "wasm",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141121531690",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141121531706,
+      "name": "imported-history",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141121531706",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141126135081,
+      "name": "Compiled BASIC on arduino-uno",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135081",
+      "failedSteps": [
+        {
+          "number": 11,
+          "name": "Compare GPIO, UART, decimal boundaries and overflow on two cold boots"
+        }
+      ]
+    },
+    {
+      "run": 46191003047,
+      "id": 141126135086,
+      "name": "Compiled BASIC on pico",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135086",
+      "failedSteps": [
+        {
+          "number": 11,
+          "name": "Compare GPIO, UART, decimal boundaries and overflow on two cold boots"
+        }
+      ]
+    },
+    {
+      "run": 46191003047,
+      "id": 141126135101,
+      "name": "Portable CLI macos-15",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135101",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141126135112,
+      "name": "Portable CLI ubuntu-24.04-arm",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135112",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141126135141,
+      "name": "Portable CLI windows-2025",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141126135141",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003047,
+      "id": 141128318488,
+      "name": "release",
+      "status": "completed",
+      "conclusion": "skipped",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/job/141128318488",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003041,
+      "id": 141121531361,
+      "name": "linux-armv7 on cortex-a7",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003041/job/141121531361",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003041,
+      "id": 141121531605,
+      "name": "linux-arm64 on cortex-a53",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003041/job/141121531605",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003037,
+      "id": 141121531323,
+      "name": "Full SDL linux-x64",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003037/job/141121531323",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003037,
+      "id": 141121531425,
+      "name": "Full SDL linux-arm64",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003037/job/141121531425",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003037,
+      "id": 141121531513,
+      "name": "Full SDL single offline HTML page",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003037/job/141121531513",
+      "failedSteps": []
+    },
+    {
+      "run": 46191003037,
+      "id": 141121531663,
+      "name": "Full SDL ARMv7 CPU execution",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46191003037/job/141121531663",
+      "failedSteps": []
+    }
+  ]
+}
+

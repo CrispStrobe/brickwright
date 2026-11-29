@@ -1,0 +1,407 @@
+{
+  "backend": "wasm",
+  "rows": [
+    {
+      "name": "WIDTH wraps printed text",
+      "source": "WIDTH 5\nPRINT \"12345678\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "31323334350d0a3637380d0a",
+        "text": "12345\r\n678\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "31323334353637380d0a",
+        "text": "12345678\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "raw VDU does not advance comma column",
+      "source": "PRINT \"A\";\nVDU 66\nPRINT ,\"C\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "4142202020202020202020430d0a",
+        "text": "AB         C\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "41422020202020202020430d0a",
+        "text": "AB        C\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "raw carriage return does not reset comma column",
+      "source": "PRINT \"ABC\";\nVDU 13\nPRINT ,\"C\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "4142430d20202020202020430d0a",
+        "text": "ABC\r       C\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "4142430d430d0a",
+        "text": "ABC\rC\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "raw graphics parameters do not advance comma column",
+      "source": "PRINT \"A\";\nMOVE 65,66\nPRINT ,\"C\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "41190441004200202020202020202020430d0a",
+        "text": "A\u0019\u0004A\u0000B\u0000         C\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "4119044100420020202020202020430d0a",
+        "text": "A\u0019\u0004A\u0000B\u0000       C\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "GCOL argument side effects precede command bytes",
+      "source": "GCOL FNarg(1),FNarg(2)\nEND\nDEF FNarg(n%)\nPRINT ;n%;\n=n%\n",
+      "reference": {
+        "status": "completed",
+        "output": "3132120102",
+        "text": "12\u0012\u0001\u0002"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "1231320102",
+        "text": "\u001212\u0001\u0002"
+      },
+      "matched": false
+    },
+    {
+      "name": "GCOL three arguments",
+      "source": "GCOL 1,2,3\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "120102",
+        "text": "\u0012\u0001\u0002",
+        "error": {
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "120102",
+        "text": "\u0012\u0001\u0002"
+      },
+      "matched": false
+    },
+    {
+      "name": "empty VDU",
+      "source": "VDU\nPRINT \"next\"\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "text": "",
+        "error": {
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "6e6578740d0a",
+        "text": "next\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "VDU missing separator",
+      "source": "VDU 65 66\nPRINT \"next\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "41426e6578740d0a",
+        "text": "ABnext\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "41426e6578740d0a",
+        "text": "ABnext\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "VDU trailing comma",
+      "source": "VDU 65,\nPRINT \"next\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "416e6578740d0a",
+        "text": "Anext\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "416e6578740d0a",
+        "text": "Anext\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "VDU trailing word delimiter",
+      "source": "VDU 65;\nPRINT \"next\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "41006e6578740d0a",
+        "text": "A\u0000next\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "41006e6578740d0a",
+        "text": "A\u0000next\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "VDU trailing pad delimiter",
+      "source": "VDU 65|\nPRINT \"next\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "410000000000000000006e6578740d0a",
+        "text": "A\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000next\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "410000000000000000006e6578740d0a",
+        "text": "A\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000next\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "VDU spaced word comma",
+      "source": "VDU 65;,66\nPRINT \"next\"\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "4100",
+        "text": "A\u0000",
+        "error": {
+          "code": 16,
+          "message": "Syntax error",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "refused",
+        "message": "output.bas:1:8: unsupported expression ,"
+      },
+      "matched": false
+    },
+    {
+      "name": "PRINT controls affect comma count",
+      "source": "PRINT \"A\";CHR$(14);\nPRINT ,\"C\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "410e202020202020202020430d0a",
+        "text": "A\u000e         C\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "410e202020202020202020430d0a",
+        "text": "A\u000e         C\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "PRINT low controls do not affect comma count",
+      "source": "PRINT \"A\";CHR$(12);\nPRINT ,\"C\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "410c202020202020202020430d0a",
+        "text": "A\f         C\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "410c202020202020202020430d0a",
+        "text": "A\f         C\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "COUNT and WIDTH queries",
+      "source": "PRINT ;COUNT;\",\";WIDTH\nWIDTH 5\nPRINT \"12345678\";\nPRINT ;COUNT;\",\";WIDTH\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "302c300d0a31323334350d0a363738332c0d0a350d0a",
+        "text": "0,0\r\n12345\r\n6783,\r\n5\r\n"
+      },
+      "compiled": {
+        "status": "refused",
+        "message": "output.bas:1:8: unsupported expression COUNT"
+      },
+      "matched": false
+    },
+    {
+      "name": "COUNT exceeds 255",
+      "source": "PRINT STRING$(260,\"a\");\nPRINT ;COUNT\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161613236300d0a",
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa260\r\n"
+      },
+      "compiled": {
+        "status": "refused",
+        "message": "output.bas:2:8: unsupported expression COUNT"
+      },
+      "matched": false
+    },
+    {
+      "name": "WIDTH change while beyond new limit",
+      "source": "PRINT \"abcdef\";\nWIDTH 3\nPRINT \"ghi\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "6162636465666768690d0a",
+        "text": "abcdefghi\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "6162636465666768690d0a",
+        "text": "abcdefghi\r\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "WIDTH truncation",
+      "source": "WIDTH 261.9\nPRINT \"12345678\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "31323334350d0a3637380d0a",
+        "text": "12345\r\n678\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "31323334353637380d0a",
+        "text": "12345678\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "WIDTH negative",
+      "source": "WIDTH -251\nPRINT \"12345678\"\nEND\n",
+      "reference": {
+        "status": "completed",
+        "output": "31323334350d0a3637380d0a",
+        "text": "12345\r\n678\r\n"
+      },
+      "compiled": {
+        "status": "completed",
+        "output": "31323334353637380d0a",
+        "text": "12345678\r\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "VDU argument conversion before output",
+      "source": "VDU \"bad\"\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "text": "",
+        "error": {
+          "code": 6,
+          "message": "Type mismatch",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "error",
+        "output": "",
+        "text": "",
+        "error": "BASIC line 1: number required\n"
+      },
+      "matched": true
+    },
+    {
+      "name": "MODE argument conversion before output",
+      "source": "MODE \"bad\"\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "text": "",
+        "error": {
+          "code": 6,
+          "message": "Type mismatch",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "error",
+        "output": "16",
+        "text": "\u0016",
+        "error": "BASIC line 1: number required\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "GCOL argument conversion before output",
+      "source": "GCOL 1,\"bad\"\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "text": "",
+        "error": {
+          "code": 6,
+          "message": "Type mismatch",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "error",
+        "output": "1201",
+        "text": "\u0012\u0001",
+        "error": "BASIC line 1: number required\n"
+      },
+      "matched": false
+    },
+    {
+      "name": "PLOT argument conversion before output",
+      "source": "PLOT 1,\"bad\",2\nEND\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "text": "",
+        "error": {
+          "code": 6,
+          "message": "Type mismatch",
+          "basicLine": 1,
+          "kind": "basic",
+          "line": 1,
+          "filename": "output.bas"
+        }
+      },
+      "compiled": {
+        "status": "error",
+        "output": "1901",
+        "text": "\u0019\u0001",
+        "error": "BASIC line 1: number required\n"
+      },
+      "matched": false
+    }
+  ]
+}

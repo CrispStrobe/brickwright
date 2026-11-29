@@ -1,0 +1,322 @@
+{
+  "compilerSha256": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+  "referenceReceiptSha256": "82b534022ce6038a3878685cf93c515b2093fea523eb27dbbcf2597b25bf9d20",
+  "cases": [
+    {
+      "name": "forward-string-return-tail",
+      "source": "PRINT FNouter-1\nEND\nDEF FNouter=FNinner-2\nDEF FNinner=\"a\"\n",
+      "expected": "safe-refusal-or-parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "code": "unsupported-syntax",
+            "line": 3,
+            "basicLine": 3,
+            "error": "forward-string-return-tail.bas:3:20: statement - is outside the compiled subset"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "code": "unsupported-syntax",
+            "line": 3,
+            "basicLine": 3,
+            "error": "forward-string-return-tail.bas:3:20: statement - is outside the compiled subset"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "mixed-forward-return-tail",
+      "source": "PRINT FNouter(0)-1\nEND\nDEF FNouter(n%)=FNmixed(n%)-2\nDEF FNmixed(n%)\nIF n% THEN =\"a\"\n=5\n",
+      "expected": "refusal",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "text": "         2\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "code": "ambiguous-function-boundary",
+            "line": 3,
+            "basicLine": 3,
+            "error": "mixed-forward-return-tail.bas:3:28: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "text": "         2\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "code": "ambiguous-function-boundary",
+            "line": 3,
+            "basicLine": 3,
+            "error": "mixed-forward-return-tail.bas:3:28: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "recursive-left-call-concatenation",
+      "source": "PRINT FNrepeat(3)-1\nEND\nDEF FNrepeat(n%)\nIF n%<=0 THEN =\"\"\n=FNrepeat(n%-1)+\"a\"\n",
+      "expected": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "text": "aaa        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "aaa        -1\r\n",
+            "stderr": "",
+            "cSha256": "808025222234502fc8829b226a39dd505a36bdb50eac79710195b2e71d00f509"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "text": "aaa        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "aaa        -1\r\n",
+            "stderr": "",
+            "cSha256": "fbea0f53f71edad0242defbfcc0d96e03ae47627acb01a033f500832ae23a949"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "recursive-numeric-addition",
+      "source": "PRINT FNsum$(4)-1\nEND\nDEF FNsum$(n%)\nIF n%<=0 THEN =0\n=1+FNsum$(n%-1)\n",
+      "expected": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "text": "         3\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         3\r\n",
+            "stderr": "",
+            "cSha256": "65901ea1341c6e52837dd860ae28a36f54e61c07eaf781a22c34da362a42bbc9"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "text": "         3\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         3\r\n",
+            "stderr": "",
+            "cSha256": "3116ef343da30eecc8af35ce0bdf32bfd980d1205aac653bf907ec967d52f04e"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "string-next-item-failure-order",
+      "source": "PRINT FNleft-FNright\nEND\nDEF FNleft\nPRINT \"left\"\n=\"a\"\nDEF FNright\nPRINT \"right\"\n=\"bad\"\n",
+      "expected": "error-parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "text": "left\r\naright\r\n",
+            "error": {
+              "kind": "basic",
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "string-next-item-failure-order.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "left\r\naright\r\n",
+            "stderr": "BASIC line 1: type mismatch: number required\n",
+            "cSha256": "a444c68fca7de0b648b7fbd68f28ce0d6f5da4acf5865815014dea8a7a6950a7"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "text": "left\r\naright\r\n",
+            "error": {
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "string-next-item-failure-order.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "left\r\naright\r\n",
+            "stderr": "BASIC line 1: type mismatch: number required\n",
+            "cSha256": "3842706e4b07690f4521e39efac2823b4f68f9bccf4f1a350c8491f56ea14e32"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "numeric-function-failure-before-rhs",
+      "source": "PRINT FNleft$-FNright\nEND\nDEF FNleft$\nPRINT \"left\"\n=missing\nDEF FNright\nPRINT \"right\"\n=1\n",
+      "expected": "error-parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "text": "left\r\n",
+            "error": {
+              "kind": "basic",
+              "code": 26,
+              "message": "No such variable",
+              "basicLine": 5,
+              "line": 5,
+              "filename": "numeric-function-failure-before-rhs.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "left\r\n",
+            "stderr": "BASIC line 5: no such variable\n",
+            "cSha256": "c9e1a17edb4dbb7403f9f7d75f1a40ac4e652ad778a6712ea615bb17f3a74fe8"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "text": "left\r\n",
+            "error": {
+              "code": 26,
+              "message": "No such variable",
+              "basicLine": 5,
+              "kind": "basic",
+              "line": 5,
+              "filename": "numeric-function-failure-before-rhs.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "left\r\n",
+            "stderr": "BASIC line 5: no such variable\n",
+            "cSha256": "5a54ad9faadb6613195e3411a68861333bc4ef6aeeb448d2f000497895ce36a5"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "builtin-name-user-override",
+      "source": "PRINT FNmillis-1\nEND\nDEF FNmillis=\"override\"\n",
+      "expected": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "text": "override        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "override        -1\r\n",
+            "stderr": "",
+            "cSha256": "cabb384025b85711db8b085708a0cf2aa4f4f1ba58ac1e0371744a28786535fc"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "text": "override        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "override        -1\r\n",
+            "stderr": "",
+            "cSha256": "70183f0cfe14958462f919b125f0ccd36e74c944fb51e3e91faacaca410ff7ab"
+          },
+          "verified": true
+        }
+      ]
+    },
+    {
+      "name": "mixed-unambiguous-concatenation",
+      "source": "PRINT \"x\"+FNmixed(1)\nEND\nDEF FNmixed(n%)\nIF n% THEN =\"a\"\n=5\n",
+      "expected": "parity",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "text": "xa\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "xa\r\n",
+            "stderr": "",
+            "cSha256": "4fb96d18361d63cac006cf800ef0f1fbe9d1bda5c01e4e4e9a461bbc3b0963bc"
+          },
+          "verified": true
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "text": "xa\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "xa\r\n",
+            "stderr": "",
+            "cSha256": "a49b0a9a3afab4f2f6381ba63f7945854295a12cf2971f59802718430d1c02c3"
+          },
+          "verified": true
+        }
+      ]
+    }
+  ]
+}

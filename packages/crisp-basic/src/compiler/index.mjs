@@ -52,6 +52,8 @@ const functions = new Set([
     'STR$',
     'VAL'
 ]);
+const fileIOKeywords = new Set(['OPENIN', 'OPENOUT', 'OPENUP', 'BGET', 'BPUT', 'CLOSE', 'EOF', 'EXT', 'PTR']);
+const fileIODiagnostic = 'file I/O is outside the compiled subset; use the interpreter or bundle';
 const forbidden = new Map([
     ['EVAL', 'EVAL requires run-time parsing'],
     ['SYS', 'OS calls are not portable'],
@@ -73,12 +75,11 @@ const forbidden = new Map([
 // Vocabulary and delimiter behavior follow the pinned BBCSDL language surface;
 // recognition below is independent of its tokenizer and token representation.
 const unsupportedKeywords = [
-    'ADVAL', 'BGET', 'BPUT', 'BY', 'COLOUR', 'COLOR', 'CLEAR', 'CLOSE', 'CLG',
-    'CLS', 'COUNT', 'CIRCLE', 'DRAW', 'ENVELOPE', 'ERL', 'EOF', 'ERR', 'EXT',
-    'ELLIPSE', 'FILL', 'GCOL', 'MODE', 'MOVE', 'MOUSE', 'OFF', 'ORIGIN',
-    'OPENIN', 'OPENOUT', 'OPENUP', 'PRIVATE', 'PTR', 'PLOT', 'POINT', 'POS',
-    'REPORT', 'RECTANGLE', 'SPC', 'SOUND', 'SUM', 'SWAP', 'TAB', 'TINT',
-    'TRACE', 'VPOS', 'WAIT', 'WIDTH'
+    'ADVAL', 'COLOUR', 'COLOR', 'CLEAR',
+    'ENVELOPE', 'ERL', 'ERR',
+    'MOUSE', 'PRIVATE', 'POINT', 'POS',
+    'REPORT', 'SPC', 'SOUND', 'SUM', 'TAB', 'TINT',
+    'TRACE', 'VPOS', 'WAIT'
 ];
 const delimitedKeywords = new Set([
     'BGET', 'BPUT', 'BY', 'CLEAR', 'CLOSE', 'CLG', 'CLS', 'COUNT', 'ENDPROC',
@@ -90,8 +91,16 @@ const parenthesizedKeywords = new Set(['INSTR', 'LEFT$', 'MID$', 'POINT', 'RIGHT
 const keywords = [
     ...new Set([
         ...functions,
+        ...fileIOKeywords,
         ...forbidden.keys(),
         ...unsupportedKeywords,
+        'BY',
+        'CIRCLE',
+        'ELLIPSE',
+        'FILL',
+        'ORIGIN',
+        'RECTANGLE',
+        'SWAP',
         'PRINT',
         'INPUT',
         'LINE',
@@ -147,11 +156,29 @@ const keywords = [
         'GET',
         'GET$',
         'INKEY',
-        'INKEY$'
+        'INKEY$',
+        'BGET',
+        'BPUT',
+        'CLG',
+        'CLOSE',
+        'CLS',
+        'COUNT',
+        'COLOR',
+        'COLOUR',
+        'DRAW',
+        'EOF',
+        'EXT',
+        'GCOL',
+        'MODE',
+        'MOVE',
+        'OFF',
+        'PLOT',
+        'PTR',
+        'WIDTH'
     ])
 ].sort((a, b) => b.length - a.length);
 
-function tokenize(prepared) {
+function tokenize(prepared, {dataExpression = false} = {}) {
     const result = [];
     for (const record of prepared.lines) {
         const {text, line, basicLine} = record;
@@ -164,17 +191,26 @@ function tokenize(prepared) {
             }
             const start = i,
                 ch = text[i];
+            if (ch === '\\' && !dataExpression)
+                throw new CompileError('backslash line continuation is outside the compiled subset',
+                    {line, basicLine, column: start + 1}, prepared.filename);
             if (ch === '"') {
                 let value = '';
                 i++;
                 for (;;) {
-                    if (i === text.length)
+                    if (i === text.length) {
+                        if (dataExpression) {
+                            add('invalid', 'unterminated string', start);
+                            value = null;
+                            break;
+                        }
                         throw new CompileError(
                             'unterminated string',
                             {line, basicLine, column: start + 1},
                             prepared.filename,
                             'syntax'
                         );
+                    }
                     if (text[i] === '"') {
                         if (text[i + 1] === '"') {
                             value += '"';
@@ -186,7 +222,7 @@ function tokenize(prepared) {
                     }
                     value += text[i++];
                 }
-                add('string', value, start);
+                if (value !== null) add('string', value, start);
                 continue;
             }
             const number = /^(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?/.exec(text.slice(i));
@@ -216,14 +252,19 @@ function tokenize(prepared) {
                 i += m[0].length;
                 continue;
             }
-            if (/[A-Za-z_]/.test(ch)) {
-                const fn = /^(PROC|FN)([A-Za-z_][A-Za-z_0-9]*(?:\$|%%|%|#)?)/.exec(text.slice(i));
+            if (ch === '@' && text[i + 1] === '%') {
+                add('name', '@%', start);
+                i += 2;
+                continue;
+            }
+            if (/[A-Za-z_`]/.test(ch)) {
+                const fn = !dataExpression && /^(PROC|FN)([A-Za-z_0-9`]+(?:\$|%%|%|#|&)?)/.exec(text.slice(i));
                 if (fn) {
                     add('name', fn[0], start);
                     i += fn[0].length;
                     continue;
                 }
-                const kw = keywords.find((word) => {
+                const kw = !dataExpression && keywords.find((word) => {
                     if (!text.startsWith(word, i)) return false;
                     const next = text[i + word.length] ?? '';
                     if (parenthesizedKeywords.has(word)) return next === '(';
@@ -236,16 +277,34 @@ function tokenize(prepared) {
                     }
                     add('keyword', kw, start);
                     i += kw.length;
+                    if (kw === 'DATA') {
+                        let quoted = false;
+                        for (let j = i; j < text.length; j++) {
+                            const dataCh = text[j];
+                            if (dataCh === '"') quoted = !quoted;
+                            if (!quoted && (dataCh === '\t' || dataCh.charCodeAt(0) >= 128))
+                                throw new CompileError('unquoted DATA requires ASCII text without tabs; quote string data',
+                                    {line, basicLine, column: j + 1}, prepared.filename);
+                        }
+                        add('data', text.slice(i), i);
+                        i = text.length;
+                        break;
+                    }
                     continue;
                 }
-                const name = /^[A-Za-z_][A-Za-z_0-9]*(?:\$|%%|%|#)?/.exec(text.slice(i))[0];
+                const name = /^[A-Za-z_`][A-Za-z_0-9`]*(?:\$|%%|%|#|&)?/.exec(text.slice(i))[0];
                 add('name', name, start);
                 i += name.length;
                 continue;
             }
-            const op = /^(?:>>>|>>|<<|<=|>=|<>|\+=|-=|\*=|\/=|[+\-*/^=<>(),:;~'!?\[\]$|@])/.exec(
+            const op = /^(?:>>>|>>|<<|<=|=<|>=|=>|<>|><|==|\+=|-=|\*=|\/=|\^=|[+\-*/^=<>(),:;~'!?\[\]$|@#])/.exec(
                 text.slice(i)
             );
+            if (!op && dataExpression) {
+                add('invalid', ch, start);
+                i++;
+                continue;
+            }
             if (!op)
                 throw new CompileError(
                     `unsupported source character ${JSON.stringify(ch)}`,
@@ -267,42 +326,99 @@ function tokenize(prepared) {
     return result;
 }
 
-const precedence = new Map([
-    ['OR', 1],
-    ['EOR', 1],
-    ['AND', 2],
-    ['=', 3],
-    ['<>', 3],
-    ['<', 3],
-    ['>', 3],
-    ['<=', 3],
-    ['>=', 3],
-    ['<<', 4],
-    ['>>', 4],
-    ['>>>', 4],
-    ['+', 5],
-    ['-', 5],
-    ['*', 6],
-    ['/', 6],
-    ['DIV', 6],
-    ['MOD', 6],
-    ['^', 8]
-]);
+const NUMBER_RESULT = 1, STRING_RESULT = 2;
+const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
+
+// Possible types of a successfully returned value. Zero is the recursive
+// bottom (no result established), not a guess that an FN returns a number.
+function expressionTypes(node, functionTypes = null) {
+    if (node.kind === 'string') return STRING_RESULT;
+    if (['number', 'constant'].includes(node.kind)) return NUMBER_RESULT;
+    if (['builtin', 'variable'].includes(node.kind))
+        return node.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
+    if (node.kind === 'call') {
+        if (functionTypes?.has(node.name)) return functionTypes.get(node.name);
+        if (Object.hasOwn(pinFns, node.name)) return NUMBER_RESULT;
+        // The discovery parse leaves calls unknown. In the final parse an
+        // undefined FN retains the generator's existing undefined diagnostic.
+        return functionTypes ? 0 : NUMBER_RESULT | STRING_RESULT;
+    }
+    if (node.kind === 'unary') return expressionTypes(node.value, functionTypes) & NUMBER_RESULT;
+    if (node.kind === 'binary') {
+        const compatible = expressionTypes(node.left, functionTypes) & expressionTypes(node.right, functionTypes);
+        if (node.op === '+') return compatible;
+        if (['=', '<>', '<', '>', '<=', '>='].includes(node.op)) return compatible ? NUMBER_RESULT : 0;
+        return compatible & NUMBER_RESULT;
+    }
+    return 0;
+}
+
+function inferFunctionTypes(definitions) {
+    const returns = new Map();
+    const collect = (node, values) => {
+        if (!node || typeof node !== 'object') return;
+        if (node.kind === 'return') { if (node.value) values.push(node.value); return; }
+        for (const [key, value] of Object.entries(node)) if (key !== 't') collect(value, values);
+    };
+    for (const def of definitions.filter(def => def.name.startsWith('FN'))) {
+        const values = [];
+        collect(def.body, values);
+        returns.set(def.name, values);
+    }
+    const types = new Map([...returns.keys()].map(name => [name, 0]));
+    let changed;
+    do {
+        changed = false;
+        for (const [name, values] of returns) {
+            const next = values.reduce((result, value) => result | expressionTypes(value, types), 0);
+            if (next !== types.get(name)) { types.set(name, next); changed = true; }
+        }
+    } while (changed);
+    return types;
+}
+
+function isStringExpr(node, functionTypes) {
+    return expressionTypes(node, functionTypes) === STRING_RESULT;
+}
+
+const relops = {
+    '=': '=',
+    '==': '=',
+    '<>': '<>',
+    '><': '<>',
+    '<': '<',
+    '>': '>',
+    '<=': '<=',
+    '=<': '<=',
+    '>=': '>=',
+    '=>': '>=',
+    '<<': '<<',
+    '>>': '>>',
+    '>>>': '>>>'
+};
 
 class Parser {
-    constructor(prepared) {
-        this.tokens = tokenize(prepared);
+    constructor(prepared, {dataExpression = false, functionTypes = null} = {}) {
+        this.tokens = tokenize(prepared, {dataExpression});
+        this.dataExpression = dataExpression;
+        this.functionTypes = functionTypes;
+        this.prepared = prepared;
         this.i = 0;
         this.filename = prepared.filename;
         this.definitions = [];
+        this.dataEntries = [];
+        this.numericDataRead = false;
+        this.localizedArrays = new Set();
         this.context = null;
         this.statementLevel = 0;
+        this.inInlineIf = false;
+        this.inInlineElse = false;
     }
     get token() {
         return this.tokens[this.i];
     }
     is(value) {
-        return !['string', 'number', 'name'].includes(this.token.kind) && this.token.value === value;
+        return !['string', 'number', 'name', 'data'].includes(this.token.kind) && this.token.value === value;
     }
     take(value) {
         if (this.is(value)) return this.tokens[this.i++];
@@ -332,9 +448,10 @@ class Parser {
         this.expect(end);
         return out;
     }
-    expression(min = 0) {
-        let t = this.token,
-            left;
+    primary() {
+        const t = this.token;
+        if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
+            this.error(fileIODiagnostic, t, 'unsupported-file-io');
         if (t.kind === 'keyword' && forbidden.has(t.value))
             this.error(forbidden.get(t.value), t, 'forbidden-feature');
         if (t.kind === 'operator' && ['!', '?', '$', '|', '[', ']', '@'].includes(t.value))
@@ -344,40 +461,110 @@ class Parser {
                 'forbidden-feature'
             );
         if (this.take('+') || this.take('-') || this.take('NOT'))
-            left = {kind: 'unary', op: t.value, value: this.expression(9), t};
-        else if (this.take('(')) {
-            left = this.expression();
+            return {kind: 'unary', op: t.value, value: this.primary(), t};
+        if (this.take('(')) {
+            const inner = this.expression();
             this.expect(')');
-        } else if (t.kind === 'number' || t.kind === 'string') {
+            return inner;
+        }
+        if (t.kind === 'number' || t.kind === 'string') {
             this.i++;
-            left = {kind: t.kind, value: t.value, t};
-        } else if (t.kind === 'keyword' && ['TRUE', 'FALSE', 'PI', 'TIME'].includes(t.value)) {
+            return {kind: t.kind, value: t.value, t};
+        }
+        if (t.kind === 'keyword' && ['TRUE', 'FALSE', 'PI', 'TIME', 'COUNT'].includes(t.value)) {
             this.i++;
-            left = {kind: 'constant', value: t.value, t};
-        } else if (t.kind === 'keyword' && functions.has(t.value)) {
+            return {kind: 'constant', value: t.value, t};
+        }
+        if (this.take('WIDTH')) {
+            if (this.is('(')) this.error('WIDTH(string$) requires graphics and is outside the compiled subset', t);
+            return {kind: 'constant', value: 'WIDTH', t};
+        }
+        if (t.kind === 'keyword' && functions.has(t.value)) {
             this.i++;
             let args = [];
             let hex = false;
             if (t.value === 'STR$') hex = !!this.take('~');
             if (this.take('(')) args = this.list(')', () => this.expression());
-            else if (t.value !== 'RND') args = [this.expression(9)];
-            left = {kind: 'builtin', name: t.value, args, hex, t};
-        } else if (t.kind === 'name') {
+            else if (t.value !== 'RND') args = [this.primary()];
+            return {kind: 'builtin', name: t.value, args, hex, t};
+        }
+        if (t.kind === 'name') {
             this.i++;
-            if (t.value.startsWith('PROC')) this.error('a PROC call is not an expression', t, 'syntax');
+            if (!this.dataExpression && t.value.startsWith('PROC')) this.error('a PROC call is not an expression', t, 'syntax');
             const hasArgs = !!this.take('('),
                 args = hasArgs ? this.list(')', () => this.expression()) : [];
-            if (t.value.startsWith('FN')) left = {kind: 'call', name: t.value, args, t};
-            else left = {kind: 'variable', name: t.value, indices: hasArgs ? args : null, t};
-        } else this.error(`unsupported expression ${t.value}`, t);
-        while (
-            ['keyword', 'operator'].includes(this.token.kind) &&
-            precedence.has(this.token.value) &&
-            precedence.get(this.token.value) >= min
-        ) {
-            t = this.tokens[this.i++];
-            const p = precedence.get(t.value);
-            left = {kind: 'binary', op: t.value, left, right: this.expression(p + 1), t};
+            if (!this.dataExpression && t.value.startsWith('FN')) return {kind: 'call', name: t.value, args, t};
+            return {kind: 'variable', name: t.value, indices: hasArgs ? args : null, t};
+        }
+        this.error(`unsupported expression ${t.value}`, t);
+    }
+    checkExpressionBoundary(left) {
+        if (this.functionTypes && expressionTypes(left, this.functionTypes) === (NUMBER_RESULT | STRING_RESULT))
+            this.error('FN result may be a number or string here; use an explicitly typed variable or the interpreter',
+                this.token, 'ambiguous-function-boundary');
+    }
+    expr5() {
+        let left = this.primary();
+        if (isStringExpr(left, this.functionTypes)) return left;
+        while (this.is('^')) {
+            this.checkExpressionBoundary(left);
+            const t = this.tokens[this.i++];
+            left = {kind: 'binary', op: '^', left, right: this.primary(), t};
+        }
+        return left;
+    }
+    expr4() {
+        let left = this.expr5();
+        if (isStringExpr(left, this.functionTypes)) return left;
+        while (this.is('*') || this.is('/') || this.is('MOD') || this.is('DIV')) {
+            this.checkExpressionBoundary(left);
+            const t = this.tokens[this.i++];
+            left = {kind: 'binary', op: t.value, left, right: this.expr5(), t};
+        }
+        return left;
+    }
+    expr3() {
+        let left = this.expr4();
+        while (this.is('+') || this.is('-')) {
+            if (this.is('-')) {
+                if (isStringExpr(left, this.functionTypes)) break;
+                this.checkExpressionBoundary(left);
+            }
+            const t = this.tokens[this.i++];
+            left = {kind: 'binary', op: t.value, left, right: this.expr4(), t};
+        }
+        return left;
+    }
+    expr2() {
+        const left = this.expr3();
+        if (this.token.kind === 'operator' && Object.hasOwn(relops, this.token.value)) {
+            const t = this.tokens[this.i++],
+                op = relops[t.value],
+                strLeft = isStringExpr(left, this.functionTypes),
+                right = this.expr3();
+            if (strLeft && ['<<', '>>', '>>>'].includes(op) && isStringExpr(right, this.functionTypes))
+                this.error('shift operators do not apply to strings', t, 'syntax');
+            return {kind: 'binary', op, left, right, t};
+        }
+        return left;
+    }
+    expr1() {
+        let left = this.expr2();
+        if (isStringExpr(left, this.functionTypes)) return left;
+        while (this.is('AND')) {
+            this.checkExpressionBoundary(left);
+            const t = this.tokens[this.i++];
+            left = {kind: 'binary', op: 'AND', left, right: this.expr2(), t};
+        }
+        return left;
+    }
+    expression() {
+        let left = this.expr1();
+        if (isStringExpr(left, this.functionTypes)) return left;
+        while (this.is('OR') || this.is('EOR')) {
+            this.checkExpressionBoundary(left);
+            const t = this.tokens[this.i++];
+            left = {kind: 'binary', op: t.value, left, right: this.expr1(), t};
         }
         return left;
     }
@@ -405,11 +592,27 @@ class Parser {
         }
         return out;
     }
-    inline(stops = ['ELSE']) {
-        const out = [];
-        while (this.token.kind !== 'eol' && this.token.kind !== 'eof' && !stops.includes(this.token.value)) {
-            out.push(this.statement());
-            if (!this.take(':')) break;
+    inlineClause(inElse = false) {
+        const out = [],
+            prevInline = this.inInlineIf,
+            prevElse = this.inInlineElse;
+        this.inInlineIf = true;
+        this.inInlineElse = inElse;
+        try {
+            while (this.token.kind !== 'eol' && this.token.kind !== 'eof' && !this.is('ELSE')) {
+                if (this.take(':')) continue;
+                const stmt = this.statement();
+                out.push(stmt);
+                if (stmt.kind === 'inline-if-guard') continue;
+                if (!this.take(':')) {
+                    if (stmt.kind !== 'noop' && !this.endStatement())
+                        this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
+                    break;
+                }
+            }
+        } finally {
+            this.inInlineIf = prevInline;
+            this.inInlineElse = prevElse;
         }
         return out;
     }
@@ -430,8 +633,6 @@ class Parser {
             if (name.value.startsWith('PROC')) this.error('a PROC cannot return a value', name, 'type');
             def.body = [{kind: 'return', value: this.expression(), t}];
         } else {
-            if (!this.endStatement())
-                this.error('expected newline or colon after definition', this.token, 'syntax');
             this.separators();
             def.body = this.sequence(name.value.startsWith('PROC') ? ['ENDPROC'] : ['DEF']);
             if (name.value.startsWith('PROC')) this.expect('ENDPROC');
@@ -452,6 +653,8 @@ class Parser {
     }
     parseStatement() {
         const t = this.token;
+        if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
+            this.error(fileIODiagnostic, t, 'unsupported-file-io');
         if (forbidden.has(t.value)) this.error(forbidden.get(t.value), t, 'forbidden-feature');
         if (['[', ']', '!', '?', '$', '|', '*', '@'].includes(t.value))
             this.error(
@@ -469,24 +672,179 @@ class Parser {
             return this.definition(t);
         }
         if (this.take('PRINT')) {
+            if (this.take('#')) this.error(fileIODiagnostic, t, 'unsupported-file-io');
             const items = [];
             while (!this.endStatement()) {
                 if (this.take(';')) items.push({kind: 'semicolon'});
                 else if (this.take(',')) items.push({kind: 'comma'});
                 else if (this.take("'")) items.push({kind: 'newline'});
-                else {
-                    const hex = !!this.take('~');
-                    items.push({kind: 'value', value: this.expression(), hex});
-                }
+                else if (this.take('~')) items.push({kind: 'hex'});
+                else items.push({kind: 'value', value: this.expression()});
             }
             return {kind: 'print', items, t};
         }
+        if (this.take('DATA')) {
+            const raw = this.tokens[this.i++];
+            if (raw.kind !== 'data') this.error('missing DATA source', t, 'syntax');
+            // BBCSDL searches DATA only at the start of a BASIC line. DATA
+            // encountered elsewhere still skips the rest of its source line.
+            const line = this.prepared.lines.find(record => record.line === t.line);
+            if (!line.text.slice(0, t.column - 1).trim()) this.dataEntries.push({...raw, t});
+            return {kind: 'noop', t};
+        }
+        if (this.take('READ')) {
+            const variables = [];
+            do {
+                variables.push(this.variable());
+            } while (this.take(','));
+            if (variables.some(variable => !variable.name.endsWith('$'))) this.numericDataRead = true;
+            return {kind: 'read', variables, t};
+        }
+        if (this.take('RESTORE')) {
+            if (this.is('+'))
+                this.error('relative RESTORE is outside the compiled subset; use an absolute line expression', this.token);
+            const first = this.token;
+            const source = this.prepared.lines.find(record => record.line === first.line)?.text.slice(first.column - 1) ?? '';
+            if (/^-?\d+(?:\.\d*|E[+-]?\d+)/.test(source))
+                this.error('fractional or exponent RESTORE literals require parentheses', first);
+            if ((first.kind === 'number' && /^0+$/.test(first.value) && /^0/.test(source)) ||
+                (this.is('-') && /^-0/.test(source) && this.tokens[this.i + 1]?.kind === 'number' && /^0+$/.test(this.tokens[this.i + 1].value))) {
+                this.i += this.is('-') ? 2 : 1;
+                if (!this.endStatement())
+                    this.error('RESTORE expressions beginning with literal zero require parentheses', first);
+                return {kind: 'restore', line: null, t};
+            }
+            const line = this.endStatement() ? null : this.expression();
+            return {kind: 'restore', line, t};
+        }
+        if (this.take('CLS')) return {kind: 'vdu-bytes', bytes: [12], resetCol: true, t};
+        if (this.take('CLG')) return {kind: 'vdu-bytes', bytes: [16], t};
+        if (this.take('OFF')) return {kind: 'vdu-bytes', bytes: [23, 1, 0, 0, 0, 0, 0, 0, 0, 0], t};
+        if (this.take('MODE')) return {kind: 'vdu-mode', mode: this.expression(), t};
+        if (this.take('WIDTH')) return {kind: 'vdu-width', width: this.expression(), t};
+        if (this.take('GCOL')) {
+            const args = [this.expression()];
+            while (this.take(',')) args.push(this.expression());
+            if (args.length > 2) this.error('GCOL accepts one or two arguments in the compiled subset', t, 'arity');
+            return {kind: 'vdu-gcol', args, t};
+        }
+        if (this.take('MOVE') || this.take('DRAW') || this.take('FILL')) {
+            const base = t.value === 'FILL' ? 133 : t.value === 'DRAW' ? 5 : 4;
+            const rel = !!this.take('BY');
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            return {kind: 'vdu-plot', k: {kind: 'number', value: String(base - (rel ? 4 : 0)), t}, x, y, t};
+        }
+        if (this.take('LINE')) {
+            const x1 = this.expression();
+            this.expect(',');
+            const y1 = this.expression();
+            this.expect(',');
+            const x2 = this.expression();
+            this.expect(',');
+            const y2 = this.expression();
+            return {kind: 'vdu-line', x1, y1, x2, y2, t};
+        }
+        if (this.take('ORIGIN')) {
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            return {kind: 'vdu-origin', x, y, t};
+        }
+        if (this.take('PLOT')) {
+            if (this.take('BY')) {
+                const x = this.expression();
+                this.expect(',');
+                const y = this.expression();
+                return {kind: 'vdu-plot', k: {kind: 'number', value: '65', t}, x, y, t};
+            }
+            const first = this.expression();
+            this.expect(',');
+            const second = this.expression();
+            if (this.take(',')) {
+                const y = this.expression();
+                return {kind: 'vdu-plot', k: first, x: second, y, t};
+            }
+            return {kind: 'vdu-plot', k: {kind: 'number', value: '69', t}, x: first, y: second, t};
+        }
+        if (this.take('CIRCLE')) {
+            const fill = !!this.take('FILL');
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            this.expect(',');
+            const r = this.expression();
+            return {kind: 'vdu-circle', fill, x, y, r, t};
+        }
+        if (this.take('ELLIPSE')) {
+            const fill = !!this.take('FILL');
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            this.expect(',');
+            const a = this.expression();
+            this.expect(',');
+            const b = this.expression();
+            return {kind: 'vdu-ellipse', fill, x, y, a, b, t};
+        }
+        if (this.take('RECTANGLE')) {
+            const mode = this.take('FILL') ? 'FILL' : this.take('SWAP') ? 'SWAP' : null;
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            this.expect(',');
+            const w = this.expression();
+            const h = this.take(',') ? this.expression() : null;
+            let dx = null,
+                dy = null;
+            if (this.take('TO')) {
+                dx = this.expression();
+                this.expect(',');
+                dy = this.expression();
+            } else if (mode === 'SWAP') {
+                this.error('RECTANGLE SWAP requires TO', t, 'syntax');
+            }
+            return {kind: 'vdu-rectangle', mode, x, y, w, h, dx, dy, t};
+        }
+        if (this.take('VDU')) {
+            const items = [];
+            do {
+                const expr = this.expression();
+                if (this.take(';')) items.push({expr, kind: 'word'});
+                else if (this.take('|')) items.push({expr, kind: 'pad'});
+                else { this.take(','); items.push({expr, kind: 'byte'}); }
+            } while (!this.endStatement());
+            return {kind: 'vdu', items, t};
+        }
+        if (this.take('SWAP')) {
+            const left = this.variable(false, true);
+            this.expect(',');
+            const right = this.variable(false, true);
+            return {kind: 'swap', left, right, t};
+        }
+        if (this.take('LEFT$') || this.take('MID$') || this.take('RIGHT$')) {
+            const mode = t.value === 'LEFT$' ? 0 : t.value === 'MID$' ? 1 : 2;
+            this.expect('(');
+            const target = this.variable();
+            let a;
+            if (mode === 1) {
+                this.expect(',');
+                a = this.expression();
+            } else a = this.take(',') ? this.expression() : {kind: 'number', value: mode === 0 ? '-1' : '1', t};
+            const b = mode === 1 && this.take(',') ? this.expression() : null;
+            this.expect(')');
+            this.expect('=');
+            const value = this.expression();
+            return {kind: 'slice-assign', mode, target, a, b, value, t};
+        }
         if (this.take('INPUT')) {
+            if (this.take('#')) this.error(fileIODiagnostic, t, 'unsupported-file-io');
             const lineMode = !!this.take('LINE');
             let prompt = null,
                 question = true;
             if (this.token.kind === 'string') {
-                prompt = this.expression(99);
+                prompt = this.primary();
                 question = false;
                 if (this.take(',')) question = true;
                 else this.take(';');
@@ -521,22 +879,32 @@ class Parser {
             } while (this.take(','));
             if (variables.some((v) => v.indices?.length))
                 this.error('LOCAL array declarations must use empty ()', t, 'syntax');
+            for (const variable of variables)
+                if (variable.indices !== null) this.localizedArrays.add(variable.name);
             return {kind: 'local', variables, t};
         }
         if (this.take('IF')) {
             const condition = this.expression();
-            this.expect('THEN');
-            let yes,
-                no = [];
-            if (this.token.kind === 'eol') {
-                yes = this.sequence(['ELSE', 'ENDIF']);
-                if (this.take('ELSE')) no = this.sequence(['ENDIF']);
-                this.expect('ENDIF');
-            } else {
-                yes = this.inline();
-                if (this.take('ELSE')) no = this.inline([]);
+            const hasThen = this.take('THEN');
+            if (hasThen && this.token.kind === 'eol') {
+                if (this.inInlineElse)
+                    this.error('multiline IF ... THEN after single-line ELSE is outside the compiled subset', t);
+                const prevInline = this.inInlineIf;
+                this.inInlineIf = false;
+                try {
+                    const yes = this.sequence(['ELSE', 'ENDIF']);
+                    const no = this.take('ELSE') ? this.sequence(['ENDIF']) : [];
+                    this.expect('ENDIF');
+                    return {kind: 'if', condition, yes, no, t};
+                } finally {
+                    this.inInlineIf = prevInline;
+                }
             }
-            return {kind: 'if', condition, yes, no, t};
+            if (!hasThen && this.token.kind === 'eol') this.expect('THEN');
+            if (this.inInlineIf) return {kind: 'inline-if-guard', condition, t};
+            const clauses = [[{kind: 'inline-if-guard', condition, t}, ...this.inlineClause(false)]];
+            while (this.take('ELSE')) clauses.push(this.inlineClause(true));
+            return {kind: 'inline-if', clauses, t};
         }
         if (this.take('FOR')) {
             const variable = this.variable();
@@ -548,10 +916,14 @@ class Parser {
             const end = this.expression();
             const step = this.take('STEP') ? this.expression() : {kind: 'number', value: '1', t};
             const body = this.sequence(['NEXT']);
-            let next;
-            if (this.pendingNext?.length) next = this.pendingNext.shift();
-            else {
-                this.expect('NEXT');
+            let next,
+                nextLine;
+            if (this.pendingNext?.length) {
+                next = this.pendingNext.shift();
+                nextLine = next.t.line;
+            } else {
+                const nextToken = this.expect('NEXT');
+                nextLine = nextToken.line;
                 if (this.token.kind === 'name') {
                     const names = [];
                     do {
@@ -563,7 +935,7 @@ class Parser {
             }
             if (next && (next.name !== variable.name || next.indices))
                 this.error(`NEXT must match ${variable.name}`, next.t, 'syntax');
-            return {kind: 'for', variable, start, end, step, body, t};
+            return {kind: 'for', variable, start, end, step, nextLine, body, t};
         }
         if (this.take('WHILE')) {
             const condition = this.expression(),
@@ -573,8 +945,8 @@ class Parser {
         }
         if (this.take('REPEAT')) {
             const body = this.sequence(['UNTIL']);
-            this.expect('UNTIL');
-            return {kind: 'repeat', condition: this.expression(), body, t};
+            const until = this.expect('UNTIL');
+            return {kind: 'repeat', condition: this.expression(), untilLine: until.line, body, t};
         }
         if (this.take('CASE')) {
             const value = this.expression();
@@ -599,7 +971,9 @@ class Parser {
             if (!['FOR', 'WHILE', 'REPEAT'].includes(loop))
                 this.error('EXIT must specify FOR, WHILE or REPEAT', t);
             this.i++;
-            return {kind: 'exit', loop: loop.toLowerCase(), t};
+            const variable = loop === 'FOR' && !this.endStatement() ? this.variable() : null;
+            if (variable?.indices) this.error('EXIT FOR requires a scalar control variable', variable.t, 'type');
+            return {kind: 'exit', loop: loop.toLowerCase(), variable, t};
         }
         if (this.take('ENDPROC')) {
             if (!this.context?.name.startsWith('PROC')) this.error('ENDPROC outside PROC', t, 'syntax');
@@ -636,10 +1010,20 @@ class Parser {
         this.take('LET');
         if (this.token.kind === 'name' || this.is('TIME')) {
             const variable = this.variable(true);
-            const op = this.token.value;
-            if (!['=', '+=', '-=', '*=', '/='].includes(op))
+            let op = null;
+            if (variable.kind === 'time') {
+                if (!this.take('=')) this.error('expected an assignment operator', this.token, 'syntax');
+                op = '=';
+            } else if (['=', '+=', '-=', '*=', '/=', '^='].includes(this.token.value)) {
+                op = this.tokens[this.i++].value;
+            } else if (['AND', 'DIV', 'EOR', 'MOD', 'OR'].includes(this.token.value) && this.tokens[this.i + 1]?.value === '=') {
+                op = this.tokens[this.i].value + '=';
+                this.i += 2;
+            } else {
                 this.error('expected an assignment operator', this.token, 'syntax');
-            this.i++;
+            }
+            if (variable.name?.endsWith('$') && op !== '=' && op !== '+=')
+                this.error('only = and += are valid for string assignment', t, 'type');
             return {kind: 'assign', variable, op, value: this.expression(), t};
         }
         this.error(`statement ${this.token.value} is outside the compiled subset`, t);
@@ -651,8 +1035,83 @@ function cstring(value) {
         '"' + Array.from(value, (ch) => `\\${ch.charCodeAt(0).toString(8).padStart(3, '0')}`).join('') + '"'
     );
 }
+function literalInteger(expression) {
+    if (expression?.kind === 'number' && /^-?\d+$/.test(expression.value))
+        return BigInt(expression.value);
+    if (expression?.kind === 'unary' && ['+', '-'].includes(expression.op)) {
+        const value = literalInteger(expression.value);
+        return value === null ? null : expression.op === '-' ? -value : value;
+    }
+    return null;
+}
 const variableKind = (name) =>
-    name.endsWith('$') ? 2 : name.endsWith('%%') ? 4 : name.endsWith('%') ? 1 : name.endsWith('#') ? 3 : 0;
+    name.endsWith('$') ? 2 : name.endsWith('%%') ? 4 : name.endsWith('%') ? 1 : name.endsWith('#') ? 3 : name.endsWith('&') ? 5 : 0;
+
+// DATA is text until a READ chooses its interpretation. Build the possible
+// source cursor transitions now; generated C never parses BASIC at run time.
+function dataStates(parser) {
+    const records = parser.dataEntries, states = [], indices = new Map();
+    const at = (record, offset = 0, invalid = false) => {
+        if (record >= records.length) return -1;
+        const key = `${record}:${offset}:${invalid}`;
+        if (!indices.has(key)) {
+            indices.set(key, states.length);
+            states.push({record, offset, invalid});
+        }
+        return indices.get(key);
+    };
+    const starts = records.map((_, i) => at(i));
+    const after = (record, offset) => {
+        const text = records[record].value;
+        while (text[offset] === ' ') offset++;
+        if (offset === text.length || text[offset] === ':') return at(record + 1);
+        if (text[offset] === ',') return at(record, offset + 1);
+        return at(record, offset, true);
+    };
+    for (let i = 0; i < states.length; i++) {
+        const state = states[i], record = records[state.record], text = record.value;
+        if (state.invalid) continue;
+        let cursor = state.offset;
+        while (text[cursor] === ' ') cursor++;
+        if (text[cursor] === '"') {
+            state.string = '';
+            cursor++;
+            for (;;) {
+                if (cursor === text.length)
+                    parser.error('unterminated DATA string', record, 'syntax');
+                const ch = text[cursor++];
+                if (ch !== '"') { state.string += ch; continue; }
+                if (text[cursor] === '"') { state.string += '"'; cursor++; continue; }
+                break;
+            }
+            let next = cursor;
+            while (text[next] === ' ') next++;
+            if (text[next] === '\\')
+                parser.error('DATA line continuation after a quoted field is outside the compiled subset',
+                    {...record, column: record.column + next});
+            state.stringNext = after(state.record, cursor);
+        } else {
+            const end = text.indexOf(',', cursor);
+            state.string = text.slice(cursor, end < 0 ? text.length : end);
+            state.stringNext = end < 0 ? at(state.record + 1) : at(state.record, end + 1);
+        }
+        const column = record.column + state.offset;
+        const expressionParser = new Parser({filename: parser.filename, lines: [{
+            line: record.line, basicLine: record.basicLine,
+            text: ' '.repeat(column - 1) + text.slice(state.offset)
+        }]}, {dataExpression: true});
+        try {
+            state.expression = expressionParser.expression();
+            state.numericNext = after(state.record, expressionParser.token.column - record.column);
+        } catch (error) {
+            if (!(error instanceof CompileError) || error.code === 'forbidden-feature') throw error;
+            state.expression = null;
+        }
+        if (parser.numericDataRead && expressionParser.token.value === '\\')
+            parser.error('numeric DATA line continuation is outside the compiled subset; quote literal string data', expressionParser.token);
+    }
+    return {records, states, starts};
+}
 
 class Generator {
     constructor(prepared, parser, target, numericProfile) {
@@ -679,6 +1138,11 @@ class Generator {
         return `cb_${prefix}_${++this.serial}`;
     }
     name(variable) {
+        if (variable.name === '@%') {
+            if (variable.indices !== null)
+                this.error('@% is the scalar numeric formatting control, not an array', variable.t);
+            return 'cb_format_control';
+        }
         if (this.numericProfile === 'binary64' && variable.name.endsWith('%%'))
             this.error(
                 '64-bit integer variables are not yet supported by the binary64 target profile',
@@ -708,6 +1172,26 @@ class Generator {
             }
         }
         return Object.entries(node).some(([key, value]) => key !== 't' && this.mayInput(value, seen));
+    }
+    mayWriteString(node, seen = new Set()) {
+        if (!node || typeof node !== 'object') return false;
+        if (Array.isArray(node)) return node.some(value => this.mayWriteString(value, seen));
+        const writes = node.kind === 'assign' ? [node.variable]
+            : node.kind === 'slice-assign' ? [node.target]
+            : node.kind === 'swap' ? [node.left, node.right]
+            : ['local', 'dim', 'read', 'input'].includes(node.kind) ? node.variables : [];
+        if (writes.some(variable => variable?.name?.endsWith('$'))) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
+            const definition = this.parser.definitions.find(def => def.name === node.name);
+            if (definition) {
+                // Parameter binding is itself a dynamically scoped write.
+                if (definition.params.some(parameter => parameter.name.endsWith('$'))) return true;
+                const next = new Set(seen);
+                next.add(node.name);
+                if (this.mayWriteString(definition.body, next)) return true;
+            }
+        }
+        return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteString(value, seen));
     }
     numeric(value) {
         const v = this.expression(value);
@@ -746,6 +1230,10 @@ class Generator {
                 return this.temp(
                     e.value === 'TIME'
                         ? 'cb_time_get()'
+                        : e.value === 'COUNT'
+                          ? 'cb_integer_value(cb_column)'
+                          : e.value === 'WIDTH'
+                            ? 'cb_integer_value(cb_width)'
                         : e.value === 'PI'
                           ? 'cb_number_value(3.141592653589793238462643383279502884L)'
                           : `cb_integer_value(${e.value === 'TRUE' ? '-1' : '0'})`
@@ -772,7 +1260,22 @@ class Generator {
                 };
                 if (!(arities[e.name] ?? [1]).includes(e.args.length))
                     this.error(`wrong number of arguments to ${e.name}`, e.t, 'arity');
-                const values = e.args.map((a) => this.expression(a));
+                const argumentChecks = {
+                    LEFT$: ['cb_text'],
+                    RIGHT$: ['cb_text'],
+                    MID$: ['cb_text', 'cb_as_int32'],
+                    STRING$: ['cb_as_int64'],
+                    INSTR: ['cb_text', 'cb_text']
+                };
+                const values = e.args.map((argument, index) => {
+                    const value = this.expression(argument);
+                    // BBCSDL validates each string-function argument before
+                    // evaluating the next one. A later FN must not run after
+                    // an earlier type or integer-conversion failure.
+                    const check = argumentChecks[e.name]?.[index];
+                    if (check && index + 1 < e.args.length) this.emit(`(void)${check}(${value});`);
+                    return value;
+                });
                 return this.temp(
                     `cb_builtin(${cstring(e.name)}, ${e.args.length}, ${values[0] ?? 'cb_number_value(0)'}, ${values[1] ?? 'cb_number_value(0)'}, ${values[2] ?? 'cb_number_value(0)'}, ${e.hex ? 1 : 0})`
                 );
@@ -784,7 +1287,6 @@ class Generator {
         }
     }
     call(e) {
-        const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
         const pinProcs = {
             PROCpinMode: [2, 'cb_pin_mode'],
             PROCdigitalWrite: [2, 'cb_pin_write'],
@@ -830,12 +1332,168 @@ class Generator {
             case 'assign': {
                 const time = s.variable.kind === 'time';
                 const p = time ? null : this.pointer(s.variable);
+                if (!time) this.emit(`cb_ensure(${p});`);
                 let value = this.expression(s.value);
                 if (s.op !== '=') {
                     const old = this.temp(time ? 'cb_time_get()' : `cb_get(${p})`);
-                    value = this.temp(`cb_binary(${cstring(s.op[0])}, ${old}, ${value})`);
+                    value = this.temp(`cb_binary(${cstring(s.op.slice(0, -1))}, ${old}, ${value})`);
                 }
                 this.emit(time ? `cb_time_set(${value});` : `cb_set(${p}, ${value});`);
+                break;
+            }
+            case 'read': {
+                for (const v of s.variables) {
+                    const p = this.pointer(v);
+                    this.emit(`cb_read_item(${p});`);
+                }
+                break;
+            }
+            case 'restore': {
+                if (s.line) this.emit(`cb_restore_line((uint16_t)cb_as_int64(${this.expression(s.line)}));`);
+                else this.emit('cb_data_pos = 0;');
+                break;
+            }
+            case 'vdu-bytes':
+                for (const b of s.bytes) this.emit(`cb_raw(${b});`);
+                if (s.resetCol) this.emit('cb_column = 0;');
+                break;
+            case 'vdu-mode': {
+                const mode = this.fresh('mode');
+                this.emit(`int64_t ${mode} = cb_as_int64(${this.expression(s.mode)});`);
+                this.emit(`cb_raw(22); cb_raw((unsigned char)${mode}); cb_column = 0;`);
+                break;
+            }
+            case 'vdu-width':
+                this.emit(`cb_width = (unsigned char)cb_as_int64(${this.expression(s.width)});`);
+                break;
+            case 'vdu-gcol': {
+                // BBCSDL evaluates and converts all arguments before issuing
+                // any command bytes. Preserve function output and failures.
+                const args = s.args.map(argument => {
+                    const value = this.fresh('gcol');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                this.emit(`cb_raw(18); cb_raw((unsigned char)${args.length === 1 ? '0' : args[0]}); cb_raw((unsigned char)${args.at(-1)});`);
+                break;
+            }
+            case 'vdu-origin': {
+                const [x, y] = [s.x, s.y].map(argument => {
+                    const value = this.fresh('origin');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                this.emit(`cb_raw(29); cb_vdu_16(${x}); cb_vdu_16(${y});`);
+                break;
+            }
+            case 'vdu-plot': {
+                const args = [s.k, s.x, s.y].map(argument => {
+                    const value = this.fresh('plot');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                this.emit(`cb_plot((unsigned char)${args[0]}, ${args[1]}, ${args[2]});`);
+                break;
+            }
+            case 'vdu-line': {
+                const [x1, y1, x2, y2] = [s.x1, s.y1, s.x2, s.y2].map(argument => {
+                    const value = this.fresh('line');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                this.emit(`cb_plot(4, ${x1}, ${y1}); cb_plot(5, ${x2}, ${y2});`);
+                break;
+            }
+            case 'vdu-circle': {
+                const [x, y, r] = [s.x, s.y, s.r].map(argument => {
+                    const value = this.fresh('circle');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                this.emit(`cb_plot(4, ${x}, ${y}); cb_plot(${s.fill ? 153 : 145}, ${r}, 0);`);
+                break;
+            }
+            case 'vdu-ellipse': {
+                const [x, y, a, b] = [s.x, s.y, s.a, s.b].map(argument => {
+                    const value = this.fresh('ellipse');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                this.emit(`cb_plot(4, ${x}, ${y}); cb_plot(0, ${a}, 0); cb_plot(${s.fill ? 201 : 193}, 0, ${b});`);
+                break;
+            }
+            case 'vdu-rectangle': {
+                const [x, y, w] = [s.x, s.y, s.w].map(argument => {
+                    const value = this.fresh('rect');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                let h = w;
+                if (s.h) {
+                    h = this.fresh('rect');
+                    this.emit(`int64_t ${h} = cb_as_int64(${this.expression(s.h)});`);
+                }
+                if (s.dx) {
+                    this.emit(`cb_plot(4, ${x}, ${y}); cb_plot(0, ${w}, ${h});`);
+                    const [dx, dy] = [s.dx, s.dy].map(argument => {
+                        const value = this.fresh('rect');
+                        this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                        return value;
+                    });
+                    this.emit(`cb_plot(${s.mode === 'FILL' ? 189 : s.mode === 'SWAP' ? 253 : 191}, ${dx}, ${dy});`);
+                } else if (s.mode === 'FILL') {
+                    this.emit(`cb_plot(4, ${x}, ${y}); cb_plot(97, ${w}, ${h});`);
+                } else {
+                    this.emit(`cb_plot(4, ${x}, ${y}); cb_plot(9, ${w}, 0); cb_plot(9, 0, ${h}); cb_plot(9, (int64_t)(UINT64_C(0) - (uint64_t)${w}), 0); cb_plot(9, 0, (int64_t)(UINT64_C(0) - (uint64_t)${h}));`);
+                }
+                break;
+            }
+            case 'vdu':
+                for (const it of s.items) {
+                    const val = `cb_as_int64(${this.expression(it.expr)})`;
+                    if (it.kind === 'word') this.emit(`cb_vdu_16(${val});`);
+                    else if (it.kind === 'pad') this.emit(`cb_raw((unsigned char)${val}); for (int cb_i = 0; cb_i < 9; cb_i++) cb_raw(0);`);
+                    else this.emit(`cb_raw((unsigned char)${val});`);
+                }
+                break;
+            case 'swap': {
+                const leftWhole = s.left.indices?.length === 0;
+                const rightWhole = s.right.indices?.length === 0;
+                if (leftWhole || rightWhole) {
+                    if (leftWhole !== rightWhole)
+                        this.error('SWAP cannot mix whole arrays with scalar or element operands', s.t, 'type');
+                    if ([s.left, s.right].some(variable => this.parser.localizedArrays.has(variable.name)))
+                        this.error('whole-array SWAP of a LOCAL array is outside the compiled subset', s.t, 'unsupported-array-swap');
+                    this.emit(`cb_swap_array(&${this.name(s.left)}, &${this.name(s.right)});`);
+                    break;
+                }
+                const p1 = this.pointer(s.left),
+                    p2 = this.pointer(s.right);
+                this.emit(`cb_swap(${p1}, ${p2});`);
+                break;
+            }
+            case 'slice-assign': {
+                if (this.mayWriteString(s.value))
+                    this.error('slice RHS functions that can bind or modify string storage are outside the compiled subset',
+                        s.value.t, 'reentrant-slice');
+                const count = s.mode === 1 ? s.b : s.a,
+                    constant = literalInteger(count);
+                if (constant !== null && constant >= -9223372036854775808n &&
+                    constant <= 9223372036854775807n && BigInt.asIntN(32, constant) < -1n)
+                    this.error('slice lengths below -1 are outside the compiled subset',
+                        count.t, 'unsupported-slice-bound');
+                const p = this.pointer(s.target), a = this.fresh('slice_a');
+                // BBCSDL resolves and checks the target before evaluating any
+                // count expressions, then loads its string before the RHS.
+                this.emit(`cb_slice_target(${p});`);
+                this.emit(`int32_t ${a} = cb_slice_parameter(${this.expression(s.a)});`);
+                let b = '0';
+                if (s.b) {
+                    b = this.fresh('slice_b');
+                    this.emit(`int32_t ${b} = cb_slice_parameter(${this.expression(s.b)});`);
+                }
+                const rhs = this.expression(s.value);
+                this.emit(`cb_slice_assign(${p}, ${s.mode}, ${a}, ${b}, ${s.b ? 1 : 0}, ${rhs});`);
                 break;
             }
             case 'dim':
@@ -864,13 +1522,18 @@ class Generator {
                 const savedWidth = this.fresh('print_width');
                 this.emit(`unsigned int ${savedWidth} = cb_print_width;`);
                 this.emit('cb_print_begin();');
+                let hex = false;
                 for (const item of s.items) {
-                    if (item.kind === 'value') {
+                    if (item.kind === 'hex') hex = true;
+                    else if (item.kind === 'value') {
                         const v = this.expression(item.value);
-                        this.emit(`cb_print(${v}, ${item.hex ? 1 : 0});`);
-                    } else this.emit(`cb_print_${item.kind}();`);
+                        this.emit(`cb_print(${v}, ${hex ? 1 : 0});`);
+                    } else {
+                        if (['semicolon', 'comma'].includes(item.kind)) hex = false;
+                        this.emit(`cb_print_${item.kind}();`);
+                    }
                 }
-                if (!['semicolon', 'comma'].includes(s.items.at(-1)?.kind)) this.emit('cb_newline();');
+                if (s.items.at(-1)?.kind !== 'semicolon') this.emit('cb_newline();');
                 this.emit(`cb_print_width = ${savedWidth};`);
                 break;
             }
@@ -907,6 +1570,45 @@ class Generator {
                 this.emit('}');
                 break;
             }
+            case 'inline-if': {
+                const endLabel = this.fresh('endif_line'),
+                    nextLabels = s.clauses.map((_, i) => (i + 1 < s.clauses.length ? this.fresh('else_line') : endLabel)),
+                    used = new Set(),
+                    prevTarget = this.inlineFalseTarget,
+                    prevUsed = this.inlineUsedLabels;
+                this.inlineUsedLabels = used;
+                try {
+                    for (let i = 0; i < s.clauses.length; i++) {
+                        const reachable = i === 0 || used.has(nextLabels[i - 1]);
+                        if (i > 0 && reachable) this.emit(`${nextLabels[i - 1]}:;`);
+                        if (!reachable) {
+                            this.emit('if (0) {');
+                            this.indent++;
+                        }
+                        this.inlineFalseTarget = nextLabels[i];
+                        this.block(s.clauses[i]);
+                        if (i + 1 < s.clauses.length) {
+                            this.emit(`goto ${endLabel};`);
+                            if (reachable) used.add(endLabel);
+                        }
+                        if (!reachable) {
+                            this.indent--;
+                            this.emit('}');
+                        }
+                    }
+                    if (used.has(endLabel)) this.emit(`${endLabel}:;`);
+                } finally {
+                    this.inlineFalseTarget = prevTarget;
+                    this.inlineUsedLabels = prevUsed;
+                }
+                break;
+            }
+            case 'inline-if-guard': {
+                const v = this.expression(s.condition);
+                this.inlineUsedLabels.add(this.inlineFalseTarget);
+                this.emit(`if (!cb_truth(${v})) goto ${this.inlineFalseTarget};`);
+                break;
+            }
             case 'for': {
                 const p = this.pointer(s.variable),
                     start = this.expression(s.start);
@@ -919,9 +1621,10 @@ class Generator {
                 this.indent++;
                 this.emit('for (;;) {');
                 this.indent++;
-                this.loops.push({kind: 'for', label, depth: this.loops.length + 1});
+                this.loops.push({kind: 'for', variable: s.variable.name, label, depth: this.loops.length + 1});
                 this.block(s.body);
                 this.loops.pop();
+                this.emit(`cb_line = ${s.nextLine};`);
                 this.emit(`if (!cb_for_next(${p}, ${end}, ${step})) break;`);
                 this.indent--;
                 this.emit('}');
@@ -936,6 +1639,7 @@ class Generator {
                 this.emit('for (;;) {');
                 this.indent++;
                 if (s.kind === 'while') {
+                    this.emit(`cb_line = ${s.t.line};`);
                     const c = this.expression(s.condition);
                     this.emit(`if (!cb_truth(${c})) break;`);
                 }
@@ -943,6 +1647,7 @@ class Generator {
                 this.block(s.body);
                 this.loops.pop();
                 if (s.kind === 'repeat') {
+                    this.emit(`cb_line = ${s.untilLine};`);
                     const c = this.expression(s.condition);
                     this.emit(`if (cb_truth(${c})) break;`);
                 }
@@ -952,7 +1657,7 @@ class Generator {
                 break;
             }
             case 'exit': {
-                const loop = this.loops.findLast((l) => l.kind === s.loop);
+                const loop = this.loops.findLast((l) => l.kind === s.loop && (!s.variable || l.variable === s.variable.name));
                 if (!loop) this.error(`EXIT ${s.loop.toUpperCase()} outside that loop`, s.t, 'syntax');
                 for (const value of this.caseValues)
                     if (value.depth >= loop.depth) this.emit(`cb_release(${value.name});`);
@@ -1050,12 +1755,66 @@ class Generator {
             this.indent--;
             this.emit('}');
         }
+        const data = dataStates(this.parser);
+        this.emit('static void cb_read_item(cb_var *target) {');
+        this.indent++;
+        this.emit('unsigned long saved_line = cb_line;');
+        this.emit('switch (cb_data_pos) {');
+        this.indent++;
+        data.states.forEach((state, i) => {
+            const record = data.records[state.record];
+            this.emit(`case ${i}: {`);
+            this.indent++;
+            this.emit(`cb_line = ${record.line};`);
+            if (state.invalid) this.emit('cb_fail("invalid DATA separator");');
+            else {
+                this.emit('if (target->kind == 2) {');
+                this.indent++;
+                this.emit(`cb_set(target, cb_string_value((const unsigned char *)${cstring(state.string)}, ${state.string.length}u));`);
+                this.emit(`cb_data_pos = ${state.stringNext < 0 ? 'SIZE_MAX' : state.stringNext};`);
+                this.indent--;
+                this.emit('} else {');
+                this.indent++;
+                if (state.expression) {
+                    const value = this.expression(state.expression);
+                    this.emit(`cb_set(target, ${value});`);
+                    this.emit(`cb_data_pos = ${state.numericNext < 0 ? 'SIZE_MAX' : state.numericNext};`);
+                } else this.emit('cb_fail("invalid numeric DATA expression");');
+                this.indent--;
+                this.emit('}');
+            }
+            this.emit('cb_line = saved_line;');
+            this.emit('return;');
+            this.indent--;
+            this.emit('}');
+        });
+        this.emit('default: cb_fail("out of DATA");');
+        this.indent--;
+        this.emit('}');
+        this.indent--;
+        this.emit('}');
+        this.emit('static void cb_restore_line(uint16_t target) {');
+        this.indent++;
+        this.emit('switch (target) {');
+        this.indent++;
+        for (const line of this.prepared.lines) {
+            const next = data.records.findIndex(record => record.basicLine >= line.basicLine);
+            this.emit(`case ${line.basicLine}: cb_data_pos = ${next < 0 ? 'SIZE_MAX' : data.starts[next]}; return;`);
+        }
+        this.emit('default: cb_fail("no such line");');
+        this.indent--;
+        this.emit('}');
+        this.indent--;
+        this.emit('}');
         const declarations = [...this.variables]
             .map(
                 ([name, c]) =>
-                    `static cb_var ${c} = {${variableKind(name)}, ${/^[A-Z]%$/.test(name) ? 1 : 0}, {0, 0, NULL, ${[1, 4].includes(variableKind(name)) ? 1 : 0}, 0}};`
+                    `static cb_var ${c} = {${variableKind(name)}, ${/^(?:[A-Z]|@)%$/.test(name) ? 1 : 0}, {0, 0, NULL, ${[1, 4, 5].includes(variableKind(name)) ? 1 : 0}, 0}};`
             )
             .concat([...this.arrays].map(([, c]) => `static cb_array ${c} = {0, 0, 0, NULL, NULL};`));
+        declarations.push('static size_t cb_data_pos = 0;',
+            'static void cb_read_item(cb_var *target);',
+            'static void cb_restore_line(uint16_t target);');
         const prototypes = this.parser.definitions.map(
             (d, i) =>
                 `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.map(() => `cb_value`)].join(', ')});`
@@ -1087,7 +1846,10 @@ export function compileSource(
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
     const prepared = prepareSource(source, {filename});
-    const parser = new Parser(prepared),
+    const discovery = new Parser(prepared);
+    discovery.sequence();
+    const functionTypes = inferFunctionTypes(discovery.definitions);
+    const parser = new Parser(prepared, {functionTypes}),
         main = parser.sequence();
     if (parser.pendingNext?.length)
         parser.error(
@@ -1096,6 +1858,11 @@ export function compileSource(
             'syntax'
         );
     if (parser.token.kind !== 'eof') parser.error(`unexpected ${parser.token.value}`, parser.token, 'syntax');
+    const checkedTypes = inferFunctionTypes(parser.definitions);
+    for (const def of parser.definitions)
+        if (checkedTypes.get(def.name) !== functionTypes.get(def.name))
+            parser.error('FN return type changes with expression boundaries; use an explicitly typed variable or the interpreter',
+                def.t, 'ambiguous-function-boundary');
     const generator = new Generator(prepared, parser, target, numericProfile),
         body = generator.build(main);
     const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\nstatic unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;

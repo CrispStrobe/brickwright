@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: file routes preserve actual BBCSDL bytes: accented CRLF
+ok 1 - file routes preserve actual BBCSDL bytes: accented CRLF
+  ---
+  duration_ms: 367.448822
+  type: 'test'
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: accented CR-only complete record
+ok 2 - file routes preserve actual BBCSDL bytes: accented CR-only complete record
+  ---
+  duration_ms: 458.433802
+  type: 'test'
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: ASCII CR-only complete records
+ok 3 - file routes preserve actual BBCSDL bytes: ASCII CR-only complete records
+  ---
+  duration_ms: 365.309849
+  type: 'test'
+  ...
+# Subtest: binary file routes execute real tokenized records while compile refuses them before output
+ok 4 - binary file routes execute real tokenized records while compile refuses them before output
+  ---
+  duration_ms: 244.751618
+  type: 'test'
+  ...
+# Subtest: the pinned upstream BBCSDL binary library remains a binary file input
+ok 5 - the pinned upstream BBCSDL binary library remains a binary file input
+  ---
+  duration_ms: 1.923162
+  type: 'test'
+  ...
+# Subtest: corrupt UTF-8 and controls are refused at their source position by every file route
+ok 6 - corrupt UTF-8 and controls are refused at their source position by every file route
+  ---
+  duration_ms: 441.717362
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1980.837877

@@ -1,0 +1,1805 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/brickwright",
+  "auditDate": "2026-11-29",
+  "auditedMain": "90ce67caaa0646f9a67d6fedf1c31346f840599e",
+  "scope": "Read-only GitHub metadata, full job inventory, selected job logs, Git tree identity comparison; no reruns, remote writes, artifact extraction, or broad browser fixes performed.",
+  "pullRequests": [
+    {
+      "number": 1866,
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1866",
+      "state": "closed",
+      "merged": true,
+      "mergedAt": "2026-11-29T02:51:41Z",
+      "head": "18bd5929c382cf9390db5539a5687a079a12106a",
+      "base": "561957ce675b42f89276bb136a32b58be3dd2911",
+      "mergeCommit": "ee7fe449b3036a8cf257a6161bebc601c2ee2a69"
+    },
+    {
+      "number": 1867,
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1867",
+      "state": "closed",
+      "merged": true,
+      "mergedAt": "2026-11-29T02:56:13Z",
+      "head": "0c17d6ff1dd019273aa01314847b666ee830a30a",
+      "base": "ee7fe449b3036a8cf257a6161bebc601c2ee2a69",
+      "mergeCommit": "90ce67caaa0646f9a67d6fedf1c31346f840599e"
+    }
+  ],
+  "treeIdentity": {
+    "commits": [
+      {
+        "commit": "ee7fe449b3036a8cf257a6161bebc601c2ee2a69",
+        "tree": "0e21c76d68414522738031300fcc61dce43d6455",
+        "parents": [
+          "561957ce675b42f89276bb136a32b58be3dd2911",
+          "18bd5929c382cf9390db5539a5687a079a12106a"
+        ]
+      },
+      {
+        "commit": "18bd5929c382cf9390db5539a5687a079a12106a",
+        "tree": "0e21c76d68414522738031300fcc61dce43d6455",
+        "parents": [
+          "cc2c1834d97f01ee247585ec691f225fe78d018a"
+        ]
+      },
+      {
+        "commit": "556fdb1f97be0ef03fb0ffe27d7766c1f5de2662",
+        "tree": "0e21c76d68414522738031300fcc61dce43d6455",
+        "parents": [
+          "561957ce675b42f89276bb136a32b58be3dd2911",
+          "18bd5929c382cf9390db5539a5687a079a12106a"
+        ]
+      },
+      {
+        "commit": "0c17d6ff1dd019273aa01314847b666ee830a30a",
+        "tree": "80bad4aaab37d99751388bd5806dfb3520877482",
+        "parents": [
+          "a24034b50b096abd908588401b7285191cd45039",
+          "18bd5929c382cf9390db5539a5687a079a12106a"
+        ]
+      },
+      {
+        "commit": "582b920549f90597a05ef252f14512d6885149e5",
+        "tree": "80bad4aaab37d99751388bd5806dfb3520877482",
+        "parents": [
+          "18bd5929c382cf9390db5539a5687a079a12106a",
+          "0c17d6ff1dd019273aa01314847b666ee830a30a"
+        ]
+      },
+      {
+        "commit": "90ce67caaa0646f9a67d6fedf1c31346f840599e",
+        "tree": "80bad4aaab37d99751388bd5806dfb3520877482",
+        "parents": [
+          "ee7fe449b3036a8cf257a6161bebc601c2ee2a69",
+          "0c17d6ff1dd019273aa01314847b666ee830a30a"
+        ]
+      }
+    ],
+    "conclusion": "For each PR, head tree, tested synthetic merge tree and actual merged tree are identical; #1867 actual merge parents are #1866 main and qualified compiler head."
+  },
+  "supplierIdentity": {
+    "upstream_pin": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+    "consumer_main": "90ce67caaa0646f9a67d6fedf1c31346f840599e",
+    "upstream_count": 185,
+    "consumer_count": 185,
+    "upstream_truncated": false,
+    "consumer_truncated": false,
+    "differences": []
+  },
+  "premerge": {
+    "runs": [
+      {
+        "pr": 1866,
+        "runId": 46215309802,
+        "type": "Build",
+        "jobs": [
+          {
+            "id": 141197957464,
+            "name": "change scope",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197957686,
+            "name": "superseded check",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262772,
+            "name": "build",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262811,
+            "name": "full CI requested",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262812,
+            "name": "corpus",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262822,
+            "name": "unit (7/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262838,
+            "name": "unit (3/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262872,
+            "name": "unit (1/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262876,
+            "name": "unit (8/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262885,
+            "name": "unit (6/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262892,
+            "name": "unit (4/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262907,
+            "name": "unit (2/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198262925,
+            "name": "unit (5/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198339633,
+            "name": "browser (${{ matrix.shard }})",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 141198339694,
+            "name": "fpga surface (flag-on)",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 141201923515,
+            "name": "Arcade numeric authoring (official build)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141204996016,
+            "name": "verify-gui",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 141204996189,
+            "name": "deploy",
+            "conclusion": "skipped"
+          }
+        ]
+      },
+      {
+        "pr": 1866,
+        "runId": 46215309710,
+        "type": "runtime",
+        "jobs": [
+          {
+            "id": 141197956016,
+            "name": "Native x64",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197956155,
+            "name": "Native arm64",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197956313,
+            "name": "wasm",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198992645,
+            "name": "production",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198992710,
+            "name": "Portable CLI windows-2025",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198992726,
+            "name": "Portable CLI macos-15",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198992738,
+            "name": "Portable CLI ubuntu-24.04-arm",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "pr": 1867,
+        "runId": 46215308789,
+        "type": "Build",
+        "jobs": [
+          {
+            "id": 141197952985,
+            "name": "change scope",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197953401,
+            "name": "superseded check",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033740,
+            "name": "full CI requested",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033751,
+            "name": "build",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033872,
+            "name": "corpus",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033876,
+            "name": "unit (4/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033877,
+            "name": "unit (8/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033895,
+            "name": "unit (6/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033913,
+            "name": "unit (3/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033951,
+            "name": "unit (1/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033966,
+            "name": "unit (7/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198033978,
+            "name": "unit (5/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198034022,
+            "name": "unit (2/8)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198034720,
+            "name": "browser (${{ matrix.shard }})",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 141198034912,
+            "name": "fpga surface (flag-on)",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 141202027602,
+            "name": "Arcade numeric authoring (official build)",
+            "conclusion": "success"
+          },
+          {
+            "id": 141204617232,
+            "name": "deploy",
+            "conclusion": "skipped"
+          },
+          {
+            "id": 141204617563,
+            "name": "verify-gui",
+            "conclusion": "skipped"
+          }
+        ]
+      },
+      {
+        "pr": 1867,
+        "runId": 46215308825,
+        "type": "runtime",
+        "jobs": [
+          {
+            "id": 141197952428,
+            "name": "wasm",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197952652,
+            "name": "Locked C99 compiler assets and editor action",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197952685,
+            "name": "Native x64",
+            "conclusion": "success"
+          },
+          {
+            "id": 141197952709,
+            "name": "Native arm64",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198728484,
+            "name": "production",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198728554,
+            "name": "Portable CLI windows-2025",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198728568,
+            "name": "Portable CLI ubuntu-24.04-arm",
+            "conclusion": "success"
+          },
+          {
+            "id": 141198728592,
+            "name": "Portable CLI macos-15",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "boundary": "PR-selected Build had 18 jobs with 14 successes and four conditional skips; the broader main push browser matrix was not selected there."
+  },
+  "currentRuntime": {
+    "runId": 46218057838,
+    "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057838",
+    "jobs": [
+      {
+        "id": 141206507785,
+        "name": "Locked C99 compiler assets and editor action",
+        "conclusion": "success"
+      },
+      {
+        "id": 141206507951,
+        "name": "Native arm64",
+        "conclusion": "success"
+      },
+      {
+        "id": 141206507956,
+        "name": "Native x64",
+        "conclusion": "success"
+      },
+      {
+        "id": 141206508019,
+        "name": "wasm",
+        "conclusion": "success"
+      },
+      {
+        "id": 141208718240,
+        "name": "Portable CLI ubuntu-24.04-arm",
+        "conclusion": "success"
+      },
+      {
+        "id": 141208718245,
+        "name": "production",
+        "conclusion": "success"
+      },
+      {
+        "id": 141208718246,
+        "name": "Portable CLI macos-15",
+        "conclusion": "success"
+      },
+      {
+        "id": 141208718329,
+        "name": "Portable CLI windows-2025",
+        "conclusion": "success"
+      }
+    ],
+    "productionJob": 141208718245,
+    "compilerEditorJob": 141206507785,
+    "checkoutInLog": "90ce67caaa0646f9a67d6fedf1c31346f840599e",
+    "actualWebpackTests": {
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    },
+    "productionScenarios": {
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "compilerEditorTests": {
+      "passed": 31,
+      "failed": 0,
+      "skipped": 0
+    },
+    "emittedAssetChecks": {
+      "runtimeFiles": 23,
+      "compilerFiles": 5,
+      "cadSdkFiles": 846,
+      "robotProjects": 22
+    },
+    "artifact": {
+      "id": 15292309597,
+      "bytes": 2276293,
+      "githubReportedDigest": "sha256:4e399462eea0a2e4c402cf3ed25ddd0ca84ba5fd4f14ab01a76a92bbfcfd7313",
+      "independentlyDownloadedAndHashed": false
+    }
+  },
+  "currentBuild": {
+    "runId": 46218057852,
+    "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852",
+    "inventoryUrl": "https://api.github.com/repos/CrispStrobe/brickwright/actions/runs/46218057852/jobs?per_page=100",
+    "totalJobs": 54,
+    "counts": {
+      "success": 42,
+      "skipped": 3,
+      "cancelled": 2,
+      "failure": 7
+    },
+    "jobs": [
+      {
+        "id": 141216290157,
+        "name": "superseded check",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216290157",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216290295,
+        "name": "change scope",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216290295",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353146,
+        "name": "build",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353146",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353222,
+        "name": "corpus",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353222",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353277,
+        "name": "unit (3/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353277",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353285,
+        "name": "unit (4/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353285",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353303,
+        "name": "unit (5/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353303",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353318,
+        "name": "unit (1/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353318",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353322,
+        "name": "unit (8/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353322",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353323,
+        "name": "unit (6/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353323",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353326,
+        "name": "unit (7/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353326",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216353337,
+        "name": "unit (2/8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216353337",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216354733,
+        "name": "full CI requested",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216354733",
+        "status": "completed",
+        "conclusion": "skipped",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216363619,
+        "name": "fpga surface (flag-on)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216363619",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364189,
+        "name": "browser (light)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364189",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "failedGateSteps": [
+          {
+            "number": 69,
+            "name": "Browser gate — CAD robot projects"
+          },
+          {
+            "number": 70,
+            "name": "Browser gate — Circuit and CAD interaction"
+          },
+          {
+            "number": 74,
+            "name": "Browser gate — named 386 media reaches Widgets and reports attach failures"
+          },
+          {
+            "number": 75,
+            "name": "Browser gate — native SPIKE mission, shared motor envelope and 3D arena"
+          },
+          {
+            "number": 172,
+            "name": "Browser gate — ESP8266 image runs on the esp8266 debug kind with serial"
+          },
+          {
+            "number": 173,
+            "name": "Browser gate — responsive editor, dismissible messages, movable lessons and image targets"
+          },
+          {
+            "number": 174,
+            "name": "Browser gate — Arcade rotation, data, controller and file roundtrip"
+          },
+          {
+            "number": 176,
+            "name": "Browser gate — Code artwork edits persist through Blocks and project reopen"
+          },
+          {
+            "number": 178,
+            "name": "Browser gate — Arcade native Blocks fields survive editing and project reopen"
+          },
+          {
+            "number": 180,
+            "name": "Browser gate — Arcade full-screen background authoring and original export"
+          },
+          {
+            "number": 182,
+            "name": "Browser gate — Owned Arcade TextSprite game authoring save reopen and original export"
+          },
+          {
+            "number": 184,
+            "name": "Browser gate — Arcade tile map painter edits a real level and the game uses it"
+          },
+          {
+            "number": 186,
+            "name": "Browser gate — Arcade named tiles across painter SB3 and MakeCode export"
+          },
+          {
+            "number": 188,
+            "name": "Browser gate — Arcade legacy colour layouts through artwork SB3 and export"
+          },
+          {
+            "number": 190,
+            "name": "Browser gate — Arcade sprites placed on a tile map in the painter start there"
+          },
+          {
+            "number": 192,
+            "name": "Browser gate — Arcade animation resources across Pixel Code Blocks and original export"
+          }
+        ],
+        "failedArtifactUploadSteps": [
+          232,
+          234,
+          247,
+          253,
+          265,
+          267,
+          273,
+          274,
+          295,
+          296,
+          300
+        ],
+        "diagnosis": {
+          "kind": [
+            "assertion",
+            "timeout",
+            "cancellation",
+            "artifact-absence"
+          ],
+          "observations": [
+            "CAD robot projects step reached its 8 minute step timeout.",
+            "Circuit CAD failed 'program received actual encoder edges'.",
+            "Several browser drivers timed out waiting for debug controls, bw-dismiss-code-status, Blocks loaded, current-project read completion, or Arcade import notices.",
+            "Responsive editor assertion observed 1 instead of 0 after dismissal.",
+            "Job was cancelled; later absent-artifact upload failures are separate from executed test assertions. Unexecuted later gates are not success evidence."
+          ],
+          "locations": [
+            "scripts/verify-circuit-cad.mjs:119",
+            "scripts/verify-spike-simulator-browser.mjs:67",
+            "scripts/verify-editor-responsive.mjs:126",
+            "scripts/verify-arcade-rotation-browser.mjs:115",
+            "scripts/verify-code-artwork-browser.mjs:114"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364199,
+        "name": "browser (robotbench2)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364199",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364203,
+        "name": "browser (robotmotion)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364203",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 95,
+            "name": "Browser gate — Robot Lab robotmotion magnetic-chess"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "timeout"
+          ],
+          "observations": [
+            "Magnetic-chess interaction stopped at page.screenshot after 30000 ms while fonts were reported loaded."
+          ],
+          "locations": [
+            "scripts/lib/sim-lab-mechanics-gate.mjs:207",
+            "scripts/lib/sim-lab-magnetic-chess-gate.mjs:8"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364210,
+        "name": "browser (lightcad1)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364210",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364217,
+        "name": "browser (heavy)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364217",
+        "status": "completed",
+        "conclusion": "cancelled",
+        "failedGateSteps": [
+          {
+            "number": 195,
+            "name": "Browser gate — debugger recording, reverse and fork history"
+          },
+          {
+            "number": 201,
+            "name": "Browser gate — a program's chip refusal reaches the debug panel"
+          },
+          {
+            "number": 203,
+            "name": "Browser gate — Machine Loader preset reaches the debugger"
+          },
+          {
+            "number": 250,
+            "name": "Browser benchmark — 8086 desktop and mobile"
+          },
+          {
+            "number": 286,
+            "name": "Browser gate — ESP32-S3 firmware boots through the empty-project picker"
+          },
+          {
+            "number": 288,
+            "name": "Browser gate — S040 firmware drives its placed display and touch face"
+          },
+          {
+            "number": 297,
+            "name": "Browser gate — an AVR lesson bench starts offline on its shipped image"
+          },
+          {
+            "number": 311,
+            "name": "Browser gate — Arcade callback completion and elapsed frame clock"
+          },
+          {
+            "number": 312,
+            "name": "Browser gate — Arcade nested frame registration and live captures"
+          },
+          {
+            "number": 313,
+            "name": "Browser gate — Arcade controller registration, replacement and repeats"
+          },
+          {
+            "number": 314,
+            "name": "Browser gate — Arcade life-zero and countdown registration with revival"
+          },
+          {
+            "number": 315,
+            "name": "Browser gate — Arcade carnival dialogs, controller restart and saved records"
+          },
+          {
+            "number": 317,
+            "name": "Browser gate — Arcade forever registration with live captures and yielding"
+          },
+          {
+            "number": 318,
+            "name": "Browser gate — Arcade sprite registrations, live captures and yielding destruction"
+          },
+          {
+            "number": 319,
+            "name": "Browser gate — Arcade instance destruction live captures and yielding order"
+          },
+          {
+            "number": 320,
+            "name": "Browser gate — Arcade parallel launches with nested live captures"
+          },
+          {
+            "number": 322,
+            "name": "Browser gate — Arcade camera follow, centre and reset draw sprites, tiles and HUD"
+          }
+        ],
+        "failedArtifactUploadSteps": [
+          298
+        ],
+        "diagnosis": {
+          "kind": [
+            "timeout",
+            "cancellation",
+            "artifact-absence"
+          ],
+          "observations": [
+            "Debugger/history and machine-loader controls timed out; ESP32S3 and S040 firmware markers timed out.",
+            "An offline AVR lesson image locator timed out.",
+            "Numerous Arcade drivers timed out on visible import completion messages; Carnival failed differently from its recorded known-open assertion.",
+            "Job was cancelled, leaving later coverage incomplete. Missing-artifact upload failures are separate evidence-availability failures."
+          ],
+          "locations": [
+            "scripts/verify-debug-history-browser.mjs:115",
+            "scripts/verify-debug-chip-refusal-line.mjs:151",
+            "scripts/verify-machine-loader-rom-control.mjs:115",
+            "scripts/verify-esp32s3-firmware-browser.mjs:282",
+            "scripts/verify-esp32s040-firmware-browser.mjs:363"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364218,
+        "name": "browser (lightcad3)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364218",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 42,
+            "name": "Browser gate — CAD DXF regions and drawing export"
+          },
+          {
+            "number": 43,
+            "name": "Browser gate — CAD Microtronic gallery and controls"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "timeout"
+          ],
+          "observations": [
+            "DXF region test waited 60000 ms for the Sketch and extrusion dialog to hide; dialog remained visible.",
+            "CAD Microtronic test waited 45000 ms for the cad-cube.svg image under the cad-shapes.webp card."
+          ],
+          "locations": [
+            "scripts/verify-cad-dxf-region-browser.mjs:97",
+            "scripts/verify-cad-microtronic-browser.mjs:27"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364225,
+        "name": "browser (robotdraw)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364225",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364236,
+        "name": "browser (robotbench)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364236",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364238,
+        "name": "browser (robotlink)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364238",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364241,
+        "name": "browser (lightcad2)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364241",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364247,
+        "name": "browser (robotlink2)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364247",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364252,
+        "name": "browser (robotlab)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364252",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 76,
+            "name": "Browser gate — Robot Lab core, a real-parts model loads, drives, is built and saved"
+          },
+          {
+            "number": 162,
+            "name": "Browser gate — Robot Lab model insight, instructions and the no-WebGL fallback"
+          },
+          {
+            "number": 170,
+            "name": "Browser gate — Robot Lab LEGO radio hubs, Powered Up, BOOST and WeDo 2.0 blocks drive their virtual hubs over Scratch Link and Web Bluetooth"
+          },
+          {
+            "number": 171,
+            "name": "Browser gate — Robot Lab EV3 and NXT, their blocks drive the Lab's bricks over Scratch Link (bumper bot, wall stopper)"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "assertion",
+            "timeout"
+          ],
+          "observations": [
+            "Core test expected /To blocks/ but actual notice text was 'Choose an example to load its model and program, then press Run.'",
+            "Build camera orbit assertion failed: orbiting keeps the target.",
+            "Connection scenarios timed out looking for bw-open-spike-arena."
+          ],
+          "locations": [
+            "scripts/verify-sim-lab-browser.mjs:437",
+            "scripts/lib/sim-lab-toolbar-gate.mjs:151",
+            "scripts/verify-sim-lab-browser.mjs:344"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364260,
+        "name": "browser (lightartwork)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364260",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 54,
+            "name": "Browser gate — editor help"
+          },
+          {
+            "number": 55,
+            "name": "Browser gate — gallery artwork"
+          },
+          {
+            "number": 56,
+            "name": "Browser gate — owned console Code tab journey"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "assertion",
+            "timeout"
+          ],
+          "observations": [
+            "Editor help test could not find bw-editor-help within 90000 ms.",
+            "Circuit gallery assertion counted 416 mounted cards; exact expectation was 32.",
+            "Owned console completed six checks, then timed out reading bw-code-status."
+          ],
+          "locations": [
+            "scripts/verify-editor-help-browser.mjs:26",
+            "scripts/verify-gallery-artwork-browser.mjs:92",
+            "scripts/verify-owned-console-code-tab.mjs"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364277,
+        "name": "browser (robotmotion2)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364277",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 100,
+            "name": "Browser gate — Robot Lab robotmotion2 survey-rover,forklift,pneumatic-press,timed-drive,sumo"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "fixture-runtime-error"
+          ],
+          "observations": [
+            "Survey rover readiness predicate raised TypeError: Cannot read properties of undefined (reading 'includes'). Other scenarios grouped in that command did not receive success credit."
+          ],
+          "locations": [
+            "scripts/lib/sim-lab-survey-rover-gate.mjs:19"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364284,
+        "name": "browser (robotdraw2)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364284",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364291,
+        "name": "browser (robotaddon1)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364291",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364293,
+        "name": "browser (robotaddon4)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364293",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364305,
+        "name": "browser (robotaddon5)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364305",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364333,
+        "name": "browser (robotaddon7)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364333",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 119,
+            "name": "Browser gate — Robot Lab cable-compass intake"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "assertion"
+          ],
+          "observations": [
+            "Cable-compass disconnected control foundation failed its declared 1 mm envelope assertion."
+          ],
+          "locations": [
+            "scripts/lib/sim-lab-cable-compass-judge.mjs:209"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364337,
+        "name": "browser (robotaddon6)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364337",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364341,
+        "name": "browser (robotaddon10)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364341",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364342,
+        "name": "browser (robotaddon8)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364342",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364364,
+        "name": "browser (robotaddon3)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364364",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364368,
+        "name": "browser (robotdraw3)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364368",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364369,
+        "name": "browser (robotaddon2)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364369",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364374,
+        "name": "browser (robotaddon9)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364374",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364382,
+        "name": "browser (robotaddon11)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364382",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364398,
+        "name": "browser (robotview)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364398",
+        "status": "completed",
+        "conclusion": "failure",
+        "failedGateSteps": [
+          {
+            "number": 59,
+            "name": "Browser gate — Robot Lab flexible tubes"
+          },
+          {
+            "number": 60,
+            "name": "Browser gate — Robot Lab measurement overlay"
+          },
+          {
+            "number": 61,
+            "name": "Browser gate — Robot Lab overlay buffers"
+          },
+          {
+            "number": 63,
+            "name": "Browser gate — Robot Lab startup downloads"
+          },
+          {
+            "number": 64,
+            "name": "Browser gate — Robot Lab thumbnail cache"
+          }
+        ],
+        "failedArtifactUploadSteps": [],
+        "diagnosis": {
+          "kind": [
+            "timeout"
+          ],
+          "observations": [
+            "Five Robot Lab gates timed out reading [data-bw-tab-label] inside the Robots/Roboter tab, using their distinct original 60000/90000/120000 ms deadlines."
+          ],
+          "locations": [
+            "scripts/lib/sim-lab-toolbar-gate.mjs:34"
+          ],
+          "rootCauseEstablished": false
+        }
+      },
+      {
+        "id": 141216364399,
+        "name": "browser (robotaddon13)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364399",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364401,
+        "name": "browser (robotaddon15)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364401",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364412,
+        "name": "browser (robotaddon16)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364412",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364415,
+        "name": "browser (robotaddon24)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364415",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364416,
+        "name": "browser (robotaddon12)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364416",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364423,
+        "name": "browser (robotaddon18)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364423",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364431,
+        "name": "browser (robotaddon22)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364431",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364436,
+        "name": "browser (robotaddon14)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364436",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141216364463,
+        "name": "browser (robotaddon19)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141216364463",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141219120496,
+        "name": "Arcade numeric authoring (official build)",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141219120496",
+        "status": "completed",
+        "conclusion": "success",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141226427207,
+        "name": "deploy",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141226427207",
+        "status": "completed",
+        "conclusion": "skipped",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      },
+      {
+        "id": 141226427308,
+        "name": "verify-gui",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852/job/141226427308",
+        "status": "completed",
+        "conclusion": "skipped",
+        "failedGateSteps": [],
+        "failedArtifactUploadSteps": []
+      }
+    ],
+    "artifactInventory": {
+      "count": 37,
+      "returned": 37,
+      "allRetrieved": true,
+      "verification": "Availability and digests are GitHub API metadata only; ZIP contents were not independently reviewed in this audit.",
+      "artifacts": [
+        {
+          "id": 15295245457,
+          "name": "arcade-animation-resource-browser",
+          "size": 59032,
+          "expired": false,
+          "digest": "sha256:8a327296cc0e6884fa4f249e30540859c4d6fc3b94cf90fcfdf84d55c09d4f36"
+        },
+        {
+          "id": 15294891706,
+          "name": "arcade-tilemap-painter",
+          "size": 259469,
+          "expired": false,
+          "digest": "sha256:99170d5a7a3cc315948d9e1c9a5bd958d0c200d7f4e98604eaf96d267b25b8b6"
+        },
+        {
+          "id": 15294891341,
+          "name": "labwired-tier-screenshots",
+          "size": 259286,
+          "expired": false,
+          "digest": "sha256:84ff512acbd4b5d660d84ccea7127536bbefcb768fcdaa8c51a137193f310e20"
+        },
+        {
+          "id": 15294865326,
+          "name": "browser-proof-lightcad2",
+          "size": 3478,
+          "expired": false,
+          "digest": "sha256:1d5dfadea71bf4bfaa2b259b32551b0aa7b5fcf3ac8dd6a0a1e63da43b94f33d"
+        },
+        {
+          "id": 15294812865,
+          "name": "arcade-numeric-authoring-proof",
+          "size": 7393661,
+          "expired": false,
+          "digest": "sha256:0ccf2dd9f9b35b49e0d845eb13dc2c1b4b2faf53b6ecabbe4a247b3e27f53ecd"
+        },
+        {
+          "id": 15294765827,
+          "name": "unit-shard-6",
+          "size": 10569124,
+          "expired": false,
+          "digest": "sha256:ae69e85366e5f27ca047f2f9aef97ced2d338b4a7ab59fcfaaeb9a26a2bd0f38"
+        },
+        {
+          "id": 15294761456,
+          "name": "arcade-rotation-browser",
+          "size": 314658,
+          "expired": false,
+          "digest": "sha256:893d3bc87eafc07a57342aee3d7c81dc88ef3ffbfe2cee4a5a7ebe5327a4163a"
+        },
+        {
+          "id": 15294702138,
+          "name": "unit-shard-3",
+          "size": 6046213,
+          "expired": false,
+          "digest": "sha256:a98370d6e4581ae512a7a1a807b35f8ee2dd5c5cad837e9fc74bd6d4af93e7be"
+        },
+        {
+          "id": 15294690146,
+          "name": "machine-loader-rom-control-proof",
+          "size": 400,
+          "expired": false,
+          "digest": "sha256:d38e447b21bc66e39ed1ea1cba1a14637f12fe1359624b54d2d299e57473ea04"
+        },
+        {
+          "id": 15294671572,
+          "name": "esp32s3-firmware-browser",
+          "size": 156696,
+          "expired": false,
+          "digest": "sha256:95d29fde51fc3c27a0128c3e90ba21ebb5385e9b9994fcc8038b75c017b90d83"
+        },
+        {
+          "id": 15294662851,
+          "name": "arcade-tile-identity",
+          "size": 866,
+          "expired": false,
+          "digest": "sha256:c66ed3ff93a3675763ab0545eb06202bffcfe8106dc008643b8fdaf17229abf5"
+        },
+        {
+          "id": 15294656183,
+          "name": "i8086-browser-performance",
+          "size": 3596123,
+          "expired": false,
+          "digest": "sha256:e51ee7c1460fc5e6b3fb7f837baaab728c3c3e549055678a6f6eb497f5f5e475"
+        },
+        {
+          "id": 15294637157,
+          "name": "arcade-schema-browser",
+          "size": 244660,
+          "expired": false,
+          "digest": "sha256:5a72ec67ba350bd5dec6463d48a0e777cfaa6de8ab20f21aeaaf17107612b790"
+        },
+        {
+          "id": 15294635601,
+          "name": "logikus-browser-evidence",
+          "size": 756758,
+          "expired": false,
+          "digest": "sha256:f32dd1b7ab4b74e1b3e73331f0a7bcc4b6d1a58a44ae8e0f3b9cbec4e11fb050"
+        },
+        {
+          "id": 15294602480,
+          "name": "arcade-background-browser",
+          "size": 74139,
+          "expired": false,
+          "digest": "sha256:05513984c4b5a20810659a4f3cb4827a63de4b44c98649cd178c995adc294889"
+        },
+        {
+          "id": 15294587020,
+          "name": "sim-lab-evidence",
+          "size": 1554953,
+          "expired": false,
+          "digest": "sha256:a8ca2b88fb0c61c908c0c532ab5443774640eca50eeda5dc13c1228ee031b1cb"
+        },
+        {
+          "id": 15294583235,
+          "name": "arcade-carnival-browser",
+          "size": 318580,
+          "expired": false,
+          "digest": "sha256:89f750d660b6d1a9f203fbca07847eb1609c90e73dd839b87296daca84baee0b"
+        },
+        {
+          "id": 15294567632,
+          "name": "unit-shard-7",
+          "size": 476914,
+          "expired": false,
+          "digest": "sha256:56bd3731e921d05f783fb2f20fa9525fd446523a453a7902221203069fc06acf"
+        },
+        {
+          "id": 15294536337,
+          "name": "debugger-chip-refusal-line-proof",
+          "size": 132726,
+          "expired": false,
+          "digest": "sha256:488c2d650df806d9efa74d9caccd5b4e4ee60804f56fc1a82576bb2883226b9d"
+        },
+        {
+          "id": 15294498983,
+          "name": "unit-shard-5",
+          "size": 661671,
+          "expired": false,
+          "digest": "sha256:9c16dc6d6bbeec67b201a4a220abe34f0a15f469884a33b8895e81ecad110692"
+        },
+        {
+          "id": 15294451183,
+          "name": "fpga-builder-proof",
+          "size": 89443,
+          "expired": false,
+          "digest": "sha256:cbf67cd8755ee032dfe431613ba87662e88db60b2f50750c5a521b7956027680"
+        },
+        {
+          "id": 15294341698,
+          "name": "browser-proof-lightcad3",
+          "size": 14740,
+          "expired": false,
+          "digest": "sha256:b4758eedcfb425665b8c96933443be242771ea9c7adc213022263f5716e477de"
+        },
+        {
+          "id": 15294294780,
+          "name": "browser-proof-robotview",
+          "size": 2964,
+          "expired": false,
+          "digest": "sha256:eeb028060ef2801df237faeb5fa657f080121be623dc2bb517bc633e2f14c86b"
+        },
+        {
+          "id": 15294278437,
+          "name": "github-pages",
+          "size": 157504892,
+          "expired": false,
+          "digest": "sha256:e646e68b3264569141db1c86c5d10c1b2f7e01baa4c6e03cada6a3bac1f357d7"
+        },
+        {
+          "id": 15294268387,
+          "name": "unit-shard-1",
+          "size": 172292,
+          "expired": false,
+          "digest": "sha256:8bb2d4e349718cb1c45c5d66e0dc1315798f03c1548035ebe709f11aef823334"
+        },
+        {
+          "id": 15294264915,
+          "name": "code-artwork-browser",
+          "size": 40633,
+          "expired": false,
+          "digest": "sha256:73947ee4e90b758187f7b34b2a39ee83ff3e322c40a46b462fc8c1496c67ab6c"
+        },
+        {
+          "id": 15294233564,
+          "name": "arcade-owned-game-gui",
+          "size": 313421,
+          "expired": false,
+          "digest": "sha256:f9bd524002070fa63962f8009c30e2b3c043fd936abf27e578cd3457c08476c6"
+        },
+        {
+          "id": 15294214025,
+          "name": "arcade-tilemap-placement",
+          "size": 78249,
+          "expired": false,
+          "digest": "sha256:a9aba36bc1368b6ac2fe6d87b59fbc43bddc23e1446c144a37381d61a50611ff"
+        },
+        {
+          "id": 15294102995,
+          "name": "unit-shard-2",
+          "size": 166074,
+          "expired": false,
+          "digest": "sha256:09a5af97a30d6bcb378821313bc3e2bbd6e140c85d422065eae15fbac06b7e00"
+        },
+        {
+          "id": 15294088633,
+          "name": "debugger-history-browser-proof",
+          "size": 133196,
+          "expired": false,
+          "digest": "sha256:460a3947be7ba83942895ec528d2fa5a84de2586f6a09f6c7a1ede018cba5b65"
+        },
+        {
+          "id": 15294052516,
+          "name": "browser-proof-lightcad1",
+          "size": 3380,
+          "expired": false,
+          "digest": "sha256:9fc45f59d9f3a2d9d0b0f9a03b8986c7daeeccede36ccad60c091ba49fd3fbdb"
+        },
+        {
+          "id": 15294003592,
+          "name": "fpga-surface-proof",
+          "size": 938944,
+          "expired": false,
+          "digest": "sha256:cbce0106e4b82b28f3ac2958f37472b62d93590c0a8b076853fb051e927aad70"
+        },
+        {
+          "id": 15293967990,
+          "name": "unit-shard-4",
+          "size": 313820,
+          "expired": false,
+          "digest": "sha256:e0fbe133d7d826787aa789e9a6f41646aca8d098fbd5983e51cac8e3d6e3657b"
+        },
+        {
+          "id": 15293938896,
+          "name": "unit-shard-8",
+          "size": 169332,
+          "expired": false,
+          "digest": "sha256:9fa7e465ca1155a8d9bf4786591ca59e4419332f846ced0af6e1474a7cfc9ff3"
+        },
+        {
+          "id": 15293919624,
+          "name": "arcade-legacy-layout",
+          "size": 813,
+          "expired": false,
+          "digest": "sha256:9d760274de9f2931cc8f2b5bc289c07d4bb32bfca6e0fd0668fa7f0becbc6e46"
+        },
+        {
+          "id": 15293729513,
+          "name": "browser-proof-lightartwork",
+          "size": 704776,
+          "expired": false,
+          "digest": "sha256:05f58f08ef718662c5c82bcfbe95f957be76f44aed30c8a27c07978900b06982"
+        },
+        {
+          "id": 15293539832,
+          "name": "esp32s040-firmware-browser",
+          "size": 833060,
+          "expired": false,
+          "digest": "sha256:0018be5be6651fe145d6e1fb6f3a6226e8b6d4226504d245de61e130d413b0bf"
+        }
+      ]
+    }
+  },
+  "currentWorkflowInventory": {
+    "reportedCount": 25,
+    "returnedCount": 25,
+    "runs": [
+      {
+        "id": 46224521590,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46224521590"
+      },
+      {
+        "id": 46224517608,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46224517608"
+      },
+      {
+        "id": 46224517552,
+        "name": "Vercel production deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46224517552"
+      },
+      {
+        "id": 46224517540,
+        "name": "ci-cost-metrics",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46224517540"
+      },
+      {
+        "id": 46221279829,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46221279829"
+      },
+      {
+        "id": 46221276357,
+        "name": "Vercel production deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46221276357"
+      },
+      {
+        "id": 46221276352,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46221276352"
+      },
+      {
+        "id": 46221276398,
+        "name": "ci-cost-metrics",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46221276398"
+      },
+      {
+        "id": 46218926254,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218926254"
+      },
+      {
+        "id": 46218732696,
+        "name": "Vercel production deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218732696"
+      },
+      {
+        "id": 46218732711,
+        "name": "ci-cost-metrics",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218732711"
+      },
+      {
+        "id": 46218484320,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218484320"
+      },
+      {
+        "id": 46218368571,
+        "name": "Vercel production deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218368571"
+      },
+      {
+        "id": 46218092808,
+        "name": "production-sw-probe",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218092808"
+      },
+      {
+        "id": 46218081150,
+        "name": "ci-cost-metrics",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218081150"
+      },
+      {
+        "id": 46218081193,
+        "name": "Vercel production deploy",
+        "event": "workflow_run",
+        "status": "completed",
+        "conclusion": "skipped",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218081193"
+      },
+      {
+        "id": 46218057858,
+        "name": "CP1 browser qualification",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057858"
+      },
+      {
+        "id": 46218057968,
+        "name": "CARDIAC browser qualification",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057968"
+      },
+      {
+        "id": 46218057848,
+        "name": "debugger-focused",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057848"
+      },
+      {
+        "id": 46218057970,
+        "name": "service-worker-browser",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057970"
+      },
+      {
+        "id": 46218057847,
+        "name": "Rust notices",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057847"
+      },
+      {
+        "id": 46218057981,
+        "name": "vendor-freshness",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057981"
+      },
+      {
+        "id": 46218057828,
+        "name": "tauri",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057828"
+      },
+      {
+        "id": 46218057838,
+        "name": "CrispBASIC native and WASM runtimes",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057838"
+      },
+      {
+        "id": 46218057852,
+        "name": "Build (permissive base)",
+        "event": "push",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46218057852"
+      }
+    ]
+  },
+  "conclusions": [
+    "Both integration PRs were already merged before this audit; the earlier handoff's landing blocker is stale.",
+    "Fresh postmerge CrispBASIC integration-specific production qualification passes all 15 scenarios including both Scout cases and Compile BASIC.",
+    "The broad postmerge Build has seven failed browser jobs and two cancelled browser jobs. Whole-repository green status is not supported.",
+    "The 185-file vendored runtime remains byte- and mode-identical to deliberate older pin 550; it does not automatically include later standalone audits.",
+    "Observed broad browser failures must be triaged individually; a timeout alone does not establish a render-order race or justify retries/deadline increases."
+  ],
+  "sourceEndpoints": [
+    "https://api.github.com/repos/CrispStrobe/brickwright/branches/main",
+    "https://api.github.com/repos/CrispStrobe/brickwright/actions/runs?head_sha=90ce67caaa0646f9a67d6fedf1c31346f840599e&per_page=100",
+    "https://api.github.com/repos/CrispStrobe/brickwright/git/trees/a1182ba81839c522c5d7d146822cc9301a84fa26?recursive=1",
+    "https://api.github.com/repos/CrispStrobe/crispbasic/git/trees/550f8396fdb652a1a14e3635681244d2d21e59dc?recursive=1"
+  ]
+}

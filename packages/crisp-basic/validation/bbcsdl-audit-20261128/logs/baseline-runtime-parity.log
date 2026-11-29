@@ -1,0 +1,24 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 test:parity
+> node --test tests/parity.test.mjs
+
+✔ native/WASM parity with fixed anchors: overlapping string accumulator moves (247.018891ms)
+✔ native/WASM parity with fixed anchors: structured loops, procedures, functions, arrays and strings (186.053517ms)
+✔ native/WASM parity with fixed anchors: numbered source and real tokenization (243.963886ms)
+✔ native/WASM parity with fixed anchors: Latin-1 string bytes (180.718636ms)
+✔ native/WASM parity with fixed anchors: nested function stack and local scope (140.492091ms)
+✔ native/WASM parity with fixed anchors: DATA, READ and RESTORE (169.850285ms)
+✔ native/WASM parity with fixed anchors: fixed line input and byte input (123.432738ms)
+✔ native/WASM parity with fixed anchors: raw VDU bytes (106.284ms)
+✔ native/WASM parity with fixed anchors: handled BASIC errors (110.022842ms)
+✔ native/WASM parity with fixed anchors: explicit program exit (117.933388ms)
+✔ native/WASM parity with fixed anchors: empty source (106.3634ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2067.750064

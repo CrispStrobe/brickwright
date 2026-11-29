@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "priorHead": "fbca57a4e3162ee5b461813f174edda85adf5287",
+  "changedTest": {
+    "path": "tests/file-source-native.test.mjs",
+    "bytes": 6501,
+    "sha256": "68e3051194fb4754f33bd29fec02a3cdad08cccb417f601756b989cd88371d89"
+  },
+  "productSourceChanged": false,
+  "correction": "Resolve locked upstream library from repository .build/lib, matching the native builder and session library directory on native and cross builds.",
+  "assertionsPreserved": [
+    "lock entry exists",
+    "exact SHA-256",
+    "00 FF FF trailer",
+    "binary structural recognition",
+    "automatic file routing returns original bytes"
+  ],
+  "runtime": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "x64",
+    "target": "linux-x64",
+    "buildHost": "linux-x64",
+    "crossCompiled": false,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_x86_64.c",
+    "dataSource": "src/bbdata_x86_64.nas",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+    "assembler": "NASM version 2.16.03",
+    "binarySha256": "d2310bb15b3a412745d58cbec4548441846b74e7c24aadd27cf9e8f519bf8a56"
+  },
+  "results": [
+    {
+      "name": "x64-file-routes",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "tests/file-source-native.test.mjs"
+      ],
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/crispbasic-native"
+      },
+      "exitCode": 0,
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "log": "x64-file-routes.tap"
+    },
+    {
+      "name": "linux-arm64-library-path",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-name-pattern=the pinned upstream BBCSDL binary library",
+        "tests/file-source-native.test.mjs"
+      ],
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_TARGET": "linux-arm64",
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": ".build/targets/linux-arm64/crispbasic-native"
+      },
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "log": "linux-arm64-library-path.tap"
+    },
+    {
+      "name": "linux-armv7-library-path",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "--test-name-pattern=the pinned upstream BBCSDL binary library",
+        "tests/file-source-native.test.mjs"
+      ],
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_TARGET": "linux-armv7",
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": ".build/targets/linux-armv7/crispbasic-native"
+      },
+      "exitCode": 0,
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "skipped": 0,
+      "log": "linux-armv7-library-path.tap"
+    }
+  ],
+  "scope": "Six actual x64 file-route tests passed. The two additional single-test invocations verify fixture lookup with the exact ARM executable-path settings; they do not execute ARM guest instructions. Fresh hosted guest qualification is required on the successor commit.",
+  "priorEvidence": "arm-fixture-hosted-failure.json",
+  "historicalEvidence": "Original 66-test receipt remains bound to original111ba source and has not been restamped."
+}

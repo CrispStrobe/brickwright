@@ -1,0 +1,6 @@
+{"source":"DATA café\nREAD s$\nPRINT s$\nEND\n","tokens":"dc20636166e90d\nf32073240d\nf12073240d\ne00d\n","status":"error","text":"","error":{"code":16,"message":"Non-ASCII byte outside a string or comment","basicLine":1,"kind":"basic","line":1,"filename":"main.bas"}}
+{"source":"DATA \"café\"\nREAD s$\nPRINT s$\nEND\n","tokens":"dc2022636166e9220d\nf32073240d\nf12073240d\ne00d\n","status":"completed","text":"café\r\n"}
+{"source":"IFTRUE THENREM café\nPRINT \"ok\"\nEND\n","tokens":"e7b9208cf420636166e90d\nf120226f6b220d\ne00d\n","status":"error","text":"","error":{"code":16,"message":"Non-ASCII byte outside a string or comment","basicLine":1,"kind":"basic","line":1,"filename":"main.bas"}}
+{"source":"IFTRUE THEN REM café\nPRINT \"ok\"\nEND\n","tokens":"e7b9208c20f420636166e90d\nf120226f6b220d\ne00d\n","status":"completed","text":"ok\r\n"}
+{"source":"REM café\nPRINT \"ok\"\nEND\n","tokens":"f420636166e90d\nf120226f6b220d\ne00d\n","status":"completed","text":"ok\r\n"}
+{"source":"DATA one\ttwo\nREAD s$\nPRINT s$\nEND\n","tokens":"dc206f6e650974776f0d\nf32073240d\nf12073240d\ne00d\n","status":"completed","text":"one two\r\n"}

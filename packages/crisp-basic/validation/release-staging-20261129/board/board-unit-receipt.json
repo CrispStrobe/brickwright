@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "checkout": "667d2565497d7474bcc545a6ad836d2458ffdd55",
+  "command": "TMPDIR=<workspace>/tmp-board node --test --test-reporter=tap tests/board-target-pins.test.mjs tests/board-targets.test.mjs tests/board-target-cli.test.mjs",
+  "nodeVersion": "v24.22.3",
+  "tests": 35,
+  "passed": 35,
+  "failed": 0,
+  "skipped": 0,
+  "cancelled": 0,
+  "sourceSha256": {
+    "scripts/sync-board-targets.mjs": "06c94a939ed6ed0d95136ebb04b57ff5835aab22139a690af3af9fc167a42000",
+    "pins.json": "54a9340b9a015dd70549112ebf7bdf8a298d79f744270d99158b5b816deff671",
+    "src/board-target-catalog.mjs": "8f6420efd84bed77d1e2f7cd5bb0688d21433a5512dc2362f70ac6308b3eb9ef",
+    "src/board-targets.mjs": "c4c1fb7fd5b1bd81296cbd5aa1fed74c0d29966a902d65817d2d3a43394dca7d",
+    "tests/board-target-pins.test.mjs": "061caa952142d9bede56f979f2593f5342ba4c2949fc642cdb36dbbe82ba3960",
+    "tests/board-targets.test.mjs": "3410386efc8f0e9c011dae22acb2eeee011247e16f6d136d35a75d998230fb8a",
+    "tests/board-target-cli.test.mjs": "61857923a131c0a3743feb3bb02684ad7aa60b0ff06547b0bee7d0f50558d2f3"
+  },
+  "log": "board-unit-workspace-tmp.tap",
+  "logSha256": "d30e5e5ec750af7f93020110d9eaa6e19cca49e1a7dc1c690d141d6e6db00de4",
+  "earlierEnvironmentFailure": {
+    "log": "board-unit-default-tmp.log",
+    "logSha256": "eefb8afafec421588e5f6dfe85dc8c997cbbb9bbdbebbaa132b060383d716459",
+    "passed": 33,
+    "failed": 2,
+    "reason": "The default /tmp location is unavailable in this managed workspace; both failures were mkdtemp ENOENT before fixture execution. Retried without source changes using a writable workspace TMPDIR."
+  }
+}

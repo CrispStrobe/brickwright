@@ -1,0 +1,109 @@
+✔ native file records match BBCSDL bytes and both implementations cross-read them (328.575742ms)
+✔ native numeric file records cover rounding and exponent boundaries (native-bbcsdl) (524.877111ms)
+✔ native numeric file records cover rounding and exponent boundaries (binary64) (518.664625ms)
+✔ native string records preserve LF, NUL and high bytes and stop only at CR (317.020739ms)
+✔ INPUT# accepts legacy signed integer records and zero-fills truncated numeric records (194.257448ms)
+✔ INPUT# consumes CR only and preserves a following LF and unterminated trailing bytes (239.202216ms)
+✔ BPUT# string writes its default LF while numeric writes retain one-byte truncation (188.335808ms)
+✔ OPENUP and PTR# preserve binary record offsets during replacement (154.420505ms)
+✖ numeric file record overflow reports the source line (2^128) (170.439447ms)
+✖ numeric file record overflow reports the source line (-2^128) (170.201844ms)
+✖ numeric file record overflow reports the source line (2^128-2^95) (192.254486ms)
+✔ unsupported file-format changes and file target routes retain source diagnostics (1.802067ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 9
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3111.577281
+
+✖ failing tests:
+
+test at tests/compiler-file-io.test.mjs:203:5
+✖ numeric file record overflow reports the source line (2^128) (170.439447ms)
+  AssertionError [ERR_ASSERTION]: BBCSDL file=
+  compiled file=7072656669780d
+  + actual - expected
+
+  + Buffer(7) [Uint8Array] [
+  +   112,
+  +   114,
+  +   101,
+  +   102,
+  +   105,
+  +   120,
+  +   13
+  + ]
+  - Buffer(0) [Uint8Array] []
+
+      at compare (file://<workspace>/crispbasic-file-io-fix/tests/compiler-file-io.test.mjs:76:12)
+      at async TestContext.<anonymous> (file://<workspace>/crispbasic-file-io-fix/tests/compiler-file-io.test.mjs:210:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 70 72 65 66 69 78 0d>,
+    expected: <Buffer >,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/compiler-file-io.test.mjs:203:5
+✖ numeric file record overflow reports the source line (-2^128) (170.201844ms)
+  AssertionError [ERR_ASSERTION]: BBCSDL file=
+  compiled file=7072656669780d
+  + actual - expected
+
+  + Buffer(7) [Uint8Array] [
+  +   112,
+  +   114,
+  +   101,
+  +   102,
+  +   105,
+  +   120,
+  +   13
+  + ]
+  - Buffer(0) [Uint8Array] []
+
+      at compare (file://<workspace>/crispbasic-file-io-fix/tests/compiler-file-io.test.mjs:76:12)
+      at async TestContext.<anonymous> (file://<workspace>/crispbasic-file-io-fix/tests/compiler-file-io.test.mjs:210:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 70 72 65 66 69 78 0d>,
+    expected: <Buffer >,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/compiler-file-io.test.mjs:203:5
+✖ numeric file record overflow reports the source line (2^128-2^95) (192.254486ms)
+  AssertionError [ERR_ASSERTION]: BBCSDL file=
+  compiled file=7072656669780d
+  + actual - expected
+
+  + Buffer(7) [Uint8Array] [
+  +   112,
+  +   114,
+  +   101,
+  +   102,
+  +   105,
+  +   120,
+  +   13
+  + ]
+  - Buffer(0) [Uint8Array] []
+
+      at compare (file://<workspace>/crispbasic-file-io-fix/tests/compiler-file-io.test.mjs:76:12)
+      at async TestContext.<anonymous> (file://<workspace>/crispbasic-file-io-fix/tests/compiler-file-io.test.mjs:210:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 70 72 65 66 69 78 0d>,
+    expected: <Buffer >,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
