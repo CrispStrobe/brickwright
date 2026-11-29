@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {guestWebMedia} from './guest-downloads.js';
 import {sha256Hex} from './activate.js';
 import {writeDosFloppyFiles} from './kim1-xkim-fat.js';
 import {localFloppyMedia, pcXtFloppy} from './local-floppy.js';
@@ -27,16 +28,20 @@ async function readFreedosFloppy (file, {size, member, sha256}) {
         const archive = await JSZip.loadAsync(source);
         source = await archive.file(member).async('uint8array');
     }
-    if (source.length !== size || await sha256Hex(source) !== sha256) {
+    const checksum = await sha256Hex(source);
+    const mediaLabDisk = member === '120m/x86BOOT.img' && checksum === guestWebMedia.freedos14.sha256;
+    if (source.length !== size || (checksum !== sha256 && !mediaLabDisk)) {
         throw new Error(`The FreeDOS floppy checksum differs. Choose ${member} from the official FreeDOS 1.4 archive.`);
     }
     return source;
 }
 
-export async function readFreedosGuestPackage (file, {title, name, size, sha256, directory, files}) {
-    if (file?.size !== size) throw new Error(`Choose the official ${title} ZIP.`);
+export async function readFreedosGuestPackage (file, {title, name, size, sha256, directory, files, variants = []}) {
+    const possible = [{size, sha256}, ...variants].filter(item => item.size === file?.size);
+    if (!possible.length) throw new Error(`Choose the official ${title} ZIP.`);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
+    const checksum = await sha256Hex(bytes);
+    if (!possible.some(item => item.size === bytes.length && item.sha256 === checksum)) {
         throw new Error(`The ${name} ZIP checksum differs. Choose the official release archive.`);
     }
     const {default: JSZip} = await import('jszip');

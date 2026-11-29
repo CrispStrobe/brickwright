@@ -7,13 +7,20 @@ import {sqliteWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, floppy, sqlite, extender, coprocessor, output] = process.argv.slice(2);
-assert.ok(url && floppy && sqlite && extender && coprocessor,
-    'Pass the app URL, official FreeDOS, SQLite ZIP, CWSDPMI ZIP and DJGPP ZIP. Optionally pass a path for the exported database.');
+const auto = floppy === '--download';
+assert.ok(url && (auto || (floppy && sqlite && extender && coprocessor)),
+    'Pass the app URL and --download, or pass official FreeDOS, SQLite ZIP, CWSDPMI ZIP and DJGPP ZIP. Optionally pass a path for the exported database.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(90000);
 await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
 const errors = [];
+const directDownloads = new Set();
+page.on('response', response => {
+    const parsed = new URL(response.url());
+    if (response.ok() && parsed.hostname === 'raw.githubusercontent.com' &&
+        parsed.pathname.includes('/projects/dos-guest-media/')) directDownloads.add(parsed.pathname.split('/').pop());
+});
 page.on('pageerror', error => errors.push(error.message));
 page.on('crash', () => errors.push('Chromium page crashed.'));
 const dialog = page.getByTestId('bw-machine-manager');
@@ -36,9 +43,11 @@ const showLesson = async () => {
     return dialog.locator('[data-machine-media="sqlite-dos"]');
 };
 const setPackages = async row => {
+    if (auto) return;
     await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
     await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(sqlite);
     await row.getByTestId('bw-mm-sqlite-cwsdpmi').setInputFiles(extender);
+    await row.getByTestId('bw-mm-sqlite-djgpp').setInputFiles(coprocessor);
 };
 const execute = async line => {
     await canvas.click({position: {x: 10, y: 12}});
@@ -62,14 +71,18 @@ try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     let row = await showLesson();
     let run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
-    await setPackages(row);
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-sqlite-djgpp').setInputFiles(coprocessor);
+    assert.ok(await run.isEnabled());
+    assert.equal(await row.locator('input[type=file]').count(), 0);
+    if (!auto) {
+        await row.getByTestId('bw-mm-item-info').click();
+        await setPackages(row);
+    }
     await run.click();
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();
     await screenContains(/heat\|19\nlight\|54[\s\S]+SQLite version 3\.46\.1[\s\S]+sqlite>/);
+    if (auto) assert.deepEqual([...directDownloads].sort(),
+        ['cwsdpmi.zip', 'emu387.zip', 'freedos-1200.img', 'sqlite-dos.zip']);
     console.log('The DOS guest created, indexed and queried the starter database.');
 
     assert.equal(await editorText(), sqliteWorksheet);
@@ -102,8 +115,8 @@ try {
 
     row = await showLesson();
     run = row.getByRole('button', {name: 'Run', exact: true});
+    await row.getByTestId('bw-mm-item-info').click();
     await setPackages(row);
-    await row.getByTestId('bw-mm-sqlite-djgpp').setInputFiles(coprocessor);
     await row.getByTestId('bw-mm-sqlite-db').setInputFiles(databaseFile(Buffer.alloc(4096)));
     await run.click();
     await dialog.getByText(/Choose a completed SQLite database/).waitFor();

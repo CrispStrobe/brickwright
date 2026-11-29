@@ -25,7 +25,7 @@ import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
 import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
-import {canDownloadGuest, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestOnWeb, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
 import {freedosFloppyZipUrl} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
@@ -705,7 +705,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
                                             const autoFloppy = Boolean(mediaAllowed && item.localFloppy?.file);
-                                            const autoGuest = nativeGuestDownloads && canDownloadGuest(item.id);
+                                            const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
+                                            const autoGuest = webGuest || (nativeGuestDownloads && canDownloadGuest(item.id));
                                             const needsFloppy = !autoGuest && (item.freedosGuest || (item.localFloppy && !autoFloppy));
                                             const fileInputs = <>
                                                 {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
@@ -739,7 +740,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
-                                                {autoGuest && <div>{t('autoGuest')}</div>}
+                                                {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={guestMediaProject}
+                                                    target="_blank" rel="noopener noreferrer">Media Lab</a></>}</div>}
                                                 {item.freedosGuest && <div>{!autoGuest && t(item.freedosHelp)}{' '}
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
                                                 </div>}
@@ -803,8 +805,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 if (autoGuest) {
                                                                     try {
                                                                         files = await resolveGuestDownloads(item.id, local, {
-                                                                            invoke: window.__TAURI__.core.invoke, signal: build.signal,
-                                                                            artifacts: guestArtifacts
+                                                                            invoke: window.__TAURI__?.core?.invoke, signal: build.signal,
+                                                                            artifacts: guestArtifacts, web: webGuest
                                                                         });
                                                                     } catch (error) {
                                                                         throw new Error(t('guestDownloadFailed') + (error?.message || error));

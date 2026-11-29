@@ -40,11 +40,10 @@ try {
     await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('TPASM');
     const row = dialog.locator('[data-machine-media="tpasm-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
+    assert.ok(await run.isEnabled());
+    await row.getByTestId('bw-mm-item-info').click();
     await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
-    assert.ok(await run.isDisabled());
     await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
-    assert.ok(await run.isDisabled());
     await row.getByTestId('bw-mm-tpasm-runtime').setInputFiles(runtime);
     await run.click();
     await dialog.waitFor({state: 'hidden'});
