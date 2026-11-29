@@ -11,7 +11,11 @@ export const basicOracleBeforeCrispBasicNotice = (name, workflow) => {
     if (name !== 'basic-oracle') return workflow;
     assert.equal(workflow.split(after).length, 2, 'one exact reviewed CrispBASIC oracle notice');
     assert.equal(workflow.split(before).length, 1, 'no duplicate predecessor oracle notice');
-    return workflow.replace(after, before);
+    // b41c49ee added an entry point for the opt-in qualification workflow.
+    const priorTrigger = 'on:\n  workflow_dispatch:\n  push:\n';
+    const reviewedTrigger = 'on:\n  workflow_call:\n  workflow_dispatch:\n  push:\n';
+    assert.equal(workflow.split(reviewedTrigger).length, 2, 'one exact reviewed BASIC oracle workflow trigger');
+    return workflow.replace(after, before).replace(reviewedTrigger, priorTrigger);
 };
 
 // The HDD control is itself sealed historical source. Reverse the exact new

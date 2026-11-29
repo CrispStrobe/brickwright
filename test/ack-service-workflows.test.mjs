@@ -103,6 +103,7 @@ test('ACK projection admits only the reviewed hunks and preserves unrelated work
             ['ACK_REQUIRE_REAL=1', 'ACK_REQUIRE_REAL=0'],
             ["github.ref == 'refs/heads/main'", 'true'],
         ] : [
+            ['  workflow_call:\n', '  workflow_call: {}\n'],
             ['ninja-build', 'missing-ninja'],
             ["ACK_REQUIRE_REAL: '1'", "ACK_REQUIRE_REAL: '0'"],
             ['exitCode !== 0', 'false'],

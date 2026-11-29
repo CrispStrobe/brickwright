@@ -743,6 +743,20 @@ const CENSUS = [
         why: 'The desktop checks both the size and SHA-256 of this commit-addressed archive.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${toolsRevision}/projects/dos-guest-media/tools/',
+        class: 'sha-const',
+        why: 'Tool downloads use commit-addressed Media Lab archives with per-file SHA-256 checks.'
+    },
+    ...['wde', 'ldebug', 'gifsicle'].map(tool => ({
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'raw',
+        text: `raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/${tool}-dos.zip`,
+        class: 'content-hash',
+        why: 'The desktop checks the size and SHA-256 before returning the reviewed ZIP.'
+    })),
+    {
         file: 'overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js',
         kind: 'raw',
         text: 'raw.githubusercontent.com/DosWorld/alicepascal/f71afb62f4f41725c157efb8e6c4f1dab8bbbee5/',
@@ -946,6 +960,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js', /const revision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const mediaRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const toolsRevision = '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];

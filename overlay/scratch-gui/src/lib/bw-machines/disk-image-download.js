@@ -5,7 +5,9 @@ const chunkSize = 192 * 1024;
 
 export async function saveDiskImage (filename, bytes, isOpen) {
     const invoke = window.__TAURI__?.core?.invoke;
-    if (!invoke) return downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}));
+    if (!invoke) {
+        return downloadBlob(filename, new Blob([bytes], {type: 'application/octet-stream'}), {allowBrowserShare: false});
+    }
 
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
     const image = new Blob([bytes], {type: 'application/octet-stream'});

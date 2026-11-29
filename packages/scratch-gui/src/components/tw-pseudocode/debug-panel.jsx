@@ -876,12 +876,19 @@ class DebugPanel extends React.Component {
         const {deviceChanged} = detail;
         const codeMedia = this._bootMedia?.codeRoute || this._codeFirmware || this._lastMediaDetail?.codeRoute;
         if (!deviceChanged && !codeMedia) return;
+        // Machines publishes its selected target to Code after the guest starts.
+        // That echo must keep the runner, its keyboard and its mounted disk.
+        const device = this.props.vm.runtime?.bwCodeDebuggerTarget?.device;
+        const mediaKind = this._lastMediaDetail?.kind;
+        if (this._bootMedia && !codeMedia && mediaKind &&
+            (device === mediaKind || (device === 'pico' && mediaKind === 'rp2040js'))) return;
         this._teardownRunner();
         this._bootMedia = null;
         this._codeFirmware = false;
         this._userFirmware = null;
         this._lastMediaDetail = null;
         this._lastAsmDetail = null;
+        this._lastCore = null;
         this.setState({runner: null, firmwareName: '', ui: {phase: 'idle', message: ''},
             ...(deviceChanged ? {machineConfig: null} : {})}, () => this.syncDeviceKind());
     };

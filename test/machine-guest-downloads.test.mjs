@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import artifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
-import {canDownloadGuest, canDownloadGuestOnWeb, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestOnWeb, guestWebMedia, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 
 const fixtures = [
     ['sqlite-dos', 'sqlite', 'cwsdpmi'],
@@ -11,7 +11,9 @@ const fixtures = [
     ['grafx2-dos', 'grafx2', 'cwsdpmi']
 ];
 
-for (const [profile, program, runtime] of fixtures) {
+for (const [profile, program, runtime] of [
+    ...fixtures, ['wde-dos', 'wde'], ['ldebug-dos', 'ldebug'], ['gifsicle-dos', 'gifsicle', 'cwsdpmi']
+]) {
     test(`${profile} resolves missing files by approved ID and respects local overrides`, async () => {
         assert.equal(canDownloadGuest(profile), true);
         const stopAt = async (expected, files) => {
@@ -25,7 +27,7 @@ for (const [profile, program, runtime] of fixtures) {
         const local = new Blob(['local file']);
         await stopAt('freedos14', []);
         await stopAt(program, [local]);
-        await stopAt(runtime, [local, local]);
+        if (runtime) await stopAt(runtime, [local, local]);
         const allLocal = Array(5).fill(local);
         assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
     });
@@ -83,4 +85,16 @@ test('DOjS Run fetches the reviewed VGA profile from its own Media Lab project',
         return new Response(new Uint8Array(9));
     });
     await assert.rejects(resolveGuestDownloads('dojs-dos', [new Blob(['boot override'])], {web: true}), /sha256 mismatch/);
+});
+
+test('WDe, lDebug and gifsicle use the same reviewed archive in the browser and desktop', async t => {
+    const local = new Blob(['boot override']);
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array(9)));
+    for (const id of ['wde', 'ldebug', 'gifsicle']) {
+        assert.equal(canDownloadGuestOnWeb(`${id}-dos`), true);
+        assert.deepEqual(guestWebMedia[id], artifacts[id]);
+        assert.match(new URL(artifacts[id].url).pathname, new RegExp(`/[0-9a-f]{40}/projects/dos-guest-media/tools/${id}-dos\\.zip$`));
+        await assert.rejects(resolveGuestDownloads(`${id}-dos`, [local], {web: true}), /sha256 mismatch/);
+        assert.equal(fetch.mock.calls.at(-1).arguments[0], artifacts[id].url);
+    }
 });

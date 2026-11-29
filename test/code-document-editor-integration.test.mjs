@@ -176,6 +176,22 @@ test('a Code target change releases the DOS runner and selects the Pico debugger
     editor.state.lang = 'c';
     editor.syncCodeRunRoute();
     assert.equal(releases, 1, 'a language change preserves independently opened media');
+
+    const media = {slot: 'floppy'};
+    const screenRunner = {};
+    debuggerPanel._bootMedia = media;
+    debuggerPanel._lastMediaDetail = {kind: 'i80386'};
+    debuggerPanel.state.kind = 'i80386';
+    debuggerPanel.state.runner = screenRunner;
+    device = 'i80386';
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 1, 'publishing the mounted Machines target preserves its guest');
+    assert.equal(debuggerPanel.state.runner, screenRunner);
+    assert.equal(debuggerPanel._bootMedia, media);
+    device = 'pico';
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 2, 'a genuinely different Code target releases the old guest');
+    assert.equal(debuggerPanel.state.kind, 'rp2040js');
 });
 
 test('unchecking an already unnumbered BASIC draft still allows adding line numbers', () => {

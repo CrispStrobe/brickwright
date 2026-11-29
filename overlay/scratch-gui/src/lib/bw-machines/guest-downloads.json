@@ -38,5 +38,20 @@
         "url": "https://cutemouse.sourceforge.net/download/cutemouse21b4.zip",
         "size": 277435,
         "sha256": "1d7f04687bafe20d9313db56d15c9df870c055dc63548aa91488e13dd741d50e"
+    },
+    "wde": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/wde-dos.zip",
+        "size": 45521,
+        "sha256": "e6fa7c7d2d8d3e064dc8ae18b6bdf7a10c8c010ecf73933d8c4f4b25b9af47a8"
+    },
+    "ldebug": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/ldebug-dos.zip",
+        "size": 133631,
+        "sha256": "936bd2b52c9daf43aa32fb9e32c85a94ac502593faac530fa06c542f97df9d08"
+    },
+    "gifsicle": {
+        "url": "https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/d45e9f7669735afdebf9cdb1f06ea699d57d9304/projects/dos-guest-media/tools/gifsicle-dos.zip",
+        "size": 218023,
+        "sha256": "b250b87618b7b6dc7e5d9404e45dd460261b88141dc8ca2cec16aa9b6d182a8b"
     }
 }
