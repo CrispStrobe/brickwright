@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {balancedFrom} from './helpers/js-scope.mjs';
 import {shouldLoadCircuitDesigner} from
     '../overlay/scratch-gui/src/lib/bw-debug/circuit-designer-load-policy.js';
 
@@ -25,8 +26,12 @@ test('every layout which paints CircuitDesigner still loads it', () => {
         'cold File-menu and circuit-starter actions must wake their receiver');
 });
 
-test('CircuitTab keeps broad circuit imports behind the guarded load boundary', () => {
-    const source = tabSource();
+function assertDesignerLoadBoundary (source) {
+    const method = signature => {
+        const start = source.indexOf(signature);
+        assert.ok(start >= 0 && source.indexOf(signature, start + 1) === -1, `one actual ${signature}`);
+        return balancedFrom(source, start + signature.length, '{', '}', signature);
+    };
     const beforeClass = source.slice(0, source.indexOf('class CircuitTab'));
     for (const specifier of [
         `bw-circuit-ui/model/drc.js`,
@@ -37,9 +42,19 @@ test('CircuitTab keeps broad circuit imports behind the guarded load boundary', 
         assert.ok(!beforeClass.includes(specifier), `${specifier} returned to the initial import graph`);
     }
 
-    const load = source.slice(source.indexOf('async load ('), source.indexOf('handleCircuitReady ('));
-    assert.match(load, /shouldLoadCircuitDesigner\(\{/,
-        'load itself must defend against incidental callers, not only one lifecycle path');
+    const wrapper = method('load (options)');
+    assert.match(wrapper, /const pending = this\.loadDesigner\(options\);/,
+        'the public load wrapper forwards its actual presentation options');
+    const load = method('async loadDesigner ({explicit = false} = {})');
+    const guard = 'if (!shouldLoadCircuitDesigner(';
+    const at = load.indexOf(guard);
+    assert.ok(at >= 0 && load.indexOf(guard, at + 1) === -1,
+        'one actual presentation guard belongs to the designer loader');
+    const condition = balancedFrom(load, at, '(', ')', 'designer admission');
+    assert.ok(load.slice(at + 'if '.length + condition.length).trimStart().startsWith('return;'),
+        'the designer loader returns immediately when presentation admission refuses');
+    assert.ok(at < load.indexOf('import('),
+        'presentation admission precedes every broad dynamic import');
     for (const specifier of [
         `bw-board`,
         `bw-board/m6502-extract.js`,
@@ -53,13 +68,30 @@ test('CircuitTab keeps broad circuit imports behind the guarded load boundary', 
         assert.match(load, new RegExp(`import\\(/\\* webpackChunkName: "[^"]+" \\*/ '${escaped}'\\)`),
             `${specifier} is no longer dynamically owned by the guarded designer load`);
     }
-    const wake = source.slice(source.indexOf('_circuitFileWake ('), source.indexOf('componentDidMount ()'));
+    const wake = method('_circuitFileWake (e)');
     assert.match(wake, /this\.load\(\{explicit: true\}\)/,
         'a cold File-menu action must bypass presentation-only deferral');
-    const starter = source.slice(source.indexOf('async loadStarterJourney ('),
-        source.indexOf('async applyControllerLayout ('));
+    const starter = method('async loadStarterJourney (event)');
     assert.match(starter, /this\.load\(\{explicit: true\}\)/,
         'a circuit starter must bypass presentation-only deferral');
+}
+
+test('CircuitTab keeps broad circuit imports behind the guarded load boundary', () => {
+    assertDesignerLoadBoundary(tabSource());
+});
+
+test('the actual load-boundary guard rejects missing admission, forwarding, imports and cold-entry options', () => {
+    const source = tabSource();
+    for (const [before, after] of [
+        ['if (!shouldLoadCircuitDesigner({', 'if (!unreviewedDesignerAdmission({'],
+        ['this.loadDesigner(options)', 'this.loadDesigner({explicit: true})'],
+        ["import(/* webpackChunkName: \"bw-board\" */ 'bw-board/m6502-extract.js')", 'Promise.resolve({})'],
+        ['this.load({explicit: true});', 'this.load({explicit: false});']
+    ]) {
+        const changed = source.replaceAll(before, after);
+        assert.notEqual(changed, source);
+        assert.throws(() => assertDesignerLoadBoundary(changed), assert.AssertionError);
+    }
 });
 
 test('the hosted receipt rejects broad circuit chunks before its existing Circuit click', () => {

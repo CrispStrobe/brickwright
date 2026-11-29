@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {balancedFrom} from './helpers/js-scope.mjs';
 import {createI8086ExecutionController, I8086_EXECUTION_KEY}
     from '../overlay/scratch-gui/src/lib/bw-i8086-execution.js';
 
@@ -150,6 +151,24 @@ test('disposal and supersession suppress stale status; old release cannot clear 
     assert.equal(app.snapshot().active, null, 'disposal after publication clears before caller receives the result');
 });
 
+function assertRunnerExecutionCleanup (source) {
+    const method = signature => {
+        const start = source.indexOf(signature);
+        assert.ok(start >= 0 && source.indexOf(signature, start + 1) === -1, `one actual ${signature}`);
+        return balancedFrom(source, start + signature.length, '{', '}', signature);
+    };
+    const destroy = method('destroy({preserveRuntime = false} = {})');
+    assert.match(destroy, /publishBasicSerial\(false\);\s*i8086ExecutionLifetime\.abort\(\);\s*i8086Execution\.release\(i8086ExecutionResult\)/,
+        'actual destroy stops serial publication and aborts the lifetime before releasing its target');
+    const start = method('async start({paused = false} = {})');
+    const signature = '} catch (e)';
+    const at = start.indexOf(signature);
+    assert.ok(at >= 0 && start.indexOf(signature, at + 1) === -1, 'one actual start failure handler');
+    const failure = balancedFrom(start, at + signature.length, '{', '}', 'start failure handler');
+    assert.match(failure, /unschedule\(\);\s*i8086Execution\.release\(i8086ExecutionResult\)/,
+        'actual start failure stops scheduling before releasing its target');
+}
+
 test('target boundaries, lifecycle and GUI hold actual admission/status and mirrored content', () => {
     const root = new URL('../', import.meta.url);
     const files = ['src/lib/bw-i8086-execution.js', 'src/lib/bw-debug/i8086-dos-bench.js',
@@ -162,11 +181,27 @@ test('target boundaries, lifecycle and GUI hold actual admission/status and mirr
     assert.match(texts[0], /import\('bw-board\/execution-policy'\)/);
     assert.match(texts[1], /i8086Execution\.construct\(\{context: 'dos'/);
     assert.match(texts[2], /i8086Execution\.construct\(\{context: 'hardware'/);
-    assert.match(texts[2], /destroy\(\{preserveRuntime = false\} = \{\}\) \{\s*publishBasicSerial\(false\);\s*i8086ExecutionLifetime\.abort\(\);\s*i8086Execution\.release/);
-    assert.match(texts[2], /catch \(e\) \{\s*unschedule\(\);\s*i8086Execution\.release/);
+    assertRunnerExecutionCleanup(texts[2]);
     assert.match(texts[3], /i8086Execution\.subscribe\(setExecutionState\)/);
     assert.match(texts[3], /Wired digital \(unavailable/);
     assert.match(texts[3], /8086 execution preference \(this browser\)/);
     assert.match(texts[3], /not saved in the project/);
     assert.match(texts[3], /Decoded blocks and Wasm are not supported project backends/);
+});
+
+test('execution cleanup refuses omitted and reordered boundaries in the actual runner methods', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
+    for (const [before, after] of [
+        ['i8086ExecutionLifetime.abort();', ''],
+        ['publishBasicSerial(false);\n            i8086ExecutionLifetime.abort();',
+            'i8086ExecutionLifetime.abort();\n            publishBasicSerial(false);'],
+        ['i8086ExecutionLifetime.abort();\n            i8086Execution.release(i8086ExecutionResult);',
+            'i8086Execution.release(i8086ExecutionResult);\n            i8086ExecutionLifetime.abort();'],
+        ['unschedule();\n                i8086Execution.release(i8086ExecutionResult);',
+            'i8086Execution.release(i8086ExecutionResult);\n                unschedule();']
+    ]) {
+        const changed = source.replace(before, after);
+        assert.notEqual(changed, source);
+        assert.throws(() => assertRunnerExecutionCleanup(changed), /actual (destroy|start failure)/);
+    }
 });

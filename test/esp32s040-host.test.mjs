@@ -67,6 +67,15 @@ const runnerFunctions = names => names.map(name => {
     assert.ok(declaration, `missing actual runner function ${name}`);
     return withTestImports(declaration);
 }).join('\n');
+const runnerBindings = names => names.map(name => {
+    const declarations = runnerDeclaration.body.body.filter(node => node.type === 'VariableDeclaration' &&
+        node.declarations.some(binding => binding.id.name === name));
+    assert.equal(declarations.length, 1, `one actual runner binding ${name}`);
+    return withTestImports(declarations[0]);
+}).join('\n');
+const mediaLaunchBindings = runnerBindings(['cpmAutoRun', 'mediaLaunch', 'circuitPreparation',
+    'mediaLaunchSignal', 'mediaLaunchCancelled', 'resolveMediaLaunch', 'mediaLaunchDone',
+    'finishMediaLaunch', 'cancelMediaLaunch', 'checkMediaLaunch']);
 const runnerObject = runnerDeclaration.body.body.filter(node => node.type === 'VariableDeclaration')
     .flatMap(node => node.declarations).find(node => node.id.name === 'runner').init;
 const runnerMethods = names => names.map(name => {
@@ -219,7 +228,7 @@ function deferred () {
 
 function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Array.of(0xe9)},
     selection = 'firmware:esp32-4848s040-merged-flash', destroyInSession = false,
-    targetDestroyFailure = false, window} = {}) {
+    targetDestroyFailure = false, window, launchControl = null} = {}) {
     const reached = deferred(), resume = deferred();
     const stages = [], phases = [];
     const counts = {compiled: 0, targetCreated: 0, targetDestroyed: 0,
@@ -286,8 +295,8 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
     // Unrelated runner services are inert; selection, firmware routing, import
     // awaits, target/session adoption and destruction are production methods.
     host = new Function('deps', 'importForTest', 'selectEsp32S040Circuit', 'isEsp32S040Target', `
-        const {vm, counts, phases, window, userFirmware, labwiredChip} = deps;
-        const targetKind = 'labwired', bootMedia = null, labwiredBoardVariant = null;
+        const {vm, counts, phases, window, userFirmware, labwiredChip, bootMedia} = deps;
+        const targetKind = 'labwired', labwiredBoardVariant = null;
         const esp32S040McuId = null, esp32s3Console = 'uart0';
         let board = null, target = null, session = null, symbols = null, destroyed = false;
         let releaseEsp32S040Target = null;
@@ -311,17 +320,37 @@ function runnerLifecycle ({pauseAt, firmware = {name: 'test.bin', bytes: Uint8Ar
         const snapshotEmitter = {immediate: () => phases.push(status.phase)};
         const S = value => value;
         class CustomEvent {constructor(type) {this.type = type;}}
+        ${mediaLaunchBindings}
         ${exported('runnerCompilesProjectBlocks')}
         ${runnerFunctions(['attach', 'attachLabwiredTarget', 'attachEsp32S040', 'esp32S3BootOptions',
         'finishLabwiredAttach', 'builtFromUserFirmware', 'setStatus', 'publishCp1Observations',
         'publishBasicSerial', 'emit'])}
         const runner = {${runnerMethods(['start', 'stop', 'destroy'])}, variables: () => []};
         return {runner, board: () => board, state: () => status};
-    `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection},
+    `)({vm, counts, phases, window, userFirmware: firmware, labwiredChip: selection,
+        bootMedia: launchControl ? {launchControl} : null},
         importForTest, selectEsp32S040Circuit, isEsp32S040Target);
     return {...host, vm, counts, phases, stages, reached: reached.promise, resume: resume.resolve,
         frame: value => {frame = value;}};
 }
+
+test('the actual media-launch boundary refuses cancelled, aborted and replaced owners before attaching', async () => {
+    for (const invalid of ['cancelled', 'aborted', 'replaced']) {
+        const lifetime = new AbortController(), releases = [];
+        if (invalid === 'aborted') lifetime.abort();
+        const launchControl = {cancelled: invalid === 'cancelled', signal: lifetime.signal,
+            isCurrent: () => invalid !== 'replaced', release: (...args) => releases.push(args)};
+        const h = runnerLifecycle({launchControl});
+        assert.deepEqual(await h.runner.start(), {accepted: false, code: 'cancelled'});
+        assert.deepEqual(releases, [[true, null]], 'the original owner is released exactly once');
+        assert.deepEqual(h.stages, []);
+        assert.equal(h.counts.compiled, 0);
+        assert.equal(h.counts.targetCreated, 0);
+        assert.equal(h.counts.sessionCreated, 0);
+        assert.deepEqual(await h.runner.start(), {accepted: false, code: 'destroyed'});
+        assert.equal(releases.length, 1);
+    }
+});
 
 for (const pauseAt of ['validator-import', 'board-import', 'engine-import', 'wasm-load',
     'boot-import', 'rom-import', 'rom-fetch', 'factory']) {
@@ -615,7 +644,31 @@ test('the unmount regression rejects moving release after the clock owner stops'
         /held touch must release before its original runner stops/);
 });
 
-test('the checked host source connects exact owner, input and live video and releases before runner destruction', () => {
+const createPanelMethod = withTestImports(panelClass.body.body.find(node => node.key?.name === '_createRunner'));
+async function exercisePanelClaim (method) {
+    for (const selected of ['A', '']) {
+        const imported = deferred(), calls = [], runner = {};
+        const Host = new Function('importForTest', `return class {${method}};`)(async name => {
+            assert.equal(name, '../../lib/bw-debug/debug-runner.js');
+            await imported.promise;
+            return {createDebugRunner: options => {calls.push(options); return runner;}};
+        });
+        const host = new Host();
+        host.props = {vm: {runtime: {}}};
+        host.state = {kind: 'labwired', labwiredChip: 'board:esp32-4848s040', esp32S040McuId: selected};
+        host._runnerOwnership = {guard: (_claim, callback) => callback, isCurrent: () => true};
+        host.setState = update => Object.assign(host.state, update);
+        const pending = host._createRunner({});
+        host.state.esp32S040McuId = 'replacement';
+        imported.resolve();
+        assert.equal(await pending, runner);
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].esp32S040McuId, selected || null,
+            'the created runner retains the exact owner selected before its lazy import');
+    }
+}
+
+test('the checked host source connects exact owner, input and live video and releases before runner destruction', async () => {
     assert.ok(panelAst.program.body.length, 'the real panel JSX parses');
     assert.match(circuitSource, /esp32S040PartId=\{this\.state\.debugState\?\.esp32S040PartId \|\| null\}/);
     assert.match(circuitSource, /onEsp32S040Input=\{this\.state\.debugState\?\.onEsp32S040Input \|\| null\}/);
@@ -636,6 +689,15 @@ test('the checked host source connects exact owner, input and live video and rel
             call.callee.object.name === 'window' && call.callee.property.name === 'removeEventListener';
     }), 'only invalidating pending artwork and detaching window listeners may precede input release');
     assert.doesNotMatch(circuitSource, /data-no-code-indicator/);
-    assert.match(panelSource, /esp32S040McuId: this\.state\.esp32S040McuId \|\| null/);
+    await exercisePanelClaim(createPanelMethod);
     assert.match(panelSource, /data-esp32s040-part/);
+});
+
+test('the actual panel claim refuses live-state substitution and a dropped selected owner', async () => {
+    for (const replacement of ['this.state.esp32S040McuId || null', 'null']) {
+        const changed = createPanelMethod.replace('esp32S040McuId: esp32S040McuId || null',
+            `esp32S040McuId: ${replacement}`);
+        assert.notEqual(changed, createPanelMethod);
+        await assert.rejects(exercisePanelClaim(changed), /exact owner selected before its lazy import/);
+    }
 });
