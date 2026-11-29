@@ -22,10 +22,11 @@ test('the night-light browser gate inspects the complete bounded part element', 
         querySelector: () => parts[0] || null,
         querySelectorAll: () => parts
     });
-    const prefix = '<div data-part-id="board" data-layout="' + 'x'.repeat(500) + '">';
-    assert.equal(run([{outerHTML: prefix + '<span>STM32F030</span></div>'}]), true,
-        'valid board identity after a long layout attribute must remain visible to the gate');
-    assert.equal(run([{outerHTML: prefix + '<span>Arduino Uno</span></div>'}]), false);
+    const attributes = [{value: 'board'}, {value: 'x'.repeat(500)}];
+    assert.equal(run([{attributes, textContent: 'STM32F030'}]), true,
+        'a long layout attribute must leave the board identity visible to the gate');
+    assert.equal(run([{attributes: [...attributes, {value: 'STM32F030'}], textContent: ''}]), true);
+    assert.equal(run([{attributes, textContent: 'Arduino Uno'}]), false);
     assert.equal(run([]), false, 'an absent replacement board cannot qualify');
 });
 
@@ -201,6 +202,18 @@ test('Berkeley Logo uses an XT with the 1.2 MB FreeDOS disk and publisher archiv
     assert.equal(libraryLicenseUrl(item), 'https://people.eecs.berkeley.edu/~bh/downloads/blogo.exe');
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1200 * 1024)])), /floppy checksum differs/);
+});
+
+test('Berkeley Logo opens editable 8086 source and validates it before preparing the guest', async () => {
+    const item = libraryMedia.find(entry => entry.id === 'berkeley-logo-dos');
+    const code = item.readGuestCode(new Blob());
+    assert.equal(code.language, 'logo');
+    assert.equal(code.machine, 'i8086');
+    assert.match(code.text, /to square :side[\s\S]+cs square 60 ht/);
+    for (const source of ['', 'print "café', 'x'.repeat(49 * 1024)]) {
+        await assert.rejects(code.rebuild(source), /nonempty ASCII Logo/);
+    }
+    await assert.rejects(code.rebuild('print 42'), /120m/);
 });
 
 test('Sopwith uses a locally supplied original ZIP and the XT 1.2 MB boot disk', async () => {

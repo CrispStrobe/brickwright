@@ -23,6 +23,7 @@ export const immediateCodeMirrorLanguage = language => {
     case 'cowgol': return cowgolLang();
     case 'asm': return asmLang();
     case 'cardiac': return cardiacLang();
+    case 'logo':
     case 'sql': return plainTextLanguage;
     case 'pseudocode':
     default:

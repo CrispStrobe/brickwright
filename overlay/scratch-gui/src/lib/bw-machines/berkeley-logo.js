@@ -31,16 +31,33 @@ async function readLogoFiles () {
     }));
 }
 
-export function createBerkeleyLogoMachine (floppy, signal) {
-    return createFreedosGuest(floppy, {
+const sourceFile = 'SQUARE.LGO';
+const square = [
+    'to square :side',
+    '  repeat 4 [fd :side rt 90]',
+    'end'
+];
+export const logoStarter = [...square, '', 'cs square 60 ht', ''].join('\n');
+
+export async function createBerkeleyLogoMachine (floppy, signal, source) {
+    if (source !== undefined && (!source.trim() || source.length > 48 * 1024 || /[^\x20-\x7e\t\r\n]/.test(source))) {
+        throw new Error('Enter a nonempty ASCII Logo program of at most 48 KiB.');
+    }
+    const lines = source === undefined ? square : source.replace(/\r\n?/g, '\n').split('\n');
+    const media = await createFreedosGuest(floppy, {
         title: 'Berkeley Logo 3.6',
         machine: 'i8086',
         floppyFormat: '120m',
-        readFiles: async () => [...await readLogoFiles(), {name: 'SQUARE.LGO', bytes: dosText([
-            'to square :side',
-            '  repeat 4 [fd :side rt 90]',
-            'end'
-        ])}],
-        startup: ['SET FG_DISPLAY=CGAHIRES', 'BL']
+        readFiles: async () => [...await readLogoFiles(), {name: sourceFile, bytes: dosText(lines)}],
+        startup: ['SET FG_DISPLAY=CGAHIRES', source === undefined ? 'BL' : `BL ${sourceFile}`]
     }, signal);
+    media.config.widgets[0].config.floppyExportFile = sourceFile;
+    return media;
+}
+
+export function readBerkeleyLogoCode (floppy) {
+    return {
+        language: 'logo', machine: 'i8086', title: 'Berkeley Logo (DOS)', text: logoStarter,
+        rebuild: (source, signal) => createBerkeleyLogoMachine(floppy, signal, source)
+    };
 }

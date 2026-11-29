@@ -13,7 +13,7 @@ import {mikeosBasicCode} from './mikeos-basic.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
-import {berkeleyLogoDosUrl, berkeleyLogoProjectUrl, createBerkeleyLogoMachine} from './berkeley-logo.js';
+import {berkeleyLogoDosUrl, berkeleyLogoProjectUrl, createBerkeleyLogoMachine, readBerkeleyLogoCode} from './berkeley-logo.js';
 import {createOpenGemMachine, cuteMouseSourceUrl, openGemLicenseUrl} from './opengem.js';
 import {aliceLicenseUrl, createAlicePascalMachine} from './alice-pascal.js';
 import {createZmiyMachine, zmiyDownloadUrl, zmiyProjectUrl} from './zmiy.js';
@@ -111,7 +111,7 @@ export const libraryMedia = [
         code: {language: 'c', path: 'samples/demo.c', compilerTarget: 'i8086-smallc'}},
     {...pdos86, id: 'pdos86', title: 'PDOS/86', machine: 'i8086', infoKey: 'pdos86'},
     {id: 'berkeley-logo-dos', title: 'Berkeley Logo 3.6 (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
-        licenseFile: berkeleyLogoDosUrl, freedosGuest: createBerkeleyLogoMachine, freedosHelp: 'berkeleyLogoHelp',
+        licenseFile: berkeleyLogoDosUrl, freedosGuest: createBerkeleyLogoMachine, readGuestCode: readBerkeleyLogoCode, freedosHelp: 'berkeleyLogoHelp',
         supportSource: {title: 'Berkeley Logo', url: berkeleyLogoProjectUrl}},
     {id: 'sopwith-dos', title: 'Sopwith Author’s Edition (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
         licenseFile: 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html',
