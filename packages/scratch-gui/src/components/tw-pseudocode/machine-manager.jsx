@@ -699,9 +699,11 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         if (build) mediaLaunch.current = build;
                                                         try {
                                                             if (item.localFloppy) {
-                                                                const {config, fetcher} = await readLibraryFloppy(
+                                                                let media = await readLibraryFloppy(
                                                                     guestMedia[item.id], item, build.signal);
-                                                                return await onRun(config, {fetcher, signal: build.signal});
+                                                                const code = item.codeFromFloppy?.(media);
+                                                                if (code) media = await code.rebuild(code.text, build.signal);
+                                                                return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});
                                                             }
                                                             if (item.freedosGuest) {
                                                                 const floppy = guestMedia[item.id];

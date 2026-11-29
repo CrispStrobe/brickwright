@@ -1,3 +1,4 @@
+import {mikeosBasicCode} from './mikeos-basic.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
@@ -15,7 +16,8 @@ import {validateMachineConfig} from './machine-config.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {mikeos: 'Select the original ZIP or mikeos.flp. In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
+    en: {mikeosBasic: 'Select the original MikeOS ZIP or floppy. Edit the sample in BAS, run it, and answer its prompt in Controller.',
+        mikeos: 'Select the original ZIP or mikeos.flp. In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
@@ -25,7 +27,8 @@ const mediaInfo = makeT({
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {mikeos: 'Wähle das Original-ZIP oder mikeos.flp. Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
+    de: {mikeosBasic: 'Wähle das originale MikeOS-ZIP oder die Diskette. Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
+        mikeos: 'Wähle das Original-ZIP oder mikeos.flp. Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
@@ -70,6 +73,13 @@ const pdos86 = {
     localFloppy: {name: 'flop360.img', url: 'https://www.pdos.org/flop360.img', cylinders: 40,
         sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f'}
 };
+
+const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', license: 'BSD-3-Clause',
+        infoKey: 'mikeos', licenseFile: 'https://mikeos.sourceforge.net/LICENSE.TXT',
+        localFloppy: {name: 'MikeOS ZIP or mikeos.flp', url: 'https://mikeos.sourceforge.net/mikeos-4.7.0.zip',
+            cylinders: 80, sectors: 18, sha256: 'e48ff6be7482589deeb190c2fd7cc265f180cfa98595bf42980efdb0cd94a9c0',
+            archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
+                member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
 
 export const libraryMedia = [
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80', license: 'MIT'},
@@ -138,12 +148,8 @@ export const libraryMedia = [
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
-    {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', license: 'BSD-3-Clause',
-        infoKey: 'mikeos', licenseFile: 'https://mikeos.sourceforge.net/LICENSE.TXT',
-        localFloppy: {name: 'MikeOS ZIP or mikeos.flp', url: 'https://mikeos.sourceforge.net/mikeos-4.7.0.zip',
-            cylinders: 80, sectors: 18, sha256: 'e48ff6be7482589deeb190c2fd7cc265f180cfa98595bf42980efdb0cd94a9c0',
-            archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
-                member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}},
+    mikeos,
+    {...mikeos, id: 'mikeos-basic', title: 'MikeOS BASIC', infoKey: 'mikeosBasic', codeFromFloppy: mikeosBasicCode},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},

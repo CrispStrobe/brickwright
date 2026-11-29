@@ -1349,12 +1349,14 @@ class PseudocodeImporter extends React.Component {
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
         this.setState(state => ({
-            lang: program.language, libraryProgram: program, libraryTarget: null, status: '', output: null,
+            lang: program.language, libraryProgram: program, libraryTarget: program.basicProfile ? program.machine : null,
+            status: '', output: null,
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
             ...(program.dosSourceName ? {basicProfile: 'i8086-ubasic'} : {}),
             cardiacActive: false, cp1Active: false, kim1Active: false, microtronicActive: false,
-            buffers: {...state.buffers, [program.language]: program.text,
-                pseudocode: `DEVICE ${program.machine}\n${(state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}`}
+            buffers: {...state.buffers, [program.basicProfile?.id || program.language]: program.text,
+                pseudocode: (program.basicProfile ? '' : `DEVICE ${program.machine}\n`) +
+                    (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
     };
 
@@ -4303,6 +4305,7 @@ class PseudocodeImporter extends React.Component {
 
 
     allowsCodeLanguage (lang) {
+        if (this.state.libraryProgram?.basicProfile && lang === 'basic') return true;
         return codeLanguageAvailable(lang, this.codeDevice(), {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
@@ -5431,7 +5434,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     selectedBasicProfile () {
-        return basicProfileFor(this.codeDevice(), this.state.basicProfile);
+        return this.state.libraryProgram?.basicProfile || basicProfileFor(this.codeDevice(), this.state.basicProfile);
     }
 
     standaloneBasicProfile (lang = this.state.lang) {
@@ -5589,7 +5592,8 @@ class PseudocodeImporter extends React.Component {
             this.setState({status: this.L.basicEmpty});
             return;
         }
-        if (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName) {
+        if (selection === this.state.libraryProgram?.basicProfile ||
+            (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName)) {
             return this.runLibraryProgram();
         }
         // The 8086 profile compiles BASIC to a .COM and boots the DOS bench (the
@@ -6451,7 +6455,10 @@ class PseudocodeImporter extends React.Component {
                 'Für Sprünge Zeilennummern verwenden und INPUT im Controller beantworten. SAVE, CATALOG und LOAD verwenden LittleFS. Dateien bleiben bei Neustarts erhalten und werden mit dem Brickwright-Projekt gespeichert.')
         };
         const basicProfile = lang === 'basic' && this.selectedBasicProfile();
-        const languageNote = standalone ? notes[standalone.dialect] + ' ' + local(
+        const languageNote = standalone?.dialect === 'mikeos' ? local(
+            'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
+            'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
+        ) : standalone ? notes[standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
         ) : {basic: this.L.basicNote, asm: this.L.asmNote, nqc: this.L.nqcNote, c: this.L.cNote}[lang];
@@ -6825,6 +6832,7 @@ class PseudocodeImporter extends React.Component {
         const showSpikeAction = isSpikeExtensionLoaded(this.props.vm) || spikeCode;
         // The device this tab is writing for: the MakeCode project's target, else the DEVICE header.
         const tinyasmActive = this.state.libraryProgram?.language === 'asm';
+        const mikeosBasic = this.state.libraryProgram?.basicProfile;
         const toolbarDevice = (this._makeCodeProject && this._makeCodeProject.target) || this.currentDevice();
         const applies = id => toolbarActionApplies(id, {device: toolbarDevice,
             evidence: id === 'spike-arena' ? snapshotSpikePorts(this.props.vm?.runtime).connected : showSpikeAction});
@@ -7204,7 +7212,7 @@ class PseudocodeImporter extends React.Component {
                             <button onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
-                                {this.L.runBasic}
+                                {mikeosBasic ? '▶ MikeOS BASIC' : this.L.runBasic}
                             </button>
                         ) : null}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
@@ -7270,7 +7278,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                             {this.renderAsmExamplePicker(true)}
                         </>}
-                        {!tinyasmActive && this.state.lang === this.state.libraryProgram?.language && (
+                        {!tinyasmActive && !mikeosBasic && this.state.lang === this.state.libraryProgram?.language && (
                             <button type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
                                     ? this.L.smallCRunHint : this.L.cpmRunHint}
@@ -7480,7 +7488,7 @@ class PseudocodeImporter extends React.Component {
                 ) : <React.Fragment>
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
-                {this.state.lang === 'basic' && basicProfile && !max && (
+                {this.state.lang === 'basic' && basicProfile && !mikeosBasic && !max && (
                     <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                         <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                             {this.L.profile}

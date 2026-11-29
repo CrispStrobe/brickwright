@@ -305,3 +305,23 @@ test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on th
     await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
     await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
 });
+
+test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to ASCII LF', async () => {
+    const {mikeosBasicSource, mikeosBasicSample} = await import('../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js');
+    const {basicProfilesFor, standaloneBasicDrafts} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    const desktop = libraryMedia.find(item => item.id === 'mikeos-4.7');
+    const lesson = libraryMedia.find(item => item.id === 'mikeos-basic');
+    assert.equal(lesson.machine, 'i80386');
+    assert.equal(lesson.localFloppy, desktop.localFloppy);
+    assert.equal(desktop.codeFromFloppy, undefined);
+    assert.deepEqual(basicProfilesFor('i80386'), []);
+    assert.deepEqual(standaloneBasicDrafts({'mikeos-basic': mikeosBasicSample}), {'mikeos-basic': mikeosBasicSample});
+    assert.equal(new TextDecoder().decode(mikeosBasicSource('PRINT 42\r\nEND\r\n\n')), 'PRINT 42\nEND\n');
+    assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
+    assert.throws(() => mikeosBasicSource('   '), /nonempty/);
+    assert.throws(() => mikeosBasicSource('PRINT "Grüße"'), /plain ASCII/);
+    const code = lesson.codeFromFloppy({config: {slots: {floppy: {}}}, fetcher: () => ({bytes: new Uint8Array()})});
+    const abort = new AbortController();
+    abort.abort();
+    assert.throws(() => code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+});
