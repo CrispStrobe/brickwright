@@ -1,0 +1,3 @@
+::notice::docs/generated/browser-gate-readings.json was REWRITTEN by --register; 1 new gate(s) have zero readings and provisional budgets
+::warning::Browser benchmark — 8086 desktop and mobile: p95 208 s derives 11 min, above the cap of 8 — written as the cap, 2.3× p95
+0 line(s) rewritten

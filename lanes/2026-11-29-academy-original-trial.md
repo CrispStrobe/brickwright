@@ -130,7 +130,7 @@ regression failed before the fix; current Academy and project-state controls
 pass without restoring retired Code or losing the recoverable draft. The
 ordinary PR build runs the full Academy browser journey against its own build,
 with the child failure verdict and evidence retained. The final local group
-passes 410 checks without failures or skips; separate sealed-x86 compatibility
+passes 416 checks without failures or skips; separate sealed-x86 compatibility
 controls pass 35/35. See the [composed receipt](../docs/academy-trial/2026-11-29/composed-qualification.json).
 The separately merged #1880 claim owns only the ordinary-Build mirror fallback
 repair; sealed bootstrap helpers and their authorization hashes are unchanged.
@@ -143,6 +143,17 @@ a replacement Stage even when its saved ID is reused. A reproduction against
 the failed head using the actual Runtime.stopAll method fails before repair;
 the strengthened controls pass. The browser journey is unchanged and must
 pass on the corrected head. See the [failure and repair evidence](../docs/academy-trial/2026-11-29/ci-locale-failure.json).
+
+The Stage repair then passed all 22 actual production-browser scenarios,
+with 21 distinct fixtures, 32 real workers and zero page errors. All other
+selected hosted checks passed except two budget-policy controls. Merged
+claim #1882 covers their bounded repair: producer-generated Academy
+registration with zero readings, and a mutation anchored to a managed
+browser step. The expanded local group passes 416 checks; application and
+browser-proof source remain identical to the hosted success. The
+[hosted receipt](../docs/academy-trial/2026-11-29/hosted-production-qualification.json)
+and [budget repair record](../docs/academy-trial/2026-11-29/ci-budget-repair.json)
+preserve both outcomes. The corrected head still requires normal final CI.
 
 This releases the technical slice, not the full EDU-9a acceptance gate.
 Novice observation, proficient human English/German review, native/offline

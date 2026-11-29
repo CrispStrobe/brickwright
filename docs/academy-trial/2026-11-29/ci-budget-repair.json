@@ -1,0 +1,78 @@
+{
+  "schema": "bw.academy-ci-budget-repair.v1",
+  "date": "2026-11-29",
+  "claimPr": 1882,
+  "failedHead": "3ba5d74bba00b453d54c5e82bd57f1560ddd2c0f",
+  "failedJob": "https://github.com/CrispStrobe/brickwright/actions/runs/46249388126/job/141304754303",
+  "hostedShard": {
+    "tests": 2127,
+    "pass": 2119,
+    "fail": 2,
+    "skipped": 1,
+    "todo": 5
+  },
+  "failures": [
+    "Missing Academy entry in the canonical generated browser-gate readings.",
+    "The global first BW_STEP_BUDGET_MIN mutation selected an earlier ordinary-build step, outside the generator-managed browser job."
+  ],
+  "registration": {
+    "producer": "node scripts/gen-gate-budgets.mjs --register",
+    "generatorChanged": false,
+    "added": "Browser gate \u2014 Academy Python trial",
+    "entry": {
+      "n": 0,
+      "p95": null,
+      "max": null,
+      "readings": []
+    },
+    "priorEntries": 263,
+    "currentEntries": 264,
+    "allPriorReadingsBytesPreserved": true,
+    "workflowBytesPreserved": true,
+    "ordinaryBuildTimingNotTransferred": true
+  },
+  "mutationRepair": "Select a parsed managed browser-gate step containing its own budget handoff. The negative mutation must still yield exactly one correction and name that selected gate.",
+  "localVerification": {
+    "before": {
+      "tests": 6,
+      "pass": 4,
+      "fail": 2,
+      "skipped": 0
+    },
+    "after": {
+      "tests": 6,
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0
+    },
+    "relatedCIControls": {
+      "tests": 31,
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0
+    },
+    "expandedFocusedGroup": {
+      "tests": 416,
+      "pass": 416,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "precedingHostedQualification": {
+    "checkRuns": {
+      "success": 34,
+      "skipped": 17,
+      "failure": 1
+    },
+    "soleFailure": "Unit shard 6, the two budget-policy tests above.",
+    "productionBrowserReceipt": "hosted-production-qualification.json"
+  },
+  "artifactSha256": {
+    "budget-negative.log": "e68630577772161ab1920b0380dfd77c1a7842edb024963ef037cffe075bc078",
+    "budget-registration.log": "f5e4b3438ec13459d7e87efac7b7fdc7192bcf1b449730b872d4cfab455a3120",
+    "budget-integrity.log": "8805ff83667a542c69dead90977ed6e52dc7129d04964be32417ea28915719e1",
+    "budget-controls.log": "7c3c7cd6b5459f4868d81884b55158f342c82bdbb4887cd14efa522ca7ebefed",
+    "budget-related-controls.log": "b311fa225f6ce12db63003e4b3aad05258c6bd2a141cb96110321f110680ebb3"
+  },
+  "landing": "The correction retains all existing assertions, timeouts, observations and production-browser code. Its normal automatic final-head qualification is required before landing; the prior production-browser pass does not waive the failed budget-policy checks."
+}
