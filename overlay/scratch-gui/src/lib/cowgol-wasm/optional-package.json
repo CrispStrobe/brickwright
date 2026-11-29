@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "note": "Declared in the shape of LP1's runtime-package-inventory.json (PR #1856/#1857) so the entry can be moved there when LP1 lands. Hashes are filled by scripts/package-cowgol-wasm.mjs from the CI manifest; this payload is never bundled.",
+  "package": {
+    "id": "cowgol-wasm-gpl",
+    "name": "Cowgol DOS and Eater 6502 assemblers (djlink, 64tass) as WebAssembly",
+    "kind": "compiler-toolchain",
+    "targets": ["dos", "eater6502"],
+    "compilerLicense": {
+      "declaredSpdx": "GPL-2.0-or-later AND GPL-2.0-only WITH DJLINK-executable-exception",
+      "status": "component-review-required",
+      "note": "64tass is GPL-2.0-or-later (Debian bullseye 64tass source package). djlink is GPL-2.0 with DJ Delorie's grant to distribute executables built from unmodified sources; the copy is Cowgol's unmodified third_party/djlink. Corresponding source travels in the payload's source/ directory."
+    },
+    "delivery": "optional-user-download",
+    "bundled": false,
+    "origin": null,
+    "originSetting": "BW_COWGOL_GPL_ORIGIN (build time) plus localStorage bw-cowgol-gpl-toolchain=local (user opt-in); remote-toolchain policy must allow it",
+    "cacheName": "bw-cowgol-wasm-gpl-v1",
+    "integrity": {
+      "status": "sha256-pinned",
+      "algorithm": "SHA-256",
+      "pins": "overlay/scratch-gui/src/lib/cowgol-wasm/pins.js (COWGOL_WASM_PINS.gpl)"
+    }
+  }
+}
