@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 
 const [url, media] = process.argv.slice(2);
+const auto = media === '--download';
 assert.ok(url && media, 'Pass the built app URL and the official FreeDOS 1.4 ZIP or 120m/x86BOOT.img.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1480, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
@@ -42,12 +43,15 @@ try {
     await manager.getByRole('combobox', {name: 'Machine type'}).selectOption('i80386');
     const row = manager.locator('[data-machine-media="opengem"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
+    assert.ok(await run.isEnabled());
     await row.getByTestId('bw-mm-item-info').click();
     assert.equal(await row.getByRole('link', {name: 'GPL-2.0-or-later'}).count(), 1);
     assert.equal(await row.getByRole('link', {name: 'CuteMouse'}).count(), 1);
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(media);
+    if (!auto) await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(media);
+    const bootDownload = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/dos-guest-media/freedos-1200.img') && response.ok());
     await run.click();
+    if (bootDownload) await bootDownload;
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
     await page.waitForFunction(hasDesktop, false, {polling: 250});

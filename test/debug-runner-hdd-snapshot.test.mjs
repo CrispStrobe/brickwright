@@ -12,8 +12,10 @@ const between = (a, b) => {
 // inert collaborators. Attach runs its real entry up to engine selection, where
 // the authored project collaborator deliberately stops construction.
 function fixture () {
-    const sandbox = {assert, AbortController}; vm.createContext(sandbox);
+    const sandbox = {assert, AbortController, bootMedia: null}; vm.createContext(sandbox);
     const declarations = `let session = null;\n${between('    // Invalidate stop/start', '    let i8086ExecutionResult')}`;
+    // The prepared-media owner participates in actual destroy ordering.
+    const launch = between('    let cpmAutoRun = null;', '    /**\n     * Board time minus target time');
     const method = between('        async snapshotAtaMaster()', '\n\n        /** Move the PC.');
     const stop = between('        stop() {', '\n\n        setSpeed');
     const destroy = between('        destroy({preserveRuntime = false} = {}) {', '\n    };');
@@ -34,6 +36,7 @@ function fixture () {
         const unschedule = () => {}, clearGlow = () => {}, setStatus = () => {};
         const setValueResolver = () => {}, unsubscribeRecordingEvents = () => {};
         const resetEventBreakpointRuntime = () => {};
+        ${launch}
         ${basic}
         const runner = {${method}\n${stop}\n${destroy}};
         ${attach} throw new Error('authored-engine-construction-stop'); }

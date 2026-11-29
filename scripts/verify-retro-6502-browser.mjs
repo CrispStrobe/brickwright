@@ -155,7 +155,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await page.getByTestId('bw-device-select').selectOption('eater6502');
     await page.getByTestId('bw-code-actions-trigger').click();
-    await page.getByTestId('bw-catalog-toggle').click();
+    await page.getByTestId('bw-examples-library').click();
     await chooseExample('eater6502-vdp-hello',
         page.locator('[data-testid="bw-catalog-item"][title="eater6502-vdp-hello"]'));
     await vdpHelloFrame(vdpWidget);
@@ -167,6 +167,7 @@ try {
     page = await openPage();
 
     await openExample('eater6502-crtc80', '6502 + 80×32 CRTC Text');
+    await page.getByTestId('bw-ctl-simplevga-CRTC Screen').waitFor();
     const crtcSelector = '[data-testid="bw-ctl-simplevga-CRTC Screen"] canvas';
     await runGalleryRom(async () => {
         assert.equal(await page.locator(crtcSelector).evaluateAll(nodes => nodes.some(canvas =>
@@ -190,6 +191,7 @@ try {
     console.log('6502 LCD Hello reaches both the original and the manually bound Controller LCD.');
 
     await openExample('eater6502-vdp-hello', '6502 + VDP Video');
+    await page.getByTestId('bw-ctl-simplevga-Video').waitFor();
     await runGalleryRom(async () => {
         const frame = page.locator(vdpWidget);
         assert.equal(await frame.evaluateAll(nodes => nodes.some(canvas =>

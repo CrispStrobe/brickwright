@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {pythonCodeProfiles, selectedPythonCodeProfile} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
@@ -299,8 +300,9 @@ test('an already queued completion cannot clear a request started before React a
 // Only the worker transport and clock are fake here; Python/JS is not evaluated.
 const runSignatures = [
     'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {',
+    'pythonProfiles (target = this.currentDevice()) {',
     'submitCodeInput (event, expectedInput = this.state.codeInput) {', 'bindCodeStopRuntime () {',
-    'componentDidUpdate (prevProps, prevState) {', 'componentWillUnmount () {', 'activeCode () {'
+    'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {', 'componentWillUnmount () {', 'activeCode () {'
 ];
 const runMethods = runSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 const runClock = () => {
@@ -370,6 +372,7 @@ function runFixture (context, {lang = 'javascript', code = 'console.log("clicked
     };
     const RunEditor = codeDocumentEditorClass(source, runMethods, {
         createCodeExecutionSession: startSession,
+        pythonCodeProfiles, selectedPythonCodeProfile,
         JAVASCRIPT_WORKER_SOURCE: '/* JavaScript worker source */',
         createPythonWorkerSource: ({core, stdlib}) => `/* Python worker source: ${core}; ${stdlib} */`,
         notifyEditorMenuActions: () => {},

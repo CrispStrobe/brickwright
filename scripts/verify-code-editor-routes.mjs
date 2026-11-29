@@ -74,6 +74,17 @@ try {
     if (!process.env.BW_SKIP_CONSOLE_CONVERSION_PROOF) {
         await tab('🐍 Py').click();
         await waitSource('print("Hallo")');
+        const pythonRow = page.getByTestId('bw-python-options-row');
+        assert.equal(await pythonRow.getByTestId('bw-python-profile').inputValue(), 'skulpt');
+        await pythonRow.getByRole('button', {name: 'Hide Python options row'}).click();
+        assert.equal(await pythonRow.count(), 0);
+        await actions.click();
+        await menu.getByText('Python options', {exact: true}).click();
+        const pythonOptions = menu.getByTestId('bw-python-options-menu');
+        assert.equal(await pythonOptions.getByTestId('bw-python-profile').inputValue(), 'skulpt');
+        await pythonOptions.getByRole('button', {name: 'Show Python options row'}).click();
+        await pythonRow.waitFor();
+        if (await menu.isVisible()) await page.keyboard.press('Escape');
         await tab('📺 BAS').click();
         await tab('🟨 JS').click();
         await waitSource('console.log("Hallo")');

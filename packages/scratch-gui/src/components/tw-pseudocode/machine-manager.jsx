@@ -25,7 +25,7 @@ import {localDosboxMachine} from '../../lib/bw-machines/local-dosbox.js';
 import {readDosPackageZip, DOS_PACKAGE_LIMITS} from '../../lib/bw-machines/dos-package-zip.js';
 import {localDosPackage} from '../../lib/bw-machines/local-dos-package.js';
 import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';
-import {canDownloadGuest, canDownloadGuestOnWeb, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestOnWeb, dojsMediaProject, guestMediaProject, resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';
 import {freedosFloppyZipUrl} from '../../lib/bw-machines/freedos-guest.js';
 import {localAtBiosMachine, localFreedosVgaMachine} from '../../lib/bw-machines/local-freedos-vga.js';
@@ -83,12 +83,12 @@ const T = {
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
-        berkeleyLogoHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
+        berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
         sopwithHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the original Sopwith ZIP. Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
         zmiyHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img, and the Zmiy 0.85.2 ZIP. In Controller, use the arrows to steer, P to pause and Esc to quit.',
         sudoku86Help: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img, and the Sudoku86 1.0.3 ZIP. In Controller, left-click to enter a digit or right-click to make a pencil mark. F5 saves the puzzle and F7 restores it.',
-        openGemHelp: 'Select the official FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. Move the pointer over the Controller screen to use the mouse.',
-        aliceHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img. ALICE opens DEMO.AP in Controller. Press F1 to run it. Use Save image in Controller to keep guest files.',
+        openGemHelp: 'Move the pointer over the Controller screen to use the mouse.',
+        aliceHelp: 'ALICE opens DEMO.AP in Controller. Press F1 to run it. Use Save image in Controller to keep guest files.',
         bootBios: 'Boot BIOS only',
         diskImage: 'Disk image',
         zipFile: 'ZIP file',
@@ -143,12 +143,12 @@ const T = {
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
-        berkeleyLogoHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
+        berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
         sopwithHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das originale Sopwith-ZIP. Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
         zmiyHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das ZIP von Zmiy 0.85.2. Im Controller steuern die Pfeiltasten, P pausiert und Esc beendet das Spiel.',
         sudoku86Help: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das ZIP von Sudoku86 1.0.3. Im Controller trägt ein Linksklick eine Ziffer ein, ein Rechtsklick setzt eine Notiz. F5 speichert das Rätsel, F7 lädt es.',
-        openGemHelp: 'Wähle das ZIP der offiziellen FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. Bewege den Zeiger über den Controller-Bildschirm, um die Maus zu verwenden.',
-        aliceHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img. ALICE öffnet DEMO.AP im Controller. F1 startet das Programm. Abbild speichern im Controller sichert die Gastdateien.',
+        openGemHelp: 'Bewege den Zeiger über den Controller-Bildschirm, um die Maus zu verwenden.',
+        aliceHelp: 'ALICE öffnet DEMO.AP im Controller. F1 startet das Programm. Abbild speichern im Controller sichert die Gastdateien.',
         bootBios: 'Nur BIOS starten',
         diskImage: 'Festplattenabbild',
         zipFile: 'ZIP-Datei',
@@ -740,9 +740,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
-                                                {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={guestMediaProject}
+                                                {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={item.id === 'dojs-dos' ? dojsMediaProject : guestMediaProject}
                                                     target="_blank" rel="noopener noreferrer">Media Lab</a></>}</div>}
-                                                {item.freedosGuest && <div>{!autoGuest && t(item.freedosHelp)}{' '}
+                                                {item.freedosGuest && <div>{t(item.freedosHelp)}{' '}
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
                                                 </div>}
                                                 {autoFloppy && <div>{t('autoFloppy')}</div>}

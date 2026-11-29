@@ -7,7 +7,8 @@ import {dojsSample} from '../overlay/scratch-gui/src/lib/bw-machines/dojs-dos.js
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, floppy, archive, runtime] = process.argv.slice(2);
-assert.ok(url && floppy && archive && runtime, 'Pass the app URL, FreeDOS boot media, DOjS DOS ZIP and DJGPP 2.05 ZIP.');
+const auto = floppy === '--download';
+assert.ok(url && (auto || (floppy && archive && runtime)), 'Pass the app URL, FreeDOS boot media, DOjS DOS ZIP and DJGPP 2.05 ZIP.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(90000);
@@ -41,12 +42,17 @@ try {
     await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('DOjS');
     const row = dialog.locator('[data-machine-media="dojs-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
-    await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-dojs-runtime').setInputFiles(runtime);
+    assert.ok(await run.isEnabled());
+    if (!auto) {
+        await row.getByTestId('bw-mm-item-info').click();
+        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
+        await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
+        await row.getByTestId('bw-mm-dojs-runtime').setInputFiles(runtime);
+    }
+    const guestMedia = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/dojs-dos/dojs-vga.zip') && response.ok());
     await run.click();
+    if (guestMedia) await guestMedia;
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();
     const editor = page.locator('.cm-content').first();

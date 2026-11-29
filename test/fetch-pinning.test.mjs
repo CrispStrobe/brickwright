@@ -794,6 +794,13 @@ const CENSUS = [
         why: 'Reviewed guest media comes from a single full Media Lab commit. The bytes must also match each artifact SHA-256.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${dojsRevision}/projects/dojs-dos/dojs-vga.zip',
+        class: 'sha-const',
+        why: 'Reduced VGA-only DOjS with corresponding source and component notices at the same pinned commit. The loader checks the SHA-256.'
+    },
+    {
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'release',
         text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
@@ -1017,6 +1024,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const MEDIA_REVISION = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js', /const revision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const mediaRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];

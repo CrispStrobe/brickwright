@@ -109,6 +109,75 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
     };
 }
 
+test('loading a Code example replaces the old project title with the localized example title', async () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: locale => locale,
+        setProjectTitle: title => ({type: 'projectTitle/SET_PROJECT_TITLE', title}),
+        window: {}
+    });
+    const editor = new Editor();
+    let title = 'micro:bit Pin I/O';
+    editor.props = {locale: 'de', dispatch: action => { title = action.title; }};
+    editor.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines: () => ['i8086']}};
+    editor.publishGameControls = () => {};
+    editor.L = {stError: message => `Error: ${message}`};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    const example = {
+        id: 'c-rectangle', title: {en: 'Rectangle area', de: 'Rechteckfläche'},
+        language: 'c', machine: 'i8086', source: 'int main(void) { return 6 * 7; }'
+    };
+    await editor.chooseCodeExample(example, 'i8086');
+    assert.equal(editor.state.codeDocument.code, example.source);
+    assert.equal(title, 'Rechteckfläche');
+    await editor.chooseCodeExample({id: 'table', title: 'Table worksheet', language: 'sql',
+        machine: 'i80386', source: 'SELECT 42;'}, 'i80386');
+    assert.equal(editor.state.buffers.sql, 'SELECT 42;');
+    assert.equal(title, 'Table worksheet');
+});
+
+test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
+    const debugSource = readFileSync(new URL(
+        '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
+    const Debugger = new Function('window', 'localStorage', `return class {
+        ${codeEditorMethod(debugSource, '_onCodeRunRouteChange = ({detail}) => {')}
+        ${codeEditorMethod(debugSource, 'syncDeviceKind () {')}
+    }`)({}, {getItem: () => null});
+    const vm = {runtime: {bwDeviceCore: 'i8086', bwDeviceId: 'i8086'}};
+    const debuggerPanel = new Debugger();
+    debuggerPanel.props = {vm};
+    debuggerPanel.state = {kind: 'i8086', runner: {}, machineConfig: {name: 'DOS bench'}};
+    debuggerPanel._bootMedia = {codeRoute: true};
+    let releases = 0;
+    debuggerPanel._teardownRunner = () => { releases++; };
+    debuggerPanel.setState = (patch, done) => { Object.assign(debuggerPanel.state, patch); done?.(); };
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'syncCodeRunRoute () {'), {
+        DEVICE_BY_ID: {i8086: {core: 'i8086'}, pico: {core: 'rp2040'}},
+        CustomEvent: class { constructor (_type, option) { this.detail = option.detail; } },
+        window: {dispatchEvent: event => debuggerPanel._onCodeRunRouteChange(event)}
+    });
+    const editor = new Editor();
+    editor.props = {vm};
+    editor.state = {lang: 'c', output: '42'};
+    let device = 'i8086';
+    editor.codeDevice = () => device;
+    editor.setState = update => Object.assign(editor.state, update(editor.state));
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 0);
+    device = 'pico';
+    editor.state.lang = 'python';
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 1);
+    assert.equal(editor.state.output, null);
+    assert.equal(debuggerPanel._bootMedia, null);
+    assert.equal(debuggerPanel.state.machineConfig, null);
+    assert.equal(debuggerPanel.state.kind, 'rp2040js');
+    assert.equal(vm.runtime.bwDeviceId, 'i8086', 'the saved project hardware stays intact');
+    debuggerPanel._bootMedia = {manual: true};
+    editor.state.lang = 'c';
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 1, 'a language change preserves independently opened media');
+});
+
 test('Pico Python shows executable MicroPython and preserves active-low GPIO', async () => {
     const code = 'DEVICE PICO\nPIN led1 = GP25 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1\n';
     const {editor} = fixture({code, target: 'pico'});

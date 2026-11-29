@@ -27,7 +27,7 @@ function fixture (options = {}) {
     let nextId = 0;
     const frames = new Map();
     const timers = new Map();
-    const stats = {loads: [], boards: [], adapters: [], serial: [], programs: [], statuses: [], errors: [], events: []};
+    const stats = {loads: [], boards: [], adapters: [], serial: [], programs: [], output: [], statuses: [], errors: [], events: []};
     const vm = {runtime: {}};
     const window = {dispatchEvent (event) {
         stats.events.push(event.type);
@@ -78,7 +78,7 @@ function fixture (options = {}) {
     };
     const api = runInNewContext(`${executable}\n({startPicoSimRun});`, {
         createFreshPicoEpoch, createPicoByteChannel,
-        Error, Uint8Array, Promise,
+        Error, TextDecoder, Uint8Array, Promise,
         Date: class extends Date { static now () { return clock; } },
         CustomEvent: class { constructor (type) { this.type = type; } },
         window,
@@ -100,7 +100,7 @@ function fixture (options = {}) {
     const start = (py = 'print(1)', signal) => {
         const result = {settled: false};
         result.promise = api.startPicoSimRun({image: new Uint8Array([1]), vm, stc: {}, py, signal,
-            onStatus: value => stats.statuses.push(value), onError: error => stats.errors.push(error)});
+            onOutput: value => stats.output.push(value), onStatus: value => stats.statuses.push(value), onError: error => stats.errors.push(error)});
         result.promise.then(value => { result.settled = true; result.value = value; },
             error => { result.settled = true; result.error = error; });
         return result;
@@ -141,6 +141,21 @@ test('Pico default no-signal route still installs the clicked program, resets an
     assert.equal(f.window.__bwPicoSim, undefined);
     assert.equal(f.frames.size, 0);
     assert.deepEqual(f.stats.serial.at(-1).sent, [3, 3]);
+});
+
+test('Pico console reports only live program output, including split UTF-8', async () => {
+    const f = fixture();
+    const run = f.start();
+    await f.until(() => f.stats.serial.length === 1);
+    f.stats.serial[0].onSerialData(new TextEncoder().encode('raw REPL setup'));
+    const handle = await f.running(run);
+    const program = f.stats.serial.at(-1);
+    const encoded = new TextEncoder().encode('Café\r\n');
+    program.onSerialData(encoded.slice(0, 4));
+    program.onSerialData(encoded.slice(4));
+    handle.stop();
+    program.onSerialData(new TextEncoder().encode('old output'));
+    assert.equal(f.stats.output.join(''), 'Café\r\n');
 });
 
 test('already-aborted Pico startup imports nothing and leaves existing bindings untouched', async () => {
