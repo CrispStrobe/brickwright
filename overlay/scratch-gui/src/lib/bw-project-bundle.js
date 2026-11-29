@@ -1,4 +1,5 @@
 import {CONNECTIONS_KEY, validateConnections} from './bw-cad-circuit/connections.js';
+import {getCircuitProjectGeneration, setCircuitProjectGeneration} from './circuit-autosave-record.js';
 import {validateCp1Workspace} from './cp1-project.js';
 import {LOGIKUS_STORAGE_KEY, LOGIKUS_WORKSPACE_MAX_BYTES, validateWorkspace as validateLogikusWorkspace,
     getLiveWorkspace as getLiveLogikusWorkspace, setLiveWorkspace as setLiveLogikusWorkspace,
@@ -295,6 +296,7 @@ const inspectBrickwrightState = async buffer => {
 const applyBrickwrightInspection = (inspection, storage = localStorage) => {
     if (inspection.outcome !== 'loaded' && inspection.outcome !== 'legacy') return inspection;
     const previousPreserved = preservedBundle;
+    const previousCircuitGeneration = getCircuitProjectGeneration();
     const previousSimLabRefusal = simLabSaveFailure();
     const previousCadText = getLiveCadText();
     const previousCadGeneration = getCadProjectGeneration();
@@ -315,6 +317,7 @@ const applyBrickwrightInspection = (inspection, storage = localStorage) => {
     if (result.outcome !== 'loaded') return {...result, report: inspection.report};
     // Retire the previous circuit before controller teardown can emit input
     // events. The host adopts this generation on the bundle-loaded event.
+    setCircuitProjectGeneration(previousCircuitGeneration + 1);
     setLiveLogikusWorkspace(undefined);
     setLogikusGeneration(previousLogikusGeneration + 1);
     clearSimLabSaveFailure();
@@ -324,7 +327,7 @@ const applyBrickwrightInspection = (inspection, storage = localStorage) => {
         {outcome: 'loaded', document: inspection.passthrough} : null;
     return {...result, storageMode: sessionCad === undefined ? 'persistent' : 'session-cad', outcome: inspection.outcome, version: inspection.version,
         found: inspection.outcome === 'loaded', report: inspection.report, previousPreserved, previousSimLabRefusal, previousCadText, previousCadGeneration,
-        previousLogikusWorkspace, previousLogikusGeneration};
+        previousLogikusWorkspace, previousLogikusGeneration, previousCircuitGeneration};
 };
 
 /** Restore auxiliary state when the Scratch half fails after a successful apply. */
@@ -335,6 +338,7 @@ const rollbackBrickwrightInspection = (applied, storage = localStorage) => {
     const restored = replaceProjectState(storage, applied.previous);
     if (restored.outcome === 'loaded') {
         preservedBundle = applied.previousPreserved || null;
+        setCircuitProjectGeneration(applied.previousCircuitGeneration ?? getCircuitProjectGeneration());
         setLiveCadText(applied.previousCadText);
         setCadProjectGeneration(applied.previousCadGeneration ?? getCadProjectGeneration());
         setLiveLogikusWorkspace(applied.previousLogikusWorkspace);

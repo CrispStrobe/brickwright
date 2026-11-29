@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import JSZip from 'jszip';
 import {extractBrickwrightState} from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
-import {circuitAutosaveRecord, readCircuitOwner} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
+import {circuitAutosaveRecord, readCircuitOwner, getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tabPath = 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx';
@@ -113,10 +113,10 @@ for (const [outcome, sidecar] of Object.entries(cases)) {
             const flushSrc = slice('        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current',
                 '        this._designerShown =');
             const flush = new Function('localStorage', 'circuitAutosaveRecord', 'readCircuitOwner',
-                'prevProps', `${flushSrc}`);
+                'getCircuitProjectGeneration', 'prevProps', `${flushSrc}`);
             flush.call({props: {isVisible: false}, _boxRef: {current: null}, _designerShown: true,
-                state: {circuit: designerCircuit}}, storage, circuitAutosaveRecord, readCircuitOwner,
-            {isVisible: true});
+                state: {circuit: designerCircuit}, _circuitProjectGeneration: getCircuitProjectGeneration()},
+            storage, circuitAutosaveRecord, readCircuitOwner, getCircuitProjectGeneration, {isVisible: true});
             assert.deepEqual(storage.dump(), before,
                 `${outcome} sidecar partially replaced known project state`);
         } finally {

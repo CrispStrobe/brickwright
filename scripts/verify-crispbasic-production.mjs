@@ -403,6 +403,19 @@ async function openCadRobot (page) {
     await page.getByTestId('bw-cad-program-settings').click();
     const panel = page.getByTestId('bw-cad-circuit-panel');
     await panel.getByRole('combobox', {name: 'Circuit motor', exact: true}).first().waitFor();
+    // The drawer can render before its asynchronous catalog supplies options.
+    // Wait for the shipped bindings to appear in the actual public controls.
+    await page.waitForFunction(() => {
+        const panel = document.querySelector('[data-testid="bw-cad-circuit-panel"]');
+        if (!panel) return false;
+        const matches = (label, expected) => {
+            const inputs = panel.querySelectorAll(`select[aria-label="${label}"]`);
+            return inputs.length === expected.length &&
+                expected.every((value, index) => inputs[index].value === value);
+        };
+        return matches('Circuit motor', ['left', 'right']) &&
+            matches('CAD joint', ['drive-a', 'drive-b']);
+    });
     assert.deepEqual(await panel.getByRole('combobox', {name: 'Circuit motor', exact: true})
         .evaluateAll(inputs => inputs.map(input => input.value)), ['left', 'right']);
     assert.deepEqual(await panel.getByRole('combobox', {name: 'CAD joint', exact: true})

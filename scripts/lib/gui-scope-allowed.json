@@ -4,6 +4,7 @@
     "tests": [
       "test/arduboy.test.mjs",
       "test/avr-debug-live-event-breakpoint.test.mjs",
+      "test/circuit-project-replacement-ownership.test.mjs",
       "test/debug-js-core-step-depth-live.test.mjs",
       "test/microbit-pins-drive-circuit.test.mjs",
       "test/shipped-lesson-images.test.mjs",

@@ -95,7 +95,7 @@ describe('mounted project consumers obey replacement outcomes', () => {
         // (the default) while the Code tab is active. React state alone therefore
         // leaves a running program on the previous project's board.
         const applied = [...circuit.matchAll(
-            /this\.setState\(\{circuitData: (\w+)\}\);\s*\n\s*this\._applyToLiveCircuit\(\1\);/g)];
+            /this\.setState\(\{circuitData: (\w+)\}\);\s*\n\s*(?:const \w+ = )?this\._applyToLiveCircuit\(\1\);/g)];
         assert.equal(applied.length, 2,
             'both the restore and the replacement branch must hand their circuit to ' +
             `vm.runtime.circuitModel, not only to setState — found ${applied.length}`);
