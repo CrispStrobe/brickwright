@@ -345,7 +345,7 @@ class DebugPanel extends React.Component {
         const hasBootMedia = !!media;
         const kind = detail.kind === 'cardiac' ? 'cardiac' : detail.kind === 'cp1' ? 'cp1' : detail.kind === 'z80' ? 'z80'
             : detail.kind === 'eater6502' || detail.kind === '6502' ? 'eater6502'
-                : this.state.kind;
+                : detail.kind === 'i8086' || detail.kind === 'i8088' ? 'i8086' : this.state.kind;
         this.setState({machineConfig: detail.config, kind, runner: null,
             cardiacGeneration: (this.state.cardiacGeneration || 0) + 1,
             ui: {phase: 'idle', message: hasBootMedia ?
@@ -421,8 +421,10 @@ class DebugPanel extends React.Component {
                 }
                 const hasWiredRoute = currentParts.some(part => ['i8086', '8086', 'i8088', '8088'].includes(part.kind)) &&
                     i8086CanUseBreadboard(board, image);
-                const useWired = hasWiredRoute && await confirmAsync(
-                    'Run on the wired breadboard? Choose Cancel to use the virtual PC.');
+                const wiredExample = e.detail.wiredExample === true;
+                if (wiredExample && !hasWiredRoute) throw new Error('The example ROM requires its wired 8086 breadboard.');
+                const useWired = hasWiredRoute && (wiredExample || await confirmAsync(
+                    'Run on the wired breadboard? Choose Cancel to use the virtual PC.'));
                 i8086WiredConfig = useWired ? board : null;
                 i8086Hardware = useWired ? 'wired' : 'virtual';
             }
@@ -508,7 +510,7 @@ class DebugPanel extends React.Component {
         const owner = this._runnerPromise;
         const runner = await pending;
         if (this._runnerPromise !== owner) return false;
-        await runner.start({paused: nextKind === 'cp1'});
+        await runner.start({paused: nextKind === 'cp1' || e.detail.startPaused === true});
         // The runner reports attachment failures in state() rather than
         // rejecting start(). Promote that failure to the media completion
         // promise before the manager closes or a dead screen is mirrored.
@@ -540,6 +542,7 @@ class DebugPanel extends React.Component {
             this._installBlinkController(runner, e.detail.asmBlink);
         }
         if (io) this._installPcController(runner, {displayName: screen?.name,
+            blinkLed: e.detail.wiredExample === true,
             generatedDisplay: Boolean(displayName && screen?.name === displayName),
             keyboardName: runner.keyIn && !(Array.isArray(widgets) && widgets.some(w => w && w.source === 'keyIn'))
                 ? 'PC keyboard' : null});
@@ -1293,7 +1296,7 @@ class DebugPanel extends React.Component {
         setCircuitView({fullWidth: false, dock: 'controller'});
     }
 
-    _installPcController (runner, {displayName, generatedDisplay, keyboardName}) {
+    _installPcController (runner, {displayName, generatedDisplay, keyboardName, blinkLed}) {
         const runtime = this.props.vm?.runtime;
         const panel = runtime?.controllerPanel;
         if (!panel) return;
@@ -1306,10 +1309,13 @@ class DebugPanel extends React.Component {
         };
         if (generatedDisplay && !panel.getWidget(displayName)) created.add(displayName);
         if (keyboardName && !panel.getWidget(keyboardName)) created.add(keyboardName);
-        if (gpio && runner.setInput && runner.outputs) {
-            add('PC GPIO', 'bargraph', {segments: 8, min: 0, max: 255}, {x: 8, y: 8});
-            const input = runner.inputs.find(item => String(item.port).toUpperCase() === 'C');
-            if (input && !runner.board()) {
+        if (gpio && runner.outputs) {
+            add('PC GPIO', 'bargraph', {
+                segments: blinkLed ? 1 : 8, min: 0, max: blinkLed ? 1 : 255,
+                ...(blinkLed ? {label: 'PB0'} : {})
+            }, {x: 8, y: 8});
+            const input = runner.inputs?.find(item => String(item.port).toUpperCase() === 'C');
+            if (input && runner.setInput && !runner.board()) {
                 const name = 'PC switch';
                 add(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
                 const onInput = (kind, event) => {
@@ -1325,7 +1331,7 @@ class DebugPanel extends React.Component {
             if (active !== runner) return;
             if (gpio && panel.getWidget('PC GPIO')?.type === 'bargraph') {
                 const port = runner.outputs?.().find(item => String(item.port).toUpperCase() === (gpio === 'A' ? 'A' : 'B'));
-                const mask = port?.value ?? 0;
+                const mask = (port?.value ?? 0) & (blinkLed ? 1 : 255);
                 if (panel.getWidget('PC GPIO').state.value !== mask) panel.setBargraphValue('PC GPIO', mask);
             }
         };
@@ -2475,11 +2481,9 @@ class DebugPanel extends React.Component {
                     </React.Suspense>
                 ) : null}
 
-                {/* SWITCHES AND SENSORS. Mounted only when the machine
-                    declares inputs -- a panel of toggles that drive nothing
-                    is indistinguishable from a program ignoring the user, so
-                    the absence of hardware is the absence of the control. */}
-                {this.state.runner && Array.isArray(this.state.runner.inputs)
+                {/* Virtual 8255 switches drive the emulator directly. A wired
+                    machine reads its inputs from the circuit instead. */}
+                {this.state.runner && !this.state.runner.board() && Array.isArray(this.state.runner.inputs)
                     && this.state.runner.inputs.length ? (
                         <React.Suspense fallback={null}>
                             <SwitchPanel

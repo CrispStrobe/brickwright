@@ -69,6 +69,14 @@ try {
         }
     }
 
+    async function runGalleryRom(checkReset) {
+        await rightView('Debugger');
+        await page.getByTitle('Resume', {exact: true}).waitFor();
+        await rightView('Controller');
+        await checkReset();
+        await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+    }
+
     async function vdpHelloFrame(selector) {
         await page.waitForFunction(selector => {
             const canvas = document.querySelector(selector);
@@ -158,10 +166,22 @@ try {
     await page.close();
     page = await openPage();
 
+    await openExample('eater6502-crtc80', '6502 + 80×32 CRTC Text');
+    const crtcSelector = '[data-testid="bw-ctl-simplevga-CRTC Screen"] canvas';
+    await runGalleryRom(async () => {
+        assert.equal(await page.locator(crtcSelector).evaluateAll(nodes => nodes.some(canvas =>
+            canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+                .some((value, offset) => offset % 4 !== 3 && value > 30))), false);
+    });
+    await activeFrame('CRTC Screen', 640, 256);
+    console.log('The CRTC stays blank at reset and paints its banner after Run.');
+
     await openExample('eater6502-full-build', '6502 Computer with LCD');
-    await page.getByTestId('bw-ctl-lcd-LCD').waitFor();
-    await presets();
-    await page.getByTestId('bw-machine-preset-lcdhello').click();
+    const lcdDisplay = page.getByTestId('bw-ctl-lcd-LCD');
+    await lcdDisplay.waitFor();
+    await runGalleryRom(async () => {
+        assert.doesNotMatch(await lcdDisplay.getAttribute('data-shown') || '', /HI BRICKWRIGHT/);
+    });
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-ctl-lcd-LCD"]')
         ?.getAttribute('data-shown')?.includes('HI BRICKWRIGHT'));
     const lcd = await bindDisplay('lcd', 'lcd');
@@ -170,6 +190,11 @@ try {
     console.log('6502 LCD Hello reaches both the original and the manually bound Controller LCD.');
 
     await openExample('eater6502-vdp-hello', '6502 + VDP Video');
+    await runGalleryRom(async () => {
+        const frame = page.locator(vdpWidget);
+        assert.equal(await frame.evaluateAll(nodes => nodes.some(canvas =>
+            canvas.getContext('2d').getImageData(105, 88, 1, 1).data.slice(0, 3).every(v => v === 255))), false);
+    });
     await vdpHelloFrame(vdpWidget);
     await checkDebuggerHasNoVideo();
     await presets();

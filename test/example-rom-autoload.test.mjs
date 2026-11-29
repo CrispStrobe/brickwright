@@ -42,7 +42,7 @@ function extractBlock () {
 }
 
 /** Run the block against a fake example, circuit and window. */
-async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampleBoot = false, circuitFirmware}) {
+async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampleBoot = false, opts = {}, circuitFirmware}) {
     const events = [];
     const win = {
         dispatchEvent: (e) => events.push(e),
@@ -59,9 +59,9 @@ async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampl
     const warnings = [];
     const fakeConsole = {warn: (...a) => warnings.push(a.join(' '))};
     const fn = new Function('ex', 'data', 'fetch', 'window', 'CustomEvent', 'console', 'supportsWiredExampleBoot', 'opts',
-        `return (async function () { ${body}; return wiredMedia; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
-    const wiredMedia = await fn(ex, {parts}, fetch, win, win.CustomEvent, fakeConsole, supportsWiredExampleBoot, {circuitFirmware});
-    return {events, fetched, warnings, wiredMedia};
+        `return (async function () { ${body}; return {wiredMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
+    const result = await fn(ex, {parts}, fetch, win, win.CustomEvent, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware});
+    return {events, fetched, warnings, ...result};
 }
 
 describe('an example that declares a ROM loads it', () => {
@@ -120,6 +120,26 @@ describe('an example that declares a ROM loads it', () => {
         assert.equal(wiredMedia, circuitFirmware);
     });
 
+    test('opening the CRTC and VDP from Circuit stages their ROM without running it', async () => {
+        for (const id of ['eater6502-crtc80', 'eater6502-vdp-hello']) {
+            const args = {ex: {id, files: {rom: `${id}/rom.bin`}}, parts: [{kind: 'w65c02'}],
+                romBytes: [0xa9, 0x01], supportsWiredExampleBoot: true};
+            const gallery = await runBlock(args);
+            assert.equal(gallery.wiredMedia.startPaused, true, id);
+            assert.deepEqual(gallery.events, []);
+            const codeOrMachines = await runBlock({...args, opts: {activateCircuit: true}});
+            assert.equal(codeOrMachines.wiredMedia.startPaused, undefined, id);
+        }
+    });
+
+    test('8086 Blink stages the ROM for its wired machine at reset', async () => {
+        const {events, wiredMedia} = await runBlock({ex: {id: 'i8086-blink', files: {rom: 'i8086-blink/rom.bin'}},
+            parts: [{kind: 'i8086'}, {kind: 'i8255'}], romBytes: [0xfa], supportsWiredExampleBoot: true});
+        assert.deepEqual(events, []);
+        assert.deepEqual(wiredMedia, {slotId: 'rom', kind: 'i8086', name: 'rom.bin', profile: 'blink',
+            startPaused: true, wiredExample: true, bytes: Uint8Array.of(0xfa)});
+    });
+
     test('an example with no ROM dispatches nothing', async () => {
         const {events, fetched} = await runBlock({
             ex: {id: 'z80-bench', files: {circuit: 'z80-bench/circuit.json'}},
@@ -145,7 +165,7 @@ describe('an example that declares a ROM loads it', () => {
     test('a missing image is non-fatal and silent on the media path', async () => {
         // Non-fatal on purpose: a machine with no image is still the machine
         // the example wires, and the preset loader stays available.
-        const {events, warnings} = await runBlock({
+        const {events, warnings, mediaError} = await runBlock({
             ex: {id: 'eater6502-blink', files: {rom: 'eater6502-blink/rom.bin'}},
             parts: [{kind: 'w65c02'}],
             romOk: false,
@@ -153,5 +173,9 @@ describe('an example that declares a ROM loads it', () => {
         assert.deepEqual(events, [], 'a 404 must not put an empty image on the bench');
         assert.equal(warnings.length, 1, 'and it must say so rather than failing silently');
         assert.match(warnings[0], /HTTP 404/, 'the reason must survive into the warning');
+        assert.equal(mediaError, null);
+        const required = await runBlock({ex: {id: 'i8086-blink', files: {rom: 'i8086-blink/rom.bin'}},
+            parts: [{kind: 'i8086'}], romOk: false, supportsWiredExampleBoot: true});
+        assert.equal(required.mediaError, 'HTTP 404');
     });
 });
