@@ -357,3 +357,23 @@ test('MicroWeb uses a generated CGA pack with FUNSCII and admits only bounded AS
     await assert.rejects(readMicroWebIndex(new Blob(['<p>Grüße</p>'])), /ASCII HTML/);
     await assert.rejects(entry.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
 });
+
+test('WDe is grouped under 386 and starts with its own FAT12 sample', async () => {
+    const {createWdeSampleDisk, createWdeMachine} = await import('../overlay/scratch-gui/src/lib/bw-machines/wde-dos.js');
+    const {readXkimFatImage} = await import('../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js');
+    const item = libraryMedia.find(entry => entry.id === 'wde-dos');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'GPL-2.0-only');
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.freedosGuest, createWdeMachine);
+    await assert.rejects(createWdeMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+
+    const image = createWdeSampleDisk();
+    assert.equal(image.length, 64 * 1024);
+    assert.deepEqual(image.subarray(512, 1024), image.subarray(1024, 1536));
+    const [sample] = readXkimFatImage(image);
+    assert.equal(sample.name, 'SAMPLE.TXT');
+    assert.equal(new TextDecoder().decode(sample.bytes), 'BRICKWRIGHT FAT LAB\r\n');
+    image.fill(0);
+    assert.deepEqual(readXkimFatImage(createWdeSampleDisk()), [sample]);
+});

@@ -1,3 +1,4 @@
+import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
@@ -120,6 +121,11 @@ export const libraryMedia = [
         licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
+    {id: 'wde-dos', title: 'WDe 1.1 (FAT12)', machine: 'i80386', license: 'GPL-2.0-only',
+        licenseFile: wdeLicenseUrl, freedosGuest: createWdeMachine, freedosHelp: 'wdeHelp',
+        guestPackage: {url: wdeDownload, title: 'FreeDOS WDe 1.1 ZIP', localOnly: true},
+        supportSource: {title: 'FAT12 exercise',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8905aa6/projects/wde-fat12/README.md'}},
     {id: 'ldebug-dos', title: 'lDebug r10 (DOS)', machine: 'i80386', license: 'MIT',
         licenseFile: ldebugManual, freedosGuest: createLdebugMachine, freedosHelp: 'ldebugHelp',
         guestPackage: {url: ldebugDownload, title: 'Original lDebug r10 ZIP', localOnly: true},
