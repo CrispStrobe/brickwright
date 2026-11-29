@@ -282,3 +282,26 @@ test('TinyASM Code opens uploaded source and its rebuild keeps the original gues
     abort.abort();
     await assert.rejects(code.rebuild(code.text, abort.signal), {name: 'AbortError'});
 });
+
+test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on the AT profile', async () => {
+    const entry = libraryMedia.find(item => item.id === 'mikeos-4.7');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.license, 'BSD-3-Clause');
+    assert.match(libraryLicenseUrl(entry), /mikeos[.]sourceforge[.]net\/LICENSE[.]TXT$/);
+    const bytes = new Uint8Array(1440 * 1024);
+    bytes[512] = 42;
+    const member = entry.localFloppy.archive.member;
+    const zip = new JSZip();
+    zip.file(member, bytes);
+    const archived = await zip.generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    const sample = {...entry, localFloppy: {...entry.localFloppy, sha256: await sha256Hex(bytes),
+        archive: {member, size: archived.length, sha256: await sha256Hex(archived)}}};
+    for (const media of [bytes, archived]) {
+        const {config, fetcher} = await readLibraryFloppy(new Blob([media]), sample);
+        assert.equal(config.machineConfig, 'freedos-vga');
+        assert.deepEqual(config.slots.floppy.geometry, {cylinders: 80, heads: 2, sectors: 18, bytesPerSector: 512});
+        assert.deepEqual(fetcher(config.slots.floppy).bytes, bytes);
+    }
+    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
+    await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
+});

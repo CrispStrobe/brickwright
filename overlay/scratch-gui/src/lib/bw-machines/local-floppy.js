@@ -34,13 +34,24 @@ export async function readLocalXtFloppy (file) {
 }
 
 export async function readLibraryFloppy (file, {title, machine, localFloppy}, signal) {
-    const {cylinders, sha256, name} = localFloppy;
+    const {cylinders, sectors = 9, sha256, name, archive} = localFloppy;
     signal?.throwIfAborted();
-    const geometry = xtFloppyGeometry(cylinders);
+    const geometry = xtFloppyGeometry(cylinders, sectors);
     const size = geometry.cylinders * geometry.heads * geometry.sectors * geometry.bytesPerSector;
-    if (file?.size !== size) throw new Error(`Choose the original ${name} (${size / 1024} KiB).`);
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const zipped = archive && file?.size === archive.size;
+    if (file?.size !== size && !zipped) {
+        throw new Error(`Choose the original ${name} (${size / 1024} KiB)${archive ? ' or release ZIP' : ''}.`);
+    }
+    let bytes = new Uint8Array(await file.arrayBuffer());
     signal?.throwIfAborted();
+    if (zipped) {
+        if (bytes.length !== archive.size || await sha256Hex(bytes) !== archive.sha256) {
+            throw new Error('Release ZIP checksum differs. Choose the original archive.');
+        }
+        const {default: JSZip} = await import('jszip');
+        const zip = await JSZip.loadAsync(bytes);
+        bytes = await zip.file(archive.member).async('uint8array');
+    }
     if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
         throw new Error(`${name} checksum differs. Choose the original disk image.`);
     }
@@ -48,5 +59,5 @@ export async function readLibraryFloppy (file, {title, machine, localFloppy}, si
     if (machine === 'i80386') {
         return localFloppyMedia(localFreedosVgaMachine({floppy: {size: bytes.length, name: title}}), bytes);
     }
-    return pcXtFloppy({title, bytes, cylinders, provenance: {source: 'local-verified-floppy'}});
+    return pcXtFloppy({title, bytes, cylinders, sectors, provenance: {source: 'local-verified-floppy'}});
 }

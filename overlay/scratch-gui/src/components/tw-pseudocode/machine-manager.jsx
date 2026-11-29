@@ -732,7 +732,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </>}>
                                             {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
                                                 {item.localFloppy ? item.localFloppy.name : t('freedosMedia')}{' '}
-                                                <input type="file" accept={item.localFloppy ? '.img,.ima' : '.zip,.img,.ima'}
+                                                <input type="file" accept={item.localFloppy ? (item.localFloppy.archive ? '.zip,.flp,.img,.ima' : '.img,.ima') : '.zip,.img,.ima'}
                                                     data-testid={item.localFloppy ? 'bw-mm-local-floppy' : 'bw-mm-freedos-guest-media'}
                                                     disabled={launching !== null}
                                                     onChange={event => {
@@ -902,7 +902,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </>}>
                                             <div style={fieldsStyle}>
                                                 {[
-                                                    ['floppy', t('floppy'), '.img,.ima,.dsk'],
+                                                    ['floppy', t('floppy'), '.img,.ima,.dsk,.flp'],
                                                     ['hdd', 'HDD', '.img,.ima'],
                                                     ['bios', 'AT BIOS', '.rom,.bin'],
                                                     ['vgaRom', 'VGA ROM', '.rom,.bin'],
