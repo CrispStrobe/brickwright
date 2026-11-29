@@ -1,6 +1,8 @@
 import React from 'react';
 import MachineScreenHeader from './machine-screen-header.jsx';
 import useMachineExport from './use-machine-export.js';
+import downloadBlob from '../../lib/download-blob.js';
+import {readDosFloppyFiles, XKIM_SHORT_NAME} from '../../lib/bw-machines/kim1-xkim-fat.js';
 import {saveDiskImage} from '../../lib/bw-machines/disk-image-download.js';
 import {makeT} from '../../lib/bw-i18n.js';
 import {keyToBytes} from '../../lib/bw-debug/terminal-keys.js';
@@ -8,8 +10,10 @@ import {pcSet1Bytes} from '../../lib/bw-machines/pc-scancodes.js';
 import {ps2ButtonBit, ps2Delta} from '../../lib/bw-machines/ps2-pointer.js';
 
 const exportHelp = makeT({
-    en: {save: 'Save your work in the guest, then use Save image to download a copy of the floppy.'},
-    de: {save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.'}
+    en: {save: 'Save your work in the guest, then use Save image to download a copy of the floppy.',
+        missing: '{name} is missing. Wait for the guest build to finish or check its output.'},
+    de: {save: 'Speichere deine Arbeit im Gastsystem. Mit Abbild speichern lädst du eine Kopie der Diskette herunter.',
+        missing: '{name} fehlt. Warte auf den Build im Gastsystem oder prüfe dessen Ausgabe.'}
 });
 
 const spectrumSpecialKeys = {
@@ -38,6 +42,9 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     const {runExport, exportBusy, exportError} = useMachineExport(captureFloppy);
     const keyboardHelp = (keyIn || serialIn) && (mouseIn ? 'Click the screen to use the keyboard and mouse.'
         : 'Click the screen to type into the machine.');
+    const declaredOutput = widget.config.floppyExportFile;
+    const output = captureFloppy && typeof declaredOutput === 'string' && XKIM_SHORT_NAME.test(declaredOutput)
+        ? declaredOutput.toUpperCase() : null;
     const help = [keyboardHelp, captureFloppy && exportHelp(locale, 'save')].filter(Boolean).join(' ');
     React.useEffect(() => {
         const el = canvas.current;
@@ -157,6 +164,14 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
                 display: 'flex', flexDirection: 'column', outline: focused ? '2px solid #60a5fa' : 'none'}}>
             <MachineScreenHeader locale={locale} title={widget.name}
                 help={help} isFullScreen={isFullScreen} onToggleFullScreen={onToggleFullScreen && toggleFull}
+                exportFileName={output}
+                onExportFiles={output && (() => runExport(async isCurrent => {
+                    const files = readDosFloppyFiles(await captureFloppy());
+                    if (!isCurrent()) return;
+                    const file = files.find(entry => entry.name === output);
+                    if (!file?.bytes.length) throw new Error(exportHelp(locale, 'missing', {name: output}));
+                    await downloadBlob(file.name, new Blob([file.bytes], {type: 'application/octet-stream'}));
+                }))}
                 onExportImage={captureFloppy && (() => runExport(isCurrent =>
                     saveDiskImage('freedos-session.img', captureFloppy(), isCurrent)))} exportBusy={exportBusy} />
             {exportError && <div role="alert" style={{padding: '4px 8px', color: '#fecaca'}}>{exportError}</div>}

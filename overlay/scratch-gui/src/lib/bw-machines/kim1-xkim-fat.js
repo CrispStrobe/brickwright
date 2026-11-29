@@ -8,7 +8,7 @@ export const XKIM_SHORT_NAME = /^[a-z0-9_-]{1,8}(\.[a-z0-9_-]{1,3})?$/i;
 
 const mbrFatTypes = new Set([0x01, 0x04, 0x06, 0x0b, 0x0c, 0x0e]);
 const physicalSectorSize = 512;
-const dosFileLimit = 256 * 1024;
+const dosFileLimit = 512 * 1024;
 const fail = reason => { throw new Error(`xKIM FAT image: ${reason}`); };
 
 function readVolume (disk, start, end) {
