@@ -44,7 +44,7 @@ export async function readFreedosGuestPackage (file, {title, name, size, sha256,
     return Promise.all(files.map(async fileName => {
         const entry = archive.file(directory ? `${directory}/${fileName}` : fileName);
         if (!entry) throw new Error(`The ${name} ZIP is missing ${fileName}.`);
-        return {name: fileName.toUpperCase(), bytes: await entry.async('uint8array')};
+        return {name: fileName.split('/').pop().toUpperCase(), bytes: await entry.async('uint8array')};
     }));
 }
 

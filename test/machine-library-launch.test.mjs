@@ -124,6 +124,9 @@ test('FreeDOS guest packages verify the archive and extract only the declared me
     assert.deepEqual(await readFreedosGuestPackage(file, release), [
         {name: 'START.EXE', bytes: Uint8Array.of(1, 2, 3)}
     ]);
+    assert.deepEqual(await readFreedosGuestPackage(file, {...release, directory: '', files: ['game/start.exe']}), [
+        {name: 'START.EXE', bytes: Uint8Array.of(1, 2, 3)}
+    ]);
     await assert.rejects(readFreedosGuestPackage(new Blob([new Uint8Array(file.size)]), release), /checksum differs/);
     await assert.rejects(readFreedosGuestPackage(file, {...release, files: ['missing.exe']}), /missing missing[.]exe/);
 });
@@ -324,4 +327,15 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     const abort = new AbortController();
     abort.abort();
     assert.throws(() => code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+});
+
+test('lDebug is a local 386 guest with the original TinyASM branch program', async () => {
+    const {ldebugBranchProgram} = await import('../overlay/scratch-gui/src/lib/bw-machines/ldebug-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'ldebug-dos');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.guestPackage.localOnly, true);
+    const program = ldebugBranchProgram();
+    assert.equal(await sha256Hex(program), 'b2beef4e2347c07849f1a2a321b7f2acbf797fc292e840cec61ff616bfb5a513');
+    program[0] = 0;
+    assert.equal(ldebugBranchProgram()[0], 0xb8);
 });

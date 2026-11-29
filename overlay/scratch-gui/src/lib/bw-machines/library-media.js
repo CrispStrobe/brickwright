@@ -1,3 +1,4 @@
+import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
@@ -114,6 +115,11 @@ export const libraryMedia = [
     {id: 'amb-reader', title: 'AMB Reader (DOS)', machine: 'i8086', license: 'MIT',
         licenseFile: ambProjectUrl, freedosGuest: createAmbMachine, freedosHelp: 'ambHelp',
         guestPackage: {url: ambReaderUrl, title: 'AMB Reader ZIP', localOnly: true}, guestFile: {label: 'ambBook', accept: '.amb', testId: 'bw-mm-freedos-guest-book'}},
+    {id: 'ldebug-dos', title: 'lDebug r10 (DOS)', machine: 'i80386', license: 'MIT',
+        licenseFile: ldebugManual, freedosGuest: createLdebugMachine, freedosHelp: 'ldebugHelp',
+        guestPackage: {url: ldebugDownload, title: 'Original lDebug r10 ZIP', localOnly: true},
+        supportSource: {title: 'Branch exercise',
+            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/0de786b/projects/ldebug-r10/README.md'}},
     {id: 'uhex-dos', title: 'uHex 1.0.4a (DOS)', machine: 'i80386', license: 'BSD-2-Clause',
         licenseFile: uhexProjectUrl, freedosGuest: createUhexMachine, freedosHelp: 'uhexHelp',
         guestPackage: {url: uhexDownloadUrl, title: 'FreeDOS uHex ZIP', localOnly: true}},
