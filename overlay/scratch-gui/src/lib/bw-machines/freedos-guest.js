@@ -49,7 +49,7 @@ export async function readFreedosGuestPackage (file, {title, name, size, sha256,
 }
 
 export async function createFreedosGuest (floppy, {title, machine = 'i80386',
-    floppyFormat = machine === 'i8086' ? '720k' : '120m', readFiles, startup}, signal) {
+    floppyFormat = machine === 'i8086' ? '720k' : '120m', readFiles, readHardDiskFiles, hardDiskLabel, startup}, signal) {
     signal?.throwIfAborted();
     const format = bootMedia[floppyFormat];
     const source = await readFreedosFloppy(floppy, format);
@@ -66,6 +66,20 @@ export async function createFreedosGuest (floppy, {title, machine = 'i80386',
     if (machine === 'i8086') {
         return pcXtFloppy({title, bytes, cylinders: 80, sectors: format.sectors, provenance: {source: 'local-freedos-guest'}});
     }
-    const config = localFreedosVgaMachine({floppy: {size: bytes.length, name: title}});
-    return localFloppyMedia(config, bytes);
+    const floppyMedia = {size: bytes.length, name: title};
+    if (!readHardDiskFiles) return localFloppyMedia(localFreedosVgaMachine({floppy: floppyMedia}), bytes);
+
+    const geometry = {cylinders: 306, heads: 4, sectors: 17};
+    const [{buildFat16}, hardDiskFiles] = await Promise.all([
+        import('bw-board/experimental/i80386-fat16.js'), readHardDiskFiles()
+    ]);
+    signal?.throwIfAborted();
+    const files83 = hardDiskFiles.map(({name, bytes: fileBytes}) => {
+        const [base, extension = ''] = name.split('.');
+        return {name: base.padEnd(8) + extension.padEnd(3), bytes: fileBytes};
+    });
+    const {image} = buildFat16({geometry, volLabel: hardDiskLabel, files: files83});
+    const config = localFreedosVgaMachine({floppy: floppyMedia, hdd: {size: image.length}});
+    const media = localFloppyMedia(config, bytes);
+    return {...media, fetcher: ref => ref.url === 'local-media:hdd' ? {bytes: image} : media.fetcher(ref)};
 }
