@@ -378,7 +378,12 @@ class DebugPanel extends React.Component {
         }
     }
 
+    _ownsCodeMedia (detail) {
+        return !detail?.codeRoute || detail.codeRoute === this.props.vm?.runtime?.bwCodeRunRoute;
+    }
+
     async _bootFromMedia (e) {
+        if (!this._ownsCodeMedia(e.detail)) return false;
         const {slotId, bytes, kind, profile, name, romAt, chips, widgets, geometry} = e.detail || {};
         // A RISC-V program from the local RV32IM assembler carries a loadable
         // {entry, segments} image, not a flat ROM — the one media that is not
@@ -454,6 +459,7 @@ class DebugPanel extends React.Component {
             i8086Hardware,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
+            codeRoute: Boolean(e.detail?.codeRoute),
             dosArgs,
             dosFiles,
             dosVariant,
@@ -620,6 +626,7 @@ class DebugPanel extends React.Component {
      * build behaves as it always did.
      */
     _onAsmRomReady (e) {
+        if (!this._ownsCodeMedia(e.detail)) return false;
         // THE SAME PROGRAM, DELIVERED TWICE — the media-load guard in
         // _bootFromMedia, for the ASM hand-off. circuit-tab re-dispatches the
         // stashed detail a frame later (machineBooted / re-entering Circuit),
@@ -643,7 +650,7 @@ class DebugPanel extends React.Component {
         if (format === 'riscv' && image) {
             return this._onMediaLoad({detail: {
                 kind: 'riscv32', riscvImage: image, riscvEcallTraps: false,
-                name: 'assembled RISC-V program'
+                name: 'assembled RISC-V program', codeRoute: e.detail?.codeRoute
             }});
         }
         // A compiled Arduino sketch (the C tab's ▶ Run sketch) is an Intel HEX
@@ -680,7 +687,7 @@ class DebugPanel extends React.Component {
             ...(e.detail?.machineConfig6502 ? {machineConfig6502: e.detail.machineConfig6502} : {}),
             kind: target === 'z80' ? 'z80'
                 : target === 'i8086' ? 'i8086' : 'eater6502',
-            name: 'assembled image', asmBlink: e.detail?.asmBlink,
+            name: 'assembled image', asmBlink: e.detail?.asmBlink, codeRoute: e.detail?.codeRoute,
             bootCompletion: e.detail?.bootCompletion
         }});
     }
@@ -747,6 +754,7 @@ class DebugPanel extends React.Component {
         };
         window.addEventListener('bw-cardiac-run', this._onCardiacRun);
         window.addEventListener('bw-cardiac-pause', this._onCardiacPause);
+        window.addEventListener('bw-code-run-route-change', this._onCodeRunRouteChange);
         window.addEventListener('bw-machine-media-load', this._onMediaLoad);
         window.addEventListener('bw-asm-rom-ready', this._onAsmRomReady);
         // Replay what was dispatched before this panel existed: the panel
@@ -863,11 +871,27 @@ class DebugPanel extends React.Component {
     // target kind to match the architecture. The user can still override
     // it via the picker — this only sets the default so an Arduino project
     // does not start with "Simulated (emu8051)" selected.
+    _onCodeRunRouteChange = ({detail}) => {
+        if (detail?.vm !== this.props.vm) return;
+        const {deviceChanged} = detail;
+        const codeMedia = this._bootMedia?.codeRoute || this._codeFirmware || this._lastMediaDetail?.codeRoute;
+        if (!deviceChanged && !codeMedia) return;
+        this._teardownRunner();
+        this._bootMedia = null;
+        this._codeFirmware = false;
+        this._userFirmware = null;
+        this._lastMediaDetail = null;
+        this._lastAsmDetail = null;
+        this.setState({runner: null, firmwareName: '', ui: {phase: 'idle', message: ''},
+            ...(deviceChanged ? {machineConfig: null} : {})}, () => this.syncDeviceKind());
+    };
+
     syncDeviceKind () {
         const rt = this.props.vm && this.props.vm.runtime;
         if (!rt) return;
-        const core = rt.bwDeviceCore;
-        const dev = rt.bwDeviceId;
+        const selected = rt.bwCodeDebuggerTarget;
+        const core = selected ? selected.core : rt.bwDeviceCore;
+        const dev = selected ? selected.device : rt.bwDeviceId;
         const cardiacSelected = window.__bwMachineExtracted?.kind === 'cardiac';
         const cp1Selected = window.__bwMachineExtracted?.kind === 'cp1';
         const key = `${core}/${dev}/${cp1Selected}/${cardiacSelected}`;
@@ -882,7 +906,8 @@ class DebugPanel extends React.Component {
             attiny88: 'attiny88', attiny85: 'attiny85',
             'arduino-mega': 'atmega2560', atmega2560: 'atmega2560',
             pico: 'rp2040js', stm32f030: 'stm32f0', esp8266: 'esp8266', eater6502: 'eater6502',
-            z80: 'z80', zx48: 'z80', zx128: 'z80', i8086: 'i8086',
+            z80: 'z80', zx48: 'z80', zx128: 'z80', i8086: 'i8086', i80286: 'i80286', i80386: 'i80386',
+            riscv32: 'riscv32',
         };
         // i8086 was MISSING from this map while the 8086 debug target,
         // extractor and machine were all present: choosing the 8086 (or
@@ -899,12 +924,12 @@ class DebugPanel extends React.Component {
         // longer exists) falls back to the map rather than a dead panel.
         let stored = null;
         try { stored = localStorage.getItem(`bw-emulator-pref:${dev}`); } catch { /* private mode */ }
-        const preferred = stored || DEVICE_TO_KIND[dev] || CORE_TO_KIND[core];
+        const preferred = stored || DEVICE_TO_KIND[dev] || CORE_TO_KIND[core] || (selected && 'emulator');
         const kind = cardiacSelected ? 'cardiac' : cp1Selected ? 'cp1' : (['cp1', 'cardiac'].includes(preferred) ? 'emulator' : preferred);
         if (kind && kind !== this.state.kind) {
             // Changing the kind while a runner exists would leave it on the
             // wrong engine. Destroy it so the next Start creates a fresh one.
-            this._teardownRunner();
+            if (this._runnerPromise || this.state.runner) this._teardownRunner();
             this.setState({ kind, runner: null, ui: { phase: 'idle', message: '' } });
         }
     }
@@ -944,6 +969,7 @@ class DebugPanel extends React.Component {
         if (this._userFirmware === firmware && this._runnerPromise &&
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
         this._userFirmware = firmware;
+        this._codeFirmware = Boolean(detail?.codeRoute);
         this._teardownRunner();
         return new Promise(resolve => this.setState({
             firmwareName: firmware.name,
@@ -1014,6 +1040,7 @@ class DebugPanel extends React.Component {
         window.removeEventListener('bw-cardiac-run', this._onCardiacRun);
         window.removeEventListener('bw-cardiac-pause', this._onCardiacPause);
         if (this._onBoardSource) window.removeEventListener('bw-board-source', this._onBoardSource);
+        window.removeEventListener('bw-code-run-route-change', this._onCodeRunRouteChange);
         window.removeEventListener('bw-machine-media-load', this._onMediaLoad);
         window.removeEventListener('bw-asm-rom-ready', this._onAsmRomReady);
         this._teardownRunner();

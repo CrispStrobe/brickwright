@@ -4,6 +4,16 @@ import test from 'node:test';
 
 import {isMachinePickerBackdrop} from '../overlay/scratch-gui/src/components/tw-pseudocode/machine-picker-view.js';
 import {editorOverflowStyles} from '../overlay/scratch-gui/src/components/tw-pseudocode/editor-overflow-styles.js';
+import {balancedAfter} from './helpers/js-scope.mjs';
+
+const importer = readFileSync(new URL(
+    '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const languageRenderer = source => balancedAfter(source, 'const renderLanguages = menu => (', '(', ')');
+const assertPlainLanguageNames = source => {
+    const languages = languageRenderer(source);
+    assert.doesNotMatch(languages, /<Icon|>＋ \{label\}/);
+    assert.match(languages, /onClick=\{open\}>\{LANG_LABEL\[language\] \|\| label\}/);
+};
 
 test('the Mac machine picker closes only when a click lands outside its dialog bounds', () => {
     const dialog = {getBoundingClientRect: () => ({left: 15, right: 200, top: 25, bottom: 350})};
@@ -22,9 +32,17 @@ test('the Code overflow machine picker lays out its icon and label as one row', 
 });
 
 test('the language overflow lists plain names for both active and optional languages', () => {
-    const importer = readFileSync(new URL(
-        '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-    const languages = importer.slice(importer.indexOf('const renderLanguages ='), importer.indexOf('const codeTools ='));
-    assert.doesNotMatch(languages, /<Icon|>＋ \{label\}/);
-    assert.match(languages, /onClick=\{open\}>\{LANG_LABEL\[language\] \|\| label\}/);
+    assertPlainLanguageNames(importer);
+});
+
+for (const [name, anchor, decoration] of [
+    ['an active language icon', 'style={languageTabStyle(active)}>', '<Icon name="language" />'],
+    ['an optional language icon', 'onClick={open}>', '<Icon name="language" />'],
+    ['an optional language plus prefix', 'onClick={open}>', '＋ {label}']
+]) test(`the language-name guard rejects ${name} inside the actual renderer`, () => {
+    const languages = languageRenderer(importer);
+    assert.equal(languages.split(anchor).length, 2, 'the mutation targets exactly one language choice');
+    const altered = languages.replace(anchor, anchor + decoration);
+    assert.throws(() => assertPlainLanguageNames(importer.replace(languages, altered)),
+        {code: 'ERR_ASSERTION', operator: 'doesNotMatch'});
 });

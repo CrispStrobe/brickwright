@@ -43,6 +43,9 @@ export const basicProfileChoices = device => {
     return [...new Map(candidates.map(profile => [profile.id, profile])).values()];
 };
 
+export const basicProfileCompatible = (profile, device) =>
+    Boolean(profile && (profile.browser || profile.device === device || (!device && profile.id === 'bbc')));
+
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
 export function standaloneBasicDrafts (buffers) {

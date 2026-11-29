@@ -135,6 +135,65 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(title, 'Table worksheet');
 });
 
+test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
+    const debugSource = readFileSync(new URL(
+        '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
+    const Debugger = new Function('window', 'localStorage', `return class {
+        ${codeEditorMethod(debugSource, '_onCodeRunRouteChange = ({detail}) => {')}
+        ${codeEditorMethod(debugSource, 'syncDeviceKind () {')}
+    }`)({}, {getItem: () => null});
+    const vm = {runtime: {bwDeviceCore: 'i8086', bwDeviceId: 'i8086'}};
+    const debuggerPanel = new Debugger();
+    debuggerPanel.props = {vm};
+    debuggerPanel.state = {kind: 'i8086', runner: {}, machineConfig: {name: 'DOS bench'}};
+    debuggerPanel._bootMedia = {codeRoute: true};
+    let releases = 0;
+    debuggerPanel._teardownRunner = () => { releases++; };
+    debuggerPanel.setState = (patch, done) => { Object.assign(debuggerPanel.state, patch); done?.(); };
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'syncCodeRunRoute () {'), {
+        DEVICE_BY_ID: {i8086: {core: 'i8086'}, pico: {core: 'rp2040'}},
+        CustomEvent: class { constructor (_type, option) { this.detail = option.detail; } },
+        window: {dispatchEvent: event => debuggerPanel._onCodeRunRouteChange(event)}
+    });
+    const editor = new Editor();
+    editor.props = {vm};
+    editor.state = {lang: 'c', output: '42'};
+    let device = 'i8086';
+    editor.codeDevice = () => device;
+    editor.setState = update => Object.assign(editor.state, update(editor.state));
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 0);
+    device = 'pico';
+    editor.state.lang = 'python';
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 1);
+    assert.equal(editor.state.output, null);
+    assert.equal(debuggerPanel._bootMedia, null);
+    assert.equal(debuggerPanel.state.machineConfig, null);
+    assert.equal(debuggerPanel.state.kind, 'rp2040js');
+    assert.equal(vm.runtime.bwDeviceId, 'i8086', 'the saved project hardware stays intact');
+    debuggerPanel._bootMedia = {manual: true};
+    editor.state.lang = 'c';
+    editor.syncCodeRunRoute();
+    assert.equal(releases, 1, 'a language change preserves independently opened media');
+});
+
+test('unchecking an already unnumbered BASIC draft still allows adding line numbers', () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'changeBasicLineNumbers (enabled) {'));
+    const editor = new Editor();
+    let code = 'PRINT "Hallo"';
+    editor.codeDocumentSnapshot = () => ({lang: 'basic'});
+    editor.activeCode = () => code;
+    editor.setGenOpt = () => {};
+    editor.setActiveCode = (text, callback) => { code = text; callback(); };
+    editor.changeBasicLineNumbers(false);
+    assert.equal(code, 'PRINT "Hallo"');
+    editor.changeBasicLineNumbers(true);
+    assert.equal(code, '1 PRINT "Hallo"');
+    editor.changeBasicLineNumbers(false);
+    assert.equal(code, 'PRINT "Hallo"');
+});
+
 test('Pico Python shows executable MicroPython and preserves active-low GPIO', async () => {
     const code = 'DEVICE PICO\nPIN led1 = GP25 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1\n';
     const {editor} = fixture({code, target: 'pico'});

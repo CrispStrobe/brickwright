@@ -8,23 +8,26 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {pythonCodeProfiles, selectedPythonCodeProfile} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const signatures = [
     'async run () {', 'async runPicoSim (pythonSource = null) {', 'stopPicoSim () {',
+    'pythonProfiles (target = this.currentDevice()) {', 'selectPythonRunProfile (id) {',
+    'async deployToPico (pythonSource = null) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
-    'async setDevice (deviceId) {', 'componentDidUpdate (prevProps, prevState) {',
+    'async setDevice (deviceId) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
     'componentWillUnmount () {'
 ];
 const actualMethods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
 let substitutedImports = 0;
 const methods = actualMethods.replace(
-    /\bimport\(\s*(?:\/\*[\s\S]*?\*\/\s*)?(['"])\.\.\/\.\.\/lib\/(pico-sim-run|pico-firmware)\.js\1\s*\)/g,
+    /\bimport\(\s*(?:\/\*[\s\S]*?\*\/\s*)?(['"])\.\.\/\.\.\/lib\/(pico-sim-run|pico-firmware|pico-tauri-transport|pico-repl)\.js\1\s*\)/g,
     (_match, _quote, name) => { substitutedImports++; return `loadPicoBoundary(${JSON.stringify(name)})`; }
 );
-assert.equal(substitutedImports, 2, 'control exactly the helper and firmware imports, leaving actual methods intact');
+assert.equal(substitutedImports, 5, 'control only the simulator, firmware and USB boundaries');
 
 const authoredPython = '# Keep the exact visible source — including comments.\n' +
     'total = -3 // 2\nfor value in [1, 2]:\n    if value == 2:\n        break\nprint(total)\n';
@@ -37,7 +40,10 @@ const deferred = () => {
 const runtime = () => ({stc: {device: 'pico', pins: [{name: 'led', pin: 'GP25'}]},
     on () {}, removeListener () {}});
 
-function fixture ({lang = 'python', waitForFirmware = false} = {}) {
+function fixture ({lang = 'python', waitForFirmware = false, usbAvailable = false} = {}) {
+    const usbWrites = [];
+    const persisted = new Map();
+    let usbCloses = 0;
     const requests = [];
     const publications = [];
     const updates = [];
@@ -77,16 +83,33 @@ function fixture ({lang = 'python', waitForFirmware = false} = {}) {
     };
     const Editor = codeDocumentEditorClass(source, methods, {
         AbortController,
-        window: {removeEventListener () {}, dispatchEvent () {}},
+        window: {removeEventListener () {}, dispatchEvent () {},
+            ...(usbAvailable ? {__TAURI__: {core: {}}} : {})},
+        localStorage: {setItem: (key, value) => persisted.set(key, value)},
+        pythonCodeProfiles,
+        selectedPythonCodeProfile,
         DEVICE_BY_ID: {pico: {}, microbit: {}},
         notifyEditorMenuActions () {},
         setTimeout: callback => { const id = ++timerId; pendingTimers.set(id, callback); return id; },
         clearTimeout: id => pendingTimers.delete(id),
-        loadPicoBoundary: async name => name === 'pico-sim-run' ? {startPicoSimRun} : {
-            loadPicoFirmware: async () => {
+        loadPicoBoundary: async name => {
+            if (name === 'pico-sim-run') return {startPicoSimRun};
+            if (name === 'pico-firmware') return {loadPicoFirmware: async () => {
                 firmwareLoads++;
                 return waitForFirmware ? firmwareGate.promise : firmware;
-            }
+            }};
+            if (name === 'pico-tauri-transport') return {
+                available: () => usbAvailable,
+                listPorts: async () => ['/dev/cu.usbmodem1'],
+                openTransport: async path => ({
+                    path,
+                    close: async () => { usbCloses++; }
+                })
+            };
+            assert.equal(name, 'pico-repl');
+            return {createPicoRepl: transport => ({
+                deployMainPy: async code => usbWrites.push({path: transport.path, code})
+            })};
         },
         createCodeExecutionSession () { throw new Error('Pico source must not fall through to the generic worker'); }
     });
@@ -100,7 +123,7 @@ function fixture ({lang = 'python', waitForFirmware = false} = {}) {
             eventsMode: false, basicProfile: 'bbc', basicLineNumbers: true, jsExecution: 'classic',
             status: '', output: null},
         L: {picoSimStopped: 'Pico stopped', picoSimNoFirmware: 'No Pico firmware',
-            deployPicoFail: message => `Pico failed: ${message}`},
+            deployPicoDone: 'Pico deployed', deployPicoFail: message => `Pico failed: ${message}`},
         lib () { throw new Error('Running visible authored Python must not regenerate Pseudo'); },
         invalidateArcadeReport () {},
         loadCatalog () {},
@@ -123,7 +146,8 @@ function fixture ({lang = 'python', waitForFirmware = false} = {}) {
         runtime: 'pico-micropython', options: editor.genOpts(lang)});
     editor.state = {...editor.state, ...editor.codeDocumentState(projection)};
     editor.setActiveCode(authoredPython);
-    return {editor, requests, publications, updates, firmware, firmwareGate,
+    return {editor, requests, publications, updates, firmware, firmwareGate, persisted, usbWrites,
+        get usbCloses () { return usbCloses; },
         get firmwareLoads () { return firmwareLoads; }};
 }
 
@@ -156,6 +180,34 @@ for (const lang of ['python', 'micropython']) {
         assert.equal(editor.props.vm.runtime.bwRunBoard, undefined);
     });
 }
+
+test('Python profile choices follow the owning machine and USB transport availability', () => {
+    const ids = profiles => profiles.map(profile => profile.id);
+    assert.deepEqual(ids(pythonCodeProfiles('python', null, true)), ['skulpt']);
+    assert.deepEqual(ids(pythonCodeProfiles('python', 'spike', true)), ['skulpt']);
+    assert.deepEqual(ids(pythonCodeProfiles('python', 'pico', true)), ['pico-simulator', 'pico-usb']);
+    const simulatorOnly = pythonCodeProfiles('micropython', 'pico', false);
+    assert.deepEqual(ids(simulatorOnly), ['pico-simulator']);
+    assert.equal(selectedPythonCodeProfile(simulatorOnly, 'pico-usb').id, 'pico-simulator');
+    assert.deepEqual(ids(pythonCodeProfiles('javascript', 'pico', true)), []);
+    assert.deepEqual(ids(pythonCodeProfiles('micropython', 'microbit', true)), []);
+});
+
+test('the Pico USB profile runs the authored Python buffer and preserves the target', async () => {
+    const f = fixture({usbAvailable: true});
+    const {editor} = f;
+    editor.selectPythonRunProfile('skulpt');
+    assert.equal(editor.state.pythonRunProfile, undefined);
+    editor.selectPythonRunProfile('pico-usb');
+    assert.equal(f.persisted.get('bw-python-run-profile'), 'pico-usb');
+    await editor.run();
+    assert.deepEqual(f.usbWrites, [{path: '/dev/cu.usbmodem1', code: authoredPython}]);
+    assert.equal(f.usbCloses, 1);
+    assert.equal(f.firmwareLoads, 0);
+    assert.equal(editor.state.status, 'Pico deployed');
+    assert.equal(editor.state.codeDocument.target, 'pico');
+    assert.equal(editor.state.codeDocument.runtime, 'pico-micropython');
+});
 
 for (const action of ['Stop', 'unmount', 'target replacement', 'VM replacement']) {
     test(`${action} aborts the actual importer's pending Pico helper before it can publish`, async () => {

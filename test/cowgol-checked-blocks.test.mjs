@@ -73,7 +73,9 @@ test('Run as Blocks checks the editor receipt before starting the current Cowgol
     const editor = new (new Function(`return class { ${method} }`)())();
     editor.state = {lang: 'cowgol'};
     editor.activeCode = () => 'bw_print_number(42);';
-    editor.currentDevice = () => null;
+    editor.codeDevice = () => null;
+    editor.L = {cowgolNoNativeRunnerHint: 'Choose Scratch stage'};
+    editor.setState = patch => Object.assign(editor.state, patch);
     let runs = 0;
     editor.props = {vm: {greenFlag() { runs++; }}};
     editor.compile = async options => {
@@ -86,5 +88,10 @@ test('Run as Blocks checks the editor receipt before starting the current Cowgol
     await editor.runCowgolAsBlocks();
     editor.compile = async () => { throw new Error('refused'); };
     await editor.runCowgolAsBlocks();
+    assert.equal(runs, 1);
+    editor.codeDevice = () => 'z80';
+    editor.compile = () => assert.fail('hardware selection must not compile or run a Scratch program');
+    await editor.runCowgolAsBlocks();
+    assert.equal(editor.state.status, 'Choose Scratch stage');
     assert.equal(runs, 1);
 });

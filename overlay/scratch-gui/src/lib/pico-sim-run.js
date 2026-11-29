@@ -48,6 +48,7 @@ const SLICE_NS = 8_000_000; // 8 ms of sim time per frame
  * @param {object}   opts.stc      the project's STC descriptor (pins, device)
  * @param {string}   opts.py       the MicroPython program
  * @param {(s: string) => void} [opts.onStatus]  user-facing status
+ * @param {(s: string) => void} [opts.onOutput]  program output after the deployment reboot
  * @param {(e: Error) => void}  [opts.onError]   a runtime traceback from the program
  * @param {AbortSignal} [opts.signal] cancels startup or a running simulator
  * @returns {Promise<{stop: () => void}>}  resolves once the program is running;
@@ -71,7 +72,7 @@ export async function startPicoSimRun (options) {
     finally { if (runtime?.bwCircuitRunPreparing === preparation) delete runtime.bwCircuitRunPreparing; }
 }
 
-async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, signal}) {
+async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, onOutput, signal}) {
     const status = onStatus || (() => {});
     // Code-tab source/target replacement can happen before the asynchronous
     // startup returns its handle. Retain the existing Pico route while giving
@@ -169,6 +170,7 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, sig
         channel = createPicoByteChannel();
         let usb = '';                         // every CDC byte, kept for diagnostics
         let resetGeneration = 0;
+        let programEpoch = Infinity;
 
         // Every SoC epoch gets a fresh USB host binding. The transport below reads
         // the mutable `cdc`, so pending deploy calls cross the watchdog boundary
@@ -177,12 +179,14 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, sig
             usbConnected = false;
             channel.clear();
             cdc = new USBCDC(adapter.rp2040.usbCtrl);
+            const decoder = new TextDecoder();
             cdc.onDeviceConnected = () => { usbConnected = true; };
             cdc.onSerialData = (buf) => {
                 let text = '';
                 for (const b of buf) text += String.fromCharCode(b);
-                usb += text;
+                usb = (usb + text).slice(-4096);
                 channel.append(text);
+                if (!stopped && resetGeneration >= programEpoch) onOutput?.(decoder.decode(buf, {stream: true}));
             };
             try {
                 const epochCdc = cdc;
@@ -321,6 +325,7 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, sig
         // replacement enumerates USB do we report the standalone program running.
         try {
             const beforeReset = resetGeneration;
+            programEpoch = beforeReset + 1;
             subPhase = 'installing-main.py';
             await createPicoRepl(transport, {timeoutMs: 60_000}).deployMainPy(py);
             requireActive();
