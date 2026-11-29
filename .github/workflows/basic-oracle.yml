@@ -32,6 +32,7 @@
 # stays pinned in build-bbcsdl-reference.sh (fetch-pinning class sha-const).
 name: BASIC oracle — emulated BBC BASIC (Z80) vs BBCSDL + Matrix Brandy
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: ['**']
