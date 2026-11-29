@@ -7450,7 +7450,7 @@ class PseudocodeImporter extends React.Component {
         const lang = this.state.lang;
         const device = this.codeDevice();
         const applied = device === 'riscv32' ? await this.compile({targetDevice: device}) : await this.compile();
-        if (applied && !this._unmounted && this.state.lang === lang &&
+        if (applied?.isCurrent() && this.state.lang === lang &&
             this.activeCode() === source && this.codeDevice() === device) {
             if (device === 'riscv32') return this.runBlocksOnRiscv();
             showCircuitDebugger();
@@ -7461,7 +7461,7 @@ class PseudocodeImporter extends React.Component {
         const source = this.activeCode();
         try {
             const applied = await this.compile({strict: true});
-            if (!applied || this._unmounted || this.state.lang !== 'cowgol' || this.activeCode() !== source) return;
+            if (!applied?.isCurrent() || this.state.lang !== 'cowgol' || this.activeCode() !== source) return;
             this.props.vm.greenFlag();
         } catch (error) {
             // compile() already reports the refusal and preserves the loaded project.
@@ -7493,7 +7493,7 @@ class PseudocodeImporter extends React.Component {
         // Missing DEVICE retains this selection; a conflicting one is refused.
         try {
             const applied = await this.compile({strict: true, targetDevice: device, cowgolTarget: target});
-            if (applied && !this._unmounted && this._cowgolBlocksImport === request && this.state.lang === lang &&
+            if (applied?.isCurrent() && this._cowgolBlocksImport === request && this.state.lang === lang &&
                 this.activeCode() === source && cowgolCanonicalDevice(this.codeDevice()) === cowgolCanonicalDevice(device)) {
                 return this.compileCowgolSource(target, true, {fromBlocks: true, surface, variant});
             }

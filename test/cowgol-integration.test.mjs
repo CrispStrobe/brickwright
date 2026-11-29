@@ -150,11 +150,11 @@ test('Run as Blocks starts only the successfully applied current Cowgol source',
     const editor = new Editor();
     let runs = 0;
     Object.assign(editor, {state: {lang: 'cowgol'}, activeCode: () => source,
-        compile: async options => { assert.equal(options.strict, true); return true; },
+        compile: async options => { assert.equal(options.strict, true); return {isCurrent: () => true}; },
         props: {vm: {greenFlag: () => runs++}}});
     await editor.runCowgolAsBlocks();
     assert.equal(runs, 1);
-    editor.compile = async () => { editor.state.lang = 'python'; return true; };
+    editor.compile = async () => { editor.state.lang = 'python'; return {isCurrent: () => true}; };
     await editor.runCowgolAsBlocks();
     assert.equal(runs, 1, 'switching language while importing revokes the run');
 });

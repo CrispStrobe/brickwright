@@ -9,6 +9,7 @@ import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import readCowgol from '../overlay/scratch-gui/src/lib/sb3-creator-cowgol-reader.js';
 import * as compiler from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {cell, isNativeNull} from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
+import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import * as assetLibrary from '../overlay/scratch-gui/src/lib/bw-asset-library.js';
 
 const encode = value => Buffer.from(value).toString('base64');
@@ -251,7 +252,6 @@ const extract = (start, end) => {
     return importer.slice(first, last);
 };
 const methods = extract('    convertedSource (', '    // source → pseudocode') +
-    extract('    codeDevice () {', '    // Publish the device') +
     extract('    stopCodeRun ()', '    disposeCodeRun ()') +
     extract('    async runViaCowgolOnDevice (', '    async runBlocksOnRiscv ()') +
     extract('    async compileCowgolSource (', '    // Read the running project into all languages at once.')
@@ -294,16 +294,17 @@ function editorFixture ({device = 'arduino-uno', lang = 'pseudocode', source = p
     };
     const loadCompiler = async () => { await pause('compiler-module'); return {...compiler, compileCowgol: build}; };
     const loadMachine = async () => { await pause('machine-module'); return {runCpmCom: async (config, bytes) => machineRuns.push({config, bytes})}; };
-    const Editor = new Function('loadCompiler', 'loadMachine', 'window', 'localStorage', 'CustomEvent',
-        'runMachineConfig', 'downloadBlob', 'remoteToolchainsAllowed', 'cowgolTargetForDevice', 'cowgolCanonicalDevice',
-        'TWO_WAY', 'DOS_LANG', 'codeArtworkMatches', 'captureCodeArtwork', 'classifyConversionWarnings',
-        'conversionFailure', 'LANG_LABEL', 'hiddenCodeDrafts', `return class {${methods}}`)(
-        loadCompiler, loadMachine, window, {setItem () {}}, Event,
-        async (config, options) => machineRuns.push({config, bytes: (await options.fetcher()).bytes}),
-        async (name, blob) => downloads.push({name, bytes: new Uint8Array(await blob.arrayBuffer())}),
-        () => allowed, compiler.cowgolTargetForDevice, compiler.cowgolCanonicalDevice, new Set(['cowgol', 'pseudocode']),
-        {cowgol: {load: async () => ({default: readCowgol})}}, () => false, () => null,
-        () => ({changed: [], unsupported: []}), error => ({message: error.message, issues: []}), {}, () => ({}));
+    const Editor = codeDocumentEditorClass(importer, methods, {
+        loadCompiler, loadMachine, window, localStorage: {setItem () {}}, CustomEvent: Event,
+        runMachineConfig: async (config, options) => machineRuns.push({config, bytes: (await options.fetcher()).bytes}),
+        downloadBlob: async (name, blob) => downloads.push({name, bytes: new Uint8Array(await blob.arrayBuffer())}),
+        remoteToolchainsAllowed: () => allowed,
+        cowgolTargetForDevice: compiler.cowgolTargetForDevice, cowgolCanonicalDevice: compiler.cowgolCanonicalDevice,
+        DOS_LANG: {cowgol: {load: async () => ({default: readCowgol})}},
+        codeArtworkMatches: () => false, captureCodeArtwork: () => null,
+        classifyConversionWarnings: () => ({changed: [], unsupported: []}),
+        conversionFailure: error => ({message: error.message, issues: []})
+    });
     const editor = new Editor();
     const vm = {
         toJSON: () => JSON.stringify(project),
@@ -413,15 +414,17 @@ test('checked DEVICE I80386 imports through the actual editor and reaches its na
 
 test('From blocks keeps the I80386 Cowgol and pseudocode views when ordinary C is unavailable', async () => {
     const method = extract('    async fromBlocks () {', '    /** Imperative API: highlight a source line');
-    const Editor = new Function('loadAssets', 'standaloneBasicDrafts', 'dosLangBuffersFor', 'captureCodeArtwork',
-        'hiddenCodeDrafts', 'conversionFailure', `return class {${method.replace(
-            "await import('../../lib/bw-asset-library.js')", 'await loadAssets()')}}`)(
-        async () => assetLibrary, () => ({}), async (project, lang) => {
+    const Editor = codeDocumentEditorClass(importer, method.replace(
+        "await import('../../lib/bw-asset-library.js')", 'await loadAssets()'), {
+        loadAssets: async () => assetLibrary,
+        dosLangBuffersFor: async (project, lang) => {
             assert.equal(lang, 'cowgol');
             const generated = new SB3Creator().generateCowgol(project);
             assert.equal(generated.ok, true, generated.reasons?.join('; '));
             return {cowgol: generated.cowgol};
-        }, () => null, () => ({}), error => ({message: error.message, issues: []}));
+        },
+        captureCodeArtwork: () => null, conversionFailure: error => ({message: error.message, issues: []})
+    });
     const editor = new Editor();
     const project = parseProject(pseudocode, 'i80386');
     const before = JSON.stringify(project);
