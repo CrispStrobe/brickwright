@@ -103,7 +103,7 @@ describe('an example that declares a ROM loads it', () => {
         assert.deepEqual(events, []);
         assert.deepEqual(warnings, []);
         assert.deepEqual(wiredMedia, {slotId: 'rom', bytes: Uint8Array.of(0xA9, 0x01, 0x8D),
-            kind: 'eater6502', profile: null, name: 'rom.bin'});
+            kind: 'eater6502', profile: null, name: 'rom.bin', startPaused: true});
     });
 
     test('a paired Z80 lesson passes its selected ROM to the designer without fetching a second image', async () => {
@@ -120,17 +120,25 @@ describe('an example that declares a ROM loads it', () => {
         assert.equal(wiredMedia, circuitFirmware);
     });
 
-    test('opening the CRTC and VDP from Circuit stages their ROM without running it', async () => {
-        for (const id of ['eater6502-crtc80', 'eater6502-vdp-hello']) {
-            const args = {ex: {id, files: {rom: `${id}/rom.bin`}}, parts: [{kind: 'w65c02'}],
+    for (const [id, cpu, machine] of [
+        ['eater6502-crtc80', 'w65c02', 'eater6502'],
+        ['eater6502-vdp-hello', 'w65c02', 'eater6502'],
+        ['eater6502-blink', 'w65c02', 'eater6502'],
+        ['eater6502-bench', 'w65c02', 'eater6502'],
+        ['aurora65-workstation', 'w65c02', 'eater6502'],
+        ['z80-pd-bench', 'z80', 'z80']
+    ]) {
+        test(`${id} stages its firmware on the loaded circuit and waits for Run`, async () => {
+            const args = {ex: {id, files: {rom: `${id}/rom.bin`}}, parts: [{kind: cpu}],
                 romBytes: [0xa9, 0x01], supportsWiredExampleBoot: true};
             const gallery = await runBlock(args);
-            assert.equal(gallery.wiredMedia.startPaused, true, id);
+            assert.equal(gallery.wiredMedia.kind, machine);
+            assert.equal(gallery.wiredMedia.startPaused, true);
             assert.deepEqual(gallery.events, []);
             const codeOrMachines = await runBlock({...args, opts: {activateCircuit: true}});
-            assert.equal(codeOrMachines.wiredMedia.startPaused, undefined, id);
-        }
-    });
+            assert.equal(codeOrMachines.wiredMedia.startPaused, undefined);
+        });
+    }
 
     test('8086 Blink stages the ROM for its wired machine at reset', async () => {
         const {events, wiredMedia} = await runBlock({ex: {id: 'i8086-blink', files: {rom: 'i8086-blink/rom.bin'}},
@@ -172,7 +180,7 @@ describe('an example that declares a ROM loads it', () => {
         assert.deepEqual(events, []);
     });
 
-    test('a missing image is non-fatal and silent on the media path', async () => {
+    test('a missing image leaves the circuit available and reports the failure', async () => {
         // Non-fatal on purpose: a machine with no image is still the machine
         // the example wires, and the preset loader stays available.
         const {events, warnings, mediaError} = await runBlock({
@@ -183,7 +191,7 @@ describe('an example that declares a ROM loads it', () => {
         assert.deepEqual(events, [], 'a 404 must not put an empty image on the bench');
         assert.equal(warnings.length, 1, 'and it must say so rather than failing silently');
         assert.match(warnings[0], /HTTP 404/, 'the reason must survive into the warning');
-        assert.equal(mediaError, null);
+        assert.equal(mediaError, 'HTTP 404');
         const required = await runBlock({ex: {id: 'i8086-blink', files: {rom: 'i8086-blink/rom.bin'}},
             parts: [{kind: 'i8086'}], romOk: false, supportsWiredExampleBoot: true});
         assert.equal(required.mediaError, 'HTTP 404');
