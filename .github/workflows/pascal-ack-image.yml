@@ -1,22 +1,15 @@
-# Build the Pascal→.COM compile image and publish it to GHCR — then PROVE it.
-#
-# services/pascal-ack-compiler/Dockerfile is a two-stage build: the first stage
-# builds ACK (the Amsterdam Compiler Kit, BSD-3) FROM SOURCE at the pinned
-# commit and the second serves a node:http /compile endpoint that shells
-# `ack -mmsdos86 -O`. This box is too small to build ACK or Docker locally, so
-# the image is built HERE, on CI, and pushed to the GitHub Container Registry.
-#
-# The point of this workflow is "one command from live": once it is green the
-# published image compiles Pascal, and services/pascal-ack-compiler/DEPLOY.md is
-# a single `deploy` away from a running endpoint. So a build that merely SUCCEEDS
-# is not enough — the second job pulls the PUSHED image, runs it, POSTs a Pascal
-# `writeln('HELLO')` to /compile, and fails the workflow unless a real .COM comes
-# back. That is the difference between "an image published" and "an image that
-# compiles Pascal".
+# Build and test the ACK image before publishing it. Review branches and PRs
+# compile all eight language/platform profiles without registry write access.
+# Only main push/manual runs can publish the exact image that passed validation.
+# Compilation is not guest-runtime or deployment acceptance.
 name: pascal-ack-image
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/pascal-ack-compiler/**'
+      - '.github/workflows/pascal-ack-image.yml'
   push:
     branches: ['**']
     tags-ignore: ['bw-gui-hdd-actual-v8-*']
@@ -34,39 +27,90 @@ permissions:
   contents: read
 
 jobs:
-  build-and-push:
+  validate-image:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      image_id: ${{ steps.identity.outputs.image_id }}
+    steps:
+      - name: Check out the service source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@c47758b77c9736f4b2ef4073d4d51994fabfe349 # v3.7.1
+      - name: Build the candidate locally without publishing
+        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
+        with:
+          context: services/pascal-ack-compiler
+          file: services/pascal-ack-compiler/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: pascal-ack-compiler:validation
+      - name: Test service contracts and all eight real ACK compile profiles
+        run: |
+          docker run --rm -e ACK_REQUIRE_REAL=1 \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/services/pascal-ack-compiler/test,target=/app/test,readonly" \
+            pascal-ack-compiler:validation npm test
+      - name: Record the tested image identity
+        id: identity
+        run: |
+          echo "image_id=$(docker image inspect pascal-ack-compiler:validation --format '{{.Id}}')" >> "$GITHUB_OUTPUT"
+      - name: Save the tested main image for publication
+        if: ${{ github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        run: docker save --output "$RUNNER_TEMP/ack-tested-image.tar" pascal-ack-compiler:validation
+      - name: Transfer the exact tested main image
+        if: ${{ github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ack-tested-image-${{ github.sha }}
+          path: ${{ runner.temp }}/ack-tested-image.tar
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  build-and-push:
+    if: ${{ github.repository_id == '1291854269' && github.ref_type == 'branch' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    needs: validate-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     outputs:
       image_sha_tag: ${{ steps.tags.outputs.sha_tag }}
     steps:
-      - name: Check out the service source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Download the tested image from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ack-tested-image-${{ github.sha }}
+          path: ${{ runner.temp }}/ack-tested-image
+      - name: Load and verify the tested image identity
+        env:
+          TESTED_IMAGE_ID: ${{ needs.validate-image.outputs.image_id }}
+        run: |
+          set -euo pipefail
+          docker load --input "$RUNNER_TEMP/ack-tested-image/ack-tested-image.tar"
+          actual=$(docker image inspect pascal-ack-compiler:validation --format '{{.Id}}')
+          test "$actual" = "$TESTED_IMAGE_ID"
       - name: Log in to GHCR
         uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@c47758b77c9736f4b2ef4073d4d51994fabfe349 # v3.7.1
       - name: Compute the immutable sha tag
         id: tags
         run: |
           echo "sha_tag=${IMAGE}:sha-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-      - name: Build the ACK image and push to GHCR
-        uses: docker/build-push-action@4f58ea79222b3b9dc2c8bbdd6debcef730109a75 # v6.9.0
-        with:
-          context: services/pascal-ack-compiler
-          file: services/pascal-ack-compiler/Dockerfile
-          platforms: linux/amd64
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:sha-${{ github.sha }}
+      - name: Publish the already tested image
+        run: |
+          set -euo pipefail
+          docker tag pascal-ack-compiler:validation "${IMAGE}:sha-${GITHUB_SHA}"
+          docker push "${IMAGE}:sha-${GITHUB_SHA}"
+          docker tag pascal-ack-compiler:validation "${IMAGE}:latest"
+          docker push "${IMAGE}:latest"
 
   smoke-test:
     # PROOF the PUBLISHED image compiles Pascal. A build that merely succeeds

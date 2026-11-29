@@ -1,3 +1,4 @@
+import {hddBeforeAckServiceProfilesControl} from './reviewed-ack-service-workflows.mjs';
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 
@@ -21,6 +22,7 @@ const beforeCall = "createHash('sha256').update(heldBeforeConcurrencyPolicy(name
 const afterCall = "createHash('sha256').update(basicOracleBeforeCrispBasicNotice(name, heldBeforeConcurrencyPolicy(name,workflow)).replace(block,'  push:\\n'))";
 export const hddBeforeCrispBasicNoticeControl = (file, text) => {
     if (file !== 'test/i80386-hdd-gui-actual.test.mjs') return text;
+    text = hddBeforeAckServiceProfilesControl(file, text);
     assert.equal(text.split(controlImport).length, 2, 'one exact reviewed oracle notice import');
     assert.equal(text.split(afterCall).length, 2, 'one exact reviewed oracle notice projection call');
     return text.replace(controlImport, '').replace(afterCall, beforeCall);
