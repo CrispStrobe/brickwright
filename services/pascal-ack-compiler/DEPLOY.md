@@ -1,117 +1,87 @@
-# Deploy the Pascal-via-ACK compile endpoint
+# Deploy and qualify the ACK compile service
 
-The image is built and published by CI — `.github/workflows/pascal-ack-image.yml`
-builds `Dockerfile` (which compiles ACK from source at the pinned commit) on
-GitHub Actions and pushes it to the GitHub Container Registry, then a smoke-test
-job pulls the pushed image and proves it compiles Pascal. So there is nothing to
-build to deploy: **pick a host, run one command against the published image, and
-you have a live `/compile` endpoint.**
+The service contract is in [README.md](README.md); the staged work and current
+acceptance state are in the [coordinated plan](../../docs/ACK-LANGUAGE-PLAN.md).
+A source commit, container build, running HTTP listener and working editor
+route are distinct results. This document does not identify a production
+endpoint or authorize creating one.
 
-The published image:
+## 1. Select a tested image
 
-```
-ghcr.io/crispstrobe/pascal-ack-compiler:latest      # newest build on main
-ghcr.io/crispstrobe/pascal-ack-compiler:sha-<gitsha> # a specific build, immutable
-```
+The existing registry identity remains:
 
-It listens on `$PORT` (default `8080`), answers `GET /health` and
-`POST /compile {"source":"<pascal>"}` → `{success, format:"com", bytes, base64}`
-(the contract is in `README.md`). CORS is open by default; set `CORS_ORIGIN` to
-lock it to the lite origin.
-
-> GHCR note: images pushed by the repo's `GITHUB_TOKEN` are **private** by
-> default. Either make the package public once (GitHub → your profile →
-> Packages → `pascal-ack-compiler` → Package settings → *Change visibility* →
-> Public — then every host below can pull anonymously), or give each host a
-> read token (`docker login ghcr.io -u <user> -p <PAT-with-read:packages>`, or
-> the host's registry-credentials feature). Public is simplest for a stateless
-> compile endpoint that ships no secrets.
-
----
-
-## One command per host
-
-### Fly.io
-
-```bash
-fly launch --now --image ghcr.io/crispstrobe/pascal-ack-compiler:latest \
-  --name pascal-ack --internal-port 8080
+```text
+ghcr.io/crispstrobe/pascal-ack-compiler:sha-<service-commit>
+ghcr.io/crispstrobe/pascal-ack-compiler:latest
 ```
 
-`--now` builds nothing and deploys the pulled image immediately; Fly assigns a
-public `https://pascal-ack.fly.dev`, so your endpoint is
-`https://pascal-ack.fly.dev/compile`. This assumes the GHCR package is public
-(see the GHCR note above) — the simplest setup for a stateless compile endpoint.
-To pull a *private* GHCR image instead, log Fly's builder in first
-(`flyctl auth docker` uses your local Docker creds, so `docker login ghcr.io -u <user> -p <PAT>` beforehand),
-or mirror the image into Fly's own registry (`registry.fly.io`).
+Use an exact tested commit tag or resolved image digest for deployment.
+Check the corresponding workflow result, compiler revision and admitted
+language/platform cells. The image workflow validates review builds and gates
+publication to eligible `main` releases; feature and PR validation must not
+replace `latest`. Do not infer the live image's version from this document.
 
-### Google Cloud Run
+The image contains the retained ACK revision from `CrispStrobe/ack`, built for
+both `msdos86` and `cpm`. Registry access depends on the package's actual
+visibility and the host's configured credentials. Do not embed registry tokens
+in source, command history examples or the service environment.
 
-```bash
-gcloud run deploy pascal-ack \
-  --image ghcr.io/crispstrobe/pascal-ack-compiler:latest \
-  --port 8080 --allow-unauthenticated --region us-central1
+For a local build and private inspection:
+
+```sh
+cd services/pascal-ack-compiler
+docker build -t pascal-ack-compiler:review .
+docker run --rm -p 127.0.0.1:8080:8080 pascal-ack-compiler:review
 ```
 
-Cloud Run prints a `https://pascal-ack-<hash>-uc.a.run.app` URL; your endpoint is
-that URL + `/compile`. (Cloud Run pulls from GHCR directly for a public package;
-for a private one, mirror it to Artifact Registry first or attach a pull secret.)
+Use the hosting provider's current supported container and registry process
+when an actual host is selected. The function adapter in `api/compile.js`
+requires a complete compatible ACK installation; including that adapter alone
+does not provision the compiler or establish serverless platform support.
 
-### Plain `docker run` (any VM)
+## 2. Qualify the service instance
 
-```bash
-docker run -d --restart=unless-stopped -p 8080:8080 \
-  --name pascal-ack ghcr.io/crispstrobe/pascal-ack-compiler:latest
-```
+Record the service source/image identity, compiler source pin, startup
+configuration and selected language/platform before testing. `GET /health`
+checks HTTP availability and reports configuration; it does not compile a
+program.
 
-Your endpoint is `http://<vm-host>:8080/compile` (put it behind a TLS reverse
-proxy for a browser client). Confirm it:
+Exercise the legacy `{source}` Pascal/DOS request and each new profile that
+will be offered. For each successful compile, decode the actual bytes, check
+length and target metadata, then execute those same bytes on the matching
+runner. DOS `.COM` and CP/M `.COM` must not be confused by their filename.
+Retain output, exit status, step budget and source/binary identities.
 
-```bash
-curl -fsS http://localhost:8080/health
-curl -fsS -X POST http://localhost:8080/compile \
-  -H 'content-type: application/json' \
-  -d '{"source":"program h(output);begin writeln(1+1) end."}' | head -c 200
-```
+Also exercise compiler syntax errors, unsupported profiles, oversized inputs
+and infrastructure failures. Client diagnostics must distinguish an invalid
+program from an unavailable compiler. Keep unavailable combinations explicit;
+ACK CP/M floating point remains unsupported, and BASIC has its own runtime
+gate.
 
-A `{"success":true,"format":"com",...}` back means the endpoint is live — this is
-exactly what the CI smoke test asserts against the same image.
+Before making the endpoint publicly callable, qualify the host's resource,
+process, filesystem and network isolation, request concurrency and source
+privacy. The wrapper's input limits, deadline and temporary cleanup are only
+part of that deployment boundary. Set `CORS_ORIGIN` to the intended frontend
+origin and keep any credentials outside compiler-accessible inputs.
 
----
+## 3. Qualify the actual editor consumer
 
-## Un-gate the code-tab Pascal button (after the endpoint is live)
+The existing Pascal DOS route is in
+`overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js`. It retains the
+legacy request shape and is gated by its endpoint and verified status. A
+working local binary or image build does not supply either a deployed URL or
+an end-to-end editor result.
 
-The lite client route is already implemented and tested
-(`overlay/scratch-gui/src/lib/bw-debug/dos-toolchain-routes.js`,
-`runHostedToolchain('pascal-ack', …)`); it is deliberately hidden until both an
-endpoint URL **and** a verified live run exist, so there is never a dead button.
-Once your deploy above answers `/compile`, edit **two lines** in
-`HOSTED_TOOLCHAINS['pascal-ack']`:
+After a controlled deployment, compile the real authored source through the
+actual client and run the response on the intended guest. Check diagnostics,
+source preservation and Stop/restart behavior. Only then record that exact
+endpoint and set the corresponding route's verified flag. Keep the tracked
+`overlay/` and `packages/` mirrors identical when that later change is made.
 
-```js
-export const HOSTED_TOOLCHAINS = Object.freeze({
-    'pascal-ack': {
-        id: 'pascal-ack', label: 'Pascal (ACK)', language: 'pascal', kind: 'hosted',
-        source: 'ack',                         // media-lab ACK project (BSD-3), built on the host
-        endpoint: 'https://<your-host>/compile',   // ← 1. the deployed /compile URL (was null)
-        outputFormat: 'com', verified: true        // ← 2. set true AFTER a real end-to-end run
-    }
-});
-```
+Additional languages and the CP/M compile client need explicit profile and
+response-ABI handling. Do not reuse a DOS runner merely because the artifact
+format is `com`. Each newly offered route requires its own consumer evidence;
+the service's `executionVerified: false` response does not grant it.
 
-- **Line 1 — `endpoint`:** set it to the exact `/compile` URL your host printed
-  (e.g. `https://pascal-ack.fly.dev/compile`). It was `null`.
-- **Line 2 — `verified`:** set `true` **only after** you have compiled and run a
-  real Pascal program end-to-end against that deployed endpoint (send a program
-  through the code tab, run the returned `.COM` on the bench). `verified` is a
-  claim about a live run, not about the code — do not flip it on the strength of
-  this doc.
-
-`hostedToolchainReady('pascal-ack')` then returns true and the **code-tab Pascal
-button un-gates itself**. Because `overlay/scratch-gui/…` is a twinned tree,
-mirror the edit to `packages/` and `git add -f` it (see the repo's twinning
-rules) in the same commit.
-
-That is the whole remaining path: **deploy (one command) → set the two lines →
-Pascal appears in the code tab.**
+No endpoint, route flag, browser bundle or production host is changed by the
+service API implementation itself.
