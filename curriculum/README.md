@@ -117,7 +117,9 @@ save/reopen/reload, assistance, downloads, Stop/rerun and legacy lesson access.
 Its receipt includes source digests, observed output and actual worker
 creation. The recovery continuation extends that same journey with actual
 file selection, preview/cancellation, restored drafts, fresh checks,
-rejected input, reload and German controls. Focused recovery tests additionally
+rejected input, reload and German controls, for 25 defined scenarios. The
+historical 22-scenario receipts below describe the original trial; the recovery
+continuation requires its own exact-head hosted result. Focused recovery tests additionally
 exercise exact provenance, unverified history, transient drafts, pending
 writes, ownership changes and storage refusal. The ordinary PR build calls the same proof with `--built-app`, using
 the completed production build and a confined local HTTP server. The existing

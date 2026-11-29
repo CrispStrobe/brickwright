@@ -1,7 +1,8 @@
 # Academy recovery import — 2026-11-29
 
 - Owner: Codex, continuing the owner's merged Academy work.
-- Status: CLAIMED.
+- Status: DONE — bounded implementation prepared on this branch; final hosted
+  qualification and reviewed landing remain required.
 - Base: `a3cd231a4584e37334d73a0432a03cde49ab2453`.
 - Isolation: one dedicated checkout and `lane/academy-recovery-import-20261129` branch.
 - Scope: bounded EDU-6 recovery for the existing three-lesson trial.
@@ -48,3 +49,33 @@ corpus expansion.
   no duplicate dispatch, unchanged-failure retry or weakened gate.
 - Preserve the full Git tree and every unrelated path; incremental remote
   checkpoints and normal guarded PR landing.
+
+## Implemented continuation and evidence boundary
+
+The implementation adds strict same-pack recovery admission, a bilingual
+preview with explicit draft conflicts, optional current-work download and
+restoration through the existing Code workspace. Imported check claims remain
+unverified history; current feedback requires a fresh owned assessment.
+Local assistance is preserved, incoming history is deduplicated within the
+existing retention bound, and oversized drafts retain the session-only warning
+and full recovery export.
+
+The durable write checks the live owner under the existing Web Lock. Successful
+readback and publication occur in the same synchronous turn; ordinary pending
+draft saves and locale handoffs share the serialized save task. Cancellation,
+invalid UTF-8/JSON, incompatible records, another tab, newer edits, replacement
+projects and failed storage have dedicated controls.
+
+The local executor became unavailable during this lane. Before the outage,
+the unchanged editor harness ran 29 baseline cases successfully and two cases
+failed only because their source files had not yet been materialized; those
+files were recovered, but no successful rerun is claimed. Implementation was
+preserved and completed through immutable Git objects in the same isolated
+branch, with base-tree and mirror identity checks. Supplemental pure V8 checks
+are development checks, not Node/browser qualification.
+
+The final candidate includes focused recovery/progress/composed-editor tests
+and extends the existing actual production browser journey. Its automatic
+GitHub Actions outcomes are the qualification authority and must be inspected
+before landing. No local webpack build, alternate runtime, missing test result,
+novice observation or human language review is claimed.
