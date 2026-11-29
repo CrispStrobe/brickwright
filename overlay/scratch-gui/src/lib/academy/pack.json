@@ -231,6 +231,336 @@
       ]
     },
     {
+      "bytes": 1713,
+      "expectedStdout": "True\nFalse\nTrue\nFalse\n",
+      "id": "python.intro.code.types.predict",
+      "path": "python-intro/code/types-predict.py",
+      "sha256": "6b609b508a82908552c2b0f7c7b83212748f3f180e17e0d7d01283dbac66e91e",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(12) == int)\nprint(type(\"12\") == int)\nprint(type(12.5) == float)\nprint(type(True) == str)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1706,
+      "expectedStdout": "7\n7\nTrue\nFalse\nTrue\n",
+      "id": "python.intro.code.types.contrast",
+      "path": "python-intro/code/types-contrast.py",
+      "sha256": "e5d5588598065b8338a0001e15ff2587d947452c27bf85a1f1908b8343f102d2",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(7)\nprint(\"7\")\nprint(type(7) == int)\nprint(type(\"7\") == int)\nprint(type(False) == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1689,
+      "expectedStdout": "False\nFalse\nFalse\n",
+      "id": "python.intro.code.types.modify.starter",
+      "path": "python-intro/code/types-modify-starter.py",
+      "sha256": "19b3a20bc9050ab1f358a3cb9afdc35124f3eff0674153c850a8b2916b04aded",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(\"12\") == int)\nprint(type(12) == str)\nprint(type(\"True\") == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1687,
+      "expectedStdout": "True\nTrue\nTrue\n",
+      "id": "python.intro.code.types.modify.reference",
+      "path": "python-intro/code/types-modify-reference.py",
+      "sha256": "d4a47d78c5643ac6ae2d79eede00fb179ea54e2a9be97350449857c089409549",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(12) == int)\nprint(type(\"12\") == str)\nprint(type(True) == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1689,
+      "expectedStdout": "True\nTrue\nTrue\n",
+      "id": "python.intro.code.types.modify.alternate",
+      "path": "python-intro/code/types-modify-alternate.py",
+      "sha256": "d139327baa815fe63f48bb6ee773bfcc9936aca04b14e6b4076b02b92e6a674c",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(0) == int)\nprint(type(\"zero\") == str)\nprint(type(False) == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1690,
+      "expectedStdout": "True\nTrue\nFalse\n",
+      "id": "python.intro.code.types.modify.wrong",
+      "path": "python-intro/code/types-modify-wrong.py",
+      "sha256": "4e17e2161fb31f0e8815764e610c18208319742cc3442b3a6c43cf4559594153",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(12) == int)\nprint(type(\"12\") == str)\nprint(type(\"False\") == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1712,
+      "expectedStdout": "False\nFalse\nFalse\nFalse\n",
+      "id": "python.intro.code.types.independent.starter",
+      "path": "python-intro/code/types-independent-starter.py",
+      "sha256": "d87d8b09caf693915cdd344c364115fc7398e6ea16fc1c2d81ed094adba896c9",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(\"0\") == int)\nprint(type(0) == float)\nprint(type(0) == str)\nprint(type(\"False\") == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1714,
+      "expectedStdout": "True\nTrue\nTrue\nTrue\n",
+      "id": "python.intro.code.types.independent.reference",
+      "path": "python-intro/code/types-independent-reference.py",
+      "sha256": "072815175b0785bfdb81bfaffe192ee96c8c2797d72472cb81b6b756dd417a2c",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(8) == int)\nprint(type(2.5) == float)\nprint(type(\"map\") == str)\nprint(type(False) == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1710,
+      "expectedStdout": "True\nTrue\nTrue\nTrue\n",
+      "id": "python.intro.code.types.independent.alternate",
+      "path": "python-intro/code/types-independent-alternate.py",
+      "sha256": "17b0fe8e26c5b89dc55e75224b3b2c2f9af3882858c0ce86a844962c56264cf9",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(0) == int)\nprint(type(0.0) == float)\nprint(type(\"\") == str)\nprint(type(True) == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1712,
+      "expectedStdout": "True\nFalse\nTrue\nTrue\n",
+      "id": "python.intro.code.types.independent.wrong",
+      "path": "python-intro/code/types-independent-wrong.py",
+      "sha256": "bb50254f61d73cfd9b189e444fff5d61c9a463448ab4e9b9c99f43e1a82456bf",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(type(8) == int)\nprint(type(2) == float)\nprint(type(\"map\") == str)\nprint(type(False) == bool)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1667,
+      "expectedStdout": "14\n20\n-5\n",
+      "id": "python.intro.code.precedence.predict",
+      "path": "python-intro/code/precedence-predict.py",
+      "sha256": "94ece357d939482f3d8684dbb2abee3d83c48e73adfdbcb996a7bc1fffd50b86",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(2 + 3 * 4)\nprint((2 + 3) * 4)\nprint(-2 * 3 + 1)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1681,
+      "expectedStdout": "3\n-7\n5\n9\n",
+      "id": "python.intro.code.precedence.contrast",
+      "path": "python-intro/code/precedence-contrast.py",
+      "sha256": "a779c0511301c177019f7715fa56319253551962f7f9d4c31e106f407a97c1ad",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(-2 + 5)\nprint(-(2 + 5))\nprint(10 - 3 - 2)\nprint(10 - (3 - 2))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1644,
+      "expectedStdout": "14\n3\n",
+      "id": "python.intro.code.precedence.modify.starter",
+      "path": "python-intro/code/precedence-modify-starter.py",
+      "sha256": "87d6351b297f06de6954b1646e1ad235ae198a4a3c8dedb41699839b031fb49d",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(8 + 2 * 3)\nprint(-2 + 5)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1648,
+      "expectedStdout": "30\n-7\n",
+      "id": "python.intro.code.precedence.modify.reference",
+      "path": "python-intro/code/precedence-modify-reference.py",
+      "sha256": "777c0885d0c90f2838cbc711d3b6c25e6178906c9b7fb37e1b0dc77423a1592d",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint((8 + 2) * 3)\nprint(-(2 + 5))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1648,
+      "expectedStdout": "30\n-7\n",
+      "id": "python.intro.code.precedence.modify.alternate",
+      "path": "python-intro/code/precedence-modify-alternate.py",
+      "sha256": "57a0d1071d36d143a426790f366afdb28c4b500513a3734dc20c51daec007845",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(3 * (2 + 8))\nprint(-(5 + 2))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1646,
+      "expectedStdout": "14\n-7\n",
+      "id": "python.intro.code.precedence.modify.wrong",
+      "path": "python-intro/code/precedence-modify-wrong.py",
+      "sha256": "1defbfdc365fa554d5905c89f8c7c511836e1d1faca46e42f1eadae228e8d007",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(8 + 2 * 3)\nprint(-(2 + 5))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1644,
+      "expectedStdout": "",
+      "id": "python.intro.code.precedence.independent.starter",
+      "path": "python-intro/code/precedence-independent-starter.py",
+      "sha256": "7cdf923fbab0a51bac770b809b7bc4ab8c21d42561d990819a0ad99a630adee2",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\ntokens = 20\npacks = 3\ncost = 4\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1723,
+      "expectedStdout": "8\n-4\n",
+      "id": "python.intro.code.precedence.independent.reference",
+      "path": "python-intro/code/precedence-independent-reference.py",
+      "sha256": "79ed94d724280aa9c532c1e8cc9051358d128b0aec7e3583c096ecf89fb9140d",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\ntokens = 20\npacks = 3\ncost = 4\nremaining = tokens - packs * cost\nprint(remaining)\nprint((remaining - 10) * 2)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1737,
+      "expectedStdout": "8\n-4\n",
+      "id": "python.intro.code.precedence.independent.alternate",
+      "path": "python-intro/code/precedence-independent-alternate.py",
+      "sha256": "6e59e25930da76978222b88a8b7628c9d52e918467bf6df538c4e1cf2b34cc66",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\ntokens = 20\npacks = 3\ncost = 4\nspent = cost * packs\nremaining = tokens - spent\nprint(remaining)\nprint(2 * (remaining - 10))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1725,
+      "expectedStdout": "68\n116\n",
+      "id": "python.intro.code.precedence.independent.wrong",
+      "path": "python-intro/code/precedence-independent-wrong.py",
+      "sha256": "601a4798762ae3f65c71cff42c14f541ff4b187f6b388cd45c89dfb057c6910a",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\ntokens = 20\npacks = 3\ncost = 4\nremaining = (tokens - packs) * cost\nprint(remaining)\nprint((remaining - 10) * 2)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1692,
+      "expectedStdout": "Code!\nCodeCode\nC\ne\n",
+      "id": "python.intro.code.strings.predict",
+      "path": "python-intro/code/strings-predict.py",
+      "sha256": "871d6f06ce264770a5e853f4df26885fcf5c2eded62d7c7cd0645376d5c16b9c",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"Code\"\nprint(word + \"!\")\nprint(word * 2)\nprint(word[0])\nprint(word[-1])\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1726,
+      "expectedStdout": "M\na\np\n[Map]\n\ndone\n",
+      "id": "python.intro.code.strings.contrast",
+      "path": "python-intro/code/strings-contrast.py",
+      "sha256": "7d833a761667388fc782b28b92070ffba517e7ebb1a7ec4e119bffba716fe4e0",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"Map\"\nprint(word[0])\nprint(word[1])\nprint(word[-1])\nprint(\"[\" + word + \"]\")\nprint(word * 0)\nprint(\"done\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1675,
+      "expectedStdout": "Map?\nMapMapMap\na\n",
+      "id": "python.intro.code.strings.modify.starter",
+      "path": "python-intro/code/strings-modify-starter.py",
+      "sha256": "54c472c41ebfa2e11792b249f06730141eed71d5ff49eef94c2440575abdb1a3",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"Map\"\nprint(word + \"?\")\nprint(word * 3)\nprint(word[1])\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1675,
+      "expectedStdout": "Map!\nMapMap\nM\n",
+      "id": "python.intro.code.strings.modify.reference",
+      "path": "python-intro/code/strings-modify-reference.py",
+      "sha256": "e7a9771ff601960905fbac4235f3472cda721d88ab7466894f074db14e6d223e",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"Map\"\nprint(word + \"!\")\nprint(word * 2)\nprint(word[0])\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1676,
+      "expectedStdout": "Map!\nMapMap\nM\n",
+      "id": "python.intro.code.strings.modify.alternate",
+      "path": "python-intro/code/strings-modify-alternate.py",
+      "sha256": "46db7945aa2ad1fa12d39f96bd4fa471631729e522ede5ebe26ae6a830000428",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"Map\"\nprint(word + \"!\")\nprint(2 * word)\nprint(word[-3])\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1675,
+      "expectedStdout": "Map!\nMapMap\na\n",
+      "id": "python.intro.code.strings.modify.wrong",
+      "path": "python-intro/code/strings-modify-wrong.py",
+      "sha256": "0cb6c18b43936c40d3fe40da96639f7c52f818609870a0e9858b5b980cfc2c50",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"Map\"\nprint(word + \"!\")\nprint(word * 2)\nprint(word[1])\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1628,
+      "expectedStdout": "",
+      "id": "python.intro.code.strings.independent.starter",
+      "path": "python-intro/code/strings-independent-starter.py",
+      "sha256": "8c58418112a6beecbadd65c22fe81646d4946d6b4bfe1fd690c8b24e0c950997",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"robot\"\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1687,
+      "expectedStdout": "rt\n***\nrobot!\n",
+      "id": "python.intro.code.strings.independent.reference",
+      "path": "python-intro/code/strings-independent-reference.py",
+      "sha256": "faca0408d09b4217f1bd1e855b0b5053a5877c679f5b0843918282551aeae4c3",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"robot\"\nprint(word[0] + word[-1])\nprint(\"*\" * 3)\nprint(word + \"!\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1686,
+      "expectedStdout": "rt\n***\nrobot!\n",
+      "id": "python.intro.code.strings.independent.alternate",
+      "path": "python-intro/code/strings-independent-alternate.py",
+      "sha256": "9bf5197400d3dbb6990504f7f4dbe73d2fc1bfa349a9035ccea3352ba8be2fe6",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"robot\"\nprint(word[0] + word[4])\nprint(3 * \"*\")\nprint(word + \"!\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
+      "bytes": 1686,
+      "expectedStdout": "ro\n***\nrobot!\n",
+      "id": "python.intro.code.strings.independent.wrong",
+      "path": "python-intro/code/strings-independent-wrong.py",
+      "sha256": "ea2485172c31f61c3d1c85feccc7688e8e12aa4bc1e004117839acd0502d9251",
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nword = \"robot\"\nprint(word[0] + word[1])\nprint(\"*\" * 3)\nprint(word + \"!\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceIds": [
+        "brickwright.trial.code.v1"
+      ]
+    },
+    {
       "bytes": 1184,
       "expectedStdout": "900\n",
       "id": "python.docs.assignment",
@@ -243,7 +573,19 @@
       ]
     }
   ],
-  "contentVersion": 1,
+  "compatibleHistory": [
+    {
+      "lessonIds": [
+        "python.intro.programs.output",
+        "python.intro.programs.expressions",
+        "python.intro.variables.assignment"
+      ],
+      "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+      "packId": "python.intro.trial",
+      "packVersion": 1
+    }
+  ],
+  "contentVersion": 2,
   "id": "python.intro.trial",
   "lessons": [
     {
@@ -991,6 +1333,907 @@
         "de": "Namen und Zuweisungen",
         "en": "Names and assignment"
       }
+    },
+    {
+      "activities": [
+        {
+          "choices": [
+            {
+              "feedback": {
+                "de": "12 ist ein int, \"12\" ein str, 12.5 ein float und True ein bool statt eines str.",
+                "en": "12 is an int, \"12\" is a str, 12.5 is a float, and True is a bool rather than a str."
+              },
+              "id": "exact-types",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "True\nFalse\nTrue\nFalse\n"
+            },
+            {
+              "feedback": {
+                "de": "Die Anführungszeichen machen \"12\" zu Text. Eine Ziffer in einer Zeichenkette gibt ihr nicht den Typ int.",
+                "en": "The quotes make \"12\" text. A digit inside a string does not give the string type int."
+              },
+              "id": "quotes-ignored",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "True\nTrue\nTrue\nFalse\n"
+            },
+            {
+              "feedback": {
+                "de": "True ohne Anführungszeichen ist ein boolescher Wert. Erst die Schreibweise \"True\" in Anführungszeichen ist eine Zeichenkette.",
+                "en": "True without quotes is a Boolean value. Only the quoted spelling \"True\" is a string."
+              },
+              "id": "boolean-as-text",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "True\nFalse\nTrue\nTrue\n"
+            }
+          ],
+          "correctChoiceId": "exact-types",
+          "exampleRef": "python.intro.code.types.predict",
+          "id": "python.intro.values.types.predict",
+          "kind": "prediction",
+          "prompt": {
+            "de": "Sage die vier Antworten vor dem Ausführen voraus. Achte auf Anführungszeichen und auf den Typ hinter ==.",
+            "en": "Predict the four answers before running. Pay attention to quotes and to the type named after ==."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "exampleRef": "python.intro.code.types.predict",
+          "explanation": {
+            "de": "Führe das Programm aus und vergleiche alle vier Zeilen mit deiner Vorhersage. Jede Prüfung bestimmt zuerst den Typ des Literals und vergleicht ihn dann mit dem genannten Typ. Die zweite und die vierte Prüfung sind aus verschiedenen Gründen falsch: Ihre Werte sind eine Zeichenkette beziehungsweise ein boolescher Wert.",
+            "en": "Run the program and compare all four lines with your prediction. Each check first finds the literal's type, then compares it with the named type. The second and fourth checks are false for different reasons: their values are a string and a Boolean, respectively."
+          },
+          "id": "python.intro.values.types.example",
+          "kind": "workedExample",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "exampleRef": "python.intro.code.types.contrast",
+          "explanation": {
+            "de": "Die ersten beiden Ausgabezeilen sehen beide wie 7 aus. Die nächsten beiden Prüfungen unterscheiden jedoch die Ganzzahl 7 von der Zeichenkette \"7\". Die letzte Zeile ist True, weil False den Typ bool hat. Das bedeutet nicht, dass False selbst wahr ist. Sage voraus, welche Ausgabezeilen sich ändern würden, wenn \"7\" in Anführungszeichen durch \"seven\" ersetzt würde. In den folgenden Programmieraufgaben kannst du Quelltext bearbeiten.",
+            "en": "The first two output lines both look like 7, but the next two checks distinguish integer 7 from string \"7\". The final line is True because False has type bool. It does not claim that False itself is true. Predict which output lines would change if the quoted \"7\" were replaced with \"seven\". You can edit source in the following code tasks."
+          },
+          "id": "python.intro.values.types.contrast",
+          "kind": "workedExample",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "alternateSolutionRefs": [
+            "python.intro.code.types.modify.alternate"
+          ],
+          "assessment": {
+            "expected": "True\nTrue\nTrue\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "hints": [
+            {
+              "id": "match-type",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Lies zuerst den Typ hinter == in jeder Zeile und wähle dann ihren Wert.",
+                "en": "Read the type after == on each line before choosing its value."
+              }
+            },
+            {
+              "id": "quotes-matter",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Eine Ganzzahl braucht keine Anführungszeichen. Text braucht sie. Für einen booleschen Wert verwendest du True oder False ohne Anführungszeichen.",
+                "en": "A whole number needs no quotes. Text needs quotes. A Boolean uses True or False without quotes."
+              }
+            },
+            {
+              "id": "boolean-check",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Auch type(False) == bool ergibt in der letzten Zeile True.",
+                "en": "For the final line, type(False) == bool is also True."
+              }
+            }
+          ],
+          "id": "python.intro.values.types.modify",
+          "kind": "code",
+          "negativeControlRefs": [
+            "python.intro.code.types.modify.wrong"
+          ],
+          "prompt": {
+            "de": "Ändere nur das Literal in jedem type(...)-Aufruf, sodass alle drei Zeilen True ausgeben. Verwende der Reihe nach eine Ganzzahl, eine Zeichenkette und einen booleschen Wert. Behalte print, type, die Vergleiche und die genannten Datentypen bei.",
+            "en": "Change only the literal inside each type(...) call so that all three lines print True. Use an integer, a string and a Boolean, in that order. Keep the print/type/comparison structure and the named types."
+          },
+          "selfReview": {
+            "de": [
+              "Hast du die Prüfstruktur beibehalten, statt jede Zeile durch print(True) zu ersetzen?",
+              "Warum erfüllen sowohl True als auch False die letzte Typanforderung?",
+              "Was passiert bei der ersten Prüfung, wenn du ihre Ganzzahl in Anführungszeichen setzt?"
+            ],
+            "en": [
+              "Did you keep the inspection structure instead of replacing each line with print(True)?",
+              "Why can either True or False satisfy the final type requirement?",
+              "What would happen to the first check if you put quotes around its integer?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "de": "Viele Literale erfüllen diese drei Typanforderungen. 0, \"zero\" und False sind eine weitere gültige Auswahl. Die automatische Prüfung kontrolliert die drei Ausgabezeilen. Ob du die Prüfstruktur beibehalten hast und erklären kannst, wird getrennt am Quelltext geprüft.",
+            "en": "Many literals satisfy these three type requirements. 0, \"zero\" and False are another valid set. The automatic check verifies the three output lines; preserving and explaining the inspection structure is a separate source-review question.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionRef": "python.intro.code.types.modify.reference",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "starterRef": "python.intro.code.types.modify.starter"
+        },
+        {
+          "alternateSolutionRefs": [
+            "python.intro.code.types.independent.alternate"
+          ],
+          "assessment": {
+            "expected": "True\nTrue\nTrue\nTrue\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "hints": [
+            {
+              "id": "four-kinds",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Gehe die geforderten Typen Zeile für Zeile durch. Die ausgegebenen Wahrheitswerte beschreiben die Prüfungen.",
+                "en": "Work through the required types one line at a time; the printed truth values describe the checks."
+              }
+            },
+            {
+              "id": "decimal-point",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Ein Dezimalpunkt unterscheidet ein float-Literal wie 2.5 oder 0.0 von einem Ganzzahlliteral.",
+                "en": "A decimal point distinguishes a float literal such as 2.5 or 0.0 from an integer literal."
+              }
+            },
+            {
+              "id": "empty-text",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Auch ein leeres Paar Anführungszeichen, \"\", ist eine Zeichenkette. True und False bleiben boolesche Werte ohne Anführungszeichen.",
+                "en": "Even an empty pair of quotes, \"\", is a string. True and False remain unquoted Boolean values."
+              }
+            }
+          ],
+          "id": "python.intro.values.types.independent",
+          "kind": "code",
+          "negativeControlRefs": [
+            "python.intro.code.types.independent.wrong"
+          ],
+          "prompt": {
+            "de": "Wähle vier eigene Literale für das vorgegebene Prüfprogramm: eine Ganzzahl, einen float, eine Zeichenkette und einen booleschen Wert. Ersetze nur das Literal in jedem type(...)-Aufruf. Behalte die vier genannten Typen bei; jede Prüfung soll True ausgeben. Erkläre, warum jeder Wert zu seinem Typ gehört.",
+            "en": "Choose your own four literals for the supplied inspection program: an integer, a float, a string and a Boolean. Replace only the literal inside each type(...) call. Keep the four named types; every check should print True. Explain why each value belongs to its type."
+          },
+          "selfReview": {
+            "de": [
+              "Kannst du alle vier Prüfungen erklären, ohne dich nur auf das angezeigte Wort True zu stützen?",
+              "Erfüllt \"4.5\" die float-Anforderung? Warum oder warum nicht?",
+              "Kannst du vier andere Werte wählen, mit denen alle Prüfungen weiterhin wahr sind?",
+              "Hast du die Prüfstruktur beibehalten, statt die erwarteten Antworten direkt auszugeben?"
+            ],
+            "en": [
+              "Can you explain all four checks without relying only on the displayed word True?",
+              "Would \"4.5\" meet the float requirement? Why or why not?",
+              "Can you choose a second, different set of values while keeping all four checks true?",
+              "Did you retain the inspection structure rather than print the expected answers directly?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "de": "Die Musterlösung wählt 8, 2.5, \"map\" und False. Eine weitere gültige Auswahl ist 0, 0.0, \"\" und True: Auch null, eine leere Zeichenkette und ein falscher boolescher Wert haben Datentypen. Eine bestandene Ausgabeprüfung und die Erklärung deiner Literale sind unterschiedliche Nachweise.",
+            "en": "The reference chooses 8, 2.5, \"map\" and False. Another valid set is 0, 0.0, \"\" and True: zero, an empty string and a false Boolean still have types. Passing output checks and explaining the chosen literals are different evidence.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionRef": "python.intro.code.types.independent.reference",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "starterRef": "python.intro.code.types.independent.starter"
+        }
+      ],
+      "contentVersion": 1,
+      "id": "python.intro.values.types",
+      "intro": {
+        "de": "Ein Wert hat einen Datentyp. Ganzzahlliterale wie 12 haben den Typ int. Dezimalliterale wie 12.5 haben den Typ float; Python verwendet darin einen Punkt und kein Komma. Text in Anführungszeichen wie \"12\" hat den Typ str, auch wenn er wie eine Zahl aussieht. Die Werte True und False ohne Anführungszeichen haben den Typ bool. Der vorgegebene Ausdruck type(value) == int prüft, ob ein Wert genau den Typ int hat. Seine Antwort ist True oder False. Ähnliche Ausgaben beweisen nicht, dass zwei Werte denselben Datentyp haben.",
+        "en": "A value has a type. Whole-number literals such as 12 have type int. Decimal literals such as 12.5 have type float; Python uses a dot, not a comma, in these literals. Quoted text such as \"12\" has type str, even when it looks like a number. The unquoted values True and False have type bool. The supplied expression type(value) == int asks whether a value has exactly type int. Its answer is True or False. Similar-looking output does not prove that two values have the same type."
+      },
+      "localeRevisions": {
+        "de": {
+          "review": "draft",
+          "revision": 1,
+          "sourceRevision": 1
+        },
+        "en": {
+          "review": "draft",
+          "revision": 1,
+          "sourceRevision": 1
+        }
+      },
+      "objectives": {
+        "de": [
+          "Unterscheide Literale der Typen int, float, str und bool.",
+          "Unterscheide mit der vorgegebenen Typprüfung Werte mit ähnlicher Ausgabe.",
+          "Wähle Werte, die eine vorgegebene Typanforderung erfüllen."
+        ],
+        "en": [
+          "Distinguish int, float, str and bool literals.",
+          "Use the supplied type check to distinguish values with similar output.",
+          "Choose values that meet a stated type requirement."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.output",
+        "python.intro.programs.expressions"
+      ],
+      "semanticRevision": 1,
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.values.types.support.inspection",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "text": {
+            "de": "Behalte die vorgegebene Struktur print(type(...) == ...) bei und wähle passende Werte. type(...) untersucht einen Wert; int, float, str und bool bezeichnen Datentypen und stehen hier ohne Anführungszeichen. Zwei Gleichheitszeichen, ==, vergleichen; ein Gleichheitszeichen, =, weist einem Namen einen Wert zu. Diese Aufrufe und Vergleiche sind erklärte Hilfsmittel. Sie belegen nicht, dass du Funktionen definieren kannst oder die spätere Vergleichslektion abgeschlossen hast.",
+            "en": "Keep the supplied print(type(...) == ...) structure while choosing values. type(...) inspects a value; int, float, str and bool name types and are not quoted here. Two equals signs, ==, compare; one equals sign, =, assigns a value to a name. These calls and comparisons are explained scaffolding, not evidence that you can define functions or complete the later comparisons lesson."
+          }
+        },
+        {
+          "id": "python.intro.values.types.support.literal-spelling",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "text": {
+            "de": "True und False beginnen mit Großbuchstaben. \"True\" und \"False\" sind Zeichenketten, weil sie in Anführungszeichen stehen. 0 ist ein int, 0.0 ein float und \"\" eine leere Zeichenkette. Die Typprüfung in dieser Lektion fragt nach dem Datentyp und nicht danach, ob der Wert selbst wahr ist.",
+            "en": "True and False begin with capital letters. \"True\" and \"False\" are strings because they have quotes. 0 is an int, 0.0 is a float, and \"\" is an empty string. In this lesson a type check asks about the type, not whether the value itself is true."
+          }
+        }
+      ],
+      "title": {
+        "de": "Werte und Datentypen",
+        "en": "Values and types"
+      }
+    },
+    {
+      "activities": [
+        {
+          "choices": [
+            {
+              "feedback": {
+                "de": "Die erste Zeile berechnet 2 + 12, die zweite 5 * 4 und die dritte -6 + 1.",
+                "en": "The first line is 2 + 12. The second is 5 * 4. The third is -6 + 1."
+              },
+              "id": "grouped",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "14\n20\n-5\n"
+            },
+            {
+              "feedback": {
+                "de": "In der ersten Zeile stehen keine Klammern um 2 + 3. Deshalb wird 3 * 4 vor dieser Addition berechnet.",
+                "en": "The first line has no parentheses around 2 + 3. Multiplication groups 3 * 4 before that addition."
+              },
+              "id": "left-to-right",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "20\n20\n-5\n"
+            },
+            {
+              "feedback": {
+                "de": "Die Klammern in der zweiten Zeile ändern die Gruppierung: Berechne 2 + 3 vor dem Multiplizieren mit 4.",
+                "en": "The parentheses in the second line change the grouping: calculate 2 + 3 before multiplying by 4."
+              },
+              "id": "ignore-parentheses",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "14\n14\n-5\n"
+            }
+          ],
+          "correctChoiceId": "grouped",
+          "exampleRef": "python.intro.code.precedence.predict",
+          "id": "python.intro.values.precedence.predict",
+          "kind": "prediction",
+          "prompt": {
+            "de": "Sage alle drei Ergebnisse voraus. Welcher Ausdruck gruppiert die Addition ausdrücklich vor der Multiplikation?",
+            "en": "Predict all three results. Which expression explicitly groups the addition before multiplication?"
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "exampleRef": "python.intro.code.precedence.predict",
+          "explanation": {
+            "de": "Dieselben Zahlen können bei anderer Gruppierung verschiedene Ergebnisse liefern. Ohne zusätzliche Klammern liefert 3 * 4 den Wert 12 für die erste Summe. Mit Klammern liefert 2 + 3 den Wert 5 für das zweite Produkt. In der letzten Zeile ergibt -2 mal 3 zuerst -6; nach der Addition von 1 bleibt -5.",
+            "en": "The same numbers can give different results when grouped differently. Without the extra parentheses, 3 * 4 contributes 12 to the first sum. With them, 2 + 3 contributes 5 to the second product. On the last line, -2 multiplied by 3 gives -6, then adding 1 gives -5."
+          },
+          "id": "python.intro.values.precedence.example",
+          "kind": "workedExample",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "exampleRef": "python.intro.code.precedence.contrast",
+          "explanation": {
+            "de": "-2 + 5 negiert nur die 2; das Ergebnis ist deshalb 3. -(2 + 5) negiert die ganze Summe und ergibt -7. In den letzten beiden Zeilen bedeutet 10 - 3 - 2 dasselbe wie (10 - 3) - 2 und ergibt 5. Dagegen zieht 10 - (3 - 2) den Wert 1 ab und ergibt 9. Klammern zeigen, welche Größe negiert oder subtrahiert werden soll.",
+            "en": "-2 + 5 negates only 2, so the result is 3. -(2 + 5) negates the whole sum, giving -7. For the final two lines, 10 - 3 - 2 means (10 - 3) - 2, giving 5, while 10 - (3 - 2) subtracts 1 and gives 9. Parentheses communicate which quantity should be negated or subtracted."
+          },
+          "id": "python.intro.values.precedence.contrast",
+          "kind": "workedExample",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "alternateSolutionRefs": [
+            "python.intro.code.precedence.modify.alternate"
+          ],
+          "assessment": {
+            "expected": "30\n-7\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "hints": [
+            {
+              "id": "name-the-group",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Bestimme zuerst die gesamte Größe, die multipliziert oder negiert werden soll.",
+                "en": "First identify the whole quantity that must be multiplied or negated."
+              }
+            },
+            {
+              "id": "sum-first",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Setze jede Summe in Klammern, bevor du die Rechenoperation außerhalb der Klammer anwendest.",
+                "en": "Put parentheses around each sum before applying the operation outside it."
+              }
+            },
+            {
+              "id": "negative-sum",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Ein Minus direkt vor einer eingeklammerten Summe negiert das Ergebnis dieser Summe.",
+                "en": "A minus directly before a parenthesized sum negates the result of that sum."
+              }
+            }
+          ],
+          "id": "python.intro.values.precedence.modify",
+          "kind": "code",
+          "negativeControlRefs": [
+            "python.intro.code.precedence.modify.wrong"
+          ],
+          "prompt": {
+            "de": "Multipliziere in der ersten Zeile die Summe aus 8 und 2 mit 3. Negiere in der zweiten Zeile die Summe aus 2 und 5. Zeige jede Gruppe mit Klammern, verwende jede ursprüngliche Zahl genau einmal in ihrer Zeile und behalte zwei print-Aufrufe bei. Du darfst Summanden oder Faktoren vertauschen. Die Ausgabe soll zuerst 30 und dann -7 sein.",
+            "en": "Make the first line multiply the sum of 8 and 2 by 3. Make the second line negate the sum of 2 and 5. Use parentheses to show each group, keep one occurrence of each original number on its line, and keep two print calls. You may reorder the addition terms or multiplication factors. The output should be 30 and then -7."
+          },
+          "selfReview": {
+            "de": [
+              "Welche Berechnung findet jeweils innerhalb der Klammern statt?",
+              "Hast du mit den ursprünglichen Zahlen gerechnet, statt 30 und -7 direkt auszugeben?",
+              "Was ändert sich, wenn du die gruppierenden Klammern aus jeder Zeile entfernst?"
+            ],
+            "en": [
+              "Which calculation happens inside each pair of parentheses?",
+              "Did you calculate with the original numbers rather than print 30 and -7 directly?",
+              "What would change if you removed the grouping parentheses from each line?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "de": "(8 + 2) * 3 ergibt 30 und -(2 + 5) ergibt -7. Auch das Vertauschen von Summanden oder Faktoren ist zulässig. Die automatische Prüfung kontrolliert nur die Ausgabe. Die beabsichtigte Gruppierung und die Verwendung der gegebenen Zahlen werden getrennt am Quelltext geprüft.",
+            "en": "(8 + 2) * 3 gives 30, and -(2 + 5) gives -7. Reversing the addends or the multiplication factors is also valid. The automatic check verifies output only; the intended grouping and use of the given numbers are separate source-review questions.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionRef": "python.intro.code.precedence.modify.reference",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "starterRef": "python.intro.code.precedence.modify.starter"
+        },
+        {
+          "alternateSolutionRefs": [
+            "python.intro.code.precedence.independent.alternate"
+          ],
+          "assessment": {
+            "expected": "8\n-4\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "hints": [
+            {
+              "id": "purchase-total",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Berechne zuerst den Preis aller Packungen und ziehe ihn dann vom Startbudget ab.",
+                "en": "Find the cost of all packs before subtracting it from the starting budget."
+              }
+            },
+            {
+              "id": "remaining",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "packs * cost beschreibt den Einkauf. Du darfst dieses Produkt vor dem Subtrahieren unter einem eigenen Namen speichern.",
+                "en": "packs * cost describes the purchase. You may store that product in a separate name before subtraction."
+              }
+            },
+            {
+              "id": "twice-difference",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Das zweite Ergebnis verdoppelt eine ganze Differenz: Gruppiere remaining - 10 vor dem Multiplizieren mit 2.",
+                "en": "The second result doubles a whole difference: group remaining - 10 before multiplying by 2."
+              }
+            }
+          ],
+          "id": "python.intro.values.precedence.independent",
+          "kind": "code",
+          "negativeControlRefs": [
+            "python.intro.code.precedence.independent.wrong"
+          ],
+          "prompt": {
+            "de": "Du startest mit 20 Wertmarken und kaufst 3 Packungen zu je 4 Wertmarken. Behalte die vorgegebenen Zuweisungen bei. Berechne remaining aus tokens, packs und cost und gib es aus. Gib in der nächsten Zeile das Doppelte der Differenz remaining - 10 aus. Verwende Berechnungen und bei Bedarf Klammern, statt die beiden Ergebnisse direkt auszugeben.",
+            "en": "You start with 20 tokens and buy 3 packs at 4 tokens each. Keep the supplied assignments. Calculate remaining from tokens, packs and cost, then print it. On the next line, print twice the difference remaining - 10. Use calculations and parentheses where needed, rather than printing the two answers directly."
+          },
+          "selfReview": {
+            "de": [
+              "Warum wird der Einkaufspreis berechnet, bevor er abgezogen wird?",
+              "Warum ist das zweite Ergebnis negativ?",
+              "Ergeben deine Berechnungen ohne weitere Änderungen 12 und 4, wenn du packs von 3 zu 2 änderst?",
+              "Rechnet der Quelltext mit den vorgegebenen Namen, statt nur feste Ausgabewerte zu enthalten?"
+            ],
+            "en": [
+              "Why is the purchase cost calculated before it is subtracted?",
+              "Why is the second result negative?",
+              "If packs changed from 3 to 2, would your calculations produce 12 and 4 without other edits?",
+              "Does the source calculate from the supplied names, rather than contain only fixed output values?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "de": "Der Einkauf kostet 3 * 4 = 12 Wertmarken; übrig bleiben 8. Das Doppelte der Differenz 8 - 10 ist -4. Eine getrennte Berechnung unter dem Namen spent ist ebenfalls gültig. Automatisch wird hier nur der feste Ausgangsfall geprüft. Der veränderte Budgetfall und deine Erklärung sind zusätzliche Prüfpunkte.",
+            "en": "The purchase costs 3 * 4 = 12 tokens, leaving 8. Twice the difference 8 - 10 is -4. Computing a separate spent value is an equally valid approach. Only the fixed starting case is automatically assessed here; the changed-budget case and explanation are additional review tasks.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionRef": "python.intro.code.precedence.independent.reference",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "starterRef": "python.intro.code.precedence.independent.starter"
+        }
+      ],
+      "contentVersion": 1,
+      "id": "python.intro.values.precedence",
+      "intro": {
+        "de": "Ein Ausdruck wird nicht immer einfach von links nach rechts berechnet. Bei den hier verwendeten Rechenzeichen bindet die Multiplikation (*) stärker als Addition (+) und Subtraktion (-). Klammern legen eine Gruppe ausdrücklich fest: (2 + 3) * 4 addiert vor dem Multiplizieren. Ein Minuszeichen kann einen Wert oder einen ganzen Klammerausdruck negieren. Additionen und Subtraktionen auf derselben Klammerebene werden von links nach rechts ausgewertet.",
+        "en": "An expression is not always calculated from left to right. With the operators used here, multiplication (*) is grouped more tightly than addition (+) and subtraction (-). Parentheses make a group explicit: (2 + 3) * 4 adds before multiplying. A minus sign can negate a value or a whole parenthesized expression. Addition and subtraction at the same grouping level are evaluated from left to right."
+      },
+      "localeRevisions": {
+        "de": {
+          "review": "draft",
+          "revision": 1,
+          "sourceRevision": 1
+        },
+        "en": {
+          "review": "draft",
+          "revision": 1,
+          "sourceRevision": 1
+        }
+      },
+      "objectives": {
+        "de": [
+          "Sage Ergebnisse von Ausdrücken mit Addition, Subtraktion, Multiplikation und Klammern voraus.",
+          "Unterscheide das Negieren eines Werts vom Negieren einer Summe.",
+          "Berechne mit passend gruppierten Ausdrücken ein Restbudget."
+        ],
+        "en": [
+          "Predict expressions containing addition, subtraction, multiplication and parentheses.",
+          "Distinguish negating one value from negating a sum.",
+          "Use grouped arithmetic to calculate a remaining budget."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.expressions",
+        "python.intro.variables.assignment"
+      ],
+      "semanticRevision": 1,
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.values.precedence.support.operators",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "text": {
+            "de": "Verwende in dieser Lektion nur +, -, * und Klammern. In -2 macht das Minuszeichen einen Wert negativ; in 10 - 2 zieht es einen Wert von einem anderen ab. Klammern innerhalb von print(...) können eine Berechnung gruppieren. Sie haben eine andere Aufgabe als die Klammern des print-Aufrufs. Divisionsvarianten und Potenzen behandeln wir später.",
+            "en": "Use only +, -, * and parentheses in this lesson. In -2, the minus sign makes one value negative; in 10 - 2, it subtracts one value from another. Parentheses inside print(...) can group a calculation separately from the parentheses that mark the print call. Division variants and powers are later topics."
+          }
+        },
+        {
+          "id": "python.intro.values.precedence.support.budget-names",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "text": {
+            "de": "Die selbstständige Aufgabe verwendet erneut Zuweisungen. tokens ist das Startbudget, packs die Zahl der Packungen, cost der Preis einer Packung und remaining das Budget nach dem Kauf. Diese Namen haben in beiden Sprachfassungen dieselbe Bedeutung.",
+            "en": "The independent task reuses assignment. tokens is the starting budget, packs is the number of packs, cost is the cost of one pack, and remaining is the budget left after the purchase. These names have the same meaning in both language versions."
+          }
+        }
+      ],
+      "title": {
+        "de": "Welche Rechnung kommt zuerst?",
+        "en": "Which calculation comes first?"
+      }
+    },
+    {
+      "activities": [
+        {
+          "choices": [
+            {
+              "feedback": {
+                "de": "Die Rechenzeichen verbinden und wiederholen genau den gegebenen Text. Index 0 wählt C und Index -1 wählt e.",
+                "en": "The operators join and repeat exactly the supplied text. Index 0 selects C and index -1 selects e."
+              },
+              "id": "zero-based",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "Code!\nCodeCode\nC\ne\n"
+            },
+            {
+              "feedback": {
+                "de": "Python beginnt positive Indizes bei 0. Das Zeichen o hat den Index 1 und nicht 0.",
+                "en": "Python starts positive indexing at 0. The character o has index 1, not 0."
+              },
+              "id": "one-based",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "Code!\nCodeCode\no\ne\n"
+            },
+            {
+              "feedback": {
+                "de": "Weder + noch die Wiederholung einer Zeichenkette fügt Trennzeichen ein. Schreibe ein gewünschtes Leerzeichen ausdrücklich in eine Zeichenkette.",
+                "en": "Neither + nor string repetition inserts a separator. Include a space inside a string when you want one."
+              },
+              "id": "automatic-spaces",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "stdout": "Code !\nCode Code\nC\ne\n"
+            }
+          ],
+          "correctChoiceId": "zero-based",
+          "exampleRef": "python.intro.code.strings.predict",
+          "id": "python.intro.strings.operations.predict",
+          "kind": "prediction",
+          "prompt": {
+            "de": "Sage die vier Ausgabezeilen voraus. Denke daran, dass Verbinden und Wiederholen keine Leerzeichen einfügen.",
+            "en": "Predict the four output lines. Remember that joining and repetition do not insert spaces."
+          },
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "exampleRef": "python.intro.code.strings.predict",
+          "explanation": {
+            "de": "word ist an \"Code\" gebunden. Das Anhängen von \"!\" erzeugt \"Code!\"; zweimaliges Wiederholen von word erzeugt \"CodeCode\". Die beiden Indizes wählen danach C und e aus, ohne word zu ändern. Sage die entsprechenden vier Zeilen für word = \"Map\" voraus. In der folgenden Änderungsaufgabe kannst du ein Programm mit diesem Wort bearbeiten.",
+            "en": "word refers to \"Code\". Adding \"!\" creates \"Code!\"; repeating word twice creates \"CodeCode\". The two indices then select C and e without changing word. Predict the corresponding four lines for word = \"Map\". The modification task below lets you edit a program using that word."
+          },
+          "id": "python.intro.strings.operations.example",
+          "kind": "workedExample",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "exampleRef": "python.intro.code.strings.contrast",
+          "explanation": {
+            "de": "Bei \"Map\" liefert Index 0 das M, Index 1 das a und -1 das p. Die Klammern in Anführungszeichen im vierten print-Aufruf sind gewöhnliche Zeichen; die Zeile lautet deshalb [Map]. Null Wiederholungen erzeugen eine leere Zeichenkette. print beendet auch diese Ausgabe mit einem Zeilenumbruch. Daher erscheint vor done eine Leerzeile. Die letzte Markierung macht diese leere Zeile erkennbar.",
+            "en": "For \"Map\", index 0 gives M, index 1 gives a, and -1 gives p. The quoted brackets in the fourth print call are ordinary characters, so the line is [Map]. Repeating a string zero times produces an empty string. print still ends that output with a newline, so there is a blank line before done. The final marker makes that empty line observable."
+          },
+          "id": "python.intro.strings.operations.contrast",
+          "kind": "workedExample",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ]
+        },
+        {
+          "alternateSolutionRefs": [
+            "python.intro.code.strings.modify.alternate"
+          ],
+          "assessment": {
+            "expected": "Map!\nMapMap\nM\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "hints": [
+            {
+              "id": "one-operation",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Jede Zeile übt eine andere Operation: Satzzeichen, Wiederholungszahl und dann Zeichenposition.",
+                "en": "Each line practises a different operation: punctuation, number of repetitions, then character position."
+              }
+            },
+            {
+              "id": "count-and-position",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "MapMap enthält zwei Kopien von word. M ist sein erstes Zeichen.",
+                "en": "MapMap contains two copies of word. M is its first character."
+              }
+            },
+            {
+              "id": "first-index",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Verwende Index 0 für das erste Zeichen. Bei der Zeichenkette \"Map\" wählt auch Index -3 dieses Zeichen aus.",
+                "en": "Use index 0 for the first character. The string \"Map\" also allows index -3 for that character."
+              }
+            }
+          ],
+          "id": "python.intro.strings.operations.modify",
+          "kind": "code",
+          "negativeControlRefs": [
+            "python.intro.code.strings.modify.wrong"
+          ],
+          "prompt": {
+            "de": "Behalte word = \"Map\" bei. Ändere die drei Ausdrücke, sodass sie in getrennten Zeilen Map!, dann MapMap und dann M ausgeben. Verwende der Reihe nach Verbinden, Wiederholen und Indexzugriff, statt jeden Ausdruck durch eine fertige Ausgabezeichenkette zu ersetzen.",
+            "en": "Keep word = \"Map\". Change the three expressions so they print Map!, then MapMap, then M on separate lines. Use joining, repetition and indexing respectively, rather than replacing each expression with a complete output string."
+          },
+          "selfReview": {
+            "de": [
+              "Hast du das ursprüngliche Wort beibehalten und alle drei gewünschten Operationen verwendet?",
+              "Warum wählt Index 1 ein a statt eines M?",
+              "Welcher Ausdruck braucht ein ausdrückliches Leerzeichen, um Map Map zu erzeugen?"
+            ],
+            "en": [
+              "Did you keep the original word and use all three requested operations?",
+              "Why does index 1 select a rather than M?",
+              "Which expression would need an explicit space to produce Map Map?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "de": "word + \"!\", word * 2 und word[0] erzeugen die gewünschten Zeilen. 2 * word und word[-3] sind bei diesem Wort aus drei Zeichen gültige Alternativen. Die automatische Prüfung kontrolliert nur die feste Ausgabe. Die Verwendung der gewünschten Operationen bleibt eine Aufgabe der Quelltextprüfung.",
+            "en": "word + \"!\", word * 2 and word[0] produce the requested lines. 2 * word and word[-3] are valid alternatives for this three-character word. The automatic check verifies only the fixed output; use of the requested operations remains a source-review task.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionRef": "python.intro.code.strings.modify.reference",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "starterRef": "python.intro.code.strings.modify.starter"
+        },
+        {
+          "alternateSolutionRefs": [
+            "python.intro.code.strings.independent.alternate"
+          ],
+          "assessment": {
+            "expected": "rt\n***\nrobot!\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "hints": [
+            {
+              "id": "two-characters",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Wähle zwei Zeichen aus word aus, bevor du sie mit + verbindest.",
+                "en": "Select two characters from word before joining them with +."
+              }
+            },
+            {
+              "id": "last-character",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Das erste Zeichen hat Index 0. Index -1 wählt immer das letzte Zeichen einer nichtleeren Zeichenkette.",
+                "en": "The first character has index 0; index -1 always selects the last character of a non-empty string."
+              }
+            },
+            {
+              "id": "star-roles",
+              "sourceIds": [
+                "brickwright.trial.prose.v1"
+              ],
+              "text": {
+                "de": "Bei den Sternen ist ein \"*\" in Anführungszeichen der zu wiederholende Text. Ein * ohne Anführungszeichen und die Zahl 3 führen die Wiederholung aus.",
+                "en": "For the stars, one quoted \"*\" is the text to repeat; an unquoted * and the count 3 perform the repetition."
+              }
+            }
+          ],
+          "id": "python.intro.strings.operations.independent",
+          "kind": "code",
+          "negativeControlRefs": [
+            "python.intro.code.strings.independent.wrong"
+          ],
+          "prompt": {
+            "de": "Behalte word = \"robot\" bei. Gib sein erstes und letztes Zeichen direkt hintereinander aus. Gib in der nächsten Zeile mithilfe einer Zeichenkettenwiederholung drei Sterne aus. Gib zuletzt word mit einem angehängten Ausrufezeichen aus. Verwende word in der ersten und letzten Zeile. Die drei Ausgabezeilen sollen rt, *** und robot! lauten.",
+            "en": "Keep word = \"robot\". Print its first and last characters joined together. On the next line print three stars using string repetition. On the final line print word followed by an exclamation mark. Use word for the first and last lines. The three output lines should be rt, ***, and robot!."
+          },
+          "selfReview": {
+            "de": [
+              "Hast du die Ausgabe aus word, Zeichenwahl und Wiederholung aufgebaut?",
+              "Welche unterschiedlichen Aufgaben haben die beiden Sternzeichen in \"*\" * 3?",
+              "Wählt deine erste Zeile b und s aus, wenn word zu \"bus\" wird, ohne dass du die Indizes änderst?",
+              "Warum muss der Zugriff auf das letzte Zeichen bei einer leeren Zeichenkette neu bedacht werden?"
+            ],
+            "en": [
+              "Did you build the output from word, character selection and repetition?",
+              "How are the two star symbols in \"*\" * 3 used differently?",
+              "If word became \"bus\", would your first line select b and s without editing its indices?",
+              "Why must the final-character lookup be reconsidered for an empty string?"
+            ],
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionFeedback": {
+            "de": "Das erste und letzte Zeichen sind r und t. \"*\" * 3 erzeugt die drei Sterne und word + \"!\" hängt das Satzzeichen an. Bei diesem Wort aus fünf Zeichen ist Index 4 eine gültige Alternative zu -1. Dagegen folgt -1 dem letzten Zeichen auch dann, wenn sich die Länge eines nichtleeren Worts ändert. Automatisch wird nur der feste Fall robot geprüft; die Übertragungsfrage wird getrennt behandelt.",
+            "en": "The first and last characters are r and t. \"*\" * 3 creates the three stars, and word + \"!\" appends punctuation. Index 4 is a valid alternative to -1 for this five-character word, but -1 follows the last character when a non-empty word changes length. Only the fixed robot case is automatically checked; the transfer question is separate.",
+            "sourceIds": [
+              "brickwright.trial.prose.v1"
+            ]
+          },
+          "solutionRef": "python.intro.code.strings.independent.reference",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "starterRef": "python.intro.code.strings.independent.starter"
+        }
+      ],
+      "contentVersion": 1,
+      "id": "python.intro.strings.operations",
+      "intro": {
+        "de": "Das Zeichen + verbindet zwei Zeichenketten, ohne Leerzeichen einzufügen. Die Multiplikation einer Zeichenkette mit einer nichtnegativen Ganzzahl wiederholt sie; die Ganzzahl darf auf beiden Seiten von * stehen. Eckige Klammern wählen ein Zeichen aus. Index 0 wählt das erste Zeichen, Index 1 das zweite. Negative Indizes zählen vom Ende: -1 wählt das letzte Zeichen und -2 das vorletzte. Diese Beispiele verwenden nichtleere Wörter und gültige Indizes. Ein Zeichen außerhalb einer Zeichenkette auszuwählen führt zu einem Fehler.",
+        "en": "The + operator joins two strings, without adding spaces. Multiplying a string by a nonnegative integer repeats it; the integer may be on either side of *. Square brackets select one character. Index 0 selects the first character, index 1 the second. Negative indices count from the end: -1 selects the last character and -2 the one before it. These examples use non-empty words and valid indices; selecting a character outside a string is an error."
+      },
+      "localeRevisions": {
+        "de": {
+          "review": "draft",
+          "revision": 1,
+          "sourceRevision": 1
+        },
+        "en": {
+          "review": "draft",
+          "revision": 1,
+          "sourceRevision": 1
+        }
+      },
+      "objectives": {
+        "de": [
+          "Verbinde und wiederhole Zeichenketten, um einen gewünschten Text zu erzeugen.",
+          "Wähle Zeichen mit positiven und negativen Indizes aus.",
+          "Erkläre die leere Ausgabe bei null Wiederholungen und unterscheide sie von einem zusätzlichen sichtbaren Wort."
+        ],
+        "en": [
+          "Join and repeat strings to produce a requested text.",
+          "Use positive and negative indices to select characters.",
+          "Explain empty output from zero repetitions and distinguish it from an extra visible word."
+        ]
+      },
+      "recommendedLessons": [
+        "python.intro.programs.output",
+        "python.intro.variables.assignment",
+        "python.intro.values.types"
+      ],
+      "semanticRevision": 1,
+      "sourceIds": [
+        "brickwright.trial.prose.v1"
+      ],
+      "supportCards": [
+        {
+          "id": "python.intro.strings.operations.support.symbols",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "text": {
+            "de": "Ein Zeichen in Anführungszeichen ist Text. In \"*\" * 3 ist der Stern in Anführungszeichen das zu wiederholende Zeichen; das * ohne Anführungszeichen ist der Wiederholungsoperator. In word[0] wählen die Klammern ein Zeichen aus. In \"[\" + word + \"]\" werden die Klammern in Anführungszeichen sichtbar ausgegeben. Codenamen und Ausgabetext bleiben in beiden Sprachfassungen gleich.",
+            "en": "A symbol inside quotes is text. In \"*\" * 3, the quoted star is the character to repeat and the unquoted * is the repetition operator. In word[0], the brackets select a character; in \"[\" + word + \"]\", quoted brackets become visible output. Keep the same code names and output text in both language versions."
+          }
+        },
+        {
+          "id": "python.intro.strings.operations.support.indices",
+          "sourceIds": [
+            "brickwright.trial.prose.v1"
+          ],
+          "text": {
+            "de": "Bei \"Map\" wählen die Indizes 0, 1 und 2 die Zeichen M, a und p. Die entsprechenden negativen Indizes sind -3, -2 und -1. Das Auswählen eines Zeichens entfernt es nicht aus word. Eine leere Zeichenkette hat keinen gültigen Zeichenindex. Ausschnitte und die vollständige Lektion zu unveränderlichen Zeichenketten folgen später.",
+            "en": "For \"Map\", indices 0, 1 and 2 select M, a and p. The equivalent negative indices are -3, -2 and -1. Selecting a character does not remove it from word. An empty string has no valid character index. Slices and the full lesson on immutable strings come later."
+          }
+        }
+      ],
+      "title": {
+        "de": "Mit Text arbeiten",
+        "en": "Working with text"
+      }
     }
   ],
   "licensePolicyVersion": 1,
@@ -1047,13 +2290,13 @@
       "title": "Python 3.13.0 documentation: assignment code excerpt"
     }
   ],
-  "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+  "packDigest": "2a05a3148e3fdc377930a5f1862c73ddf3f1e4fa553d705787b8005182a73656",
   "references": [
     {
       "codeAssetId": "python.docs.assignment",
       "description": {
-        "de": "Erkunde dieses separat gekennzeichnete Codebeispiel nach den drei Lektionen. Ändere die Breite oder Höhe und sage das Produkt voraus. Es zählt nicht als zusätzliche abgeschlossene Lektion.",
-        "en": "Explore this separately attributed code example after the three lessons. Change the width or height and predict the product. It does not add lesson completion credit."
+        "de": "Erkunde dieses separat gekennzeichnete Codebeispiel nach der Lektion zu Zuweisungen. Ändere die Breite oder Höhe und sage das Produkt voraus. Es zählt nicht als zusätzliche abgeschlossene Lektion.",
+        "en": "Explore this separately attributed code example after the assignment lesson. Change the width or height and predict the product. It does not add lesson completion credit."
       },
       "id": "python.reference.assignment",
       "optional": true,

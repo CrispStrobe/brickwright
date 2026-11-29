@@ -5,7 +5,7 @@ export const academyText = (value, locale) => value && (value[academyLocale(loca
 export const academyUI = locale => ({
     en: {
         title: 'Academy · Python trial', close: 'Close Academy', lesson: 'Lesson', activity: 'Activity',
-        trial: 'Three introductory lessons. Browser Python: Skulpt 1.2.0. Content and translations are in trial review.',
+        trial: 'Six introductory lessons. Browser Python: Skulpt 1.2.0. Content and translations are in trial review.',
         prediction: 'Predict', workedExample: 'Worked example', code: 'Write code',
         objectives: 'Learning goals and support', sources: 'Sources and licenses',
         predict: 'Check prediction', predictFirst: 'Choose and check a prediction before running this example.',
@@ -77,7 +77,7 @@ export const academyUI = locale => ({
     },
     de: {
         title: 'Academy · Python-Erprobung', close: 'Academy schließen', lesson: 'Lektion', activity: 'Aktivität',
-        trial: 'Drei einführende Lektionen. Python im Browser: Skulpt 1.2.0. Inhalte und Übersetzungen werden noch erprobt.',
+        trial: 'Sechs einführende Lektionen. Python im Browser: Skulpt 1.2.0. Inhalte und Übersetzungen werden noch erprobt.',
         prediction: 'Vorhersagen', workedExample: 'Erklärtes Beispiel', code: 'Code schreiben',
         objectives: 'Lernziele und Hilfe', sources: 'Quellen und Lizenzen',
         predict: 'Vorhersage prüfen', predictFirst: 'Wähle und prüfe zuerst eine Vorhersage. Danach kannst du das Beispiel ausführen.',

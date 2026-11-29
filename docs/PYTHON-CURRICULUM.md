@@ -530,6 +530,32 @@ Python compatibility, external-source intake and the full beta gates stay
 open until independently qualified. Do not label the trial a complete course
 or promote an unreviewed translation as ready.
 
+#### Owner-requested foundations continuation — 2026-11-29
+
+After recovery import landed, the owner requested additional lessons and
+examples. The bounded continuation appends the reserved canonical IDs
+`python.intro.values.types`, `python.intro.values.precedence` and
+`python.intro.strings.operations` to the original trial. The original three
+lesson records and source assets remain unchanged; the trial's append order
+does not redefine the proposed beta sequence below.
+
+Each new lesson contains a prediction, two worked examples, a modification
+task and an independent task, with graduated hints and reference/alternate/
+incorrect-control programs. The additions cover explicit type inspection,
+arithmetic grouping and unary minus, and string concatenation, repetition
+and indexing. They use the existing stdout-only Skulpt 1.2.0 route and add no
+input dependency. Six distinct demonstration programs and six new code tasks
+bring the pack to six lessons and 27 activities, including twelve code tasks.
+All 30 new Python files match their declared output in both Skulpt 1.2.0 and
+CPython 3.12.14; actual browser qualification remains a separate gate.
+
+The [content notes](../curriculum/README.md) distinguish runnable programs,
+examples, tasks and execution controls, and describe sealed predecessor
+history compatibility. This bounded authoring decision does not imply that
+novice observations or proficient human English/German review occurred.
+Both locale review states remain draft; EDU-9a's learner gate and EDU-9b's
+full acceptance criteria remain open.
+
 ### 7.2 Twelve canonical lessons for the beta (EDU-9b)
 
 The 12-lesson accelerated beta is representative of M01–05, rather than
