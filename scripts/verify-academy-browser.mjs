@@ -13,6 +13,7 @@ import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 import {openCodeActions, closeCodeActions} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {academyDisplaySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
 import {shareOfBudget} from './lib/gate-budget.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,8 +50,8 @@ if (process.argv[2] === '--built-app') {
     const manifestBytes = await fs.readFile(path.join(root, 'curriculum/python-intro/trial.json'));
     const manifest = JSON.parse(manifestBytes);
     const assetRecords = new Map(manifest.codeAssets.map(asset => [asset.id, asset]));
-    const assets = new Map(await Promise.all(manifest.codeAssets.map(async asset =>
-        [asset.id, await fs.readFile(path.join(root, 'curriculum', asset.path), 'utf8')])));
+    const pack = JSON.parse(await fs.readFile(path.join(root, 'overlay/scratch-gui/src/lib/academy/pack.json'), 'utf8'));
+    const assets = new Map(pack.codeAssets.map(asset => [asset.id, academyDisplaySource(pack, asset)]));
     const originalLessonIds = new Set(['python.intro.programs.output', 'python.intro.programs.expressions',
         'python.intro.variables.assignment']);
     // Keep the original denominator explicit. Deriving only a total from the
@@ -458,9 +459,17 @@ if (process.argv[2] === '--built-app') {
             assert(recovery.assistance[recoveryActivityId].solutionRevealed);
             assert(recoveryText.includes('BSD 3-Clause License'), 'recovery carries notices even when an edited draft removed them');
             const sources = page.getByTestId('bw-academy-sources');
-            await sources.locator(':scope > summary').click();
+            const credits = page.getByTestId('bw-academy-credits-toggle');
+            assert.equal(await credits.getAttribute('aria-expanded'), 'false');
+            assert.equal(await sources.count(), 0);
+            await credits.click();
             assert.match(await sources.innerText(), /BSD-3-Clause/);
             assert.match(await sources.innerText(), /CC-BY-4\.0/);
+            assert.doesNotMatch(await sources.innerText(), /Redistribution and use in source/);
+            await sources.getByText(/License text.*brickwright-bsd-3-clause/i).click();
+            assert.match(await sources.innerText(), /Redistribution and use in source/);
+            await credits.click();
+            assert.equal(await sources.count(), 0);
         });
 
         await step('recovery preview can be cancelled and the downloaded backup restores unverified history', async () => {
@@ -644,12 +653,13 @@ if (process.argv[2] === '--built-app') {
 
         await step('the optional 0BSD source reference runs through the editor without awarding lesson credit', async () => {
             const sources = page.getByTestId('bw-academy-sources');
-            if (!(await sources.evaluate(element => element.open))) await sources.locator(':scope > summary').click();
+            if (!(await sources.count())) await page.getByTestId('bw-academy-credits-toggle').click();
             const reference = sources.locator('[data-academy-reference]').first();
             await reference.locator(':scope > summary').click();
             const referenceSource = await reference.getByTestId('bw-academy-reference-code').textContent();
-            assert.match(referenceSource, /SPDX-License-Identifier: 0BSD/);
-            assert.match(referenceSource, /Source: https:\/\/github\.com\/python\/cpython\/blob\/[a-f0-9]{40}\//);
+            assert.equal(referenceSource, 'width = 20\nheight = 5 * 9\nprint(width * height)\n');
+            const referenceLink = reference.locator('a[href^="https://github.com/python/cpython/"]');
+            assert.match(await referenceLink.getAttribute('href'), /github\.com\/python\/cpython\/blob\/[a-f0-9]{40}\//);
             const attempts = (await stored()).attempts;
             await page.getByTestId('bw-academy-close').click();
             await panel.waitFor({state: 'hidden'});
