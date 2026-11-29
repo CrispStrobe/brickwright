@@ -7,6 +7,7 @@ import {execFileSync} from 'node:child_process';
 import {advanceDebugPhase} from '../overlay/scratch-gui/src/lib/bw-debug/debug-phase-transition.js';
 import {shouldRefreshDesignerDebugState} from '../overlay/scratch-gui/src/lib/bw-debug/debug-ui-refresh.js';
 import {applyBenchTemperature} from '../overlay/scratch-gui/src/lib/bench-temperature.js';
+import {getCircuitProjectGeneration} from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 
 const requireGui = createRequire(new URL('../packages/scratch-gui/package.json', import.meta.url));
 const babel = requireGui('@babel/core');
@@ -48,7 +49,8 @@ const circuitCode = compile(['PanelBoundary', 'HostMount', 'stcDrives',
     .map(name => topLevel(circuitAst, name)).join('\n'));
 const factoryCode = `const {React, ReactDOM, document, window, localStorage,
     DebugPanel, loadBenchTemperature, getReactPerformanceProbe, profileReactSubtree,
-    pt, advanceDebugPhase, shouldRefreshDesignerDebugState, applyBenchTemperature} = env;
+    pt, advanceDebugPhase, shouldRefreshDesignerDebugState, applyBenchTemperature,
+    getCircuitProjectGeneration} = env;
     ${circuitCode}\nreturn CircuitTab;`;
 const makeCircuit = new Function('env', factoryCode);
 
@@ -79,7 +81,7 @@ function fixture ({dock, storage = storageWith({'bw-debug-dock': dock, 'bw-stage
     const CircuitTab = buildCircuit({React, ReactDOM, document, window, localStorage: storage, DebugPanel: Panel,
         loadBenchTemperature: () => 25, getReactPerformanceProbe: () => null,
         profileReactSubtree: (_react, _name, element) => element, pt: (_locale, key) => key,
-        advanceDebugPhase, shouldRefreshDesignerDebugState, applyBenchTemperature});
+        advanceDebugPhase, shouldRefreshDesignerDebugState, applyBenchTemperature, getCircuitProjectGeneration});
     const host = new CircuitTab({isVisible: visible, locale: 'en', vm: {runtime: {}}});
     // React is not mounting this host in these method tests. Apply its real
     // methods' setState writes synchronously, without replacing those methods.
@@ -223,8 +225,11 @@ test('real React reconciles the actual dock renders without remounting or destro
     // reconciliation in a child, close its window, and exit after assertions.
     // The runner is a counted fixture; the CircuitTab render/HostMount and its
     // portal keys, targets, visibility statements and callbacks are production.
+    const circuitAutosavePath = createRequire(import.meta.url)
+        .resolve('../overlay/scratch-gui/src/lib/circuit-autosave-record.js');
     const script = `
         const assert = require('node:assert/strict');
+        const {getCircuitProjectGeneration} = require(${JSON.stringify(circuitAutosavePath)});
         const document = require(${JSON.stringify(requireGui.resolve('jsdom'))})
             .jsdom('<div id="app"></div><div id="stage"></div>');
         globalThis.window = document.defaultView;
@@ -278,7 +283,7 @@ test('real React reconciles the actual dock renders without remounting or destro
             pt: (_locale, key) => key,
             advanceDebugPhase: ${advanceDebugPhase.toString()},
             shouldRefreshDesignerDebugState: ${shouldRefreshDesignerDebugState.toString()},
-            applyBenchTemperature: ${applyBenchTemperature.toString()}});
+            applyBenchTemperature: ${applyBenchTemperature.toString()}, getCircuitProjectGeneration});
         const host = new CircuitTab({isVisible: false, locale: 'en', vm: {runtime: {}}});
         host.setState = change => Object.assign(host.state,
             typeof change === 'function' ? change(host.state, host.props) : change);
