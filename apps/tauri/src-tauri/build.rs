@@ -1,4 +1,15 @@
+mod build_asset_cache;
+
 fn main() {
+    if std::env::var_os("CARGO_FEATURE_CUSTOM_PROTOCOL").is_some() {
+        let out_dir = std::path::PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo OUT_DIR"));
+        let assets_dir = out_dir.join("tauri-codegen-assets");
+        // Re-run after a compiler interruption changes the generated cache.
+        println!("cargo:rerun-if-changed={}", assets_dir.display());
+        build_asset_cache::repair_empty_assets(&assets_dir)
+            .unwrap_or_else(|error| panic!("could not repair {}: {error}", assets_dir.display()));
+    }
+
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
 
     // macOS Bluetooth-Classic (RFCOMM/SPP) backend: compile the IOBluetooth
