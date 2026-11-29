@@ -41,3 +41,10 @@ The recovered original source reproduced **16 passes and one relocated-import fa
 The current Academy claim-only main move `ffa80851` is preserved through normal merge ancestry. It adds one independent claim file and no executable change. The supplier tree, board pin and five-file compiler lock remain unchanged.
 
 See [runtime-payload-correction.json](runtime-payload-correction.json), [original local failure](runtime-payload-before.log), and [corrected focused execution](runtime-payload-after.log) for exact source inputs, transcript hashes, all six observed hosted failure names, and the original 437-case integration census. That failed run is retained as a failure. The corrected head requires a fresh automatic selected qualification set; no unchanged job was manually rerun or cancelled.
+
+
+## Pin-history correction and final composition
+
+The original full Build exposed historical compiler receipts incorrectly classified as active code. The exact sealed-history and source-field correction preserves every original receipt byte and keeps the installed-baseline refusal live. The canonical CI retirement replay changes only its explanation to cite the original receipt; all observations remain unchanged. The reproduced tracked-file failure is followed by **70/70** passing census and pin-chain tests with all four supplier histories and zero unreadable tracked files. See [pin-history-correction.md](pin-history-correction.md) for the complete before/after transcripts, immutable source identities and the retained hosted failure.
+
+Current main `6998ae232b40697c927b327254763e26c5c03db6`, including Pico ownership, Academy recovery, ACK service, CAD SDK and current claims, is preserved through a normal merge. Independent Git computations and GitHub publication agree on the complete pre-correction tree. The supplier remains the separately qualified `06aa0eb` pin; newer upstream PicoBB work is not silently substituted into this adoption. Final automatic consumer native/WASM, Build, webpack and production-browser qualification is pending on the corrected implementation head.

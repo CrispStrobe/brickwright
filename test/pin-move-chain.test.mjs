@@ -57,7 +57,7 @@
  *     pin" is only recognisable when the repo-history half runs (the three
  *     *_DIR checkouts or BW_VENDOR_HISTORY_DIR); without it such a sha is an
  *     unknown hex string, invisible here as it is in every other role.
- *     Three sealed supplier-source receipts have a separate exact-
+ *     Four sealed supplier-source receipts have a separate exact-
  *     field role below: they record upstream CI, generator work, or a rejected
  *     source used by the explicit pin-refusal test. Their immutable bytes and
  *     source fields remain checked; this evidence does not qualify installed pins.
@@ -107,6 +107,12 @@ const HEX40 = /\b[0-9a-f]{40}\b/g;
 // The role is admitted only for these exact complete-file bytes; changing even
 // a comment refuses. Ordinary source and never-pinned receipt checks stay live.
 export const SEALED_STUDY_FILES = Object.freeze({
+    // Completed compiler qualification and this adoption's historical measurements.
+    'docs/validation/crispbasic-composed-compiler-20261128/qualification.json': 'e069e6a7a23cd0fc819a8bb14a1dc603a85a2d0aa51f8d9e39a8bb557a116e68',
+    'docs/receipts/crispbasic-refresh-20261129/adoption-local.json': 'c6707f8752514b5f2da155dc3d0eac2ae93de52f7049cf3a29b188288049e910',
+    'docs/receipts/crispbasic-refresh-20261129/baseline-compiler-core.json': 'bc7eb107a58ce703d2a527fcfa39c5b3953da1ab2f02061bf77d31bea25c605d',
+    'docs/receipts/crispbasic-refresh-20261129/consumer-audit.json': 'c09ba96326719f065ac192448ac7bf0c89ae37b7c94016314215f17baa75943f',
+    'docs/receipts/crispbasic-refresh-20261129/runtime-payload-correction.json': '19adcba1d1fea49998dda2fa105d4edaadc6343be03ee21b8615335ec84c3db7',
     '.github/workflows/reference-qualified-instruments.yml': '657110ef93474d26f03dc1ae2fa8b8ce49063f8288ef65550fb0c558f0a9cd29',
     'scripts/lib/reference-qualified-circuits.mjs': '6efaeccdcb7aa855715020420dc9714f56c6f023a277f34a373aaf8f640bc341',
     'scripts/read-reference-qualified-instruments.py': 'b4fda49432bfc5cea9ad6ee81fea413c2acaa0dd551aeb48f959e0f35b2c491c',
@@ -229,6 +235,12 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
 // Admit only the reviewed JSON fields in the exact original bytes. They do
 // not qualify a current pin, and no other receipt gains this role.
 const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
+    'docs/receipts/crispbasic-refresh-20261129/semantic-probe.json': {
+        sha256: '6a94eb99e9a8b50c7a3fa65694b9caf6828e5c92d4673d1cca82f48eeeda219c',
+        repo: 'crispbasic',
+        fields: [/"supplierCandidate":\s*"([0-9a-f]{40})"/g,
+            /"name":\s*"candidate-staging",\s*"manifest":\s*\{[^}]*"source":\s*\{\s*"repository":\s*"https:\/\/github\.com\/CrispStrobe\/crispbasic\.git",\s*"commit":\s*"([0-9a-f]{40})"/g]
+    },
     'docs/receipts/2026-11-25-kim1-engine-ci-comparison.json': {
         sha256: '213f6c897bfe00e0fd5b6a744ea5fe2932872a8e216fc694bca37408eba7be94',
         repo: 'bw-board',
@@ -2088,4 +2100,29 @@ test('reviewed policy projections retain historical hashes and reject helper and
     ]) assert.throws(() => judgeFile(studyPath, changed, known));
     assert.throws(() => judgeFile(studyPath, study.replace('contents: read', 'contents: write'), known),
         /sealed completed-study source changed/);
+});
+
+test('a temporary compiler probe keeps its installed baseline subject to pin history', () => {
+    const file = 'docs/receipts/crispbasic-refresh-20261129/semantic-probe.json';
+    const text = readFileSync(path.join(ROOT, file), 'utf8');
+    const probe = JSON.parse(text);
+    const baseline = probe.observations.find(row => row.name === 'old-consumer');
+    const candidate = probe.observations.find(row => row.name === 'candidate-staging');
+    const oldPin = baseline.manifest.source.commit;
+    const source = probe.supplierCandidate;
+    const capturedPins = JSON.parse(gitReadingContent(ROOT, 'show',
+        probe.consumerHead + ':vendor-pins.json'));
+    assert.equal(oldPin, capturedPins.crispbasic);
+    assert.equal(candidate.manifest.source.commit, source);
+    assert.notEqual(source, oldPin);
+    const sourceKnown = {current: new Set([oldPin]), previous: new Map(),
+        history: new Map([[source, 'crispbasic'], [oldPin, 'crispbasic']])};
+    const spans = historicalSupplierSourceSpans(file, text, sourceKnown);
+    assert.equal(spans.length, 2);
+    for (const start of spans) assert.equal(text.slice(start, start + 40), source);
+    assert.deepEqual(judgeFile(file, text, sourceKnown), []);
+    const findings = judgeFile(file, text, {...sourceKnown, current: new Set()});
+    assert.equal(findings.length, 1, 'the separate installed baseline remains judged');
+    assert.equal(findings[0].sha, oldPin);
+    assert.match(findings[0].was, /never a pin/);
 });
