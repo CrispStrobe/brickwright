@@ -58,8 +58,14 @@ const SLICE_NS = 8_000_000; // 8 ms of sim time per frame
 export async function startPicoSimRun (options) {
     const runtime = options.vm?.runtime;
     if (runtime?.bwCrispBasicSimulation) throw new Error('Stop BASIC before starting the Pico simulator');
-    if (runtime?.bwCircuitRunPreparing) throw new Error('Another circuit run is preparing');
-    const preparation = {};
+    // A live preparation excludes a second one; an aborted Pico deployment
+    // (its caller already moved on) must not block its successor, which takes
+    // the marker. The aborted run's finally only clears its own marker.
+    const pending = runtime?.bwCircuitRunPreparing;
+    if (pending && !(pending.picoSignal && pending.picoSignal.aborted)) {
+        throw new Error('Another circuit run is preparing');
+    }
+    const preparation = {picoSignal: options.signal || null};
     if (runtime) runtime.bwCircuitRunPreparing = preparation;
     try { return await startPicoSimRunOwned(options); }
     finally { if (runtime?.bwCircuitRunPreparing === preparation) delete runtime.bwCircuitRunPreparing; }
