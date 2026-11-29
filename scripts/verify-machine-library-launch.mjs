@@ -244,7 +244,8 @@ try {
     await night.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('DEVICE STM32F030'));
     await night.getByRole('tab', {name: 'Circuit', exact: true}).click();
     await night.waitForFunction(() => Boolean(document.querySelector('[data-part-id]') &&
-        [...document.querySelectorAll('[data-part-id]')].some(part => /stm32/i.test(part.outerHTML))));
+        [...document.querySelectorAll('[data-part-id]')].some(part =>
+            [...part.attributes].some(({value}) => /stm32/i.test(value)) || /stm32/i.test(part.textContent))));
     assert.equal(crashes, 0);
     assert.equal(reloads, 0);
     console.log('The Mac device picker reseats Automatic Night Light to STM32F030 without a reload.');

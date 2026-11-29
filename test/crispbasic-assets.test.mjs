@@ -42,6 +42,8 @@ async function fixture(t) {
     await write(packageRoot, '.build/wasm/crispbasic.wasm', binary);
     await write(packageRoot, '.build/wasm/BBCSDL-LICENSE.txt',
         await readFile(join(root, 'packages/crisp-basic/native/BBCSDL-LICENSE.txt')));
+    const noticeNames = toolchain.notices.map(notice => basename(notice.path));
+    assert.equal(new Set(noticeNames).size, noticeNames.length, 'toolchain notice basenames collide');
     for (const notice of toolchain.notices) {
         await write(packageRoot, `.build/wasm/licenses/${basename(notice.path)}`,
             await readFile(join(root, 'packages/crisp-basic', notice.path)));

@@ -22,8 +22,8 @@ function extract(start, end) {
     return source.slice(first, last);
 }
 const methods = extractCrispBasicEditorMethods(source) +
-    extract('    convertedSource ({pseudocode, warnings = []}) {', '    /**\n     * Is the RCX extension loaded?') +
-    extract('    async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {',
+    extract('    convertedSource ({ok, pseudocode, warnings = [], reasons = []}) {', '    /**\n     * Is the RCX extension loaded?') +
+    extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, targetDevice = null, cowgolTarget = null} = {}) {',
         '    // Read the running project into all languages at once.');
 const readerImport = '(await import(/* webpackChunkName: "sb3-creator-basic" */ \'../../lib/sb3-creator-basic.js\')).default';
 assert.equal(methods.split(readerImport).length - 1, 2, 'both real BASIC-reader consumers are exercised');
@@ -65,8 +65,7 @@ for (const text of [
     'DEF PROCpinMode(p,m$)\nENDPROC\n',
     'PROCtone(13,440)\n'
 ]) {
-    // gate-shapes-allow: last-line extraction labels this case; every assertion receives the complete source.
-    test(`To blocks refuses portable source without changing the editor or VM: ${text.trim().split('\n').at(-1)}`, async () => {
+    test(`To blocks refuses portable source without changing the editor or VM: ${JSON.stringify(text)}`, async () => {
         const {editor, effects} = fixture(text), originalBuffers = editor.state.buffers;
         await editor.compile();
         assert.deepEqual(effects, [], 'refusal happens before parsing or replacing blocks');
