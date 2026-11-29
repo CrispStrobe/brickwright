@@ -9,6 +9,7 @@
   "i8086-absent-hardware.test.mjs",
   "i8086-pseudocode-examples.test.mjs",
   "lego-spike-roundtrip.test.mjs",
+  "machine-route-qualification.test.mjs",
   "no-tracked-package-examples.test.mjs",
   "optional-toolchain-cache-retention.test.mjs",
   "overlay-packages-pairs.test.mjs",

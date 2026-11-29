@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-29T13:34:56.000Z",
+  "generatedAt": "2026-11-29T17:24:47.226Z",
   "repo": "CrispStrobe/brickwright",
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
@@ -2440,6 +2440,7 @@
     "i8086-execution.yml",
     "kim1-app.yml",
     "kim1-prepare.yml",
+    "machine-route-qualification.yml",
     "makecode-arcade-bases.yml",
     "mobile.yml",
     "model-measurements.yml",
@@ -10272,12 +10273,36 @@
       "steps": {},
       "jobs": {},
       "sourceSha": "bc012542e67eb9d8795c91898469b142872e3363"
+    },
+    "machine-route-qualification.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Install locked qualification dependencies",
+        "Prepare the ordinary production GUI",
+        "Acquire only the selected route's original pinned media",
+        "Install Chromium",
+        "Build the complete app for this checkout",
+        "Execute the selected original browser route",
+        "Retain this route's original result"
+      ],
+      "inFileInNoRun": [
+        "Install locked qualification dependencies",
+        "Prepare the ordinary production GUI",
+        "Acquire only the selected route's original pinned media",
+        "Install Chromium",
+        "Build the complete app for this checkout",
+        "Execute the selected original browser route",
+        "Retain this route's original result"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree"
     }
   },
   "lastRefresh": {
-    "workflow": "compiler-qualification.yml",
-    "at": "2026-11-29T13:34:56.000Z",
-    "sourceSha": "bc012542e67eb9d8795c91898469b142872e3363"
+    "workflow": "machine-route-qualification.yml",
+    "at": "2026-11-29T17:24:47.226Z",
+    "sourceSha": "working-tree"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {

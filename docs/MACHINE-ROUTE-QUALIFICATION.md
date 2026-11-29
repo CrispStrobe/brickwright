@@ -1,0 +1,76 @@
+# Optional machine route qualification
+
+The **Optional machine route qualification** workflow runs one selected original
+browser verifier against a production app built from that workflow's checkout.
+It is available through `workflow_dispatch`; it does not add guest boots to a
+push, pull request, `ci:build`, or CrispBASIC production selection.
+
+Choose the exact route in the workflow's required `route` input. The job installs
+the locked dependencies, vendors and integrates the pinned app, applies the
+ordinary overlays, builds the app, and drives it with Chromium. Its original
+verifier receives the actual served URL and the original media files it expects.
+Each run retains its source SHA, selected route, Node version, input identities,
+build log, server log and complete proof output. A failed download, checksum,
+build or browser assertion fails that run. Different requests do not cancel one
+another. The job is capped at 40 minutes; the selected browser step at 15 minutes.
+These are initial bounds, not measured successful timings.
+
+## Original media and scope
+
+`scripts/prepare-machine-route-media.mjs` selects only the chosen route's inputs.
+It reads URLs, sizes and SHA256s from the current app's literal const declarations
+and `bw-machines/guest-downloads.json`. It does not evaluate the modules, execute
+their functions, substitute new pins, or accept an arbitrary download URL.
+Every response is size-bounded while streaming and must match the complete
+declared length and SHA256 before a file is written. An existing file is never
+overwritten. All downloads stay under the runner's temporary media directory;
+they do not enter the application build or the retained proof artifact.
+
+The AMB route also rebuilds the existing checked app book with only the workshop
+article's heading changed to “Floppy Workshop Revised.” The original book's
+SHA256 and every member's checksum must match first. The rebuild adjusts its
+length and checksum using the original format's directory layout and BSD sum.
+The [AMB format specification](https://mateusz.fr/amb/archiwum/format-20250826.txt)
+defines those fields. The unchanged verifier then asks the actual guest reader
+to open both the original article and the revised book.
+
+The `machine-guest-downloads` selection uses the original verifier's `--web`
+mode, so the real app's pinned web downloader acquires its four guest sets (DOjS, SQLite, TPASM and GrafX2). It
+does not qualify the native IPC transport branch. `pdos86-machine` uses the
+original `--download` route and its default XT profile; it does not claim the
+separate AT profile. The other verifiers receive their existing media argv
+without skip flags or assertion changes. A source wiring test is not a browser
+or guest execution verdict; actual acceptance belongs to a completed run of the
+selected route at its recorded checkout.
+
+## Local reproduction
+
+Use the same locked root/GUI dependencies and ordinary vendor, integration,
+overlay and webpack preparation as the workflow. Serve that build on loopback
+and install the root's pinned Playwright Chromium. Then, for example:
+
+```sh
+node scripts/prepare-machine-route-media.mjs dojs-machine .build/dojs-media
+node scripts/verify-dojs-machine.mjs http://127.0.0.1:8621/ \
+  .build/dojs-media/freedos14.zip .build/dojs-media/dojs.zip .build/dojs-media/djgpp205.zip
+```
+
+The media output directory must be fresh. The workflow contains the exact argv
+for each of the 26 choices. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` is the original
+verifiers' optional local browser override; hosted execution uses the installed
+pinned Playwright browser. Some original guests download additional runtime
+assets through their existing app contracts, so their real network access is
+part of that selected qualification.
+
+## Code editor routes
+
+`verify-code-editor-routes.mjs` is separate from the media workflow. It runs in
+the existing CrispBASIC production job, which already restores that run's real
+qualified WASM payload. Its own loopback server drives the completed production
+build. The target chooser, console conversion and other original branches all
+remain enabled, and its failure does not depend on an earlier unrelated browser
+gate passing. Its original output is retained with the production artifact.
+
+The existing broad Build/browser preparation does not stage CrispBASIC WASM on
+a clean checkout. Placing this proof in the dedicated production job supplies
+the actual runtime whose response and execution the verifier asserts.

@@ -1,0 +1,190 @@
+name: Optional machine route qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Exact original browser route to execute
+        required: true
+        type: choice
+        options:
+          - alice-pascal-machine
+          - amb-reader
+          - berkeley-logo-machine
+          - dojs-machine
+          - gifsicle-machine
+          - grafx2-machine
+          - i80386-data-disk
+          - imgedit-machine
+          - ldebug-machine
+          - machine-guest-downloads
+          - microweb-machine
+          - mikeos-basic
+          - mikeos-machine
+          - msbasic-machine-paths
+          - opengem-machine
+          - pdos86-machine
+          - small-c-machine
+          - sopwith-machine
+          - sqlite-machine
+          - sudoku86-machine
+          - tinyasm-machine
+          - tpasm-machine
+          - uhex-machine
+          - wde-machine
+          - z80-acia-paths
+          - zmiy-machine
+
+permissions:
+  contents: read
+
+# Each requested qualification keeps its own slot and original outcome.
+concurrency:
+  group: machine-route-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    name: Machine route (${{ inputs.route }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      BW_MACHINE_ROUTE: ${{ inputs.route }}
+      BW_MACHINE_MEDIA_DIR: ${{ runner.temp }}/machine-route-media
+      EVIDENCE: artifacts/machine-route
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Install locked qualification dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare the ordinary production GUI
+        run: |
+          mkdir -p "$EVIDENCE"
+          node -e 'console.log(JSON.stringify({source: process.env.GITHUB_SHA, route: process.env.BW_MACHINE_ROUTE, node: process.version}, null, 2))' > "$EVIDENCE/environment.json"
+          npm run vendor
+          npm run integrate
+          npm --prefix packages/scratch-gui ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          git diff --exit-code -- packages/scratch-gui/package.json packages/scratch-gui/package-lock.json
+          node scripts/apply-vm-overlay.mjs
+          node scripts/apply-paint-overlay.mjs
+          node scripts/apply-render-overlay.mjs
+      - name: Acquire only the selected route's original pinned media
+        id: media
+        timeout-minutes: 10
+        run: node scripts/prepare-machine-route-media.mjs "$BW_MACHINE_ROUTE" "$BW_MACHINE_MEDIA_DIR" | tee "$EVIDENCE/inputs.json"
+      - name: Install Chromium
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Build the complete app for this checkout
+        id: build_editor
+        env:
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=2560
+          BW_ENABLE_CAD: '1'
+        run: npm --prefix packages/scratch-gui run build 2>&1 | tee "$EVIDENCE/build.log"
+      - name: Execute the selected original browser route
+        # The original verifier and its assertions are unchanged. This step has
+        # no synthetic browser, skip flag, tolerated failure or source rewrite.
+        if: ${{ !cancelled() && steps.media.outcome == 'success' && steps.build_editor.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8621 --bind 127.0.0.1 --directory packages/scratch-gui/build > "$EVIDENCE/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null' EXIT
+          export PROOF_URL=http://127.0.0.1:8621/
+          for attempt in $(seq 1 30); do curl -fsS "$PROOF_URL" >/dev/null && break; sleep 1; done
+          curl -fsS "$PROOF_URL" >/dev/null
+          case "$BW_MACHINE_ROUTE" in
+            alice-pascal-machine)
+              node scripts/verify-alice-pascal-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            amb-reader)
+              node scripts/verify-amb-reader.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/amb.zip" "$BW_MACHINE_MEDIA_DIR/revised.amb" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            berkeley-logo-machine)
+              node scripts/verify-berkeley-logo-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            dojs-machine)
+              node scripts/verify-dojs-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/dojs.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            gifsicle-machine)
+              node scripts/verify-gifsicle-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/gifsicle.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            grafx2-machine)
+              node scripts/verify-grafx2-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/grafx2.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" "$BW_MACHINE_MEDIA_DIR/cutemouse.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            i80386-data-disk)
+              node scripts/verify-i80386-data-disk.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            imgedit-machine)
+              node scripts/verify-imgedit-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/imgedit.zip" "$BW_MACHINE_MEDIA_DIR/cutemouse.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            ldebug-machine)
+              node scripts/verify-ldebug-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/ldebug.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            machine-guest-downloads)
+              node scripts/verify-machine-guest-downloads.mjs "$PROOF_URL" --web 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            microweb-machine)
+              node scripts/verify-microweb-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/microweb.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            mikeos-basic)
+              node scripts/verify-mikeos-basic.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/mikeos.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            mikeos-machine)
+              node scripts/verify-mikeos-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/mikeos.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            msbasic-machine-paths)
+              node scripts/verify-msbasic-machine-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            opengem-machine)
+              node scripts/verify-opengem-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            pdos86-machine)
+              node scripts/verify-pdos86-machine.mjs "$PROOF_URL" --download 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            small-c-machine)
+              node scripts/verify-small-c-machine.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            sopwith-machine)
+              node scripts/verify-sopwith-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/sopwith.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            sqlite-machine)
+              node scripts/verify-sqlite-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/sqlite.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            sudoku86-machine)
+              node scripts/verify-sudoku86-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/sudoku86.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            tinyasm-machine)
+              node scripts/verify-tinyasm-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/tinyasm.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            tpasm-machine)
+              node scripts/verify-tpasm-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/tpasm.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            uhex-machine)
+              node scripts/verify-uhex-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/uhex.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            wde-machine)
+              node scripts/verify-wde-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/wde.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            z80-acia-paths)
+              node scripts/verify-z80-acia-paths.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            zmiy-machine)
+              node scripts/verify-zmiy-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/zmiy.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            *) echo 'Unknown machine route' >&2; exit 2 ;;
+          esac
+      - name: Retain this route's original result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: machine-route-${{ inputs.route }}-${{ github.sha }}
+          path: artifacts/machine-route/**
+          if-no-files-found: error
+          retention-days: 14
