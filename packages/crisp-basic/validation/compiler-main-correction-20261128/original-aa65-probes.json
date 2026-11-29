@@ -1,0 +1,91 @@
+{
+  "testedCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+  "results": [
+    {
+      "name": "keyword-variable",
+      "source": "ORDER%=7:OFFSET%=3:PRINT ;ORDER%+OFFSET%:END\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "10\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "format-control",
+      "source": "@%=&2020A:PRINT 1/3:END\n",
+      "reference": {
+        "status": "completed",
+        "output": "      0.33\r\n",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "0.333333333\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "empty-data",
+      "source": "READ a%:PRINT a%:END\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "         0\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "data-spaces",
+      "source": "READ s$:PRINT s$:END\nDATA hello world\n",
+      "reference": {
+        "status": "completed",
+        "output": "hello world\r\n",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "helloworld\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "data-integer",
+      "source": "READ a%%:PRINT a%%:END\nDATA 9007199254740993\n",
+      "reference": {
+        "status": "completed",
+        "output": "9.00719925E15\r\n",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "9.00719925E15\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "binary-file",
+      "source": "f%=OPENOUT(\"test.dat\"):PRINT#f%,\"hello\",123:CLOSE#f%:END\n",
+      "reference": {
+        "status": "completed",
+        "output": "",
+        "diagnostics": "",
+        "fileHex": "68656c6c6f0d0000007686"
+      },
+      "compiled": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "",
+        "fileHex": "68656c6c6f0a3132330a"
+      }
+    }
+  ]
+}

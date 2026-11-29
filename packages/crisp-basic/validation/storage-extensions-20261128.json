@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "kind": "compiler-byte-swap-slice-correction",
+  "observedAt": "2026-11-28T20:55:32.679722+00:00",
+  "qualifiedSourceCommit": "8bed5a7f89df05cdc7a6eaa5df901f9d40206668",
+  "qualifiedSourceTree": "c6aa1eb798fda5597bed7938fe50f38cdf6cd1e7",
+  "baseCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+  "nodeVersion": "v24.22.3",
+  "cCompiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "reference": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "hostSha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f",
+    "execution": "native Linux x86-64"
+  },
+  "testRuns": [
+    {
+      "command": "npm run test:compiler",
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "<fresh-bbcsdl-native-host>",
+        "TMPDIR": "<workspace-temp>"
+      },
+      "tests": 40,
+      "pass": 40,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": {
+        "path": "storage-extensions-20261128/compiler.log",
+        "sha256": "48df27254e230254f0460d2c11b9006e67a14275a5e0fd492da910e993e592bd",
+        "rawSha256": "48df27254e230254f0460d2c11b9006e67a14275a5e0fd492da910e993e592bd",
+        "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all observed outcomes retained."
+      }
+    },
+    {
+      "command": "npm run test:compiler:parity",
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "<fresh-bbcsdl-native-host>",
+        "TMPDIR": "<workspace-temp>"
+      },
+      "tests": 112,
+      "pass": 112,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": {
+        "path": "storage-extensions-20261128/native-parity.log",
+        "sha256": "410d0decd3f96a35e0dc2eb6dc00aca6c2789fcecdda6e5b4265d43ecf2d853f",
+        "rawSha256": "410d0decd3f96a35e0dc2eb6dc00aca6c2789fcecdda6e5b4265d43ecf2d853f",
+        "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all observed outcomes retained."
+      }
+    }
+  ],
+  "totalPassingTests": 152,
+  "focusedSuite": {
+    "command": "node --test tests/compiler-storage-extensions.test.mjs",
+    "tests": 24,
+    "pass": 24,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "independentBBCSDLComparisons": 22,
+    "explicitRefusalControls": 2,
+    "includedInNativeParityCount": true,
+    "log": {
+      "path": "storage-extensions-20261128/focused.log",
+      "sha256": "d5c247c14e2631e8900f163dfd3d58a361af1c28309d0cbd84495384b15884ff",
+      "rawSha256": "d5c247c14e2631e8900f163dfd3d58a361af1c28309d0cbd84495384b15884ff",
+      "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all observed outcomes retained."
+    }
+  },
+  "corrections": [
+    "Byte stores use the qualified target signed32 assignment check before retaining the low eight bits.",
+    "SWAP checks defined operands and requires exact variable kinds, without numeric coercion.",
+    "Slice parameters use checked integer conversion followed by signed32 narrowing before RHS evaluation.",
+    "RIGHT aligns the actual replacement after RHS-length clipping.",
+    "MID positions outside the target are no-ops, and exactly -1 means complete target length minus one."
+  ],
+  "originalBoundedAudit": {
+    "testedCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+    "probes": 12,
+    "matches": 6,
+    "mismatches": 6,
+    "allProbeSourcesRefusedByStable550": true,
+    "storageClassesCorrectedHere": [
+      "byte-range-error",
+      "swap-mixed-numeric",
+      "right-short-replacement",
+      "mid-negative-length",
+      "slice-wrapped-width"
+    ],
+    "handledSeparately": "leading-continuation",
+    "artifact": {
+      "path": "storage-extensions-20261128/original-aa65-probes.json",
+      "sha256": "6629457992a8bc9d1acdc1a850a1f1d3e861413c02f45c4773f16ad0b1b048d2",
+      "rawSha256": "6629457992a8bc9d1acdc1a850a1f1d3e861413c02f45c4773f16ad0b1b048d2",
+      "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all observed outcomes retained."
+    },
+    "scope": "Exactly twelve representative probes, not broad fuzzing or a complete proof of all new language forms."
+  },
+  "unsupportedBoundary": {
+    "signed32SliceCountMinimum": -1,
+    "knownIntegerLiteral": "unsupported-slice-bound compile diagnostic with physical/BASIC source line",
+    "dynamicCount": "runtime source-line diagnostic",
+    "observedReferenceFailure": "The pinned BBCSDL native host receives SIGSEGV for RIGHT$(s$,-2). That memory-corruption behavior is not emulated or counted as passing parity.",
+    "artifact": {
+      "path": "storage-extensions-20261128/unsupported-negative-count.json",
+      "sha256": "04d658c4b1366053d01789387487925d6db332f99f391dc252be2ed105ed2f46",
+      "rawSha256": "04d658c4b1366053d01789387487925d6db332f99f391dc252be2ed105ed2f46",
+      "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all observed outcomes retained."
+    }
+  },
+  "preservedCoverage": [
+    "Ordinary byte values, signed32-edge values, arrays and LOCAL.",
+    "Same-type numeric, byte, string, self and array-element SWAP.",
+    "Two raw VDU and console-control cases.",
+    "Read-side string functions retain their existing behavior."
+  ],
+  "inputSha256": {
+    "COMPILER.md": "bbee0abcbe4b1d383189879f2002e82354b16393995f2014a5c13ab4183c44cb",
+    "package.json": "e07947eb3c806fbc4aa07272a9dc39d5529279dd541a2cb13b622e4e43df489e",
+    "src/compiler/index.mjs": "8bf1f8aa045eb372543f0c1581e6d756c620a8759219a873c783820c983b4547",
+    "src/compiler/runtime.mjs": "c6a2137a0fb927176746f00c120c531a75f60f2156a899837c4eccb7162412e0",
+    "tests/compiler-storage-extensions.test.mjs": "39cec88bf505b27521a4b7a17c16c6a46dda4ae40c3725e2ea56fd889d508844",
+    "tests/compiler-parity-runner.mjs": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6",
+    "tests/compiler-regression-helpers.mjs": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+    "tests/native-test-target.mjs": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce"
+  },
+  "scope": "Qualifies this isolated aa65-based storage correction only. Continuation, DATA, formatting, keyword and file-I/O corrections are composed and qualified separately. No main or consumer pin is changed by this branch.",
+  "cleanRoom": "Only permitted BBCSDL source and actual independent executions were used as the semantic reference; no ABC, !BBC_C or other proprietary compiler was studied or copied."
+}

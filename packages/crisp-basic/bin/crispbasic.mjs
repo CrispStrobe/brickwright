@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import {readFile} from 'node:fs/promises';
+import {dirname, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
-import {createNativeSession, createWasmSession, SourceError, VERSION} from '../index.mjs';
+import {createNativeSession, createWasmSession, isTokenizedBbc, SourceError, VERSION} from '../index.mjs';
 import {prepareCliSimulation} from '../src/cli-simulation.mjs';
 import {listBoardTargets, prepareTargetSimulation} from '../src/board-targets.mjs';
 
@@ -24,6 +25,9 @@ const writeError = text => { if (!closedStreams.has(process.stderr)) process.std
 const HELP = `CrispBASIC ${VERSION} — BBC BASIC-compatible runtime
 
 Usage: crispbasic [options] program.bas
+       crispbasic bundle program.bas [--target linux-x64|linux-arm64|linux-armv7|web]
+       crispbasic compile program.bas [--target native|pico|arduino-uno] [--emit-c]
+       crispbasic serve program.html [--port 8080]
        crispbasic --list-targets
        crispbasic --backend wasm --target NAME [--simulation FILE] program.bas
        crispbasic [--backend native|wasm] [--target NAME] [--simulation FILE] --capabilities
@@ -67,6 +71,21 @@ const EXIT = {completed: 0, error: 1, 'host-error': 1, timeout: 124,
     'output-limit': 125, 'simulation-limit': 125, cancelled: 130};
 
 async function main() {
+    const args = process.argv.slice(2);
+    if (args[0] === 'serve') {
+        const {runServeCli} = await import('../src/serve-bundle.mjs');
+        return runServeCli(args.slice(1), {writeOut, onServer: server => {
+            activeSession = {cancel: () => { void server.close(); }};
+        }});
+    }
+    if (args[0] === 'bundle') {
+        const {runBundleCli} = await import('../src/bundle-cli.mjs');
+        return runBundleCli(args.slice(1), {writeOut, writeError});
+    }
+    if (args[0] === 'compile') {
+        const {runCompileCli} = await import('../src/compile-cli.mjs');
+        return runCompileCli(args.slice(1), {writeOut, writeError});
+    }
     const {values, positionals, tokens} = parseArgs({
         options: {
             backend: {type: 'string'}, capabilities: {type: 'boolean'}, simulation: {type: 'string'},
@@ -162,9 +181,11 @@ async function main() {
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', interrupt);
     try {
-        const source = await readFile(filename, 'utf8');
+        const raw = await readFile(filename);
+        const source = isTokenizedBbc(raw) ? raw : raw.toString('utf8');
         const input = values.input === undefined ? '' : await readFile(values.input);
         const pending = session.run(source, {filename, input, interactive: values.input === undefined,
+            ...(backend === 'native' ? {loadDir: dirname(resolve(filename))} : {}),
             signal: cancellation.signal});
         if (values.input === undefined) {
             process.stdin.on('data', sendInput);

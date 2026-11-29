@@ -1,0 +1,253 @@
+{
+  "source": "15693cec5c790ee1b60370c19a817ddebc324536",
+  "artifactsVerified": 35,
+  "firmwareVerified": 25,
+  "generatedCVerified": 10,
+  "files": [
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-pins.c",
+      "bytes": 53934,
+      "sha256": "7eefd8d8809b04f47b45b2ec71725b99e72416191a0d318166aac839bdc0bb04",
+      "kind": "generated-c"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-pins.hex",
+      "bytes": 21041,
+      "sha256": "61e32f0ad959ee4668c858a5278fbfb3200d2feea9cf94f1d61e404246284b9c",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-pins.elf",
+      "bytes": 31508,
+      "sha256": "f08bdfd19a863b639f9d0379cecc85318b41fd61e88dc320ce0e2d74be03306b",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-console.c",
+      "bytes": 55633,
+      "sha256": "46eb3fb99058da00db57b024466de58961818310f93617cc7a08420df3c1698b",
+      "kind": "generated-c"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-console.hex",
+      "bytes": 71318,
+      "sha256": "e3bf0b24ef60f129e8a5dfd6a24aae40c7c4f67058c4a12d12332a5f6e4199c3",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-console.elf",
+      "bytes": 72880,
+      "sha256": "59f79cc85b472759f8e90efbbd587ecafe58ee370c91e7a58b306c411a1f98bd",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-decimal.c",
+      "bytes": 59127,
+      "sha256": "f04563b9ee231ce9a02bb4d146433ad164d10c95ec3690d2f8c48cac7959e8bf",
+      "kind": "generated-c"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-decimal.hex",
+      "bytes": 53289,
+      "sha256": "3c13475f724cbc9fac4d5fe1edf8894ce67cd8eda22033a53f8479a27df47bfe",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-decimal.elf",
+      "bytes": 54348,
+      "sha256": "492c16af3f5ad1fcb1e996383d3a3ac81d14cb09bac02c86829320aacbabef12",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-overflow.c",
+      "bytes": 53999,
+      "sha256": "444e509b9073404f97705639fbd4a5b5cccae8ba6643700efe51a540848210ea",
+      "kind": "generated-c"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-overflow.hex",
+      "bytes": 43770,
+      "sha256": "3dc4f563f663b7e4a2a9237814ff17cefd4aef9c5225508d11ced6152a2a2a0b",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-overflow.elf",
+      "bytes": 47536,
+      "sha256": "9dd4f3bbe032a7075e6ad86716af729c5dfc77caab0bc1ed754a5106f9ec1ec5",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-formatted-data.c",
+      "bytes": 57727,
+      "sha256": "2f8133118dec67e0a93f82808781e1baf5d82a287cd03e23614a381cf8410831",
+      "kind": "generated-c"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-formatted-data.hex",
+      "bytes": 53236,
+      "sha256": "caad7a6615b0168dc69a3206c304edf5a261879f7e7f3397ee7fbde3fd5f154c",
+      "kind": "firmware"
+    },
+    {
+      "target": "arduino-uno",
+      "file": "arduino-uno-formatted-data.elf",
+      "bytes": 54992,
+      "sha256": "55f58885b6b7d08f2504ba377e4ed8a76745651d3d026f36629ab6ee930cdaab",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-pins.c",
+      "bytes": 52018,
+      "sha256": "b45dea0a7831418a961e59e9ce414a7dfdea59ff1246f76f841c0e8ba983e119",
+      "kind": "generated-c"
+    },
+    {
+      "target": "pico",
+      "file": "pico-pins.uf2",
+      "bytes": 81920,
+      "sha256": "a22837a6980def9e024aade3a79a352f163a18487eda92f4177450772ed76dd0",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-pins.elf",
+      "bytes": 595532,
+      "sha256": "84913959fcc30ae0541772c844d93a6cb1bb2db0b17ed71680e4c86a9734bbbb",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-pins.bin",
+      "bytes": 40748,
+      "sha256": "deb857a39cfca18cc9c956c7c5958974bdf563f2737a5196910626ee3423ce8a",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-console.c",
+      "bytes": 53717,
+      "sha256": "d8525658fab60dfb88aa178f00138dd555ac5a36361a77876a2b718d53844429",
+      "kind": "generated-c"
+    },
+    {
+      "target": "pico",
+      "file": "pico-console.uf2",
+      "bytes": 133120,
+      "sha256": "a8ae5cba5ea4436748259cd0de2ea79cc011105ecf1540b6bd78865ddf0cbad6",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-console.elf",
+      "bytes": 770888,
+      "sha256": "422fc89f9288085846a65e12546ebb7178af611f74d4f64723b1aae9a61b6385",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-console.bin",
+      "bytes": 66364,
+      "sha256": "fcf8e95e0217936d29f4e6ec4a2338882895ce3803ad6933608661ca300ea5eb",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-decimal.c",
+      "bytes": 57211,
+      "sha256": "940208fe81ae5479764ebe9e7f263ef3d756a889ddb25722b5c4d6f1e634ec57",
+      "kind": "generated-c"
+    },
+    {
+      "target": "pico",
+      "file": "pico-decimal.uf2",
+      "bytes": 99840,
+      "sha256": "771168161668828794a15335e0fd4bc3d1856aa3ae401222e154067cbc3db277",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-decimal.elf",
+      "bytes": 665228,
+      "sha256": "f7d24bcac96f9dd37c3fefb552a56c273a15d96ad4dcb2124cc04fe7057deef2",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-decimal.bin",
+      "bytes": 49892,
+      "sha256": "f040cf9d2614994792dc86f8617c772973e2a9997dcf2839a4da5f8db0d90dcb",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-overflow.c",
+      "bytes": 52083,
+      "sha256": "0ad124b726ab11ebdcdd1ff2d6b959fb398b7f19b9208e909027b4d4febeb2f6",
+      "kind": "generated-c"
+    },
+    {
+      "target": "pico",
+      "file": "pico-overflow.uf2",
+      "bytes": 96256,
+      "sha256": "bd1a97acb2137a5be0b9c4a71ab8f063d4a9a7378d0e654f57b2a157044b9306",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-overflow.elf",
+      "bytes": 648700,
+      "sha256": "3c7e54dedc421943e0e124d5448b8c82d5494ed65317f0a2a60fe59ba2f036d8",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-overflow.bin",
+      "bytes": 47916,
+      "sha256": "798cc0c956d5e35b1b75e0defa90733245a1d32f2b8ee22839bb6a1f30ab6017",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-formatted-data.c",
+      "bytes": 55811,
+      "sha256": "993ce4a7d85b9b2090c90d043ab69ba148b8c663018076871049da945e7699e8",
+      "kind": "generated-c"
+    },
+    {
+      "target": "pico",
+      "file": "pico-formatted-data.uf2",
+      "bytes": 100352,
+      "sha256": "16a72f2f754d28a737ab0842f709025f16724655496d68960b2677e4663bfaa0",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-formatted-data.elf",
+      "bytes": 665392,
+      "sha256": "cff95ab233176483abed4442513db104b9eac79ba0e8191f1b679e5affe56116",
+      "kind": "firmware"
+    },
+    {
+      "target": "pico",
+      "file": "pico-formatted-data.bin",
+      "bytes": 49996,
+      "sha256": "abbcbc9da9f177fe388023f6871e958b32dcbf65a9d427adf9cd9de52f61d3be",
+      "kind": "firmware"
+    }
+  ]
+}

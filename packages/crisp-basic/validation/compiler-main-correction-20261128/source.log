@@ -1,0 +1,24 @@
+✔ isTokenizedBbc and detokenizeBbc handle numbered and unnumbered BBCSDL records (2.642478ms)
+✔ detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA modes (0.330549ms)
+✔ isTokenizedBbc rejects plain text and malformed binary (0.361145ms)
+✔ structured source keeps case, strings and indentation while adding a source map (3.530688ms)
+✔ CRLF and standalone CR normalize to LF without adding a phantom final line (0.481997ms)
+✔ an initial BOM is removed; a BOM inside a program is rejected (1.057776ms)
+✔ blank unnumbered lines retain editor line identity, including consecutive blanks (0.414886ms)
+✔ explicit line numbers survive with blank separators mapped back to editor lines (0.682ms)
+✔ mixed numbering is rejected in either order and reports the physical editor line (0.454046ms)
+✔ duplicate, descending, zero and out-of-range numbers cannot corrupt source maps (3.95333ms)
+✔ numeric prefixes have explicit semantics instead of guessed expression rewrites (0.546185ms)
+✔ Latin-1 literals round-trip as single bytes and Unicode is never silently truncated (0.533055ms)
+✔ source control bytes cannot enter the loader while ordinary tabs remain intact (1.178269ms)
+✔ raw byte limit includes generated line number but does not approximate token compression (2.466733ms)
+✔ line numbering limit counts blank physical lines and ignores the terminating newline (156.503545ms)
+✔ source diagnostics carry stable code, filename, line and column (0.653416ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 395.635344

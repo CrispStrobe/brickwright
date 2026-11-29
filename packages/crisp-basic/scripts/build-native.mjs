@@ -54,6 +54,12 @@ for (const file of lock.files) {
     mkdirSync(dirname(output), {recursive: true});
     writeFileSync(output, patchUpstream(file.path, bytes.toString('utf8')));
 }
+const libFiles = git(['ls-tree', '-r', '--name-only', lock.commit, 'lib']).toString('utf8').trim().split('\n').filter(Boolean);
+for (const libPath of libFiles) {
+    const outLib = join(build, libPath);
+    mkdirSync(dirname(outLib), {recursive: true});
+    writeFileSync(outLib, git(['show', lock.commit + ':' + libPath]));
+}
 const includes = ['-I', join(work, 'include')];
 const core = ['bbmain', 'bbexec', 'bbeval'];
 const {assemblerSource, dataSource} = target;
