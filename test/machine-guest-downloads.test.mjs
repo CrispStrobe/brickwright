@@ -4,6 +4,8 @@ import test from 'node:test';
 import artifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
 import {canDownloadGuest, canDownloadGuestOnWeb, guestWebMedia, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 
+import {downloadFreedosFloppy, freedosGuestFormat} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
+
 const fixtures = [
     ['sqlite-dos', 'sqlite', 'cwsdpmi'],
     ['dojs-dos', 'dojs', 'djgpp205'],
@@ -97,4 +99,19 @@ test('WDe, lDebug and gifsicle use the same reviewed archive in the browser and 
         await assert.rejects(resolveGuestDownloads(`${id}-dos`, [local], {web: true}), /sha256 mismatch/);
         assert.equal(fetch.mock.calls.at(-1).arguments[0], artifacts[id].url);
     }
+});
+
+test('hosted guest boot picks the correct XT or AT image and verifies the pinned digest', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
+        return new Response(new Uint8Array(8));
+    });
+    assert.equal(freedosGuestFormat('i8086'), '720k');
+    assert.equal(freedosGuestFormat('i80386'), '120m');
+    assert.equal(freedosGuestFormat('i8086', '120m'), '120m');
+    await assert.rejects(downloadFreedosFloppy('720k'), /sha256 mismatch/);
+    await assert.rejects(downloadFreedosFloppy('120m'), /sha256 mismatch/);
+    assert.deepEqual(fetch.mock.calls.map(call => call.arguments[0]), [
+        guestWebMedia.freedos720.url, guestWebMedia.freedos14.url
+    ]);
 });

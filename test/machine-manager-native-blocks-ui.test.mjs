@@ -21,11 +21,15 @@ async function loadManager() {
     const tempUrl = new URL(`./machine-manager-test-${randomUUID()}.mjs`, sourceUrl);
     const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
     const source = (await readFile(sourceUrl, 'utf8'))
-        .replace("from 'react'", `from '${reactUrl}'`);
+        .replace("from 'react'", `from '${reactUrl}'`)
+        // This renderer has no Tauri runtime. Keep the native document bridge
+        // outside its module graph while exercising the real Machines handlers.
+        .replace("import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';",
+            'const nativeDocumentsAvailable = async () => false;');
     const transformed = babel.transformSync(source, {
         filename: 'machine-manager.jsx', babelrc: false, configFile: false,
         presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
-    }).code;
+    }).code.replace(/(from ['"][^'"]+guest-downloads\.json['"]);/, "$1 with {type: 'json'};");
     await writeFile(tempUrl, transformed);
     try { return (await import(tempUrl.href)).default; }
     finally { await unlink(tempUrl); }
@@ -141,6 +145,24 @@ test('FreeDOS VGA action selects the named profile and keeps four local files in
     renderer.unmount();
 });
 
+test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', async t => {
+    const MachineManager = await loadManager();
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 404}));
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), onRun: assert.fail, onClose: assert.fail
+        }));
+    });
+    const boot = renderer.root.findByProps({'data-testid': 'bw-mm-free386-run'});
+    assert.equal(boot.props.disabled, false);
+    await act(async () => { await boot.props.onClick(); });
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.match(fetch.mock.calls[0].arguments[0], /[0-9a-f]{40}\/projects\/dos-guest-media\/freedos-1200\.img$/);
+    assert.match(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    renderer.unmount();
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
@@ -239,7 +261,7 @@ test('firmware browsing filters machine-specific media, searches wired presets a
     assert.equal(get('bw-mm-wired-vdp').length, 0);
     await act(async () => get('bw-mm-wired-basic')[0].props.onClick());
     assert.equal(launched, true);
-    await act(async () => renderer.root.findByType('select').props.onChange({target: {value: 'i80386'}}));
+    await act(async () => renderer.root.findByProps({'aria-label': 'Machine type'}).props.onChange({target: {value: 'i80386'}}));
     assert.equal(get('bw-mm-wired-basic').length, 0);
     assert.equal(get('bw-mm-local-386').length, 0, 'search still filters the newly selected CPU');
     await act(async () => search.props.onChange({target: {value: ''}}));

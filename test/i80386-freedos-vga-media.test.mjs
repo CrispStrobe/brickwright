@@ -55,8 +55,10 @@ test('named FreeDOS VGA route carries four selected media to the board loader', 
 test('named profile refuses non-type-1 HDD and malformed floppy before boot', () => {
     assert.throws(() => localFreedosVgaMachine({hdd: file('other.img', 4 * 17 * 512)}),
         /306×4×17/);
-    assert.throws(() => localFreedosVgaMachine({floppy: file('bad.img', 1474560)}),
-        /360KB or 1.2MB/);
+    assert.throws(() => localFreedosVgaMachine({floppy: file('bad.img', 737280)}),
+        /360 KiB, 1200 KiB or 1440 KiB/);
+    const highDensity = localFreedosVgaMachine({floppy: file('1440.img', 1474560)});
+    assert.equal(highDensity.slots.floppy.geometry.sectors, 18);
 });
 
 test('existing arbitrary-CHS DOSBox boot keeps its custom config path', async () => {

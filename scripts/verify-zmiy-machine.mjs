@@ -4,7 +4,9 @@ import {chromium} from 'playwright';
 import {decodeTextPixels, fixedTextGlyphs} from './lib/i80386-vga-text.mjs';
 
 const [url, bootArchive, gameArchive] = process.argv.slice(2);
-assert.ok(url && bootArchive && gameArchive, 'Pass the app URL, official FreeDOS 1.4 ZIP and Zmiy 0.85.2 ZIP.');
+const hostedBoot = bootArchive === '--hosted-boot';
+assert.ok(url && bootArchive && gameArchive,
+    'Pass the app URL, official FreeDOS 1.4 ZIP or --hosted-boot, and Zmiy 0.85.2 ZIP.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1480, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(120000);
@@ -48,14 +50,17 @@ try {
     const row = manager.locator('[data-machine-media="zmiy"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
     assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(bootArchive);
+    if (!hostedBoot) await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(bootArchive);
     assert.ok(await run.isDisabled());
     const gameInput = row.getByTestId('bw-mm-freedos-guest-package');
     await gameInput.setInputFiles({name: 'bad.zip', mimeType: 'application/zip', buffer: Buffer.alloc(32424)});
     await run.click();
     await manager.getByText(/The Zmiy ZIP checksum differs/).waitFor();
     await gameInput.setInputFiles(gameArchive);
+    const boot = hostedBoot && page.waitForResponse(response => response.ok() &&
+        response.url().endsWith('/dos-guest-media/freedos-720.img'));
     await run.click();
+    if (boot) await boot;
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
     await canvas.click();

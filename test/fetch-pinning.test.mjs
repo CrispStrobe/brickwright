@@ -749,6 +749,13 @@ const CENSUS = [
         class: 'sha-const',
         why: 'Tool downloads use commit-addressed Media Lab archives with per-file SHA-256 checks.'
     },
+    ...[720, 1200].map(size => ({
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${freedosBootRevision}/projects/dos-guest-media/freedos-' + size + '.img',
+        class: 'sha-const',
+        why: 'FreeDOS boot floppies use one reviewed immutable revision and exact checksums.'
+    })),
     ...['wde', 'ldebug', 'gifsicle'].map(tool => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'raw',
@@ -961,6 +968,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const mediaRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const toolsRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const freedosBootRevision = '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];
