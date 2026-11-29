@@ -69,10 +69,26 @@ export async function openCodeInfo (page) {
     return panel;
 }
 
+// Busy progress does not replace historical notices. Require the live operation
+// status and the visible current notice in the same wait, with one deadline.
+const codeInfoForOperation = (page, status) => page.locator(
+    `body:has([data-testid="bw-code-editor"][data-code-operation-status=${JSON.stringify(status)}])`
+).getByTestId('bw-code-info-popover');
+
 /** Read the current completion notice through the visible Code help controls. */
 export async function waitForBlocksLoaded (page, options) {
     const panel = await openCodeInfo(page);
-    await panel.getByTestId('bw-code-status').filter({hasText: /^Blocks loaded\.$/}).waitFor(options);
+    await codeInfoForOperation(page, 'Blocks loaded.').getByTestId('bw-code-status')
+        .filter({hasText: /^Blocks loaded\.$/}).waitFor(options);
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+}
+
+/** Observe a completed From blocks read without accepting an older success. */
+export async function waitForProjectRead (page, options) {
+    const status = 'Read the current project into all languages. Edit any of them, then “To blocks”.';
+    const panel = await openCodeInfo(page);
+    await codeInfoForOperation(page, status).getByTestId('bw-code-status')
+        .filter({hasText: /^Read the current project into all languages\. Edit any of them, then “To blocks”\.$/}).waitFor(options);
     await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
 }
 

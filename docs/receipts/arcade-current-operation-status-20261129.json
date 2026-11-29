@@ -1,0 +1,206 @@
+{
+  "base": "cc2c1834d97f01ee247585ec691f225fe78d018a",
+  "baseTree": "ae06b24b7a25fb419fe0ce0c9b978192e79daeac",
+  "diagnosis": [
+    "Owned-image had two visible global text waits for From blocks completion while Code help was closed. The actual Popup does not render its notices while closed.",
+    "The actual collector suppresses busy progress while retaining the prior success as the latest notice. A visible latest-notice alias alone cannot establish current operation completion."
+  ],
+  "changes": [
+    "Use public Info and Close controls for the two From blocks completion waits.",
+    "Scope both completion helpers through the current editor data-code-operation-status and the visible current notice in one locator wait.",
+    "Require the exact full From blocks success text; preserve the existing exact Blocks loaded text and all original wait options."
+  ],
+  "files": [
+    {
+      "path": "scripts/lib-code-actions.mjs",
+      "mode": "100644",
+      "gitBlob": "6c0740afa65eef32a54e82f7c94b55bf417316bd",
+      "bytes": 6630,
+      "beforeBlob": "5863906c9dbe3efed260426245e0e748a0b95e3d"
+    },
+    {
+      "path": "scripts/verify-arcade-owned-image-authoring-browser.mjs",
+      "mode": "100644",
+      "gitBlob": "ae32272b494b792aedeed5ed1d85f2def5559d0f",
+      "bytes": 21830,
+      "beforeBlob": "3992a36172a521e1187444d90a625aeedb602ea7"
+    },
+    {
+      "path": "test/arcade-code-status-ui.test.mjs",
+      "mode": "100644",
+      "gitBlob": "38b8333850ee0c34e1994352beaa720d071e4d93",
+      "bytes": 25243,
+      "beforeBlob": "94b303c70a9a4bb698b7d2cb1c0003067991e3e6"
+    }
+  ],
+  "focusedTests": {
+    "passed": 55,
+    "failed": 0,
+    "skipped": 0,
+    "previousCasesRetained": 42,
+    "additionalCases": 13
+  },
+  "negativeControls": [
+    "Actual collectCodeNotices retains prior labelled success across two repeated pending operations for each helper; those snapshots are refused.",
+    "Busy errors and completed errors are refused.",
+    "Missing, pending, failed or differently suffixed live status cannot be replaced by a visible historical success.",
+    "A completed live status cannot replace an absent or mismatched current visible notice.",
+    "The From blocks prefix alone and unsupported-diagnostic result are refused."
+  ],
+  "actualPopupProof": {
+    "sourceBlob": "da71f05132fa0cfc708e0dd9787ae1998626bbca",
+    "popupBlob": "5919b5af19a2772880b1c065d774ecb38717bae2",
+    "react": "16.14.0",
+    "babel": "7.26.0",
+    "boundary": "Actual importer methods, actual collector, actual Popup and trigger; test-renderer replaces portal transport and browser geometry/events.",
+    "proofs": [
+      {
+        "operation": "To blocks",
+        "closedStatusNodes": 0,
+        "openedPendingNotice": "Blocks loaded.",
+        "openedPendingLiveStatus": "Compiling\u2026",
+        "freshCompletionNoticeId": 2,
+        "publicCloseRemovesPopup": true
+      },
+      {
+        "operation": "From blocks",
+        "closedStatusNodes": 0,
+        "openedPendingNotice": "Read the current project into all languages. Edit any of them, then \u201cTo blocks\u201d.",
+        "openedPendingLiveStatus": "Reading\u2026",
+        "freshCompletionNoticeId": 2,
+        "publicCloseRemovesPopup": true
+      }
+    ]
+  },
+  "mechanicalProof": {
+    "base": "cc2c1834d97f01ee247585ec691f225fe78d018a",
+    "baseTree": "ae06b24b7a25fb419fe0ce0c9b978192e79daeac",
+    "changedPaths": [
+      {
+        "path": "scripts/lib-code-actions.mjs",
+        "mode": "100644",
+        "gitBlob": "6c0740afa65eef32a54e82f7c94b55bf417316bd",
+        "bytes": 6630,
+        "beforeBlob": "5863906c9dbe3efed260426245e0e748a0b95e3d"
+      },
+      {
+        "path": "scripts/verify-arcade-owned-image-authoring-browser.mjs",
+        "mode": "100644",
+        "gitBlob": "ae32272b494b792aedeed5ed1d85f2def5559d0f",
+        "bytes": 21830,
+        "beforeBlob": "3992a36172a521e1187444d90a625aeedb602ea7"
+      },
+      {
+        "path": "test/arcade-code-status-ui.test.mjs",
+        "mode": "100644",
+        "gitBlob": "38b8333850ee0c34e1994352beaa720d071e4d93",
+        "bytes": 25243,
+        "beforeBlob": "94b303c70a9a4bb698b7d2cb1c0003067991e3e6"
+      }
+    ],
+    "twoOriginalFromBlocksWaits": 2,
+    "ownedImageExactReversalOfImportAndTwoWaits": true,
+    "otherFourDriversByteIdentical": [
+      "scripts/verify-arcade-controller-repeat-authoring-gui.mjs",
+      "scripts/verify-arcade-event-authoring-gui.mjs",
+      "scripts/verify-arcade-live-font-authoring-gui.mjs",
+      "scripts/verify-arcade-numeric-authoring-gui.mjs"
+    ],
+    "dismissalHelperByteIdentical": true,
+    "originalBlocksLoadedSites": {
+      "explicit60000": 8,
+      "default": 4
+    },
+    "newFromBlocksSites": {
+      "default": 2
+    },
+    "deadlineExpressions": [
+      {
+        "path": "scripts/verify-arcade-controller-repeat-authoring-gui.mjs",
+        "values": [
+          "timeout: 90000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000"
+        ]
+      },
+      {
+        "path": "scripts/verify-arcade-event-authoring-gui.mjs",
+        "values": [
+          "timeout: 90000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000"
+        ]
+      },
+      {
+        "path": "scripts/verify-arcade-live-font-authoring-gui.mjs",
+        "values": [
+          "timeout: 90000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000"
+        ]
+      },
+      {
+        "path": "scripts/verify-arcade-numeric-authoring-gui.mjs",
+        "values": [
+          "timeout: 90000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000",
+          "timeout: 60000"
+        ]
+      },
+      {
+        "path": "scripts/verify-arcade-owned-image-authoring-browser.mjs",
+        "values": [
+          "timeout:90000",
+          "timeout:60000",
+          "timeout:60000",
+          "timeout:15000",
+          "timeout:15000",
+          "timeout:15000",
+          "timeout:15000",
+          "timeout:15000",
+          "timeout:15000",
+          "timeout:15000",
+          "},180000)",
+          "timeout:5000"
+        ]
+      }
+    ],
+    "outerJourneyMilliseconds": 180000,
+    "completionWaitBudget": "Live attribute and current visible notice are predicates of one locator.waitFor with the original options object."
+  },
+  "shapeAudit": {
+    "baseline": {
+      "total": 0,
+      "counts": {},
+      "roots": [
+        "."
+      ],
+      "scanned": 10,
+      "findings": []
+    },
+    "candidate": {
+      "total": 0,
+      "counts": {},
+      "roots": [
+        "."
+      ],
+      "scanned": 10,
+      "findings": []
+    }
+  },
+  "localBrowser": {
+    "status": "not-run",
+    "playwright": "1.62.1",
+    "reason": "The installed /usr/bin/chromium wrapper cannot execute the absent /usr/lib/chromium/chromium binary. No browser installation or alternate infrastructure was attempted.",
+    "actualBrowserCasesExecuted": 0,
+    "fullHostedAuthoringQualificationStillRequired": true
+  },
+  "qualificationBoundary": "These are source, actual React/Popup/collector and controlled-locator tests. No full five-driver official browser success is claimed for this new candidate. The complete hosted official authoring job remains required."
+}
