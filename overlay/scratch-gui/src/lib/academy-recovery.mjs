@@ -62,8 +62,15 @@ const validateDraft = (draft, {lesson, activity}, pack) => {
 };
 const identityKeys = ['packId', 'packVersion', 'packDigest', 'lessonId', 'activityId', 'semanticRevision',
     'locale', 'translationVersion', 'runtimeIdentity', 'graderVersion', 'source', 'sourceRevision', 'requestId'];
+// Only the generated pack can seal a predecessor. These entries establish
+// unchanged lesson/source identity, not authenticity or a current passing check.
+const compatibleHistory = (pack, lesson, packDigest, packVersion) =>
+    (pack.compatibleHistory || []).some(entry => entry.packId === pack.id && entry.packDigest === packDigest &&
+        (packVersion === undefined || entry.packVersion === packVersion) && entry.lessonIds.includes(lesson.id));
 const validateIdentity = (value, {lesson, activity}, pack, graderVersion) => {
-    if (value.packId !== pack.id || value.packVersion !== pack.contentVersion || value.packDigest !== pack.packDigest ||
+    const currentPack = value.packVersion === pack.contentVersion && value.packDigest === pack.packDigest;
+    if (value.packId !== pack.id || (!currentPack &&
+        !compatibleHistory(pack, lesson, value.packDigest, value.packVersion)) ||
         value.lessonId !== lesson.id || value.activityId !== activity.id ||
         value.semanticRevision !== lesson.semanticRevision || !pack.locales.includes(value.locale) ||
         value.translationVersion !== lesson.localeRevisions[value.locale]?.revision ||
@@ -102,7 +109,8 @@ const reported = evidence => evidence.kind === 'imported' && evidence.status ===
 const validateHistory = (evidence, entry, pack) => {
     if (evidence?.kind === 'imported') {
         shape(evidence, ['kind', 'status', 'reportedEvidence', 'packId', 'packDigest']);
-        if (evidence.status !== 'unverified' || evidence.packId !== pack.id || evidence.packDigest !== pack.packDigest) fail();
+        if (evidence.status !== 'unverified' || evidence.packId !== pack.id || (evidence.packDigest !== pack.packDigest &&
+            !compatibleHistory(pack, entry.lesson, evidence.packDigest))) fail();
         // Only a single wrapper is accepted: repeated exports/imports stay flat.
         validateEvidence(evidence.reportedEvidence, entry, pack);
     } else validateEvidence(evidence, entry, pack);

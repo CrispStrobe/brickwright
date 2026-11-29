@@ -17,9 +17,16 @@ const comment = text => text.trimEnd().split('\n').map(line => line ? `# ${line}
 const codeActivity = state => state.trial.lessons[0].activities.find(activity => activity.kind === 'code');
 const externalSource = state => state.registry.sources.find(source => source.kind === 'external');
 
-test('the real trial generates three original lessons and a separately attributed optional reference', () => {
+test('the real trial generates six original lessons and a separately attributed optional reference', () => {
     const pack = build();
-    assert.equal(pack.lessons.length, 3);
+    assert.deepEqual(pack.lessons.map(lesson => lesson.id), [
+        'python.intro.programs.output', 'python.intro.programs.expressions', 'python.intro.variables.assignment',
+        'python.intro.values.types', 'python.intro.values.precedence', 'python.intro.strings.operations'
+    ]);
+    const activities = pack.lessons.flatMap(lesson => lesson.activities);
+    assert.equal(activities.filter(activity => activity.kind === 'prediction').length, 6);
+    assert.equal(activities.filter(activity => activity.kind === 'workedExample').length, 9);
+    assert.equal(activities.filter(activity => activity.kind === 'code').length, 12);
     assert.equal(pack.references.length, 1);
     assert.equal(pack.references[0].optional, true);
     assert.equal(pack.codeAssets.length, inputs.trial.codeAssets.length + 1);
@@ -145,6 +152,9 @@ test('stripped licenses, code notices and external source or change notices fail
 
 test('different copyright notices under the same SPDX license retain separate identities', () => {
     const state = fresh();
+    // This fixture changes an original source to exercise license composition.
+    // It is intentionally outside the separate unchanged-predecessor contract.
+    delete state.trial.historyPacks;
     const text = state.files['licenses/BSD-3-Clause.txt'].replace('Christian Ströbele (CrispStrobe)', 'Synthetic test contributor');
     const noticeId = 'synthetic-bsd-notice';
     const sourceId = 'brickwright.synthetic.code.v1';
