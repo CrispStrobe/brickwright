@@ -1,6 +1,7 @@
 {
-  "generatedAt": "2026-11-28T21:47:54.214Z",
+  "generatedAt": "2026-11-29T12:02:15.751Z",
   "repo": "CrispStrobe/brickwright",
+  "repositoryId": 1291854269,
   "headSha": "a87a7b447",
   "newestMainRun": 36409366028,
   "runs": [
@@ -2415,6 +2416,12 @@
       "workflow": "crispbasic.yml",
       "branch": "fix/crispbasic-cad-runtime-gate-20261128",
       "sha": "7731525f8"
+    },
+    {
+      "run": 46258987086,
+      "workflow": "cowgol-wasm.yml",
+      "branch": "integration/all-worktrees-cowgol-20261129",
+      "sha": "f94957c1f"
     }
   ],
   "workflowsInTree": [
@@ -2427,6 +2434,9 @@
     "cardiac-lab.yml",
     "ci-metrics.yml",
     "circuit-instrument-regression.yml",
+    "cowgol-producer-sync.yml",
+    "cowgol-wasm.yml",
+    "cowgol.yml",
     "cp1-qualification.yml",
     "crispbasic.yml",
     "cycle-core-qualification.yml",
@@ -10263,12 +10273,283 @@
         }
       },
       "sourceSha": "2f03d773d"
+    },
+    "cowgol.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Prepare the shared converter and its ZIP dependency",
+        "Parse the complete editor JSX",
+        "Editor, persistence, machine visibility and native handoff",
+        "Checkout the qualified compiler service",
+        "Checkout its exact Cowgol source",
+        "Checkout the exact GUI machine",
+        "Prepare the native compiler and local HTTP service",
+        "Build through the real CLI and execute CP/M, four DOS CPUs, booted MS-DOS and C",
+        "Checkout the qualified compiler service",
+        "Checkout its exact Cowgol source and AVR runner",
+        "Checkout the exact GUI AVR engine",
+        "Prepare the native compiler and local HTTP service",
+        "Build through the real CLI and cold-boot Uno, Nano and ATmega168P"
+      ],
+      "inFileInNoRun": [
+        "Prepare the shared converter and its ZIP dependency",
+        "Parse the complete editor JSX",
+        "Editor, persistence, machine visibility and native handoff",
+        "Checkout the qualified compiler service",
+        "Checkout its exact Cowgol source",
+        "Checkout the exact GUI machine",
+        "Prepare the native compiler and local HTTP service",
+        "Build through the real CLI and execute CP/M, four DOS CPUs, booted MS-DOS and C",
+        "Checkout the qualified compiler service",
+        "Checkout its exact Cowgol source and AVR runner",
+        "Checkout the exact GUI AVR engine",
+        "Prepare the native compiler and local HTTP service",
+        "Build through the real CLI and cold-boot Uno, Nano and ATmega168P"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree",
+      "sourceBranch": "integration/all-worktrees-cowgol-20261129"
+    },
+    "cowgol-wasm.yml": {
+      "runs": 1,
+      "stepsInFile": [
+        "Checkout the compiler service at its qualified commit",
+        "Checkout the service's pinned Cowgol source",
+        "Check out the pinned SDK installer",
+        "Install the service's frozen Debian build dependencies and sources",
+        "Build Cowgol natively with the service's own bundle recipe",
+        "Fetch the service's qualified bundle (stc-compiler run 46151285102)",
+        "Install the validated Emscripten toolchain",
+        "Build the WASM payloads",
+        "Retain the permissive payload",
+        "Retain the GPL payload (with its corresponding source)",
+        "Byte-identity against the service's qualified bundle",
+        "Byte-identity against the bundle rebuilt here",
+        "Offline compiler unit and client tests",
+        "The committed payload is this build"
+      ],
+      "inFileInNoRun": [],
+      "steps": {
+        "Checkout the compiler service at its qualified commit": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Checkout the service's pinned Cowgol source": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Check out the pinned SDK installer": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the service's frozen Debian build dependencies and sources": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build Cowgol natively with the service's own bundle recipe": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Fetch the service's qualified bundle (stc-compiler run 46151285102)": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Install the validated Emscripten toolchain": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Build the WASM payloads": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 0,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "always"
+        },
+        "Retain the permissive payload": {
+          "existed": 1,
+          "ran": 0,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "never"
+        },
+        "Retain the GPL payload (with its corresponding source)": {
+          "existed": 1,
+          "ran": 0,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "never"
+        },
+        "Byte-identity against the service's qualified bundle": {
+          "existed": 1,
+          "ran": 0,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "never"
+        },
+        "Byte-identity against the bundle rebuilt here": {
+          "existed": 1,
+          "ran": 0,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "never"
+        },
+        "Offline compiler unit and client tests": {
+          "existed": 1,
+          "ran": 0,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "never"
+        },
+        "The committed payload is this build": {
+          "existed": 1,
+          "ran": 0,
+          "existedMain": 0,
+          "ranMain": 0,
+          "skippedInFailedRuns": 1,
+          "skippedInGreenRuns": 0,
+          "jobs": [
+            "build-and-compare"
+          ],
+          "clause": null,
+          "class": "never"
+        }
+      },
+      "jobs": {
+        "build-and-compare": {
+          "existed": 1,
+          "ran": 1,
+          "existedMain": 0,
+          "ranMain": 0,
+          "class": "always"
+        }
+      },
+      "sourceSha": "f94957c1f",
+      "sourceBranch": "integration/all-worktrees-cowgol-20261129"
+    },
+    "cowgol-producer-sync.yml": {
+      "runs": 0,
+      "stepsInFile": [
+        "Confirm the qualified supplier snapshot and prepare report dependencies",
+        "Generate reader coverage and qualify the final workflow set",
+        "Verify the focused app gates and exact CLI refusal behavior",
+        "Record the qualified final tree and save only generated evidence"
+      ],
+      "inFileInNoRun": [
+        "Confirm the qualified supplier snapshot and prepare report dependencies",
+        "Generate reader coverage and qualify the final workflow set",
+        "Verify the focused app gates and exact CLI refusal behavior",
+        "Record the qualified final tree and save only generated evidence"
+      ],
+      "steps": {},
+      "jobs": {},
+      "sourceSha": "working-tree",
+      "sourceBranch": "integration/all-worktrees-cowgol-20261129"
     }
   },
   "lastRefresh": {
-    "workflow": "crispbasic.yml",
-    "at": "2026-11-28T21:47:54.214Z",
-    "sourceSha": "7731525f8"
+    "workflow": "cowgol-producer-sync.yml",
+    "at": "2026-11-29T12:02:15.751Z",
+    "sourceSha": "working-tree"
   },
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
