@@ -29,8 +29,8 @@ import {readLibraryFloppy} from './local-floppy.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
-    en: {mikeosBasic: 'Select the original MikeOS ZIP or floppy. Edit the sample in BAS, run it, and answer its prompt in Controller.',
-        mikeos: 'Select the original ZIP or mikeos.flp. In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
+    en: {mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
+        mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
@@ -41,8 +41,8 @@ const mediaInfo = makeT({
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
-    de: {mikeosBasic: 'Wähle das originale MikeOS-ZIP oder die Diskette. Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
-        mikeos: 'Wähle das Original-ZIP oder mikeos.flp. Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
+    de: {mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
+        mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
@@ -92,8 +92,10 @@ const pdos86 = {
 };
 
 const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', license: 'BSD-3-Clause',
-        infoKey: 'mikeos', licenseFile: 'https://mikeos.sourceforge.net/LICENSE.TXT',
+        infoKey: 'mikeos', licenseFile: 'LICENSE.TXT', project: 'mikeos-at',
+        revision: '5537d067efcce3f188a9b2764c4862cff7e93e66',
         localFloppy: {name: 'MikeOS ZIP or mikeos.flp', url: 'https://mikeos.sourceforge.net/mikeos-4.7.0.zip',
+            file: 'mikeos-4.7-minimal.flp', hostedSha256: 'c83c27fcdcffa295454a4c2b6a07e85aabb8b6d43a940cf8a8e4f46564dc6dd5',
             cylinders: 80, sectors: 18, sha256: 'e48ff6be7482589deeb190c2fd7cc265f180cfa98595bf42980efdb0cd94a9c0',
             archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
                 member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
@@ -302,9 +304,9 @@ export function libraryLicenseUrl (item) {
 
 export async function loadLibraryFloppy (item, localFile, signal) {
     if (localFile || !item.localFloppy.file) return readLibraryFloppy(localFile, item, signal);
-    const {file, sha256} = item.localFloppy;
+    const {file, sha256, hostedSha256 = sha256} = item.localFloppy;
     const url = new URL(file, mediaDirectory(item)).href;
-    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    const {bytes} = await defaultImageFetcher({url, sha256: hostedSha256}, {signal});
     signal?.throwIfAborted();
     return readLibraryFloppy(new Blob([bytes]), item, signal);
 }

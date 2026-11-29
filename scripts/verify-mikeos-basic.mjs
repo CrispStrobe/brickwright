@@ -8,7 +8,7 @@ import {readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-
 import {mikeosBasicSample} from '../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js';
 
 const [url, media] = process.argv.slice(2);
-assert.ok(url && media, 'Pass the app URL and the original MikeOS ZIP or floppy.');
+assert.ok(url && media, 'Pass the app URL and --hosted or the original MikeOS ZIP or floppy.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(90000);
@@ -40,9 +40,16 @@ try {
     await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('MikeOS BASIC');
     const row = dialog.locator('[data-machine-media="mikeos-basic"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.equal(await run.isDisabled(), true);
-    await row.getByTestId('bw-mm-local-floppy').setInputFiles(media);
-    await run.click();
+    if (media === '--hosted') {
+        assert.equal(await run.isEnabled(), true);
+        const [response] = await Promise.all([
+            page.waitForResponse(/\/mikeos-at\/mikeos-4[.]7-minimal[.]flp$/), run.click()
+        ]);
+        assert.ok(response.ok(), 'Pinned MikeOS download failed');
+    } else {
+        await row.getByTestId('bw-mm-local-floppy').setInputFiles(media);
+        await run.click();
+    }
     await dialog.waitFor({state: 'hidden'});
     await waitText('Tiles across?');
     const editor = page.locator('.cm-content').first();
