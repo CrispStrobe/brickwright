@@ -230,6 +230,14 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
     'docs/receipts/brickwright-i8086-corpus-20261128/supplier-files-identity.json': '72c7f0f158f512215f61b83d68fec0587fb3ceda9c16fa846a7f27cb77b1578d'
 });
 
+// These fixed validation outputs record runs at the source versions installed
+// when the measurements were taken. Bind each exact file to its original bytes.
+const SEALED_VALIDATION_RUN_FILES = Object.freeze({
+    'docs/validation/pico-firmware-profile-scope-20261128.json': '48bc39c4ebd341ea52e5bc30fb2042912ff7b353fada2649f1b6acae17f88552',
+    'docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json': 'f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c',
+    'docs/validation/unit7-contracts-independent-20261128.json': '29dfb41b2a89571f29ed67612c5d5a7bf5e4d6b8a00fa4dd596f615b3d191cfb'
+});
+
 // These supplier-source captures record upstream work before adoption or an
 // explicitly rejected sync source; their source identity is not an installed pin.
 // Admit only the reviewed JSON fields in the exact original bytes. They do
@@ -277,6 +285,7 @@ export const historicalSupplierSourceSpans = (file, text, known) => {
 /** Role of a tracked file for this test: 'ledger' | 'receipt' | 'docs-prose' | 'skip' | 'code'. */
 export const roleOf = file => {
     if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) return 'receipt';
+    if (Object.hasOwn(SEALED_VALIDATION_RUN_FILES, file)) return 'receipt';
     if (Object.hasOwn(SEALED_STUDY_FILES, file) || Object.hasOwn(SOURCE_COMPARISON_RECEIPTS, file)) return 'receipt';
     if (/^(LANES|HISTORY|ROADMAP|PLAN|BLOCKED|HANDOFF|CI-POINTERS)\.md$/.test(file) || /^lanes\/[^/]+\.(md|tsv)$/.test(file)) return 'ledger';
     if (/^docs\/generated\//.test(file)) return 'code';
@@ -697,6 +706,10 @@ export const judgeFile = (file, text, known, frozenAdmissions = new Map()) => {
     if (Object.hasOwn(SEALED_GALLERY_RUN_FILES, file)) {
         assert.equal(createHash('sha256').update(text).digest('hex'), SEALED_GALLERY_RUN_FILES[file],
             `${file}: frozen gallery run attachment changed; preserve the original measurement`);
+    }
+    if (Object.hasOwn(SEALED_VALIDATION_RUN_FILES, file)) {
+        assert.equal(createHash('sha256').update(text).digest('hex'), SEALED_VALIDATION_RUN_FILES[file],
+            `${file}: frozen validation run changed; preserve the original measurement`);
     }
     if (Object.hasOwn(SEALED_STUDY_FILES, file)) {
         assert.equal(studyBeforeConcurrencyPolicy(file, text), sealedStudyBody(file, text),
@@ -1648,6 +1661,26 @@ test('gallery attachment roles reject altered bytes, moved paths and never-insta
             assert.equal(roleOf(moved), 'code');
             assert.ok(judgeFile(moved, text, later).some(row => row.sha === old), moved);
         }
+    }
+});
+
+test('dated validation runs retain the exact results and their measured Board pin', () => {
+    const measured = [...known.previous].find(([sha, identity]) =>
+        identity.repo === 'bw-board' && Object.keys(SEALED_VALIDATION_RUN_FILES).every(file =>
+            readFileSync(path.join(ROOT, file), 'utf8').includes(sha)));
+    assert.ok(measured, 'the dated validation runs contain a previously installed Board commit');
+    const [old] = measured;
+    const neverInstalled = {...known, previous: new Map(known.previous), history: new Map(known.history)};
+    neverInstalled.previous.delete(old);
+    neverInstalled.history.set(old, 'bw-board');
+    for (const file of Object.keys(SEALED_VALIDATION_RUN_FILES)) {
+        const text = readFileSync(path.join(ROOT, file), 'utf8');
+        assert.equal(roleOf(file), 'receipt');
+        assert.deepEqual(judgeFile(file, text, known), []);
+        assert.throws(() => judgeFile(file, text.replace(old, currentPins()['bw-board']), known),
+            /frozen validation run changed/);
+        assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
+        assert.ok(judgeFile(file + '.active', text, known).some(row => row.sha === old));
     }
 });
 
