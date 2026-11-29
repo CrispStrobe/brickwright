@@ -98,6 +98,7 @@ on:
       - '!lanes/*'
       - '!docs/*.md'
       - 'docs/APP-STORE-COMPLIANCE.md'
+      - 'docs/CAD-ROBOT-PROJECTS.md'
       - 'docs/TARGET-EMULATOR-PERFORMANCE.md'
       - 'docs/CYCLE-ACCURATE-CORE-EVALUATION.md'
       - 'docs/EXAMPLE-CORPUS-FINDINGS.md'

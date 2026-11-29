@@ -384,6 +384,13 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
         '256ae33cf5cfc9e378adf2963e2d7b4de2561efe');
+    // -> adf1e4e8 (2026-11-28): Cowgol DOS I80386 console declarations;
+    // SPIKE-specific source remains unchanged and the complete artifact test is re-run.
+    // -> edd30b11 (2026-11-28): main reconciliation, ATmega168P Cowgol and lint parity;
+    // rerun the complete SPIKE artifact and round-trip behavior at the new pin.
+    // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
+    assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
+        'edd30b11967747774cfddd01f8eb888509866c5c');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);

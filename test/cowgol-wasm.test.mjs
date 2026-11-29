@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * Offline (WebAssembly) Cowgol: the service-equivalent pipeline, the worker
+ * client, and compileCowgol's routing between offline and hosted compilation.
+ * Byte-identity against the real service is scripts/verify-cowgol-wasm.mjs
+ * (.github/workflows/cowgol-wasm.yml); these tests pin the contract around it.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import path from 'node:path';
+import {buildCowgolNative, rejectSource, cpmMemory, eaterMemory, toolsForTarget}
+    from '../overlay/scratch-gui/src/lib/cowgol-wasm/pipeline.js';
+import {createCowgolWorkerCompiler, CowgolLocalUnavailable}
+    from '../overlay/scratch-gui/src/lib/cowgol-wasm/client.js';
+import {COWGOL_WASM_PINS} from '../overlay/scratch-gui/src/lib/cowgol-wasm/pins.js';
+import {compileCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const enc = new TextEncoder();
+
+test('source refusal matches the service scanner, including Python whitespace and line numbers', () => {
+    assert.equal(rejectSource('include "cowgol.coh";\nprint("include x");\n# include "evil"\n', 'cpmz'), null);
+    assert.deepEqual(rejectSource('include "cowgol.coh";\n\n@asm "nop";\n', 'cpmz'), {success: false, stage: 'source', line: 3,
+        error: 'inline assembly and external symbol directives are unavailable in hosted Cowgol; use the local compiler'});
+    assert.equal(rejectSource('include "file.coh";', 'msdos'), null);
+    const eater = rejectSource('include "file.coh";', 'eater6502');
+    assert.equal(eater.line, 1);
+    assert.equal(eater.error, 'Cowgol includes must name one trusted bundled header: argv.coh, brickwright.coh, cowgol.coh, malloc.coh, strings.coh');
+    // \x1c is whitespace to Python's scanner (str.isspace) but not to JS \s.
+    assert.equal(rejectSource('include\x1c"cowgol.coh"\x1c;', 'cpm'), null);
+    assert.equal(rejectSource('include "cowgol.coh"', 'cpm').stage, 'source', 'a missing terminator is refused');
+    assert.deepEqual(rejectSource('x\0', 'cpm'), {success: false, stage: 'source', error: 'Cowgol source cannot contain NUL'});
+    assert.equal(rejectSource('é'.repeat(500_001), 'cpm').error, 'Cowgol source too large', 'the limit counts UTF-8 bytes');
+});
+
+test('memory contracts are the service checks', () => {
+    assert.deepEqual(cpmMemory('TOP 0105\nws = 0185\nLOMEM 0200\n', 5), {top: 0x105, ws: 0x185, lomem: 0x200});
+    assert.throws(() => cpmMemory('TOP 0105\nws 0185\n', 5), /missing its memory layout/);
+    assert.throws(() => cpmMemory('TOP 0106\nws 0186\nlomem 0200\n', 5), /inconsistent/);
+    assert.throws(() => cpmMemory('TOP 0105\nws 0185\nlomem d001\n', 5), /exceed/);
+    const rom = new Uint8Array(32768);
+    const at = (addr, ...bytes) => rom.set(bytes, addr - 0x8000);
+    at(0x8010, 0xdb); at(0x8020, 0x40); at(0xfffa, 0x20, 0x80, 0x00, 0x80, 0x20, 0x80);
+    const labels = 'LOMEM = $0300\neater_workspace_end = $0280\neater_zp_end = 16\neater_code_end = $9080\n' +
+        'eater_data_load = $9000\neater_data_size = 128\neater_reset = $8000\neater_irq = $8020\neater_halt = $8010\n';
+    assert.equal(eaterMemory(labels, rom).lomem, 0x300);
+    assert.throws(() => eaterMemory(labels.replace('$8020', '$8021'), rom), /vectors|RTI/);
+});
+
+/** A scripted toolchain: records each command and returns canned outputs. */
+const fakeTools = (overrides = {}) => {
+    const calls = [];
+    const runTool = async (tool, argv, files, outputs) => {
+        calls.push({tool, argv, inputs: Object.keys(files)});
+        const name = argv[0].split('/').pop();
+        if (overrides[name]) return overrides[name](argv, outputs);
+        const produced = new Map(outputs.map(path => [path, enc.encode('x')]));
+        if (name === 'zmac') {
+            produced.set('/work/main.cim', new Uint8Array([0xc9]));
+            produced.set('/work/main.lst', enc.encode('top 0101\nws 0181\nlomem 0190\n'));
+        }
+        return {status: 0, stdout: enc.encode(`${name} ok /work/main.cow /bundle/rt/x\n`), stderr: new Uint8Array(), files: produced};
+    };
+    return {calls, runTool, commit: 'a'.repeat(40)};
+};
+
+test('the CP/M request runs the service command lines and returns its reply shape', async () => {
+    const tools = fakeTools();
+    const out = await buildCowgolNative({code: 'include "cowgol.coh";', target: 'z80-cpm', format: 'bin'}, tools);
+    assert.deepEqual(tools.calls.map(c => c.argv), [
+        ['/bundle/bin/cowfe-cpmz', '-I/bundle/rt/', '-I/bundle/rt/cpmz/', '/work/main.cow', '/work/main.cob'],
+        ['/bundle/bin/cowbe-cpmz', '/work/main.cob', '/work/main.coo'],
+        ['/bundle/bin/cowlink-cpmz', '-o', '/work/main.z80', '/work/main.coo', '/bundle/rt/cpmz/cowgol.coo'],
+        ['/bundle/bin/zmac', '-j', '-m', '-z', '-o', '/work/main.cim', '-o', '/work/main.lst', '/work/main.z80']
+    ]);
+    assert.deepEqual(tools.calls.map(c => c.tool), ['cowfe-16bit', 'cowbe-z80', 'cowlink-ncpmz', 'zmac']);
+    assert.deepEqual(out, {success: true, base64: 'yQ==', filename: 'main.com', bytes: 1,
+        log: 'cowfe-cpmz ok main.cow rt/x\ncowbe-cpmz ok main.cow rt/x\ncowlink-cpmz ok main.cow rt/x\nzmac ok main.cow rt/x\n',
+        language: 'cowgol', target: 'z80-cpm', format: 'bin', toolchain: 'cowgol-cpmz', compiler_commit: 'a'.repeat(40),
+        artifact_kind: 'executable', origin: 0x100, memory_end: 0x190,
+        memory: 'CP/M image 1 bytes, stack 128 bytes, static workspace 15 bytes; end $0190 (limit $D000)'});
+});
+
+test('a failing stage is a compile refusal carrying the logs so far, never an artifact', async () => {
+    const tools = fakeTools({'cowbe-msdos': () => ({status: 1, stdout: enc.encode('main.cob: bad\n'),
+        stderr: enc.encode('fatal\n'), files: new Map()})});
+    const out = await buildCowgolNative({code: 'include "cowgol.coh";', target: 'dos', format: 'bin'}, tools);
+    assert.deepEqual(out, {success: false, stage: 'compile', error: 'cowbe-msdos exited with status 1',
+        log: 'cowfe-msdos ok main.cow rt/x\nfatal\nmain.cob: bad\n'});
+    assert.equal((await buildCowgolNative({code: 'x', target: 'dos', format: 'hex'}, tools)).stage, 'target');
+    assert.equal((await buildCowgolNative({code: 'x', target: 'riscv32', format: 'elf'}, tools)).unsupported, true);
+    assert.deepEqual(toolsForTarget('dos'), ['cowfe-16bit', 'cowbe-8086', 'cowlink-msdos', 'nasm', 'djlink']);
+    assert.deepEqual(toolsForTarget('eater6502'), ['cowfe-6502', 'cowbe-65c02-rom', 'cowlink-eater6502', '64tass']);
+    assert.deepEqual(toolsForTarget('atmega328p'), []);
+});
+
+const reply = (fields = {}) => ({success: true, language: 'cowgol', target: 'z80-cpm', format: 'bin',
+    toolchain: 'cowgol-cpmz', artifact_kind: 'executable', base64: 'yQ==', bytes: 1, origin: 0x100, ...fields});
+const local = (behaviour, supported = ['z80-cpm']) => ({supports: target => supported.includes(target), compile: behaviour});
+const withPolicy = async (value, body) => {
+    const previous = process.env.BW_REMOTE_TOOLCHAINS_POLICY;
+    process.env.BW_REMOTE_TOOLCHAINS_POLICY = value;
+    try { return await body(); } finally {
+        if (previous === undefined) delete process.env.BW_REMOTE_TOOLCHAINS_POLICY;
+        else process.env.BW_REMOTE_TOOLCHAINS_POLICY = previous;
+    }
+};
+const network = () => assert.fail('network touched');
+
+test('an offline-capable target compiles without the network, even in a restricted build', async () => {
+    let request;
+    const out = await withPolicy('deny', () => compileCowgol('include "cowgol.coh";', 'z80-cpm', {fetcher: network,
+        local: local(async req => { request = req; return reply(); })}));
+    assert.deepEqual(request, {language: 'cowgol', code: 'include "cowgol.coh";', target: 'z80-cpm', format: 'bin'});
+    assert.equal(out.route, 'wasm');
+    assert.deepEqual(out.bytes, new Uint8Array([0xc9]));
+});
+
+test('offline replies get the hosted validation, and compile failures never fall back', async () => {
+    await assert.rejects(compileCowgol('x', 'z80-cpm', {fetcher: network, local: local(async () => reply({toolchain: 'cowgol-cpm'}))}),
+        /invalid artifact/);
+    await assert.rejects(compileCowgol('x', 'z80-cpm', {fetcher: network,
+        local: local(async () => ({success: false, stage: 'compile', error: 'cowfe-cpmz exited with status 1', log: 'main.cow:1: bad'}))}),
+    error => error.message === 'cowfe-cpmz exited with status 1' && error.log === 'main.cow:1: bad');
+    await assert.rejects(compileCowgol('x', 'z80-cpm', {fetcher: network,
+        local: local(async () => { throw new Error('Offline Cowgol compile timed out after 60s'); })}), /timed out/);
+});
+
+test('only an unavailable offline toolchain falls back, and only where hosted compilation is allowed', async () => {
+    const unavailable = local(async () => { throw new CowgolLocalUnavailable('asset missing'); });
+    let fetched = 0;
+    const out = await compileCowgol('x', 'z80-cpm', {local: unavailable,
+        fetcher: async () => { fetched++; return {ok: true, status: 200, json: async () => reply()}; }});
+    assert.equal(out.route, 'hosted');
+    assert.equal(fetched, 1);
+    await withPolicy('deny', () => assert.rejects(compileCowgol('x', 'z80-cpm', {local: unavailable, fetcher: network}), /asset missing/));
+    // A target the offline compiler does not serve keeps the hosted route and its policy.
+    await withPolicy('deny', () => assert.rejects(compileCowgol('x', 'dos', {local: unavailable, fetcher: network}),
+        /unavailable in this build/));
+});
+
+/** A minimal Worker stand-in driven by the test. */
+class FakeWorker extends EventTarget {
+    constructor (handler) { super(); this.handler = handler; this.terminated = false; this.posted = []; }
+    postMessage (message) { this.posted.push(message); this.handler?.(this, message); }
+    terminate () { this.terminated = true; }
+    reply (data) { const event = new Event('message'); event.data = data; this.dispatchEvent(event); }
+}
+const pins = {bundled: {tools: Object.fromEntries(['cowfe-16bit', 'cowbe-z80', 'cowlink-ncpmz', 'zmac', 'cowbe-8080',
+    'cowlink-ncpm', 'cowbe-8086', 'cowlink-msdos', 'nasm'].map(t => [t, {}]))}, gpl: {tools: {djlink: {}, '64tass': {}}}};
+
+test('the worker client serves exactly the installed payloads', () => {
+    const bundledOnly = createCowgolWorkerCompiler({pins, bundledBase: 'https://app/static/cowgol-wasm/', spawn: () => null});
+    assert.deepEqual(['z80-cpm', 'i8080-cpm', 'dos', 'eater6502', 'riscv32', 'atmega328p'].map(bundledOnly.supports),
+        [true, true, false, false, false, false]);
+    const withGpl = createCowgolWorkerCompiler({pins, bundledBase: 'b/', gplBase: 'https://gpl.example/', spawn: () => null});
+    assert.equal(withGpl.supports('dos'), true);
+    assert.equal(withGpl.supports('eater6502'), false, 'the 6502 stages are not in this pin set');
+    assert.equal(createCowgolWorkerCompiler({pins: {bundled: null}, bundledBase: 'b/', spawn: () => null}), null);
+});
+
+test('the worker client relays replies, and cancellation or timeout terminates the running stage', async () => {
+    const workers = [];
+    const spawn = () => {
+        const worker = new FakeWorker((w, message) => {
+            if (message.req.code === 'ok') queueMicrotask(() => w.reply({id: message.id, response: reply()}));
+            if (message.req.code === 'missing') queueMicrotask(() => w.reply({id: message.id, error: 'gone', unavailable: true}));
+        });
+        workers.push(worker);
+        return worker;
+    };
+    const client = createCowgolWorkerCompiler({pins, bundledBase: 'b/', spawn, timeoutMs: 50});
+    assert.deepEqual(await client.compile({code: 'ok'}), reply());
+    assert.equal(workers[0].posted[0].bundledBase, 'b/');
+    await assert.rejects(client.compile({code: 'missing'}), error => error instanceof CowgolLocalUnavailable);
+    const controller = new AbortController();
+    const pending = client.compile({code: 'hang'}, {signal: controller.signal});
+    await new Promise(resolve => setTimeout(resolve, 5));
+    controller.abort();
+    await assert.rejects(pending, /abort/i);
+    assert.equal(workers[0].terminated, true, 'abort terminates the busy worker');
+    await assert.rejects(client.compile({code: 'hang'}), /timed out/);
+    assert.equal(workers[1].terminated, true);
+    assert.deepEqual(await client.compile({code: 'ok'}), reply(), 'a fresh worker serves the next compile');
+    assert.equal(workers.length, 3);
+});
+
+const dist = path.join(ROOT, 'overlay/scratch-gui/src/lib/cowgol-wasm/dist');
+test('the vendored payload compiles the lane witness offline in Node', {skip: !COWGOL_WASM_PINS.bundled || !existsSync(dist)
+    ? 'no vendored payload in this tree (pins.js is null)' : false}, async () => {
+    const {createCowgolWasmToolchain} = await import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js');
+    const toolchain = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
+    const source = 'include "cowgol.coh";\ninclude "brickwright.coh";\nbw_print_text("hi");\n';
+    for (const target of ['z80-cpm', 'i8080-cpm']) {
+        const out = await compileCowgol(source, target, {fetcher: network, local: toolchain});
+        assert.equal(out.route, 'wasm');
+        assert.equal(out.toolchain, target === 'z80-cpm' ? 'cowgol-cpmz' : 'cowgol-cpm');
+        assert.ok(out.bytes.length > 100 && out.bytes.length <= 0xcf00);
+    }
+    assert.equal(toolchain.supports('dos'), false, 'DOS needs the separately distributed GPL linker');
+    const refused = await toolchain.compile({code: 'include "cowgol.coh";\nvar x: uint8 := ;\n', target: 'z80-cpm', format: 'bin'});
+    assert.equal(refused.success, false);
+    assert.equal(refused.stage, 'compile');
+});
