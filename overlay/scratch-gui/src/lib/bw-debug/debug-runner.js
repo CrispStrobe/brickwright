@@ -1873,6 +1873,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // it computes lengths from its own import of the same function.
         target = createEmu8051DebugTarget(wasm, {symbols, clockHz: fosc, instructionLength});
         session = createDebugSession(target, {
+            // Rapid GPIO changes can re-solve an entire breadboard circuit.
+            // Give the UI time between smaller bursts of emulated instructions.
+            wallBudgetMs: 8,
+            maxQuantumNs: 250_000,
             onChange: (st) => {
                 if (st.halted) {
                     // A conditional pause point whose condition is false is not
