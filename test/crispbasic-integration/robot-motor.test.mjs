@@ -17,7 +17,8 @@ function runningFixture(t, options = {}) {
     const {board, model, source} = createCrispBasicRobotFixture(options);
     const stages = [];
     let host;
-    const session = createWasmSession({moduleURL, simulation: {createHost({signal}) {
+    // Match the desktop editor's wall-clock budget for a real Circuit run.
+    const session = createWasmSession({moduleURL, timeoutMs: 60_000, simulation: {createHost({signal}) {
         host = createCrispBasicBoardHost({board, signal, SimulationError,
             ...(options.yieldTask ? {yieldTask: () => options.yieldTask({board, host, session})} : {})});
         return {
@@ -55,7 +56,7 @@ for (const swapMotorLeads of [false, true]) {
         assert.equal(f.model.netlistError, null);
         assert.equal(f.board.getDeviceState('motor').direction, 'stopped');
         const result = await f.session.run(f.source, {filename: 'robot-motor/source.bas'});
-        assert.equal(result.status, 'completed', JSON.stringify(result.error));
+        assert.equal(result.status, 'completed', JSON.stringify({status: result.status, error: result.error}));
         assert.equal(result.text, 'forward\r\nreverse\r\nbrake\r\ncoast\r\nElapsed ms: 825\r\n');
         assert.deepEqual(f.host.capabilities.pins, [3, 7, 8]);
         assert.deepEqual(f.stages.map(stage => stage.atMs), [200, 500, 800, 825]);
@@ -113,7 +114,7 @@ test('Stop during a real motor delay releases the driver and clock without later
         await turn();
     }});
     const result = await f.session.run(f.source);
-    assert.equal(result.status, 'cancelled', JSON.stringify(result.error));
+    assert.equal(result.status, 'cancelled', JSON.stringify({status: result.status, error: result.error}));
     assert.ok(stoppedAt >= 100n * MS && stoppedAt < 200n * MS, 'Stop interrupts the first outstanding delay');
     assert.ok(moving.velocity > 20 && moving.current > 0.05, 'Stop occurs while the real motor is powered and turning');
     assert.equal(f.stages.length, 0, 'the cancelled delay never acknowledges completion');
@@ -133,7 +134,7 @@ test('an interpreter error with a spinning motor releases its outputs and leaves
     const f = runningFixture(t, {powered: true});
     const forwardOnly = f.source.split('REM Disable before changing direction')[0];
     const result = await f.session.run(`${forwardOnly}zero% = 0\nPRINT 1 / zero%\nEND\n`);
-    assert.equal(result.status, 'error', JSON.stringify(result.error));
+    assert.equal(result.status, 'error', JSON.stringify({status: result.status, error: result.error}));
     assert.match(result.error.message, /division by zero/i);
     assert.equal(f.stages.length, 1);
     assert.ok(f.stages[0].velocity > 30);
