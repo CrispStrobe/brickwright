@@ -1,5 +1,26 @@
 # CrispBASIC supplier refresh
 
+## Current integrated candidate
+
+The final source checkpoint is `31492069725c476d16584038683bb0810fba8fdd`, tree `1c9f9ec894bc615a2c013ce0e087a17521c8bd87`. It contains current consumer main `85c33a4f59f8aec643137732bd1ca440ef339c0f` and every reviewed adoption correction through normal merge ancestry. The separately frozen original adoption remains [PR #1884](https://github.com/CrispStrobe/brickwright/pull/1884), head `006f8a3dc6be184ae9031707d95a8c64bda73edf`. Results below retain the exact source that produced them; the final integrated candidate requires its own hosted qualification before landing.
+
+| Complete local qualification at `314920697` | Passed | Failed / cancelled / skipped / TODO |
+| --- | ---: | --- |
+| Default source suite | 237 | 0 / 0 / 0 / 0 |
+| 22 focused application, compiler, ownership, gallery and policy files | 313 | 0 / 0 / 0 / 0 |
+| Full pin history and actual supplier identity/delta suites | 67 | 0 / 0 / 0 / 0 |
+| Eight package-adoption files changed by intervening main | 36 | 0 / 0 / 0 / 0 |
+
+These runs overlap and are not added together as independent coverage. Current pins are CrispBASIC `06aa0eb313c1556697eb7ffd865b02bd7be870e8`, board `cda715c16d4b733ceb73f7720a236b5ea9e3f21d`, Circuit UI `023b7d0fa9a9771ba4548280f221f067e1fc9e3c`, and SB3 Creator `3153b31de2775680cfe00e65316485d15b53d926`. Newer supplier main `3cf0ec841028534ba0a7aafc3cb7bd2719879eb8` is qualified upstream and is not silently substituted for the consumer's reviewed pin.
+
+Three reports close the evidence trail:
+
+- [Original full Build terminal result](original-build-006f-terminal.md): all 14 selected jobs completed, with 11 successes and three retained failures. The eight dedicated CrispBASIC jobs succeeded, including all 15 complete-editor/Circuit Chromium scenarios. The original failed Build is never represented as green.
+- [First intervening-main integration](main-integration-correction.md): the language-menu source boundary, compiler menu fixture, and application-owned console helper were corrected without weakening supplier identity. Complete 256/256 focused and 233/233 source results belong to checkpoint `12358fe8`, before the later supplier/gallery update.
+- [Current-main qualification](current-main-qualification.md): the later compiler-method and exact webpack-order guards, three immutable historical receipt roles, live Circuit UI notice metadata, actual installed-package verification, and all four final suites above. It preserves every before/after failure and limits local observations to the actual environment.
+
+No physical PicoBB execution, macOS native menu interaction, signed desktop build, or `BW_RELEASE_CRISPBASIC=1` release-path execution is claimed. Hosted qualification for the final composition is reported on its own PR against its actual checkout and tree.
+
 ## Qualified supplier adoption
 
 The consumer now pins [CrispBASIC main `06aa0eb313c1556697eb7ffd865b02bd7be870e8`](https://github.com/CrispStrobe/crispbasic/commit/06aa0eb313c1556697eb7ffd865b02bd7be870e8), merged through [supplier PR #10](https://github.com/CrispStrobe/crispbasic/pull/10). The vendored tree was regenerated with `scripts/sync-crispbasic.mjs --dir <supplier-checkout> --ref 06aa0eb313c1556697eb7ffd865b02bd7be870e8 --pin`; the compiler lock was derived from that revision's Git bytes. The producer's `--check` and four supplier identity tests verify all 393 included upstream files and modes. The compiler's staged manifest, compiler lock and whole-package vendor pin name the same immutable revision.
