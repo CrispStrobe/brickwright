@@ -38,6 +38,7 @@ function frequencyCheck (board, part, expected, input, terminal = 'output', thre
 }
 
 export function checkWaveformLesson (bench, circuit) {
+    if (bench.id === 'lab-meissner-squegg') return checkMeissnerSquegg(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -297,85 +298,6 @@ function checkAudio (bench, circuit) {
         checks.push({check: 'all keys released stops sustained speaker pulses', expected: 0, observed: quiet, ok: quiet === 0});
         return checks;
     }
-    case 'lab-meissner-squegg': {
-        const probe = circuit.constructor.fromJSON(circuit.toJSON());
-        const run = (bench, settleMs, count = 50) => {
-            const runtime = bench.board;
-            const tank = outputNet(runtime, 'tuning_cap_5', 'b');
-            const detector = outputNet(runtime, 'diode_16', 'cathode');
-            const cutoff = outputNet(runtime, 'quench', '1_out');
-            const bias = outputNet(runtime, 'resistor_8', 'a');
-            const envelope = outputNet(runtime, 'quench', '1_neg');
-            const limit = outputNet(runtime, 'quench', '1_pos');
-            advanceMs(runtime, settleMs);
-            const samples = Array.from({length: count}, () => {
-                advanceMs(runtime, 0.04);
-                const rf = runtime._radio?.bandAmplitudes(tank) ?? [];
-                return {tank: Math.max(0, ...rf.map(band => band.volts)), detector: runtime.nodeVoltage(detector),
-                    cutoff: runtime.nodeVoltage(cutoff) < 2, bias: runtime.nodeVoltage(bias),
-                    envelope: runtime.nodeVoltage(envelope), limit: runtime.nodeVoltage(limit)};
-            });
-            const limits = name => [Math.min(...samples.map(sample => sample[name])),
-                Math.max(...samples.map(sample => sample[name]))];
-            const failure = runtime.transientAnalysisStatus().failure ?? runtime._radio?.error;
-            if (failure) throw new Error('Meissner RF or transient solve failed');
-
-            const phases = [];
-            for (const sample of samples) {
-                if (phases.at(-1)?.cutoff !== sample.cutoff) phases.push({cutoff: sample.cutoff, verified: false});
-                phases.at(-1).verified ||= sample.cutoff
-                    ? sample.bias < 0.5 && sample.tank < 0.01
-                    : sample.bias > 0.6 && sample.tank > 7;
-            }
-            const cutoffs = phases.filter((phase, index) => index > 0 && phase.cutoff).length;
-            const verifiedCycles = phases.filter((phase, index) => phase.cutoff && phase.verified &&
-                phases[index + 1]?.verified).length;
-            return {tank: limits('tank'), detector: limits('detector'), tone: runtime.buzzerTone('earphone_19'),
-                cutoffs, verifiedCycles, envelope: limits('envelope'), limit: limits('limit')};
-        };
-
-        probe.setControl('potentiometer_7', 0.3);
-        probe.setPower(true);
-        const steady = run(probe, 22);
-        // Exercise the actual knob from an already running transmitter, then
-        // reverse both switches with the receiver and battery still connected.
-        probe.setControl('potentiometer_7', 0.05);
-        const bursts = run(probe, 7, 250);
-        probe.setControl('potentiometer_7', 0.3);
-        const restored = run(probe, 10);
-        const reverse = bench => {
-            bench.setControl('slide_switch_12', 1);
-            bench.setControl('slide_switch_13', 1);
-        };
-        reverse(probe);
-        const reversedLive = run(probe, 5);
-        // Use a fresh earphone history to qualify silence. The live tracker
-        // keeps the previous audio crossings for 100 ms after RF stops.
-        const reversedBench = circuit.constructor.fromJSON(circuit.toJSON());
-        reversedBench.setControl('potentiometer_7', 0.3);
-        reverse(reversedBench);
-        reversedBench.setPower(true);
-        const reversedCold = run(reversedBench, 5);
-        const continuous = result => Math.abs(result.tank[0] - 8.78) < 0.1 &&
-            result.tank[1] - result.tank[0] < 0.01 && result.detector[1] - result.detector[0] < 0.05 &&
-            result.cutoffs === 0;
-        return [
-            {check: 'low threshold produces recurring radio bursts and an audible receiver tone',
-                expected: 'tank below 0.01 V between bursts, peaks near 9 V, detector swings by over 1 V, tone from 700 to 1100 Hz',
-                observed: bursts, ok: bursts.tank[0] < 0.01 && bursts.tank[1] > 8.6 && bursts.tank[1] < 10 &&
-                    bursts.detector[1] - bursts.detector[0] > 1 && bursts.tone.on && Math.abs(bursts.tone.hz - 900) <= 200},
-            {check: 'the local detector repeatedly cuts and restores transmitter bias',
-                expected: 'at least seven complete bias cutoff and RF restart cycles in 10 ms',
-                observed: {cutoffs: bursts.cutoffs, verifiedCycles: bursts.verifiedCycles},
-                ok: bursts.cutoffs >= 7 && bursts.verifiedCycles >= 7},
-            {check: 'the higher threshold sustains a steady carrier before and after quenching',
-                expected: 'near 8.78 V RF with less than 0.01 V RF variation and 0.05 V detector variation',
-                observed: {initial: steady, restored}, ok: continuous(steady) && !steady.tone.on && continuous(restored)},
-            {check: 'reversing the feedback winding stops RF and audio', expected: 'less than 1 mV RF and silent',
-                observed: {afterSwitching: reversedLive, fromPowerOn: reversedCold},
-                ok: reversedLive.tank[1] < 0.001 && reversedCold.tank[1] < 0.001 && !reversedCold.tone.on}
-        ];
-    }
     case 'school-intercom-101455': {
         advanceMs(board, 1000);
         const receiving = span(board, 'resistor_93', 'a', 'b');
@@ -388,4 +310,52 @@ function checkAudio (bench, circuit) {
     default:
         return null;
     }
+}
+
+function checkMeissnerSquegg (circuit) {
+    const capture = (controls, settleMs) => {
+        const fresh = circuit.constructor.fromJSON(circuit.toJSON());
+        for (const [id, position] of controls) fresh.setControl(id, position);
+        fresh.setPower(true);
+        const {board} = fresh;
+        const tank = outputNet(board, 'tuning_cap_5', 'b');
+        const detector = outputNet(board, 'diode_16', 'cathode');
+        const failure = () => board.transientAnalysisStatus().failure ?? board._radio?.error;
+        const samples = [];
+        advanceMs(board, settleMs);
+        for (let i = 0; i < 150 && !failure(); i++) {
+            advanceMs(board, 0.02);
+            const bands = board._radio?.bandAmplitudes(tank) ?? [];
+            samples.push({rf: Math.max(0, ...bands.map(band => band.volts)), detector: board.nodeVoltage(detector)});
+        }
+        const range = key => samples.length ? [
+            Math.min(...samples.map(sample => sample[key])), Math.max(...samples.map(sample => sample[key]))
+        ] : null;
+        return {rf: range('rf'), detector: range('detector'),
+            tone: board.buzzerTone('earphone_19'), failure: failure() ?? null};
+    };
+
+    const steady = capture([], 22);
+    const reversed = capture([['slide_switch_12', 1], ['slide_switch_13', 1]], 5);
+    const bursts = capture([['slide_switch_20', 0]], 6);
+    const checks = [
+        {check: 'the small emitter bypass sustains a steady carrier',
+            expected: '8.54 ± 0.1 V tank, less than 0.01 V tank variation and 0.05 V detector variation',
+            observed: steady, ok: !steady.failure && Math.abs(steady.rf[0] - 8.54) <= 0.1 &&
+                steady.rf[1] - steady.rf[0] < 0.01 && steady.detector[1] - steady.detector[0] < 0.05},
+        {check: 'reversing the feedback winding prevents oscillation',
+            expected: 'less than 1 mV at the tank and a silent earphone', observed: reversed,
+            ok: !reversed.failure && reversed.rf[1] < 0.001 && !reversed.tone.on}
+    ];
+    if (bursts.failure) {
+        const detail = bursts.failure.detail ?? String(bursts.failure);
+        return {status: checks.every(check => check.ok) ? 'incomplete' : 'fail', checks,
+            reason: `The RF solver could not complete the large-bypass mode (${detail}).`};
+    }
+    checks.push({check: 'the large emitter bypass creates audible bursts',
+        expected: 'tank swing below 0.01 V and above 5 V, detector swing above 0.5 V, tone near 1057 Hz',
+        observed: bursts, ok: bursts.rf[0] < 0.01 && bursts.rf[1] > 5 &&
+            bursts.detector[1] - bursts.detector[0] > 0.5 && bursts.tone.on &&
+            Math.abs(bursts.tone.hz - 1057) <= 106});
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
 }

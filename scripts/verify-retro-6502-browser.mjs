@@ -156,6 +156,8 @@ try {
     await page.getByTestId('bw-device-select').selectOption('eater6502');
     await page.getByTestId('bw-code-actions-trigger').click();
     await page.getByTestId('bw-examples-library').click();
+    await page.getByTestId('bw-catalog-machine-filter').selectOption('eater6502');
+    await page.getByTestId('bw-catalog-search').fill('eater6502-vdp-hello');
     await chooseExample('eater6502-vdp-hello',
         page.locator('[data-testid="bw-catalog-item"][title="eater6502-vdp-hello"]'));
     await vdpHelloFrame(vdpWidget);
