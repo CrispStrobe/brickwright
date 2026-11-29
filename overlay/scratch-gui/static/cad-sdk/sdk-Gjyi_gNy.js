@@ -46702,7 +46702,8 @@ function SF(t, e, i, n, s, o) {
       },
       // Opt-in intermediate feedback. Finish each displayed batch with step(),
       // which refreshes the complete snapshot before present()/replay consume it.
-      // The retained full snapshot is never labelled with a newer telemetry time.
+      // The worker reply is already an owned copy; it belongs to its caller.
+      // Only step() updates the retained frame.
       async stepTelemetry(Y1, X1 = [], o2 = []) {
         if (v !== p1 || h)
           throw new Error(p("Simulation was stopped"));
@@ -46715,7 +46716,7 @@ function SF(t, e, i, n, s, o) {
           const c2 = await W1(r.send({ op: "actuator-step", impulses: Y1, rays: X1, servos: o2, telemetryOnly: !0 }));
           if (v !== p1 || h)
             throw new Error(p("Simulation was stopped"));
-          return structuredClone(c2);
+          return c2;
         } finally {
           x1 = !1, v1 = void 0;
         }
@@ -69400,7 +69401,7 @@ function zY(t, e) {
   async function e1(a1) {
     if (!M) {
       if (!H) {
-        const { mountModelLibraryPanel: O1 } = await import("./model-library-panel-DQgqJ7H9.js");
+        const { mountModelLibraryPanel: O1 } = await import("./model-library-panel-C30EUCPr.js");
         if (M)
           return;
         H ?? (H = O1(r, i, ($1) => B.evaluate($1), e.modelLibrary, async () => {
@@ -71039,7 +71040,7 @@ function zY(t, e) {
 }
 let op, Ty;
 async function kE() {
-  const [{ createBundledModelLibraryOptions: t }, { createModelLibraryBrowserCache: e }] = await Promise.all([import("./model-library-local-BuGzdiNq.js"), import("./model-library-cache-DiMFGzp9.js")]);
+  const [{ createBundledModelLibraryOptions: t }, { createModelLibraryBrowserCache: e }] = await Promise.all([import("./model-library-local-JMhqGfV1.js"), import("./model-library-cache-DiMFGzp9.js")]);
   return op ?? (op = t()), { ...op, cache: e() };
 }
 async function KY() {
