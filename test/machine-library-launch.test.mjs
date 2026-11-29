@@ -243,3 +243,15 @@ test('the local XT floppy picker mounts each supported raw geometry and rejects 
     }
     await assert.rejects(readLocalXtFloppy(new Blob([new Uint8Array(512)])), /raw 360 KiB/);
 });
+
+test('AMB book selection accepts the authored book and rejects incomplete or oversized files', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const {readAmbBook} = await import('../overlay/scratch-gui/src/lib/bw-machines/amb-dos.js');
+    const source = await readFile(new URL('../overlay/scratch-gui/static/roms/brickwright-manual.amb', import.meta.url));
+    assert.deepEqual(await readAmbBook(new Blob([source])), new Uint8Array(source));
+    await assert.rejects(readAmbBook(new Blob([source.subarray(0, 25)])), /up to 64 KiB/);
+    await assert.rejects(readAmbBook(new Blob([source.subarray(0, -1)])), /extends outside/);
+    const noIndex = Buffer.from(source);
+    noIndex.write('empty.ama', noIndex.indexOf('index.ama'), 'ascii');
+    await assert.rejects(readAmbBook(new Blob([noIndex])), /requires an index/);
+});

@@ -39,6 +39,8 @@ import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 const T = {
     en: {
         wiredFirmware: 'Wired firmware',
+        ambHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the original AMB Reader ZIP. The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
+        ambBook: 'AMB book (optional)',
         localXt: 'Boot a local 8086 floppy',
         localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
         uhexXtHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the uHex ZIP. Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
@@ -76,6 +78,8 @@ const T = {
     },
     de: {
         wiredFirmware: 'Firmware für die Schaltung',
+        ambHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das AMB-Reader-ZIP. Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
+        ambBook: 'AMB-Buch (optional)',
         localXt: 'Lokale 8086-Diskette starten',
         localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
         uhexXtHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
@@ -217,6 +221,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [dosPackageBusy, setDosPackageBusy] = React.useState(false);
     const [guestMedia, setGuestMedia] = React.useState({});
     const [guestPackages, setGuestPackages] = React.useState({});
+    const [guestBooks, setGuestBooks] = React.useState({});
     const mediaLaunch = React.useRef(null);
     React.useEffect(() => () => mediaLaunch.current?.abort(), []);
     const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false});
@@ -695,7 +700,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {fetcher, signal: build.signal});
                                                             }
                                                             if (item.freedosGuest) {
-                                                                const {config, fetcher} = await item.freedosGuest(guestMedia[item.id], build.signal, guestPackages[item.id]);
+                                                                const {config, fetcher} = await item.freedosGuest(guestMedia[item.id], build.signal,
+                                                                    guestPackages[item.id], guestBooks[item.id]);
                                                                 return await onRun(config, {fetcher, signal: build.signal});
                                                             }
                                                             const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
@@ -731,6 +737,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     onChange={event => {
                                                         const selected = event.target.files?.[0] || null;
                                                         setGuestPackages(current => ({...current, [item.id]: selected}));
+                                                    }} />
+                                            </label>}
+                                            {item.optionalBook && <label style={fieldsStyle}>{t('ambBook')}{' '}
+                                                <input type="file" accept=".amb" data-testid="bw-mm-freedos-guest-book"
+                                                    disabled={launching !== null}
+                                                    onChange={event => {
+                                                        const file = event.target.files?.[0] || null;
+                                                        setGuestBooks(current => ({...current, [item.id]: file}));
                                                     }} />
                                             </label>}
                                         </MachineEntry>)}
