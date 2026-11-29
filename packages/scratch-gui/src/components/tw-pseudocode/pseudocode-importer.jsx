@@ -218,8 +218,11 @@ const L10N = {
         mcBoardByChip: 'Other boards, by chip',
         mcBoardNone: 'Choose the Arcade board first: MakeCode Arcade builds firmware for one board at a time, and there is no firmware for "no board".',
         mcBoardFirmwareDone: (f, b) => `Saved ${f} for ${b} — put the board into its bootloader (usually: press reset twice) and copy the file onto the USB drive that appears. MakeCode also opens it as a project.`,
-        cowgolRunBlocks: 'Run Cowgol as Blocks',
-        cowgolRunBlocksTitle: 'Check Cowgol source and run it on the Scratch stage or virtual Circuit',
+        cowgolRunBlocks: 'Run Cowgol on Scratch stage',
+        cowgolRunBlocksTitle: 'Check Cowgol source and run it as Blocks on the Scratch stage',
+        cowgolNoNativeRunner: 'Native Cowgol unavailable',
+        cowgolNoNativeRunnerHint: 'This machine has no native Cowgol runner in this build. Select Scratch stage to run checked Cowgol.',
+        cowgolRequiresStageSource: 'Scratch stage needs Cowgol source without hardware declarations.',
         mcUnsupportedTarget: t => `MakeCode ${t} projects are not something this build can compile (micro:bit and Arcade are).`,
         mcCompileErrors: (n, first) => `MakeCode found ${n} error(s): ${first}`,
         mcNothingToRun: 'Nothing to run — import a MakeCode project, or write blocks for a micro:bit.',
@@ -539,6 +542,11 @@ const L10N = {
         }
     },
     de: {
+        cowgolRunBlocks: 'Cowgol auf Scratch-Bühne ausführen',
+        cowgolRunBlocksTitle: 'Cowgol-Quelltext prüfen und als Blöcke auf der Scratch-Bühne ausführen',
+        cowgolNoNativeRunner: 'Native Cowgol-Ausführung nicht verfügbar',
+        cowgolNoNativeRunnerHint: 'Dieses Ziel hat in diesem Build keine native Cowgol-Ausführung. Wähle die Scratch-Bühne für geprüftes Cowgol.',
+        cowgolRequiresStageSource: 'Die Scratch-Bühne benötigt Cowgol-Quelltext ohne Hardware-Deklarationen.',
         runSql: 'SQL ausführen',
         runLogo: 'Logo ausführen',
         smallCRunHint: 'Kompiliere und starte den Quelltext mit Small-C unter 8086-DOS.',
@@ -7019,10 +7027,14 @@ ${pseudo}`;
 
     async runCowgolAsBlocks () {
         if (this.state.busy || this.state.running || this.state.lang !== 'cowgol') return;
+        if (this.codeDevice()) {
+            this.setState({status: this.L.cowgolNoNativeRunnerHint});
+            return;
+        }
         const source = this.activeCode();
         if (!source.trim()) return;
         try {
-            const applied = await this.compile({strict: true, scratchExample: !this.currentDevice()});
+            const applied = await this.compile({strict: true, scratchExample: true});
             if (applied?.isCurrent() && this.state.lang === 'cowgol' && this.activeCode() === source) {
                 this.props.vm.greenFlag();
             }
@@ -7996,6 +8008,9 @@ ${document.code}` : document.code;
             const SB3Creator = (await this.lib()).default;
             const creator = new SB3Creator();
             creator.parse(source);
+            if (lang === 'cowgol' && strict && scratchExample && creator.project.stc?.device) {
+                throw new Error(this.L.cowgolRequiresStageSource);
+            }
             const sourceDeclarations = JSON.parse(JSON.stringify(creator.project));
             const missing = [];
             uploads.forEach(u => {
@@ -9682,10 +9697,10 @@ ${document.code}` : document.code;
                         ) : null}
                         {this.state.lang === 'cowgol' && <button type="button" data-code-action="run"
                             data-testid="bw-cowgol-blocks-run-menu" style={actionBtn}
-                            disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
-                            title={german ? 'Cowgol prüfen und als Blöcke ausführen' : this.L.cowgolRunBlocksTitle}
+                            disabled={Boolean(codeDevice) || this.state.busy || this.state.running || !this.activeCode().trim()}
+                            title={codeDevice ? this.L.cowgolNoNativeRunnerHint : this.L.cowgolRunBlocksTitle}
                             onClick={() => this.runCowgolAsBlocks()}>
-                            {german ? 'Cowgol als Blöcke ausführen' : this.L.cowgolRunBlocks}
+                            {codeDevice ? this.L.cowgolNoNativeRunner : this.L.cowgolRunBlocks}
                         </button>}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
