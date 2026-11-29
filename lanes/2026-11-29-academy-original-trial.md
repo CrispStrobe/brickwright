@@ -37,7 +37,11 @@ source intake is authorized by license detection.
 - New `test/academy-*.test.mjs`, focused fixtures/helpers and
   `scripts/verify-academy-browser.mjs`; existing browser test wiring only
   if necessary to ensure the new behavior is exercised.
-- Academy status/acceptance documentation and this claim.
+- Browser-proof wiring in `.github/workflows/build.yml`, scoped selector
+  `scripts/ci-browser-scope.mjs` and `test/browser-proof-ci-wiring.test.mjs`
+  when required; preserve existing workflow controls.
+- `THIRD-PARTY-NOTICES.md` for the exact admitted code excerpt, Academy
+  status/acceptance documentation and this claim.
 
 Existing catalogue validation is owned separately by
 `2026-11-29-lesson-catalog-validation.md`. PR #1865's Cowgol methods,
