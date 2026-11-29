@@ -16,16 +16,42 @@ const React = guiRequire('react');
 const {create, act} = guiRequire('react-test-renderer');
 const babel = guiRequire('@babel/core');
 
+async function nativeAvailabilitySource() {
+    // The picker needs only this real capability check, not the bridge's
+    // webpack-only project/document imports. Preserve all three actual bindings.
+    const source = await readFile(new URL('../overlay/scratch-gui/src/lib/tauri-bridge.js', import.meta.url), 'utf8');
+    const {program} = babel.parseSync(source, {babelrc: false, configFile: false, sourceType: 'module'});
+    return ['nativeInvoke', 'documentsAvailable', 'nativeDocumentsAvailable'].map(name => {
+        const statements = program.body.filter(statement => {
+            const declaration = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
+            return declaration?.type === 'VariableDeclaration' &&
+                declaration.declarations.some(binding => binding.id.name === name);
+        });
+        assert.equal(statements.length, 1, `one actual native capability binding: ${name}`);
+        return source.slice(statements[0].start, statements[0].end);
+    }).join('\n');
+}
+
 async function loadManager() {
     const sourceUrl = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-manager.jsx', import.meta.url);
     const tempUrl = new URL(`./machine-manager-test-${randomUUID()}.mjs`, sourceUrl);
     const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
-    const source = (await readFile(sourceUrl, 'utf8'))
-        .replace("from 'react'", `from '${reactUrl}'`);
-    const transformed = babel.transformSync(source, {
+    const nativeImport = "import {nativeDocumentsAvailable} from '../../lib/tauri-bridge.js';";
+    const original = await readFile(sourceUrl, 'utf8');
+    assert.equal(original.split(nativeImport).length, 2, 'one actual native capability import');
+    const nativeUrl = `data:text/javascript,${encodeURIComponent(await nativeAvailabilitySource())}`;
+    const source = original.replace("from 'react'", `from '${reactUrl}'`)
+        .replace(nativeImport, `import {nativeDocumentsAvailable} from ${JSON.stringify(nativeUrl)};`);
+    let transformed = babel.transformSync(source, {
         filename: 'machine-manager.jsx', babelrc: false, configFile: false,
         presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
     }).code;
+    // Webpack reads this real manifest directly. Node needs an import attribute;
+    // add it after JSX transformation so Babel's application parser is unchanged.
+    const manifestImport = "import guestArtifacts from '../../lib/bw-machines/guest-downloads.json';";
+    assert.equal(transformed.split(manifestImport).length, 2, 'one actual guest manifest import');
+    transformed = transformed.replace(manifestImport,
+        "import guestArtifacts from '../../lib/bw-machines/guest-downloads.json' with {type: 'json'};");
     await writeFile(tempUrl, transformed);
     try { return (await import(tempUrl.href)).default; }
     finally { await unlink(tempUrl); }
@@ -35,6 +61,24 @@ const config = (machine, title) => newMachineConfig({
     title, machine, executionMode: 'functional',
     ...(machine === 'i80386' ? {bios: {kind: 'bochs-lgpl'}} : {}),
     slots: {hdd: {url: 'disk.img'}}
+});
+
+test('the native capability fixture executes the real web, desktop, mobile and rejected checks', async () => {
+    const source = (await nativeAvailabilitySource()).replace(/^export /gm, '');
+    const load = window => new Function('window', `${source}\nreturn nativeDocumentsAvailable;`)(window);
+    assert.equal(await load(undefined)(), false);
+    assert.equal(await load({__TAURI__: {core: {}}})(), false);
+    for (const result of [false, true, new Error('native command failed')]) {
+        const commands = [];
+        const available = load({__TAURI__: {core: {invoke: async command => {
+            commands.push(command);
+            if (result instanceof Error) throw result;
+            return result;
+        }}}});
+        assert.equal(await available(), result === false);
+        assert.equal(await available(), result === false);
+        assert.deepEqual(commands, ['is_mobile'], 'the actual cached capability is retained');
+    }
 });
 
 test('Machine Manager checkbox persists and runs the 386 native opt-in', async () => {
@@ -239,7 +283,8 @@ test('firmware browsing filters machine-specific media, searches wired presets a
     assert.equal(get('bw-mm-wired-vdp').length, 0);
     await act(async () => get('bw-mm-wired-basic')[0].props.onClick());
     assert.equal(launched, true);
-    await act(async () => renderer.root.findByType('select').props.onChange({target: {value: 'i80386'}}));
+    await act(async () => renderer.root.findByProps({'aria-label': 'Machine type'})
+        .props.onChange({target: {value: 'i80386'}}));
     assert.equal(get('bw-mm-wired-basic').length, 0);
     assert.equal(get('bw-mm-local-386').length, 0, 'search still filters the newly selected CPU');
     await act(async () => search.props.onChange({target: {value: ''}}));

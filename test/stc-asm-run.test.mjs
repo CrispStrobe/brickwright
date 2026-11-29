@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {remoteToolchainsAllowed} from '../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkProgramSource} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {stcRunFor, stcAssemblyFirmware, validate8051Hex, stcFirmwareConfig}
     from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
@@ -34,13 +35,20 @@ test('invalid HEX cannot boot a plausible but different program', () => {
     }
 });
 
-test('the actual Assemble & Run method publishes loadable STC firmware and opens the debugger', async () => {
+test('the actual Assemble & Run method publishes loadable STC firmware and opens the debugger', async context => {
+    const previousPolicy = process.env.BW_REMOTE_TOOLCHAINS_POLICY;
+    context.after(() => {
+        if (previousPolicy === undefined) delete process.env.BW_REMOTE_TOOLCHAINS_POLICY;
+        else process.env.BW_REMOTE_TOOLCHAINS_POLICY = previousPolicy;
+    });
+    process.env.BW_REMOTE_TOOLCHAINS_POLICY = 'allow';
     const events = [];
     const window = {dispatchEvent: event => events.push(event)};
     const localStorage = {setItem: (key, value) => events.push({key, value})};
     const CustomEvent = class { constructor (type, options) { this.type = type; this.detail = options.detail; } };
     const component = {
-        state: {buffers: {asm: 'mov a,#42'}, asmDialect: 'auto'},
+        props: {locale: 'en'},
+        state: {lang: 'asm', busy: false, buffers: {asm: 'mov a,#42'}, asmDialect: 'auto'},
         _asmDevice: () => 'stc15w408as', currentStc: () => ({clock: 12000000}),
         L: {asmRouteHosted: 'hosted', asmAssembling: x => x, asmBuiltArm: () => 'running',
             asmSourceError: (_r, e) => e, asmTransportError: (_r, e) => e},
@@ -49,15 +57,19 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
     const requests = [];
     const methods = ['async assembleAndRun (chosenMachine) {', 'deliverAssembly (detail, blink, status) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
+    const localeDeclaration = source.match(/^const pickLocale = .*;$/m);
+    assert.ok(localeDeclaration, 'the actual importer locale selector');
+    const pickLocale = new Function('L10N', `${localeDeclaration[0]}\nreturn pickLocale;`)({en: {}, de: {}});
     const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'stcRunFor',
         'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'window', 'localStorage', 'CustomEvent',
+        'remoteToolchainsAllowed', 'pickLocale',
         `return class {${methods}};`)(
         async request => {
             requests.push(request);
             return {target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []};
         },
         d => d, () => 'hosted', stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource,
-        window, localStorage, CustomEvent);
+        window, localStorage, CustomEvent, remoteToolchainsAllowed, pickLocale);
     Object.setPrototypeOf(component, Compiler.prototype);
     await component.assembleAndRun();
     assert.deepEqual(requests, [{source: 'mov a,#42', device: 'stc15w408as', dialect: 'auto'}]);
@@ -69,6 +81,13 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
     assert.equal(delivery.detail.firmware.text, hex);
     assert.equal(window.__bwPendingMedia.detail, delivery.detail, 'a cold debugger replays the same image');
     assert.ok(events.some(event => event.type === 'bw-settings-change' && event.detail.key === 'bw-right-pane-hidden'));
+    const eventCount = events.length;
+    process.env.BW_REMOTE_TOOLCHAINS_POLICY = 'deny';
+    await component.assembleAndRun();
+    assert.equal(requests.length, 1, 'the actual distribution policy refuses a hosted request');
+    assert.equal(events.length, eventCount, 'a refused request cannot publish firmware');
+    assert.equal(component.state.busy, false);
+    assert.equal(component.state.status, 'Hosted assembly is disabled.');
 });
 
 test('the debugger consumes firmware identity and oscillator before selecting the native part', () => {

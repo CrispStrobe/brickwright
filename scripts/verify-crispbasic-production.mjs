@@ -10,6 +10,8 @@ import {dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import test, {after, before} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
+import {CrispBasicOutput} from '../overlay/scratch-gui/src/lib/crispbasic-runner.js';
+import {prepareSource} from '../packages/crisp-basic/src/source.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = resolve(root, process.env.CRISP_BASIC_GUI_BUILD || 'packages/scratch-gui/build');
@@ -95,7 +97,58 @@ async function noInterpreterWorkers (page) {
 
 // Initialize browser preferences and passive worker observations. Project
 // content, source, controls and circuit changes use the visible UI below.
-async function appPage (prefix = '/workbench/', keepCircuitMounted = false, enableCad = false) {
+// Observe the real interpreter boundary without changing its commands or replies.
+// Graphics intentionally replace the duplicate text panel; the canonical decoder
+// below verifies their transcript while the public VDU remains visible.
+function observeCrispBasicOutput () {
+    const probe = window.__crispBasicOutputProbe = {runs: [], errors: []};
+    const moduleURL = new URL('static/crispbasic/wasm/crispbasic.mjs', document.baseURI).href;
+    const seen = new WeakSet();
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (command, ...options) {
+        if (command?.type === 'start' && command.version === 1 && command.moduleURL === moduleURL) {
+            if (seen.has(this)) probe.errors.push('duplicate interpreter start');
+            else {
+                seen.add(this);
+                const run = {source: command.source, runId: command.runId, bytes: [], result: null};
+                probe.runs.push(run);
+                this.addEventListener('message', event => {
+                    const message = event.data;
+                    if (message?.version !== 1) { probe.errors.push('unexpected interpreter protocol'); return; }
+                    if (message.type === 'output') {
+                        if (run.result || !(message.bytes instanceof Uint8Array)) {
+                            probe.errors.push('invalid or late interpreter output'); return;
+                        }
+                        for (const byte of message.bytes) run.bytes.push(byte);
+                    } else if (message.type === 'result') {
+                        if (run.result) probe.errors.push('duplicate interpreter result');
+                        run.result = {status: message.status, exitCode: message.exitCode};
+                    }
+                });
+            }
+        }
+        return Reflect.apply(send, this, [command, ...options]);
+    };
+}
+
+async function graphicsOutput (page, evidence, expectedRuns, source) {
+    await page.getByTestId('bw-vdu-terminal').locator('canvas').waitFor({state: 'visible'});
+    assert.equal(await page.getByTestId('bw-basic-output').count(), 0, 'graphics use the visible VDU only');
+    assert.equal(evidence.workers.length, expectedRuns, 'each run must create its actual interpreter worker');
+    const probe = await page.evaluate(() => window.__crispBasicOutputProbe);
+    assert.ok(probe, 'the real interpreter output must be observed');
+    evidence.basicOutput = probe;
+    assert.deepEqual(probe.errors, []);
+    assert.equal(probe.runs.length, expectedRuns, 'no missing, extra or stale output run');
+    const run = probe.runs.at(-1);
+    assert.equal(run.source, prepareSource(source).numberedSource, 'observed output belongs to the current listing');
+    assert.deepEqual(run.result, {status: 'completed', exitCode: 0});
+    const output = new CrispBasicOutput();
+    output.append(Uint8Array.from(run.bytes));
+    return output.output;
+}
+
+async function appPage (prefix = '/workbench/', keepCircuitMounted = false, enableCad = false, observeOutput = false) {
     const context = await browser.newContext({viewport: {width: 1600, height: 1000},
         locale: 'en-US', serviceWorkers: 'block'});
     const page = await context.newPage();
@@ -118,6 +171,7 @@ async function appPage (prefix = '/workbench/', keepCircuitMounted = false, enab
         }
     });
     page.on('dialog', dialog => dialog.accept());
+    if (observeOutput) await page.addInitScript(observeCrispBasicOutput);
     await page.addInitScript(({keepCircuitMounted, enableCad}) => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         // Keep the real Designer mounted in its own tab while coding. The
@@ -178,13 +232,13 @@ async function appPage (prefix = '/workbench/', keepCircuitMounted = false, enab
 }
 
 function scenario (name, body, {prefix = '/workbench/', keepCircuitMounted = false,
-    enableCad = false, timeoutMs = 150000} = {}) {
+    enableCad = false, observeOutput = false, timeoutMs = 150000} = {}) {
     test(name, {timeout: timeoutMs}, async () => {
         const record = {name, status: 'running'};
         report.scenarios.push(record);
         let app;
         try {
-            app = await appPage(prefix, keepCircuitMounted, enableCad);
+            app = await appPage(prefix, keepCircuitMounted, enableCad, observeOutput);
             await body(app.page, app.evidence, record);
             await noInterpreterWorkers(app.page);
             assert.deepEqual(app.evidence.pageErrors, [], 'production application raised a page error');
@@ -547,7 +601,7 @@ END
         await page.getByTestId('bw-basic-run').click();
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
-        const originalOutput = await page.getByTestId('bw-basic-output').textContent();
+        const originalOutput = await graphicsOutput(page, evidence, 1, original);
         assert.equal(originalOutput, '         2\r\n');
         await page.getByTestId('bw-code-editor').getByRole('button', {name: '🧩 Pseudo', exact: true}).click();
         await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"] .cm-content')
@@ -581,11 +635,11 @@ END
         await page.getByTestId('bw-basic-run').click();
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
-        assert.equal(await page.getByTestId('bw-basic-output').textContent(), originalOutput);
+        assert.equal(await graphicsOutput(page, evidence, 2, record.regenerated), originalOutput);
         record.pseudocode = marked;
         record.output = originalOutput;
         await page.screenshot({path: resolve(artifacts, 'portable-roundtrip.png'), fullPage: true});
-    });
+    }, {observeOutput: true});
 
 scenario('production portable generation drives the Circuit and To blocks preserves the refused source and project',
     async (page, evidence, record) => {

@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {boardAtClockOrigin} from '../../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
 
 const summarize = checks => ({status: checks.every(check => check.ok) ? 'pass' : 'fail', checks});
 
@@ -9,9 +10,17 @@ const eq = (check, expected, observed) => ({
 
 const run6502 = async (bench, circuit, examples, config) => {
     const {createM6502Adapter} = await import('bw-board/m6502-adapter.js');
-    const rom = await readFile(join(examples, bench.rom));
+    let rom;
+    if (bench.rom) {
+        rom = await readFile(join(examples, bench.rom));
+    } else {
+        const {find6502LcdWiring, make6502LcdHelloRom} = await import('bw-circuit-ui/model/m6502-lcd-preset.js');
+        const lcd = find6502LcdWiring(circuit.parts, circuit.wires, config.chips);
+        if (lcd?.bits !== 4) throw new Error('The LCD lesson requires a four-bit VIA connection.');
+        rom = make6502LcdHelloRom(lcd.at);
+    }
     const adapter = createM6502Adapter({config: {clockHz: 1_000_000, ...config}, rom});
-    adapter.attachBoard(circuit.board);
+    adapter.attachBoard(boardAtClockOrigin(circuit.board));
     return adapter;
 };
 
@@ -32,6 +41,16 @@ export async function check6502Bench (bench, circuit, examples) {
     }
     if (!config.ok) throw new Error(config.reasons.join(', '));
     const adapter = await run6502(bench, circuit, examples, config);
+
+    if (bench.id === 'eater6502-full-build') {
+        const lcd = circuit.board.getDeviceState('lcd');
+        const before = lcd.text[0].trim();
+        adapter.advanceNs(50_000_000);
+        return summarize([
+            eq('physical LCD is blank at reset', '', before),
+            eq('physical LCD greeting after Run', 'HI BRICKWRIGHT', lcd.text[0].trim())
+        ]);
+    }
 
     if (bench.id === 'eater6502-bench') {
         adapter.advanceNs(25_000_000);
@@ -157,7 +176,7 @@ export async function checkZ80Bench (bench, circuit, examples) {
         const echo = Uint8Array.of(0x3e, 3, 0xd3, 0x80, 0x3e, 0x16, 0xd3, 0x80,
             0xdb, 0x80, 0xe6, 1, 0x28, 0xfa, 0xdb, 0x81, 0xd3, 0x81, 0x18, 0xf4);
         const adapter = createZ80Adapter({config: {clockHz: 4_000_000, ...config}, rom: echo});
-        adapter.attachBoard(circuit.board);
+        adapter.attachBoard(boardAtClockOrigin(circuit.board));
         const observed = [];
         adapter.onSerial(byte => observed.push(byte));
         adapter.advanceNs(1_000_000);
@@ -174,7 +193,7 @@ export async function checkZ80Bench (bench, circuit, examples) {
         Math.abs(circuit.board.branchCurrent(`led${bit}`, 'anode')) > 0.001 ? mask | (1 << bit) : mask, 0);
     const rom = await readFile(join(examples, bench.rom));
     const adapter = createZ80Adapter({config: {clockHz: 4_000_000, ...config}, rom});
-    adapter.attachBoard(circuit.board);
+    adapter.attachBoard(boardAtClockOrigin(circuit.board));
     const walking = [];
     for (let sample = 0; sample < 120 && walking.length < 8; sample++) {
         adapter.advanceNs(20_000_000);
@@ -185,11 +204,34 @@ export async function checkZ80Bench (bench, circuit, examples) {
 
     const mirror = await readFile(join(examples, '../static/roms/z80-mirror.bin'));
     const mirrorAdapter = createZ80Adapter({config: {clockHz: 4_000_000, ...config}, rom: mirror});
-    mirrorAdapter.attachBoard(circuit.board);
+    mirrorAdapter.attachBoard(boardAtClockOrigin(circuit.board));
     for (const mask of [5, 2, 0]) {
         circuit.setPartParam('dip1', 'switches', mask);
         mirrorAdapter.advanceNs(200_000);
         checks.push(eq(`Switch Mirror sends DIP pattern ${mask} to the latch and LEDs`, mask, leds()));
     }
     return summarize(checks);
+}
+
+export async function check8086Blink (bench, circuit, examples) {
+    const [{flatWire}, {extract8086Machine}, {createI8086Adapter}] = await Promise.all([
+        import('bw-circuit-ui/model/wire-endpoints.js'),
+        import('bw-board/i8086-extract.js'),
+        import('bw-board/i8086-adapter.js')
+    ]);
+    const board = circuit.board;
+    const config = extract8086Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
+    if (!config.ok) throw new Error(config.reasons.join(', '));
+    const rom = await readFile(join(examples, bench.rom));
+    const adapter = createI8086Adapter({config: {clockHz: 4_772_727, ...config}, rom, romAt: 0x100000 - rom.length});
+    adapter.attachBoard(boardAtClockOrigin(board));
+    const lit = () => Array.from({length: 8}, (_, bit) => bit)
+        .filter(bit => board.ledBrightness(`led${bit}`) > 0.1);
+    const samples = [lit()];
+    for (const milliseconds of [250, 500, 500]) {
+        adapter.advanceNs(milliseconds * 1_000_000);
+        samples.push(lit());
+    }
+    return summarize([eq('wired LEDs at reset and during the first three half-cycles',
+        [[], [0], [], [0]], samples)]);
 }
