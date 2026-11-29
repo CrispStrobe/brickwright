@@ -68,7 +68,15 @@ function fixture (options = {}) {
             if (options.netlistGate) await options.netlistGate;
             return {parts: [], nets: []};
         }},
-        './pico-repl.js': {createPicoRepl: transport => ({async deployMainPy (py) {
+        './pico-repl.js': {async startProgramOnRepl (_transport, py, {onProgress}) {
+            const cdc = stats.serial.at(-1);
+            stats.programs.push(py);
+            onProgress('raw-ack');
+            for (const chunk of ['\r\n>O', 'K1\r\n2', '\r\n\x04', '\x04>']) {
+                cdc.onSerialData(new TextEncoder().encode(chunk));
+            }
+            onProgress('ok');
+        }, createPicoRepl: transport => ({async deployMainPy (py) {
             const adapter = stats.adapters.at(-1);
             stats.programs.push(py);
             if (options.deploy) await options.deploy({py, transport, adapter});
@@ -97,9 +105,9 @@ function fixture (options = {}) {
         },
         clearTimeout: id => timers.delete(id)
     });
-    const start = (py = 'print(1)', signal) => {
+    const start = (py = 'print(1)', signal, live = false) => {
         const result = {settled: false};
-        result.promise = api.startPicoSimRun({image: new Uint8Array([1]), vm, stc: {}, py, signal,
+        result.promise = api.startPicoSimRun({image: new Uint8Array([1]), vm, stc: {}, py, signal, live,
             onOutput: value => stats.output.push(value), onStatus: value => stats.statuses.push(value), onError: error => stats.errors.push(error)});
         result.promise.then(value => { result.settled = true; result.value = value; },
             error => { result.settled = true; result.error = error; });
@@ -141,6 +149,16 @@ test('Pico default no-signal route still installs the clicked program, resets an
     assert.equal(f.window.__bwPicoSim, undefined);
     assert.equal(f.frames.size, 0);
     assert.deepEqual(f.stats.serial.at(-1).sent, [3, 3]);
+});
+
+test('Pico runs authored Python once over the attached USB and streams the raw REPL result', async () => {
+    const f = fixture();
+    const py = 'print(1)\nprint(2)';
+    const handle = await f.running(f.start(py, undefined, true));
+    assert.deepEqual(f.stats.programs, [py]);
+    assert.equal(f.stats.adapters.length, 1);
+    assert.equal(f.stats.output.join(''), '1\r\n2\r\n');
+    handle.stop();
 });
 
 test('Pico console reports only live program output, including split UTF-8', async () => {

@@ -8,6 +8,8 @@ set -euo pipefail
 npm run verify:bwboard-ci
 node scripts/vendor.mjs
 node scripts/integrate.mjs
+# Code offers the Pico simulator in release and web builds. Stage its verified firmware.
+npm run sync:picomicropython
 if [[ "${BW_RELEASE_CRISPBASIC:-0}" == 1 ]]; then
     npm run build:crispbasic
     npm run package:crispbasic:check

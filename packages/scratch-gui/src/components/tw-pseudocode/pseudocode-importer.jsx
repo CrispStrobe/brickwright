@@ -6690,6 +6690,7 @@ ${pseudo}`;
                 image: fw.image,
                 vm,
                 stc: picoStc,
+                live: typeof pythonSource === 'string',
                 onOutput: text => {
                     if (!ownsRequest()) return;
                     output = (output + text).slice(-65536);
