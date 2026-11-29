@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {openCodeActions, closeCodeActions as closeSharedCodeActions, openCodeInfo, waitForBlocksLoaded} from './lib-code-actions.mjs';
+import {openCodeActions, closeCodeActions as closeSharedCodeActions, openCodeInfo, waitForBlocksLoaded, dismissConversionReport} from './lib-code-actions.mjs';
 import {waitForArcadeStageFrame} from './lib/arcade-stage-frame.mjs';
 import {inspectGuiHarnessSource} from './lib/gui-harness-source.mjs';
 import {inspectGuiArtifactResponse} from './lib/gui-artifact-response.mjs';
@@ -599,7 +599,16 @@ try {
     await panel.locator('summary').click();assert.equal(await unsupported.isVisible(), true);
     assert.deepEqual(await currentAssets(), assetsBeforeRefusal, 'export reporting retains current asset bytes');
     report.refusalReporting = {details, unsupported: await unsupported.innerText(), assets: assetsBeforeRefusal};
-    await page.getByTestId('bw-dismiss-conversion-report').click();assert.equal(await panel.count(), 0);
+    {
+        const dismissal = await dismissConversionReport(page, panel);
+        assert.equal(dismissal.selectedReportCount, 0, 'the inspected export report was dismissed');
+        assert.equal(dismissal.selectedNoticeCount, 0, 'the inspected report notice was removed');
+        assert.equal(dismissal.historyConnected, dismissal.expectedNoticeCount > 0, 'remaining notices keep their history section');
+        assert.equal(dismissal.remainingNoticeCount, dismissal.expectedNoticeCount, 'only the selected notice was removed');
+        assert.equal(dismissal.retainedNoticesPreserved, true, 'older notice nodes and text are retained');
+        assert.equal(dismissal.successorIsCurrent, true, 'the first retained report becomes the current report');
+        report.refusalReporting.dismissal = dismissal;
+    }
     await authorCode(cleanAuthoringCode);const assetsBeforeClean = await currentAssets();
     assert.equal(await page.getByTestId('bw-conversion-refusal-details').count(), 0, 'editing cannot display a previous export result');
     let cleanObservationOwner;
