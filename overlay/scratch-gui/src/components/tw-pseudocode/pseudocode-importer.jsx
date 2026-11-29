@@ -620,6 +620,8 @@ const L10N = {
         mcBoardByChip: 'Andere Boards, nach Chip',
         mcBoardNone: 'Zuerst das Arcade-Board wählen: MakeCode Arcade baut Firmware immer für ein bestimmtes Board, und für „kein Board“ gibt es keine Firmware.',
         mcBoardFirmwareDone: (f, b) => `${f} für ${b} gespeichert — das Board in seinen Bootloader bringen (meist: zweimal Reset drücken) und die Datei auf das erscheinende USB-Laufwerk kopieren. MakeCode öffnet die Datei auch als Projekt.`,
+        cowgolRunBlocks: 'Cowgol als Blöcke ausführen',
+        cowgolRunBlocksTitle: 'Cowgol prüfen und als Blöcke ausführen',
         mcUnsupportedTarget: t => `MakeCode-${t}-Projekte kann dieser Build nicht übersetzen (micro:bit und Arcade schon).`,
         mcCompileErrors: (n, first) => `MakeCode meldet ${n} Fehler: ${first}`,
         mcNothingToRun: 'Nichts auszuführen — ein MakeCode-Projekt importieren oder Blöcke für einen micro:bit schreiben.',
@@ -9467,9 +9469,9 @@ ${document.code}` : document.code;
                         {this.state.lang === 'cowgol' && <button type="button" data-code-action="run"
                             data-testid="bw-cowgol-blocks-run-menu" style={actionBtn}
                             disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
-                            title={german ? 'Cowgol prüfen und als Blöcke ausführen' : this.L.cowgolRunBlocksTitle}
+                            title={this.L.cowgolRunBlocksTitle}
                             onClick={() => this.runCowgolAsBlocks()}>
-                            {german ? 'Cowgol als Blöcke ausführen' : this.L.cowgolRunBlocks}
+                            {this.L.cowgolRunBlocks}
                         </button>}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
