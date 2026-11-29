@@ -296,7 +296,9 @@ try {
     assert.equal(await debuggerPanel().locator('[data-vdp-screen]').count(), 0);
     assert.equal(await debuggerPanel().getByRole('alert').count(), 0);
     await rightView('Controller');
-    await page.getByTestId('bw-ctl-widget-kim1').locator('[data-kim1-display]').waitFor();
+    const kimDisplay = controller().getByTestId('bw-ctl-widget-kim1').locator('[data-kim1-display]');
+    await kimDisplay.waitFor({state: 'attached'});
+    assert.match(await kimDisplay.getAttribute('data-kim1-display'), /^[a-f0-9]{6}$/i);
     console.log('Switching from running BASIC to KIM-1 releases the old runner and displays the new device.');
 
     await rightView('Scratch Stage');
