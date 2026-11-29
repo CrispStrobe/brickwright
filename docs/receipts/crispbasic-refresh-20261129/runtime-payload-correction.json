@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "failedHostedCandidate": {
+    "head": "d2ba799fd76c592c766e85fec1a9fe562048dd44",
+    "tree": "4c0fe32f0d9901c8cb5b094ea5b72be5766c1c13",
+    "base": "a3cd231a4584e37334d73a0432a03cde49ab2453",
+    "synthetic": "c2fcf86cc55cb4d87ace3e8f5ade3a7cbb854770",
+    "run": 46256718448,
+    "attempt": 1,
+    "conclusion": "failure",
+    "job": 141326885515,
+    "failedStep": "Verify source round trips, controller profiles and coupled CAD physics",
+    "integration": {
+      "tests": 437,
+      "pass": 419,
+      "fail": 6,
+      "cancelled": 11,
+      "skipped": 1
+    },
+    "failureNames": [
+      "packaging produces a complete relocatable payload and a deterministic byte manifest",
+      "blocks -> generated BBC source -> packaged WASM: structured repeat",
+      "blocks -> generated BBC source -> packaged WASM: generated counter",
+      "real graphics commands reach the existing VDU decoder with fixed expected coordinates",
+      "delayed interactive input survives recursive BASIC frames through the app adapter",
+      "numbered text keeps original filename and physical editor line on errors"
+    ],
+    "rootCause": "The consumer runtime package omits src/detokenize.mjs imported by src/wasm-session.mjs, and the transitive src/file-source.mjs import. The exact supplier package contains both files.",
+    "passedEarlierInWasmJob": {
+      "realBuilds": [
+        "native",
+        "wasm"
+      ],
+      "wasmRuntime": 198,
+      "backendParity": 11,
+      "browserWorkers": 18,
+      "runtimePackageIntegrity": "pass"
+    },
+    "notExecuted": [
+      "shipped CAD physics worker",
+      "shared circuit ownership and CAD cancellation",
+      "staged rendering Chromium",
+      "production",
+      "portable CLI matrix"
+    ],
+    "identitySkip": "Full supplier equality without CRISPBASIC_DIR. Static identity controls passed; full supplier equality belongs to the Build unit shard with a real supplier checkout.",
+    "log": "https://github.com/CrispStrobe/brickwright/actions/runs/46256718448/job/141326885515"
+  },
+  "supplier": "06aa0eb313c1556697eb7ffd865b02bd7be870e8",
+  "supplierSubtree": "86f2947648cdc23b71bd1753e96561e3fd64cf2f",
+  "sourceIdentityFiles": 393,
+  "composedMain": "ffa80851a2a8b8e329dce8447b9c9490df16118d",
+  "preCorrectionComposedTree": "4744e0178d338ce287b9787249ee931635e1b827",
+  "localNegative": {
+    "sourceHead": "d2ba799fd76c592c766e85fec1a9fe562048dd44",
+    "tests": 17,
+    "pass": 16,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0,
+    "exitCode": 1,
+    "diagnostic": "ERR_MODULE_NOT_FOUND: src/detokenize.mjs"
+  },
+  "localCorrected": {
+    "tests": 17,
+    "pass": 17,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "exitCode": 0,
+    "runtimeAssetCount": 25,
+    "actualRelocatedModuleImport": "pass",
+    "exactNewModuleBytes": "pass"
+  },
+  "localScope": "Synthetic WASM artifact fixture; real supplier JavaScript modules. This is runtime-package relocation and integrity evidence, not fresh local WASM or production-browser execution.",
+  "sourceInputs": [
+    {
+      "path": "scripts/package-crispbasic.mjs",
+      "bytes": 8545,
+      "sha256": "8cb934f304e3226506a0565738c24a0a78035ff08b596436e6108065801ea1e5",
+      "gitBlob": "a6a438184a5332684a3969a729702166ff30462d"
+    },
+    {
+      "path": "test/crispbasic-assets.test.mjs",
+      "bytes": 13028,
+      "sha256": "1ce3472fe5d59a157165d001b481e5e736af6b36fbc4fafce22da104247a2407",
+      "gitBlob": "fb3983b204b55940e6759ce43b5aa997eae0f0c4"
+    },
+    {
+      "path": "packages/crisp-basic/src/wasm-session.mjs",
+      "bytes": 23917,
+      "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b",
+      "gitBlob": "f1e02e838b703204ce4dce9565c01710f066de79"
+    },
+    {
+      "path": "packages/crisp-basic/src/detokenize.mjs",
+      "bytes": 7358,
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de",
+      "gitBlob": "f6f77d7edbb3a75092961d12e1e91877464fe7d4"
+    },
+    {
+      "path": "packages/crisp-basic/src/file-source.mjs",
+      "bytes": 2267,
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7",
+      "gitBlob": "b7c737437b21e5957f31da1bfd65f8ee0696f54b"
+    },
+    {
+      "path": "crispbasic-compiler.lock.json",
+      "bytes": 863,
+      "sha256": "d6830c88069ea91155f1170f61226838b9064c9cc7977721bd6613f575bd9927",
+      "gitBlob": "bcce21fda71f21dbd00bde133a6119509b6636d9"
+    },
+    {
+      "path": "vendor-pins.json",
+      "bytes": 993,
+      "sha256": "2806abdee47d53c82f0d04f711a6666b2aa9022664be6dc11fd78ea9ba85af2f",
+      "gitBlob": "9814970a73e2cbb27ed007d10bc37bdc2290ee1f"
+    }
+  ],
+  "transcripts": [
+    {
+      "path": "docs/receipts/crispbasic-refresh-20261129/runtime-payload-before.log",
+      "bytes": 3009,
+      "sha256": "62795c3b67817a254288c1e1c25d605b0d584f74cab36e4c38420bd09d1885c2",
+      "gitBlob": "b7da78b0af3c955ceb05e39f5a894bf520fcbd79"
+    },
+    {
+      "path": "docs/receipts/crispbasic-refresh-20261129/runtime-payload-after.log",
+      "bytes": 1580,
+      "sha256": "283b5fb49b1e6a96e143e1ac4ce217044d6e9d6fbc941f9249a6c16e1ce2870f",
+      "gitBlob": "3453be5ecd8e21a06813e76231177f2a5ea68fd5"
+    }
+  ],
+  "hostedCorrectedQualification": "pending automatic checks on the corrected final head",
+  "retries": 0,
+  "dispatches": 0,
+  "manualCancellations": 0
+}

@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "consumerHead": "dc925d5381c3a0c4f4cc260c35d85a1bb0a7d595",
+  "supplierCandidate": "16351f740afdac21516bb06352169a7aafff1213",
+  "node": "v24.22.3",
+  "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+  "scope": "Scratch-only old consumer baseline compared with a candidate staged using a temporary lock; no consumer adoption or browser execution claimed.",
+  "cases": [
+    {
+      "name": "negative-string-repeat",
+      "source": "PRINT \"[\";STRING$(-1,\"x\");\"]\"\nEND\n",
+      "expected": {
+        "status": 0,
+        "stdout": "[]\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "numeric-fn-dollar",
+      "source": "PRINT FNvalue$-1\nEND\nDEF FNvalue$=5\nEND\n",
+      "expected": {
+        "status": 0,
+        "stdout": "         4\r\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "mixed-result-boundary",
+      "source": "10 PRINT \"before\"\n20 PRINT FNmixed$(1)-1\n30 END\n40 DEF FNmixed$(n%)\n50 IF n% THEN =\"a\"\n60 =5\n",
+      "expected": {
+        "phase": "refused",
+        "code": "ambiguous-function-boundary",
+        "line": 2,
+        "basicLine": 20
+      }
+    }
+  ],
+  "observations": [
+    {
+      "name": "old-consumer",
+      "manifest": {
+        "schemaVersion": 1,
+        "format": "brickwright-crispbasic-c99",
+        "entry": "src/compiler/index.mjs",
+        "source": {
+          "repository": "https://github.com/CrispStrobe/crispbasic.git",
+          "commit": "550f8396fdb652a1a14e3635681244d2d21e59dc"
+        },
+        "files": {
+          "src/compiler/index.mjs": {
+            "bytes": 45967,
+            "sha256": "df79d13e51cca8b815861e5c7ad880af465cf3ca5ccf4399d2f82b7aa1f75adf"
+          },
+          "src/compiler/runtime.mjs": {
+            "bytes": 40781,
+            "sha256": "a6544b2483167db9d7534ce8d7739508a613cfd0b72734b9260fbfa78c498887"
+          },
+          "src/compiler/platform.mjs": {
+            "bytes": 10773,
+            "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b"
+          },
+          "src/source.mjs": {
+            "bytes": 6836,
+            "sha256": "5b48812da607a53c7d1f540afb4563e8d597dcbe817e78926cfbd8405ab5ee61"
+          },
+          "LICENSE": {
+            "bytes": 1520,
+            "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+          }
+        }
+      },
+      "results": [
+        {
+          "name": "negative-string-repeat",
+          "sourceSha256": "bec8a45be48adecd06f7b457832916f0aa205b1411945715f76f954931937f8c",
+          "target": "native",
+          "cBytes": 46616,
+          "cSha256": "4d747901ae6afb91de5541de203d1aea74ee681d64da8b8301f525e0230cfdbf",
+          "build": {
+            "status": 0,
+            "signal": null,
+            "stdout": "",
+            "stderr": ""
+          },
+          "phase": "executed",
+          "status": 1,
+          "signal": null,
+          "stdout": "[",
+          "stderr": "BASIC line 1: bad string repetition count\n"
+        },
+        {
+          "name": "numeric-fn-dollar",
+          "sourceSha256": "42b7762e298a6ff18179457de6026c48c47f530e71b0b28b0e1a9a740e9e6dc2",
+          "target": "native",
+          "cBytes": 46740,
+          "cSha256": "8c4f4ddde5663193c680c70931abfd7b5b527903462525164c60e7d4dce9cd95",
+          "build": {
+            "status": 0,
+            "signal": null,
+            "stdout": "",
+            "stderr": ""
+          },
+          "phase": "executed",
+          "status": 0,
+          "signal": null,
+          "stdout": "         4\r\n",
+          "stderr": ""
+        },
+        {
+          "name": "mixed-result-boundary",
+          "sourceSha256": "c530068f51e77775953ab483d9408e2fb0eae7561fec8d2b7ff6c8445d980e88",
+          "target": "native",
+          "cBytes": 47556,
+          "cSha256": "4c212de15bbf7572e2776590463d891db368762d52411d0e7df9cb9e9aeaa4b3",
+          "build": {
+            "status": 0,
+            "signal": null,
+            "stdout": "",
+            "stderr": ""
+          },
+          "phase": "executed",
+          "status": 1,
+          "signal": null,
+          "stdout": "before\r\n",
+          "stderr": "BASIC line 2: type mismatch: number required\n"
+        }
+      ]
+    },
+    {
+      "name": "candidate-staging",
+      "manifest": {
+        "schemaVersion": 1,
+        "format": "brickwright-crispbasic-c99",
+        "entry": "src/compiler/index.mjs",
+        "source": {
+          "repository": "https://github.com/CrispStrobe/crispbasic.git",
+          "commit": "16351f740afdac21516bb06352169a7aafff1213"
+        },
+        "files": {
+          "src/compiler/index.mjs": {
+            "bytes": 83364,
+            "sha256": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b"
+          },
+          "src/compiler/runtime.mjs": {
+            "bytes": 48504,
+            "sha256": "a2cbbc61caf5826e3074c641016ef9ed82b60d52c00f45c369f781b45f4fe1c8"
+          },
+          "src/compiler/platform.mjs": {
+            "bytes": 10773,
+            "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b"
+          },
+          "src/source.mjs": {
+            "bytes": 6903,
+            "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+          },
+          "LICENSE": {
+            "bytes": 1520,
+            "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+          }
+        }
+      },
+      "results": [
+        {
+          "name": "negative-string-repeat",
+          "sourceSha256": "bec8a45be48adecd06f7b457832916f0aa205b1411945715f76f954931937f8c",
+          "target": "native",
+          "cBytes": 54875,
+          "cSha256": "cde15e5c7881f1700a05ec8a1bcecf3bc1ad8a3d768c2b13c8a7782a4b720168",
+          "build": {
+            "status": 0,
+            "signal": null,
+            "stdout": "",
+            "stderr": ""
+          },
+          "phase": "executed",
+          "status": 0,
+          "signal": null,
+          "stdout": "[]\r\n",
+          "stderr": ""
+        },
+        {
+          "name": "numeric-fn-dollar",
+          "sourceSha256": "42b7762e298a6ff18179457de6026c48c47f530e71b0b28b0e1a9a740e9e6dc2",
+          "target": "native",
+          "cBytes": 55060,
+          "cSha256": "bb4c04387b6eb7d42bf92bacba0dc654c845f7da142d6c7b9548411af079a0ad",
+          "build": {
+            "status": 0,
+            "signal": null,
+            "stdout": "",
+            "stderr": ""
+          },
+          "phase": "executed",
+          "status": 0,
+          "signal": null,
+          "stdout": "         4\r\n",
+          "stderr": ""
+        },
+        {
+          "name": "mixed-result-boundary",
+          "sourceSha256": "c530068f51e77775953ab483d9408e2fb0eae7561fec8d2b7ff6c8445d980e88",
+          "phase": "refused",
+          "code": "ambiguous-function-boundary",
+          "line": 2,
+          "basicLine": 20,
+          "message": "mixed-result-boundary.bas:2:19: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+        }
+      ]
+    }
+  ]
+}

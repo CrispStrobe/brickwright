@@ -1,6 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {bundle} from './bundle.mjs';
+import {sourceFromFileBytes} from './file-source.mjs';
 
 export const BUNDLE_HELP = `Usage: crispbasic bundle program.bas [options]
 
@@ -45,7 +46,9 @@ export async function runBundleCli(args, {writeOut = value => process.stdout.wri
         if (separator < 1 || separator === value.length - 1) throw new Error('--asset expects FILE=PATH');
         return {source: value.slice(0, separator), path: value.slice(separator + 1)};
     });
-    const result = await bundle(await readFile(filename, 'utf8'), {filename, output: values.output,
+    const raw = await readFile(filename);
+    const source = sourceFromFileBytes(raw);
+    const result = await bundle(source, {filename, output: values.output,
         profile: values.profile, runtimePack: values['runtime-pack'], assets,
         target: values.target, runtime: values.runtime, modulePath: values.module, wasmPath: values.wasm,
         title: values.title, overwrite: values.force ?? false});

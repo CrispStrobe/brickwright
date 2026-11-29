@@ -1,0 +1,53 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @crispstrobe/crispbasic@0.1.0-dev.8 test:compiler
+> node --test tests/compiler.test.mjs tests/compiler-cli.test.mjs tests/compiler-targets.test.mjs tests/compiler-decimal.test.mjs tests/compiler-bbc-extensions.test.mjs
+
+✔ compiler supports & byte variables and byte arrays with 8-bit wrap (333.144302ms)
+✔ compiler supports leading \ line continuation and single-line IF without THEN (163.081691ms)
+✔ compiler supports @% assignment and delimited keyword variable names (208.299758ms)
+✔ compiler supports SWAP and MID$/LEFT$/RIGHT$ assignment (169.265512ms)
+✔ compiler supports DATA, READ, and RESTORE (149.256872ms)
+✔ compiler supports native file I/O (OPENOUT/PRINT#/BPUT#/CLOSE#/OPENIN/INPUT#/BGET#/EXT#/PTR#/EOF#) (177.198513ms)
+✔ compiler emits raw VDU bytes for CLS, MODE, MOVE, DRAW, and VDU (163.196879ms)
+✔ compile CLI emits self-contained C99 and gcc executable with a truthful build receipt (326.480277ms)
+✔ emit-c needs no toolchain and retains the requested target platform (84.3731ms)
+✔ compiler refusal reports physical and BASIC source lines before writing outputs (82.726872ms)
+✔ toolchain failure cannot produce a successful receipt (117.137517ms)
+✔ compiler CLI prevents source replacement and rejects unknown target/options (408.980696ms)
+✔ AVR binary64 packing and decimal formatting agree with independent host rounding (240.14043ms)
+✔ compiler target names are distinct from host-driven interpreter targets (1.4772ms)
+✔ native generated platform trace agrees with the independent logical host (197.059258ms)
+✔ native platform rejects an undriven input instead of inventing a level (83.554751ms)
+✔ missing toolchains and unsafe artifact collisions fail without a success receipt (9.194979ms)
+✔ compiler refuses EVAL with the original physical and BASIC line (6.372498ms)
+✔ compiler refuses inline assembler with the original physical and BASIC line (0.752857ms)
+✔ compiler refuses word indirection with the original physical and BASIC line (0.419823ms)
+✔ compiler refuses byte indirection with the original physical and BASIC line (1.547706ms)
+✔ compiler refuses string indirection with the original physical and BASIC line (0.384801ms)
+✔ compiler refuses memory DIM with the original physical and BASIC line (0.56308ms)
+✔ compiler refuses SYS with the original physical and BASIC line (0.329717ms)
+✔ compiler refuses OSCLI with the original physical and BASIC line (0.343768ms)
+✔ compiler refuses star OS command with the original physical and BASIC line (0.477791ms)
+✔ compiler refuses CALL with the original physical and BASIC line (0.54284ms)
+✔ compiler refuses USR with the original physical and BASIC line (0.391391ms)
+✔ compiler refuses dynamic library with the original physical and BASIC line (0.287885ms)
+✔ compiler refuses dynamic program with the original physical and BASIC line (0.220382ms)
+✔ forbidden spellings in comments and strings are ordinary data (2.586995ms)
+✔ unsupported syntax is not silently deleted or handed to GCC (2.843813ms)
+✔ full lexical pass diagnoses even unreachable unsupported features (0.373735ms)
+✔ unsupported reserved words cannot silently become variable assignments (2.565983ms)
+✔ multiple NEXT variables close the matching nested FOR loops (2.022402ms)
+✔ dynamic LOCAL arrays and scalar bindings emit cleanup for function results (4.561896ms)
+✔ binary64 profile is explicit, browser safe and rejects wide integer variables (1.07334ms)
+✔ emitted binary64 C refuses an incompatible floating format at C compilation (399.855345ms)
+✔ source mapping and compiler output are deterministic (1.155968ms)
+✔ reentrant INPUT inside a target subscript is diagnosed before emitting C (0.760239ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1486.625172

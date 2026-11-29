@@ -2,7 +2,7 @@
 // Reproducible source inputs; output depends on the selected host toolchain.
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patchUpstream} from '../native/patch-upstream.mjs';
@@ -54,6 +54,30 @@ for (const file of lock.files) {
     mkdirSync(dirname(output), {recursive: true});
     writeFileSync(output, patchUpstream(file.path, bytes.toString('utf8')));
 }
+const librariesLock = JSON.parse(readFileSync(join(root, 'native', 'libraries.lock.json'), 'utf8')).bbcSDL;
+if (librariesLock.commit !== lock.commit) throw new Error('BBCSDL library lock commit mismatch.');
+const libFiles = git(['ls-tree', '-r', '--name-only', lock.commit, 'lib']).toString('utf8').trim().split('\n').filter(Boolean);
+const lockedLibraries = new Map(librariesLock.files.map(file => [file.path, file.sha256]));
+const basicLibraries = libFiles.filter(path => path.endsWith('.bbc'));
+if (lockedLibraries.size !== librariesLock.files.length ||
+    JSON.stringify([...lockedLibraries.keys()].sort()) !== JSON.stringify(basicLibraries.slice().sort())) {
+    throw new Error('BBCSDL library lock must cover every standard BASIC library exactly once.');
+}
+rmSync(join(build, 'lib'), {recursive: true, force: true});
+mkdirSync(join(build, 'lib'), {recursive: true});
+for (const libPath of libFiles) {
+    const bytes = git(['show', lock.commit + ':' + libPath]);
+    if (lockedLibraries.has(libPath)) {
+        const actual = createHash('sha256').update(bytes).digest('hex');
+        if (actual !== lockedLibraries.get(libPath)) throw new Error('BBCSDL SHA-256 mismatch: ' + libPath);
+    }
+    // Preserve the pinned fonts, databases and documentation alongside the
+    // BASIC libraries; adding the library lock must not remove existing assets.
+    const outLib = join(build, libPath);
+    mkdirSync(dirname(outLib), {recursive: true});
+    writeFileSync(outLib, bytes);
+}
+writeFileSync(join(build, 'lib', 'BBCSDL-LICENSE.txt'), readFileSync(join(work, 'licence.txt')));
 const includes = ['-I', join(work, 'include')];
 const core = ['bbmain', 'bbexec', 'bbeval'];
 const {assemblerSource, dataSource} = target;

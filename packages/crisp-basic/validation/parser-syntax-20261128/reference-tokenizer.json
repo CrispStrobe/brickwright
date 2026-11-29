@@ -1,0 +1,54 @@
+{
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "sources": [
+    {
+      "path": "src/bbmain.c",
+      "sha256": "722d61f845d3fe49fda8d8fedfd1c600d17e6a905cd822d6ceaa31da6a46f390"
+    },
+    {
+      "path": "include/BBC.h",
+      "sha256": "eeefa176f509b9ea5f307f4ca1ac2a141dff5d39931ccedb601ff2af17565efd"
+    }
+  ],
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "args": [
+    "-O2",
+    "-ffunction-sections",
+    "-fdata-sections",
+    "-Wl,--gc-sections",
+    "-Derror=bbc_error",
+    "-I.",
+    "bbmain.c",
+    "tokenizer.c",
+    "-o",
+    "tokenizer"
+  ],
+  "binarySha256": "1bbef108e52b32af8cdb87144b81d0baa9f9218ad287c20fbcaf803f81d345a4",
+  "scope": "Independent pinned tokenizer only; not interpreter execution.",
+  "results": [
+    {
+      "source": "DATA café",
+      "tokens": "dc20636166e90d",
+      "actual": "dc20636166e90d",
+      "pass": true
+    },
+    {
+      "source": "IFTRUE THENREM café",
+      "tokens": "e7b9208cf420636166e90d",
+      "actual": "e7b9208cf420636166e90d",
+      "pass": true
+    },
+    {
+      "source": "DATA one\ttwo",
+      "tokens": "dc206f6e650974776f0d",
+      "actual": "dc206f6e650974776f0d",
+      "pass": true
+    },
+    {
+      "source": "E1=7",
+      "tokens": "45313d370d",
+      "actual": "45313d370d",
+      "pass": true
+    }
+  ]
+}

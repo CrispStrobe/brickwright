@@ -10273,7 +10273,7 @@
   "retiredWorkflows": {
     "crispbasic-cpu-emulation.yml": {
       "at": "2026-11-28T23:45:27.664Z",
-      "reason": "CPU emulation is owned by CrispStrobe/crispbasic at 550f8396fdb652a1a14e3635681244d2d21e59dc in .github/workflows/cpu-emulation.yml; producer runs 46184097011 and 46184091530 passed. Historical Brickwright observations remain unchanged."
+      "reason": "CPU emulation moved to CrispStrobe/crispbasic in .github/workflows/cpu-emulation.yml; the original source revision and successful producer runs are recorded in docs/receipts/crispbasic-cpu-workflow-retirement-20261128.json. Historical Brickwright observations remain unchanged."
     }
   }
 }

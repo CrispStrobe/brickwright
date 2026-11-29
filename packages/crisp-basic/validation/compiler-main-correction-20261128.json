@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-11-28T21:03:21.762432+00:00",
+  "sourceCommit": "2934a742097b2719d7b05ae13be62f26716db717",
+  "sourceTree": "6fd1d270278e395e82d42b2365ad83f7dbd19168",
+  "baseMainCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+  "stableConsumerCommit": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+  "scope": "Fresh compiler correction matrix; bundled SDL runtimes and MCU execution have separate qualification records.",
+  "suites": [
+    {
+      "name": "core",
+      "tests": 55,
+      "pass": 55,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": "validation/compiler-main-correction-20261128/core.log",
+      "sha256": "fb0fc5a88a3ee1db09824410c16428c5d46d07a85737f50e38eaa4aec8784e39"
+    },
+    {
+      "name": "native",
+      "tests": 161,
+      "pass": 161,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": "validation/compiler-main-correction-20261128/native.log",
+      "sha256": "0a7afa518007d8ad9165f3f8c44b995d59d2ae6711a2269596a01a0121a4bcaa"
+    },
+    {
+      "name": "arm64",
+      "tests": 161,
+      "pass": 161,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": "validation/compiler-main-correction-20261128/arm64.log",
+      "sha256": "d33dfdc0e536636903184e1bcfe752614cb419197c0698ad3df871aaeb54db41"
+    },
+    {
+      "name": "armv7",
+      "tests": 161,
+      "pass": 161,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": "validation/compiler-main-correction-20261128/armv7.log",
+      "sha256": "c94e7444964c40fa3a990a8fec8c1491402679ab26eb1e78554ce3042df6fbf8"
+    },
+    {
+      "name": "wasm",
+      "tests": 119,
+      "pass": 119,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": "validation/compiler-main-correction-20261128/wasm.log",
+      "sha256": "75db29874ea78fa79eb617e028d68acef6a4b2efa7ddb1b4a39d172e72bb26f5"
+    },
+    {
+      "name": "source",
+      "tests": 16,
+      "pass": 16,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": "validation/compiler-main-correction-20261128/source.log",
+      "sha256": "03871abfc11a5168e2eb00105348f53567bfe1657af3f31fb7f708bd70127582"
+    }
+  ],
+  "totalExecutions": 673,
+  "failures": 0,
+  "skips": 0,
+  "sourceFingerprints": {
+    "src/compiler/index.mjs": "17bb0c216bb45c0fe8bb9600fe8baac0e86cd5dae114e49c820a5d4bab6de888",
+    "src/compiler/runtime.mjs": "f6f839873285305299239746d75afd0f014fdd1de1b4377cb60d9bef65404caf",
+    "src/compiler/platform.mjs": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b",
+    "src/compiler-targets.mjs": "28660b09cf79a4d32a78ac0d6697ec120b747191b37a88c9f81a88e19cbd74ce",
+    "src/source.mjs": "3478828e1ffc0d7f44c122bfd2f6dfbbe0428c45ab1f1e1b089007c3795344c7",
+    "src/detokenize.mjs": "afed2653991ed4432589f31bd14db879d83da36794868d0646ebad20db65f913",
+    "src/native-session.mjs": "cbcafda48898d6536807b5d817217b0654295144184d82dceb738cd11e0c05f3",
+    "src/wasm-session.mjs": "fc44c87ccae6cfa7127533eecec4b1a6266f43bfc8665c2b00415b5da8b9baeb",
+    "native/crispbasic.c": "636549bd6be3c80a84536301ca3b5550c791f5e8c7185b4e1942f6d7bde8b2ec",
+    "native/patch-upstream.mjs": "ff1b7671373f115cfefcf2ad048b54083ae1c7579943f06bce8bb8c32a66a3e8",
+    "scripts/build-native.mjs": "eea58dc44fe168e1ba6a989a6d86560f29a5dd70f5102b9c466b47576c2b37a1",
+    "scripts/build-wasm.mjs": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8",
+    "scripts/native-targets.mjs": "5c6abd8fbbcb9837554e0cd6a5df65bbaf6ceeff7378589ec6d6676665e49832",
+    "upstream.lock.json": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+    "package.json": "2231b664657127a9d6bbf6e084231ef53213d768648f140de409523a050eed03",
+    "examples/compiler/formatted-data.bas": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+    "scripts/verify-compiler-boards.mjs": "2d7bc21b738589e3ef0dcaea30355d5618bb6b1c6137b924efce631ef5335594",
+    "tests/compiler-bbc-extensions.test.mjs": "e567f88b78117a8412f0d0bccd454febb75f293e3cb53ed2ee1a232e2ea4a776",
+    "tests/compiler-cli.test.mjs": "439fff2a8c01abde305d466b2972d18ec3566bf336f170566571536e5e2d04d7",
+    "tests/compiler-corpus.mjs": "9f14b845339e242358707c029c23b2ef4469bef784d6506d59c4774b37a147a9",
+    "tests/compiler-data-cases.mjs": "9b1d77beaa54d3af437ddf15a4bed1860fdf390ea6f23797a330d9d97b81d739",
+    "tests/compiler-data-wasm.test.mjs": "3f8e9f4e1c4eea0423f722fa69c8770a3ab4bf2b846d114c1a57b380a146c96c",
+    "tests/compiler-data.test.mjs": "feb9c3ebed7aaa58284a67130cd64260fe69a6ea00d2b029492daaab77614839",
+    "tests/compiler-decimal.test.mjs": "5b313d2df7ca255b2a961df5533c0ce30fe7bb99008fcb209a92eb780d39206a",
+    "tests/compiler-for-runner.mjs": "bb3b3cdbec39d141a5422e6e453caeb8b29e8bba9e400653ce7be9fa826fdb04",
+    "tests/compiler-for-wasm.test.mjs": "846671cf2fbed0d611e981110c70d5ab514f0edf8e9715640cfecd85c565b8d2",
+    "tests/compiler-for.test.mjs": "8db12645128827e395e293c57e59f28c7daa7958290441fa67a815e7ce25a5ff",
+    "tests/compiler-format-fixtures.mjs": "46453be11e931d5e7a31fc58338b754ef3730e2bb4a7e923c7571fa71cc5b091",
+    "tests/compiler-format-wasm.test.mjs": "7b7ab6e8837a442b0eb7b2a5d744b2ca1183b0a7df71610f994c9a96a45bd0c9",
+    "tests/compiler-format.test.mjs": "721c2030f5ab0788c295325e60096d123371718433a761bc697a98c7d709b814",
+    "tests/compiler-keyword-boundaries.test.mjs": "9901cf811f23858d222b03d0856d2c6e2f6fbbc5cc82d85abea529969d26f796",
+    "tests/compiler-numeric-errors.mjs": "8a4e10e46b1f75b7f7b8333e3e9b546dbb819a984691abd47dce30671e8f2404",
+    "tests/compiler-parity-runner.mjs": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6",
+    "tests/compiler-parity.test.mjs": "3dc63bb7dcd428494ce7c2fc8ffa43e861b90d71a41832deb1a7b172b3a2d57b",
+    "tests/compiler-regression-helpers.mjs": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+    "tests/compiler-regressions.test.mjs": "ad8f8158702b2c8941b09ba7c13baa54b5c35c50493b3034479ab08492d5f76d",
+    "tests/compiler-stack.test.mjs": "f3ea48d4b3ef1baf92b3ce94e5e20e34b4fc62b9f8954308a9f42976423e4e6f",
+    "tests/compiler-storage-cases.mjs": "65f91a686129708cd92e432770f5a2cf9f2fddd5515f574fc88a9490890e2f56",
+    "tests/compiler-storage-extensions-wasm.test.mjs": "facf14f234241c2c4c006668334ad0c93e4c1137cbe2b686b8f004b6759a446b",
+    "tests/compiler-storage-extensions.test.mjs": "dbffa3800ec7aae8f10d27b6f453aa37fb62e351248609aba5e5324a8de1ba8c",
+    "tests/compiler-targets.test.mjs": "e1f468342b426fac9bf3d5a8836d5d84df0414ce0a4db95d98c0d48e845d2d83",
+    "tests/compiler-wasm-parity.test.mjs": "832699f4e966cc3f266ddc604ae52c8f7cfcdbdeaf26370ef7cae923b721e263",
+    "tests/compiler-wasm-regressions.test.mjs": "61eec1e9a98a350953244b8e106ab52a3b36b236fbaa21ee2a510202d5cb9e35",
+    "tests/compiler.test.mjs": "67043d61108825fbfd321858fe5f4f54b82d18c955c3feeed54b5b2386d69ae6"
+  },
+  "interpreters": [
+    {
+      "target": "linux-x64",
+      "sha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f",
+      "buildManifest": {
+        "version": 1,
+        "backend": "bbcsdl-native",
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "platform": "linux",
+        "architecture": "x64",
+        "target": "linux-x64",
+        "buildHost": "linux-x64",
+        "crossCompiled": false,
+        "compilerFlags": [],
+        "assemblerSource": "src/bbasmb_x86_64.c",
+        "dataSource": "src/bbdata_x86_64.nas",
+        "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+        "assembler": "NASM version 2.16.03",
+        "binarySha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f"
+      }
+    },
+    {
+      "target": "linux-arm64",
+      "sha256": "50bb6a0a0b02733558b83fff04c6af632c7040199b5ed1946923cc1690f01abd",
+      "buildManifest": {
+        "version": 1,
+        "backend": "bbcsdl-native",
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "platform": "linux",
+        "architecture": "arm64",
+        "target": "linux-arm64",
+        "buildHost": "linux-x64",
+        "crossCompiled": true,
+        "compilerFlags": [],
+        "assemblerSource": "src/bbasmb_arm_64.c",
+        "dataSource": "src/bbdata_arm_64.s",
+        "compiler": "aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0",
+        "assembler": "GNU assembly via the selected C compiler",
+        "binarySha256": "50bb6a0a0b02733558b83fff04c6af632c7040199b5ed1946923cc1690f01abd"
+      }
+    },
+    {
+      "target": "linux-armv7",
+      "sha256": "fb88da5b54410d446ae919fa326a6b7080fffda7ab390e6e6034bba57ddbbcf1",
+      "buildManifest": {
+        "version": 1,
+        "backend": "bbcsdl-native",
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "platform": "linux",
+        "architecture": "arm",
+        "target": "linux-armv7",
+        "buildHost": "linux-x64",
+        "crossCompiled": true,
+        "compilerFlags": [
+          "-march=armv7-a",
+          "-mthumb",
+          "-munaligned-access",
+          "-mfloat-abi=hard",
+          "-mfpu=vfpv3-d16"
+        ],
+        "assemblerSource": "src/bbasmb_arm_32.c",
+        "dataSource": "src/bbdata_arm_32.s",
+        "compiler": "arm-linux-gnueabihf-gcc (Debian 14.2.0-19) 14.2.0",
+        "assembler": "GNU assembly via the selected C compiler",
+        "binarySha256": "fb88da5b54410d446ae919fa326a6b7080fffda7ab390e6e6034bba57ddbbcf1"
+      }
+    },
+    {
+      "target": "bbcsdl-wasm",
+      "files": {
+        "crispbasic.mjs": "f13f7b99726c4b7455362b2b6d9446f296bc927a3caead31a7dd1b01f8506655",
+        "crispbasic.wasm": "710bc365ab67166c92b410ec25f662cec3548d2f24b56747dff7d5cb63c9cea2",
+        "build.json": "be18956e4d51754038da2308b393ac372d66d490bb67c7080f26bf4f2c5da6a9"
+      },
+      "buildManifest": {
+        "schemaVersion": 1,
+        "backend": "bbcsdl-wasm",
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+        "settings": [
+          "-O2",
+          "--no-entry",
+          "-sMODULARIZE=1",
+          "-sEXPORT_ES6=1",
+          "-sENVIRONMENT=web,worker,node",
+          "-sASYNCIFY=1",
+          "-sASYNCIFY_STACK_SIZE=1048576",
+          "-sSTACK_SIZE=2097152",
+          "-sINITIAL_MEMORY=67108864",
+          "-sALLOW_MEMORY_GROWTH=0",
+          "-sFILESYSTEM=0",
+          "-sDYNAMIC_EXECUTION=0",
+          "-sALLOW_TABLE_GROWTH=0",
+          "-sASSERTIONS=1",
+          "-sSTACK_OVERFLOW_CHECK=2",
+          "-sABORTING_MALLOC=0",
+          "-sEXPORTED_FUNCTIONS=[\"_crisp_run\",\"_crisp_simulation_abi\",\"_malloc\",\"_free\"]",
+          "-sEXPORTED_RUNTIME_METHODS=[\"ccall\"]"
+        ],
+        "memoryFlags": [
+          "-fno-delete-null-pointer-checks"
+        ],
+        "sourceInputs": [
+          {
+            "path": "src/bbmain.c",
+            "sha256": "722d61f845d3fe49fda8d8fedfd1c600d17e6a905cd822d6ceaa31da6a46f390"
+          },
+          {
+            "path": "src/bbexec.c",
+            "sha256": "b15e0841d5bb8211016455427340c4fbbecc962136668e251481efa669d722d2"
+          },
+          {
+            "path": "src/bbeval.c",
+            "sha256": "a70c5ef7b4f1763d3bda9ea9bcf5ed971a41573235cd63897fd9b29f13f8cdfb"
+          },
+          {
+            "path": "licence.txt",
+            "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+          },
+          {
+            "path": "bin/wasm/BBC.h",
+            "sha256": "d7dc4db3822262488b66df829206dc79027cc74558dd52fe00e632f65773a249"
+          },
+          {
+            "path": "src/bbdata_wasm32.c",
+            "sha256": "0d898c11aec987c73fc70fec7945f15fa229691052667a74e635a8ea6c9fb162"
+          }
+        ],
+        "toolchain": {
+          "version": "3.1.64",
+          "commit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
+          "repository": "https://github.com/emscripten-core/emscripten",
+          "installerRepository": "https://github.com/emscripten-core/emsdk",
+          "installerCommit": "a7c808831a666cc903fedb906c171a718cd97341",
+          "notices": [
+            {
+              "source": "LICENSE",
+              "path": "wasm/licenses/EMSCRIPTEN-LICENSE.txt",
+              "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+            },
+            {
+              "source": "AUTHORS",
+              "path": "wasm/licenses/EMSCRIPTEN-AUTHORS.txt",
+              "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+            },
+            {
+              "source": "system/lib/libc/musl/COPYRIGHT",
+              "path": "wasm/licenses/MUSL-COPYRIGHT.txt",
+              "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+            },
+            {
+              "source": "system/lib/compiler-rt/LICENSE.TXT",
+              "path": "wasm/licenses/COMPILER-RT-LICENSE.txt",
+              "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+            },
+            {
+              "source": "license comments from system/lib/libc/musl/src/math and system/lib/dlmalloc.c",
+              "path": "wasm/licenses/LIBC-SOURCE-NOTICES.txt",
+              "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+            }
+          ]
+        },
+        "imports": [
+          {
+            "module": "env",
+            "name": "invoke_ii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_v",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_vi",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_i",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_viii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_iiii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_iii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_vii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_iiiiiii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_viiii",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "__asyncjs__crisp_host_simulation_request",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "crisp_host_error",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "crisp_host_exit",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "crisp_host_output",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "crisp_host_input_event",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "__asyncjs__crisp_host_read_byte",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "crisp_host_now_ms",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "__asyncjs__crisp_host_sleep_ms",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "_emscripten_memcpy_js",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "emscripten_resize_heap",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "_emscripten_throw_longjmp",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "__handle_stack_overflow",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_j",
+            "kind": "function"
+          },
+          {
+            "module": "env",
+            "name": "invoke_ji",
+            "kind": "function"
+          }
+        ],
+        "localSourceInputs": [
+          {
+            "path": "scripts/build-wasm.mjs",
+            "sha256": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8"
+          },
+          {
+            "path": "upstream.lock.json",
+            "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+          },
+          {
+            "path": "wasm/build-inputs.mjs",
+            "sha256": "606833467f420a57d7e09cb61a9b614512bc9f686fbfe37e74159b91dd4fe71f"
+          },
+          {
+            "path": "wasm/toolchain.lock.json",
+            "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+          },
+          {
+            "path": "wasm/patch-upstream.mjs",
+            "sha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e"
+          },
+          {
+            "path": "native/patch-upstream.mjs",
+            "sha256": "ff1b7671373f115cfefcf2ad048b54083ae1c7579943f06bce8bb8c32a66a3e8"
+          },
+          {
+            "path": "wasm/crisp-host.h",
+            "sha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7"
+          },
+          {
+            "path": "wasm/crispbasic.c",
+            "sha256": "58f92c07d73751fce2eab255b0f89bb0eaacbc81a26588f41b295e998687f2a4"
+          },
+          {
+            "path": "wasm/emscripten-host.c",
+            "sha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d"
+          }
+        ],
+        "moduleSha256": "f13f7b99726c4b7455362b2b6d9446f296bc927a3caead31a7dd1b01f8506655",
+        "wasmSha256": "710bc365ab67166c92b410ec25f662cec3548d2f24b56747dff7d5cb63c9cea2"
+      },
+      "reuse": "Authentic preexisting build reused after verifying wasm sources, builder and upstream lock unchanged between550 andaa65; none of the correction commits changes those inputs."
+    }
+  ],
+  "tools": {
+    "node": {
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "sha256": "acbe4b8d9153b841ed0697cbfc4f93e767386620edb745ab9358306c0a6f31aa"
+    },
+    "gcc": {
+      "path": "/usr/bin/gcc",
+      "sha256": "a23ecab8ff08f09ad8c80602c2c5df7f49e09c25905cb8975902e101bf72635f"
+    },
+    "aarch64Gcc": {
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/aarch64-linux-gnu-gcc",
+      "sha256": "fb743ca27a77466c91da66047eec879a615993feaabd860aaf3750e7b222b131"
+    },
+    "armv7Gcc": {
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/arm-linux-gnueabihf-gcc",
+      "sha256": "c502a6d1d3e6105b02d1737dca36d4194984934fef5a19d298e1e06aee5da5a8"
+    },
+    "qemuAarch64": {
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/qemu-aarch64",
+      "sha256": "73cc2584f119f9e74c85c0a8549dbb6fd104ae3897a06a7500797f9e5b4d0943"
+    },
+    "qemuArm": {
+      "path": "/workspace/scratch/3cdb117b9e13/toolchains/root/usr/bin/qemu-arm",
+      "sha256": "94f4d938a299230026c759b348a5c8f8eaf05969ee5d7a6819598de8c6d342bb"
+    }
+  },
+  "toolVersions": {
+    "node": "v24.22.3",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "qemuAarch64": "qemu-aarch64 version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+    "qemuArm": "qemu-arm version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)"
+  },
+  "baselineEvidence": {
+    "originalAa65": "validation/compiler-main-correction-20261128/original-aa65-probes.json",
+    "stable550Refusals": "validation/compiler-main-correction-20261128/stable-550-refusals.json",
+    "observation": "All five original mismatch forms are rejected by immutable550 before C is emitted. The earlier decimal-display-only large-integer probe was inconclusive; final DATA tests use exact equality and subtraction."
+  },
+  "targetExecution": {
+    "native": "Actual x86-64 ELF, GCC14.2",
+    "arm64": "Actual AArch64 ELF for compiler and interpreter, QEMU default CPU, target glibc sysroot",
+    "armv7": "Actual ARMv7 hard-float ELF for compiler and interpreter, QEMU Cortex-A7, target glibc sysroot",
+    "binary64": "Generated C with explicit binary64 profile compared with actual independently built BBCSDL WebAssembly; formatter tests additionally exercise the original AVR decimal path via its compile-time selection."
+  },
+  "refusalBoundaries": [
+    "Unqualified native file I/O is rejected with mapped source diagnostics on all compiler targets; the failed record-codec/cache investigation is retained on wip/native-file-records-20261128 and is not included in this source tree.",
+    "Backslash continuation is refused outside strings/comments/literal DATA.",
+    "Relative RESTORE, numeric DATA continuation/indirection and documented noncanonical RESTORE forms are refused.",
+    "Known signed32 slice counts below-1 are refused at compilation; dynamic counts have a runtime source diagnostic. The upstream negative-count crash is recorded separately, not called a parity pass."
+  ],
+  "limitations": [
+    "No physical MCU or ARM board was exercised by this compiler matrix. MCU simulator results are recorded separately.",
+    "Standard test harnesses delete per-test generated C and ELF files. Their hashes are therefore not claimed; complete logs, input fingerprints and actual interpreter/tool hashes are retained.",
+    "Compiler and interpreter errors compare output prefix, error status and source line rather than implementation-specific wording.",
+    "Native AArch64 saturating conversion for slice operands is explicitly qualified separately from the error behavior in x64, ARMv7 and binary64 profiles."
+  ],
+  "cleanRoom": {
+    "proprietaryCompilersStudiedOrCopied": false,
+    "semanticReference": "Permitted pinned BBCSDL zlib source and independent interpreter execution",
+    "compilerLicense": "Original BSD-3-Clause",
+    "noticesRetained": [
+      "LICENSE",
+      "THIRD-PARTY-NOTICES.md",
+      "native/BBCSDL-LICENSE.txt"
+    ]
+  },
+  "artifacts": {
+    "validation/compiler-main-correction-20261128/aarch64-cc-runner.py": {
+      "sha256": "64c1b96498f32093e7458e00be9964c039df1e7e73d4fc7f45e733165d5ee635",
+      "bytes": 686
+    },
+    "validation/compiler-main-correction-20261128/aarch64-cc.py": {
+      "sha256": "2757abf3d8adec3fbec24f2d591848fd19faf21afc6449b1c296ab2a47dea0d2",
+      "bytes": 277
+    },
+    "validation/compiler-main-correction-20261128/arm64.log": {
+      "sha256": "d33dfdc0e536636903184e1bcfe752614cb419197c0698ad3df871aaeb54db41",
+      "bytes": 16830
+    },
+    "validation/compiler-main-correction-20261128/armv7-cc-runner.py": {
+      "sha256": "cd147f50123eedee7aef712beb0453900cc36f594c354ff54e331e6c8afa0008",
+      "bytes": 699
+    },
+    "validation/compiler-main-correction-20261128/armv7-cc.py": {
+      "sha256": "2e6ec34b6cba4e80277d48e9f61f3b2ce4e176ccce7dcecbac1c69420e496f2c",
+      "bytes": 281
+    },
+    "validation/compiler-main-correction-20261128/armv7.log": {
+      "sha256": "c94e7444964c40fa3a990a8fec8c1491402679ab26eb1e78554ce3042df6fbf8",
+      "bytes": 16825
+    },
+    "validation/compiler-main-correction-20261128/core.log": {
+      "sha256": "fb0fc5a88a3ee1db09824410c16428c5d46d07a85737f50e38eaa4aec8784e39",
+      "bytes": 5422
+    },
+    "validation/compiler-main-correction-20261128/native.log": {
+      "sha256": "0a7afa518007d8ad9165f3f8c44b995d59d2ae6711a2269596a01a0121a4bcaa",
+      "bytes": 16792
+    },
+    "validation/compiler-main-correction-20261128/original-aa65-probes.json": {
+      "sha256": "83475091781315d24f42c1c33f1531d9d122bd8959eb711d0e89f3c698c6b0f4",
+      "bytes": 2104
+    },
+    "validation/compiler-main-correction-20261128/source.log": {
+      "sha256": "03871abfc11a5168e2eb00105348f53567bfe1657af3f31fb7f708bd70127582",
+      "bytes": 1618
+    },
+    "validation/compiler-main-correction-20261128/stable-550-refusals.json": {
+      "sha256": "41541e3fed2336bbb2b2454e7681c346079e315cd18f712ab5abac9786c0d1b6",
+      "bytes": 2137
+    },
+    "validation/compiler-main-correction-20261128/wasm.log": {
+      "sha256": "75db29874ea78fa79eb617e028d68acef6a4b2efa7ddb1b4a39d172e72bb26f5",
+      "bytes": 13676
+    }
+  }
+}

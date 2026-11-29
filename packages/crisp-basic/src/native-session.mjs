@@ -1,13 +1,16 @@
 import {spawn} from 'node:child_process';
 import {mkdtemp, open, writeFile, rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {performance} from 'node:perf_hooks';
 import {prepareSource} from './source.mjs';
+import {decodeInterpreterSource} from './detokenize.mjs';
 import {BACKEND, NATIVE_CAPABILITIES} from './capabilities.mjs';
 
 const DEFAULT_EXECUTABLE = fileURLToPath(new URL('../.build/crispbasic-native', import.meta.url));
+const DEFAULT_LIB_DIR = fileURLToPath(new URL('../.build/lib', import.meta.url));
 const MAX_DIAGNOSTIC_BYTES = 16 * 1024;
 const MAX_CONTROL_LINE_BYTES = 64 * 1024;
 const MAX_INPUT_BYTES = 1024 * 1024;
@@ -118,14 +121,14 @@ export class NativeSession {
 
     run(source, {filename = 'main.bas', input = '', interactive = false,
         timeoutMs = this.#options.timeoutMs, maxOutputBytes = this.#options.maxOutputBytes,
-        signal, cwd = this.#options.cwd ?? process.cwd()} = {}) {
+        loadDir, libraryDir, signal, cwd = this.#options.cwd ?? process.cwd()} = {}) {
         let prepared;
         let bytes;
         let runCwd;
         try {
             if (this.#disposed) throw new Error('CrispBASIC session is disposed');
             if (this.#active) throw new Error('CrispBASIC session is already running');
-            prepared = prepareSource(source, {filename});
+            prepared = prepareSource(decodeInterpreterSource(source, {filename}), {filename});
             runCwd = workingDirectory(cwd);
             positiveInteger(timeoutMs, 'timeoutMs');
             positiveInteger(maxOutputBytes, 'maxOutputBytes');
@@ -147,7 +150,7 @@ export class NativeSession {
         this.#active = active;
         this.#state = 'running';
         active.done = Promise.resolve().then(() =>
-            this.#execute(active, prepared, {timeoutMs, maxOutputBytes, signal, cwd: runCwd})
+            this.#execute(active, prepared, {timeoutMs, maxOutputBytes, loadDir, libraryDir, signal, cwd: runCwd})
         ).then(result => {
             if (this.#active === active) this.#active = null;
             this.#state = this.#disposed ? 'disposed' : 'idle';
@@ -211,7 +214,7 @@ export class NativeSession {
         this.#state = 'disposed';
     }
 
-    async #execute(active, prepared, {timeoutMs, maxOutputBytes, signal, cwd}) {
+    async #execute(active, prepared, {timeoutMs, maxOutputBytes, loadDir, libraryDir, signal, cwd}) {
         const started = performance.now();
         const output = [];
         let outputLength = 0;
@@ -277,12 +280,21 @@ export class NativeSession {
                 }
                 if (!active.reason) {
                     const runner = this.#options.runner;
+                    const resolvedLib = libraryDir !== undefined ? resolve(libraryDir) :
+                        (existsSync(DEFAULT_LIB_DIR) ? DEFAULT_LIB_DIR : undefined);
+                    const resolvedLoad = loadDir !== undefined ? resolve(loadDir) : undefined;
+                    const env = {
+                        ...process.env,
+                        ...(resolvedLib ? {CRISPBASIC_LIB_DIR: resolvedLib} : {}),
+                        ...(resolvedLoad ? {CRISPBASIC_LOAD_DIR: resolvedLoad} : {})
+                    };
                     const child = spawn(runner?.executable || this.#options.executable,
                         runner ? [...runner.args, this.#options.executable, program] : [program], {
                         // The BASIC program uses the caller's directory. Only
                         // the separately allocated private source/input
                         // directory below is owned and removed by this session.
                         cwd,
+                        env,
                         stdio: [inputHandle?.fd ?? 'pipe', 'pipe', 'pipe', 'pipe'],
                         detached: process.platform !== 'win32',
                         windowsHide: true

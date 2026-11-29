@@ -1,5 +1,5 @@
 // The standalone runtime carries only derived pad data, checked against the
-// installed exact upstream pin whenever the full workbench suite runs.
+// installed GPIO source while retaining the standalone supplier’s provenance.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,19 +10,20 @@ import {listBoardTargets} from '../packages/crisp-basic/src/board-targets.mjs';
 import {renderBoardTargetCatalog} from '../packages/crisp-basic/scripts/sync-board-targets.mjs';
 
 const require = createRequire(import.meta.url);
-const pin = JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url), 'utf8'))['bw-board'];
+const boardPin = JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url), 'utf8'))['bw-board'];
+const catalogPin = JSON.parse(readFileSync(new URL('../packages/crisp-basic/pins.json', import.meta.url), 'utf8'))['bw-board'];
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const source = readFileSync(require.resolve('bw-board/portable-gpio.js'));
 
-test('named targets derive from the exact pinned upstream GPIO inventory', () => {
+test('the pinned standalone catalog matches the installed GPIO inventory byte for byte', () => {
     assert.equal(catalog.schemaVersion, 1);
     assert.equal(catalog.provenance.repository, 'CrispStrobe/bw-board');
-    assert.equal(catalog.provenance.commit, pin);
+    assert.equal(catalog.provenance.commit, catalogPin);
     assert.equal(catalog.provenance.path, 'src/portable-gpio.js');
-    assert.ok(lock.packages['node_modules/bw-board'].resolved.endsWith('#' + pin));
+    assert.ok(lock.packages['node_modules/bw-board'].resolved.endsWith('#' + boardPin));
     assert.deepEqual(catalog.profiles, PORTABLE_GPIO_PROFILES);
     assert.equal(readFileSync(new URL('../packages/crisp-basic/src/board-target-catalog.mjs', import.meta.url), 'utf8'),
-        renderBoardTargetCatalog({profiles: PORTABLE_GPIO_PROFILES, pin, source}));
+        renderBoardTargetCatalog({profiles: PORTABLE_GPIO_PROFILES, pin: catalogPin, source}));
 });
 
 test('standalone targets preserve canonical terminals and source model metadata', () => {

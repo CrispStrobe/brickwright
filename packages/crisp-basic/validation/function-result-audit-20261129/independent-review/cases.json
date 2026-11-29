@@ -1,0 +1,42 @@
+[
+  {
+    "name": "forward-string-return-tail",
+    "source": "PRINT FNouter-1\nEND\nDEF FNouter=FNinner-2\nDEF FNinner=\"a\"\n",
+    "expected": "safe-refusal-or-parity"
+  },
+  {
+    "name": "mixed-forward-return-tail",
+    "source": "PRINT FNouter(0)-1\nEND\nDEF FNouter(n%)=FNmixed(n%)-2\nDEF FNmixed(n%)\nIF n% THEN =\"a\"\n=5\n",
+    "expected": "refusal"
+  },
+  {
+    "name": "recursive-left-call-concatenation",
+    "source": "PRINT FNrepeat(3)-1\nEND\nDEF FNrepeat(n%)\nIF n%<=0 THEN =\"\"\n=FNrepeat(n%-1)+\"a\"\n",
+    "expected": "parity"
+  },
+  {
+    "name": "recursive-numeric-addition",
+    "source": "PRINT FNsum$(4)-1\nEND\nDEF FNsum$(n%)\nIF n%<=0 THEN =0\n=1+FNsum$(n%-1)\n",
+    "expected": "parity"
+  },
+  {
+    "name": "string-next-item-failure-order",
+    "source": "PRINT FNleft-FNright\nEND\nDEF FNleft\nPRINT \"left\"\n=\"a\"\nDEF FNright\nPRINT \"right\"\n=\"bad\"\n",
+    "expected": "error-parity"
+  },
+  {
+    "name": "numeric-function-failure-before-rhs",
+    "source": "PRINT FNleft$-FNright\nEND\nDEF FNleft$\nPRINT \"left\"\n=missing\nDEF FNright\nPRINT \"right\"\n=1\n",
+    "expected": "error-parity"
+  },
+  {
+    "name": "builtin-name-user-override",
+    "source": "PRINT FNmillis-1\nEND\nDEF FNmillis=\"override\"\n",
+    "expected": "parity"
+  },
+  {
+    "name": "mixed-unambiguous-concatenation",
+    "source": "PRINT \"x\"+FNmixed(1)\nEND\nDEF FNmixed(n%)\nIF n% THEN =\"a\"\n=5\n",
+    "expected": "parity"
+  }
+]

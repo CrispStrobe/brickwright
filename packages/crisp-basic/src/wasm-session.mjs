@@ -1,4 +1,5 @@
 import {prepareSource, SourceError} from './source.mjs';
+import {decodeInterpreterSource} from './detokenize.mjs';
 import {WASM_BACKEND, WASM_CAPABILITIES} from './wasm-capabilities.mjs';
 import {createSimulationHost, SimulationError} from './simulation-host.mjs';
 import {
@@ -186,7 +187,7 @@ export class WasmSession {
         try {
             if (this.#disposed) throw new Error('CrispBASIC session is disposed');
             if (this.#active) throw new Error('CrispBASIC session is already running');
-            prepared = prepareSource(source, {filename});
+            prepared = prepareSource(decodeInterpreterSource(source, {filename}), {filename});
             if (prepared.numberedSource.length > MAX_SOURCE_BYTES) {
                 throw new SourceError('prepared source exceeds the 4 MiB limit', {code: 'source-too-large', filename});
             }

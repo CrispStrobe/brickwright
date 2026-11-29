@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "runId": 46196782662,
+  "event": "pull_request",
+  "branchHead": "2899b66fa6da584236ca0178acb0281593714952",
+  "generatedMergeCheckout": "2a7d2c7c9b53109533671c179db581a7106720bb",
+  "artifactId": 15284445822,
+  "zipSha256": "f1b5e717dd6414be170b2039c57a628a3b30b3398059534d365fdb99abeec45d",
+  "moduleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+  "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+  "verifiedLocalSourceInputs": [
+    {
+      "path": "scripts/build-wasm.mjs",
+      "sha256": "220052eacf1010a16e6f5250643cbd05952536c9929c495621199bfe88715ca8"
+    },
+    {
+      "path": "upstream.lock.json",
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+    },
+    {
+      "path": "wasm/build-inputs.mjs",
+      "sha256": "606833467f420a57d7e09cb61a9b614512bc9f686fbfe37e74159b91dd4fe71f"
+    },
+    {
+      "path": "wasm/toolchain.lock.json",
+      "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+    },
+    {
+      "path": "wasm/patch-upstream.mjs",
+      "sha256": "f8df8ae9b22ed1b98587989b13e5509e44ab93a329c616a963deb41318b0ab9e"
+    },
+    {
+      "path": "native/patch-upstream.mjs",
+      "sha256": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f"
+    },
+    {
+      "path": "wasm/crisp-host.h",
+      "sha256": "ed4a4785f9410e40b01dc8c48a5b1cae75b6741af40ef5019a024087c205f9f7"
+    },
+    {
+      "path": "wasm/crispbasic.c",
+      "sha256": "ba4d86f5dcac77b9b54925651923e62aeebbf82738fc9a167a02e6c05fd96e57"
+    },
+    {
+      "path": "wasm/emscripten-host.c",
+      "sha256": "3ca91c0cd19ee998bf287d0acadbfe3e8f22c6e248ad03d4513c6dd2777edc7d"
+    }
+  ],
+  "note": "All nine build source hashes exactly match the composed candidate. Fresh local test executions using this hosted build are distinct from a local WASM compilation."
+}

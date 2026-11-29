@@ -1,0 +1,310 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: BSD-3-Clause
+// Census every committed BASIC file, plus the reusable language corpora. This
+// is an execution audit, not a claim that preparation alone parses BBC BASIC.
+import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {access, mkdir, readFile, rename, writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import {promisify} from 'node:util';
+import {CompileError, compileSource} from '../src/compiler/index.mjs';
+import {prepareSource} from '../src/source.mjs';
+import {createNativeSession} from '../src/native-session.mjs';
+import {createWasmSession} from '../src/wasm-session.mjs';
+import {createSimulationHost} from '../src/simulation-host.mjs';
+import {compilerCorpus} from '../tests/compiler-corpus.mjs';
+import {corpus as interpreterCorpus} from '../tests/wasm-corpus.mjs';
+import {compilerFormatFixtures} from '../tests/compiler-format-fixtures.mjs';
+
+const exec = promisify(execFile);
+const root = fileURLToPath(new URL('..', import.meta.url));
+const digest = value => createHash('sha256').update(value).digest('hex');
+const byteRecord = value => ({bytes: value.length, sha256: digest(value), base64: Buffer.from(value).toString('base64')});
+
+export const compilerProfiles = [
+    {id: 'native', target: 'native', numericProfile: 'native-bbcsdl'},
+    {id: 'binary64', target: 'native', numericProfile: 'binary64'},
+    {id: 'pico', target: 'pico', numericProfile: 'binary64'},
+    {id: 'arduino-uno', target: 'arduino-uno', numericProfile: 'binary64'}
+];
+
+// These are reviewed language boundaries, not a catch-all for compiler errors.
+// A newly rejected fixture, or a newly accepted boundary, requires review.
+const compilerRefusals = new Map([
+    ['interpreter:fixed line input and byte input', {code: 'unsupported-syntax', line: 3, token: 'GET'}],
+    ['interpreter:handled BASIC errors', {code: 'unsupported-syntax', line: 1, token: 'ON'}]
+]);
+const pinFiles = new Set([
+    ...['8051', 'esp8266', 'microbit-breakout', 'microbit', 'nano', 'pico', 'stc15', 'stm32']
+        .map(name => `examples/board-targets/${name}.bas`),
+    'examples/cad-robot/source.bas', 'examples/circuit-blink.bas', 'examples/compiler/pins.bas',
+    'examples/procedure-pulses.bas', 'examples/robot-motor/source.bas', 'examples/simulation.bas'
+]);
+
+export async function trackedFiles(directory = root) {
+    const result = await exec('git', ['ls-files', '-z'], {cwd: directory, maxBuffer: 8 << 20});
+    return result.stdout.split('\0').filter(Boolean).sort();
+}
+
+export async function discoverCorpus(directory = root) {
+    const files = (await trackedFiles(directory)).filter(name => /\.(?:bas|bbc)$/i.test(name));
+    assert.ok(files.length, 'The tracked BASIC file census must not be empty');
+    const fixtures = [];
+    for (const filename of files) {
+        const bytes = await readFile(path.join(directory, filename));
+        fixtures.push({id: `file:${filename}`, filename, sourcePath: filename,
+            source: /\.bbc$/i.test(filename) ? bytes : bytes.toString('utf8'),
+            fileSha256: digest(bytes), logicalPins: pinFiles.has(filename)});
+    }
+    for (const [group, sourcePath, entries] of [
+        ['compiler', 'tests/compiler-corpus.mjs', compilerCorpus],
+        ['interpreter', 'tests/wasm-corpus.mjs', interpreterCorpus],
+        ['formatting', 'tests/compiler-format-fixtures.mjs', compilerFormatFixtures]
+    ]) {
+        for (const fixture of entries) fixtures.push({...fixture, id: `${group}:${fixture.name}`,
+            filename: `${group}-${fixtures.length}.bas`, sourcePath, logicalPins: false});
+    }
+    assert.equal(new Set(fixtures.map(fixture => fixture.id)).size, fixtures.length, 'Duplicate corpus identities');
+    for (const id of compilerRefusals.keys()) assert.ok(fixtures.some(fixture => fixture.id === id), `Stale refusal: ${id}`);
+    for (const filename of pinFiles) assert.ok(files.includes(filename), `Stale logical-host entry: ${filename}`);
+    return fixtures;
+}
+
+export function compileFixture(fixture, profile) {
+    const expected = compilerRefusals.get(fixture.id);
+    let generated;
+    try {
+        generated = compileSource(fixture.source, {...profile, filename: fixture.filename});
+    } catch (error) {
+        if (!(error instanceof CompileError) || !expected) throw error;
+        assert.equal(error.code, expected.code, `${fixture.id}: changed refusal code`);
+        assert.equal(error.line, expected.line, `${fixture.id}: changed refusal line`);
+        assert.ok(error.message.includes(expected.token), `${fixture.id}: changed refused construct`);
+        const prepared = prepareSource(fixture.source, {filename: fixture.filename});
+        assert.equal(prepared.sourceMap[error.basicLine], error.line, `${fixture.id}: unmapped diagnostic`);
+        assert.ok(Number.isInteger(error.column) && error.column > 0, `${fixture.id}: missing source column`);
+        return {status: 'expected-refusal', diagnostics: error.diagnostics};
+    }
+    assert.ok(!expected, `${fixture.id}: reviewed compiler refusal unexpectedly became accepted`);
+    return {status: 'emitted', c: generated.c, sourceMap: generated.sourceMap, metadata: generated.metadata};
+}
+
+function expectedOutcome(fixture, backend) {
+    if (fixture.id === 'file:examples/runtime-error.bas') return {status: 'error', code: 18, line: 4};
+    if (fixture.id === 'file:examples/compiler/overflow.bas' && backend === 'binary64')
+        return {status: 'error', code: 20, line: 3};
+    if (fixture.id === 'file:examples/cad-robot/source.bas')
+        return {status: 'error', simulationCode: 'floating-input', line: 21};
+    return {status: 'completed', exitCode: fixture.exitCode ?? 0};
+}
+
+async function referenceRun(fixture, backend, options) {
+    if (backend === 'native' && fixture.logicalPins) return {status: 'unavailable-host-feature',
+        reason: 'The native interpreter has no portable pin bridge; binary64 uses the real WASM interpreter with a logical host.'};
+    let host;
+    const session = backend === 'native'
+        ? createNativeSession({executable: options.nativeExecutable, timeoutMs: 10000})
+        : createWasmSession({moduleURL: pathToFileURL(options.wasmModule), timeoutMs: 10000,
+            ...(fixture.logicalPins ? {simulation: {createHost() {
+                host = createSimulationHost({pins: Array.from({length: 256}, (_, i) => i)});
+                return host;
+            }}} : {})});
+    try {
+        const result = await session.run(fixture.source, {filename: fixture.filename, input: fixture.input ?? ''});
+        const expected = expectedOutcome(fixture, backend);
+        assert.equal(result.status, expected.status, `${fixture.id} ${backend}: ${JSON.stringify(result.error)}`);
+        if (expected.status === 'error') {
+            if (expected.code !== undefined) assert.equal(result.error?.code, expected.code);
+            if (expected.simulationCode) assert.equal(result.error?.simulationCode, expected.simulationCode);
+            assert.equal(result.error?.line, expected.line, `${fixture.id}: expected error moved`);
+        } else assert.equal(result.exitCode, expected.exitCode);
+        const output = Buffer.from(result.output);
+        if (fixture.text !== undefined) assert.deepEqual(output, Buffer.from(fixture.text, 'latin1'));
+        if (fixture.bytes !== undefined) assert.deepEqual(output, Buffer.from(fixture.bytes));
+        return {status: result.status, exitCode: result.exitCode, output: byteRecord(output),
+            ...(result.error ? {error: result.error} : {}), ...(host ? {trace: host.trace} : {})};
+    } finally { await session.dispose(); }
+}
+
+function execute(binary, input, tracePath) {
+    return new Promise((resolve, reject) => {
+        const child = execFile(binary, [], {encoding: 'buffer', timeout: 10000, maxBuffer: 2 << 20,
+            env: {...process.env, CRISPBASIC_TRACE: tracePath}}, (error, stdout, stderr) => {
+            if (error && !Number.isInteger(error.code)) reject(error);
+            else resolve({status: error ? error.code : 0, stdout, stderr});
+        });
+        child.stdin.on('error', error => { if (error.code !== 'EPIPE') reject(error); });
+        child.stdin.end(Buffer.from(input ?? '', 'latin1'));
+    });
+}
+
+async function compiledRun(fixture, profile, generated, reference, options, stem) {
+    const cPath = path.join(options.workDir, `${stem}-${profile.id}.c`);
+    const binary = path.join(options.workDir, `${stem}-${profile.id}`);
+    const tracePath = `${binary}.trace.jsonl`;
+    await writeFile(cPath, generated.c);
+    const built = await exec(options.cc, ['-std=c99', '-O2', cPath, '-lm', '-o', binary],
+        {timeout: 30000, maxBuffer: 8 << 20});
+    assert.equal(built.stderr, '', `${fixture.id}: C compiler emitted a diagnostic`);
+    const result = await execute(binary, fixture.input, tracePath);
+    const traceText = await readFile(tracePath, 'utf8');
+    const trace = traceText.trim() ? traceText.trimEnd().split('\n').map(line => JSON.parse(line)) : [];
+    const record = {status: 'executed', exitCode: result.status, executableSha256: digest(await readFile(binary)),
+        output: byteRecord(result.stdout), stderr: result.stderr.toString('utf8'), ...(fixture.logicalPins ? {trace} : {})};
+    if (reference.status === 'unavailable-host-feature') {
+        const expected = expectedOutcome(fixture, profile.id);
+        assert.equal(result.status, expected.status === 'error' ? 1 : expected.exitCode);
+        record.comparison = 'no-native-interpreter-pin-bridge';
+        return record;
+    }
+    if (reference.status === 'error') {
+        assert.equal(result.status, 1, `${fixture.id}: compiled program must fail`);
+        assert.match(record.stderr, new RegExp(`^BASIC line ${reference.error.line}: [^\r\n]+\r?\n$`),
+            `${fixture.id}: compiled error must map to the interpreter's physical source line`);
+    } else {
+        assert.equal(result.status, reference.exitCode);
+        assert.equal(record.stderr, '');
+    }
+    assert.equal(record.output.base64, reference.output.base64, `${fixture.id} ${profile.id}: stdout bytes differ`);
+    if (fixture.logicalPins) assert.deepEqual(trace, reference.trace, `${fixture.id}: logical traces differ`);
+    record.comparison = reference.status === 'error' ? 'exact-output-and-error-line' : 'exact-output-and-exit';
+    return record;
+}
+
+async function saveReport(report, output) {
+    await mkdir(path.dirname(output), {recursive: true});
+    const temporary = `${output}.tmp`;
+    await writeFile(temporary, JSON.stringify(report, null, 2) + '\n');
+    await rename(temporary, output);
+}
+
+export async function auditCorpus(options = {}) {
+    options = {staticOnly: false, output: path.join(root, '.build/repository-corpus-audit.json'),
+        workDir: path.join(root, '.build/repository-corpus'),
+        nativeExecutable: process.env.CRISP_BASIC_TEST_NATIVE_EXECUTABLE || path.join(root, '.build/crispbasic-native'),
+        wasmModule: path.join(root, '.build/wasm/crispbasic.mjs'), cc: process.env.CRISP_BASIC_C99_CC || 'gcc', ...options};
+    const fixtures = await discoverCorpus();
+    const files = await trackedFiles();
+    const sourceFiles = files.filter(name => name.startsWith('src/') || name.startsWith('native/') ||
+        name.startsWith('wasm/') || name.startsWith('tests/') || name === 'scripts/audit-corpus.mjs' ||
+        name === 'upstream.lock.json' || /\.(?:bas|bbc)$/i.test(name));
+    const report = {schemaVersion: 1, status: 'running', mode: options.staticOnly ? 'preparation-and-C-generation' : 'execution',
+        startedAt: new Date().toISOString(), sourceCommit: (await exec('git', ['rev-parse', 'HEAD'], {cwd: root})).stdout.trim(),
+        trackedChanges: (await exec('git', ['status', '--porcelain', '--untracked-files=no'], {cwd: root})).stdout.trim(),
+        sources: Object.fromEntries(await Promise.all(sourceFiles.map(async file => [file, digest(await readFile(path.join(root, file)))]))),
+        tools: {node: process.version, platform: process.platform, architecture: process.arch},
+        census: {trackedBasicFiles: fixtures.filter(f => f.id.startsWith('file:')).length,
+            reusableFixtures: fixtures.filter(f => !f.id.startsWith('file:')).length,
+            programs: fixtures.length, profiles: compilerProfiles.map(profile => profile.id)},
+        limits: [
+            'Source preparation validates loading and mapping; actual interpreter execution and independent compiler parsing are recorded separately.',
+            'Only named reusable corpora are included here. Other embedded test programs remain covered by their owning test suites.',
+            'Pico and Uno C generation is not a firmware build or MCU execution.',
+            'Portable pin comparisons use matching static logical hosts; they do not simulate electrical circuits, CAD physics or scheduled external inputs.',
+            'The CAD robot requires external encoder input; its floating-input failure is recorded, not a completed robot simulation.',
+            'No physical hardware or full SDL graphics/audio host is executed by this audit.'
+        ], fixtures: [], failures: []};
+    await mkdir(options.workDir, {recursive: true});
+    await saveReport(report, options.output);
+    if (!options.staticOnly) {
+        try {
+            for (const [name, filename] of [['nativeInterpreter', options.nativeExecutable], ['wasmModule', options.wasmModule],
+                ['wasmInterpreter', path.join(path.dirname(options.wasmModule), 'crispbasic.wasm')]]) {
+                await access(filename);
+                report.tools[name] = {path: filename, sha256: digest(await readFile(filename))};
+            }
+            report.tools.cCompiler = {command: options.cc, version: (await exec(options.cc, ['--version'])).stdout.trim()};
+        } catch (error) {
+            report.status = 'failed';
+            report.failures.push({stage: 'prerequisites', message: error.message});
+            await saveReport(report, options.output);
+            return report;
+        }
+    }
+    for (const [index, fixture] of fixtures.entries()) {
+        const entry = {id: fixture.id, sourcePath: fixture.sourcePath, filename: fixture.filename,
+            sourceSha256: digest(fixture.source), ...(fixture.fileSha256 ? {fileSha256: fixture.fileSha256} : {}),
+            ...(fixture.logicalPins ? {host: 'static-logical-pins'} : {}), preparation: {}, references: {}, compiler: {}};
+        report.fixtures.push(entry);
+        try {
+            const prepared = prepareSource(fixture.source, {filename: fixture.filename});
+            entry.preparation = {status: 'prepared', preparedRecords: prepared.lines.length,
+                numberedSourceSha256: digest(prepared.numberedSource), sourceMap: prepared.sourceMap};
+            if (!options.staticOnly) {
+                for (const backend of ['native', 'binary64']) {
+                    try { entry.references[backend] = await referenceRun(fixture, backend, options); }
+                    catch (error) {
+                        entry.references[backend] = {status: 'failed', message: error.message};
+                        report.failures.push({id: fixture.id, stage: `${backend}-reference`, message: error.message});
+                    }
+                }
+            }
+            for (const profile of compilerProfiles) {
+                try {
+                    const generated = compileFixture(fixture, profile);
+                    const record = {status: generated.status, target: profile.target, numericProfile: profile.numericProfile};
+                    entry.compiler[profile.id] = record;
+                    if (generated.status === 'expected-refusal') record.diagnostics = generated.diagnostics;
+                    else {
+                        record.generatedC = {bytes: Buffer.byteLength(generated.c), sha256: digest(generated.c)};
+                        assert.deepEqual(generated.sourceMap, prepared.sourceMap, `${fixture.id}: compiler source map differs`);
+                        if (!options.staticOnly && profile.target === 'native') {
+                            if (entry.references[profile.id].status === 'failed') record.execution = {status: 'blocked-by-reference-failure'};
+                            else record.execution = await compiledRun(fixture, profile, generated, entry.references[profile.id], options, String(index).padStart(3, '0'));
+                        }
+                    }
+                } catch (error) {
+                    entry.compiler[profile.id] = {status: 'failed', message: error.message};
+                    report.failures.push({id: fixture.id, stage: `${profile.id}-compiler`, message: error.message});
+                }
+            }
+        } catch (error) {
+            entry.preparation = {status: 'failed', message: error.message};
+            report.failures.push({id: fixture.id, stage: 'preparation', message: error.message});
+        }
+        await saveReport(report, options.output);
+        options.onProgress?.({completed: index + 1, total: fixtures.length, id: fixture.id, failures: report.failures.length});
+    }
+    const records = report.fixtures.flatMap(fixture => Object.values(fixture.compiler));
+    const references = report.fixtures.flatMap(fixture => Object.values(fixture.references));
+    report.totals = {
+        prepared: report.fixtures.filter(fixture => fixture.preparation.status === 'prepared').length,
+        emitted: records.filter(record => record.status === 'emitted').length,
+        expectedRefusals: records.filter(record => record.status === 'expected-refusal').length,
+        interpreterExecutions: references.filter(reference => ['completed', 'error'].includes(reference.status)).length,
+        unavailableNativePinReferences: references.filter(reference => reference.status === 'unavailable-host-feature').length,
+        compiledExecutions: records.filter(record => record.execution?.status === 'executed').length,
+        exactComparisons: records.filter(record => record.execution?.comparison?.startsWith('exact-')).length,
+        failures: report.failures.length
+    };
+    report.status = report.failures.length ? 'failed' : 'passed';
+    report.finishedAt = new Date().toISOString();
+    await saveReport(report, options.output);
+    return report;
+}
+
+async function main() {
+    const options = {};
+    for (let i = 2; i < process.argv.length; i++) {
+        const argument = process.argv[i];
+        if (argument === '--static') options.staticOnly = true;
+        else {
+            const key = {'--output': 'output', '--work-dir': 'workDir', '--native-executable': 'nativeExecutable',
+                '--wasm-module': 'wasmModule', '--cc': 'cc'}[argument];
+            if (!key || !process.argv[i + 1]) throw new Error(`Unknown or incomplete argument: ${argument}`);
+            options[key] = key === 'cc' ? process.argv[++i] : path.resolve(process.argv[++i]);
+        }
+    }
+    options.onProgress = value => {
+        if (value.failures || value.completed % 10 === 0 || value.completed === value.total)
+            console.log(`${value.completed}/${value.total} programs; ${value.failures} failures; ${value.id}`);
+    };
+    const report = await auditCorpus(options);
+    console.log(JSON.stringify({status: report.status, census: report.census, totals: report.totals, failures: report.failures}, null, 2));
+    if (report.status !== 'passed') process.exitCode = 1;
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    main().catch(error => { console.error(error); process.exitCode = 1; });
+}

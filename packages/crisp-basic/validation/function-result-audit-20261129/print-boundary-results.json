@@ -1,0 +1,1311 @@
+{
+  "compilerSha256": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+  "cases": [
+    {
+      "name": "literal-minus",
+      "source": "PRINT \"a\"-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "literal-plus-negative",
+      "source": "PRINT \"a\"+-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "literal-plus-negative.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "literal-plus-negative.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "concatenation-minus",
+      "source": "PRINT \"a\"+\"b\"-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "ab        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "ab        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "ab        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "ab        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "concatenation-right-parentheses",
+      "source": "PRINT \"a\"+(\"b\"-1)\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 27,
+              "message": "Missing )",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "concatenation-right-parentheses.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "concatenation-right-parentheses.bas:1:15: expected ), found -"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 27,
+              "message": "Missing )",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "concatenation-right-parentheses.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "concatenation-right-parentheses.bas:1:15: expected ), found -"
+          }
+        }
+      ]
+    },
+    {
+      "name": "parenthesized-string-minus",
+      "source": "PRINT (\"a\")-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "parenthesized-subtraction",
+      "source": "PRINT (\"a\"-1)\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 27,
+              "message": "Missing )",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "parenthesized-subtraction.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "parenthesized-subtraction.bas:1:11: expected ), found -"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 27,
+              "message": "Missing )",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "parenthesized-subtraction.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "parenthesized-subtraction.bas:1:11: expected ), found -"
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-variable-minus",
+      "source": "a$=\"a\"\nPRINT a$-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-array-minus",
+      "source": "DIM a$(1)\na$(1)=\"a\"\nPRINT a$(1)-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-builtin-minus",
+      "source": "PRINT LEFT$(\"abc\",1)-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "numeric-builtin-minus",
+      "source": "PRINT LEN(\"abc\")-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         2\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         2\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         2\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         2\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "plain-function-string-minus",
+      "source": "PRINT FNvalue-1\nEND\nDEF FNvalue=\"a\"\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "dollar-function-number-minus",
+      "source": "PRINT FNvalue$-1\nEND\nDEF FNvalue$=5\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         4\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         4\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         4\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "         4\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "function-branch-string",
+      "source": "PRINT FNvalue(1)-1\nEND\nDEF FNvalue(n)\nIF n THEN =\"a\"\n=5\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "function-branch-string.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "function-branch-string.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "function-branch-number",
+      "source": "PRINT FNvalue(0)-1\nEND\nDEF FNvalue(n)\nIF n THEN =\"a\"\n=5\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         4\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "function-branch-number.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "         4\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "function-branch-number.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "function-branch-both",
+      "source": "PRINT FNvalue(1)-1\nPRINT FNvalue(0)-1\nEND\nDEF FNvalue(n)\nIF n THEN =\"a\"\n=5\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n         4\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "function-branch-both.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -1\r\n         4\r\n"
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "function-branch-both.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "comparison-right-string-minus",
+      "source": "PRINT \"a\"=\"a\"-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "comparison-right-string-multiply",
+      "source": "PRINT \"a\"=\"a\"*2\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "        -1",
+            "error": {
+              "kind": "basic",
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "comparison-right-string-multiply.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "comparison-right-string-multiply.bas:1:14: unsupported expression *"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "        -1",
+            "error": {
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "comparison-right-string-multiply.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "comparison-right-string-multiply.bas:1:14: unsupported expression *"
+          }
+        }
+      ]
+    },
+    {
+      "name": "comparison-parentheses-minus",
+      "source": "PRINT (\"a\"=\"a\")-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -2\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -2\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -2\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -2\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "comparison-not-equal-minus",
+      "source": "PRINT \"a\"<>\"b\"-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "comparison-right-concat-minus",
+      "source": "PRINT \"a\"=\"a\"+\"\"-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "comparison-numeric-right",
+      "source": "PRINT 1=2-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "concatenation-unary-right",
+      "source": "PRINT \"a\"+-FNvalue\nEND\nDEF FNvalue\nPRINT \"side\"\n=1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "side\r\n",
+            "error": {
+              "kind": "basic",
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "concatenation-unary-right.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "side\r\n",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "side\r\n",
+            "error": {
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "concatenation-unary-right.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "side\r\n",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "minus-side-effect",
+      "source": "PRINT \"a\"-FNvalue\nEND\nDEF FNvalue\nPRINT \"side\"\n=1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "aside\r\n        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "aside\r\n        -1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "aside\r\n        -1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "aside\r\n        -1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "minus-power",
+      "source": "PRINT \"a\"-2^2\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a         4\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a         4\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a         4\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a         4\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "minus-multiplication",
+      "source": "PRINT \"a\"-2*3\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -6\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -6\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a        -6\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a        -6\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "minus-comparison",
+      "source": "PRINT \"a\"-1=0\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a         0\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a         0\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a         0\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a         0\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-multiply",
+      "source": "PRINT \"a\"*2\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "a",
+            "error": {
+              "kind": "basic",
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "string-multiply.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "string-multiply.bas:1:10: unsupported expression *"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "a",
+            "error": {
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "string-multiply.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "string-multiply.bas:1:10: unsupported expression *"
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-power",
+      "source": "PRINT \"a\"^2\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "a",
+            "error": {
+              "kind": "basic",
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "string-power.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "string-power.bas:1:10: unsupported expression ^"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "a",
+            "error": {
+              "code": 255,
+              "message": "Address-of is not available in the CrispBASIC WASM backend",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "string-power.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "string-power.bas:1:10: unsupported expression ^"
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-and",
+      "source": "PRINT \"a\" AND 1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "a",
+            "error": {
+              "kind": "basic",
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "string-and.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "string-and.bas:1:11: unsupported expression AND"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "a",
+            "error": {
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "string-and.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "string-and.bas:1:11: unsupported expression AND"
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-shift",
+      "source": "PRINT \"a\"<<1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "string-shift.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "string-shift.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "numeric-minus-string",
+      "source": "PRINT 1-\"a\"\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "numeric-minus-string.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "numeric-minus-string.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "string-concat-number",
+      "source": "PRINT \"a\"+1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "string-concat-number.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 6,
+              "message": "Type mismatch",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "string-concat-number.bas"
+            }
+          },
+          "compiled": {
+            "status": 1,
+            "text": "",
+            "stderr": "BASIC line 1: type mismatch: number required\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "assignment-minus",
+      "source": "a$=\"a\"-1\nPRINT a$\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "assignment-minus.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "assignment-minus.bas:1:7: unexpected - after statement"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 16,
+              "message": "Syntax error",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "assignment-minus.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "assignment-minus.bas:1:7: unexpected - after statement"
+          }
+        }
+      ]
+    },
+    {
+      "name": "argument-minus",
+      "source": "PRINT LEN(\"a\"-1)\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "kind": "basic",
+              "code": 27,
+              "message": "Missing )",
+              "basicLine": 1,
+              "line": 1,
+              "filename": "argument-minus.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "argument-minus.bas:1:14: expected ), found -"
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "error",
+            "exitCode": 1,
+            "text": "",
+            "error": {
+              "code": 27,
+              "message": "Missing )",
+              "basicLine": 1,
+              "kind": "basic",
+              "line": 1,
+              "filename": "argument-minus.bas"
+            }
+          },
+          "compiled": {
+            "status": "refused",
+            "error": "argument-minus.bas:1:14: expected ), found -"
+          }
+        }
+      ]
+    },
+    {
+      "name": "separated-negative",
+      "source": "PRINT \"a\";-1\nEND\n",
+      "backends": [
+        {
+          "backend": "native",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a-1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a-1\r\n",
+            "stderr": ""
+          }
+        },
+        {
+          "backend": "wasm",
+          "reference": {
+            "status": "completed",
+            "exitCode": 0,
+            "text": "a-1\r\n"
+          },
+          "compiled": {
+            "status": 0,
+            "text": "a-1\r\n",
+            "stderr": ""
+          }
+        }
+      ]
+    }
+  ]
+}

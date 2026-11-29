@@ -1,0 +1,194 @@
+{
+  "repository": "CrispStrobe/crispbasic",
+  "main": "6084d4e10a32ce5f4b3b1b027351b3e61057281d",
+  "branches": [
+    {
+      "name": "audit/bbcsdl-compatibility-20261128",
+      "sha": "b5870fb0e5afaa18d310e25f5d5c0b42882d21a7"
+    },
+    {
+      "name": "audit/compiler-semantics-20261128",
+      "sha": "218ae611d7881d52b4e943485370eeb477cd393b"
+    },
+    {
+      "name": "audit/parser-syntax-20261128",
+      "sha": "434f05dcd1c3b58b727eb3d097ad9290566d6af1"
+    },
+    {
+      "name": "audit/repository-corpus-20261128",
+      "sha": "d83a1e55e55b9dd9e652e544f9260d579bc28248"
+    },
+    {
+      "name": "brickwright-mirror",
+      "sha": "a297da88e0bf7046103ba4c1f0732b83a6fcfbcb"
+    },
+    {
+      "name": "codex/ack-language-plan-20261129",
+      "sha": "86abfbbac0aa38324ac2e39bb36c035abbab1d64"
+    },
+    {
+      "name": "evidence/compiler-main-boards-20261128",
+      "sha": "4faf7539acec5d96bc30ba8c4649cb0b58a28f5c"
+    },
+    {
+      "name": "feat/bundle-c99-compiler",
+      "sha": "550f8396fdb652a1a14e3635681244d2d21e59dc"
+    },
+    {
+      "name": "feat/standalone-board-target-pins",
+      "sha": "1c3598e96b8963c93bebea5ed3ab0b59ad0969e0"
+    },
+    {
+      "name": "fix/byte-swap-slice-20261128",
+      "sha": "2eecf2e3d0597d7d765d23ae17346dc01037ff7f"
+    },
+    {
+      "name": "fix/ci-five-board-fixtures-20261128",
+      "sha": "46d2ce8813b85a3cf68b9680813213e62f452075"
+    },
+    {
+      "name": "fix/cli-text-binary-routing-20261128",
+      "sha": "90203121bb9c120a2ba396a73839d59044db95e0"
+    },
+    {
+      "name": "fix/compiler-format-control-20261128",
+      "sha": "90b568b0aa9078154848ce6292178f0b3eef4ee0"
+    },
+    {
+      "name": "fix/compiler-function-result-types-20261129",
+      "sha": "63bef32214e8061e7cbd7dbfeb371921c753bcb7"
+    },
+    {
+      "name": "fix/compiler-main-parity-20261128",
+      "sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951"
+    },
+    {
+      "name": "fix/compiler-string-semantics-20261129",
+      "sha": "4470081f2718c574b9d4d6b65568baabd822e59e"
+    },
+    {
+      "name": "fix/compiler-validation-20261128",
+      "sha": "eff597d992898d5d604bb95486c1b10e13d5c4ce"
+    },
+    {
+      "name": "fix/corpus-parity-and-bbc-extensions",
+      "sha": "d7b4daf030eeb981832c8e5e6fa4f2eef1aa0c31"
+    },
+    {
+      "name": "fix/refuse-native-file-io-20261128",
+      "sha": "193495250f5a49d16c73eba15a71dde75ec970af"
+    },
+    {
+      "name": "fix/thorough-audit-remediation",
+      "sha": "89695da25f0cf565ac0ea039772c708641dbcf11"
+    },
+    {
+      "name": "main",
+      "sha": "6084d4e10a32ce5f4b3b1b027351b3e61057281d"
+    },
+    {
+      "name": "switchover",
+      "sha": "9b81f4e188137ca1b3d5f0574f37f43416928c29"
+    },
+    {
+      "name": "test/compiler-extension-boards-20261128",
+      "sha": "299f962f317c75c651e15215fa0a352d18d8f1c4"
+    },
+    {
+      "name": "wip/native-file-records-20261128",
+      "sha": "48bb900f9379241d833dd0f4a91d1dcb4f263552"
+    }
+  ],
+  "prs": [
+    {
+      "number": 9,
+      "title": "Infer FN result types from definitions without guessing from names",
+      "state": "closed",
+      "mergedAt": "2026-11-29T07:25:55Z",
+      "branch": "fix/compiler-function-result-types-20261129",
+      "head": "63bef32214e8061e7cbd7dbfeb371921c753bcb7",
+      "base": "c71fa0885104ce8b070f34a87077a5ebf1a89ea9"
+    },
+    {
+      "number": 6,
+      "title": "Fix string repetition bounds, checked conversions and argument order",
+      "state": "closed",
+      "mergedAt": "2026-11-29T05:51:06Z",
+      "branch": "fix/compiler-string-semantics-20261129",
+      "head": "4470081f2718c574b9d4d6b65568baabd822e59e",
+      "base": "02a561e5c26f3373fab7560938b9889021111676"
+    },
+    {
+      "number": 10,
+      "title": "Give the board-target sync its own pin; make the WASM release dry-runnable",
+      "state": "open",
+      "mergedAt": null,
+      "branch": "feat/standalone-board-target-pins",
+      "head": "1c3598e96b8963c93bebea5ed3ab0b59ad0969e0",
+      "base": "6084d4e10a32ce5f4b3b1b027351b3e61057281d"
+    },
+    {
+      "number": 7,
+      "title": "docs: define CrispBASIC boundaries for ACK integration",
+      "state": "closed",
+      "mergedAt": "2026-11-29T06:27:45Z",
+      "branch": "codex/ack-language-plan-20261129",
+      "head": "86abfbbac0aa38324ac2e39bb36c035abbab1d64",
+      "base": "eaa67ea66141c048f7ad3e024ddeefbc280bd444"
+    },
+    {
+      "number": 8,
+      "title": "Align compiled expression, control-flow, assignment and raw VDU parity with BBCSDL",
+      "state": "closed",
+      "mergedAt": "2026-11-29T06:23:45Z",
+      "branch": "fix/corpus-parity-and-bbc-extensions",
+      "head": "d7b4daf030eeb981832c8e5e6fa4f2eef1aa0c31",
+      "base": "eaa67ea66141c048f7ad3e024ddeefbc280bd444"
+    },
+    {
+      "number": 5,
+      "title": "Preserve valid UTF-8 BASIC across compiler, interpreter and bundle file routes",
+      "state": "closed",
+      "mergedAt": "2026-11-28T23:56:01Z",
+      "branch": "fix/cli-text-binary-routing-20261128",
+      "head": "90203121bb9c120a2ba396a73839d59044db95e0",
+      "base": "155ad5a9a78487580a3bf9f89b03390a775a155b"
+    },
+    {
+      "number": 4,
+      "title": "Audit BBCSDL syntax across parser and compiler paths",
+      "state": "closed",
+      "mergedAt": "2026-11-28T23:17:19Z",
+      "branch": "audit/bbcsdl-compatibility-20261128",
+      "head": "b5870fb0e5afaa18d310e25f5d5c0b42882d21a7",
+      "base": "0c0999b23091fce2859315aca9e14a2f51c8acee"
+    },
+    {
+      "number": 3,
+      "title": "Fix the five-fixture MCU CI receipt census",
+      "state": "closed",
+      "mergedAt": "2026-11-28T22:12:41Z",
+      "branch": "fix/ci-five-board-fixtures-20261128",
+      "head": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "base": "15693cec5c790ee1b60370c19a817ddebc324536"
+    },
+    {
+      "number": 2,
+      "title": "Correct compiler semantics for newly merged BASIC extensions",
+      "state": "closed",
+      "mergedAt": "2026-11-28T21:19:35Z",
+      "branch": "fix/compiler-main-parity-20261128",
+      "head": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "base": "aa65dccf9f021d5a7abd42b4332ea8eb30439527"
+    },
+    {
+      "number": 1,
+      "title": "Add full SDL bundles and an independent C99 compiler with MCU qualification",
+      "state": "closed",
+      "mergedAt": "2026-11-28T20:01:57Z",
+      "branch": "feat/bundle-c99-compiler",
+      "head": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "base": "7626346440b7dad4691b2e9e782ad2bf3e1e083e"
+    }
+  ]
+}

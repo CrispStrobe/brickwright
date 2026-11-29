@@ -1,0 +1,27 @@
+{
+  "base": "c71fa0885104ce8b070f34a87077a5ebf1a89ea9",
+  "paths": {
+    "COMPILER.md": "35ceb5b1c30d04139f7d31022f667322e068f65a4e189a88e314788ea624f203",
+    "src/compiler/index.mjs": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+    "tests/compiler-function-results.mjs": "1b118ee0229ce13bdab7d10bc799db430e46bf7754bb23c2ef2b85cf8c507132",
+    "tests/compiler-storage-extensions-wasm.test.mjs": "e32100de5792b2a18bd5e86fb6d778bd9e14943f0ac05678d49946c28e261ae0",
+    "tests/compiler-storage-extensions.test.mjs": "3b090de838f5c7d3bd0a371f852642bbff7d12f3fdb6e3e06aaca6ee308fbea9"
+  },
+  "patchSha256": "2a205f850daa49488e89513266e154714d289d9780363ecb49f73020dbad9f68",
+  "gitBlobs": {
+    "COMPILER.md": "78854e143136f994769287e8ab8b59b75affcb7a",
+    "src/compiler/index.mjs": "4b30bafa99e73ffddc34ae948663e899cf59ddee",
+    "tests/compiler-function-results.mjs": "9c741107249a6a51ac133b30c526d8b97db14708",
+    "tests/compiler-storage-extensions-wasm.test.mjs": "f5ccb1086acd0df137f9d5206bafcd0f64154a08",
+    "tests/compiler-storage-extensions.test.mjs": "d47654379deedcfbfd9e266b12a512e557d0385d"
+  },
+  "referenceSha256": {
+    "crispbasic-native": "afad67a815369c2a8f0786abb9af73e00fd0b9f0444e40a9e5dc03117bc6cdf6",
+    "native-build.json": "392dbcc5f1b0974281cf2e5d3839f23f6c078b7f4af6e38a6dbec25080e02f58",
+    "wasm/crispbasic.mjs": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+    "wasm/crispbasic.wasm": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "wasm/build.json": "e5f5bae2ae0eb6a5166fb30e1394e7ea193619b416fa07778b548e55276ea164"
+  },
+  "upstreamInterpreterCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "runtimeUnchangedSha256": "a2cbbc61caf5826e3074c641016ef9ed82b60d52c00f45c369f781b45f4fe1c8"
+}

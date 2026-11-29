@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256",
+  "members": {
+    "README.md": {
+      "bytes": 1767,
+      "sha256": "1803cabc79a1a6cce2352957d002826bb767bf7336893bb591a0fbc0450ad3f5"
+    },
+    "artifacts/arduino-uno-console.c": {
+      "bytes": 55633,
+      "sha256": "46eb3fb99058da00db57b024466de58961818310f93617cc7a08420df3c1698b"
+    },
+    "artifacts/arduino-uno-console.elf": {
+      "bytes": 72880,
+      "sha256": "59f79cc85b472759f8e90efbbd587ecafe58ee370c91e7a58b306c411a1f98bd"
+    },
+    "artifacts/arduino-uno-console.hex": {
+      "bytes": 71318,
+      "sha256": "e3bf0b24ef60f129e8a5dfd6a24aae40c7c4f67058c4a12d12332a5f6e4199c3"
+    },
+    "artifacts/arduino-uno-console.json": {
+      "bytes": 3540,
+      "sha256": "d08c4b67c50057c20dd07f22e7638bd9d9112110024c117e6e153c0affd3867c"
+    },
+    "artifacts/arduino-uno-decimal.c": {
+      "bytes": 59127,
+      "sha256": "f04563b9ee231ce9a02bb4d146433ad164d10c95ec3690d2f8c48cac7959e8bf"
+    },
+    "artifacts/arduino-uno-decimal.elf": {
+      "bytes": 54348,
+      "sha256": "492c16af3f5ad1fcb1e996383d3a3ac81d14cb09bac02c86829320aacbabef12"
+    },
+    "artifacts/arduino-uno-decimal.hex": {
+      "bytes": 53289,
+      "sha256": "3c13475f724cbc9fac4d5fe1edf8894ce67cd8eda22033a53f8479a27df47bfe"
+    },
+    "artifacts/arduino-uno-decimal.json": {
+      "bytes": 3889,
+      "sha256": "68e620bc0ba75a52671929122e4f95ce805708a1bcd5268245f1c995de3263e4"
+    },
+    "artifacts/arduino-uno-formatted-data.c": {
+      "bytes": 57727,
+      "sha256": "2f8133118dec67e0a93f82808781e1baf5d82a287cd03e23614a381cf8410831"
+    },
+    "artifacts/arduino-uno-formatted-data.elf": {
+      "bytes": 54992,
+      "sha256": "55f58885b6b7d08f2504ba377e4ed8a76745651d3d026f36629ab6ee930cdaab"
+    },
+    "artifacts/arduino-uno-formatted-data.hex": {
+      "bytes": 53236,
+      "sha256": "caad7a6615b0168dc69a3206c304edf5a261879f7e7f3397ee7fbde3fd5f154c"
+    },
+    "artifacts/arduino-uno-formatted-data.json": {
+      "bytes": 3529,
+      "sha256": "2fe67db6bd8473854949d684675e1909d2c5422b787e514253057183fac2949c"
+    },
+    "artifacts/arduino-uno-overflow.c": {
+      "bytes": 53999,
+      "sha256": "444e509b9073404f97705639fbd4a5b5cccae8ba6643700efe51a540848210ea"
+    },
+    "artifacts/arduino-uno-overflow.elf": {
+      "bytes": 47536,
+      "sha256": "9dd4f3bbe032a7075e6ad86716af729c5dfc77caab0bc1ed754a5106f9ec1ec5"
+    },
+    "artifacts/arduino-uno-overflow.hex": {
+      "bytes": 43770,
+      "sha256": "3dc4f563f663b7e4a2a9237814ff17cefd4aef9c5225508d11ced6152a2a2a0b"
+    },
+    "artifacts/arduino-uno-overflow.json": {
+      "bytes": 3907,
+      "sha256": "f02f8637f0b2acc85774c7c5cd18cdd5ede144b33b60a88c8c8bf2da1eca0b1b"
+    },
+    "artifacts/arduino-uno-pins.c": {
+      "bytes": 53934,
+      "sha256": "7eefd8d8809b04f47b45b2ec71725b99e72416191a0d318166aac839bdc0bb04"
+    },
+    "artifacts/arduino-uno-pins.elf": {
+      "bytes": 31508,
+      "sha256": "f08bdfd19a863b639f9d0379cecc85318b41fd61e88dc320ce0e2d74be03306b"
+    },
+    "artifacts/arduino-uno-pins.hex": {
+      "bytes": 21041,
+      "sha256": "61e32f0ad959ee4668c858a5278fbfb3200d2feea9cf94f1d61e404246284b9c"
+    },
+    "artifacts/arduino-uno-pins.json": {
+      "bytes": 5620,
+      "sha256": "ae15de9ef91dcbb172d0ca33b059250381dc55189c38f9aee9ef9b594ec67ea3"
+    },
+    "artifacts/arduino-uno.json": {
+      "bytes": 23948,
+      "sha256": "f4775a72907d49426c544296cd83e4075a719e21531837aecf6455b4e2fbc03a"
+    },
+    "artifacts/pico-console.bin": {
+      "bytes": 67080,
+      "sha256": "78051018d99ec00c2e8ecb3804751938adae4a8548a75fc2e435bd083fc8fa2d"
+    },
+    "artifacts/pico-console.c": {
+      "bytes": 53717,
+      "sha256": "d8525658fab60dfb88aa178f00138dd555ac5a36361a77876a2b718d53844429"
+    },
+    "artifacts/pico-console.elf": {
+      "bytes": 779068,
+      "sha256": "2857043e5c870d3de581cecf031b95c0aa1134f24dd21506576c22b7f478249b"
+    },
+    "artifacts/pico-console.json": {
+      "bytes": 3193,
+      "sha256": "e552e097eb5aa3820dc9dba97d39e6438b0ab412143f8f6f229b214c07fe787f"
+    },
+    "artifacts/pico-console.uf2": {
+      "bytes": 134656,
+      "sha256": "9d18cf3cb7e7a5efc99580576e582c4dba0def7d7f29787cad205ca13de051fe"
+    },
+    "artifacts/pico-decimal.bin": {
+      "bytes": 50656,
+      "sha256": "51d72b30f77acd40f0268189e623192b705079f991796c5a9bc818588e5f4825"
+    },
+    "artifacts/pico-decimal.c": {
+      "bytes": 57211,
+      "sha256": "940208fe81ae5479764ebe9e7f263ef3d756a889ddb25722b5c4d6f1e634ec57"
+    },
+    "artifacts/pico-decimal.elf": {
+      "bytes": 673560,
+      "sha256": "5e1b2f2c5356cac33e98a37d37931d605d5cf3fa4aa4bc69d5f2bb6ae4767cc7"
+    },
+    "artifacts/pico-decimal.json": {
+      "bytes": 3538,
+      "sha256": "553c6b673044168923f2e90e12685fe2fed8989c6ca1962f91f77fa04b3b35fb"
+    },
+    "artifacts/pico-decimal.uf2": {
+      "bytes": 101376,
+      "sha256": "496d1abb04c202fed88f0b91e9f10a93204958295ee34cf72a666ccf615bd108"
+    },
+    "artifacts/pico-formatted-data.bin": {
+      "bytes": 50744,
+      "sha256": "ada608f98e085075951817110c683edc0eeebe7aa419d985db6ae7ab2f916d45"
+    },
+    "artifacts/pico-formatted-data.c": {
+      "bytes": 55811,
+      "sha256": "993ce4a7d85b9b2090c90d043ab69ba148b8c663018076871049da945e7699e8"
+    },
+    "artifacts/pico-formatted-data.elf": {
+      "bytes": 673640,
+      "sha256": "4cc059fe686c4bd3484eb0a5ee33f75e533553761a5d92f8d1206f790b63e84d"
+    },
+    "artifacts/pico-formatted-data.json": {
+      "bytes": 3185,
+      "sha256": "2d441a568d58c72348cd1b6036e7af4d724f91f7db331d61ac94cb2cbec56cd1"
+    },
+    "artifacts/pico-formatted-data.uf2": {
+      "bytes": 101888,
+      "sha256": "2c8a46fae6fd5ff7137db0ab8042b02a8661669d36316cecbb5f00c9a2dda99b"
+    },
+    "artifacts/pico-overflow.bin": {
+      "bytes": 48632,
+      "sha256": "ec964b3e53bb4c3165c05af70f451aa6133ccb51f58f8603d81af396a8ef128a"
+    },
+    "artifacts/pico-overflow.c": {
+      "bytes": 52083,
+      "sha256": "0ad124b726ab11ebdcdd1ff2d6b959fb398b7f19b9208e909027b4d4febeb2f6"
+    },
+    "artifacts/pico-overflow.elf": {
+      "bytes": 656856,
+      "sha256": "6512149118c09e54113d3f523b32d7f8647bcfcaaeaac23fcedd685c95163043"
+    },
+    "artifacts/pico-overflow.json": {
+      "bytes": 3564,
+      "sha256": "9c48063ee3c558316031a8f4b650818de29431f533a9d2fc0985c91709e4f43c"
+    },
+    "artifacts/pico-overflow.uf2": {
+      "bytes": 97280,
+      "sha256": "0326aaee83f38b132633d9b526438430f2052ef1536c127d0d0a8a58453be283"
+    },
+    "artifacts/pico-pins.bin": {
+      "bytes": 41448,
+      "sha256": "6bf802e109ff19be5b9d69240f34f215cae4e8315fe3f2b77ad28c121d602168"
+    },
+    "artifacts/pico-pins.c": {
+      "bytes": 52018,
+      "sha256": "b45dea0a7831418a961e59e9ce414a7dfdea59ff1246f76f841c0e8ba983e119"
+    },
+    "artifacts/pico-pins.elf": {
+      "bytes": 603568,
+      "sha256": "f2f54c68a133b2583ee778bd28a89b6b679e2fbf3f05c2878e2b1ee1c25d3873"
+    },
+    "artifacts/pico-pins.json": {
+      "bytes": 5264,
+      "sha256": "191e3004f01fe7d5d61b15692792c176c380651e3b6f7e0878623a408a7a1de6"
+    },
+    "artifacts/pico-pins.uf2": {
+      "bytes": 82944,
+      "sha256": "98bc62f4f5df08178501f92fb63805da0dec522b23ae6668685edd6cc1e51718"
+    },
+    "artifacts/pico.json": {
+      "bytes": 21782,
+      "sha256": "160bf72011dcb60a73f9a74ba48619fdd8f0bdaefee819a5646f2fcddeb07e08"
+    },
+    "artifacts/pico.log": {
+      "bytes": 178,
+      "sha256": "8546d026e0c56ba845629ce992b09ba489929e35237ec2c37d6643a94c9c88d4"
+    },
+    "artifacts/uno.log": {
+      "bytes": 176,
+      "sha256": "9eb41c0d4d16b48db1d4f9caf569c0754f05bcd0cecb61a20085562c8b2268a6"
+    },
+    "examples/compiler/console.bas": {
+      "bytes": 196,
+      "sha256": "5352a70d796ff9785ac51293bdfc4e77c39b49305cf077a1f0e3bf5f712820a7"
+    },
+    "examples/compiler/decimal.bas": {
+      "bytes": 447,
+      "sha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf"
+    },
+    "examples/compiler/formatted-data.bas": {
+      "bytes": 168,
+      "sha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6"
+    },
+    "examples/compiler/overflow.bas": {
+      "bytes": 159,
+      "sha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32"
+    },
+    "examples/compiler/pins.bas": {
+      "bytes": 199,
+      "sha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50"
+    },
+    "metadata/avr8js-installed-files.json": {
+      "bytes": 7577,
+      "sha256": "52e798b3f468ca925d7d255da3d5f1b523eeb3588e5892d3583b92ed23e81054"
+    },
+    "metadata/bbcsdl-wasm-build.json": {
+      "bytes": 6797,
+      "sha256": "be18956e4d51754038da2308b393ac372d66d490bb67c7080f26bf4f2c5da6a9"
+    },
+    "metadata/qualification.json": {
+      "bytes": 36680,
+      "sha256": "bf5ca02c0680efc94ad41fc9dd4878982a8e1a4c015b0f340fff3feb1ea74042"
+    },
+    "metadata/rp2040js-installed-files.json": {
+      "bytes": 20948,
+      "sha256": "b8daa2a53009cb5f158beb49faed1d894d7206cdc81b95e09951b45a4435cec6"
+    },
+    "notices/BBCSDL-LICENSE.txt": {
+      "bytes": 891,
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+    },
+    "notices/GPL-2.txt": {
+      "bytes": 17984,
+      "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
+    },
+    "notices/GPL-3.txt": {
+      "bytes": 35149,
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "notices/LGPL-2.1.txt": {
+      "bytes": 26419,
+      "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+    },
+    "notices/avr-libc-copyright.txt": {
+      "bytes": 6057,
+      "sha256": "3e825564b578ea42ae4f45bb72ae49034a05424e7b1cc501419f3c149867eeb9"
+    },
+    "notices/avr8js-LICENSE.txt": {
+      "bytes": 1082,
+      "sha256": "71d092fa8944eb36ce929756f620ee5bf31f119d5f78a6941dc04d48f504177b"
+    },
+    "notices/crispbasic-LICENSE.txt": {
+      "bytes": 1520,
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+    },
+    "notices/crispbasic-THIRD-PARTY-NOTICES.md": {
+      "bytes": 5119,
+      "sha256": "498c833e288e8bc716ba58c516fb6d7baef9c317d0286397866a68239c440f50"
+    },
+    "notices/gcc-14-copyright-and-runtime-exception.txt": {
+      "bytes": 69004,
+      "sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79"
+    },
+    "notices/gcc-arm-none-eabi-package-copyright.txt": {
+      "bytes": 522,
+      "sha256": "ba40708beab7133c5b5bc25f28b4fc677617aabdb1368c1889b859b335edf0a1"
+    },
+    "notices/gcc-avr-package-copyright.txt": {
+      "bytes": 1157,
+      "sha256": "e17e31b16e57bdad8ff764939a7278345ec779daa9608b89024aed6a8a4bea70"
+    },
+    "notices/newlib-copyright.txt": {
+      "bytes": 36391,
+      "sha256": "0383bc85177c121b1ee5e00ff07f51d0cab2dd5bbe51875fdff01a91c234c3ae"
+    },
+    "notices/pico-sdk-CMSIS-LICENSE.txt": {
+      "bytes": 11357,
+      "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+    },
+    "notices/pico-sdk-LICENSE.txt": {
+      "bytes": 1489,
+      "sha256": "483f865953435b66c443dee7558debe3cc3cf8fcbb6a112fd9fc6a795d53f1f6"
+    },
+    "notices/pico-sdk-printf-LICENSE.txt": {
+      "bytes": 1080,
+      "sha256": "3fd3a80a06465d0b4affa1d1a16e18a8d2ef42a52eb52060109ae12f1f878f72"
+    },
+    "notices/rp2040js-LICENSE.txt": {
+      "bytes": 1098,
+      "sha256": "6e50408660451ceef1ed3934a92c9c3db270177d72987cd6570c0323142eb47f"
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "schema": "crispbasic.ci-board-fixture-replay.v1",
+  "cases": 18,
+  "actualReportsAccepted": 2,
+  "originalFailuresReproduced": 2,
+  "negativeControlsRejected": 14,
+  "results": [
+    {
+      "target": "arduino-uno",
+      "name": "original-rejects-real-five-fixture-report",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "fixed-accepts-real-five-fixture-report",
+      "expectedSuccess": true,
+      "exitStatus": 0
+    },
+    {
+      "target": "arduino-uno",
+      "name": "missing-formatted-data",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "duplicate-fixture-identity",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "summary-build-only",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "fixture-build-only",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "single-cold-boot",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "unchecked-formatted-uart",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "arduino-uno",
+      "name": "wrong-overflow-uart-mode",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "original-rejects-real-five-fixture-report",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "fixed-accepts-real-five-fixture-report",
+      "expectedSuccess": true,
+      "exitStatus": 0
+    },
+    {
+      "target": "pico",
+      "name": "missing-formatted-data",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "duplicate-fixture-identity",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "summary-build-only",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "fixture-build-only",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "single-cold-boot",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "unchecked-formatted-uart",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    },
+    {
+      "target": "pico",
+      "name": "wrong-overflow-uart-mode",
+      "expectedSuccess": false,
+      "exitStatus": 1
+    }
+  ]
+}

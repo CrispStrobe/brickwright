@@ -1,0 +1,244 @@
+{
+  "schema": 1,
+  "tested_commit": "ea632a58cc76d4271fdf275f82e4e349012ddef5",
+  "tested_tree": "e88a0b90808e767a3cee112d970cd57706dfc9cf",
+  "compiler_inputs": [
+    {
+      "path": "src/compiler/index.mjs",
+      "sha256": "dda20d16e01d42ceb3513e044d14c79edaf21bfae9e5c24b15b742ada1ac37c3",
+      "bytes": 65890
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b",
+      "bytes": 10773
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "sha256": "c0651a7950a2028f02d7d279a2684ed797b61a47e989ff5775b7495d2a9e8ed3",
+      "bytes": 47777
+    },
+    {
+      "path": "tests/compiler-bbc-extensions.test.mjs",
+      "sha256": "e567f88b78117a8412f0d0bccd454febb75f293e3cb53ed2ee1a232e2ea4a776",
+      "bytes": 5187
+    },
+    {
+      "path": "tests/compiler-cli.test.mjs",
+      "sha256": "439fff2a8c01abde305d466b2972d18ec3566bf336f170566571536e5e2d04d7",
+      "bytes": 4244
+    },
+    {
+      "path": "tests/compiler-corpus.mjs",
+      "sha256": "9f14b845339e242358707c029c23b2ef4469bef784d6506d59c4774b37a147a9",
+      "bytes": 8757
+    },
+    {
+      "path": "tests/compiler-data-cases.mjs",
+      "sha256": "9b1d77beaa54d3af437ddf15a4bed1860fdf390ea6f23797a330d9d97b81d739",
+      "bytes": 5681
+    },
+    {
+      "path": "tests/compiler-data-wasm.test.mjs",
+      "sha256": "3f8e9f4e1c4eea0423f722fa69c8770a3ab4bf2b846d114c1a57b380a146c96c",
+      "bytes": 268
+    },
+    {
+      "path": "tests/compiler-data.test.mjs",
+      "sha256": "feb9c3ebed7aaa58284a67130cd64260fe69a6ea00d2b029492daaab77614839",
+      "bytes": 314
+    },
+    {
+      "path": "tests/compiler-decimal.test.mjs",
+      "sha256": "5b313d2df7ca255b2a961df5533c0ce30fe7bb99008fcb209a92eb780d39206a",
+      "bytes": 4520
+    },
+    {
+      "path": "tests/compiler-for-runner.mjs",
+      "sha256": "bb3b3cdbec39d141a5422e6e453caeb8b29e8bba9e400653ce7be9fa826fdb04",
+      "bytes": 3464
+    },
+    {
+      "path": "tests/compiler-for-wasm.test.mjs",
+      "sha256": "846671cf2fbed0d611e981110c70d5ab514f0edf8e9715640cfecd85c565b8d2",
+      "bytes": 268
+    },
+    {
+      "path": "tests/compiler-for.test.mjs",
+      "sha256": "8db12645128827e395e293c57e59f28c7daa7958290441fa67a815e7ce25a5ff",
+      "bytes": 405
+    },
+    {
+      "path": "tests/compiler-format-fixtures.mjs",
+      "sha256": "46453be11e931d5e7a31fc58338b754ef3730e2bb4a7e923c7571fa71cc5b091",
+      "bytes": 2379
+    },
+    {
+      "path": "tests/compiler-format-wasm.test.mjs",
+      "sha256": "7b7ab6e8837a442b0eb7b2a5d744b2ca1183b0a7df71610f994c9a96a45bd0c9",
+      "bytes": 1312
+    },
+    {
+      "path": "tests/compiler-format.test.mjs",
+      "sha256": "721c2030f5ab0788c295325e60096d123371718433a761bc697a98c7d709b814",
+      "bytes": 840
+    },
+    {
+      "path": "tests/compiler-keyword-boundaries.test.mjs",
+      "sha256": "9901cf811f23858d222b03d0856d2c6e2f6fbbc5cc82d85abea529969d26f796",
+      "bytes": 1838
+    },
+    {
+      "path": "tests/compiler-numeric-errors.mjs",
+      "sha256": "8a4e10e46b1f75b7f7b8333e3e9b546dbb819a984691abd47dce30671e8f2404",
+      "bytes": 4950
+    },
+    {
+      "path": "tests/compiler-output-cases.mjs",
+      "sha256": "3f39c5ae0066b5f0ab814d0a97fed82b3adc932f1ebe7abbd51bf6867b367533",
+      "bytes": 6535
+    },
+    {
+      "path": "tests/compiler-output-wasm.test.mjs",
+      "sha256": "0f3f5f50d79c05c02940a6c846764fc949001a1d9dab55ec2270d8c029f80e99",
+      "bytes": 279
+    },
+    {
+      "path": "tests/compiler-output.test.mjs",
+      "sha256": "132cc327cb6dd3b1f10e78280747ba53dbcded6e82ea347000e042761d9d7e47",
+      "bytes": 330
+    },
+    {
+      "path": "tests/compiler-parity-runner.mjs",
+      "sha256": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6",
+      "bytes": 2764
+    },
+    {
+      "path": "tests/compiler-parity.test.mjs",
+      "sha256": "3dc63bb7dcd428494ce7c2fc8ffa43e861b90d71a41832deb1a7b172b3a2d57b",
+      "bytes": 276
+    },
+    {
+      "path": "tests/compiler-regression-helpers.mjs",
+      "sha256": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+      "bytes": 1392
+    },
+    {
+      "path": "tests/compiler-regressions.test.mjs",
+      "sha256": "ad8f8158702b2c8941b09ba7c13baa54b5c35c50493b3034479ab08492d5f76d",
+      "bytes": 10041
+    },
+    {
+      "path": "tests/compiler-stack.test.mjs",
+      "sha256": "f3ea48d4b3ef1baf92b3ce94e5e20e34b4fc62b9f8954308a9f42976423e4e6f",
+      "bytes": 2395
+    },
+    {
+      "path": "tests/compiler-storage-cases.mjs",
+      "sha256": "d69ef56fe7607754c3bf0b87fca9450912d3973c33e20fdef22df47cc120c84f",
+      "bytes": 10124
+    },
+    {
+      "path": "tests/compiler-storage-extensions-wasm.test.mjs",
+      "sha256": "facf14f234241c2c4c006668334ad0c93e4c1137cbe2b686b8f004b6759a446b",
+      "bytes": 291
+    },
+    {
+      "path": "tests/compiler-storage-extensions.test.mjs",
+      "sha256": "dbffa3800ec7aae8f10d27b6f453aa37fb62e351248609aba5e5324a8de1ba8c",
+      "bytes": 397
+    },
+    {
+      "path": "tests/compiler-targets.test.mjs",
+      "sha256": "e1f468342b426fac9bf3d5a8836d5d84df0414ce0a4db95d98c0d48e845d2d83",
+      "bytes": 4966
+    },
+    {
+      "path": "tests/compiler-wasm-parity.test.mjs",
+      "sha256": "832699f4e966cc3f266ddc604ae52c8f7cfcdbdeaf26370ef7cae923b721e263",
+      "bytes": 245
+    },
+    {
+      "path": "tests/compiler-wasm-regressions.test.mjs",
+      "sha256": "61eec1e9a98a350953244b8e106ab52a3b36b236fbaa21ee2a510202d5cb9e35",
+      "bytes": 1385
+    },
+    {
+      "path": "tests/compiler.test.mjs",
+      "sha256": "67043d61108825fbfd321858fe5f4f54b82d18c955c3feeed54b5b2386d69ae6",
+      "bytes": 7694
+    },
+    {
+      "path": "tests/native-test-target.mjs",
+      "sha256": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce",
+      "bytes": 1297
+    },
+    {
+      "path": "upstream.lock.json",
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+      "bytes": 2407
+    }
+  ],
+  "reference_artifacts": [
+    {
+      "path": ".build/crispbasic-native",
+      "sha256": "48216793b93d473484c5da6a38163d3de9232105ec0dbb03103284bd455cab7d",
+      "bytes": 202200
+    },
+    {
+      "path": ".build/native-build.json",
+      "sha256": "cec628327609d6a150e1f27ec2003bd7ebef82719696aca75868cab393f06072",
+      "bytes": 520
+    },
+    {
+      "path": ".build/wasm/crispbasic.mjs",
+      "sha256": "f13f7b99726c4b7455362b2b6d9446f296bc927a3caead31a7dd1b01f8506655",
+      "bytes": 43705
+    },
+    {
+      "path": ".build/wasm/crispbasic.wasm",
+      "sha256": "710bc365ab67166c92b410ec25f662cec3548d2f24b56747dff7d5cb63c9cea2",
+      "bytes": 216288
+    },
+    {
+      "path": ".build/wasm/build.json",
+      "sha256": "be18956e4d51754038da2308b393ac372d66d490bb67c7080f26bf4f2c5da6a9",
+      "bytes": 6797
+    }
+  ],
+  "toolchain": {
+    "node": "v24.22.3",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "results": [
+    {
+      "suite": "compiler core/CLI/target/decimal/refusal",
+      "command": "npm run test:compiler",
+      "passed": 55,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "compiler-core.log"
+    },
+    {
+      "suite": "all native and WASM compiler differential/regression plus output checks",
+      "command": "node --test tests/compiler-parity.test.mjs tests/compiler-regressions.test.mjs tests/compiler-for.test.mjs tests/compiler-keyword-boundaries.test.mjs tests/compiler-data.test.mjs tests/compiler-format.test.mjs tests/compiler-storage-extensions.test.mjs tests/compiler-output.test.mjs tests/compiler-wasm-parity.test.mjs tests/compiler-for-wasm.test.mjs tests/compiler-wasm-regressions.test.mjs tests/compiler-data-wasm.test.mjs tests/compiler-format-wasm.test.mjs tests/compiler-storage-extensions-wasm.test.mjs tests/compiler-output-wasm.test.mjs",
+      "passed": 348,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "compiler-parity.log"
+    }
+  ],
+  "total_unique_checks": 403,
+  "execution_environment": {
+    "native_cpu": "linux-x64",
+    "wasm": "actual BBCSDL WASM artifact from hosted build, executed in Node worker",
+    "temp_directory": "explicit workspace TMPDIR because this sandbox has no /tmp"
+  },
+  "limits": [
+    "No ARM CPU emulation or MCU firmware run by this focused local audit.",
+    "The output and storage focused logs repeat subsets of the final 403-check run and must not be added to its total.",
+    "Full parser-loader C changes on the sibling audit branch require composed-head validation."
+  ]
+}

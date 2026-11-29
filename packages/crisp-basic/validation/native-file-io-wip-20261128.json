@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "status": "INCOMPLETE_WIP_NOT_FOR_LANDING",
+  "observedAt": "2026-11-28T20:33:30.284485+00:00",
+  "baseCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+  "recordSuite": {
+    "tests": 12,
+    "passed": 9,
+    "failed": 3,
+    "skipped": 0,
+    "command": "CRISP_BASIC_TEST_NATIVE_EXECUTABLE=<fresh-bbcsdl-host> TMPDIR=<workspace-temp> node --test tests/compiler-file-io.test.mjs",
+    "log": "native-file-io-wip-20261128/file-io-tests.log"
+  },
+  "reference": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "hostSha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f"
+  },
+  "inputSha256": {
+    "src/compiler/runtime.mjs": "d4953a4ad9ac8bc32a0dcc8118e98a7403152a6f30a799c6ac9ae22a1d0981d1",
+    "tests/compiler-bbc-extensions.test.mjs": "63d99b659257f49c734a68c62bd9b947359d61ff92fc35c33a7367ef671ca10f",
+    "tests/compiler-file-io.test.mjs": "798e599cc82fe67b651c35d6d0285ce2993f573588e9ee12f9e5e62d96ff5438"
+  },
+  "logs": {
+    "file-io-tests.log": {
+      "sha256": "26acd4a05abe8300f0a81057a22bbb63e45145fc60dc06dc52841010b2ca144b",
+      "rawSha256": "f98987cccb948315c55ef271742fb9e3e9a513880cb10ced141eb15bb36438b9",
+      "sanitization": "Only the workspace prefix and trailing horizontal whitespace were normalized; all outcomes and diagnostics retained."
+    },
+    "buffer-boundaries.log": {
+      "sha256": "240754cfec0ec11733be30f4ad5dc4e39be78ac3dc7ad3bf8480c1feafc6c589",
+      "rawSha256": "240754cfec0ec11733be30f4ad5dc4e39be78ac3dc7ad3bf8480c1feafc6c589",
+      "sanitization": "Only the workspace prefix and trailing horizontal whitespace were normalized; all outcomes and diagnostics retained."
+    }
+  },
+  "fatalBufferBoundaryExperiment": {
+    "sourceCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+    "description": "Candidate record serialization plus experimental generated-C-only fatal _Exit variant; neither variant changes production main or consumer pins.",
+    "results": [
+      {
+        "length": 7,
+        "stringRecordBytes": 8,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 0
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 8
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 255,
+        "stringRecordBytes": 256,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 0
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 256
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 256,
+        "stringRecordBytes": 257,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 256
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 257
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 257,
+        "stringRecordBytes": 258,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 256
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 258
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 511,
+        "stringRecordBytes": 512,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 256
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 512
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 512,
+        "stringRecordBytes": 513,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 512
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 513
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 513,
+        "stringRecordBytes": 514,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 512
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 514
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 0
+        }
+      },
+      {
+        "length": 4096,
+        "stringRecordBytes": 4097,
+        "reference": {
+          "status": "error",
+          "output": "before\r\n",
+          "error": {
+            "kind": "basic",
+            "code": 20,
+            "message": "Number too big",
+            "basicLine": 3,
+            "line": 3,
+            "filename": "main.bas"
+          },
+          "fileBytes": 4096
+        },
+        "exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 4097
+        },
+        "_Exit": {
+          "status": 1,
+          "output": "before\r\n",
+          "error": "BASIC line 3: number too big for file record\n",
+          "fileBytes": 4096
+        }
+      }
+    ]
+  },
+  "decision": "Do not land this native-file expansion. Preserve the independent candidate codec and unweakened failing tests as WIP, and restore source-line refusal of all newly accepted compiler file-I/O forms in a separate clean correction. Interpreter and bundler file support is unaffected.",
+  "reason": "Completed record bytes and cross-readers match, but fatal errors expose BBCSDL's independent 256-byte BASIC file cache. Ordinary C exit flushes incomplete BASIC records; a measured generated-C-only _Exit alternative loses already completed blocks at intermediate sizes. Neither passes the complete observed failure behavior. No global runtime termination fix is applied here.",
+  "historicalAttribution": "The stable consumer/compiler revision 550f8396fdb652a1a14e3635681244d2d21e59dc refuses the original PRINT# reproducer. This is a regression in the subsequently added aa65 file-I/O extension.",
+  "cleanRoom": "Original arithmetic codec. Only permitted BBCSDL source was consulted as a semantic reference; no ABC, !BBC_C or other proprietary compiler was studied or copied."
+}

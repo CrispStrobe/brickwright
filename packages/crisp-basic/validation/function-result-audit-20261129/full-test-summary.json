@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "verifiedAtUtc": "2026-11-29T07:03:38.176106+00:00",
+  "baseCommit": "c71fa0885104ce8b070f34a87077a5ebf1a89ea9",
+  "sourceIdentity": "Five frozen working-tree files in frozen-inputs.json; all other executable sources unchanged from base. Evidence files were added after qualification.",
+  "command": "TMPDIR=<workspace>/brickwright-race/fn-result-fix/tmp npm run test:all",
+  "exitCode": 0,
+  "stages": [
+    {
+      "stage": "test",
+      "tests": 187,
+      "pass": 187,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "stage": "test:native",
+      "tests": 87,
+      "pass": 87,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "stage": "test:wasm",
+      "tests": 198,
+      "pass": 198,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "stage": "test:parity",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "stage": "test:compiler",
+      "tests": 57,
+      "pass": 57,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "stage": "test:compiler:parity",
+      "tests": 281,
+      "pass": 281,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    {
+      "stage": "test:compiler:wasm-parity",
+      "tests": 239,
+      "pass": 239,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  ],
+  "totals": {
+    "tests": 1060,
+    "pass": 1060,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "auditCorpus": {
+    "includedBy": "npm run test:all invokes npm run audit:corpus as its final step",
+    "status": "passed",
+    "census": {
+      "trackedBasicFiles": 22,
+      "reusableFixtures": 50,
+      "programs": 72,
+      "profiles": [
+        "native",
+        "binary64",
+        "pico",
+        "arduino-uno"
+      ]
+    },
+    "totals": {
+      "prepared": 72,
+      "emitted": 280,
+      "expectedRefusals": 8,
+      "interpreterExecutions": 130,
+      "unavailableNativePinReferences": 14,
+      "compiledExecutions": 140,
+      "exactComparisons": 126,
+      "failures": 0
+    }
+  },
+  "fullTestLogSha256": "e65abd58b02bf53fafe82da8bcdd536443b72312b13e468635f532634559c41c",
+  "corpusReceiptSha256": "10c942488a3e6c459e378324251d95b66c6743034b1eded1dca20e34a32dfec3",
+  "fiveFrozenSourcesUnchanged": true,
+  "referenceArtifactsUnchanged": true
+}

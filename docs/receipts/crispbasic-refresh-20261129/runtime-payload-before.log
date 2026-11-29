@@ -1,0 +1,44 @@
+✖ packaging produces a complete relocatable payload and a deterministic byte manifest (55.609583ms)
+✔ check rejects a missing payload without creating it (27.349939ms)
+✔ check rejects a tampered asset and repackaging repairs it (62.377664ms)
+✔ unexpected stale assets are rejected and removed by complete replacement (43.611091ms)
+✔ a changed host source refuses stale compiled artifacts before replacing an existing payload (26.084246ms)
+✔ a changed shared native patcher also invalidates the WASM build (15.647102ms)
+✔ packaging rejects a corrupt generated JavaScript module (10.53701ms)
+✔ packaging rejects a corrupt WASM binary (12.576855ms)
+✔ packaging rejects a corrupt BBCSDL licence (11.250038ms)
+✔ packaging rejects a corrupt wasm/licenses/EMSCRIPTEN-LICENSE.txt (14.415224ms)
+✔ packaging requires every distribution notice (13.147282ms)
+✔ packaging rejects an old build without local source provenance (13.271695ms)
+✔ packaging verifies the recorded WASM import surface against the compiled module (11.424663ms)
+✔ packaging rejects an incomplete upstream build record (12.515354ms)
+✔ production evidence binds emitted entry, chunks and exact runtime to the requested commit (36.005773ms)
+✔ production qualification authenticates emitted bytes instead of accepting an unchanged copied manifest (31.268898ms)
+✔ production qualification refuses a stale build identity and a page without the local GUI entry (31.827739ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 571.505149
+
+✖ failing tests:
+
+test at test/crispbasic-assets.test.mjs:59:1
+✖ packaging produces a complete relocatable payload and a deterministic byte manifest (55.609583ms)
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/artifacts/crispbasic-assets-WIm9Wc/static/crispbasic/src/detokenize.mjs' imported from /workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/artifacts/crispbasic-assets-WIm9Wc/static/crispbasic/src/wasm-session.mjs
+      at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+      at moduleResolve (node:internal/modules/esm/resolve:879:10)
+      at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+      at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+      at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+      at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+      at #resolve (node:internal/modules/esm/loader:687:17)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+      at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+      at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+    code: 'ERR_MODULE_NOT_FOUND',
+    url: 'file:///workspace/scratch/be1c59ce59d3/brickwright-crispbasic-refresh/artifacts/crispbasic-assets-WIm9Wc/static/crispbasic/src/detokenize.mjs'
+  }

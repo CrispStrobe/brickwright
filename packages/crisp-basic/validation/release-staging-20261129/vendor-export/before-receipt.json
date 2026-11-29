@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "a652223da76de5da4f542fe45f6333c541eb9b45",
+  "excluded": [
+    ".github/",
+    "tools/"
+  ],
+  "exportedFiles": 367,
+  "exportedBytes": 5614224,
+  "manifestSha256": "950db04594d0d5c05d7857d59b4b28ad64803848cff5887257f87e35f740abbd",
+  "copiedWith": "Actual Brickwright upstreamFiles/readBlob helpers",
+  "inputFiles": [
+    {
+      "name": "package.json",
+      "mode": "100644",
+      "oid": "7c7d2eff512e093c95b9294af5d8bdea16bbea25"
+    },
+    {
+      "name": "tests/release-workflow.test.mjs",
+      "mode": "100644",
+      "oid": "9b71d385fca7464557bead80fc84e66f0afcd63e"
+    }
+  ],
+  "command": "npm test",
+  "exitCode": 1,
+  "TMPDIR": "writable workspace directory",
+  "gitIndex": "all exported source files indexed, matching consumer checkout corpus discovery",
+  "log": "indexed-export-npm-test.log",
+  "logSha256": "aa45505372e3a1391063ecbb52a77dc48eac25e2ce7451d7f4e830547f9c977a",
+  "missingWorkflow": true,
+  "workflowTestPresent": true,
+  "expectedFailure": "ENOENT while reading .github/workflows/ci.yml at module import in tests/release-workflow.test.mjs",
+  "summary": {
+    "tests": 213,
+    "pass": 212,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "temporaryExportRemoved": true
+}

@@ -91,7 +91,8 @@ export function prepareSource(source, {filename = 'main.bas'} = {}) {
         }
         const match = /^[ \t]*(\d+)(.*)$/.exec(text);
         if (!match) return {line, text, blank: false, numbered: false};
-        if (/^\.|^[eE][+-]?\d/.test(match[2])) {
+        // E1 is a valid statement identifier in 10E1=7, not an exponent on 10.
+        if (/^\./.test(match[2])) {
             fail('line numbers must be whole decimal integers', 'invalid-line-number', line);
         }
         const basicLine = Number(match[1]);

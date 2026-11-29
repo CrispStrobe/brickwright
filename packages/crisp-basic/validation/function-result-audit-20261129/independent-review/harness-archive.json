@@ -1,0 +1,6 @@
+{
+  "file": "review.mjs",
+  "originalSha256": "1a3d4fb06073e3be461923eb0dc87044ce662326713c5bbc61c6ce7eab8057f2",
+  "archivedSha256": "05d694c4a254ea9f8e0820707ae242b5193fa7ede89e17125817b78d97f17539",
+  "change": "Removed only a trailing blank line for repository whitespace checks; the independent assessment and results remain byte-for-byte unchanged."
+}
