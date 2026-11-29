@@ -1,3 +1,4 @@
+import {createTpasmMachine, readTpasmCode, djgppDownload, tpasmDownload, tpasmLicense} from './tpasm-dos.js';
 import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl, cuteMouseDownload} from './imgedit-dos.js';
 import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl, cwsdpmiDownload} from './gifsicle-dos.js';
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
@@ -123,6 +124,11 @@ export const libraryMedia = [
         licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
+    {id: 'tpasm-dos', title: 'TPASM 1.12 (DOS)', machine: 'i80386', license: 'GPL-2.0-only',
+        licenseFile: tpasmLicense, freedosGuest: createTpasmMachine, readGuestCode: readTpasmCode, freedosHelp: 'tpasmHelp',
+        guestPackage: {url: tpasmDownload, title: 'TPASM 1.12 DOS ZIP', localOnly: true},
+        guestFile: {label: 'tpasmRuntime', accept: '.zip', testId: 'bw-mm-tpasm-runtime', required: true},
+        supportSource: {title: 'DJGPP 2.05 ZIP', url: djgppDownload}},
     {id: 'imgedit-dos', title: 'ImgEdit (DOS)', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: imgEditLicenseUrl, freedosGuest: createImgEditMachine, freedosHelp: 'imgEditHelp',
         guestPackage: {url: imgEditDownload, title: 'FreeDOS ImgEdit ZIP', localOnly: true},

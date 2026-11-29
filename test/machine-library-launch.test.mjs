@@ -410,3 +410,23 @@ test('ImgEdit mounts its own 24x24 indexed sprite and requires the mouse driver 
     assert.equal(pixels.filter(index => index === 1).length, 13);
     assert.equal(pixels.filter(index => index === 0).length, 24 * 24 - 13);
 });
+
+test('TPASM publishes editable 6502 source for the DOS host and pins its input ZIP', async () => {
+    const {createTpasmMachine, readTpasmCode, tpasmSample, tpasmOutput} = await import('../overlay/scratch-gui/src/lib/bw-machines/tpasm-dos.js');
+    const item = libraryMedia.find(entry => entry.id === 'tpasm-dos');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'GPL-2.0-only');
+    assert.equal(item.freedosGuest, createTpasmMachine);
+    assert.equal(item.readGuestCode, readTpasmCode);
+    assert.equal(item.guestPackage.localOnly, true);
+    const program = await readTpasmCode();
+    assert.equal(program.assembler, 'tpasm');
+    assert.equal(program.language, 'asm');
+    assert.equal(program.text, tpasmSample);
+    assert.equal(tpasmOutput, 'PROG.HEX');
+    assert.match(program.text, /processor 6502\n\s+org \$0200/);
+    assert.equal(item.guestFile.required, true);
+    await assert.rejects(program.rebuild('é'), /plain ASCII/);
+    await assert.rejects(program.rebuild('x'.repeat(16385)), /up to 16 KiB/);
+    await assert.rejects(createTpasmMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});

@@ -201,14 +201,16 @@ test('xKIM leaves the original untouched if the directory is full or the replace
 });
 
 test('DOS media can mount a large executable while xKIM retains its file limit', () => {
-    const {bytes} = makeFat(12, false, 400);
-    const program = {name: 'ALICE.EXE', bytes: new Uint8Array(187712).fill(0x4d)};
+    const {bytes} = makeFat(12, false, 720);
+    const program = {name: 'TPASM.EXE', bytes: new Uint8Array(335360).fill(0x4d)};
     const original = bytes.slice();
     const mounted = writeDosFloppyFiles(bytes, [program]);
     assert.deepEqual(bytes, original);
     assert.deepEqual(mounted.subarray(0, 512), original.subarray(0, 512));
     assert.throws(() => writeXkimFatImage(bytes, [program]), /exceeds the 64 KiB file limit/);
-    assert.throws(() => readXkimFatImage(mounted), /ALICE.EXE exceeds the 64 KiB file limit/);
+    assert.throws(() => readXkimFatImage(mounted), /TPASM.EXE exceeds the 64 KiB file limit/);
     assert.deepEqual(readDosFloppyFiles(mounted).find(file => file.name === program.name), program);
     assert.deepEqual(writeDosFloppyFiles(mounted, [program]), mounted);
+    assert.throws(() => writeDosFloppyFiles(bytes, [{...program, bytes: new Uint8Array(512 * 1024 + 1)}]),
+        /exceeds the 512 KiB file limit/);
 });

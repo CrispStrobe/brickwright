@@ -108,6 +108,8 @@ const L10N = {
     en: {
         closeNotice: 'Close',
         smallCRunHint: 'Build and run this source with Small-C on 8086 DOS.',
+        tpasmAssemble: 'Assemble (TPASM)',
+        tpasmRunHint: 'Cross-assemble this source in FreeDOS. Download PROG.HEX in Controller.',
         tinyasmAssemble: 'Assemble & Run (TinyASM)',
         tinyasmRunHint: 'Assemble this source inside FreeDOS on the 8086 XT. Output and assembler errors appear in Controller.',
         cpmRunHint: 'Run the CP/M program. Edits build with hosted SDCC.',
@@ -463,6 +465,8 @@ const L10N = {
     de: {
         closeNotice: 'Schließen',
         smallCRunHint: 'Kompiliere und starte den Quelltext mit Small-C unter 8086-DOS.',
+        tpasmAssemble: 'Assemblieren (TPASM)',
+        tpasmRunHint: 'Assembliere diesen Quelltext in FreeDOS. Lade PROG.HEX im Controller herunter.',
         tinyasmAssemble: 'Assemblieren & starten (TinyASM)',
         tinyasmRunHint: 'Assembliere den Quelltext in FreeDOS auf dem 8086 XT. Die Ausgabe und Fehler erscheinen im Controller.',
         cpmRunHint: 'Führe das CP/M-Programm aus. Änderungen werden mit dem SDCC-Dienst kompiliert.',
@@ -1348,14 +1352,16 @@ class PseudocodeImporter extends React.Component {
         this._libraryBuild?.abort();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
+        const virtualOnly = program.machine === 'i80386';
         this.setState(state => ({
-            lang: program.language, libraryProgram: program, libraryTarget: program.basicProfile ? program.machine : null,
+            lang: program.language, libraryProgram: program,
+            libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
             status: '', output: null,
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
             ...(program.dosSourceName ? {basicProfile: 'i8086-ubasic'} : {}),
             cardiacActive: false, cp1Active: false, kim1Active: false, microtronicActive: false,
             buffers: {...state.buffers, [program.basicProfile?.id || program.language]: program.text,
-                pseudocode: (program.basicProfile ? '' : `DEVICE ${program.machine}\n`) +
+                pseudocode: (program.basicProfile || virtualOnly ? '' : `DEVICE ${program.machine}\n`) +
                     (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
     };
@@ -4305,7 +4311,9 @@ class PseudocodeImporter extends React.Component {
 
 
     allowsCodeLanguage (lang) {
-        if (this.state.libraryProgram?.basicProfile && lang === 'basic') return true;
+        const {libraryProgram} = this.state;
+        if (libraryProgram?.basicProfile && lang === 'basic') return true;
+        if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
         return codeLanguageAvailable(lang, this.codeDevice(), {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
@@ -6831,7 +6839,10 @@ class PseudocodeImporter extends React.Component {
         const spikeCode = /\b(?:spike(?:prime)?|PrimeHub|InventorHub)\b/i.test(this.activeCode());
         const showSpikeAction = isSpikeExtensionLoaded(this.props.vm) || spikeCode;
         // The device this tab is writing for: the MakeCode project's target, else the DEVICE header.
-        const tinyasmActive = this.state.libraryProgram?.language === 'asm';
+        const guestAsm = this.state.libraryProgram?.language === 'asm';
+        const tpasm = this.state.libraryProgram?.assembler === 'tpasm';
+        const guestAsmLabel = tpasm ? this.L.tpasmAssemble : this.L.tinyasmAssemble;
+        const guestAsmHint = tpasm ? this.L.tpasmRunHint : this.L.tinyasmRunHint;
         const mikeosBasic = this.state.libraryProgram?.basicProfile;
         const toolbarDevice = (this._makeCodeProject && this._makeCodeProject.target) || this.currentDevice();
         const applies = id => toolbarActionApplies(id, {device: toolbarDevice,
@@ -7273,12 +7284,12 @@ class PseudocodeImporter extends React.Component {
                         {menu && this.state.lang === 'asm' && this.state.asmMode === 'source' && <>
                             <button type="button" data-testid="bw-asm-assemble-menu"
                                 disabled={this.state.busy || !this.state.buffers.asm.trim()} onClick={() => this.assembleAndRun()}
-                                title={tinyasmActive ? this.L.tinyasmRunHint : undefined}>
-                                <Icon name="run" />{tinyasmActive ? this.L.tinyasmAssemble : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
+                                title={guestAsm ? guestAsmHint : undefined}>
+                                <Icon name="run" />{guestAsm ? guestAsmLabel : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
-                            {this.renderAsmExamplePicker(true)}
+                            {!guestAsm && this.renderAsmExamplePicker(true)}
                         </>}
-                        {!tinyasmActive && !mikeosBasic && this.state.lang === this.state.libraryProgram?.language && (
+                        {!guestAsm && !mikeosBasic && this.state.lang === this.state.libraryProgram?.language && (
                             <button type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
                                     ? this.L.smallCRunHint : this.L.cpmRunHint}
@@ -7508,7 +7519,7 @@ class PseudocodeImporter extends React.Component {
                 )}
                 {this.state.lang === 'asm' && !max && (
                     <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
-                        {!tinyasmActive && <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                        {!guestAsm && <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                             {this.L.asmModeLabel}
                             <select value={this.state.asmMode}
                                 onChange={e => {
@@ -7523,7 +7534,7 @@ class PseudocodeImporter extends React.Component {
                         </label>}
                         {/* Dialect: an 8086 choice only. The other assemblers each read
                             one syntax, so the selector does not appear for them. */}
-                        {!tinyasmActive && this.state.asmMode === 'source' && asmTargetForDevice(this._asmDevice()) === 'i8086' && (
+                        {!guestAsm && this.state.asmMode === 'source' && asmTargetForDevice(this._asmDevice()) === 'i8086' && (
                             <label style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.asmDialectTitle}>
                                 {this.L.asmDialectLabel}
                                 <select value={this.state.asmDialect} data-testid="bw-asm-dialect"
@@ -7533,14 +7544,14 @@ class PseudocodeImporter extends React.Component {
                                 </select>
                             </label>
                         )}
-                        {this.state.asmMode === 'source' && this.renderAsmExamplePicker(false)}
+                        {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(false)}
                         {/* The licence is the CONDITION these ship under, so it
                             is visible where they are chosen rather than only in
                             THIRD-PARTY-NOTICES.md. The programs also carry their
                             own AUTHOR/REPOSITORY/LICENSE header into the editor,
                             so a learner who copies the text out takes the notice
                             with them. */}
-                        {!tinyasmActive && this.state.asmMode === 'source' && this._asmCredit() && (
+                        {!guestAsm && this.state.asmMode === 'source' && this._asmCredit() && (
                             <a
                                 data-testid="bw-asm-example-credit"
                                 href={this._asmCredit().repo}
@@ -7557,8 +7568,8 @@ class PseudocodeImporter extends React.Component {
                                 style={{padding: '4px 12px', borderRadius: 6, border: 'none',
                                     cursor: 'pointer', fontWeight: 600, fontSize: 12,
                                     background: 'linear-gradient(135deg,#37b24d,#2f9e44)', color: '#fff'}}
-                                data-testid="bw-asm-assemble" title={tinyasmActive ? this.L.tinyasmRunHint : undefined}>
-                                {tinyasmActive ? this.L.tinyasmAssemble : this.L.assembleAndRun}
+                                data-testid="bw-asm-assemble" title={guestAsm ? guestAsmHint : undefined}>
+                                {guestAsm ? guestAsmLabel : this.L.assembleAndRun}
                             </button>
                         )}
                     </div>
