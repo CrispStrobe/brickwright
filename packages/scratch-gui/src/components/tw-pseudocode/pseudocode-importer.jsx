@@ -1110,7 +1110,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // user is actually working in, and it is never emptied by that rule.
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
-const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', 'Cowgol', 'Cowgol (checked Blocks subset)']];
+const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol (checked Blocks subset)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1414,7 +1414,7 @@ class PseudocodeImporter extends React.Component {
             // ever left without one — a missing buffer made activeCode()
             // undefined and crashed the tab on open.
             buffers: Object.fromEntries(Object.keys(LANG_LABEL).map(l => [l, ''])),
-            basicProfile: 'bbc', basicEngine: 'crispbasic', basicLineNumbers: false, basicConnectCircuit: false, basicConnectCad: false,
+            basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicLineNumbers: false, basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false,
             basicFilename: 'editor.bas', basicOutputRunId: 0,
             basicWarnings: [], basicGenerationFailed: false,
@@ -2956,7 +2956,7 @@ class PseudocodeImporter extends React.Component {
     _asmDevice () {
         const stc = this.currentStc();
         const rt = this.props.vm && this.props.vm.runtime;
-        return this.state.asmRunDevice || this.currentDevice() ||
+        return this.state.asmRunDevice || this.state.libraryTarget || this.currentDevice() ||
             (stc && stc.device) ||
             (rt && (rt.bwDeviceId || rt.bwDeviceCore)) || '';
     }
@@ -2983,8 +2983,13 @@ class PseudocodeImporter extends React.Component {
 
     /** Starter programs for the selected device, or none. */
     _asmExamples () {
-        const examples = asmExamplesFor(this._asmDevice());
-        return [{id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken'}, ...examples];
+        const device = this._asmDevice();
+        const examples = asmExamplesFor(device);
+        const machine = blinkMachines.find(item => item.device === device || item.device === asmTargetForDevice(device));
+        const blink = examples.find(item => item.id === 'blink');
+        const source = machine ? blinkSource(machine.family) : blink?.source;
+        const starter = {id: 'blink0', label: 'Blink 0', labelDe: 'LED 0 blinken', source: source || blinkStarter};
+        return !device || source ? [starter, ...examples.filter(item => item !== blink)] : examples;
     }
 
     /**
@@ -3070,7 +3075,7 @@ class PseudocodeImporter extends React.Component {
         const current = (this.state.buffers.asm || '').trim();
         if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
         const family = example.source ? blinkFamily(example.source) : null;
-        const source = id === 'blink0' ? blinkStarter : family ? blinkSource(family) : example.source;
+        const source = family && family !== 'any' ? blinkSource(family) : example.source;
         // When ASM is the authored program, an example replaces that program (and
         // drops projections that described the old one). Beside a document in
         // another language, ASM is an independent draft and only the draft changes.
@@ -4003,7 +4008,7 @@ class PseudocodeImporter extends React.Component {
         const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
         return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
             events: Boolean(state.eventsMode),
-            basicProfile: state.basicProfile || 'bbc', basicLineNumbers: state.basicLineNumbers !== false,
+            basicProfile: state.basicProfile || 'crispbasic', basicLineNumbers: state.basicLineNumbers !== false,
             ...(this.usesCrispBasicInterpreter(basicProfile, state) && state.basicPortableLibrary ? {basicMode: 'crispbasic'} : {}),
             ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
     }
@@ -4049,20 +4054,21 @@ class PseudocodeImporter extends React.Component {
             try { portableSource = validateCrispBasicPseudocode(document.code); }
             catch (e) { /* Retain invalid source for editing; conversion reports the marker diagnostic. */ }
             if (portableSource) {
-                const profile = basicProfilesFor(document.target).find(item => item.browser || item.id === 'bbc');
+                const profile = basicProfilesFor(document.target).find(item => item.browser);
                 if (profile) {
                     options = {...options, basicProfile: profile.id, basicMode: 'crispbasic'};
                     document = {...document, generationOptions: options};
                 }
             }
         }
-        const profile = basicProfileFor(document.target, options.basicProfile);
-        const portable = options.basicMode === 'crispbasic' &&
-            this.usesCrispBasicInterpreter(profile, {basicEngine: 'crispbasic'});
+        const legacyBrowser = options.basicProfile === 'bbc' &&
+            (options.basicMode === 'crispbasic' || !document.target);
+        const basicProfile = legacyBrowser ? 'crispbasic' : options.basicProfile || 'crispbasic';
+        const portable = options.basicMode === 'crispbasic' && basicProfile === 'crispbasic';
         return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
             driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
-            basicProfile: options.basicProfile || 'bbc', basicLineNumbers: options.basicLineNumbers !== false,
-            ...(portable ? {basicEngine: 'crispbasic', basicPortableLibrary: true} : {}),
+            basicProfile, basicEngine: basicProfile === 'bbc' ? 'z80' : 'crispbasic',
+            basicLineNumbers: options.basicLineNumbers !== false, basicPortableLibrary: portable,
             jsExecution: options.execution === OWNED_CONSOLE_EXECUTION || document.execution === OWNED_CONSOLE_EXECUTION ||
                 document.projections.javascript?.execution === OWNED_CONSOLE_EXECUTION ? OWNED_CONSOLE_EXECUTION : 'classic'};
     }
@@ -4632,7 +4638,7 @@ ${pseudo}`;
      */
     chooseBlinkMachine (family, source) {
         const choices = blinkChoices(family);
-        this.setState({actionsOpen: false, blinkChoice: {choices, source, id: choices[0].id}});
+        this.setState({actionsOpen: false, blinkChoice: {choices, source, id: (choices.find(choice => choice.device === this._asmDevice()) || choices[0]).id}});
     }
 
     renderBlinkMachinePicker () {
@@ -4701,7 +4707,9 @@ ${pseudo}`;
         }
         if ((family === 'any' || family === 'z80') && parts.some(part => part.kind === 'z80')) {
             const config = await this.blinkCircuitConfig('z80', model);
-            if (config) return {machine: blinkMachines.find(machine => machine.id === 'z80-virtual'), board, config};
+            if (config && parts.some(part => part.id === 'led0')) {
+                return {machine: blinkMachines.find(machine => machine.id === 'z80-wired'), board, config, led: 'led0'};
+            }
         }
         return null;
     }
@@ -4719,7 +4727,7 @@ ${pseudo}`;
         } else {
             const {extractZ80Machine} = await import('bw-board/z80-extract.js');
             const result = extractMachine(model, {extractZ80Machine});
-            if (result.ok && result.ports?.some(port => port.kind === 'latch' && port.at === 1)) {
+            if (result.ok && result.ports?.some(port => port.kind === 'latch' && port.at === 0)) {
                 return {clockHz: 7372800, regions: result.regions, ports: result.ports};
             }
         }
@@ -4747,8 +4755,16 @@ ${pseudo}`;
             }
             if (!active) {
                 this.setState({busy: false});
-                this.chooseBlinkMachine(family, originalSource);
-                return;
+                const device = this._asmDevice();
+                const target = asmTargetForDevice(device);
+                const choices = blinkChoices(family);
+                chosenMachine = choices.find(machine => machine.device === device) ||
+                    choices.find(machine => machine.device === target);
+                // Confirm only when a matching physical example would replace another circuit.
+                if (!chosenMachine || (chosenMachine.circuit && this.props.vm?.runtime?.circuitBoard?.getParts?.().length)) {
+                    this.chooseBlinkMachine(family, originalSource);
+                    return;
+                }
             }
         }
         const machine = chosenMachine || active?.machine;
@@ -4800,16 +4816,21 @@ ${pseudo}`;
             }
             try {
                 const board = active?.board || (machine.circuit ? await this.prepareBlinkCircuit(machine) : null);
-                const config = active?.config || (board && machine.family === '6502'
-                    ? await this.blinkCircuitConfig('6502', this.props.vm.runtime.circuitModel) : null);
-                if (board && machine.family === '6502' && !config) throw new Error('The breadboard has no VIA at $6000');
+                const needsMap = machine.family === '6502' || machine.family === 'z80';
+                const config = active?.config || (board && needsMap
+                    ? await this.blinkCircuitConfig(machine.family, this.props.vm.runtime.circuitModel) : null);
+                if (board && needsMap && !config) throw new Error('The example circuit does not have the required output port');
                 if (this._unmounted || this.state.buffers.asm !== originalSource) {
                     if (!this._unmounted) this.setState({busy: false});
                     return;
                 }
                 asmBlink = {id: machine.id, device, label: machine.label.split(' · ')[1],
                     led: active ? active.led : machine.led, board, config};
-                this.setState(state => ({buffers: {...state.buffers, asm: source}, asmRunDevice: device}));
+                if (source !== originalSource || this._asmDevice() !== device) {
+                    await new Promise(resolve => this.setState(state => ({
+                        buffers: {...state.buffers, asm: source}, asmRunDevice: device
+                    }), resolve));
+                }
             } catch (error) {
                 this.setState({busy: false, status: this.L.stError(error.message)});
                 return;
@@ -6499,6 +6520,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
@@ -6508,15 +6530,18 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
-        const owned = this._codeRunRequest || this._codeSession;
+        const retro = this._retroBasicRun;
+        const owned = this._codeRunRequest || this._codeSession || retro;
         const session = this._codeSession;
         // Revoke the component owner BEFORE cleanup callbacks or lazy loads can
         // publish. A subsequent run must not inherit this run's final output.
         this._codeRunRequest = null;
         this._codeSession = null;
+        this._retroBasicRun = null;
         if (session) session.dispose();
-        if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest ? null : {
-            running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: ''
+        if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
+            running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
+            ...(retro && {status: ''})
         });
     }
 
@@ -7433,12 +7458,12 @@ ${document.code}` : document.code;
         const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
         if (!profile || (profile.media && !remoteMachineImagesAllowed()) ||
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
-        const libraryTarget = profile.device || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
-        this.setState({libraryTarget, basicProfileDevice: profile.device || null, basicProfileOverride: false}, () => {
-            this.setGenOpt({basicProfile: id, ...(id === 'bbc' && {basicEngine: 'z80'}),
-                ...(profile.browser && {basicEngine: 'crispbasic'}),
-                basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
-        });
+        const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
+            ? profile.device : null;
+        const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
+        this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false,
+            basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
+            basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
     }
 
     selectedPicoBasicMachine () {
@@ -7446,8 +7471,11 @@ ${document.code}` : document.code;
     }
 
     selectedBasicProfile () {
-        return this.selectedPicoBasicMachine()?.profile || this.state.libraryProgram?.basicProfile ||
-            basicProfileFor(this.codeDevice(), this.state.basicProfile);
+        const {basicProfile, basicEngine} = this.state;
+        const device = this.codeDevice();
+        const profile = this.selectedPicoBasicMachine()?.profile || this.state.libraryProgram?.basicProfile ||
+            basicProfileFor(device, basicProfile);
+        return profile?.id === 'bbc' && basicEngine === 'crispbasic' ? basicProfileFor(device, 'crispbasic') : profile;
     }
 
     usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
@@ -7616,11 +7644,12 @@ ${document.code}` : document.code;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
         if (this.usesCrispBasicInterpreter(selection)) return this.runCrispBasic(code);
-        if (profile === 'bbc' && this.state.basicEngine === 'z80') {
-            // The retro runner types each line at a console prompt. An
-            // unnumbered statement would execute while loading, before RUN.
-            // Admit the authored text as-is; never silently number or sort it.
-            const line = this.z80BasicNumberingIssue(code);
+        let runSource = code;
+        if (profile === 'bbc') {
+            // The interpreter types the program into a CP/M console. Number a
+            // wholly unnumbered buffer for that console, keeping the editor text.
+            if (!/^\s*[+-]?\d/m.test(code)) runSource = editBasicLineNumbers(code.replace(/\r\n?/g, '\n'), true);
+            const line = this.z80BasicNumberingIssue(runSource);
             if (line !== null) {
                 this.setState({status: this.L.basicZ80Numbering(line), basicDiagnostic: null,
                     output: null, basicRawOutput: '', basicIsBbc: false});
@@ -7639,6 +7668,9 @@ ${document.code}` : document.code;
         // the 8086 DOS bench (the language itself runs on the machine).
         if (profile === 'i8086-ubasic') return this.runBasicOnDosInterp(code);
         if (selection.media) return this.runPicoBasic(code, selection);
+        const request = {};
+        this._retroBasicRun = request;
+        const ownsRun = () => !this._unmounted && this._retroBasicRun === request;
         this.setState(s => ({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '',
             basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, basicInputMethod: null,
             basicOutputRunId: s.basicOutputRunId + 1}));
@@ -7650,7 +7682,7 @@ ${document.code}` : document.code;
                 const res = await fetch('static/roms/bbcbasic.com');
                 if (!res.ok) throw new Error('Failed to load bbcbasic.com');
                 const com = new Uint8Array(await res.arrayBuffer());
-                runner = new BbcZ80Runner({com}).start(code, {maxSteps: 200_000_000, inputs: []});
+                runner = new BbcZ80Runner({com}).start(runSource, {maxSteps: 200_000_000, inputs: []});
             } else {
                 const {BasicMachineRunner} = await import(/* webpackChunkName: "bw-board" */ 'bw-board/basic-machine-runner.js');
                 const res = await fetch('static/roms/basic.rom');
@@ -7658,12 +7690,15 @@ ${document.code}` : document.code;
                 const rom = new Uint8Array(await res.arrayBuffer());
                 runner = new BasicMachineRunner({rom}).start(code, {maxMs: 30000, inputs: []});
             }
+            if (!ownsRun()) return;
             this.setState({status: '', basicIsBbc: isBbc});
             const pumpSlice = isBbc ? 500_000 : 50;
             const tick = () => {
+                if (!ownsRun()) return;
                 const r = runner.pump(pumpSlice);
                 this.setState({output: r.output || '…', basicRawOutput: isBbc ? runner.rawOutput : ''});
                 if (!r.done) { requestAnimationFrame(tick); return; }
+                this._retroBasicRun = null;
                 let suffix = '';
                 if (r.reason === 'budget') suffix = '\n' + this.L.basicBudget(isBbc ? 0 : 30000);
                 else if (r.reason === 'input-exhausted') suffix = '\n' + this.L.basicInputExhausted;
@@ -7673,6 +7708,8 @@ ${document.code}` : document.code;
             };
             requestAnimationFrame(tick);
         } catch (e) {
+            if (!ownsRun()) return;
+            this._retroBasicRun = null;
             this.setState({output: `Error: ${e.message}`, running: false, status: ''});
         }
     }
@@ -8566,14 +8603,14 @@ ${document.code}` : document.code;
                 this.props.dispatch(setProjectTitle(title));
                 return;
             }
-            const options = {basicProfile: example.profile || 'bbc', basicLineNumbers: /^\s*\d+\s/m.test(source)};
+            const options = {basicProfile: example.profile || 'crispbasic', basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
             const editor = this.codeDocumentState(document);
             this.setState({
                 ...editor, ...(standalone && {buffers: {...editor.buffers, [example.profile]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
-                basicProfileDevice: example.profile ? machine : null, basicEngine: example.engine || 'crispbasic',
+                basicProfileDevice: example.profile ? machine : null,
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
@@ -8598,7 +8635,7 @@ ${document.code}` : document.code;
             }}
             button={<button type="button" style={toolStyles(false).button} disabled={this.state.busy}
                 data-testid="bw-code-examples-trigger" aria-label={label} title={this.state.codeExampleTitle || label}>
-                <Icon name="example" />{!compact && <>{label}<Icon name="caret" size={12} /></>}
+                <Icon name="example" />{!compact && <span data-code-examples-label style={{display: 'inline-flex', alignItems: 'center', gap: 4}}>{label}<Icon name="caret" size={12} /></span>}
             </button>}>
             {open && this.renderCatalogControl(false, machine, language)}
         </Popup>;
@@ -9040,7 +9077,7 @@ ${document.code}` : document.code;
             ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
             basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false, langMenuOpen: false,
-            basicProfile: 'bbc', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
+            basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
             basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
             asmRunDevice: null, asmProfileOverride: false, asmListing: '', asmMode: 'source', asmLineMap: null, importedPython: false,
@@ -9930,7 +9967,7 @@ ${document.code}` : document.code;
                             [['nqc', '🧱 NQC']] : [])];
         // Keep the current language visible even if it was chosen from More.
         const narrowLanguages = new Set([this.state.lang,
-            ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== this.state.lang).slice(0, 3).map(([lang]) => lang)]);
+            ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== this.state.lang).slice(0, 2).map(([lang]) => lang)]);
         const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython'], ['nqc', 'NQC']]
             .filter(([lang], index, all) => !languageAvailable(lang) && all.findIndex(([id]) => id === lang) === index);
         const renderUnavailableLanguages = () => unavailableLanguages.length > 0 && <>
@@ -9945,12 +9982,11 @@ ${document.code}` : document.code;
         </>;
         const renderLanguages = menu => (
             <React.Fragment>
-                    {languageRows.filter(([l]) => languageAvailable(l)).map(([l, label]) => {
+                    {languageRows.filter(([l]) => languageAvailable(l) && (menu || narrowLanguages.has(l))).map(([l, label]) => {
                         const active = !this.state.cp1Active && !this.state.cardiacActive && !this.state.kim1Active && !this.state.microtronicActive && this.state.lang === l;
                         return (
                             <button key={l} type="button" aria-pressed={active} onClick={() => this.switchTab(l)}
                                 data-code-language-tab={menu ? undefined : l}
-                                data-code-narrow-hidden={!menu && !narrowLanguages.has(l) || undefined}
                                 disabled={this.state.busy && !active} title={menu ? LANG_LABEL[l] : label}
                                 aria-label={menu ? (l === 'micropython' ? label.replace(/^\S+\s+/, '') : LANG_LABEL[l]) : label}
                                 style={languageTabStyle(active)}>
@@ -10098,8 +10134,7 @@ ${document.code}` : document.code;
             <>
                 <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                     {this.L.profile}
-                    <select value={basicProfile.id === 'bbc' && this.usesCrispBasicInterpreter(basicProfile) ?
-                            'crispbasic' : basicProfile.id} data-testid="bw-basic-profile"
+                    <select value={basicProfile.id} data-testid="bw-basic-profile"
                         disabled={Boolean(picoBasicMachine) || this.state.running || this.state.basicResetting}
                         onChange={e => this.selectBasicProfile(e.target.value)}
                         style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
@@ -10120,13 +10155,9 @@ ${document.code}` : document.code;
                 {basicProfile.browser || basicProfile.id === 'bbc' ? (
                     <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                         {this.L.basicEngine}
-                        <select value={basicProfile.browser ? 'crispbasic' : this.state.basicEngine}
-                            disabled={basicProfile.browser || this.state.running || this.state.basicResetting}
-                            onChange={e => this.setGenOpt({basicEngine: e.target.value})}
-                            style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}
-                            data-testid="bw-basic-engine">
-                            <option value="crispbasic">{this.L.basicCrispEngine}</option>
-                            {!basicProfile.browser && <option value="z80">{this.L.basicZ80Engine}</option>}
+                        <select value={basicProfile.browser ? 'crispbasic' : 'z80'} disabled data-testid="bw-basic-engine">
+                            {basicProfile.browser ? <option value="crispbasic">{this.L.basicCrispEngine}</option> :
+                                <option value="z80">{this.L.basicZ80Engine}</option>}
                         </select>
                     </label>
                 ) : null}
@@ -10297,20 +10328,23 @@ ${document.code}` : document.code;
                         [data-code-language-tab] [data-code-language-full] {display:none}
                         [data-code-language-tab] [data-code-language-icon] {display:inline}
                     }
-                    @container bw-code-toolbar (max-width: 690px) {
-                        [data-bw-scroll-row] > [data-code-narrow-hidden] {display:none}
+                    @container bw-code-toolbar (max-width: 830px) {
+                        [data-testid="bw-code-examples-trigger"] [data-code-examples-label] {display:none}
+                        [data-testid="bw-code-action-row"] {display:none !important}
+                    }
+                    @container bw-code-toolbar (max-width: 540px) {
+                        [data-testid="bw-device-picker-trigger"], [data-testid="bw-device-select"] {max-width: 92px !important}
                     }
                 `}</style>
                 {usesMacDevicePicker && this.renderMacDevicePicker(selectedMachine || codeDevice || '', picoBasicMachine)}
                 {compactCode ? (compactToolsSlot ? createPortal(compactTools, compactToolsSlot) : compactTools) :
                     <ScrollRow testId="bw-lang-row" label={this.L.toolbarLabel} mouseScroll
                         style={{marginBottom: -1, container: 'bw-code-toolbar / inline-size'}} scrollerStyle={{paddingBottom: 1, userSelect: 'none', scrollbarWidth: 'auto'}}
-                        trailing={<>{codeTools}{maximizeButton}</>}>
+                        trailing={<>{toolbarActions}{codeTools}{maximizeButton}</>}>
                         {renderDeviceSelect(false)}
                         {this.renderExamplePicker(false, (picoBasicMachine ? 'pico' : selectedMachine) || codeDevice, machine || this.state.lang)}
                         {renderLanguages(false)}
                         {blockActions}
-                        {toolbarActions}
                         {machine === 'cardiac' && !this.state.actionsOpen && <div ref={this.props.onCardiacToolsSlot}
                             data-cardiac-tools-slot />}
                     </ScrollRow>}

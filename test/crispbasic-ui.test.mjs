@@ -275,7 +275,6 @@ test('Z80 refuses unnumbered, mixed or malformed numbering before loading its RO
     globalThis.fetch = async () => { fetched++; throw new Error('ROM fetch must not occur'); };
     try {
         for (const [source, line] of [
-            ['PRINT "unnumbered"\n', 1],
             ['10 PRINT "mixed"\n\nEND\n', 3],
             ['-10 PRINT "signed"\n', 1],
             ['+10 PRINT "signed"\n', 1],

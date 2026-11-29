@@ -4,9 +4,9 @@ import {asmExamplesFor} from './examples.js';
 
 const machineLabel = makeT({
     en: {'6502-wired': '6502 · breadboard PB0', '6502-virtual': '6502 · virtual PB0',
-        'z80-virtual': 'Z80 · virtual port 01h'},
+        'z80-wired': 'Z80 · breadboard LED 0'},
     de: {'6502-wired': '6502 · Steckbrett PB0', '6502-virtual': '6502 · virtuell PB0',
-        'z80-virtual': 'Z80 · virtueller Port 01h'}
+        'z80-wired': 'Z80 · Steckbrett LED 0'}
 });
 
 export function blinkMachineLabel (machine, locale) {
@@ -26,7 +26,8 @@ export const blinkMachines = [
     {id: '6502-wired', family: '6502', device: 'eater6502', label: machineLabel('en', '6502-wired'),
         circuit: 'eater6502-blink/circuit.json', led: 'led0'},
     {id: '6502-virtual', family: '6502', device: 'eater6502', label: machineLabel('en', '6502-virtual')},
-    {id: 'z80-virtual', family: 'z80', device: 'z80', label: machineLabel('en', 'z80-virtual')}
+    {id: 'z80-wired', family: 'z80', device: 'z80', label: machineLabel('en', 'z80-wired'),
+        circuit: 'z80-pd-bench/circuit.json', led: 'led0'}
 ];
 
 const families = {
@@ -45,6 +46,10 @@ export function blinkProgramSource (source, family) {
     if (family === '6502' && !/\.segment\s+"VECTORS"/i.test(source) && /^\s*reset\s*:/im.test(source)) {
         return source.trimEnd() + '\n\n    .segment "VECTORS"\n    .word reset, reset, reset\n';
     }
+    if (family === 'z80' && /^; Toggle (?:bit 0|every bit) of output port 0x01 with a delay between\.$/m.test(source)) {
+        // Older Blink 0 drafts drove a virtual latch at port 01h.
+        return source.replace('output port 0x01', 'output port 0x00').replace(/(\bout\s*\()0x01(\),\s*a\b)/gi, (_match, prefix, suffix) => `${prefix}0x00${suffix}`);
+    }
     return source;
 }
 
@@ -55,8 +60,11 @@ export function blinkFamily (source) {
     return Object.keys(families).find(family => {
         const sample = asmExamplesFor(families[family]).find(item => item.id === 'blink').source;
         const legacy = family === '6502' ? sample.split('; Point the reset vector')[0] :
-            family === 'z80' ? sample.replace('Toggle bit 0', 'Toggle every bit').replace('ld   a, #0x01', 'ld   a, #0xff') : sample;
-        return sample.trim() === source.trim() || legacy.trim() === source.trim();
+            family === 'z80' ? sample.replaceAll('port 0x00', 'port 0x01').replaceAll('(0x00)', '(0x01)')
+                .replace('    ld   sp, #0xfffe\n\n', '') : sample;
+        const originalZ80 = family === 'z80' && legacy.replace('Toggle bit 0', 'Toggle every bit')
+            .replace('ld   a, #0x01', 'ld   a, #0xff').trim() === source.trim();
+        return sample.trim() === source.trim() || legacy.trim() === source.trim() || originalZ80;
     });
 }
 

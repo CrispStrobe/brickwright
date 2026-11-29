@@ -177,18 +177,20 @@ const Z80 = [
         id: 'blink',
         label: 'Toggle an output port',
         labelDe: 'Ausgabeport umschalten',
-        source: `; Toggle bit 0 of output port 0x01 with a delay between.
+        source: `; Toggle bit 0 of output port 0x00 with a delay between.
 ; The Z80 talks to ports with IN/OUT rather than memory addresses, which
 ; is the first thing that surprises anyone arriving from the 6502.
     .area CODE (ABS)
     .org 0x0000
 
+    ld   sp, #0xfffe
+
 main:
     ld   a, #0x01
-    out  (0x01), a
+    out  (0x00), a
     call delay
     ld   a, #0x00
-    out  (0x01), a
+    out  (0x00), a
     call delay
     jr   main
 
@@ -205,6 +207,33 @@ wait:
 `
     }
 ];
+
+/** ATmega328P, assembled with GNU avr-as. */
+const AVR = [{
+    id: 'blink',
+    label: 'Blink PB0',
+    labelDe: 'PB0 blinken',
+    source: `; Toggle PB0 on the ATmega328P.
+; DDRB is I/O register 0x04, PORTB is 0x05, and writing PINB
+; at 0x03 toggles the corresponding output latch.
+    .text
+    .global _start
+_start:
+    sbi 0x04, 0
+blink:
+    sbi 0x03, 0
+    ldi r18, 20
+outer:
+    ldi r24, 0xff
+    ldi r25, 0xff
+delay:
+    sbiw r24, 1
+    brne delay
+    dec r18
+    brne outer
+    rjmp blink
+`
+}];
 
 /**
  * RV32IM examples for the RISC-V console, assembled by the LOCAL rv32 assembler
@@ -337,6 +366,7 @@ cbuf:
 export function asmExamplesFor (device) {
     const d = String(device || '').toLowerCase();
     if (/^stc/.test(d)) return STC;
+    if (/^(atmega328p|arduino-uno|arduino-nano)$/.test(d)) return AVR;
     if (/^(eater6502|6502|w65c02)$/.test(d)) return EATER6502;
     if (/^(z80|zx48|zx128)$/.test(d)) return Z80;
     // The 8088 answers here too: same instruction set, same encodings, so
@@ -352,6 +382,7 @@ export const ALL_ASM_EXAMPLES = [
     ...STC.map(e => ({...e, target: 'stc12c5a60s2'})),
     ...EATER6502.map(e => ({...e, target: 'eater6502'})),
     ...Z80.map(e => ({...e, target: 'z80'})),
+    ...AVR.map(e => ({...e, target: 'atmega328p'})),
     ...I8086_ALL.map(e => ({...e, target: 'i8086'})),
     ...RISCV.map(e => ({...e, target: 'riscv32'}))
 ];

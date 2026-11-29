@@ -30,7 +30,8 @@ async function verifyBlink (machine, initialFlag) {
     const flag = page.getByTitle('Go', {exact: true});
     const status = page.getByTestId('bw-code-status');
     try {
-        await page.getByRole('button', {name: /ASM$/}).click();
+        await page.getByTestId('bw-lang-more').click();
+        await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: '🔩 ASM', exact: true}).click();
         await page.getByTestId('bw-asm-examples').selectOption('blink0');
         await (initialFlag ? flag : assemble).click();
         await picker.waitFor();
@@ -64,7 +65,7 @@ async function verifyBlink (machine, initialFlag) {
                 window.__bwPendingMedia.detail.asmBlink.board), true);
         }
         assert.equal(await picker.isVisible(), false);
-        if (machine.id === 'z80-virtual') {
+        if (machine.id === 'z80-wired') {
             const before = await page.evaluate(() => window.__bwPendingMedia.detail.asmBlink.id);
             await typeIntoEditor(page, blinkSource('6502'));
             await flag.click();
@@ -88,7 +89,9 @@ async function verifyMenu () {
     const page = await codePage();
     try {
         await page.setViewportSize({width: 950, height: 720});
-        await page.getByRole('button', {name: / C$/}).click();
+        assert.ok(await page.locator('[data-code-language-tab]').count() <= 3);
+        await page.getByTestId('bw-lang-more').click();
+        await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: '🔧 C', exact: true}).click();
         const trigger = page.getByTestId('bw-code-actions-trigger');
         await trigger.focus();
         await page.keyboard.press('ArrowDown');

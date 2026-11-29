@@ -12,6 +12,14 @@ await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1
 page.on('dialog', dialog => dialog.accept());
 page.on('pageerror', error => console.error('Page error:', error.message));
 const tab = label => page.getByTestId('bw-lang-row').getByRole('button', {name: label, exact: true});
+const selectLanguage = async (label, name) => {
+    if (await tab(label).isVisible()) {
+        await tab(label).click();
+        return;
+    }
+    await page.getByTestId('bw-lang-more').click();
+    await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name, exact: true}).click();
+};
 const source = page.getByTestId('bw-code-editor').locator('.cm-content');
 const profile = page.getByTestId('bw-basic-profile');
 const menu = page.getByTestId('bw-code-actions-menu');
@@ -26,7 +34,7 @@ const reset = async () => {
     await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.trim() === '');
 };
 const selectBasic = async () => {
-    await tab('📺 BAS').click();
+    await selectLanguage('📺 BAS', '📺 BAS');
     await profile.waitFor();
 };
 try {
@@ -34,12 +42,12 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     if (!process.env.BW_SKIP_TARGET_PROOF) {
         await typeIntoEditor(page, 'CLOCK 11059200\nPIN led1 = P1.0 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1');
-        await tab('🐍 Py').click();
+        await selectLanguage('🐍 Py', '🐍 Py');
         const target = page.getByTestId('bw-code-target-dialog');
         await target.waitFor();
         await target.getByRole('button', {name: 'Cancel'}).click();
         assert.equal(await picker.inputValue(), '');
-        await tab('🐍 Py').click();
+        await selectLanguage('🐍 Py', '🐍 Py');
         await target.getByRole('combobox').selectOption('pico');
         await target.getByRole('button', {name: 'Continue'}).click();
         await waitSource('machine');
@@ -50,6 +58,9 @@ try {
 
     await selectBasic();
     await profile.selectOption('crispbasic');
+    const engine = page.getByTestId('bw-basic-engine');
+    assert.equal(await engine.inputValue(), 'crispbasic');
+    assert.deepEqual(await engine.locator('option').evaluateAll(options => options.map(option => option.value)), ['crispbasic']);
     await typeIntoEditor(page, 'PRINT "Hallo"');
     const row = page.getByTestId('bw-basic-options-row');
     const lineNumbers = row.getByTestId('bw-basic-line-numbers');
@@ -75,7 +86,7 @@ try {
     await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
     assert.equal(await page.getByTestId('bw-vdu-terminal').count(), 0);
     if (!process.env.BW_SKIP_CONSOLE_CONVERSION_PROOF) {
-        await tab('🐍 Py').click();
+        await selectLanguage('🐍 Py', '🐍 Py');
         await waitSource('print("Hallo")');
         const pythonRow = page.getByTestId('bw-python-options-row');
         assert.equal(await pythonRow.getByTestId('bw-python-profile').inputValue(), 'skulpt');
@@ -88,11 +99,11 @@ try {
         await pythonOptions.getByRole('button', {name: 'Show Python options row'}).click();
         await pythonRow.waitFor();
         if (await menu.isVisible()) await page.keyboard.press('Escape');
-        await tab('📺 BAS').click();
-        await tab('🟨 JS').click();
+        await selectLanguage('📺 BAS', '📺 BAS');
+        await selectLanguage('🟨 JS', '🟨 JS');
         await waitSource('console.log("Hallo")');
         assert.doesNotMatch(await source.innerText(), /crispbasic-portable|_Stc12Driver/);
-        await tab('📺 BAS').click();
+        await selectLanguage('📺 BAS', '📺 BAS');
     }
     for (const [id, device] of [['bbc', 'z80'], ['ms', 'eater6502'], ['i8086', 'i8086'],
         ['i8086-dos', 'i8086'], ['i8086-ubasic', 'i8086']]) {
@@ -107,6 +118,16 @@ try {
             document.querySelector('[data-testid="bw-device-select"]')?.value === target &&
             document.querySelector('[data-testid="bw-basic-profile"]')?.value === selected, {device, id});
         assert.match(await source.innerText(), /PRINT "Hallo"/);
+        if (id === 'bbc') {
+            assert.equal(await engine.inputValue(), 'z80');
+            await page.getByTestId('bw-basic-run').click();
+            await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+            assert.doesNotMatch(await source.innerText(), /^\s*\d+/);
+            assert.equal(await picker.inputValue(), 'z80');
+            await profile.selectOption('crispbasic');
+            assert.equal(await engine.inputValue(), 'crispbasic');
+            assert.equal(await picker.inputValue(), '');
+        }
     }
     await page.getByTestId('bw-basic-run').click();
     await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();

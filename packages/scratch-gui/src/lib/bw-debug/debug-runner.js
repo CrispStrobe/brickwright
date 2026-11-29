@@ -3380,7 +3380,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             if (blink) {
                 const {SEARLE} = await import('bw-board/z80-machine.js');
                 targetOpts.config = blink.config || {...SEARLE,
-                    ports: [...SEARLE.ports, {kind: 'latch', name: 'blink', at: 1}]};
+                    ports: [...SEARLE.ports, {kind: 'latch', name: 'blink', at: 0}]};
             } else if (declaredMachine) targetOpts.config = declaredMachine;
             else if (machineConfig) targetOpts.config = benchConfigZ80();
             readyMsg = S('ready.romOnMap', {
@@ -3424,7 +3424,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         wireMachineBench(result, createDebugSession);
         if (blink) {
-            const port = targetOpts.config.ports.find(device => device.kind === 'latch' && device.at === 1);
+            const port = targetOpts.config.ports.find(device => device.kind === 'latch' && device.at === 0);
             const latch = result.adapter.machine.chips[port.name];
             runner.asmBlinkValue = () => latch.value & 1;
         }
