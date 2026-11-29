@@ -57,10 +57,10 @@
  *     pin" is only recognisable when the repo-history half runs (the three
  *     *_DIR checkouts or BW_VENDOR_HISTORY_DIR); without it such a sha is an
  *     unknown hex string, invisible here as it is in every other role.
- *     Two sealed supplier-source comparison receipts have a separate exact-
- *     field role below: they record upstream CI or generator work before pin
- *     adoption. Their immutable bytes and source fields remain checked; this
- *     evidence does not qualify the installed vendor pins.
+ *     Three sealed supplier-source receipts have a separate exact-
+ *     field role below: they record upstream CI, generator work, or a rejected
+ *     source used by the explicit pin-refusal test. Their immutable bytes and
+ *     source fields remain checked; this evidence does not qualify installed pins.
  *   - packages/** is not scanned: packages/scratch-gui/src is a byte-identical
  *     mirror of overlay/ (test/overlay-packages-pairs holds it) and the rest is
  *     upstream Scratch, whose CHANGELOGs carry thousands of shas of their own.
@@ -86,10 +86,19 @@ import {hddBeforeCrispBasicNoticeControl} from './helpers/reviewed-basic-oracle-
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PINS = path.join(ROOT, 'vendor-pins.json');
-const REPOS = ['bw-board', 'sb3-creator', 'bw-circuit-ui'];
+// crispbasic joined 2026-11-28: CrispStrobe/crispbasic is the upstream of the
+// whole packages/crisp-basic tree (scripts/sync-crispbasic.mjs,
+// test/crispbasic-vendor-identity.test.mjs). Like the other three it is a
+// GLOBAL pin: no tracked file outside the exempt roles may carry a crispbasic
+// commit other than the current pin.
+const REPOS = ['bw-board', 'sb3-creator', 'bw-circuit-ui', 'crispbasic'];
 const SCOPED_PINS = ['stc-compiler-flasher', 'devices', 'stc12', 'arrays-values', 'microbitplus', 'circuitplayground', 'wedo2unified', 'spikeprime',
     'ev3comprehensive', 'legoboostunified', 'legonxt', 'legopoweredup'];
-const ENV_DIR = {'bw-board': 'BW_BOARD_DIR', 'sb3-creator': 'SB3_CREATOR_DIR', 'bw-circuit-ui': 'BW_CIRCUIT_UI_DIR'};
+const ENV_DIR = {'bw-board': 'BW_BOARD_DIR', 'sb3-creator': 'SB3_CREATOR_DIR', 'bw-circuit-ui': 'BW_CIRCUIT_UI_DIR', crispbasic: 'CRISPBASIC_DIR'};
+// The floor below which a "history" is not one. crispbasic was extracted with
+// its history (37 commits on 2026-11-28), so 100 would refuse a real clone;
+// 30 still refuses a depth-1 or single-commit stand-in.
+const MIN_HISTORY = {crispbasic: 30};
 const PROVENANCE = 'overlay/scratch-gui/static/roms/i8086-bios.provenance.json';
 const HEX40 = /\b[0-9a-f]{40}\b/g;
 
@@ -101,7 +110,9 @@ export const SEALED_STUDY_FILES = Object.freeze({
     '.github/workflows/reference-qualified-instruments.yml': '657110ef93474d26f03dc1ae2fa8b8ce49063f8288ef65550fb0c558f0a9cd29',
     'scripts/lib/reference-qualified-circuits.mjs': '6efaeccdcb7aa855715020420dc9714f56c6f023a277f34a373aaf8f640bc341',
     'scripts/read-reference-qualified-instruments.py': 'b4fda49432bfc5cea9ad6ee81fea413c2acaa0dd551aeb48f959e0f35b2c491c',
-    'docs/receipts/reference-qualified-v2-ui-package.json': 'aa2e7cdd01c31f9622339ebccf16fcd5c3728d497903b4230fbd1842fd1ddc16'
+    'docs/receipts/reference-qualified-v2-ui-package.json': 'aa2e7cdd01c31f9622339ebccf16fcd5c3728d497903b4230fbd1842fd1ddc16',
+    // Completed supplier audit attached to the original compiler composition.
+    'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json': 'd784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2'
 });
 
 const HISTORICAL_X86_CUI_V5_V7 = '91d8434a79d373cef2837c137ab356356f1a3b44';
@@ -213,8 +224,8 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
     'docs/receipts/brickwright-i8086-corpus-20261128/supplier-files-identity.json': '72c7f0f158f512215f61b83d68fec0587fb3ceda9c16fa846a7f27cb77b1578d'
 });
 
-// These two supplier-source captures compare upstream work before adoption;
-// their source identity is deliberately not an installed Brickwright pin.
+// These supplier-source captures record upstream work before adoption or an
+// explicitly rejected sync source; their source identity is not an installed pin.
 // Admit only the reviewed JSON fields in the exact original bytes. They do
 // not qualify a current pin, and no other receipt gains this role.
 const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
@@ -228,6 +239,11 @@ const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
         sha256: '7fefc5441fae0dddf91ccb2177e99fe77e8ec01fe7c054f89d5a7601816ce971',
         repo: 'sb3-creator',
         fields: [/"generator":\s*\{\s*"repository":\s*"CrispStrobe\/sb3-creator",\s*"head":\s*"([0-9a-f]{40})"/g]
+    },
+    'docs/receipts/crispbasic-live-pin-source-20261129.json': {
+        sha256: 'e859d58bcd714d97ca68d7ff36ca459b9b52f3b7068ff196b8100e6a3ed80d7f',
+        repo: 'crispbasic',
+        fields: [/"qualification":\s*\{\s*"inputs":\s*\{[^}]*"supplierHead":\s*"([0-9a-f]{40})"/g]
     }
 });
 
@@ -811,7 +827,7 @@ const repoHistory = () => {
         const head = git(dir, 'rev-parse', 'HEAD').trim();
         assert.match(head, /^[0-9a-f]{40}$/, `${dir} is set for ${repo} but git could not read a HEAD there`);
         const shas = git(dir, 'rev-list', '--all').split('\n').filter(Boolean);
-        assert.ok(shas.length > 100, `${dir} holds only ${shas.length} commits for ${repo} — not its history`);
+        assert.ok(shas.length > (MIN_HISTORY[repo] ?? 100), `${dir} holds only ${shas.length} commits for ${repo} — not its history`);
         for (const s of shas) history.set(s, repo);
         where[repo] = `${dir} (${shas.length} commits)`;
     }
@@ -883,6 +899,29 @@ test('supplier source comparisons preserve exact evidence without admitting arbi
         const wrongSupplier = {...sourceKnown, history: new Map(shas.map(sha => [sha, 'bw-circuit-ui']))};
         assert.throws(() => judgeFile(file, text, wrongSupplier), /wrong repository/);
     }
+});
+
+test('a rejected CrispBasic sync source does not exempt the receipt installed-pin declaration', () => {
+    const file = 'docs/receipts/crispbasic-live-pin-source-20261129.json';
+    const text = readFileSync(path.join(ROOT, file), 'utf8');
+    const receipt = JSON.parse(text), inputs = receipt.qualification.inputs;
+    const capturedPins = JSON.parse(gitReadingContent(ROOT, 'show', `${receipt.base}:vendor-pins.json`));
+    assert.notEqual(inputs.supplierHead, inputs.installedPin, 'the refused source differs from the installed pin');
+    assert.equal(inputs.installedPin, capturedPins.crispbasic, 'the capture names the pin installed at its actual base revision');
+    const sourceKnown = {
+        current: new Set([inputs.installedPin]), previous: new Map(),
+        history: new Map([[inputs.supplierHead, 'crispbasic'], [inputs.installedPin, 'crispbasic']])
+    };
+    const spans = historicalSupplierSourceSpans(file, text, sourceKnown);
+    assert.equal(spans.length, 1);
+    assert.equal(text.slice(spans[0], spans[0] + 40), inputs.supplierHead,
+        'only the rejected qualification source receives the historical role');
+    assert.deepEqual(judgeFile(file, text, sourceKnown), []);
+    const neverInstalled = {...sourceKnown, current: new Set()};
+    const findings = judgeFile(file, text, neverInstalled);
+    assert.equal(findings.length, 1, 'the separate installed pin declaration is still judged');
+    assert.equal(findings[0].sha, inputs.installedPin);
+    assert.match(findings[0].was, /never a pin/);
 });
 
 test('three exact historical CUI occurrences are previous-pin roles, not code-file exemptions', () => {
@@ -1422,7 +1461,7 @@ test('WeDo2 receipt correlation rejects wrong identity, lengths, hashes and sour
         `module.exports = makeExt(${JSON.stringify(source.replace('ExampleAuthor', 'SomeoneElse!!'))});`));
 });
 
-test('the pins file names three global repos plus explicitly scoped artifact pins', () => {
+test('the pins file names four global repos plus explicitly scoped artifact pins', () => {
     const pins = currentPins();
     assert.deepEqual(Object.keys(pins).sort(), [...REPOS, ...SCOPED_PINS].sort());
     for (const [repo, sha] of Object.entries(pins)) assert.match(sha, /^[0-9a-f]{40}$/, `${repo} pin is not a full sha`);
@@ -1894,6 +1933,34 @@ for (const file of Object.keys(SEALED_STUDY_FILES)) {
             `const PIN = '${former}';`, known).length, 1, 'ordinary current code still rejects a former pin');
     });
 }
+
+test('the completed compiler supplier audit keeps its original manifest and installed pin authority', () => {
+    const file = 'docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json';
+    const text = readFileSync(path.join(ROOT, file), 'utf8');
+    const audit = JSON.parse(text);
+    const manifest = JSON.parse(readFileSync(path.join(ROOT,
+        'docs/validation/crispbasic-composed-compiler-20261128/qualification.json'), 'utf8'));
+    assert.equal(Buffer.byteLength(text), manifest.artifacts['supplier-audit.json'].bytes);
+    assert.equal(createHash('sha256').update(text).digest('hex'), manifest.artifacts['supplier-audit.json'].sha256);
+    assert.equal(manifest.artifacts['supplier-audit.json'].sha256, SEALED_STUDY_FILES[file]);
+    assert.equal(lstatSync(path.join(ROOT, file)).mode & 0o111, 0);
+    assert.match(git(ROOT, 'ls-files', '--stage', '--', file), /^100644 /);
+    const old = audit.supplierHistories['sb3-creator'].currentPin;
+    assert.ok(known.current.has(old) || known.previous.get(old)?.repo === 'sb3-creator');
+    const next = old === '0'.repeat(40) ? '1'.repeat(40) : '0'.repeat(40);
+    assert.throws(() => judgeFile(file, text.replace(old, next), known), /sealed completed-study source changed/);
+    const neverInstalled = {...known,
+        current: new Set([...known.current].filter(sha => sha !== old)),
+        previous: new Map(known.previous), history: new Map([...known.history, [old, 'sb3-creator']])};
+    neverInstalled.previous.delete(old);
+    assert.ok(judgeFile(file, text, neverInstalled).some(row => row.sha === old && /never a pin/.test(row.was)));
+    const later = {...neverInstalled, previous: new Map([...known.previous, [old, {repo: 'sb3-creator'}]])};
+    for (const active of [file + '.active', 'scripts/current-compiler-audit.json',
+        'docs/validation/crispbasic-composed-compiler-20261128/unreviewed-audit.json']) {
+        assert.equal(roleOf(active), 'code');
+        assert.ok(judgeFile(active, text, later).some(row => row.sha === old));
+    }
+});
 
 test('frozen historical admission inventory remains exact independently of current-pin scanning', () => {
     const admitted = frozenAdmissionInventory();

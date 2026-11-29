@@ -340,3 +340,36 @@ below; this relocation does not claim a new measurement or alter an outcome.
 | `lanes/crispbasic-unit3-harness-20261128/README.md` | `docs/validation/crispbasic-unit3-harness-20261128/README.md` | `c2e3738edbda7de76161b3f49c35836b156d90c3` |
 | `lanes/crispbasic-unit3-harness-20261128/focused.tap` | `docs/validation/crispbasic-unit3-harness-20261128/focused.tap` | `30efa47580feb26e9ac2ddb6e7c7e97f520151ac` |
 | `lanes/crispbasic-unit3-harness-20261128/wait-mutant-before-census.tap` | `docs/validation/crispbasic-unit3-harness-20261128/wait-mutant-before-census.tap` | `0a4f76282cacc00172956e471cfaf1c9da1349c8` |
+
+## Compiler-side evidence relocation
+
+The compiler composition at `5bdcbe3fe570daf8315e8263e40305d3c5a15da2`
+contains the same 43 original evidence blobs plus these 18 compiler records.
+The board relocation checkpoint is retained as an ancestor. These additional
+relocations likewise preserve every complete evidence blob and relative link.
+Archived captured paths and outcomes are unchanged. The exact supplier-audit
+path bindings in the existing pin-history test move with their files; its
+sealed SHA-256, manifest size/hash checks, installed-pin authority and all
+negative controls remain unchanged. No general directory exception is added
+to the strict lane registry or the supplier-role policy.
+
+| Original path | Current path | Preserved Git blob |
+| --- | --- | --- |
+| `lanes/crispbasic-compiled-batching-20261128/README.md` | `docs/validation/crispbasic-compiled-batching-20261128/README.md` | `811c5607d2c65b0ac6c3c32219894bdb4ac3e0d6` |
+| `lanes/crispbasic-compiled-batching-20261128/after.tap` | `docs/validation/crispbasic-compiled-batching-20261128/after.tap` | `9bdb6faeae247bf7a3a707a3b6fee21d59ab06ad` |
+| `lanes/crispbasic-compiled-batching-20261128/before.tap` | `docs/validation/crispbasic-compiled-batching-20261128/before.tap` | `4b0291bfa7e1f8b0c75c0a50fc9d629bd4d439ff` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/README.md` | `docs/validation/crispbasic-compiled-browser-profile-20261128/README.md` | `14561c1a7694974432b02ce2baf9e3fcf05ec65d` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/hosted-3e-browser.log` | `docs/validation/crispbasic-compiled-browser-profile-20261128/hosted-3e-browser.log` | `94cce6e3f5b5ee8f72d1dbf40ae1cd80314e92e9` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/node.tap` | `docs/validation/crispbasic-compiled-browser-profile-20261128/node.tap` | `a21a5a2959a374623281404076763bd485508a07` |
+| `lanes/crispbasic-compiled-browser-profile-20261128/pico-firmware.tap` | `docs/validation/crispbasic-compiled-browser-profile-20261128/pico-firmware.tap` | `a3ffc551029027a74a14c055f94d4f0c96069693` |
+| `lanes/crispbasic-compiled-harness-20261128.md` | `docs/validation/crispbasic-compiled-harness-20261128.md` | `dd2047f78bfaee970e01684fd61fddb3e39eed6d` |
+| `lanes/crispbasic-compiled-portable-preference-20261128/README.md` | `docs/validation/crispbasic-compiled-portable-preference-20261128/README.md` | `3763dc652e9362566dc7f9e11aa6b0860dbd741a` |
+| `lanes/crispbasic-compiled-portable-preference-20261128/node.tap` | `docs/validation/crispbasic-compiled-portable-preference-20261128/node.tap` | `a21335cd7bacbc616947d8616258f17169deb384` |
+| `lanes/crispbasic-compiled-portable-preference-20261128/parent-hosted-browser.log` | `docs/validation/crispbasic-compiled-portable-preference-20261128/parent-hosted-browser.log` | `79d8ca24ed911012b3b7fca0b7e95e262399f655` |
+| `lanes/crispbasic-composed-compiler-20261128/editor.tap` | `docs/validation/crispbasic-composed-compiler-20261128/editor.tap` | `70fe0be3f8cd7fc0d8cd9b3ce00b5a62d2903441` |
+| `lanes/crispbasic-composed-compiler-20261128/four-supplier-policy.tap` | `docs/validation/crispbasic-composed-compiler-20261128/four-supplier-policy.tap` | `61eab9164efb4fe1f53a816ef5358b4e4801a3bc` |
+| `lanes/crispbasic-composed-compiler-20261128/qualification.json` | `docs/validation/crispbasic-composed-compiler-20261128/qualification.json` | `d5bc6d33f3784b83fd7c991a48de7620c12c594e` |
+| `lanes/crispbasic-composed-compiler-20261128/supplier-audit.json` | `docs/validation/crispbasic-composed-compiler-20261128/supplier-audit.json` | `c5bb003fc97eccdb58de46d961db6e5e39adb19c` |
+| `lanes/crispbasic-final-concurrent-20261128/focused.tap` | `docs/validation/crispbasic-final-concurrent-20261128/focused.tap` | `86c3710e121a6411b3c36e6144bd793fba340027` |
+| `lanes/crispbasic-final-concurrent-20261128/identity.tap` | `docs/validation/crispbasic-final-concurrent-20261128/identity.tap` | `676321005282d9709462545f9e85280931844ef1` |
+| `lanes/crispbasic-final-concurrent-20261128/qualification.json` | `docs/validation/crispbasic-final-concurrent-20261128/qualification.json` | `3faa12811f9ffa4b442a6dcb309fa434a41d61af` |

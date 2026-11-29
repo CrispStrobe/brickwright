@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-28",
+  "sourceTree": "b7344189d82ae2d0e25941fc705ceb2b5a63c41f",
+  "editorTests": {
+    "passed": 176,
+    "failed": 0,
+    "skipped": 0,
+    "log": "editor.tap"
+  },
+  "supplierTests": {
+    "passed": 47,
+    "failed": 0,
+    "skipped": 0,
+    "log": "four-supplier-policy.tap",
+    "provenance": "supplier-audit.json"
+  },
+  "runtimeSnapshot": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+  "vendoredFilesMatched": 185,
+  "compilerLockFilesMatched": 5,
+  "remaining": "Concurrent board feature a6da252a ancestry and current-head hosted qualification remain to be incorporated.",
+  "artifacts": {
+    "editor.tap": {
+      "sha256": "24e4f3251ee1032ee901a8a351010fc1bc63e958b544fa5c056582df345aeb75",
+      "bytes": 44300
+    },
+    "supplier-audit.json": {
+      "sha256": "d784a4d255d4c0c059712957aa4ecfffefa938e1dec03c2f30875e73d09ec9b2",
+      "bytes": 5367
+    },
+    "four-supplier-policy.tap": {
+      "sha256": "07505702f1e9f1a037707e2ba72973dd54314612304ac3f2f79ec128e551cf36",
+      "bytes": 11716
+    }
+  }
+}

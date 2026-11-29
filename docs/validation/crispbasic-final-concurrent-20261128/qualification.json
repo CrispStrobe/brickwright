@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-28",
+  "sourceCommit": "04297dc6d5b39839f9e7b6574be669b09cfa43d1",
+  "sourceTree": "e2b2558d125ec39e25e0433d21af06503a5155a9",
+  "boardHead": "10cac97e17bc4084f5905ce129dc47614b5a1495",
+  "compilerRepairHead": "fcd8b6bd8cde4c4c4e193e61d975e892c748b0eb",
+  "focused": {
+    "tests": 90,
+    "failed": 0,
+    "skipped": 0,
+    "log": "focused.tap"
+  },
+  "vendorIdentity": {
+    "tests": 4,
+    "failed": 0,
+    "skipped": 0,
+    "files": 185,
+    "log": "identity.tap"
+  },
+  "compilerLock": [
+    {
+      "path": "src/compiler/index.mjs",
+      "bytes": 45967,
+      "sha256": "df79d13e51cca8b815861e5c7ad880af465cf3ca5ccf4399d2f82b7aa1f75adf"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "bytes": 40781,
+      "sha256": "a6544b2483167db9d7534ce8d7739508a613cfd0b72734b9260fbfa78c498887"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "bytes": 10773,
+      "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b"
+    },
+    {
+      "path": "src/source.mjs",
+      "bytes": 6836,
+      "sha256": "5b48812da607a53c7d1f540afb4563e8d597dcbe817e78926cfbd8405ab5ee61"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1520,
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+    }
+  ],
+  "mirrorIdentical": true,
+  "resolution": "Preserve C99 profile and localized browser profile; consume reviewed CAD stylesheet and real DOS adapter checks. The immutable 550 source package remains byte/mode identical. Current consumer generator and CAD test routes are documented outside that package.",
+  "hostedQualification": "Pending exact published feature head; prior candidate jobs are historical, not landing credit.",
+  "artifacts": {
+    "focused.tap": {
+      "bytes": 10429,
+      "sha256": "66d48d57472296de53273528b73f824e8e09ee5f6be34b76386d7fe100c0c12f"
+    },
+    "identity.tap": {
+      "bytes": 418,
+      "sha256": "0e594d163ab9d1cbd2e573dad2b2324e72817bbea23f7efbc78ca74f96367a2e"
+    }
+  }
+}

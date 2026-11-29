@@ -44,7 +44,7 @@ npm --prefix packages/crisp-basic run test:native
 
 [CPU-EMULATION.md](CPU-EMULATION.md) gives cross-build and emulator CLI commands,
 sysroot requirements, build-receipt checks and deployment guidance. The
-separate [CPU-emulation workflow](../../.github/workflows/crispbasic-cpu-emulation.yml)
+separate [CPU-emulation workflow](https://github.com/CrispStrobe/crispbasic/blob/main/.github/workflows/cpu-emulation.yml)
 runs the real native test suite on emulated ARM CPUs; completed results and
 exact commits are recorded in [VALIDATION.md](VALIDATION.md). This does not
 port the interpreter to Brickwright's existing RISC-V32 Linux guest or to
@@ -77,7 +77,7 @@ WASM has no host filesystem, process, network, native-call or arbitrary
 JavaScript interface. Its `TIME`/`WAIT` clock is separate from simulated circuit
 time. See [CLI.md](CLI.md), [SIMULATION.md](SIMULATION.md) and the
 [runtime README](README.md) for input, limits, capabilities and API details.
-The [workflow](../../.github/workflows/crispbasic.yml) defines the platform
+The [workflow](https://github.com/CrispStrobe/crispbasic/blob/main/.github/workflows/ci.yml) defines the platform
 matrix. [Runtime run 46124192458](https://github.com/CrispStrobe/brickwright/actions/runs/46124192458)
 qualified native Linux x64/ARM64, WASM and the portable Node CLI on Linux ARM64,
 macOS 15 ARM64 and Windows Server 2025 x64. The three portable jobs verified and
@@ -201,7 +201,7 @@ integration tests when electrical behavior matters.
 ## BASIC ↔ pseudocode: use the explicit portable subset
 
 The shared producer is `CrispStrobe/sb3-creator` at
-[`256ae33cf5cfc9e378adf2963e2d7b4de2561efe`](https://github.com/CrispStrobe/sb3-creator/tree/256ae33cf5cfc9e378adf2963e2d7b4de2561efe).
+[`b8a8f0b39ec24a5e6daf0ab08b4ee3979db7179a`](https://github.com/CrispStrobe/sb3-creator/tree/b8a8f0b39ec24a5e6daf0ab08b4ee3979db7179a).
 Brickwright consumes that exact revision through its compiler sync. The
 converter preserves a qualified source subset; it is not a general equivalence
 claim for every BBC BASIC program or for ordinary Scratch VM execution.
@@ -303,7 +303,7 @@ Run the real-interpreter qualification after building WASM and installing the
 root dependencies:
 
 ```sh
-node --test packages/crisp-basic/tests/robot-motor.test.mjs
+node --test test/crispbasic-package-robot-motor.test.mjs   # from the Brickwright root
 ```
 
 The [CAD robot example](examples/cad-robot/README.md) extends this path to the
@@ -318,7 +318,7 @@ its final paused world. The next run starts `FNmillis` at zero and reacquires
 the same poses, velocities and completed mechanical clock. Tests use the actual
 interpreter, solver and shipped CAD worker to observe motor polarity, free-body
 motion, repeated runs and Stop after a real command submission. Run
-`node --test test/crispbasic-wasm/cad-physics.test.mjs` after staging the pinned SDK.
+`node --test test/crispbasic-cad-physics.test.mjs` after staging the pinned SDK.
 The production editor scenarios load the saved project through its File menu.
 Independent clock owners remain mutually exclusive. Robot Lab worlds and
 physical hardware are separate targets.
@@ -332,7 +332,7 @@ npm --prefix packages/crisp-basic test
 npm --prefix packages/crisp-basic run test:native
 npm --prefix packages/crisp-basic run test:wasm
 npm --prefix packages/crisp-basic run test:parity
-npm --prefix packages/crisp-basic run test:brickwright
+npm run test:crispbasic-integration   # from the Brickwright root
 ```
 
 Runtime-dependent suites fail when an artifact is missing; they do not turn
