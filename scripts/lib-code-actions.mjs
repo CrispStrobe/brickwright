@@ -68,3 +68,10 @@ export async function openCodeInfo (page) {
     await panel.waitFor();
     return panel;
 }
+
+/** Read the current completion notice through the visible Code help controls. */
+export async function waitForBlocksLoaded (page, options) {
+    const panel = await openCodeInfo(page);
+    await panel.getByTestId('bw-code-status').filter({hasText: /^Blocks loaded\.$/}).waitFor(options);
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+}

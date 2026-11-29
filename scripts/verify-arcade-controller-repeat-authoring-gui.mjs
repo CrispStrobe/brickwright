@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {openCodeActions, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions, openCodeInfo, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {waitForArcadeStageFrame} from './lib/arcade-stage-frame.mjs';
 import {inspectGuiHarnessSource} from './lib/gui-harness-source.mjs';
 import {inspectGuiArtifactResponse} from './lib/gui-artifact-response.mjs';
@@ -81,7 +81,7 @@ const apply = async () => {
     const prior = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id);
     await page.getByRole('button', {name: /To blocks/}).first().click();
     await page.waitForFunction(id => { const next = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id; return Boolean(next && next !== id); }, prior);
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor();
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await page.waitForFunction(() => window.Blockly?.getMainWorkspace()?.getAllBlocks(false).some(block => block.type === 'arcade_setButtonRepeatProperty'));
 };
@@ -227,7 +227,7 @@ try {
     page=await fresh();await codeTab();await page.getByTestId('bw-device-select').selectOption('arcade');
     // Retargeting loads a new project asynchronously. Wait for its visible
     // completion before opening a file owned by that new stage.
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});
+    await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
     await openFile(fixture); await apply();
     const types=await page.evaluate(()=>window.Blockly.getMainWorkspace().getAllBlocks(false).map(b=>b.type));

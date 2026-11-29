@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {openCodeActions, closeCodeActions as closeSharedCodeActions, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions, closeCodeActions as closeSharedCodeActions, openCodeInfo, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {waitForArcadeStageFrame} from './lib/arcade-stage-frame.mjs';
 import {inspectGuiHarnessSource} from './lib/gui-harness-source.mjs';
 import {inspectGuiArtifactResponse} from './lib/gui-artifact-response.mjs';
@@ -207,7 +207,7 @@ const apply = async (expectedOpcode = 'arcade_clampNumber') => {
     const prior = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id);
     await page.getByRole('button', {name: /To blocks/}).first().click();
     await page.waitForFunction(id => { const next = window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id; return Boolean(next && next !== id); }, prior);
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor();
+    await waitForBlocksLoaded(page);
     await page.getByRole('tab', {name: 'Blocks', exact: true}).click();
     await page.waitForFunction(opcode => window.Blockly?.getMainWorkspace()?.getAllBlocks(false).some(block => block.type === opcode), expectedOpcode);
 };
@@ -316,7 +316,7 @@ const connectedSnake = async () => {
     await writeFile(fixture, makeCodeProjectFile(files, {target: 'arcade'}));
     await page.context().close(); page = await fresh();
     await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});
+    await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
     await openFile(fixture); await apply('arrays_mutateReference');
     const sample = async (label, expected, originalFiles) => {
@@ -369,7 +369,7 @@ const connectedNumber = async () => {
     await writeFile(fixture, makeCodeProjectFile(files, {target: 'arcade'}));
     await page.context().close(); page = await fresh();
     await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});
+    await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
     await openFile(fixture); await apply('arcade_askForNumber');
     const sample = async (label, question, originalFiles, reply = '1.5') => {
@@ -426,7 +426,7 @@ const connectedFrame = async () => {
     await writeFile(fixture, makeCodeProjectFile(files, {target: 'arcade'}));
     await page.context().close(); page = await fresh({controlledClock: true});
     await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});
+    await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
     await openFile(fixture); await apply('arcade_frameDeltaTime');
     const sample = async (label, value, originalFiles) => {
@@ -512,7 +512,7 @@ try {
     page = await fresh(); await codeTab(); await page.getByTestId('bw-device-select').selectOption('arcade');
     // Retargeting loads a new project asynchronously. Wait for its visible
     // completion before opening a file owned by that new stage.
-    await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});
+    await waitForBlocksLoaded(page, {timeout: 60000});
     await page.waitForFunction(() => window.__brickwrightStore?.getState()?.scratchGui?.vm?.runtime?.bwDeviceId === 'arcade' && document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled === false);
     await openFile(fixture); await apply();
     const blockTypes = await page.evaluate(() => window.Blockly.getMainWorkspace().getAllBlocks(false).map(b => b.type));
