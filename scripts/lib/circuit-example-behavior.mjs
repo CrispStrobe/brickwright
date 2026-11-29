@@ -8,6 +8,7 @@ import {checkArduinoLesson} from './circuit-arduino-lessons.mjs';
 import {checkDisplayLesson} from './circuit-display-lessons.mjs';
 import {checkInductiveLesson} from './circuit-inductive-lesson.mjs';
 import {checkPassiveLesson} from './circuit-passive-lessons.mjs';
+import {checkSignalLesson} from './circuit-signal-lessons.mjs';
 import {checkWaveformLesson} from './circuit-waveform-lessons.mjs';
 import {checkPeripheralLesson} from './circuit-peripheral-lessons.mjs';
 import {checkReferenceLesson} from './circuit-reference-lessons.mjs';
@@ -373,6 +374,8 @@ export async function checkBehavior (bench, circuit, examples) {
     if (digital) return digital;
     const passive = checkPassiveLesson(bench, circuit);
     if (passive) return passive;
+    const signal = await checkSignalLesson(bench, circuit, examples, startProgram);
+    if (signal) return signal;
     const waveform = checkWaveformLesson(bench, circuit);
     if (waveform) return waveform;
     const spec = behaviors[bench.id];

@@ -834,6 +834,13 @@ const CENSUS = [
         why: 'The test asserts the actual pinned URL and returns synthetic bytes from its fetch mock.'
     },
     {
+        file: 'test/machine-library-launch.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${entry.revision}/projects/mikeos-at/mikeos-4.7-minimal.flp',
+        class: 'source-link',
+        why: 'The test asserts the pinned download URL through a fetch mock.'
+    },
+    {
         file: 'scripts/verify-machine-video-boot.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/*/projects/elks/fd1440-fat.img',

@@ -338,7 +338,7 @@ test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on th
     const entry = libraryMedia.find(item => item.id === 'mikeos-4.7');
     assert.equal(entry.machine, 'i80386');
     assert.equal(entry.license, 'BSD-3-Clause');
-    assert.match(libraryLicenseUrl(entry), /mikeos[.]sourceforge[.]net\/LICENSE[.]TXT$/);
+    assert.match(libraryLicenseUrl(entry), /brickwright-media-lab\/[a-f0-9]{40}\/projects\/mikeos-at\/LICENSE[.]TXT$/);
     const bytes = new Uint8Array(1440 * 1024);
     bytes[512] = 42;
     const member = entry.localFloppy.archive.member;
@@ -355,6 +355,28 @@ test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on th
     }
     await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
     await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
+});
+
+test('MikeOS downloads the reviewed disk and uses the original media when supplied', async t => {
+    const entry = libraryMedia.find(item => item.id === 'mikeos-4.7');
+    const hosted = new Uint8Array(1440 * 1024);
+    const original = hosted.slice();
+    original[512] = 42;
+    const sample = {...entry, localFloppy: {...entry.localFloppy, hostedSha256: await sha256Hex(hosted),
+        sha256: await sha256Hex(original)}};
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${entry.revision}/projects/mikeos-at/mikeos-4.7-minimal.flp`);
+        return new Response(hosted);
+    });
+    const loadBytes = async local => {
+        const {config, fetcher} = await loadLibraryFloppy(sample, local);
+        return fetcher(config.slots.floppy).bytes;
+    };
+    assert.deepEqual(await loadBytes(), hosted);
+    assert.deepEqual(await loadBytes(new Blob([original])), original);
+    assert.deepEqual(await loadBytes(new Blob([hosted])), hosted);
+    assert.equal(fetch.mock.callCount(), 1);
+    await assert.rejects(loadLibraryFloppy(entry), /sha256 mismatch/);
 });
 
 test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to ASCII LF', async () => {
