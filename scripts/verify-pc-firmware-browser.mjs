@@ -72,6 +72,28 @@ try {
 
     page.on('pageerror', error => console.error(error));
     await openExample('i8086-blink', 'Blink an LED on the 8086');
+    const indicator = page.getByTestId('bw-ctl-bargraph-PC GPIO');
+    await indicator.waitFor();
+    await page.waitForFunction(() => window.__bwMachineBoard?.why?.startsWith('designer board attached'));
+    await page.waitForFunction(() => {
+        const parts = window.__circuit?.parts;
+        return parts?.some(part => part.kind === 'breadboard') &&
+            parts.filter(part => ['i8086', 'i8255', 'led'].includes(part.kind)).every(part => part.seat);
+    });
+    assert.match(await indicator.textContent(), /0 PB0/);
+    await page.getByRole('radio', {name: 'Sim mode', exact: true}).click();
+    for (const lit of [true, false, true]) {
+        await page.waitForFunction(lit => {
+            const board = window.__activeBoard;
+            const gauge = document.querySelector('[data-testid="bw-ctl-bargraph-PC GPIO"]');
+            return gauge?.textContent.includes(`${Number(lit)} PB0`) &&
+                (board?.ledBrightness('led0') > 0.1) === lit &&
+                [1, 2, 3, 4, 5, 6, 7].every(pin => board?.ledBrightness(`led${pin}`) === 0);
+        }, lit);
+    }
+    await rightView('Debugger');
+    assert.equal(await page.getByTestId('bw-switch-panel').count(), 0);
+    console.log('The wired 8086 blinks PB0, and Controller follows the physical LED.');
     await presets();
     async function choosePreset(id) {
         await page.getByTestId(`bw-machine-preset-${id}`).click();
