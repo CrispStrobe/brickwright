@@ -18,9 +18,12 @@ The desktop app downloads the reviewed FreeDOS boot archive, guest packages and
 runtime dependencies for SQLite, DOjS, TPASM and GrafX2 on demand. A checksum and
 exact size identify every archive. Optional local overrides are under each entry’s
 ⓘ control. The FreeDOS 1.4 boot download uses the publisher’s ibiblio mirror.
-The plain browser still needs local files for these four entries. Expand
-automatic web delivery only for approved upstream downloads that browsers can
-read or separately hosted media with the required source and notices.
+SQLite, TPASM and GrafX2 use the pinned Media Lab downloads in both browser and
+desktop. They share a minimal FreeDOS floppy with matching kernel and FreeCOM
+source. DOjS still uses desktop downloads or local imports. Its publisher archive
+contains CC BY-NC-SA examples, so browser delivery needs a reduced archive and
+matching source for the linked components.
+[Media Lab boot and runtime downloads](https://github.com/CrispStrobe/brickwright-media-lab/tree/c84d85eba292ea27665c6851087754b2a33c961b/projects/dos-guest-media)
 
 ### Media Lab redistribution
 

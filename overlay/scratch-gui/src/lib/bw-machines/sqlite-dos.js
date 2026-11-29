@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {readCwsdpmi, readDjgppCoprocessor} from './freedos-djgpp.js';
 
@@ -17,6 +18,7 @@ const databaseSignature = new TextEncoder().encode('SQLite format 3\0');
 const release = {
     title: 'FreeDOS SQLite 3.46.1r1', name: 'SQLite', size: 26141648,
     sha256: '5719e6d077291b6838cc1662e3c1a62510c5fbc04a26c6e339cbec16f5a8cb90',
+    variants: [guestWebMedia.sqlite],
     directory: 'DEVEL/SQLITE', files: ['SQLITE3.EXE', 'LICENSE.md', 'notes.txt']
 };
 

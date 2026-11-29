@@ -26,6 +26,7 @@ const showLesson = async () => {
     return dialog.locator('[data-machine-media="grafx2-dos"]');
 };
 const setPackages = async row => {
+    await row.getByTestId('bw-mm-item-info').click();
     await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
     await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
     await row.getByTestId('bw-mm-grafx2-cwsdpmi').setInputFiles(extender);
@@ -63,9 +64,8 @@ try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     let row = await showLesson();
     let run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
+    assert.ok(await run.isEnabled());
     await setPackages(row);
-    assert.ok(await run.isDisabled());
     await row.getByTestId('bw-mm-grafx2-mouse').setInputFiles(mouse);
     await run.click();
     await dialog.waitFor({state: 'hidden'});

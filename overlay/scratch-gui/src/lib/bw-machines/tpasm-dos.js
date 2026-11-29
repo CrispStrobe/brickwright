@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {readDjgppCoprocessor} from './freedos-djgpp.js';
 
@@ -7,6 +8,7 @@ export const tpasmLicense = 'https://github.com/SuperIlu/TPASM/blob/35ff0711532c
 const release = {
     title: 'TPASM V1.12 for DOS', name: 'TPASM', size: 209033,
     sha256: '09158e0b7b32b5b3e92e382e6bdc0c689de1da0085a77b04f334ab41cc5d5301',
+    variants: [guestWebMedia.tpasm],
     directory: 'tpasm-1.12-dos', files: ['tpasm.exe', 'CWSDPMI.EXE', 'LICENSE.TXT', 'MANUAL.TXT']
 };
 

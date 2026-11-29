@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import artifacts from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json' with {type: 'json'};
-import {canDownloadGuest, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
+import {canDownloadGuest, canDownloadGuestOnWeb, resolveGuestDownloads} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
 
 const fixtures = [
     ['sqlite-dos', 'sqlite', 'cwsdpmi'],
@@ -44,4 +44,21 @@ test('the desktop download path rejects bad bytes and stops dispatch on cancella
     assert.equal(requests, 1);
     assert.equal(canDownloadGuest('license-unreviewed'), false);
     assert.deepEqual(await resolveGuestDownloads('license-unreviewed', [], {artifacts, invoke: assert.fail}), []);
+});
+
+test('browser auto-launch requires a hosted artifact for every dependency', async t => {
+    for (const profile of ['sqlite-dos', 'tpasm-dos', 'grafx2-dos']) assert.equal(canDownloadGuestOnWeb(profile), true);
+    assert.equal(canDownloadGuestOnWeb('dojs-dos'), false);
+    assert.equal(canDownloadGuestOnWeb('__proto__'), false);
+    const local = new Blob(['local']);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(new URL(url).hostname, 'raw.githubusercontent.com');
+        assert.match(new URL(url).pathname, /[0-9a-f]{40}\/projects\/dos-guest-media\/sqlite-dos\.zip$/);
+        return new Response(new Uint8Array(5));
+    });
+    await assert.rejects(resolveGuestDownloads('sqlite-dos', [local], {web: true, invoke: assert.fail}), /sha256 mismatch/);
+    assert.equal(fetch.mock.callCount(), 1);
+    const allLocal = [local, local, local, local];
+    assert.deepEqual(await resolveGuestDownloads('sqlite-dos', allLocal, {web: true}), allLocal);
+    assert.equal(fetch.mock.callCount(), 1);
 });
