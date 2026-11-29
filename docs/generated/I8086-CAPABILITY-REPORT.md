@@ -36,7 +36,7 @@ The shipped 8086 runner also bounds one browser callback to **8 ms**, with a max
 |---|---|---:|
 | Assembly → machine → screen | `test/i8086-asm-examples.test.mjs` | 13 declared test sites |
 | C → 80186 → DOS result | `test/c-to-8086.test.mjs` | 5 declared test sites |
-| Pseudocode execution and refusals | `test/pseudocode-8086.test.mjs` | 36 declared test sites |
+| Pseudocode execution and refusals | `test/pseudocode-8086.test.mjs` | 38 declared test sites |
 | Pin, ADC, timer, speaker and display paths | `test/pseudocode-8086-pins.test.mjs` | 45 declared test sites |
 | Chip configuration propagation | `test/i8086-chips-wiring.test.mjs` | 8 declared test sites |
 | Keyboard scan-code routing | `test/i8086-keyboard-routing.test.mjs` | 4 declared test sites |

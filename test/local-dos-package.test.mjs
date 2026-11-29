@@ -171,6 +171,7 @@ test('actual chooser through existing activation/dispatch resolves exactly its d
 function crossChooser (phase = 'file') {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
+    const mediaController = new AbortController(), mediaLaunch = {current: mediaController};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
     const lessonStart=manager.indexOf('    const runLesson = async'),lessonEnd=manager.indexOf('\n    };',lessonStart)+7;
     const rawExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
@@ -183,8 +184,8 @@ function crossChooser (phase = 'file') {
     // rewriting it. In V1 neither exists and actual close callback is direct.
     const prefixStart=manager.indexOf('    const invalidateDosPackage =');
     const prefix=prefixStart>=0?manager.slice(prefixStart,first):'';
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
-        dosPackageOwner:owner,controllerRequest,setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,mediaLaunch,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+        dosPackageOwner:owner,controllerRequest,mediaLaunch,setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
         onRun:async cfg=>calls.push(cfg),onClose:()=>closes.push(true),
         localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,text:'',
@@ -192,13 +193,16 @@ function crossChooser (phase = 'file') {
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}}
     });
     api.selectDosPackage({name:'pending.zip',size:100,arrayBuffer:()=>phase==='file'?packageGate.promise:file(archive().bytes).arrayBuffer()});
-    return {api,packageGate,otherGate,extractionGate,extractionEntered,updates,calls,closes,controllerRequest};
+    return {api,packageGate,otherGate,extractionGate,extractionEntered,updates,calls,closes,controllerRequest,mediaController};
 }
 for(const phase of ['file','extraction'])for(const intent of ['raw','free','saved','lesson','close'])test(`new ${intent} intent invalidates pending package ${phase} before alternative awaits or close effect`,async()=>{
     const c=crossChooser(phase),pending=c.api.runDosPackage();
     if(phase==='extraction')await c.extractionEntered.promise;
     const alternative=c.api[intent]();
-    if(intent==='close')assert.equal(c.controllerRequest.current,null,'Close also revokes the pending controller request');
+    if(intent==='close') {
+        assert.equal(c.controllerRequest.current,null,'Close also revokes the pending controller request');
+        assert.equal(c.mediaController.signal.aborted,true,'Close also aborts the active media download');
+    }
     if (!['raw','free'].includes(intent)) await alternative;
     const writes=c.updates.length,closes=c.closes.length,calls=c.calls.length;
     c.packageGate.resolve(file(archive().bytes).arrayBuffer());c.extractionGate.resolve();await pending;

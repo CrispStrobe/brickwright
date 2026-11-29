@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import {registerEditorMenuActions, runEditorMenuAction} from '../overlay/scratch-gui/src/lib/editor-menu-actions.js';
+import {isDosSourceLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const importer = read('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx');
@@ -33,7 +34,7 @@ test('toolbar and menu share busy, empty, language and supported-ASM availabilit
 
 test('conversion menu calls the bound originals and rechecks busy state and hidden ownership', () => {
     const calls = [];
-    const provider = method(importer, '    codeMenuActions ()', '');
+    const provider = method(importer, '    codeMenuActions ()', '', {isDosSourceLanguage});
     const host = {props: {isVisible: true}, state: {revealed: true, busy: false, lang: 'pseudocode'},
         _codeFileInput: {current: null}, activeCode: () => 'say "hello"', canLiftAsm: () => false,
         saveCodeFile: () => {}, compile: () => calls.push('compile'), fromBlocks: () => calls.push('generate')};

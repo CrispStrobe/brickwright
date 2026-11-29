@@ -245,21 +245,27 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
 test('the debug panel boots a sketch as firmware, on the engine the route named', async () => {
     const src = read('components/tw-pseudocode/debug-panel.jsx');
     const Panel = new Function(`return class {
+        _ownsCodeMedia(detail) ${scopeAfter(src, '_ownsCodeMedia (detail)')}
         _onAsmRomReady(e) ${scopeAfter(src, '_onAsmRomReady (e)')}
         _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
     }`)();
     // Exercise the ordinary firmware route through the actual event handler.
     // ASM blink has a completion branch around this same boot operation.
-    for (const format of ['avr-sketch', 'firmware', 'unknown-format']) {
+    const ownedRoute = {};
+    for (const format of ['avr-sketch', 'firmware', 'unknown-format']) for (const codeRoute of [undefined, ownedRoute, {}]) {
         const panel = new Panel();
         let starts = 0, teardowns = 0;
+        panel.props = {vm: {runtime: {bwCodeRunRoute: ownedRoute}}};
         panel.state = {kind: 'emulator', ui: {phase: 'idle'}};
         panel._teardownRunner = () => {teardowns++;};
         panel.setState = (update, done) => {Object.assign(panel.state, update);done?.();};
         panel.onStart = () => {starts++;return 'started';};
         const firmware = {name: 'owned sketch', text: ':00000001FF'};
-        const result = await panel._onAsmRomReady({detail: {format, firmware, kind: 'attiny88'}});
-        if (format === 'unknown-format') {
+        const result = await panel._onAsmRomReady({detail: {format, firmware, kind: 'attiny88', codeRoute}});
+        if (codeRoute && codeRoute !== ownedRoute) {
+            assert.equal(result, false);assert.equal(starts, 0);assert.equal(teardowns, 0);
+            assert.equal(panel._userFirmware, undefined, 'an obsolete Code owner cannot replace firmware');
+        } else if (format === 'unknown-format') {
             assert.equal(result, undefined);assert.equal(starts, 0);assert.equal(teardowns, 0);
             assert.equal(panel._userFirmware, undefined);
         } else {
