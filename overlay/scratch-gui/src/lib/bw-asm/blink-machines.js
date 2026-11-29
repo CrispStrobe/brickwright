@@ -41,7 +41,25 @@ export function blinkSource (family) {
     return example ? `; BW-BLINK0: ${family}\n${example.source}` : '';
 }
 
+function legacyStcBlink (source, sample = blinkSource('8051')) {
+    const formerDelay = `; ~100 ms at 12 MHz: two nested loops, because one 8-bit counter cannot
+; hold enough. The exact figure does not matter; being visible does.
+delay:
+    mov  r7, #200
+outer:
+    mov  r6, #250
+inner:
+    djnz r6, inner
+    djnz r7, outer
+    ret`;
+    const untag = text => text.replace(/^; BW-BLINK0: 8051\r?\n/, '').replaceAll('\r\n', '\n').trim();
+    const original = sample.replace(/; Hold each state for a visible interval[\s\S]*$/, formerDelay);
+    return untag(source) === untag(original);
+}
+
 export function blinkProgramSource (source, family) {
+    // Upgrade the unmodified shipped example and retain edited programs.
+    if (family === '8051' && legacyStcBlink(source)) return blinkSource('8051');
     // Starter source from older projects was saved without its reset vector.
     if (family === '6502' && !/\.segment\s+"VECTORS"/i.test(source) && /^\s*reset\s*:/im.test(source)) {
         return source.trimEnd() + '\n\n    .segment "VECTORS"\n    .word reset, reset, reset\n';
@@ -64,7 +82,8 @@ export function blinkFamily (source) {
                 .replace('    ld   sp, #0xfffe\n\n', '') : sample;
         const originalZ80 = family === 'z80' && legacy.replace('Toggle bit 0', 'Toggle every bit')
             .replace('ld   a, #0x01', 'ld   a, #0xff').trim() === source.trim();
-        return sample.trim() === source.trim() || legacy.trim() === source.trim() || originalZ80;
+        return sample.trim() === source.trim() || legacy.trim() === source.trim() || originalZ80 ||
+            (family === '8051' && legacyStcBlink(source, sample));
     });
 }
 

@@ -21,6 +21,13 @@ async function codePage () {
     return page;
 }
 
+async function showCircuitDesigner (page) {
+    const view = page.getByTestId('bw-right-pane-view');
+    if (await view.isVisible()) await view.selectOption({label: 'Circuit Designer'});
+    else await page.getByTitle('Circuit Designer', {exact: true}).click();
+    return page.getByRole('radio', {name: 'Sim mode'});
+}
+
 async function verifyBlink (machine, initialFlag) {
     const page = await codePage();
     const errors = [];
@@ -64,11 +71,10 @@ async function verifyBlink (machine, initialFlag) {
         for (const value of ['1', '0', '1']) {
             await widget.getByText(value, {exact: true}).waitFor({timeout: 12000});
         }
-        if (machine.id === 'z80-wired') {
+        if (machine.id === 'z80-wired' || machine.family === '8051') {
             await page.evaluate(() => { window.blinkBeforeViewChange = window.__bwPendingMedia.detail; });
-            const view = page.getByTestId('bw-right-pane-view');
-            if (await view.isVisible()) await view.selectOption({label: 'Circuit Designer'});
-            else await page.getByTitle('Circuit Designer', {exact: true}).click();
+            const sim = await showCircuitDesigner(page);
+            await sim.and(page.locator('[aria-checked="true"]')).waitFor();
             await page.locator('[data-wokwi-layer] wokwi-led:visible').first().waitFor();
             for (const value of [true, false, true]) {
                 await page.waitForFunction(on => {
@@ -99,6 +105,10 @@ async function verifyBlink (machine, initialFlag) {
             await page.keyboard.press('Escape');
             assert.equal(await page.evaluate(() => window.__bwPendingMedia.detail.asmBlink.id), before);
             console.log('PASS incompatible Z80 stays running when the 6502 selector is cancelled');
+            const sim = await showCircuitDesigner(page);
+            await sim.and(page.locator('[aria-checked="true"]')).waitFor();
+            await page.getByTitle('Stop', {exact: true}).click();
+            await sim.and(page.locator('[aria-checked="false"]')).waitFor();
         }
         assert.deepEqual(errors, []);
         console.log(`PASS ${machine.label} · pulses, alternate Run control, compatible machine reuse`);

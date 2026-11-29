@@ -1364,7 +1364,12 @@ class CircuitTab extends React.Component {
             }
         } catch { /* never block circuit publication */ }
         this._markReactUpdate('host:circuit-ready');
-        this.setState({circuit});
+        // A remounted canvas loads its drawing in build mode. Reapply the
+        // running session to the canvas only, without issuing a debugger Run.
+        this.setState(state => ({
+            circuit,
+            ...(state.designerExternalRun && {designerRunToken: (state.designerRunToken || 0) + 1})
+        }));
         if (selectedCardiac?.config?.partId && this._cardiacAttachedBoard &&
             !circuit?.parts?.some(part => part.kind === 'cardiac' && part.id === selectedCardiac.config.partId)) {
             this._onCardiacCodeSelection({detail: {active: false}});
@@ -2404,7 +2409,7 @@ class CircuitTab extends React.Component {
             // back, the designer resumes its own board's clock.
             if (this.state.debugState !== null || this.state.board !== null) {
                 this._markReactUpdate('host:runner-state');
-                this.setState({debugState: null, board: null});
+                this.clearDesignerRunner();
             }
             if (typeof window !== 'undefined' && window.__activeBoard === board) {
                 window.__activeBoard = window.__board || null;
@@ -2448,6 +2453,7 @@ class CircuitTab extends React.Component {
         const bwMs = ui ? ui.bwMs : undefined;
         const caps = ui ? ui.capabilities : null;
         const prev = this.state.debugState || {};
+        const designerExternalRun = Boolean(board && ['running', 'paused', 'stepping'].includes(phase));
         // CONTENT comparison, not identity: `enriched` is a fresh array on
         // every runner emit — emits come once per rAF pump frame — so the
         // old `enriched !== prev.tasks` guard was always true and this
@@ -2476,7 +2482,7 @@ class CircuitTab extends React.Component {
         // do not wake a hidden consumer for progress it cannot display.
         if (shouldRefreshDesignerDebugState({
             dock: this.state.debugDock,
-            boardChanged: board !== this.state.board || s040Changed,
+            boardChanged: board !== this.state.board || s040Changed || designerExternalRun !== Boolean(this.state.designerExternalRun),
             haltedChanged: halted !== prev.halted,
             haltReasonChanged: haltReason !== prev.haltReason,
             tasksChanged: tasksStamp !== (prev._tasksStamp ?? null),
@@ -2487,8 +2493,10 @@ class CircuitTab extends React.Component {
         })) {
             this._debugStateAt = now;
             this._markReactUpdate('host:runner-state');
-            this.setState({
+            this.setState(state => ({
                 board,
+                ...(designerExternalRun && !state.designerExternalRun && {designerRunToken: (state.designerRunToken || 0) + 1}),
+                designerExternalRun,
                 debugState: {
                     esp32S040PartId: s040?.partId || null,
                     onEsp32S040Input: s040?.input || null,
@@ -2530,7 +2538,7 @@ class CircuitTab extends React.Component {
                     stepOut: () => runner.stepOut(),
                     runToAddress: address => runner.runToAddress(address)
                 }
-            });
+            }));
         }
     }
 
@@ -2541,7 +2549,14 @@ class CircuitTab extends React.Component {
         this.releaseEsp32S040Input();
         if (this.state.board === null && this.state.debugState === null) return;
         this._markReactUpdate('host:runner-state');
-        this.setState({board: null, debugState: null});
+        this.clearDesignerRunner();
+    }
+
+    clearDesignerRunner () {
+        this.setState(state => ({
+            board: null, debugState: null, designerExternalRun: false,
+            ...(state.designerExternalRun && {designerStopToken: (state.designerStopToken || 0) + 1})
+        }));
     }
 
     createEsp32S040InputOwner (runner, partId) {
@@ -2858,8 +2873,8 @@ class CircuitTab extends React.Component {
                     // debugger slot must survive the Code-tab round trip the
                     // ASM workflow requires. This state lives up here and does.
                     benchOpen={this.state.machineBooted}
-                        runToken={this.state.runToken}
-                        stopToken={this.state.stopToken}
+                        runToken={(this.state.runToken || 0) + (this.state.designerRunToken || 0)}
+                        stopToken={(this.state.stopToken || 0) + (this.state.designerStopToken || 0)}
                         onSimulationStart={this.handleSimulationStart}
                     />))}
                 </div>

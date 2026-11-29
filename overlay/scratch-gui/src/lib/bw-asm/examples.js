@@ -62,15 +62,18 @@ main:
     acall delay
     sjmp main
 
-; ~100 ms at 12 MHz: two nested loops, because one 8-bit counter cannot
-; hold enough. The exact figure does not matter; being visible does.
+; Hold each state for a visible interval on the fast STC12 core.
+; The third loop makes the LED easy to follow on the breadboard.
 delay:
+    mov  r5, #48
+hold_state:
     mov  r7, #200
 outer:
     mov  r6, #250
 inner:
     djnz r6, inner
     djnz r7, outer
+    djnz r5, hold_state
     ret
 `
     },
