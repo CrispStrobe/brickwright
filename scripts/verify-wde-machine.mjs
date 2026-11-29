@@ -6,7 +6,8 @@ import {readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-
 import {createWdeSampleDisk} from '../overlay/scratch-gui/src/lib/bw-machines/wde-dos.js';
 
 const [url, floppy, archive] = process.argv.slice(2);
-assert.ok(url && floppy && archive, 'Pass the app URL, FreeDOS 1.4 boot floppy or ZIP, and the WDe ZIP.');
+const auto = floppy === '--download';
+assert.ok(url && floppy && (auto || (archive)), 'Pass an app URL and --download or the FreeDOS boot media, wde ZIP.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({
     viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block', acceptDownloads: true
@@ -50,10 +51,13 @@ try {
     await openMachines('WDe');
     const row = dialog.locator('[data-machine-media="wde-dos"]').filter({visible: true});
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.equal(await run.isDisabled(), true);
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
-    assert.equal(await run.isDisabled(), true);
-    await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
+    assert.equal(await run.isEnabled(), true);
+    assert.equal(await row.locator('input[type="file"]').count(), 0);
+    if (!auto) {
+        await row.getByTestId('bw-mm-item-info').click();
+        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
+        await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
+    }
     await run.click();
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();

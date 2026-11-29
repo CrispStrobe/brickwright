@@ -5,7 +5,8 @@ import {chromium} from 'playwright';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, floppy, archive, extender] = process.argv.slice(2);
-assert.ok(url && floppy && archive && extender, 'Pass the app URL, FreeDOS 1.4, gifsicle ZIP and CWSDPMI ZIP.');
+const auto = floppy === '--download';
+assert.ok(url && floppy && (auto || (archive && extender)), 'Pass an app URL and --download or the FreeDOS boot media, gifsicle ZIP and CWSDPMI ZIP.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(120000);
@@ -32,11 +33,14 @@ try {
     await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('gifsicle');
     const row = dialog.locator('[data-machine-media="gifsicle-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
-    await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-cwsdpmi-package').setInputFiles(extender);
+    assert.equal(await run.isEnabled(), true);
+    assert.equal(await row.locator('input[type="file"]').count(), 0);
+    if (!auto) {
+        await row.getByTestId('bw-mm-item-info').click();
+        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
+        await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
+        await row.getByTestId('bw-mm-cwsdpmi-package').setInputFiles(extender);
+    }
     await run.click();
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();

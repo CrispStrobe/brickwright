@@ -8,15 +8,26 @@ const guestDownloads = {
     'sqlite-dos': ['freedos14', 'sqlite', 'cwsdpmi', 'djgpp205'],
     'dojs-dos': ['freedos14', 'dojs', 'djgpp205'],
     'tpasm-dos': ['freedos14', 'tpasm', 'djgpp205'],
-    'grafx2-dos': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse']
+    'grafx2-dos': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse'],
+    'wde-dos': ['freedos14', 'wde'],
+    'ldebug-dos': ['freedos14', 'ldebug'],
+    'gifsicle-dos': ['freedos14', 'gifsicle', 'cwsdpmi']
 };
 
 const dojsRevision = '46390571a06ee1ef43696464e1df34e496a720ec';
+const toolsRevision = 'd45e9f7669735afdebf9cdb1f06ea699d57d9304';
 const mediaRevision = 'c84d85eba292ea27665c6851087754b2a33c961b';
 const mediaBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${mediaRevision}/projects/dos-guest-media/`;
-export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${mediaRevision}/projects/dos-guest-media`;
+export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${toolsRevision}/projects/dos-guest-media`;
 export const dojsMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${dojsRevision}/projects/dojs-dos`;
+const toolsBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${toolsRevision}/projects/dos-guest-media/tools/`;
 export const guestWebMedia = {
+    wde: {url: toolsBase + 'wde-dos.zip', size: 45521,
+        sha256: 'e6fa7c7d2d8d3e064dc8ae18b6bdf7a10c8c010ecf73933d8c4f4b25b9af47a8'},
+    ldebug: {url: toolsBase + 'ldebug-dos.zip', size: 133631,
+        sha256: '936bd2b52c9daf43aa32fb9e32c85a94ac502593faac530fa06c542f97df9d08'},
+    gifsicle: {url: toolsBase + 'gifsicle-dos.zip', size: 218023,
+        sha256: 'b250b87618b7b6dc7e5d9404e45dd460261b88141dc8ca2cec16aa9b6d182a8b'},
     dojs: {url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${dojsRevision}/projects/dojs-dos/dojs-vga.zip`,
         size: 764825, sha256: 'f9330042b84ff41002af8cb0b2b7b4e5b374f27bdfbb2c8e1894207717099c13'},
     freedos14: {file: 'freedos-1200.img', size: 1228800,

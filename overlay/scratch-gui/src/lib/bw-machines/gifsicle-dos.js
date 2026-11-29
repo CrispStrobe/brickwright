@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, readFreedosGuestPackage} from './freedos-guest.js';
 import {readCwsdpmi} from './freedos-djgpp.js';
 
@@ -9,6 +10,7 @@ export const gifsicleLicenseUrl = 'https://github.com/kohler/gifsicle/blob/v1.92
 const gifsicle = {
     title: 'FreeDOS gifsicle 1.92a', name: 'gifsicle', size: 901649,
     sha256: 'c4e3b58aa8cfce6c71784a46ce121a1de0e22420efff769b5c01a3dc1a4f6485',
+    variants: [guestWebMedia.gifsicle],
     files: ['UTIL/GIFSICLE/gifsicle.exe', 'UTIL/GIFSICLE/COPYING']
 };
 // Two original 24x16 GIF frames. The amber block moves 12 pixels to the right.

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {guestWebMedia} from './guest-downloads.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {writeDosFloppyFiles} from './kim1-xkim-fat.js';
 
@@ -8,6 +9,7 @@ export const wdeDownload = 'https://www.ibiblio.org/pub/micro/pc-stuff/freedos/f
 const release = {
     title: 'WDe 1.1', name: 'WDe', size: 219909,
     sha256: 'fde5e1469b3bf7c4aa70b4a91e620bbb9c512425075063752eaf923a8626f353',
+    variants: [guestWebMedia.wde],
     files: ['BIN/WDE.COM', 'DOC/WDE/LICENSE.TXT']
 };
 
