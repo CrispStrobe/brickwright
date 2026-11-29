@@ -10,7 +10,7 @@ import {balancedFrom} from './helpers/js-scope.mjs';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
-import {libraryLicenseUrl, libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 
 test('the night-light browser gate inspects the complete bounded part element', () => {
@@ -172,6 +172,24 @@ test('PDOS/86 only passes its verified local 360 KiB image to the XT and Control
         assert.equal(detail.widgets[0].source, 'video');
         detail.bootCompletion.resolve();
     }});
+});
+
+test('PDOS/86 downloads pinned Media Lab bytes and prefers an explicit local override', async t => {
+    const item = libraryMedia.find(entry => entry.id === 'pdos86');
+    const bytes = new Uint8Array(360 * 1024);
+    const local = new Blob([bytes]);
+    const sample = {...item, localFloppy: {...item.localFloppy, sha256: await sha256Hex(bytes)}};
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pdos86/flop360.img`);
+        return new Response(bytes);
+    });
+    const {config, fetcher} = await loadLibraryFloppy(sample);
+    assert.equal(config.machineConfig, 'PCXT8086');
+    assert.deepEqual((await fetcher(config.slots.floppy)).bytes, bytes);
+    assert.equal(fetch.mock.callCount(), 1);
+    await loadLibraryFloppy(sample, local);
+    assert.equal(fetch.mock.callCount(), 1);
+    await assert.rejects(loadLibraryFloppy(item), /sha256 mismatch/);
 });
 
 test('PDOS/86 AT mounts the same verified floppy through the clock-equipped profile', async () => {

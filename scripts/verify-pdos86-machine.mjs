@@ -5,7 +5,8 @@ import {decodeTextPixels, fixedTextGlyphs} from './lib/i80386-vga-text.mjs';
 
 const [url, floppy, profile = 'xt'] = process.argv.slice(2);
 const at = profile === 'at';
-assert.ok(url && floppy && ['xt', 'at'].includes(profile), 'Pass the Brickwright URL, original flop360.img and optionally at.');
+const auto = floppy === '--download';
+assert.ok(url && floppy && ['xt', 'at'].includes(profile), 'Pass the Brickwright URL, original flop360.img or --download, and optionally at.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1480, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(60000);
@@ -41,15 +42,19 @@ try {
     await manager.getByRole('combobox', {name: 'Machine type'}).selectOption(at ? 'i80386' : 'i8086');
     const row = manager.locator(`[data-machine-media="pdos86${at ? '-at' : ''}"]`);
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.ok(await run.isDisabled());
+    assert.ok(await run.isEnabled());
     await row.getByTestId('bw-mm-item-info').click();
     assert.equal(await row.getByRole('link', {name: 'flop360.img'}).getAttribute('href'), 'https://www.pdos.org/flop360.img');
     const fileInput = row.getByTestId('bw-mm-local-floppy');
     await fileInput.setInputFiles({name: 'bad.img', mimeType: 'application/octet-stream', buffer: Buffer.alloc(360 * 1024)});
     await run.click();
     await manager.getByText(/flop360[.]img checksum differs/).waitFor();
-    await fileInput.setInputFiles(floppy);
+    if (auto) await fileInput.setInputFiles([]);
+    else await fileInput.setInputFiles(floppy);
+    const download = auto && page.waitForResponse(response =>
+        response.url().endsWith('/projects/pdos86/flop360.img') && response.ok());
     await run.click();
+    if (download) await download;
     await manager.waitFor({state: 'hidden'});
     await canvas.waitFor();
     const bootStart = Date.now();

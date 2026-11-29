@@ -74,12 +74,19 @@ export async function sha256Hex(bytes) {
  * Injectable so tests never touch the network (design §5). A fetcher receives
  * the slot reference `{url, sha256, geometry}` and returns `{bytes, sha256}`.
  */
-export async function defaultImageFetcher(ref) {
+export async function defaultImageFetcher(ref, {signal} = {}) {
     if (!isStr(ref.url)) throw new Error('image reference has no url');
     if (!remoteMachineImagesAllowed() && /^https?:/i.test(ref.url)) {
         throw new Error('this restricted build does not download executable machine images; import a local image instead');
     }
-    const res = await globalThis.fetch(ref.url);
+    let res;
+    try {
+        res = await globalThis.fetch(ref.url, signal ? {signal} : undefined);
+    } catch (error) {
+        signal?.throwIfAborted();
+        throw new Error(`Could not download ${ref.url}. Check your connection and whether the server permits browser downloads.`,
+            {cause: error});
+    }
     if (!res.ok) throw new Error(`failed to fetch ${ref.url}: HTTP ${res.status}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
     const hash = await sha256Hex(bytes);

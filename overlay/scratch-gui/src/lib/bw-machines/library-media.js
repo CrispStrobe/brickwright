@@ -24,6 +24,7 @@ import {makeT} from '../bw-i18n.js';
 import {activateConfig, defaultImageFetcher} from './activate.js';
 import {fromMediaManifest} from './importers.js';
 import {validateMachineConfig} from './machine-config.js';
+import {readLibraryFloppy} from './local-floppy.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
@@ -79,9 +80,11 @@ const ackSamples = [
 }));
 
 const pdos86 = {
+    project: 'pdos86',
+    revision: 'ce65b6ffc4835d0d0ae014cbd6aea6f40890485f',
     license: 'CC0-1.0',
     licenseFile: 'https://github.com/pdos-project/pdos/blob/0fe81209e78d022b40301f86f97c7f4d3e406d0a/readme.txt',
-    localFloppy: {name: 'flop360.img', url: 'https://www.pdos.org/flop360.img', cylinders: 40,
+    localFloppy: {name: 'flop360.img', url: 'https://www.pdos.org/flop360.img', file: 'flop360.img', cylinders: 40,
         sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f'}
 };
 
@@ -288,6 +291,15 @@ export async function openLibraryMedia (item) {
 
 export function libraryLicenseUrl (item) {
     return item.licenseFile ? new URL(item.licenseFile, mediaDirectory(item)).href : null;
+}
+
+export async function loadLibraryFloppy (item, localFile, signal) {
+    if (localFile || !item.localFloppy.file) return readLibraryFloppy(localFile, item, signal);
+    const {file, sha256} = item.localFloppy;
+    const url = new URL(file, mediaDirectory(item)).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return readLibraryFloppy(new Blob([bytes]), item, signal);
 }
 
 export async function readKim1LibraryTape (item) {

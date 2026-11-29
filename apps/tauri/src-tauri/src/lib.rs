@@ -4,6 +4,8 @@
 mod arena_inputs;
 mod assetserver;
 mod downloads;
+#[cfg(desktop)]
+mod machine_media;
 // Passive unless explicitly requested in a release iOS simulator process.
 #[allow(dead_code)]
 mod embedded_asset_audit;
@@ -189,6 +191,8 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
             share_server::start_share_server,
             share_server::stop_share_server,
             share_server::share_server_status,
+            #[cfg(desktop)]
+            machine_media::download_machine_media,
             downloads::download_pack,
             downloads::download_pack_zip,
             downloads::pack_present,

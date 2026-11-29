@@ -6,6 +6,25 @@ This inventory covers the 41 manifests on media-lab main at `32bd673b1e46fd767cd
 
 In Machines, a CPU with both launch paths offers **All paths**, **Circuits** and **Functional (fast)**. Circuits opens examples in the Circuit editor and includes firmware for the current board when available. Functional (fast) starts the virtual machine and opens its console or display in Controller. The Circuit firmware entry starts on Circuits when it has presets. For example, 8086 offers the wired blink board and the virtual CGA test under the same CPU. The available choices depend on the CPU and the firmware. A circuit can still contain functional chip models, and a virtual guest needs its own hardware qualification before it can run through a circuit.
 
+## Direct downloads
+
+The normal library fetches pinned Media Lab assets from GitHub Raw when the user
+selects Run. Content served there can be read by the browser. Some publisher
+download servers omit cross-origin headers even when their downloads work in a
+web browser tab. Those archives previously appeared as required local inputs
+in Machines.
+
+The desktop app downloads the reviewed FreeDOS boot archive, guest packages and
+runtime dependencies for SQLite, DOjS, TPASM and GrafX2 on demand. A checksum and
+exact size identify every archive. Optional local overrides are under each entry’s
+ⓘ control. The FreeDOS 1.4 boot download uses the publisher’s ibiblio mirror.
+The plain browser still needs local files for these four entries. Expand
+automatic web delivery only for approved upstream downloads that browsers can
+read or separately hosted media with the required source and notices.
+
+The 8086 and 80386 PDOS/86 entries can download the same original public-domain
+floppy from Media Lab on the web and desktop. Local import remains available.
+
 The [FreeDOS candidate review](https://github.com/CrispStrobe/brickwright-media-lab/blob/32bd673b1e46fd767cd54f44fc70f0cdb142ce23/docs/CANDIDATES.md#freedos-catalog-additions) adds assemblers and editors, graphics and animation tools, DOS games, browser and networking programs, and audio tools. The review includes updated component-level license references. uHex, AMB Reader, TinyASM, lDebug, offline MicroWeb, WDe, gifsicle, ImgEdit, TPASM, DOjS, SQLite and GrafX2 are integrated from this section. The remaining candidates still need the individual artifact and runtime checks listed there.
 
 | Manifest | Machines handoff or work remaining |
