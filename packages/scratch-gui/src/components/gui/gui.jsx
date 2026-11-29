@@ -1367,6 +1367,7 @@ const GUIComponent = props => {
                                     </Tab> : null}
                                     {helpEditor !== 'Code' && <EditorHelp inTabList editor={helpEditor} locale={intl.locale}
                                         label={intl.formatMessage({id: `gui.gui.${helpLabelId}`, defaultMessage: helpLabelDefault})} />}
+                                    <li role="presentation" data-bw-code-compact-tools="" />
                                 </TabList>
                                 <TabPanel className={tabClassNames.tabPanel}>
                                     {middleContent === 'code' ? (
