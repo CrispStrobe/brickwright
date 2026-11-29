@@ -4,10 +4,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {EventEmitter} from 'node:events';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {parseJobs, isBrowserStep, shardsOf} from '../scripts/lib/workflow-gates.mjs';
 import {decide, loadContext} from '../scripts/ci-browser-scope.mjs';
+import {balancedFrom} from './helpers/js-scope.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const source = readFileSync(path.join(ROOT, '.github/workflows/build.yml'), 'utf8');
@@ -86,6 +88,73 @@ test('Academy has a real-app caller, retained evidence and conservative content-
     for (const file of ['curriculum/python-intro/trial.json', 'curriculum/python-intro/code/output-predict.py',
         'overlay/scratch-gui/src/components/tw-pseudocode/academy-panel.jsx']) {
         assert(decide([file], context).needed.includes('lightartwork'), `${file}: the real Academy journey must run`);
+    }
+});
+
+test('ordinary PR builds run the same Academy journey and retain its failed verdict and evidence', () => {
+    const build = jobs.get('build');
+    const proof = build.steps.find(step => step.id === 'academy_browser');
+    assert(proof, 'the ordinary build independently runs the Academy journey');
+    assert.equal(proof.timeout, 8);
+    assert.match(body(proof), /steps\.build_editor\.outcome == 'success'/);
+    assert.match(body(proof), /steps\.unit_playwright\.outcome == 'success'/);
+    const cwd = scratch('bw-academy-build-wiring-');
+    try {
+        writeFileSync(path.join(cwd, 'node'), `#!${process.execPath}\nconsole.log('fixture-argv ' + JSON.stringify(process.argv.slice(2)));\nconsole.error('intentional Academy proof failure');\nprocess.exit(42);\n`, {mode: 0o755});
+        const result = spawnSync('/bin/bash', ['-c', runShell(proof)], {
+            cwd, env: {...process.env, PATH: `${cwd}:${process.env.PATH}`}, encoding: 'utf8', timeout: 5000
+        });
+        assert.equal(result.status, 42, 'retaining output must preserve the failing proof status');
+        const args = JSON.parse(result.stdout.split('\n').find(line => line.startsWith('fixture-argv '))
+            .slice('fixture-argv '.length));
+        assert.deepEqual(args, ['--import', './scripts/lib/register-gui-scope.mjs',
+            'scripts/verify-academy-browser.mjs', '--built-app', 'test-results/academy-browser']);
+        assert.match(readFileSync(path.join(cwd, 'test-results/academy-browser/run.log'), 'utf8'),
+            /intentional Academy proof failure/);
+    } finally { rmSync(cwd, {recursive: true, force: true}); }
+    const upload = build.steps.find(step => step.name === 'Retain Academy browser report and screenshots');
+    assert(upload);
+    assert.match(body(upload), /steps\.academy_browser\.outcome == 'failure'/);
+    assert.match(body(upload), /path: test-results\/academy-browser\//);
+    assert.match(body(upload), /if-no-files-found: error/);
+});
+
+test('the actual built-app entry point preserves child failures and closes its confined server', async () => {
+    const source = readFileSync(path.join(ROOT, 'scripts/verify-academy-browser.mjs'), 'utf8');
+    const marker = 'const runBuiltAppProof = async () => {';
+    const at = source.indexOf(marker);
+    assert(at >= 0);
+    const open = at + marker.length - 1;
+    const actual = balancedFrom(source, open, '{', '}', 'runBuiltAppProof')
+        .replace("const {serveBuild} = await import('./verify-logikus-browser.mjs');", '')
+        .replaceAll('import.meta.url', JSON.stringify('file:///proof/scripts/verify-academy-browser.mjs'));
+    for (const verdict of [{code: 0}, {code: 42}, {signal: 'SIGTERM'}, {error: new Error('spawn failed')}]) {
+        let closed = 0, disconnected = 0;
+        const calls = [];
+        const server = {close(done) { closed++; queueMicrotask(done); }, closeAllConnections() { disconnected++; }};
+        const serveBuild = async directory => {
+            assert.equal(directory, '/proof/packages/scratch-gui/build');
+            return {server, url: 'http://127.0.0.1:12345/'};
+        };
+        const spawn = (...args) => {
+            calls.push(args);
+            const child = new EventEmitter();
+            queueMicrotask(() => verdict.error ? child.emit('error', verdict.error) :
+                child.emit('exit', verdict.code ?? null, verdict.signal ?? null));
+            return child;
+        };
+        const fixtureProcess = {execPath: '/node', execArgv: ['--import', './scripts/lib/register-gui-scope.mjs'],
+            argv: ['/node', '/proof/scripts/verify-academy-browser.mjs', '--built-app', 'artifacts/academy'], env: {}};
+        const run = new Function('serveBuild', 'spawn', 'path', 'root', 'process', 'fileURLToPath',
+            `return async () => ${actual}`)(serveBuild, spawn, path, '/proof', fixtureProcess,
+            value => new URL(value).pathname);
+        if (verdict.error || verdict.signal) await assert.rejects(run(), /spawn failed|terminated by SIGTERM/);
+        else assert.equal(await run(), verdict.code);
+        assert.equal(closed, 1);
+        assert.equal(disconnected, 1);
+        assert.deepEqual(calls[0][1], ['--import', './scripts/lib/register-gui-scope.mjs',
+            '/proof/scripts/verify-academy-browser.mjs', 'http://127.0.0.1:12345/', 'artifacts/academy']);
+        assert.equal(calls[0][2].stdio, 'inherit');
     }
 });
 

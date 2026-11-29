@@ -1,0 +1,32 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://[checkout]/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to [checkout]/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ an actual accepted-VM commit failure cannot restore retired Code or save an Academy draft as project Code (22.835664ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 358.484037
+
+✖ failing tests:
+
+test at test/academy-ui.test.mjs:299:1
+✖ an actual accepted-VM commit failure cannot restore retired Code or save an Academy draft as project Code (22.835664ms)
+  AssertionError [ERR_ASSERTION]: the old Academy owner must be retired without a success event
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file://[checkout]/test/academy-ui.test.mjs:348:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

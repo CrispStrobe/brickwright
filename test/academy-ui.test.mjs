@@ -5,14 +5,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import JSZip from 'jszip';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
-import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {createCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {createCodeExecutionSession} from '../overlay/scratch-gui/src/lib/code-execution-session.js';
 import * as assessment from '../overlay/scratch-gui/src/lib/academy-assessment.mjs';
 import * as progress from '../overlay/scratch-gui/src/lib/academy-progress.mjs';
 import {exportAcademySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
 import {academyLocale, academyUI} from '../overlay/scratch-gui/src/lib/academy-ui-text.mjs';
+import loadProjectFile from '../overlay/scratch-gui/src/lib/bw-project-load.js';
+import * as projectBundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
@@ -47,7 +50,10 @@ function fixture (context, {storage = new Map(), original = 'print("my project")
     const downloads = [];
     let editor;
     const localStorage = {
+        get length () { return storage.size; },
+        key: index => [...storage.keys()][index] ?? null,
         getItem: key => storage.get(key) ?? null,
+        removeItem: key => storage.delete(key),
         setItem: (key, value) => {
             if (editor.storageFailure) throw new Error('storage denied');
             storage.set(key, value);
@@ -129,7 +135,7 @@ function fixture (context, {storage = new Map(), original = 'print("my project")
         await editor._academySaveTask;
         return entry;
     };
-    return {editor, storage, sessions, downloads, open, selectCode, complete};
+    return {editor, storage, localStorage, sessions, downloads, open, selectCode, complete};
 }
 
 test('ID-only admission preserves and restores the prior authored document and independent drafts', async context => {
@@ -165,6 +171,22 @@ test('a cancelled replacement or changed document while confirmation waits canno
     await cancelled.open();
     assert.equal(cancelled.editor.state.academy, null);
 });
+
+for (const boundary of ['pack loading', 'confirmation']) {
+    test(`a same-VM project replacement during ${boundary} cannot complete an old Academy opening`, async context => {
+        const gate = deferred();
+        const f = fixture(context, {confirm: boundary === 'confirmation' ? () => gate.promise : async () => true});
+        if (boundary === 'pack loading') f.editor.loadAcademyPack = () => gate.promise;
+        const opening = f.open();
+        await turn();
+        f.editor.props.vm.runtime.targets = [];
+        gate.resolve(boundary === 'pack loading' ? pack : true);
+        await opening;
+        assert.equal(f.editor.state.academy, null);
+        assert.equal(f.editor.activeCode(), 'print("my project")\n');
+        assert.equal(f.storage.get('bw-code-autosave'), undefined, 'the pending request must not flush a retired source');
+    });
+}
 
 test('an unsaved prior document cannot be hidden by Academy after its flush fails', async context => {
     const f = fixture(context);
@@ -271,6 +293,39 @@ test('Stop, output limit and activity replacement cannot produce a successful ch
     assert.equal(f.editor._academyRecord.attempts[activity.id].at(-1).status, 'stale');
 });
 
+for (const finish of ['late output', 'close before output']) {
+    test(`a same-VM project replacement retires an in-flight assessment on ${finish}`, async context => {
+        const f = fixture(context);
+        await f.open();
+        const activity = f.selectCode();
+        const draft = 'print("retained assessment draft")\n';
+        f.editor.setActiveCode(draft);
+        const pending = f.editor.checkAcademyActivity();
+        await turn();
+        const worker = f.sessions.at(-1).worker;
+        f.editor.props.vm.runtime.targets = [];
+        assert.equal(f.editor.selectAcademyActivity(pack.lessons[1].id, pack.lessons[1].activities[0].id), false);
+        assert.equal(f.editor.activeCode(), draft);
+        if (finish === 'close before output') f.editor.closeAcademy();
+        else {
+            worker.emit('out', activity.assessment.expected);
+            worker.emit('done');
+        }
+        await pending;
+        await f.editor._academySaveTask;
+        if (finish === 'close before output') assert.equal(f.editor.state.academy, null);
+        else {
+            assert.equal(f.editor.state.academy.detached, true);
+            assert.equal(f.editor.state.academy.result, null);
+        }
+        assert.equal(f.editor._academyRecord.attempts[activity.id].at(-1).status, 'stale');
+        assert.equal(f.editor.writeAutosave(), false);
+        assert.equal(JSON.parse(f.storage.get('bw-code-autosave')).code, 'print("my project")\n');
+        await f.editor.exportAcademyRecovery();
+        assert.equal(JSON.parse(f.downloads.at(-1).text).drafts[activity.id].source, draft);
+    });
+}
+
 test('new documents and replacement VMs detach Academy without restoring over the new owner', async context => {
     const f = fixture(context);
     await f.open();
@@ -288,6 +343,67 @@ test('new documents and replacement VMs detach Academy without restoring over th
     const sourceAtReplacement = f.editor.activeCode();
     f.editor.closeAcademy();
     assert.equal(f.editor.activeCode(), sourceAtReplacement);
+});
+
+test('an actual accepted-VM commit failure cannot restore retired Code or save an Academy draft as project Code', async context => {
+    const f = fixture(context);
+    const previousGlobals = Object.fromEntries(['localStorage', 'window'].map(key =>
+        [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+    globalThis.localStorage = f.localStorage;
+    globalThis.window = new EventTarget();
+    let announcements = 0;
+    window.addEventListener('bw-project-bundle-loaded', () => { announcements++; });
+    const setItem = f.localStorage.setItem;
+    context.after(() => {
+        f.localStorage.setItem = setItem;
+        // Reset the real module's failure latch without replacing its policy.
+        projectBundle.commitBrickwrightInspection({outcome: 'loaded', acceptedState: {}}, f.localStorage);
+        for (const [key, descriptor] of Object.entries(previousGlobals)) {
+            if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+            else delete globalThis[key];
+        }
+    });
+    await f.open();
+    const activity = f.selectCode();
+    await f.editor._academySaveTask;
+    const draft = 'print("latest Academy work before project failure")\n';
+    f.editor.setActiveCode(draft);
+    const accepted = serializeCodeDocument(createCodeDocument({lang: 'python', code: 'print("accepted project")\n'}));
+    const zip = new JSZip();
+    zip.file('project.json', JSON.stringify({targets: [{isStage: true, costumes: []}]}));
+    zip.file('brickwright/state.json', JSON.stringify({format: 'brickwright-state', version: 2,
+        state: {code: JSON.parse(accepted)}}));
+    let failNextCodeWrite = false;
+    f.localStorage.setItem = (key, value) => {
+        if (key === 'bw-code-autosave' && failNextCodeWrite) {
+            failNextCodeWrite = false;
+            throw new Error('storage failed during final accepted-project commit');
+        }
+        setItem(key, value);
+    };
+    const vm = f.editor.props.vm;
+    const retiredTargets = vm.runtime.targets;
+    vm.runtime.getTargetForStage = () => vm.runtime.targets[0];
+    vm.loadProject = async () => {
+        vm.runtime.targets = [{isStage: true, isOriginal: true, sprite: {costumes: []}}];
+        failNextCodeWrite = true;
+    };
+    await assert.rejects(loadProjectFile(vm, await zip.generateAsync({type: 'arraybuffer'}), 'accepted.sb3'),
+        error => error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED' && error.vmAccepted === true &&
+            error.storageRolledBack === true);
+    assert.notEqual(vm.runtime.targets, retiredTargets, 'the VM really accepted a replacement project');
+    assert.equal(announcements, 0, 'a failed final commit publishes no successful bundle event');
+    assert.equal(f.storage.get('bw-code-autosave'), accepted);
+    assert.equal(f.editor.academyOwnsDocument(), false, 'the old Academy owner must be retired without a success event');
+    f.editor.closeAcademy();
+    await f.editor._academySaveTask;
+    assert.notEqual(f.editor.activeCode(), 'print("my project")\n', 'closing cannot restore the retired prior project');
+    assert.equal(f.editor.writeAutosave(), false, 'a retired Academy source is not ordinary project Code');
+    assert.equal(f.storage.get('bw-code-autosave'), accepted);
+    await f.editor.exportAcademyRecovery();
+    assert.equal(JSON.parse(f.downloads.at(-1).text).drafts[activity.id].source, draft);
+    await assert.rejects(projectBundle.attachBrickwrightState(new Blob()), error =>
+        error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED', 'the existing failed-commit save refusal remains intact');
 });
 
 test('drafts, latest lesson selection and assistance survive actual storage save and a fresh editor', async context => {
@@ -476,6 +592,34 @@ test('locale handoff keeps oversized drafts without pretending they were saved',
     assert.equal(replacement.editor.state.academy.saveStatus, 'unsaved');
     await replacement.editor.exportAcademyRecovery();
     assert.equal(JSON.parse(replacement.downloads.at(-1).text).drafts[activity.id].source, oversized);
+});
+
+test('project replacement before locale unmount persists the latest draft without retaining its retired document', async context => {
+    const storage = new Map();
+    const handoffs = new WeakMap();
+    const vm = {runtime: {targets: []}};
+    const old = fixture(context, {storage, vm, handoffs});
+    await old.open();
+    const activity = old.selectCode(2, 'independent');
+    await old.editor._academySaveTask;
+    const draft = 'print("latest before failed-project remount")\n';
+    old.editor.setActiveCode(draft);
+    vm.runtime.targets = [];
+    old.editor._unmounted = true;
+    old.editor.retainAcademyWorkspace();
+    old.editor.disposeCodeRun();
+    await old.editor._academySaveTask;
+    assert.equal(handoffs.has(vm), false, 'the retired owner must not bind its handoff to the new project');
+    const replacement = fixture(context, {storage, vm, handoffs, original: 'print("new project")\n'});
+    replacement.editor.props.locale = 'de';
+    assert.equal(await replacement.editor.restoreAcademyWorkspace(), false);
+    assert.equal(replacement.editor.state.academy, null);
+    assert.equal(replacement.editor.activeCode(), 'print("new project")\n');
+    await replacement.open(pack.lessons[0], true);
+    assert.equal(replacement.editor.state.academy.activityId, activity.id);
+    assert.equal(replacement.editor.activeCode(), draft, 'an explicit new entry can recover the independently saved draft');
+    replacement.editor.closeAcademy();
+    assert.equal(replacement.editor.activeCode(), 'print("new project")\n');
 });
 
 for (const replacementKind of ['project', 'source', 'vm', 'reload']) {

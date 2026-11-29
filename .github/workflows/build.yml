@@ -808,7 +808,7 @@ jobs:
 
       - name: Prepare official Ubuntu package mirror
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright Chromium for the PXT Arcade oracle in the unit tests
         id: unit_playwright
@@ -1399,7 +1399,7 @@ jobs:
 
       - name: Prepare official Ubuntu package mirror
         if: ${{ !cancelled() && steps.overlays.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright Chromium for the PXT Arcade oracle in the unit tests
         id: unit_playwright
@@ -1452,6 +1452,25 @@ jobs:
           path: artifacts/logikus-browser/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Verify Academy browser behavior
+        id: academy_browser
+        if: ${{ !cancelled() && steps.build_editor.outcome == 'success' && steps.unit_playwright.outcome == 'success' }}
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          proof_dir="test-results/academy-browser"
+          mkdir -p "$proof_dir"
+          BW_STEP_BUDGET_MIN=8 node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-academy-browser.mjs --built-app "$proof_dir" 2>&1 | tee "$proof_dir/run.log"
+      - name: Retain Academy browser report and screenshots
+        if: ${{ !cancelled() && (steps.academy_browser.outcome == 'success' || steps.academy_browser.outcome == 'failure') }}
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: academy-browser-evidence
+          path: test-results/academy-browser/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Guard — emitted native broker proof bytes retain reviewed authority
         if: ${{ !cancelled() && steps.build_editor.outcome == 'success' }}
@@ -1809,7 +1828,7 @@ jobs:
       - name: Prepare official Ubuntu package mirror
         id: bw_browser_audit_0018
         if: ${{ !cancelled() && steps.overlays_browser.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright browser
         id: playwright
@@ -4907,7 +4926,7 @@ jobs:
         run: cd packages/scratch-gui && NODE_ENV=production NODE_OPTIONS=--max-old-space-size=2560 BW_ENABLE_FPGA=1 npm run build
       - name: Prepare official Ubuntu package mirror
         if: ${{ !cancelled() && steps.build_editor_fpga.outcome == 'success' }}
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
 
       - name: Install Playwright browser for the flag-on drive
         id: fpga_playwright
@@ -5036,7 +5055,7 @@ jobs:
           catch(error){if(error.code!=='ENOENT')throw error;await symlink(expected,link);}
           JS
       - name: Prepare official Ubuntu package mirror
-        run: sudo env "PATH=$PATH" node scripts/prepare-playwright-apt.mjs
+        run: sudo env "PATH=$PATH" node scripts/prepare-ubuntu-mirror-fallback.mjs
       - name: Install Playwright Chromium for production UI and original SDK
         run: npx --no-install playwright install --with-deps chromium
       - name: Serve the admitted original app

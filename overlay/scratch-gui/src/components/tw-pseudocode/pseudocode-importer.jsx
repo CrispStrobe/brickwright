@@ -1945,10 +1945,13 @@ class PseudocodeImporter extends React.Component {
     }
 
     retainAcademyWorkspace () {
+        // A failed project commit can replace the VM's project without a
+        // bundle-loaded event. Preserve the draft, but never hand its retired
+        // document back to the replacement project during a locale remount.
+        if (this.state.codeDocument === this._academyOwnedDocument) this.captureAcademyDraft();
+        const saved = this._academyRecord ? this.persistAcademyProgress() : Promise.resolve(false);
         if (!this.academyOwnsDocument() || !this._academyPrevious) return;
-        this.captureAcademyDraft();
-        const saved = this.persistAcademyProgress();
-        const handoff = {vm: this.props.vm, targets: this.props.vm.runtime?.targets,
+        const handoff = {vm: this.props.vm, targets: this._academyTargets,
             previous: this._academyPrevious, pack: this._academyPack,
             sourceState: this.codeDocumentState(this.codeDocumentSnapshot()),
             lessonId: this.state.academy.lessonId, activityId: this.state.academy.activityId,
@@ -1984,7 +1987,9 @@ class PseudocodeImporter extends React.Component {
             this._academyPrevious = handoff.previous;
             this._academyRequestSerial = handoff.requestSerial;
             this._academyVm = this.props.vm;
+            this._academyTargets = handoff.targets;
             this._academyOwnedDocument = handoff.sourceState.codeDocument;
+            this._academyRetiredDocument = null;
             this._academyCheckRequestId = null;
             this._academyNextCheck = null;
             this.setState({...handoff.sourceState,
@@ -2021,6 +2026,7 @@ class PseudocodeImporter extends React.Component {
 
     academyOwnsDocument (state = this.state) {
         return Boolean(state.academy && !state.academy.detached && this._academyVm === this.props.vm &&
+            this._academyTargets === this.props.vm.runtime?.targets &&
             state.codeDocument === this._academyOwnedDocument && state.lang === 'python' &&
             state.codeDocument?.runtime === 'skulpt' && state.codeDocument?.target === null &&
             state.buffers.python === state.codeDocument.code && !state.libraryProgram && !state.libraryTarget &&
@@ -2032,16 +2038,18 @@ class PseudocodeImporter extends React.Component {
         if (this._academyRestoring) await this._academyRestoring;
         if (this._unmounted) return;
         const opening = {request, vm: this.props.vm, document: this.state.codeDocument,
-            lang: this.state.lang, source: this.activeCode()};
+            targets: this.props.vm.runtime?.targets, lang: this.state.lang, source: this.activeCode()};
         this._academyOpening = opening;
         try {
             const pack = await this.loadAcademyPack();
-            if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm) return;
+            if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
+                this.props.vm.runtime?.targets !== opening.targets) return;
             const requestedLesson = pack.lessons.find(item => item.id === request.lessonId);
             if (!requestedLesson) throw new Error('unknown-lesson');
             if (!this.academyOwnsDocument()) {
                 if (opening.source.trim() && !(await confirmAsync(academyUI(this.props.locale).openConfirm))) return;
-                if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm) return;
+                if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
+                    this.props.vm.runtime?.targets !== opening.targets) return;
                 if (this.state.codeDocument !== opening.document || this.state.lang !== opening.lang ||
                     this.activeCode() !== opening.source) {
                     this.setState({status: academyUI(this.props.locale).changedWhileOpening});
@@ -2063,7 +2071,7 @@ class PseudocodeImporter extends React.Component {
                     'libraryTarget', 'cp1Active', 'cardiacActive', 'kim1Active', 'microtronicActive',
                     'asmRunDevice', 'asmMode', 'asmDialect', 'asmListing', 'basicProfile', 'basicEngine',
                     'basicLineNumbers', 'basicPortableLibrary', 'basicFilename']) retained[key] = state[key];
-                this._academyPrevious = {vm: this.props.vm, state: retained,
+                this._academyPrevious = {vm: this.props.vm, targets: opening.targets, state: retained,
                     restoreError: this._codeRestoreError, saveError: this._codeSaveError};
             }
             this._academyPack = pack;
@@ -2093,6 +2101,8 @@ class PseudocodeImporter extends React.Component {
     }
 
     selectAcademyActivity (lessonId, activityId, {reset = false} = {}) {
+        if (!this._academyPrevious || this._academyPrevious.vm !== this.props.vm ||
+            this._academyPrevious.targets !== this.props.vm.runtime?.targets) return false;
         const pack = this._academyPack;
         const lesson = pack?.lessons.find(item => item.id === lessonId);
         const activity = lesson?.activities.find(item => item.id === activityId);
@@ -2109,6 +2119,8 @@ class PseudocodeImporter extends React.Component {
         const sourceState = this.codeDocumentState(document);
         this._academyOwnedDocument = sourceState.codeDocument;
         this._academyVm = this.props.vm;
+        this._academyTargets = this.props.vm.runtime?.targets;
+        this._academyRetiredDocument = null;
         const record = {...this._academyRecord, selection: {lessonId, activityId}};
         // Revisiting a prediction after its worked example cannot be presented
         // as an unseen prediction. Locale switches retain the same assistance.
@@ -2152,10 +2164,16 @@ class PseudocodeImporter extends React.Component {
     updateAcademyOwnership (prevProps, prevState) {
         if (!this.state.academy) return;
         if (!this.academyOwnsDocument() && !this.state.academy.detached) {
-            if (prevState.codeDocument === this._academyOwnedDocument) this.captureAcademyDraft(prevState);
+            const previousOwned = prevState.codeDocument === this._academyOwnedDocument;
+            if (this.state.codeDocument === this._academyOwnedDocument) {
+                this._academyRetiredDocument = this._academyOwnedDocument;
+            }
             this._academyOwnedDocument = null;
+            this._academyVm = null;
+            this._academyTargets = null;
             this._academyPrevious = null;
             this._academyCheckRequestId = null;
+            if (previousOwned) this.captureAcademyDraft(prevState);
             this.disposeCodeRun();
             this.setState(state => ({academy: {...state.academy, detached: true, result: null,
                 record: this._academyRecord}}));
@@ -2297,14 +2315,20 @@ class PseudocodeImporter extends React.Component {
     closeAcademy () {
         if (!this.state.academy) return;
         const owns = this.academyOwnsDocument();
-        if (owns) this.captureAcademyDraft();
+        const retainedDocument = this._academyOwnedDocument;
+        const retainedSource = this.state.codeDocument === retainedDocument;
+        if (retainedSource) this.captureAcademyDraft();
         const previous = this._academyPrevious;
         this._academyCheckRequestId = null;
-        if (owns) this.disposeCodeRun();
+        if (retainedSource) this.disposeCodeRun();
+        if (!owns && retainedSource) this._academyRetiredDocument = retainedDocument;
         this._academyOwnedDocument = null;
+        this._academyVm = null;
+        this._academyTargets = null;
         this._academyPrevious = null;
         this.persistAcademyProgress();
-        const restore = owns && previous && previous.vm === this.props.vm;
+        const restore = owns && previous && previous.vm === this.props.vm &&
+            previous.targets === this.props.vm.runtime?.targets;
         if (restore) {
             this._codeRestoreError = previous.restoreError;
             this._codeSaveError = previous.saveError;
@@ -2337,7 +2361,7 @@ class PseudocodeImporter extends React.Component {
             let record = {...this._academyRecord,
                 drafts: {...this._academyRecord.drafts, ...this._academyTransientDrafts}};
             const context = this.academyOwnsDocument() && this.academyContext();
-            if (context?.activity.kind === 'code') record = {...record, drafts: {...record.drafts,
+            if (context?.activity?.kind === 'code') record = {...record, drafts: {...record.drafts,
                 [context.activity.id]: {source: context.source, sourceRevision: context.sourceRevision,
                     locale: context.locale, semanticRevision: context.lesson.semanticRevision,
                     translationVersion: context.lesson.localeRevisions[context.locale].revision}}};
@@ -2377,6 +2401,11 @@ class PseudocodeImporter extends React.Component {
         // Academy drafts have their own versioned record. Project exports and
         // ordinary Code autosave keep the document retained before the trial.
         if (this.academyOwnsDocument()) return !(this._academyPrevious?.restoreError || this._academyPrevious?.saveError);
+        // Ownership can expire before the loader publishes a replacement Code
+        // document. Do not promote the still-visible Academy source into the
+        // newly accepted project's autosave, including after the panel closes.
+        if (this.state.codeDocument && (this.state.codeDocument === this._academyOwnedDocument ||
+            this.state.codeDocument === this._academyRetiredDocument)) return false;
         // An unreadable/future record is retained until an explicit new edit or
         // source load. Merely opening a tab must not overwrite it with emptiness.
         if (this._codeRestoreError) return false;
@@ -3553,7 +3582,7 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
-        if (this.academyOwnsDocument()) this.retainAcademyWorkspace();
+        if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
         window.removeEventListener('bw-library-code', this.openLibraryCode);

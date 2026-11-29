@@ -36,7 +36,9 @@ Open **Settings → Lessons → Academy Python trial**. The trial opens in the
 existing Code workspace and asks before replacing a nonempty Code document.
 Closing Academy restores that prior document while Academy still owns the
 editor. Loading a different project or source ends that ownership; closing
-the panel must not overwrite the newer work.
+the panel must not overwrite the newer work. This also holds when a project
+is accepted but its final save fails: the Academy draft remains recoverable,
+and the retired source cannot become the replacement project's autosave.
 
 The three canonical lessons cover output, expressions and assignment. Each
 has a prediction, a worked example, a modification task and an independent
@@ -84,8 +86,12 @@ only their stated browser/build scope.
 prediction/reference/alternate/wrong execution fixtures, German tasks,
 save/reopen/reload, assistance, downloads, Stop/rerun and legacy lesson access.
 Its receipt includes source digests, observed output and actual worker
-creation. The existing `lightartwork` browser shard calls this proof and
-retains its logs and artifacts. The helper tests deliberately refuse stale,
+creation. The ordinary PR build calls the same proof with `--built-app`, using
+the completed production build and a confined local HTTP server. The existing
+`lightartwork` browser shard also retains its caller, logs and artifacts.
+The [composed qualification record](../docs/academy-trial/2026-11-29/composed-qualification.json)
+records 408 focused checks and the required final-head hosted journey.
+The helper tests deliberately refuse stale,
 truncated, cancelled, timed-out, unsupported and incorrectly attributed data.
 
 Novice learner observation, proficient human English/German review, native

@@ -9,6 +9,7 @@ import {readFileSync} from 'node:fs';
 import JSZip from 'jszip';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
+import {autosaveRecord} from 'bw-circuit-ui/model/autosave-record.js';
 import {BoardImpl, ControllerPanel, registerAllDevices, getDevice} from 'bw-board';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import * as bundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
@@ -19,6 +20,9 @@ import {inspectArtwork, applyArtwork} from '../overlay/scratch-gui/src/lib/bw-ar
 import {restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
 import {unpackLms, setActiveLms, clearActiveLms} from '../overlay/scratch-gui/src/lib/mindstorms-lms.js';
 import {readCardiacWorkspaceActive, setCardiacWorkspaceActive} from '../overlay/scratch-gui/src/lib/cardiac-project.js';
+import {CAD_STORAGE_KEY, getLiveCadText, getCadProjectGeneration} from '../overlay/scratch-gui/src/lib/bw-cad-project.js';
+import {createWorkspace, getLiveWorkspace, setLiveWorkspace,
+    getWorkspaceGeneration} from '../overlay/scratch-gui/src/lib/logikus/workspace.js';
 import {scopeAfter} from './helpers/js-scope.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -30,6 +34,7 @@ const circuitKey = 'bw-circuit-autosave';
 const guard = 'this._circuitProjectGeneration === getCircuitProjectGeneration()';
 const collectGuard = 'if (this._circuitProjectGeneration !== getCircuitProjectGeneration()) return;';
 const adopt = 'this._circuitProjectGeneration = getCircuitProjectGeneration();';
+const designerSource = read('node_modules/bw-circuit-ui/src/components/CircuitDesigner.jsx');
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
 
@@ -57,7 +62,7 @@ const scoutWithWidgets = async () => {
     return zip.generateAsync({type: 'arraybuffer'});
 };
 
-function fixture (t, candidate = source) {
+function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspection} = {}) {
     const storage = storageFixture();
     const previousStorage = globalThis.localStorage;
     globalThis.localStorage = storage;
@@ -66,6 +71,10 @@ function fixture (t, candidate = source) {
     const model = new Circuit(5);
     model.addPart('resistor', {ohms: 1000}, 0, 0);
     storage.setItem(circuitKey, JSON.stringify(model.toJSON()));
+    const initial = bundle.applyBrickwrightInspection(bundle.parseBundleDocument(JSON.stringify({
+        format: 'brickwright-state', version: 2, state: {circuit: model.toJSON()}
+    })), storage);
+    assert.equal(bundle.commitBrickwrightInspection(initial, storage).outcome, 'loaded');
     const runtime = {circuitModel: model, circuitBoard: model.board, targets: []};
     const vm = {runtime, loadProject: async input => { await f.onVmLoad(input); }};
     const host = {props: {vm, isVisible: false}, _boxRef: {current: null}, _designerShown: true,
@@ -95,7 +104,8 @@ function fixture (t, candidate = source) {
         scopeAfter(candidate, 'this._onBundleCollect = () => {').slice(1, -1));
     browser.addEventListener('bw-project-bundle-collect', () =>
         collect.call(host, storage, serializeControllerPanel, autosave.getCircuitProjectGeneration));
-    const dependencies = {...bundle, inspectArtwork, applyArtwork, restorePicoFlashProject, runProjectOperation,
+    const dependencies = {...bundle, commitBrickwrightInspection: commit,
+        inspectArtwork, applyArtwork, restorePicoFlashProject, runProjectOperation,
         unpackLms, setActiveLms, clearActiveLms, window: browser, CustomEvent};
     const load = new Function(...Object.keys(dependencies),
         `const announce = detail => ${scopeAfter(loader, 'const announce = detail => {')};
@@ -118,6 +128,28 @@ function acceptedScout (f) {
     assert.equal(f.browser.__board, f.model.board);
     assert.ok(['uno', 'left', 'right'].every(id => f.runtime.circuitBoard.getParts().some(part => part.id === id)));
     assert.equal(f.model.netlistError, null);
+}
+
+// Execute the pinned supplier's actual effect, including its captured Circuit
+// and file-ownership refs. Control only the scheduler so the 800 ms callback
+// can run at the exact load boundary without sleeps or a storage interceptor.
+function pendingDesignerAutosave (f, {fileLoaded = false, fileNets = false} = {}) {
+    const start = designerSource.indexOf('  const autosaveTimer = useRef(null);');
+    const end = designerSource.indexOf('  // Publish the circuit to the host', start);
+    assert.ok(start >= 0 && end > start, 'the pinned Designer autosave effect is identifiable');
+    let pending;
+    let cleanup;
+    new Function('useRef', 'useEffect', 'localStorage', 'setTimeout', 'clearTimeout', 'parts',
+        'fileLoadedRef', 'fileNetsRef', 'circuit', 'autosaveRecord', 'rev', designerSource.slice(start, end))(
+        value => ({current: value}), effect => { cleanup = effect(); }, f.storage,
+        (callback, delay) => { assert.equal(delay, 800); pending = callback; return 1; },
+        () => { pending = null; }, f.model.parts, {current: fileLoaded}, {current: fileNets},
+        f.model, autosaveRecord, 1);
+    assert.equal(typeof pending, 'function');
+    return {
+        fire () { const callback = pending; pending = null; callback(); },
+        cleanup () { if (cleanup) cleanup(); }
+    };
 }
 
 test('accepted Scout import survives the old Circuit hide flush during the real project load', async t => {
@@ -316,19 +348,27 @@ test('a storage failure which rolls back does not retire the current Circuit', a
     assert.equal(autosave.getCircuitProjectGeneration(), generation);
 });
 
-test('negative control: removing only the ownership guard reproduces the old displayed circuit', async t => {
+test('negative control: without final recommit, removing only the ownership guard reproduces the old displayed circuit', async t => {
     assert.equal(source.split(guard).length, 2);
-    const f = fixture(t, source.replace(guard, 'true'));
-    f.onVmLoad = async () => f.hide();
+    // Keep the original guard-layer negative controls independent of the final
+    // commit, which now also repairs these earlier writes before publication.
+    const f = fixture(t, source.replace(guard, 'true'), {commit: () => ({outcome: 'loaded'})});
+    f.onVmLoad = async () => {
+        f.hide();
+        assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
+    };
     await f.load();
     assert.throws(() => acceptedScout(f), /accepted Scout project must own the displayed board/);
     assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
 });
 
-test('negative control: removing only collection ownership restores the stale Circuit overwrite', async t => {
+test('negative control: without final recommit, removing only collection ownership restores the stale Circuit overwrite', async t => {
     assert.equal(source.split(collectGuard).length, 2);
-    const f = fixture(t, source.replace(collectGuard, ''));
-    f.onVmLoad = async () => f.collect();
+    const f = fixture(t, source.replace(collectGuard, ''), {commit: () => ({outcome: 'loaded'})});
+    f.onVmLoad = async () => {
+        f.collect();
+        assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
+    };
     await f.load();
     assert.throws(() => acceptedScout(f), /accepted Scout project must own the displayed board/);
     assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
@@ -336,7 +376,198 @@ test('negative control: removing only collection ownership restores the stale Ci
 
 test('the Circuit ownership sources in the package remain exact overlay mirrors', () => {
     for (const path of ['components/tw-pseudocode/circuit-tab.jsx',
-        'lib/bw-project-bundle.js', 'lib/circuit-autosave-record.js']) {
+        'lib/bw-project-bundle.js', 'lib/bw-project-load.js', 'lib/circuit-autosave-record.js']) {
         assert.equal(read(`packages/scratch-gui/src/${path}`), read(`overlay/scratch-gui/src/${path}`), path);
     }
+});
+
+test('the actual Designer timer during VM load cannot replace the accepted Scout project', async t => {
+    const f = fixture(t);
+    const retired = f.storage.getItem(circuitKey);
+    const timer = pendingDesignerAutosave(f);
+    t.after(() => timer.cleanup());
+    let accepted;
+    let generation;
+    f.onVmLoad = async () => {
+        accepted = f.storage.getItem(circuitKey);
+        generation = autosave.getCircuitProjectGeneration();
+        assert.ok(JSON.parse(accepted).parts.some(part => part.id === 'uno'));
+        f.hide();
+        f.collect();
+        assert.equal(f.storage.getItem(circuitKey), accepted, 'existing host ownership guards remain active');
+        timer.fire();
+        assert.equal(f.storage.getItem(circuitKey), retired,
+            'the unchanged supplier callback must really exercise the independent retired writer');
+    };
+    await f.load();
+    acceptedScout(f);
+    assert.equal(f.storage.getItem(circuitKey), accepted, 'publication restores the accepted snapshot');
+    assert.equal(autosave.getCircuitProjectGeneration(), generation, 'commit must not retire a second generation');
+});
+
+test('negative control: bypassing only final recommit reproduces the actual Designer overwrite', async t => {
+    const f = fixture(t, source, {commit: () => ({outcome: 'loaded'})});
+    const timer = pendingDesignerAutosave(f);
+    t.after(() => timer.cleanup());
+    f.onVmLoad = async () => timer.fire();
+    await f.load();
+    assert.throws(() => acceptedScout(f), /accepted Scout project must own the displayed board/);
+    assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
+});
+
+test('the actual Designer timer before acceptance preserves ordinary edits and the subsequent load', async t => {
+    const f = fixture(t);
+    const added = f.model.addPart('led', {color: 'red'}, 25, 25);
+    const timer = pendingDesignerAutosave(f);
+    t.after(() => timer.cleanup());
+    timer.fire();
+    assert.ok(JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === added.id));
+    await f.load();
+    acceptedScout(f);
+});
+
+test('a pending Designer timer after successful adoption saves the current Circuit and later edits', async t => {
+    const f = fixture(t);
+    const timer = pendingDesignerAutosave(f);
+    t.after(() => timer.cleanup());
+    await f.load();
+    acceptedScout(f);
+    const added = f.model.addPart('resistor', {ohms: 6800}, 25, 25);
+    timer.fire();
+    const saved = JSON.parse(f.storage.getItem(circuitKey));
+    assert.ok(['uno', 'left', 'right', added.id].every(id => saved.parts.some(part => part.id === id)));
+    assert.equal(f.runtime.circuitModel, f.model, 'the timer uses the adopted live model');
+    assert.deepEqual(saved.parts, f.model.toJSON().parts);
+});
+
+for (const [name, sidecar] of [
+    ['legacy project', undefined],
+    ['compatible sidecar without a Circuit', JSON.stringify({format: 'brickwright-state', version: 2, state: {}})]
+]) {
+    test(`the actual Designer timer cannot revive a Circuit absent from a ${name}`, async t => {
+        const f = fixture(t);
+        const timer = pendingDesignerAutosave(f);
+        t.after(() => timer.cleanup());
+        f.onVmLoad = async () => {
+            assert.equal(f.storage.getItem(circuitKey), null);
+            timer.fire();
+            assert.ok(f.storage.getItem(circuitKey), 'the supplier really revived the retired record during loading');
+        };
+        await f.load(await archive(sidecar));
+        assert.equal(f.storage.getItem(circuitKey), null);
+        assert.deepEqual(f.model.parts, []);
+        assert.deepEqual(f.runtime.circuitBoard.getParts(), []);
+    });
+}
+
+test('VM rejection after the supplier timer fires restores the original project without a commit or announcement', async t => {
+    const f = fixture(t);
+    const before = f.storage.dump();
+    const generation = autosave.getCircuitProjectGeneration();
+    const timer = pendingDesignerAutosave(f);
+    t.after(() => timer.cleanup());
+    let announcements = 0;
+    f.browser.addEventListener('bw-project-bundle-loaded', () => { announcements++; });
+    f.onVmLoad = async () => { timer.fire(); throw new Error('VM rejected after timer'); };
+    await assert.rejects(f.load(), /VM rejected after timer/);
+    assert.deepEqual(f.storage.dump(), before);
+    assert.equal(autosave.getCircuitProjectGeneration(), generation);
+    assert.equal(announcements, 0);
+});
+
+test('final commit preserves session-CAD fallback and live sidecar generations', async t => {
+    const f = fixture(t);
+    const inspection = await bundle.inspectBrickwrightState(scout);
+    const expectedCad = inspection.state[CAD_STORAGE_KEY];
+    assert.equal(typeof expectedCad, 'string');
+    const originalSet = f.storage.setItem;
+    let cadAttempts = 0;
+    f.storage.setItem = (key, value) => {
+        if (key === CAD_STORAGE_KEY) {
+            cadAttempts++;
+            const error = new Error('CAD exceeds this storage quota');
+            error.name = 'QuotaExceededError';
+            throw error;
+        }
+        originalSet(key, value);
+    };
+    const timer = pendingDesignerAutosave(f);
+    t.after(() => timer.cleanup());
+    const workspace = createWorkspace();
+    let generations;
+    f.onVmLoad = async () => {
+        assert.equal(getLiveCadText(), expectedCad);
+        assert.equal(f.storage.getItem(CAD_STORAGE_KEY), null);
+        setLiveWorkspace(workspace);
+        generations = [autosave.getCircuitProjectGeneration(), getCadProjectGeneration(), getWorkspaceGeneration()];
+        timer.fire();
+    };
+    await f.load();
+    acceptedScout(f);
+    assert.equal(cadAttempts, 1, 'commit must use the effective persistent snapshot, not retry the oversized CAD record');
+    assert.equal(getLiveCadText(), expectedCad);
+    assert.equal(f.storage.getItem(CAD_STORAGE_KEY), null);
+    assert.deepEqual(getLiveWorkspace(), workspace, 'commit must not clear the live Logikus state');
+    assert.deepEqual([autosave.getCircuitProjectGeneration(), getCadProjectGeneration(), getWorkspaceGeneration()], generations);
+});
+
+for (const rollbackFails of [false, true]) {
+    test(`a final storage failure after VM acceptance is explicit when storage rollback ${rollbackFails ? 'also fails' : 'succeeds'}`, async t => {
+        const f = fixture(t);
+        const retired = f.storage.getItem(circuitKey);
+        const generation = autosave.getCircuitProjectGeneration();
+        const timer = pendingDesignerAutosave(f);
+        t.after(() => timer.cleanup());
+        let vmAccepted = false;
+        let announcements = 0;
+        f.browser.addEventListener('bw-project-bundle-loaded', () => { announcements++; });
+        f.onVmLoad = async () => {
+            timer.fire();
+            vmAccepted = true;
+            const originalSet = f.storage.setItem;
+            let rejected = false;
+            f.storage.setItem = (key, value) => {
+                if (key === circuitKey && (rollbackFails || !rejected)) {
+                    rejected = true;
+                    throw new Error('storage unavailable at final commit');
+                }
+                originalSet(key, value);
+            };
+        };
+        await assert.rejects(f.load(), error => {
+            assert.equal(error.code, 'BRICKWRIGHT_STATE_COMMIT_FAILED');
+            assert.equal(error.vmAccepted, true);
+            assert.equal(error.storageRolledBack, !rollbackFails);
+            assert.match(error.message, /after the Scratch project loaded/);
+            if (rollbackFails) assert.match(error.storageRollbackReason, /storage unavailable/);
+            return true;
+        });
+        assert.equal(vmAccepted, true);
+        assert.equal(announcements, 0, 'a partial load cannot announce success');
+        assert.notEqual(autosave.getCircuitProjectGeneration(), generation, 'do not pretend the accepted VM was rolled back');
+        assert.equal(f.host._circuitProjectGeneration, generation, 'the old view cannot adopt a failed commit');
+        if (!rollbackFails) assert.equal(f.storage.getItem(circuitKey), retired);
+    });
+}
+
+test('a successful recommit retains the original rollback preimage and ownership metadata', async t => {
+    const f = fixture(t);
+    const before = f.storage.dump();
+    const generation = autosave.getCircuitProjectGeneration();
+    const applied = bundle.applyBrickwrightInspection(await bundle.inspectBrickwrightState(scout), f.storage);
+    const originalPrevious = applied.previous;
+    const accepted = {...applied.acceptedState};
+    const appliedGeneration = autosave.getCircuitProjectGeneration();
+    assert.equal(Object.isFrozen(applied.acceptedState), true);
+    f.storage.setItem(circuitKey, before[circuitKey]);
+    const committed = bundle.commitBrickwrightInspection(applied, f.storage);
+    assert.equal(committed.outcome, 'loaded');
+    assert.equal(Object.hasOwn(committed, 'previous'), false, 'commit must not create a replacement load rollback preimage');
+    assert.equal(applied.previous, originalPrevious);
+    assert.deepEqual(applied.acceptedState, accepted);
+    assert.equal(autosave.getCircuitProjectGeneration(), appliedGeneration);
+    assert.equal(applied.previousCircuitGeneration, generation);
+    assert.equal(bundle.rollbackBrickwrightInspection(applied, f.storage).rolledBack, true);
+    assert.deepEqual(f.storage.dump(), before);
+    assert.equal(autosave.getCircuitProjectGeneration(), generation);
 });

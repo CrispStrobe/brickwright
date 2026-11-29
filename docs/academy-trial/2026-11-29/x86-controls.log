@@ -1,0 +1,47 @@
+✔ reviewed concurrency projection rejects missing, duplicate and altered policy (7.010369ms)
+✔ V9 manual selection preserves nine prior jobs and consumed execution retirement (1.16164ms)
+✔ internal V8 tag is excluded from five isolated pushes and current main-only Rust push (3.562365ms)
+✔ original controls stdout is one complete JSON summary without ignored output (0.394077ms)
+✔ parallel original control deadline and child failures cannot be ignored (71.486852ms)
+✔ mixed inventory fixture lstat preserves real ancestors and refuses mock leakage (455.246693ms)
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://[checkout]/overlay/scratch-gui/src/lib/bw-debug/memory-view.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to [checkout]/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ standalone original reader: complete manufactured packet and coherent negative controls (13990.971137ms)
+✔ actual v6 parts: exact bounded transport and independent reader parity (900.714076ms)
+✔ actual v7 parts: distinct packet, exact bounded transport and reader refusals (1508.512984ms)
+✔ actual v8 dispatch request, platform and separate PR/tag source admission (2976.037082ms)
+✔ finite inventory v4: body-first guard, source-only producer and independent original controls (810.350246ms)
+✔ finite inventory v6: distinct installed entry, transport and independent original controls (452.025904ms)
+✔ finite inventory v7: current synthetic supplier pins and independent original controls (528.05295ms)
+✔ finite inventory v8: current synthetic supplier pins and independent original controls (911.431062ms)
+✔ finite inventory v9: current synthetic supplier pins and independent original controls (540.973519ms)
+✔ native v2 GUI join: complete packet, source-bound identity and coherent refusals (2867.679918ms)
+✔ authored forward boot is finite and preserves full-width register setup (0.769185ms)
+✔ actual probe step assertions reject truncated EDI, multi-step and no progress (5.399721ms)
+✔ selected browser path reaches both new Chromium launch descriptors (0.277483ms)
+✔ forward Boot waits for actual MachineManager asynchronous conf state, without blocking File selection (1.6585ms)
+✔ physical memory waits for actual async jump and rendered address, not the preexisting read-only label (10.275933ms)
+✔ drawer and register readiness follow actual React toggle and full-width formatting before inspection (1.61808ms)
+✔ metadata diagnostic step and job budgets contain the collector without widening actual (1.452854ms)
+✔ enabled font-discovery source delivers pinned inputs to the finite observation contract (10.629349ms)
+✔ bridge delivery job uses exact owned event with pinned bounded source guards (4.645528ms)
+✔ live GUI declarations and frozen finite-v10 consumers retain independent identities (27.083993ms)
+✔ finite10 producer: typed resolver, exact same-job dispatch, ACK and deadline controls (408.765809ms)
+✔ same-job actual9 producer: connected inventory, ACK, request and exact staging controls (953.622321ms)
+✔ actual v9 parts: bounded raw transport, same-job final parity and coherent refusals (830.524839ms)
+✔ retired F9 and V8 preserve their reviewed helper and source order (4.212943ms)
+✔ source policy detects omitted, displaced and substituted bootstrap/helper edges (25.244141ms)
+✔ source policy rejects extra jobs, extra actions and changed Node versions (8.051659ms)
+✔ same-job V9 keeps admission, setup, phase, ACK, entry and terminal delivery ordered (0.81914ms)
+✔ same-job V9 source policy detects lost boundaries and nonexclusive setup (7.377637ms)
+✔ every same-job Python entry keeps isolation and empty-cache readbacks (6.001357ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 28397.61057

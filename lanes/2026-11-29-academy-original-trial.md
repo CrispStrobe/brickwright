@@ -119,9 +119,21 @@ commit adds documentation only to that qualified product source. Hosted CI
 then found a missing production ownership helper in the generated BASIC
 browser shell. The narrow helper repair and its 87 passing consumer checks
 are recorded in [the CI repair receipt](../docs/academy-trial/2026-11-29/ci-harness-repair.json);
-all 66 previously qualified product file hashes remain unchanged. Normal
+at that checkpoint all 66 previously qualified product file hashes remained unchanged. Normal
 automatic final-head GitHub qualification remains the landing gate; no
 duplicate workflow is manually dispatched.
+
+Main subsequently advanced through #1876 and #1878. The composed source retains
+those changes and now fences active/pending Academy ownership by project-target
+identity, including accepted-project final-commit failure. The actual loader
+regression failed before the fix; current Academy and project-state controls
+pass without restoring retired Code or losing the recoverable draft. The
+ordinary PR build runs the full Academy browser journey against its own build,
+with the child failure verdict and evidence retained. The final local group
+passes 408 checks without failures or skips; separate sealed-x86 compatibility
+controls pass 35/35. See the [composed receipt](../docs/academy-trial/2026-11-29/composed-qualification.json).
+The separately merged #1880 claim owns only the ordinary-Build mirror fallback
+repair; sealed bootstrap helpers and their authorization hashes are unchanged.
 
 This releases the technical slice, not the full EDU-9a acceptance gate.
 Novice observation, proficient human English/German review, native/offline
