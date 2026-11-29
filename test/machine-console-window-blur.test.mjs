@@ -13,6 +13,12 @@ const end = source.lastIndexOf('\n    return (\n');
 assert.ok(start >= 0 && end > start, 'component body and JSX boundary exist');
 const componentBody = source.slice(start, end).replace('export default ', '') +
     '\nreturn {pointerDown, pointerMove, pointerUp, release};\n}';
+const exportSource = readFileSync(new URL(
+    '../overlay/scratch-gui/src/components/tw-pseudocode/use-machine-export.js', import.meta.url), 'utf8');
+assert.equal(exportSource.split("import React from 'react';").length, 2);
+assert.equal(exportSource.split('export default function useMachineExport').length, 2);
+const exportHook = exportSource.replace("import React from 'react';", '')
+    .replace('export default function useMachineExport', 'function useMachineExport');
 
 function harness(props) {
     const previous = {window: globalThis.window, document: globalThis.document};
@@ -49,8 +55,9 @@ function harness(props) {
             }
         }
     };
-    const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta',
-        `${componentBody}; return MachineConsole;`)(React, pcSet1Bytes, ps2ButtonBit, ps2Delta);
+    const useMachineExport = new Function('React', `${exportHook}\nreturn useMachineExport;`)(React);
+    const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport',
+        `${componentBody}; return MachineConsole;`)(React, pcSet1Bytes, ps2ButtonBit, ps2Delta, useMachineExport);
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',

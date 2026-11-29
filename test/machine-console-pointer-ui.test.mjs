@@ -14,20 +14,34 @@ const babel = guiRequire('@babel/core');
 
 async function loadConsole() {
     const sourceUrl = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-console.jsx', import.meta.url);
-    const tempUrl = new URL(`./machine-console-test-${randomUUID()}.mjs`, sourceUrl);
+    const suffix = randomUUID();
+    const tempUrl = new URL(`./machine-console-test-${suffix}.mjs`, sourceUrl);
+    const headerUrl = new URL(`./machine-screen-header-test-${suffix}.mjs`, sourceUrl);
+    const exportUrl = new URL(`./use-machine-export-test-${suffix}.mjs`, sourceUrl);
     const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
-    const header = (await readFile(new URL('./machine-screen-header.jsx', sourceUrl), 'utf8'))
-        .replace("import React from 'react';", '').replace('export default function', 'function');
-    const source = (await readFile(sourceUrl, 'utf8'))
-        .replace("from 'react'", `from '${reactUrl}'`)
-        .replace("import MachineScreenHeader from './machine-screen-header.jsx';", header);
-    const transformed = babel.transformSync(source, {
-        filename: 'machine-console.jsx', babelrc: false, configFile: false,
-        presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
-    }).code;
-    await writeFile(tempUrl, transformed);
-    try { return (await import(tempUrl.href)).default; }
-    finally { await unlink(tempUrl); }
+    // Keep real modules in separate scopes, and bind their hooks to the same
+    // React instance as the renderer. Inlining the header duplicated makeT.
+    const modules = [
+        [new URL('./machine-screen-header.jsx', sourceUrl), headerUrl],
+        [new URL('./use-machine-export.js', sourceUrl), exportUrl],
+        [sourceUrl, tempUrl]
+    ];
+    const written = [];
+    try {
+        for (const [input, output] of modules) {
+            const source = (await readFile(input, 'utf8'))
+                .replace("from 'react'", `from '${reactUrl}'`)
+                .replace("from './machine-screen-header.jsx'", `from '${headerUrl.href}'`)
+                .replace("from './use-machine-export.js'", `from '${exportUrl.href}'`);
+            const transformed = babel.transformSync(source, {
+                filename: fileURLToPath(input), babelrc: false, configFile: false,
+                presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]
+            }).code;
+            await writeFile(output, transformed);
+            written.push(output);
+        }
+        return (await import(tempUrl.href)).default;
+    } finally { await Promise.all(written.map(output => unlink(output))); }
 }
 
 const widget = {name: 'VGA', config: {width: 640, height: 480}, state: {signal: true}};

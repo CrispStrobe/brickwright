@@ -17,12 +17,16 @@ const cursor = () => new Terminal({cols: 80, rows: 24, scrollback: 0, allowPropo
 const selectFirmwareProfiles = profiles => profiles.filter(profile => profile.media && !profile.compiled);
 const firmwareProfiles = selectFirmwareProfiles(basicProfilesFor('pico'));
 
-test('Pico firmware qualification includes all three interpreters and excludes compiled BASIC', () => {
+test('Pico firmware qualification includes all four profiles over three interpreters and excludes compiled BASIC', () => {
     assert.deepEqual(firmwareProfiles.map(({id, dialect, media}) => ({id, dialect, media})), [
         {id: 'pico-bbcbasic', dialect: 'bbc', media: 'picobb-rp2040'},
         {id: 'pico-piccolo', dialect: 'piccolo', media: 'piccolobasic-rp2040'},
-        {id: 'pico-stefan', dialect: 'stefan', media: 'stefan-basic-rp2040'}
+        {id: 'pico-stefan', dialect: 'stefan', media: 'stefan-basic-rp2040'},
+        {id: 'pico-crispbasic', dialect: 'bbc', media: 'picobb-rp2040'}
     ]);
+    const portable = firmwareProfiles.find(profile => profile.id === 'pico-crispbasic');
+    assert.equal(portable.library, 'crispbasic', 'the fourth profile layers the portable library on original PicoBB');
+    assert.equal(portable.standalone, true);
     const compiled = {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true};
     assert.deepEqual(selectFirmwareProfiles([...firmwareProfiles, compiled]), firmwareProfiles,
         'compiled profiles must not enter either firmware downloads or UART boots');
