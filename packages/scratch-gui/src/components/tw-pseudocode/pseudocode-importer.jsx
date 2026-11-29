@@ -1940,7 +1940,8 @@ class PseudocodeImporter extends React.Component {
      */
     withRetainedDrafts (next, state, lang = state.lang, target = this.codeDevice()) {
         const own = next.codeDocument && next.codeDocument.lang;
-        const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '', ...standaloneBasicDrafts(state.buffers)};
+        const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '',
+            sql: state.buffers.sql ?? '', ...standaloneBasicDrafts(state.buffers)};
         const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) => key !== own && value));
         return {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
