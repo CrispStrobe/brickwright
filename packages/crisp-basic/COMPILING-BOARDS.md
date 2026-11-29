@@ -91,7 +91,7 @@ Brickwright's pinned MCU package:
 ```sh
 npm run build:wasm
 git clone https://github.com/CrispStrobe/bw-board.git .build/bw-board
-git -C .build/bw-board checkout cda715c16d4b733ceb73f7720a236b5ea9e3f21d
+git -C .build/bw-board checkout bc951049f0ed27ec16e5f7b242cc972bb62fda15
 npm --prefix .build/bw-board ci --ignore-scripts --no-audit --no-fund
 
 node scripts/verify-compiler-boards.mjs \
