@@ -145,6 +145,33 @@ const KNOWN_UNTRANSLATED = {
  */
 const FIELD = /(?:hint|label|title|placeholder|summary):\s*'([A-Z][^']{8,})'/g;
 
+// These are the pinned compiler's canonical target labels, including the
+// qualifiers distinguishing Nano/Uno and a bare ATmega. Keep the rest of this
+// vendored module in the sentence census; a file-wide exemption would also
+// hide future hints, instructions or placeholders.
+const PROPER_NOUN_LABELS = {
+    'lib/cowgol.js': new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / Uno',
+        'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)'])
+};
+const untranslatedFields = (text, file) => [...text.matchAll(FIELD)].filter(match =>
+    !(match[0].startsWith('label:') && PROPER_NOUN_LABELS[file]?.has(match[1])));
+
+test('compiler target labels do not exempt new prose or other modules', () => {
+    const file = 'lib/cowgol.js';
+    const text = readFileSync(resolve(root, 'overlay/scratch-gui/src', file), 'utf8');
+    assert.deepEqual(new Set([...text.matchAll(FIELD)].map(match => match[1])), PROPER_NOUN_LABELS[file],
+        'the named compiler target population must stay exact and live');
+    assert.deepEqual(untranslatedFields(text, file), []);
+    const sentence = 'Select this target for compilation';
+    for (const field of ['hint', 'label', 'title', 'placeholder', 'summary']) {
+        const changed = text + `\nconst instruction = {${field}: '${sentence}'};`;
+        assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [sentence],
+            'a new ' + field + ' in the compiler module must remain visible');
+    }
+    assert.equal(untranslatedFields(text, 'lib/another-module.js').length, 5,
+        'canonical labels must not exempt an unrelated module');
+});
+
 const libFiles = () => {
     const out = [];
     const walkJs = dir => {
@@ -184,7 +211,7 @@ test('no lib module hardcodes a user-facing sentence, beyond the known populatio
             translating.push(short);   // it translates; the other rules cover it
             continue;
         }
-        const n = [...text.matchAll(FIELD)].length;
+        const n = untranslatedFields(text, short).length;
         if (n) counts[short] = n;
     }
     const goneExemptions = PROPER_NOUN_FILES.filter(f => !exempted.includes(f));

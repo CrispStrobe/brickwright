@@ -42,6 +42,66 @@ test('production chooses the public browser profile without rewriting a firmware
         'the gate cannot silently qualify a different runtime when no browser option exists');
 });
 
+test('portable production journey opens and closes public Code help around the controller disclosure', async () => {
+    const prefix = section(source,
+        "scenario('production portable source round trip survives reopening and preserves its required runtime',",
+        "        await page.getByTestId('bw-basic-portable-library').check();");
+    const run = async text => {
+        let helpOpen = false, disclosed = false, scenarioBody;
+        const events = [], record = {};
+        const labels = ['STM32F030', 'ESP8266', '6502', 'PyBadge', 'STC15',
+            ...Array.from({length: 13}, (_, index) => `Controller ${index}`)];
+        const page = {
+            getByTestId(id) {
+                if (id === 'bw-code-info') return {async click(options) {
+                    assert.equal(options, undefined, 'help must open with an ordinary public click');
+                    helpOpen = !helpOpen; events.push('help:open');
+                }};
+                assert.equal(id, 'bw-crispbasic-controller-list');
+                return {locator(selector) {
+                    if (selector === 'summary') return {async click(options) {
+                        assert.equal(options, undefined, 'the disclosure must not bypass visibility');
+                        assert.equal(helpOpen, true, 'controller disclosure is inside Code help');
+                        disclosed = !disclosed; events.push('controllers:' + (disclosed ? 'open' : 'close'));
+                    }};
+                    assert.equal(selector, 'li');
+                    return {async count() {
+                        assert.equal(helpOpen && disclosed, true);
+                        return labels.length;
+                    }, async allTextContents() {
+                        assert.equal(helpOpen && disclosed, true);
+                        return labels;
+                    }};
+                }};
+            },
+            getByRole(role, options) {
+                assert.equal(role, 'button');
+                assert.deepEqual(options, {name: 'Close Code help', exact: true});
+                return {async click() {
+                    assert.equal(helpOpen, true); assert.equal(disclosed, false);
+                    helpOpen = false; events.push('help:close');
+                }};
+            }
+        };
+        new Function('scenario', 'openCircuit', 'codeTab', 'assert', text + '\n    });')(
+            (_name, body) => { scenarioBody = body; },
+            async actual => assert.equal(actual, page), async actual => assert.equal(actual, page), assert);
+        await scenarioBody(page, {}, record);
+        assert.equal(helpOpen, false, 'Code help must close before the next editor controls');
+        assert.deepEqual(record.controllers, labels);
+        return events;
+    };
+    assert.deepEqual(await run(prefix), ['help:open', 'controllers:open', 'controllers:close', 'help:close']);
+    for (const needle of [
+        "        await page.getByTestId('bw-code-info').click();\n",
+        "        await page.getByRole('button', {name: 'Close Code help', exact: true}).click();\n"
+    ]) {
+        const changed = prefix.replace(needle, '');
+        assert.notEqual(changed, prefix, 'negative control must change the actual production journey');
+        await assert.rejects(run(changed), assert.AssertionError);
+    }
+});
+
 function statusFixture(text = statusMethods) {
     const editor = {dataset: {codeOperationStatus: 'Completed.'}};
     const run = {disabled: false};
