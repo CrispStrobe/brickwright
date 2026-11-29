@@ -44,28 +44,72 @@ The first candidate implements reproducible build/compile helpers and four
 deterministic fixtures in the ACK fork, plus a strict DOS/CP/M execution
 receipt consumer in media-lab. The fork's CI checks the existing consumer pin
 and the candidate fork head separately. Neither branch upgrades Brickwright's
-compiler pin or changes the existing Pascal service API.
+compiler pin. The follow-on service candidate extends the existing API in place
+while retaining the Pascal/DOS default.
 
-Five compiler-receipt controls and three media-harness tests pass locally.
+Six compiler-receipt controls and three media-harness tests pass locally.
 They test provenance, stale/empty artifacts, ABI/source mismatch, tampered
 bytes and false-positive run results; they are not language-conformance proof.
-The native ACK build reached target-runtime assembly but stopped at the
-assembler's libc `tmpfile()` call because this execution environment lacks
-`/tmp`. No completed eight-cell compiler/run result is claimed; Ubuntu CI is
-the next route to that evidence.
+The first local native build stopped at libc `tmpfile()` because this execution
+environment lacks `/tmp`. The subsequent
+[ACK CI run](https://github.com/CrispStrobe/ack/actions/runs/46232485163)
+at helper revision `4c4250cf8b02f724d8565f2fd86846278af1e777` completed both
+compiler builds and **all eight compile cells for each revision**. Its receipts
+bind the clean compiler source, helper/fixture source and complete staged
+toolchain. Generated build products are explicitly excluded from the source
+inventory; edited and untracked source files remain detectable.
 
-A [fresh historical-binary receipt](https://github.com/CrispStrobe/brickwright-media-lab/blob/main/projects/ack/results/dos-recheck-2026-11-29.json)
+The genuine CI binaries were then executed with the
+[media-lab harness](https://github.com/CrispStrobe/brickwright-media-lab/pull/46)
+at `5964bb9da7ea2ed2b58a2ceee5233b51654d2970`, bw-board
+`7edad380200f800fd42b4fee6c859d1cf908db33` and Brickwright
+`5890b43a1f6be35bc40bc07ff65c8279bed70db2`. The fixtures check arithmetic and
+exact console output, bounded termination, zero exit and unsupported services.
+The initial runtime result is:
+
+| Language / platform | Retained compiler `7afa32a0` | Candidate compiler `4c4250cf` |
+| --- | --- | --- |
+| ANSI C / DOS86 | Pass | Pass |
+| Pascal / DOS86 | Fail: `OUTPUT` close error, exit 103 | Same failure |
+| Modula-2 / DOS86 | Pass | Pass |
+| ACK BASIC / DOS86 | Fail: file-not-found error, exit 255 | Pass |
+| ANSI C / CP/M | Pass | Pass |
+| Pascal / CP/M | Pass | Pass |
+| Modula-2 / CP/M | Pass | Pass |
+| ACK BASIC / CP/M | Fail: `TRAP!`, wrong output despite exit 0 | Same failure |
+
+Thus the retained pin passes **5/8** smoke executions and the newer candidate
+**6/8**. Both complete runtime receipts remain failed; neither a printed marker
+nor exit zero alone is sufficient. These are named fixture results, not full
+language conformance or hosted-service qualification. The compiler pin remains
+unchanged. Raw manifests, binaries, runtime receipts and artifact provenance are
+preserved in media-lab's
+[immutable matrix record](https://github.com/CrispStrobe/brickwright-media-lab/tree/93e39c456323fdc1d0a937b4cd4209cb9ba6280e/projects/ack/results/2026-11-29-matrix).
+
+A [fresh historical-binary receipt](https://github.com/CrispStrobe/brickwright-media-lab/blob/5964bb9da7ea2ed2b58a2ceee5233b51654d2970/projects/ack/results/dos-recheck-2026-11-29.json)
 records strict 8086 XT execution on bw-board `7edad380`: the existing C and
 Modula-2 examples exit 0; Pascal still prints its expected numbers, then an
 `OUTPUT` close diagnostic and **exits 103**. No unsupported DOS calls were
 reported. Keep Pascal cleanup as an open defect; the previous “cosmetic”
 classification is not sufficient acceptance.
 
-The Brickwright claim and plan are offered for review. The repository requires
-a merged claim before service implementation; automatic approval review refused
-a direct default-branch push, so the service/API and legacy publishing-workflow
-changes remain pending. The independent ACK/media helper work is the concrete
-implementation start, not a deployed endpoint or enabled editor route.
+A targeted trace of the retained-pin Pascal fixture localizes that failure:
+bw-board's DOS `INT 21h/AH=3Eh` rejects closing standard-output handle `1` with
+carry set and error `6`. ACK then reports `OUTPUT` close failure and exits 103.
+This is an implemented DOS operation with incorrect standard-handle behavior,
+so an empty unsupported-service list cannot detect it. The next fix belongs in
+bw-board's DOS handle bookkeeping, with exact-artifact and handle-lifetime
+regressions; see the [owning plan candidate](https://github.com/CrispStrobe/bw-board/pull/792).
+No emulator source change is part of this service slice.
+
+The owner approved the Brickwright plan and claim, merged in
+[PR #1870](https://github.com/CrispStrobe/brickwright/pull/1870) after its checks
+passed. The service/API candidate now adds the explicit profiles, shared HTTP
+validation, bounded compiler invocation and target metadata described below.
+Build recipes select both targets from the retained fork pin. Review image
+validation is separate from main-only publication; neither changes the editor
+endpoint or marks guest execution verified. See the
+[service contract](../services/pascal-ack-compiler/README.md) for exact limits.
 
 ## 2. What already exists
 
@@ -227,8 +271,8 @@ CP/M output only to its CP/M service layer.
 | Phase | Deliverable | Acceptance / status |
 | --- | --- | --- |
 | ACK0 | This inventory, sibling ownership plans and compiler provenance | Record source evidence and unsupported cells; initial documentation slice |
-| ACK1 | Fork-backed reproducible build/fixtures, then generalized existing service | Helpers implemented as candidates; real eight-cell compilation pending. Service changes await its merged claim, then legacy contract, explicit language/platform, bounded requests, diagnostics and transport tests |
-| ACK2 | Eight-cell compile/run qualification matrix | Exact source/binary hashes, ACK revision, runner revision/configuration, output, exit, budget, input and error-path checks; unsupported cells stay blocked |
+| ACK1 | Fork-backed reproducible build/fixtures, then generalized existing service | Fork matrix compiles all eight cells at each of two revisions. Service candidate preserves the legacy contract and adds explicit profiles, bounded invocation and transport tests; its own image qualification remains required |
+| ACK2 | Eight-cell compile/run qualification matrix | Initial genuine smoke matrix recorded: retained pin 5/8, candidate 6/8. Pascal/DOS cleanup and BASIC/CP/M remain failures; wider input, arithmetic, memory and error-path qualification is still open |
 | ACK3 | Hosted endpoint and editor routes | Controlled deployment, real compile → correct guest execution, source preservation, Stop/restart and error UI; endpoint/verified gates advance per cell |
 | ACK4 | `pc86`, then bounded `msdos386` | Bootable console example; separate DPMI/FPU and memory gates. Native Minix compilation is its own proof |
 | ACK5 | Optional browser ACK/WASM experiment | Measured download/build size, worker cancellation, filesystem/process-driver adaptation and byte/output parity with native host |
@@ -300,7 +344,9 @@ and the [M68K roadmap](../ROADMAP.md). The 68000 SBC is planned, not shipped;
 its proposed core and console hardware still need their own acceptance.
 
 Open decisions are driven by evidence: which BASIC CP/M subset survives the
-runtime, whether Pascal's DOS cleanup discrepancy persists, whether public
+runtime, how to resolve the reproduced Pascal DOS cleanup failure, whether the
+candidate's DOS BASIC improvement justifies a separately qualified pin move,
+whether public
 hosting is needed before a local/native compiler adapter, and whether browser
 ACK's measured cost justifies the port. No decision here authorizes replacing
 working MCU routes, adopting the fork's newest compiler revision, deploying a
