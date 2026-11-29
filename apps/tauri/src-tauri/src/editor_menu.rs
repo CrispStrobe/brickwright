@@ -17,8 +17,10 @@ fn build(app:&tauri::AppHandle,s:Snapshot)->tauri::Result<()> {
     #[cfg(target_os = "macos")]
     {
         let about = MenuItem::with_id(app, "app:about", "About Brickwright", true, None::<&str>)?;
+        let reload = MenuItem::with_id(app, "app:reload", "Hard Reload Brickwright", true, None::<&str>)?;
         let application = SubmenuBuilder::new(app, "Brickwright")
             .item(&about)
+            .item(&reload)
             .separator()
             .services()
             .separator()
@@ -43,7 +45,16 @@ fn build(app:&tauri::AppHandle,s:Snapshot)->tauri::Result<()> {
     edit.append(&tauri::menu::PredefinedMenuItem::separator(app)?)?;
     edit.append(&tauri::menu::PredefinedMenuItem::cut(app,None)?)?;edit.append(&tauri::menu::PredefinedMenuItem::copy(app,None)?)?;edit.append(&tauri::menu::PredefinedMenuItem::paste(app,None)?)?;edit.append(&tauri::menu::PredefinedMenuItem::select_all(app,None)?)?;
     menu.append(&edit)?;
-    let tools=SubmenuBuilder::new(app,if s.surface=="cad"{"CAD"}else if s.surface.is_empty(){"Editor"}else{&s.surface}).build()?;
+    let tools_title = match s.surface.as_str() {
+        "cad" => "CAD".to_owned(),
+        "" => "Editor".to_owned(),
+        surface => {
+            let mut letters = surface.chars();
+            let initial = letters.next().unwrap_or_default();
+            initial.to_uppercase().collect::<String>() + letters.as_str()
+        }
+    };
+    let tools=SubmenuBuilder::new(app, tools_title).build()?;
     for item in s.edit {if let Some(name)=item.name {add(&tools,&format!("editor:{}:{}",s.surface,name),&item.label,item.enabled,None)?;}}
     if !tools.items()?.is_empty(){menu.append(&tools)?;}
     let view=SubmenuBuilder::new(app,"Editors").build()?;
@@ -55,7 +66,7 @@ fn build(app:&tauri::AppHandle,s:Snapshot)->tauri::Result<()> {
 pub fn install(app:&tauri::AppHandle) {
     app.on_menu_event(|app, event| {
         let id = event.id().as_ref();
-        if id == "app:about" || id.starts_with("project:") || id.starts_with("editor:")
+        if matches!(id, "app:about" | "app:reload") || id.starts_with("project:") || id.starts_with("editor:")
             || id.starts_with("edit:") || id.starts_with("tab:")
         {
             let _ = app.emit_to("main", "bw-desktop-menu", id);

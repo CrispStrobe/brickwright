@@ -93,6 +93,8 @@ try {
     await fullCatalog.waitFor();
     const fullBox = await fullCatalog.boundingBox();
     assert.ok(fullBox.width >= 860 && fullBox.height >= 780);
+    assert.ok(await fullCatalog.getByTestId('bw-catalog-item').count() > eligible.length);
+    await fullCatalog.getByRole('checkbox', {name: 'Current machine only'}).check();
     assert.deepEqual(await fullCatalog.getByTestId('bw-catalog-item').evaluateAll(items => items.map(item => item.title)), eligible);
     await fullCatalog.getByRole('button', {name: 'Close', exact: true}).click();
     await fullCatalog.waitFor({state: 'hidden'});

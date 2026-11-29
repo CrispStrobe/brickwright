@@ -475,7 +475,6 @@ const GUIComponent = props => {
     [cardiacCodeSlot, cardiacToolsSlot, cardiacControllerSlot]);
     const [cp1CodeSlot, setCp1CodeSlot] = React.useState(null);
     const [cp1ToolsSlot, setCp1ToolsSlot] = React.useState(null);
-    const [cp1HelpSlot, setCp1HelpSlot] = React.useState(null);
     const [cp1ControllerSlot, setCp1ControllerSlot] = React.useState(null);
     const [cp1Attached, setCp1Attached] = React.useState(() => window.__bwMachineExtracted?.kind === 'cp1');
     React.useEffect(() => {
@@ -488,8 +487,8 @@ const GUIComponent = props => {
             window.removeEventListener('bw-cp1-circuit-detached', detached);
         };
     }, []);
-    const cp1Surfaces = React.useMemo(() => ({code: cp1CodeSlot, tools: cp1ToolsSlot, help: cp1HelpSlot, sharedCode: true,
-        controller: cp1ControllerSlot, Editor: MachineCodeEditor}), [cp1CodeSlot, cp1ToolsSlot, cp1HelpSlot, cp1ControllerSlot]);
+    const cp1Surfaces = React.useMemo(() => ({code: cp1CodeSlot, tools: cp1ToolsSlot, sharedCode: true,
+        controller: cp1ControllerSlot, Editor: MachineCodeEditor}), [cp1CodeSlot, cp1ToolsSlot, cp1ControllerSlot]);
     const [gameControlKey, setGameControlKey] = React.useState(() =>
         props.vm?.runtime?.bwGameControlKey || null);
     React.useEffect(() => {
@@ -1107,7 +1106,7 @@ const GUIComponent = props => {
         const renderCodePane = isVisible => (
             <EditorErrorBoundary name="Code"><LazyPseudocodeImporter
                 isVisible={isVisible} vm={vm} onCp1CodeSlot={setCp1CodeSlot} onCp1ToolsSlot={setCp1ToolsSlot}
-                onCp1HelpSlot={setCp1HelpSlot} onCardiacCodeSlot={setCardiacCodeSlot} onCardiacToolsSlot={setCardiacToolsSlot}
+                onCardiacCodeSlot={setCardiacCodeSlot} onCardiacToolsSlot={setCardiacToolsSlot}
                 academyRequest={academyRequest} onAcademyRequestHandled={academyRequestHandled}
             /></EditorErrorBoundary>
         );

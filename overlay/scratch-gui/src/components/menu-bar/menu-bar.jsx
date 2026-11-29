@@ -642,14 +642,6 @@ class MenuBar extends React.Component {
                             A page that cannot say which version it is makes every bug report
                             ambiguous — stale tab, undeployed fix and real regression all look
                             identical from the outside. */}
-                        <SettingsMenu
-                            canChangeLanguage={this.props.canChangeLanguage}
-                            canChangeTheme={this.props.canChangeTheme}
-                            isRtl={this.props.isRtl}
-                            onRequestClose={this.props.onRequestCloseSettings}
-                            onRequestOpen={this.props.onClickSettings}
-                            settingsMenuOpen={this.props.settingsMenuOpen}
-                        />
                         <SB3Downloader>{(unused,save)=>{this._desktopSave=save;return null;}}</SB3Downloader>
                         {(this.props.canManageFiles) && this.renderRibbonItem(
                             <div
@@ -954,6 +946,14 @@ class MenuBar extends React.Component {
                             </MenuBarMenu>
 
                         </div>
+                        <SettingsMenu
+                            canChangeLanguage={this.props.canChangeLanguage}
+                            canChangeTheme={this.props.canChangeTheme}
+                            isRtl={this.props.isRtl}
+                            onRequestClose={this.props.onRequestCloseSettings}
+                            onRequestOpen={this.props.onClickSettings}
+                            settingsMenuOpen={this.props.settingsMenuOpen}
+                        />
                         {this.props.isTotallyNormal && (
                             <div
                                 className={classNames(styles.menuBarItem, styles.hoverable, {

@@ -7,6 +7,7 @@ const rows = `:is([data-editor-overflow] :is(button, label)[data-overflow-action
     .circuit-menu-popup[data-toolbar-more-menu] .circuit-menu-row, .command-popup button):not([hidden])`;
 
 export const editorOverflowStyles = `
+[data-code-split-action]:focus-within > span {outline: 2px solid #8190df;}
 [data-code-editor-maximized] [data-cp1-code-editor] [data-cp1-program-tools] {
     display: none;
 }

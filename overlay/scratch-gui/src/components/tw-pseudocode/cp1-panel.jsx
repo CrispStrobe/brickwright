@@ -653,10 +653,6 @@ class Cp1Panel extends React.Component {
         const slots = this.context;
         return <React.Fragment>
             {slots?.tools && createPortal(this._renderProgramActions(ready, true), slots.tools)}
-            {slots?.help && createPortal(<section data-cp1-code-help>
-                <strong>{this._t('help')}</strong>
-                {this._renderProgramHelp()}
-            </section>, slots.help)}
             {slots?.code && createPortal(<section className={`${styles.root} ${styles.codeEditor}`} data-cp1-code-editor data-color-mode={this.props.colorMode}>
                 {this._renderProgram(view, ready, true, slots.Editor)}
                 {this._renderSourceStatus()}

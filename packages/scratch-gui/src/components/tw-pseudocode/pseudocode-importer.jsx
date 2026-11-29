@@ -1396,6 +1396,8 @@ class PseudocodeImporter extends React.Component {
             riscvCanRetryServer: false,
             // Editor maximize: collapses reference/art panels and hides the right stage pane
             maximized: false,
+            i8086DownloadChoice: null,
+            i8086RunChoice: null,
             // micro:bit debug granularity: 'block' (marker debugger on stock firmware,
             // the lightweight default) or 'line' (settrace line-level on the debug firmware).
             debugLevel: (() => { try { return localStorage.getItem('bw-microbit-debug-level') === 'line' ? 'line' : 'block'; } catch { return 'block'; } })(),
@@ -5490,6 +5492,18 @@ class PseudocodeImporter extends React.Component {
         // switching the device on such a program silently kept DEVICE
         // STC12 — 'we choose Nano, we get stc12' (owner, repeatedly).
         const hasPins = /^\s*(PIN|PART)\s/im.test(src);
+        const openCleanTarget = async reason => {
+            const question = pickLocale(this.props.locale) === 'de' ?
+                `${reason} Ein neues Programm für ${info.label} beginnen?` :
+                `${reason} Start a new program for ${info.label}?`;
+            if (!(await confirmAsync(question)) || !ownsEditor()) return;
+            const source = `DEVICE ${deviceId.toUpperCase()}\n`;
+            this._lastCatalogExample = null;
+            delete window.__bwExampleBench;
+            this.setState({...this.retargetCodeState(source), showCatalog: false, status: ''}, () => {
+                if (ownsRequest()) this.compile({pseudocode: source});
+            });
+        };
 
         // Retargeting remaps MCU pin idioms, and only a device with a pin pool
         // has any to remap. A CPU bench like the i8086 DOS bench has none, so
@@ -5520,8 +5534,7 @@ class PseudocodeImporter extends React.Component {
                     ? resolveExampleBench(ex, deviceId, sourceDevice)
                     : null;
                 if (resolvedBench && resolvedBench.error) {
-                    this.setState({status: `Cannot retarget to ${info.label}: ${resolvedBench.error}`});
-                    return;
+                    return openCleanTarget(resolvedBench.error);
                 }
                 this.setState({
                     // Generated MicroPython belongs to the old device/source.
@@ -5549,8 +5562,7 @@ class PseudocodeImporter extends React.Component {
                     }
                 });
             } else {
-                this.setState({status: `Cannot retarget to ${info.label}: ${result.reasons.join('; ')}`});
-                return; // don't switch — the reasons explain why
+                return openCleanTarget(result.reasons.join('; '));
             }
         } else {
             const line = `DEVICE ${deviceId.toUpperCase()}`;
@@ -7147,7 +7159,7 @@ class PseudocodeImporter extends React.Component {
     // program's DEVICE line differs from the selected device, retarget it via
     // SB3Creator.retargetPseudocode; a refusal shows its reasons in the status
     // line (the tab's existing warning surface) and loads nothing.
-    async loadCatalogExample (ex, deviceOverride) {
+    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
         this.publishGameControls(null);
         this._lastCatalogExample = ex;
         // A row's device chip passes its device explicitly; a plain row
@@ -7163,7 +7175,7 @@ class PseudocodeImporter extends React.Component {
         if (!device && ex.kind === 'full' && ex.authored) {
             device = this._normDevice(ex.authored);
         }
-        if (!device) device = this.currentDevice();
+        if (!device && !useAuthoredTarget) device = this.currentDevice();
         this.setState({showCatalog: false, busy: true, status: ''});
         try {
             const res = await fetch(`examples/${ex.files.program}`);
@@ -7202,12 +7214,32 @@ class PseudocodeImporter extends React.Component {
                 this.setState({busy: false, status: resolvedBench.error});
                 return;
             }
+            // The PROGRAM retargeted; the BENCH must follow or the runner
+            // falls back to an inferred, unseated board. But the AUTHORED
+            // circuit outranks any generated bench for the example's own
+            // device: the calculator's authored board has the real 16-button
+            // matrix and the OLED, while the generated bench is a generic
+            // LED-per-pin approximation (owner screenshots, 2026-08-17).
+            // Only a genuinely retargeted device gets its generated bench.
+            const benchPath = resolvedBench.path;
+            if (benchPath && typeof window !== 'undefined') {
+                const detail = {benchPath, exampleId: ex.id, device: device || exDevice};
+                // Stash before dispatch: the Circuit tab consumes the event,
+                // but the debug RUNNER may boot later (or without that tab
+                // ever mounting) and must find the example's real circuit
+                // instead of inferring a phantom bench (owner report — the
+                // multimeter showed 8 auto-LEDs where the LM358 build was).
+                window.__bwExampleBench = detail;
+                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail}));
+            }
             // Loading an example must produce a RUNNABLE project, not just
             // editor text: without the compile the VM kept the previous
             // project's pins and device, the Circuit tab rendered the OLD
             // chip and the debugger said 'no pins declared' (owner report:
             // Nano + 8-LED chaser showed an stc12, 2026-08-17). setState is
             // async — compile in its callback, on the NEW buffer.
+            const title = ex.title?.[pickLocale(this.props.locale)] || ex.title?.en || ex.id;
+            if (title) this.props.dispatch(setProjectTitle(title));
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
@@ -7266,24 +7298,6 @@ class PseudocodeImporter extends React.Component {
                         }
                     }
                 } catch { /* a faceplate without its layout still loads the program */ }
-            }
-            // The PROGRAM retargeted; the BENCH must follow or the runner
-            // falls back to an inferred, unseated board. But the AUTHORED
-            // circuit outranks any generated bench for the example's own
-            // device: the calculator's authored board has the real 16-button
-            // matrix and the OLED, while the generated bench is a generic
-            // LED-per-pin approximation (owner screenshots, 2026-08-17).
-            // Only a genuinely retargeted device gets its generated bench.
-            const benchPath = resolvedBench.path;
-            if (benchPath && typeof window !== 'undefined') {
-                const detail = {benchPath, exampleId: ex.id, device: device || exDevice};
-                // Stash before dispatch: the Circuit tab consumes the event,
-                // but the debug RUNNER may boot later (or without that tab
-                // ever mounting) and must find the example's real circuit
-                // instead of inferring a phantom bench (owner report — the
-                // multimeter showed 8 auto-LEDs where the LM358 build was).
-                window.__bwExampleBench = detail;
-                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail}));
             }
         } catch (e) {
             this.setState({busy: false, status: this.L.stError(e.message)});
@@ -7851,16 +7865,17 @@ class PseudocodeImporter extends React.Component {
         );
     }
 
-    renderCatalogControl (item) {
-        const {showCatalog, showCatalogFull, catalogError, catalog, exampleFilter} = this.state;
+    renderCatalogControl (item, full = false) {
+        const {showCatalog, showCatalogFull, catalogError, catalog, exampleFilter, catalogCurrentMachineOnly} = this.state;
         const device = this.currentDevice();
         const locale = pickLocale(this.props.locale);
         const de = locale === 'de';
         const query = exampleFilter.trim().toLowerCase();
-        const rows = this.catalogForDevice(device).filter(({title = {}, id}) =>
+        const allMachines = full && (!device || !catalogCurrentMachineOnly);
+        const rows = (allMachines ? catalog || [] : this.catalogForDevice(device)).filter(({title = {}, id}) =>
             !query || [title.en, title.de, id].some(value => String(value || '').toLowerCase().includes(query)));
         const close = () => this.setState({showCatalogFull: false});
-        const list = full => (
+        const list = (
             <div data-testid="bw-catalog-panel" data-device={device || ''}
                 data-catalog={catalogError ? 'error' : catalog ? 'ready' : 'loading'}
                 style={{display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1,
@@ -7870,10 +7885,15 @@ class PseudocodeImporter extends React.Component {
                         placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
                         style={{flex: 1, minWidth: 0, padding: '6px 8px', border: '1px solid #cbd5e1', borderRadius: 6, font: 'inherit'}}
                         data-testid="bw-catalog-search" />
+                    {full && device && <label style={{whiteSpace: 'nowrap'}}>
+                        <input type="checkbox" checked={!allMachines} onChange={event =>
+                            this.setState({catalogCurrentMachineOnly: event.target.checked})} />
+                        {de ? 'Nur aktuelle Maschine' : 'Current machine only'}
+                    </label>}
                     {!full && <button type="button" style={toolStyles(false).button}
                         aria-label={de ? 'Beispielbibliothek öffnen' : 'Open full examples library'}
                         title={de ? 'Beispielbibliothek öffnen' : 'Open full examples library'}
-                        onClick={() => this.setState({showCatalogFull: true, actionsOpen: false})}>⛶</button>}
+                        onClick={() => this.openFullCatalog()}>⛶</button>}
                 </div>
                 <div style={{overflowY: 'auto', minHeight: 0, scrollbarWidth: 'thin', display: 'grid',
                     gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))' : '1fr',
@@ -7886,9 +7906,10 @@ class PseudocodeImporter extends React.Component {
                                 return <button key={ex.id} type="button"
                                     onClick={() => {
                                         this.setState({actionsOpen: false, showCatalogFull: false});
-                                        this.loadCatalogExample(ex, device);
+                                        this.loadCatalogExample(ex, allMachines ? null : device, {useAuthoredTarget: allMachines});
                                     }}
-                                    style={{...item, border: '1px solid #cbd5e1', background: '#fff'}}
+                                    style={{...toolStyles(false).button, ...item, textAlign: 'left', justifyContent: 'flex-start',
+                                        border: '1px solid #cbd5e1', background: '#fff'}}
                                     title={ex.id} data-testid="bw-catalog-item">
                                     {title}
                                 </button>;
@@ -7896,30 +7917,35 @@ class PseudocodeImporter extends React.Component {
                 </div>
             </div>
         );
-        return (
-            <div data-keep-open>
-                <button type="button" onClick={() => { this.loadCatalog(); this.setState(s => ({showCatalog: !s.showCatalog})); }}
-                    style={{...item, background: showCatalog ? '#e2e8f0' : '#f1f5f9'}}
-                    aria-expanded={showCatalog} title={this.L.loadCatalogTitle} data-testid="bw-catalog-toggle" data-overflow-action>
-                    <Icon name="example" />{this.L.loadExample.replace(/^📚\s*/, '')}<Icon name="chevronRight" size={12} />
-                </button>
-                {showCatalog && !showCatalogFull && this.state.actionsOpen && list(false)}
-                {showCatalogFull && createPortal(
-                    <dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close}
-                        aria-label={de ? 'Beispielbibliothek' : 'Examples library'}
-                        style={{width: 'calc(100vw - 32px)', height: 'calc(100dvh - 32px)', maxWidth: 'none', maxHeight: 'none',
-                            boxSizing: 'border-box', border: '1px solid #94a3b8', borderRadius: 10, padding: 12, color: '#1e293b'}}>
-                        <div style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
-                            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px'}}>
-                                <strong>{de ? 'Beispiele' : 'Examples'} · {DEVICE_CHIP_LABELS[device] || device}</strong>
-                                <button type="button" onClick={close} style={toolStyles(false).button}
-                                    aria-label={de ? 'Schließen' : 'Close'}>×</button>
-                            </div>
-                            {list(true)}
-                        </div>
-                    </dialog>, document.body)}
-            </div>
-        );
+        if (full) return createPortal(
+            <dialog ref={node => { if (node && !node.open) node.showModal(); }} onClose={close}
+                aria-label={de ? 'Beispielbibliothek' : 'Examples library'}
+                style={{width: 'calc(100vw - 32px)', height: 'calc(100dvh - 32px)', maxWidth: 'none',
+                    maxHeight: 'calc(100dvh - 32px)', boxSizing: 'border-box', border: '1px solid #94a3b8',
+                    borderRadius: 10, padding: 12, color: '#1e293b'}}>
+                <div style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
+                    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px'}}>
+                        <strong>{de ? 'Beispiele' : 'Examples'} · {allMachines ? (de ? 'Alle Maschinen' : 'All machines') :
+                            DEVICE_CHIP_LABELS[device] || device}</strong>
+                        <button type="button" onClick={close} style={toolStyles(false).button}
+                            aria-label={de ? 'Schließen' : 'Close'}>×</button>
+                    </div>
+                    {list}
+                </div>
+            </dialog>, document.body);
+        return <div data-keep-open>
+            <button type="button" onClick={() => { this.loadCatalog(); this.setState(s => ({showCatalog: !s.showCatalog})); }}
+                style={{...item, background: showCatalog ? '#e2e8f0' : '#f1f5f9'}}
+                aria-expanded={showCatalog} title={this.L.loadCatalogTitle} data-testid="bw-catalog-toggle" data-overflow-action>
+                <Icon name="example" />{this.L.loadExample.replace(/^📚\s*/, '')}<Icon name="chevronRight" size={12} />
+            </button>
+            {showCatalog && !showCatalogFull && this.state.actionsOpen && list}
+        </div>;
+    }
+
+    openFullCatalog () {
+        this.loadCatalog();
+        this.setState({showCatalogFull: true, catalogCurrentMachineOnly: false, exampleFilter: '', actionsOpen: false});
     }
 
     renderMacDevicePicker (current) {
@@ -8091,7 +8117,15 @@ class PseudocodeImporter extends React.Component {
                         </div>;
                     })}
                 </section>}
-                {machine === 'cp1' && <div ref={this.props.onCp1HelpSlot} />}
+                {machine === 'cp1' && (
+                    <section data-cp1-code-help>
+                        <strong>{local('CP1 editor help', 'Hilfe zum CP1-Editor')}</strong>
+                        <div>{local('Run or the green flag assembles the source, loads it and starts the CP1 program.',
+                            'Ausführen oder die grüne Fahne assembliert den Quelltext, lädt ihn und startet das CP1-Programm.')}</div>
+                        <div>{local('Labels, ORG, EQU and DATA/DB are supported. 04.001 means opcode 4, operand 1. Pause the CPU before loading cells.',
+                            'Marken, ORG, EQU und DATA/DB werden unterstützt. 04.001 bedeutet Opcode 4, Operand 1. Vor dem Laden von Zellen die CPU pausieren.')}</div>
+                    </section>
+                )}
                 {!machine && <>
                     {device && <div>{deviceHelp(device)}</div>}
                     {summary && <div data-testid="bw-code-device-capabilities"><strong>{summary}</strong>
@@ -8160,7 +8194,11 @@ class PseudocodeImporter extends React.Component {
                 )}
                 {this.state.actionsOpen && <>
                     <div data-code-menu-group data-code-overflow-controls>
-                        {machine && renderDeviceSelect(true)}
+                        {renderDeviceSelect(true)}
+                        <button type="button" onClick={() => this.openFullCatalog()} data-overflow-action
+                            data-testid="bw-examples-library">
+                            <Icon name="example" />{pickLocale(this.props.locale) === 'de' ? 'Beispielbibliothek' : 'Examples library'}
+                        </button>
                         {machine === 'cp1' && <div ref={this.props.onCp1ToolsSlot} data-cp1-overflow-tools />}
                         {machine === 'cardiac' && <div ref={this.props.onCardiacToolsSlot} data-cardiac-overflow-tools />}
                         {!machine && renderCodeControls(true)}
@@ -8431,6 +8469,136 @@ class PseudocodeImporter extends React.Component {
         );
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
+        const cowgolBlocksTarget = ['pseudocode', 'cowgol'].includes(this.state.lang) &&
+            this.activeCode().trim() && remoteToolchainsAllowed() && cowgolTargetForDevice(this.codeDevice());
+        const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
+        const renderCowgolBlockActions = menu => <>
+            {['pseudocode', 'cowgol'].includes(this.state.lang) && cowgolTargetForDevice(this.codeDevice()) &&
+                this.activeCode().trim() && remoteToolchainsAllowed() ? (
+                <button type="button" onClick={() => this.runViaCowgolOnDevice()}
+                    disabled={this.state.running || this.state.busy} style={actionBtn}
+                    title={this.L.cowgolRunNativeBlocksTitle}
+                    data-testid={menu ? 'bw-cowgol-native-blocks-run-menu' : 'bw-cowgol-native-blocks-run'}>
+                    {this.L.cowgolRunNativeBlocks}
+                </button>
+            ) : null}
+            {menu && ['pseudocode', 'cowgol'].includes(this.state.lang) &&
+                cowgolTargetForDevice(this.codeDevice()) && this.activeCode().trim() && remoteToolchainsAllowed() ? (
+                <React.Fragment>
+                    <button type="button" onClick={() => this.downloadViaCowgolOnDevice()}
+                        disabled={this.state.running || this.state.busy}
+                        title={this.L.cowgolDownloadNativeBlocksTitle}
+                        data-testid="bw-cowgol-native-blocks-download">
+                        {this.L.cowgolDownloadNativeBlocks}
+                    </button>
+                    {cowgolTargetForDevice(this.codeDevice()) === 'z80-cpm' &&
+                        <button type="button" onClick={() => this.downloadViaCowgolOnDevice({compilerTarget: 'i8080-cpm'})}
+                            disabled={this.state.running || this.state.busy}
+                            title={this.L.cowgolDownloadNativeBlocksTitle}
+                            data-testid="bw-cowgol-blocks-8080-download">
+                            {this.L.cowgolDownloadBlocks8080Cpm}
+                        </button>}
+                </React.Fragment>
+            ) : null}
+            {menu && ['pseudocode', 'cowgol'].includes(this.state.lang) &&
+                this.codeDevice() === 'z80' && this.activeCode().trim() &&
+                remoteToolchainsAllowed() && remoteMachineImagesAllowed() ? (
+                <React.Fragment>
+                    <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'cpm-system'})}
+                        disabled={this.state.running || this.state.busy}
+                        title={this.L.cowgolRunCpmSystemTitle}
+                        data-testid="bw-cowgol-blocks-cpm-system-run">
+                        {this.L.cowgolRunBlocksCpmSystem}
+                    </button>
+                    <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'cpm-vdp'})}
+                        disabled={this.state.running || this.state.busy}
+                        title={this.L.cowgolRunCpmDisplayTitle}
+                        data-testid="bw-cowgol-blocks-cpm-vdp-run">
+                        {this.L.cowgolRunBlocksCpmDisplay}
+                    </button>
+                    <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'cpm-system', compilerTarget: 'i8080-cpm'})}
+                        disabled={this.state.running || this.state.busy}
+                        title={this.L.cowgolRunCpmSystemTitle}
+                        data-testid="bw-cowgol-blocks-8080-cpm-system-run">
+                        {this.L.cowgolRunBlocks8080CpmSystem}
+                    </button>
+                    <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'cpm-vdp', compilerTarget: 'i8080-cpm'})}
+                        disabled={this.state.running || this.state.busy}
+                        title={this.L.cowgolRunCpmDisplayTitle}
+                        data-testid="bw-cowgol-blocks-8080-cpm-vdp-run">
+                        {this.L.cowgolRunBlocks8080CpmDisplay}
+                    </button>
+                </React.Fragment>
+            ) : null}
+            {menu && ['pseudocode', 'cowgol'].includes(this.state.lang) &&
+                cowgolTargetForDevice(this.codeDevice()) === 'dos' && this.activeCode().trim() &&
+                remoteToolchainsAllowed() ? (
+                <React.Fragment>
+                    <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'dos-display'})}
+                        disabled={this.state.running || this.state.busy}
+                        title={this.L.cowgolRunDosDisplayTitle}
+                        data-testid="bw-cowgol-blocks-dos-display-run">
+                        {this.L.cowgolRunBlocksDosDisplay}
+                    </button>
+                    {['8086', '80186', '80286', '80386'].filter(variant =>
+                        variant !== (this.codeDevice() === 'i80386' ? '80386' : '8086')).map(variant => <React.Fragment key={variant}>
+                        <button type="button" onClick={() => this.runViaCowgolOnDevice({variant})}
+                            disabled={this.state.running || this.state.busy}
+                            data-testid={`bw-cowgol-blocks-dos-${variant}-run`}>
+                            {this.L.cowgolRunBlocksDosVariant(variant)}
+                        </button>
+                        <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'dos-display', variant})}
+                            disabled={this.state.running || this.state.busy}
+                            title={this.L.cowgolRunDosDisplayTitle}
+                            data-testid={`bw-cowgol-blocks-dos-${variant}-display-run`}>
+                            {this.L.cowgolRunBlocksDosVariantDisplay(variant)}
+                        </button>
+                    </React.Fragment>)}
+                    {remoteMachineImagesAllowed() && ['8086', '80186', '80286', '80386'].map(variant => <React.Fragment key={`disk-${variant}`}>
+                        <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'dos-system', variant})}
+                            disabled={this.state.running || this.state.busy}
+                            title={this.L.cowgolRunDosSystemTitle}
+                            data-testid={`bw-cowgol-blocks-dos-system-${variant}-run`}>
+                            {this.L.cowgolRunBlocksDosSystem(variant)}
+                        </button>
+                        <button type="button" onClick={() => this.runViaCowgolOnDevice({surface: 'dos-system-display', variant})}
+                            disabled={this.state.running || this.state.busy}
+                            title={this.L.cowgolRunDosSystemTitle}
+                            data-testid={`bw-cowgol-blocks-dos-system-${variant}-display-run`}>
+                            {this.L.cowgolRunBlocksDosSystemDisplay(variant)}
+                        </button>
+                    </React.Fragment>)}
+                </React.Fragment>
+            ) : null}
+        </>;
+        const i8086RunOptions = [
+            {id: 'native', label: this.L.run8086.replace(/^▶\s*/, ''), action: this.runPseudocodeOn8086},
+            ...(cowgolBlocksTarget ? [{id: 'cowgol', label: this.L.cowgolBlocksMenu, action: () => this.runViaCowgolOnDevice()}] : [])
+        ];
+        const i8086DownloadOptions = [
+            {id: 'com', label: this.L.export8086Com.replace(/^[↓⬇]\s*/, ''), action: () => this.exportI8086('com')},
+            {id: 'img', label: this.L.export8086Img.replace(/^[↓⬇]\s*/, ''), action: () => this.exportI8086('img')},
+            ...(cowgolBlocksTarget ? [{id: 'cowgol', label: this.L.cowgolBlocksMenu, action: () => this.downloadViaCowgolOnDevice()}] : [])
+        ];
+        const renderSplitAction = (stateKey, id, symbol, label, options) => {
+            let saved;
+            try { saved = localStorage.getItem(`bw-${stateKey}`); } catch { /* no storage */ }
+            const choice = options.find(option => option.id === (this.state[stateKey] || saved)) || options[0];
+            return <span data-code-split-action style={{position: 'relative', display: 'inline-flex', flexShrink: 0}}>
+                <button type="button" style={{...actionBtn, borderRadius: '6px 0 0 6px'}} disabled={this.state.busy}
+                    data-testid={id} onClick={choice.action} aria-label={choice.label} title={choice.label}>{symbol}</button>
+                <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
+                <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
+                    disabled={this.state.busy} onChange={event => {
+                        const selected = event.target.value;
+                        this.setState({[stateKey]: selected});
+                        try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
+                    }}
+                    style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
+                    {options.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+                </select>
+            </span>;
+        };
         const renderCodeControls = menu => (
             <React.Fragment>
                     <div data-testid={menu ? undefined : "bw-code-action-row"} style={{display: 'inline-flex', alignSelf: 'center',
@@ -8519,40 +8687,19 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.flashBoard}
                             </button>
                         ) : null}
-                        {/* The 8086's ▶. It sits with the other per-device buttons
-                            rather than with the Python/JS "Run" above, because it
-                            does what THEY do — build for the selected device and
-                            start it — and not what that one does (evaluate the
-                            editor's text in a worker). `asmTargetForDevice` is the
-                            one function that decides what an 8086 is, so the
-                            button and the assembler cannot disagree about it. */}
-                        {this.state.lang === 'pseudocode'
-                         && asmTargetForDevice(this.currentDevice()) === 'i8086' ? (
-                                <button onClick={this.runPseudocodeOn8086} disabled={this.state.busy}
-                                    data-testid={menu ? "bw-run-8086-menu" : "bw-run-8086"}
-                                    title={this.L.run8086Title}
-                                    style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                    {this.L.run8086}
-                                </button>
-                            ) : null}
-                        {/* Export beside ▶ Run: the assembled .COM and a bootable
-                            floppy .img, to carry off the bench to real hardware or
-                            another emulator (N10). silicon: export only. */}
-                        {this.state.lang === 'pseudocode'
-                         && asmTargetForDevice(this.currentDevice()) === 'i8086' ? (
-                                <React.Fragment>
-                                    <button onClick={() => this.exportI8086('com')} disabled={this.state.busy}
-                                        data-testid={menu ? "bw-export-8086-com-menu" : "bw-export-8086-com"} title={this.L.export8086ComTitle}
-                                        style={{...actionBtn, background: '#e2e8f0', color: '#334155'}}>
-                                        {this.L.export8086Com}
-                                    </button>
-                                    <button onClick={() => this.exportI8086('img')} disabled={this.state.busy}
-                                        data-testid={menu ? "bw-export-8086-img-menu" : "bw-export-8086-img"} title={this.L.export8086ImgTitle}
-                                        style={{...actionBtn, background: '#e2e8f0', color: '#334155'}}>
-                                        {this.L.export8086Img}
-                                    </button>
-                                </React.Fragment>
-                            ) : null}
+                        {is8086Pseudocode && (menu ? <>
+                            <button type="button" onClick={this.runPseudocodeOn8086} disabled={this.state.busy}
+                                data-testid="bw-run-8086-menu" title={this.L.run8086Title}>{this.L.run8086}</button>
+                            <button type="button" onClick={() => this.exportI8086('com')} disabled={this.state.busy}
+                                data-testid="bw-export-8086-com-menu" title={this.L.export8086ComTitle}>{this.L.export8086Com}</button>
+                            <button type="button" onClick={() => this.exportI8086('img')} disabled={this.state.busy}
+                                data-testid="bw-export-8086-img-menu" title={this.L.export8086ImgTitle}>{this.L.export8086Img}</button>
+                        </> : <>
+                            {renderSplitAction('i8086RunChoice', 'bw-run-8086', '▶', german ? 'Ausführen' : 'Run',
+                                i8086RunOptions)}
+                            {renderSplitAction('i8086DownloadChoice', 'bw-download-8086', '↓', german ? 'Herunterladen' : 'Download',
+                                i8086DownloadOptions)}
+                        </>)}
                         {/* The C tab's ▶, and it is the same shape as the one
                             above: build for the selected device and start it. It
                             appears only where a LOCAL C route exists, because the
@@ -8933,7 +9080,7 @@ class PseudocodeImporter extends React.Component {
                             {menu ? <><Icon name="debugger" />{pickLocale(this.props.locale) === 'de' ? 'Debugger öffnen' : 'Open debugger'}</> :
                                 <span aria-hidden="true">🐞</span>}
                         </button>
-                        {renderDeviceSelect(menu)}
+                        {!menu && renderDeviceSelect(false)}
                     </React.Fragment>
             </React.Fragment>
         );
@@ -9056,6 +9203,7 @@ class PseudocodeImporter extends React.Component {
                         data-cardiac-tools-slot style={{display: 'flex', flexShrink: 0, alignItems: 'center', paddingLeft: 4}} />}
                     {machine ? renderDeviceSelect(false) : renderCodeControls(false)}
                 </ScrollRow>}
+                {this.props.isVisible !== false && this.state.showCatalogFull && this.renderCatalogControl(null, true)}
                 {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.state.microtronicActive ? (
@@ -9561,7 +9709,6 @@ PseudocodeImporter.propTypes = {
     onAcademyRequestHandled: PropTypes.func,
     onCp1CodeSlot: PropTypes.func,
     onCp1ToolsSlot: PropTypes.func,
-    onCp1HelpSlot: PropTypes.func,
     onCardiacCodeSlot: PropTypes.func,
     onCardiacToolsSlot: PropTypes.func,
     vm: PropTypes.shape({loadProject: PropTypes.func, toJSON: PropTypes.func}).isRequired,
