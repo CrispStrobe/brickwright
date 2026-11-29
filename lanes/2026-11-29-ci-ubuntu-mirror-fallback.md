@@ -13,11 +13,14 @@ The current helper turns the runner's distinct Azure/archive/security mirror lis
 
 ## Exact owned paths
 
-- `scripts/prepare-playwright-apt.mjs`: preserve distinct endpoints in the known Ubuntu runner mirror list, with an idempotent transformation.
-- `test/ci-playwright-setup.test.mjs`: complete authentic-layout, repeat-call and negative controls for that transformation.
+- New `scripts/prepare-ubuntu-mirror-fallback.mjs`: preserve distinct endpoints in the known Ubuntu runner mirror list with an idempotent transformation; reuse the unchanged helper's direct-source normalization.
+- New `test/ci-ubuntu-mirror-fallback.test.mjs`: complete authentic-layout, repeat-call, workflow-wiring and negative controls.
+- `.github/workflows/build.yml`: switch only its five existing mirror-preparation commands to the new entry point; keep names, conditions, installers and deadlines.
 - `docs/academy-trial/2026-11-29/ci-mirror-repair.json`: bounded failure/correction evidence.
 - This claim file, released with the implementation and focused results.
 
-Preserve suites, components, architecture restrictions, signing keys and signature verification, unrelated repositories and comments. Keep the existing direct-source rewrite contract. No dependency/runner pin, package set, workflow command, timeout, retry bound, test filter, skip, application behavior or supplier identity change. Run existing helper-consumer controls, including x86 browser-bootstrap controls, and qualify the final amended Academy head through its normal automatic CI. Do not dispatch a duplicate or waive a failing gate.
+Preserve suites, components, architecture restrictions, signing keys and signature verification, unrelated repositories and comments. Keep the existing direct-source rewrite contract. No dependency/runner pin, package set, installer command, timeout, retry bound, test filter, skip, application behavior or supplier identity change. Run existing helper-consumer controls, including x86 browser-bootstrap controls, and qualify the final amended Academy head through its normal automatic CI. Do not dispatch a duplicate or waive a failing gate.
+
+The existing `scripts/prepare-playwright-apt.mjs` is independently hard-pinned by sealed x86 bootstrap proofs. Keep that helper, its existing tests, the x86/Tauri workflows, controllers/readers and all of their authorization hashes byte-identical. The new entry point applies only to ordinary Build jobs. Do not auto-refresh the old proof's pins or reopen its authorization.
 
 Main advanced through #1876 and #1878 during diagnosis. Preserve those project-state and documentation changes, integrate their exact main ancestry, and exercise the project-state ownership controls alongside the Academy checks before the next hosted qualification.
