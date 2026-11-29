@@ -1,0 +1,15 @@
+{
+  "source": "s$=\"abcdef\":RIGHT$(s$,-2)=\"X\":PRINT s$:END\n",
+  "status": "host-error",
+  "backend": "bbcsdl-native",
+  "text": "",
+  "error": {
+    "kind": "host",
+    "message": "Native backend exited without a valid completion (exit null, signal SIGSEGV)"
+  },
+  "diagnostics": "",
+  "exitCode": null,
+  "signal": "SIGSEGV",
+  "durationMs": 9,
+  "outputHex": ""
+}

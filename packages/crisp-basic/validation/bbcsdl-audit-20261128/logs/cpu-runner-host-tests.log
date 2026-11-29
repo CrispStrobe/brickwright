@@ -1,0 +1,9 @@
+test_compile_only_keeps_the_real_object_without_a_launcher (test_compiler_cpu_runner.CompilerWrapperTests.test_compile_only_keeps_the_real_object_without_a_launcher) ... ok
+test_compiler_failure_is_propagated_without_a_launcher (test_compiler_cpu_runner.CompilerWrapperTests.test_compiler_failure_is_propagated_without_a_launcher) ... ok
+test_link_wrapper_preserves_arguments_streams_and_exit_status (test_compiler_cpu_runner.CompilerWrapperTests.test_link_wrapper_preserves_arguments_streams_and_exit_status) ... ok
+test_wrong_guest_architecture_fails_before_executable_wrapping (test_compiler_cpu_runner.CompilerWrapperTests.test_wrong_guest_architecture_fails_before_executable_wrapping) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.302s
+
+OK

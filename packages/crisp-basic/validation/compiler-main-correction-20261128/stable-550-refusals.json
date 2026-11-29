@@ -1,0 +1,79 @@
+{
+  "testedCommit": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+  "results": [
+    {
+      "name": "keyword-variable",
+      "source": "ORDER%=7:OFFSET%=3:PRINT ;ORDER%+OFFSET%:END\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "error": "keyword-variable.bas:1:1: statement OR is outside the compiled subset"
+      }
+    },
+    {
+      "name": "format-control",
+      "source": "@%=&2020A:PRINT 1/3:END\n",
+      "reference": {
+        "status": "completed",
+        "output": "      0.33\r\n",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "error": "format-control.bas:1:2: unsupported source character \"%\""
+      }
+    },
+    {
+      "name": "empty-data",
+      "source": "READ a%:PRINT a%:END\n",
+      "reference": {
+        "status": "error",
+        "output": "",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "error": "empty-data.bas:1:1: statement READ is outside the compiled subset"
+      }
+    },
+    {
+      "name": "data-spaces",
+      "source": "READ s$:PRINT s$:END\nDATA hello world\n",
+      "reference": {
+        "status": "completed",
+        "output": "hello world\r\n",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "error": "data-spaces.bas:1:1: statement READ is outside the compiled subset"
+      }
+    },
+    {
+      "name": "data-integer",
+      "source": "READ a%%:PRINT a%%:END\nDATA 9007199254740993\n",
+      "reference": {
+        "status": "completed",
+        "output": "9.00719925E15\r\n",
+        "diagnostics": ""
+      },
+      "compiled": {
+        "error": "data-integer.bas:1:1: statement READ is outside the compiled subset"
+      }
+    },
+    {
+      "name": "binary-file",
+      "source": "f%=OPENOUT(\"test.dat\"):PRINT#f%,\"hello\",123:CLOSE#f%:END\n",
+      "reference": {
+        "status": "completed",
+        "output": "",
+        "diagnostics": "",
+        "fileHex": "68656c6c6f0d0000007686"
+      },
+      "compiled": {
+        "error": "binary-file.bas:1:29: unsupported source character \"#\"",
+        "fileHex": null
+      }
+    }
+  ]
+}

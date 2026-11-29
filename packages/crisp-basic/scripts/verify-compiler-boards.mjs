@@ -14,7 +14,7 @@ import {createSimulationHost} from '../src/simulation-host.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const fixtureNames = ['pins', 'console', 'decimal', 'overflow'];
+const fixtureNames = ['pins', 'console', 'decimal', 'overflow', 'formatted-data'];
 
 async function referenceTrace(source, filename, expectedError) {
     let host;
@@ -170,7 +170,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         if (!fields[args[i]] || !args[i + 1]) throw new Error(`Unknown or incomplete option ${args[i]}`);
         options[fields[args[i]]] = args[i + 1];
     }
-    if (!options.target) throw new Error('Usage: verify-compiler-boards.mjs --target pico|uno [--fixture all|pins|console|decimal|overflow] [--board-root PATH] [toolchain options]');
+    if (!options.target) throw new Error('Usage: verify-compiler-boards.mjs --target pico|uno [--fixture all|pins|console|decimal|overflow|formatted-data] [--board-root PATH] [toolchain options]');
     verifyCompilerBoard(options).then(report => console.log(JSON.stringify(report.validation)))
         .catch(error => { console.error(error.stack || error.message); process.exitCode = 1; });
 }

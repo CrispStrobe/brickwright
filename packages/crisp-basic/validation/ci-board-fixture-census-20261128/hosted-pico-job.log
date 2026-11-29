@@ -1,0 +1,686 @@
+﻿2026-11-28T21:43:19.1341421Z Current runner version: '2.338.2'
+2026-11-28T21:43:19.1362611Z ##[group]Runner Image Provisioner
+2026-11-28T21:43:19.1363222Z Hosted Compute Agent
+2026-11-28T21:43:19.1363817Z Version: 20261111.635
+2026-11-28T21:43:19.1364327Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-28T21:43:19.1364792Z Build Date: 2026-11-11T01:49:01Z
+2026-11-28T21:43:19.1365306Z Worker ID: {8ec3b06b-dda7-4e53-95c9-810c097a7b22}
+2026-11-28T21:43:19.1365787Z Region: southcentralus
+2026-11-28T21:43:19.1366194Z Cloud: Azure
+2026-11-28T21:43:19.1366589Z ##[endgroup]
+2026-11-28T21:43:19.1367575Z ##[group]Operating System
+2026-11-28T21:43:19.1368020Z Ubuntu
+2026-11-28T21:43:19.1368358Z 24.04.5
+2026-11-28T21:43:19.1368738Z LTS
+2026-11-28T21:43:19.1369116Z ##[endgroup]
+2026-11-28T21:43:19.1369465Z ##[group]Runner Image
+2026-11-28T21:43:19.1369880Z Image: ubuntu-24.04
+2026-11-28T21:43:19.1370424Z Version: 20261122.23.1
+2026-11-28T21:43:19.1371332Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-28T21:43:19.1372272Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-28T21:43:19.1372889Z ##[endgroup]
+2026-11-28T21:43:19.1373609Z ##[group]GITHUB_TOKEN Permissions
+2026-11-28T21:43:19.1374993Z Contents: read
+2026-11-28T21:43:19.1375349Z Metadata: read
+2026-11-28T21:43:19.1375689Z ##[endgroup]
+2026-11-28T21:43:19.1377168Z Secret source: Actions
+2026-11-28T21:43:19.1377776Z Cache mode: write
+2026-11-28T21:43:19.1378340Z Prepare workflow directory
+2026-11-28T21:43:19.1639884Z Prepare all required actions
+2026-11-28T21:43:19.1673704Z Getting action download info
+2026-11-28T21:43:19.4068167Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-28T21:43:19.5089204Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-11-28T21:43:19.6207678Z Download action repository 'actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-11-28T21:43:20.0647738Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-28T21:43:20.2727804Z Complete job name: Compiled BASIC on pico
+2026-11-28T21:43:20.3293772Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-11-28T21:43:20.3294338Z with:
+2026-11-28T21:43:20.3294603Z   repository: CrispStrobe/crispbasic
+2026-11-28T21:43:20.3296930Z   token: ***
+2026-11-28T21:43:20.3297181Z   ssh-strict: true
+2026-11-28T21:43:20.3297438Z   ssh-user: git
+2026-11-28T21:43:20.3297703Z   persist-credentials: true
+2026-11-28T21:43:20.3297988Z   clean: true
+2026-11-28T21:43:20.3298249Z   sparse-checkout-cone-mode: true
+2026-11-28T21:43:20.3298550Z   fetch-depth: 1
+2026-11-28T21:43:20.3298804Z   fetch-tags: false
+2026-11-28T21:43:20.3299065Z   show-progress: true
+2026-11-28T21:43:20.3299367Z   lfs: false
+2026-11-28T21:43:20.3299617Z   submodules: false
+2026-11-28T21:43:20.3299880Z   set-safe-directory: true
+2026-11-28T21:43:20.3300303Z   allow-unsafe-pr-checkout: false
+2026-11-28T21:43:20.3300684Z ##[endgroup]
+2026-11-28T21:43:20.5258093Z Syncing repository: CrispStrobe/crispbasic
+2026-11-28T21:43:20.5260438Z ##[group]Getting Git version info
+2026-11-28T21:43:20.5261252Z Working directory is '/home/runner/work/crispbasic/crispbasic'
+2026-11-28T21:43:20.5262278Z [command]/usr/bin/git version
+2026-11-28T21:43:20.5262804Z git version 2.56.1
+2026-11-28T21:43:20.5264379Z ##[endgroup]
+2026-11-28T21:43:20.5269417Z Temporarily overriding HOME='/home/runner/work/_temp/7cfdde92-ab66-454e-958a-f24e8e7f6648' before making global git config changes
+2026-11-28T21:43:20.5271120Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-28T21:43:20.5275126Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crispbasic/crispbasic
+2026-11-28T21:43:20.5324213Z Deleting the contents of '/home/runner/work/crispbasic/crispbasic'
+2026-11-28T21:43:20.5328347Z ##[group]Initializing the repository
+2026-11-28T21:43:20.5332361Z [command]/usr/bin/git init /home/runner/work/crispbasic/crispbasic
+2026-11-28T21:43:20.5529410Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-28T21:43:20.5530805Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-28T21:43:20.5532019Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-28T21:43:20.5532964Z hint: call:
+2026-11-28T21:43:20.5533510Z hint:
+2026-11-28T21:43:20.5534283Z hint: 	git config --global init.defaultBranch <name>
+2026-11-28T21:43:20.5534975Z hint:
+2026-11-28T21:43:20.5535475Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-28T21:43:20.5536168Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-28T21:43:20.5536748Z hint:
+2026-11-28T21:43:20.5537137Z hint: 	git branch -m <name>
+2026-11-28T21:43:20.5537546Z hint:
+2026-11-28T21:43:20.5538050Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-28T21:43:20.5538959Z Initialized empty Git repository in /home/runner/work/crispbasic/crispbasic/.git/
+2026-11-28T21:43:20.5551207Z [command]/usr/bin/git remote add origin https://github.com/CrispStrobe/crispbasic
+2026-11-28T21:43:20.5607265Z ##[endgroup]
+2026-11-28T21:43:20.5610817Z ##[group]Disabling automatic garbage collection
+2026-11-28T21:43:20.5611293Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-28T21:43:20.5645788Z ##[endgroup]
+2026-11-28T21:43:20.5646541Z ##[group]Setting up auth
+2026-11-28T21:43:20.5651639Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T21:43:20.5687342Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T21:43:20.6005061Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T21:43:20.6044291Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T21:43:20.6250997Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T21:43:20.6290626Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T21:43:20.6491304Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-28T21:43:20.6537035Z ##[endgroup]
+2026-11-28T21:43:20.6537568Z ##[group]Fetching the repository
+2026-11-28T21:43:20.6545702Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +15693cec5c790ee1b60370c19a817ddebc324536:refs/remotes/origin/main
+2026-11-28T21:43:21.2036704Z From https://github.com/CrispStrobe/crispbasic
+2026-11-28T21:43:21.2038101Z  * [new ref]         15693cec5c790ee1b60370c19a817ddebc324536 -> origin/main
+2026-11-28T21:43:21.2041277Z ##[endgroup]
+2026-11-28T21:43:21.2042494Z ##[group]Determining the checkout info
+2026-11-28T21:43:21.2044075Z ##[endgroup]
+2026-11-28T21:43:21.2048529Z [command]/usr/bin/git sparse-checkout disable
+2026-11-28T21:43:21.2104883Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-28T21:43:21.2140766Z ##[group]Checking out the ref
+2026-11-28T21:43:21.2143151Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-11-28T21:43:21.2307596Z Switched to a new branch 'main'
+2026-11-28T21:43:21.2310825Z branch 'main' set up to track 'origin/main'.
+2026-11-28T21:43:21.2316932Z ##[endgroup]
+2026-11-28T21:43:21.2360995Z [command]/usr/bin/git log -1 --format=%H
+2026-11-28T21:43:21.2390896Z 15693cec5c790ee1b60370c19a817ddebc324536
+2026-11-28T21:43:21.2678139Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-11-28T21:43:21.2679158Z with:
+2026-11-28T21:43:21.2679699Z   node-version: 22
+2026-11-28T21:43:21.2680416Z   always-auth: false
+2026-11-28T21:43:21.2681016Z   check-latest: false
+2026-11-28T21:43:21.2687057Z   token: ***
+2026-11-28T21:43:21.2687598Z ##[endgroup]
+2026-11-28T21:43:21.3679143Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-11-28T21:43:21.3682153Z (node:2123) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-28T21:43:21.3684754Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-28T21:43:21.3686913Z ##[group]Environment details
+2026-11-28T21:43:21.6436082Z node: v22.23.5
+2026-11-28T21:43:21.6437218Z npm: 10.9.9
+2026-11-28T21:43:21.6438016Z yarn: 1.22.22
+2026-11-28T21:43:21.6440730Z ##[endgroup]
+2026-11-28T21:43:21.6645148Z ##[group]Run actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+2026-11-28T21:43:21.6646188Z with:
+2026-11-28T21:43:21.6646899Z   name: crispbasic-wasm-15693cec5c790ee1b60370c19a817ddebc324536
+2026-11-28T21:43:21.6647814Z   path: .build/wasm
+2026-11-28T21:43:21.6648362Z   merge-multiple: false
+2026-11-28T21:43:21.6648973Z   repository: CrispStrobe/crispbasic
+2026-11-28T21:43:21.6649637Z   run-id: 46191003047
+2026-11-28T21:43:21.6650317Z ##[endgroup]
+2026-11-28T21:43:21.7746385Z Downloading single artifact
+2026-11-28T21:43:21.7878671Z (node:2156) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-28T21:43:21.9805389Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-28T21:43:21.9814876Z Preparing to download the following artifacts:
+2026-11-28T21:43:21.9818381Z - crispbasic-wasm-15693cec5c790ee1b60370c19a817ddebc324536 (ID: 15281687528, Size: 122985, Expected Digest: sha256:ac081a782e8135a03b5273f4da7c61a204fa715b13d7c68e1e264468d80a074b)
+2026-11-28T21:43:22.1531204Z Redirecting to blob download url: https://productionresultssa19.blob.core.windows.net/actions-results/05b938af-4cb6-8aee-857d-d713d06a7000/workflow-job-run-223f91e7-a065-555e-a81c-f0fee6a0ee89/artifacts/92838e13636e49548ce01bb081f77552f65c6c136281a3210c330ccaa3f30570.zip
+2026-11-28T21:43:22.1534411Z Starting download of artifact to: /home/runner/work/crispbasic/crispbasic/.build/wasm
+2026-11-28T21:43:22.2913615Z (node:2156) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2026-11-28T21:43:22.3467444Z SHA256 digest of downloaded artifact is ac081a782e8135a03b5273f4da7c61a204fa715b13d7c68e1e264468d80a074b
+2026-11-28T21:43:22.3467968Z Artifact download completed successfully.
+2026-11-28T21:43:22.3468224Z Total of 1 artifact(s) downloaded
+2026-11-28T21:43:22.3471356Z Download artifact has finished successfully
+2026-11-28T21:43:22.3609751Z ##[group]Run sudo apt-get update
+2026-11-28T21:43:22.3611030Z [36;1msudo apt-get update[0m
+2026-11-28T21:43:22.3611387Z [36;1msudo apt-get install -y --no-install-recommends build-essential cmake libgmp10 libmpfr6 libmpc3 libzstd1[0m
+2026-11-28T21:43:22.3656295Z shell: /usr/bin/bash -e {0}
+2026-11-28T21:43:22.3656498Z ##[endgroup]
+2026-11-28T21:43:22.4284958Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-11-28T21:43:22.4779806Z Hit:2 http://azure.archive.ubuntu.com/ubuntu noble InRelease
+2026-11-28T21:43:22.4781232Z Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+2026-11-28T21:43:22.4793378Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-11-28T21:43:22.4824073Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-11-28T21:43:22.4842231Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-11-28T21:43:22.5693263Z Get:7 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [882 kB]
+2026-11-28T21:43:22.5839097Z Get:8 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [804 kB]
+2026-11-28T21:43:22.6102340Z Get:9 http://azure.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1492 kB]
+2026-11-28T21:43:22.6141639Z Get:10 http://azure.archive.ubuntu.com/ubuntu noble-updates/main Translation-en [321 kB]
+2026-11-28T21:43:22.6149815Z Get:11 http://azure.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1716 kB]
+2026-11-28T21:43:22.6219308Z Get:12 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [1949 kB]
+2026-11-28T21:43:22.6302960Z Get:13 http://azure.archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [448 kB]
+2026-11-28T21:43:22.7001872Z Get:14 http://azure.archive.ubuntu.com/ubuntu noble-security/main amd64 Packages [1231 kB]
+2026-11-28T21:43:22.7031927Z Get:15 http://azure.archive.ubuntu.com/ubuntu noble-security/main Translation-en [243 kB]
+2026-11-28T21:43:22.7041256Z Get:16 http://azure.archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1233 kB]
+2026-11-28T21:43:22.7080894Z Get:17 http://azure.archive.ubuntu.com/ubuntu noble-security/universe Translation-en [249 kB]
+2026-11-28T21:43:22.7096104Z Get:18 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1842 kB]
+2026-11-28T21:43:22.7622299Z Get:19 http://azure.archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [429 kB]
+2026-11-28T21:43:26.1807816Z Fetched 13.2 MB in 1s (12.2 MB/s)
+2026-11-28T21:43:27.0772652Z Reading package lists...
+2026-11-28T21:43:27.1102489Z Reading package lists...
+2026-11-28T21:43:27.3651742Z Building dependency tree...
+2026-11-28T21:43:27.3657266Z Reading state information...
+2026-11-28T21:43:27.5231431Z libgmp10 is already the newest version (2:6.3.0+dfsg-2ubuntu6.1).
+2026-11-28T21:43:27.5233246Z libgmp10 set to manually installed.
+2026-11-28T21:43:27.5233873Z libmpfr6 is already the newest version (4.2.1-1build1.1).
+2026-11-28T21:43:27.5234383Z libmpfr6 set to manually installed.
+2026-11-28T21:43:27.5234888Z libmpc3 is already the newest version (1.3.1-1build1.1).
+2026-11-28T21:43:27.5235398Z libmpc3 set to manually installed.
+2026-11-28T21:43:27.5235919Z libzstd1 is already the newest version (1.5.5+dfsg2-2build1.1).
+2026-11-28T21:43:27.5236431Z libzstd1 set to manually installed.
+2026-11-28T21:43:27.5236947Z The following additional packages will be installed:
+2026-11-28T21:43:27.5240468Z   cmake-data libjsoncpp25 librhash0
+2026-11-28T21:43:27.5248318Z Suggested packages:
+2026-11-28T21:43:27.5248671Z   cmake-doc cmake-format elpa-cmake-mode ninja-build
+2026-11-28T21:43:27.5436065Z The following NEW packages will be installed:
+2026-11-28T21:43:27.5445511Z   build-essential cmake cmake-data libjsoncpp25 librhash0
+2026-11-28T21:43:27.5637289Z 0 upgraded, 5 newly installed, 0 to remove and 42 not upgraded.
+2026-11-28T21:43:27.5638052Z Need to get 13.6 MB of archives.
+2026-11-28T21:43:27.5638685Z After this operation, 49.1 MB of additional disk space will be used.
+2026-11-28T21:43:27.5639011Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-11-28T21:43:27.6141889Z Get:2 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 build-essential amd64 12.10ubuntu1 [4928 B]
+2026-11-28T21:43:27.6158279Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 libjsoncpp25 amd64 1.9.5-6build1 [82.8 kB]
+2026-11-28T21:43:27.6183919Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 librhash0 amd64 1.4.3-3build1 [129 kB]
+2026-11-28T21:43:27.6197003Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 cmake-data all 3.28.3-1build7 [2155 kB]
+2026-11-28T21:43:27.6692316Z Get:6 http://azure.archive.ubuntu.com/ubuntu noble/main amd64 cmake amd64 3.28.3-1build7 [11.2 MB]
+2026-11-28T21:43:28.1283386Z Fetched 13.6 MB in 0s (38.1 MB/s)
+2026-11-28T21:43:28.1464862Z Selecting previously unselected package build-essential.
+2026-11-28T21:43:28.1668984Z (Reading database ... 
+2026-11-28T21:43:28.1669846Z (Reading database ... 5%
+2026-11-28T21:43:28.1670233Z (Reading database ... 10%
+2026-11-28T21:43:28.1670397Z (Reading database ... 15%
+2026-11-28T21:43:28.1670624Z (Reading database ... 20%
+2026-11-28T21:43:28.1670858Z (Reading database ... 25%
+2026-11-28T21:43:28.1671082Z (Reading database ... 30%
+2026-11-28T21:43:28.1671344Z (Reading database ... 35%
+2026-11-28T21:43:28.1671605Z (Reading database ... 40%
+2026-11-28T21:43:28.1671813Z (Reading database ... 45%
+2026-11-28T21:43:28.1671984Z (Reading database ... 50%
+2026-11-28T21:43:28.1707920Z (Reading database ... 55%
+2026-11-28T21:43:28.3253563Z (Reading database ... 60%
+2026-11-28T21:43:28.4794098Z (Reading database ... 65%
+2026-11-28T21:43:28.6234756Z (Reading database ... 70%
+2026-11-28T21:43:28.8238722Z (Reading database ... 75%
+2026-11-28T21:43:28.9976568Z (Reading database ... 80%
+2026-11-28T21:43:29.1717652Z (Reading database ... 85%
+2026-11-28T21:43:29.3792992Z (Reading database ... 90%
+2026-11-28T21:43:29.5862488Z (Reading database ... 95%
+2026-11-28T21:43:29.5862891Z (Reading database ... 100%
+2026-11-28T21:43:29.5863145Z (Reading database ... 217196 files and directories currently installed.)
+2026-11-28T21:43:29.5901125Z Preparing to unpack .../build-essential_12.10ubuntu1_amd64.deb ...
+2026-11-28T21:43:29.5920723Z Unpacking build-essential (12.10ubuntu1) ...
+2026-11-28T21:43:29.6128910Z Selecting previously unselected package libjsoncpp25:amd64.
+2026-11-28T21:43:29.6234226Z Preparing to unpack .../libjsoncpp25_1.9.5-6build1_amd64.deb ...
+2026-11-28T21:43:29.6247947Z Unpacking libjsoncpp25:amd64 (1.9.5-6build1) ...
+2026-11-28T21:43:29.6489076Z Selecting previously unselected package librhash0:amd64.
+2026-11-28T21:43:29.6597671Z Preparing to unpack .../librhash0_1.4.3-3build1_amd64.deb ...
+2026-11-28T21:43:29.6606004Z Unpacking librhash0:amd64 (1.4.3-3build1) ...
+2026-11-28T21:43:29.6828862Z Selecting previously unselected package cmake-data.
+2026-11-28T21:43:29.6940435Z Preparing to unpack .../cmake-data_3.28.3-1build7_all.deb ...
+2026-11-28T21:43:29.7010652Z Unpacking cmake-data (3.28.3-1build7) ...
+2026-11-28T21:43:30.0419702Z Selecting previously unselected package cmake.
+2026-11-28T21:43:30.0544180Z Preparing to unpack .../cmake_3.28.3-1build7_amd64.deb ...
+2026-11-28T21:43:30.0550835Z Unpacking cmake (3.28.3-1build7) ...
+2026-11-28T21:43:30.3124848Z Setting up libjsoncpp25:amd64 (1.9.5-6build1) ...
+2026-11-28T21:43:30.3143620Z Setting up librhash0:amd64 (1.4.3-3build1) ...
+2026-11-28T21:43:30.3161279Z Setting up build-essential (12.10ubuntu1) ...
+2026-11-28T21:43:30.3178033Z Setting up cmake-data (3.28.3-1build7) ...
+2026-11-28T21:43:30.3231593Z Setting up cmake (3.28.3-1build7) ...
+2026-11-28T21:43:30.3251724Z Processing triggers for man-db (2.12.0-4build2) ...
+2026-11-28T21:43:30.3270507Z Not building database; man-db/auto-update is not 'true'.
+2026-11-28T21:43:30.3281034Z Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+2026-11-28T21:43:30.9381451Z 
+2026-11-28T21:43:30.9381954Z Running kernel seems to be up-to-date.
+2026-11-28T21:43:30.9382448Z 
+2026-11-28T21:43:30.9382543Z No services need to be restarted.
+2026-11-28T21:43:30.9382650Z 
+2026-11-28T21:43:30.9382737Z No containers need to be restarted.
+2026-11-28T21:43:30.9382844Z 
+2026-11-28T21:43:30.9382945Z No user sessions are running outdated binaries.
+2026-11-28T21:43:30.9383066Z 
+2026-11-28T21:43:30.9383222Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-11-28T21:43:31.9456996Z ##[group]Run sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+2026-11-28T21:43:31.9457551Z [36;1msudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib[0m
+2026-11-28T21:43:31.9492919Z shell: /usr/bin/bash -e {0}
+2026-11-28T21:43:31.9493071Z ##[endgroup]
+2026-11-28T21:43:31.9700069Z Reading package lists...
+2026-11-28T21:43:32.2297926Z Building dependency tree...
+2026-11-28T21:43:32.2304154Z Reading state information...
+2026-11-28T21:43:32.4068173Z The following additional packages will be installed:
+2026-11-28T21:43:32.4078855Z   binutils-arm-none-eabi libnewlib-dev libstdc++-arm-none-eabi-dev
+2026-11-28T21:43:32.4087728Z Suggested packages:
+2026-11-28T21:43:32.4088038Z   libnewlib-doc
+2026-11-28T21:43:32.4260635Z The following NEW packages will be installed:
+2026-11-28T21:43:32.4263671Z   binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi
+2026-11-28T21:43:32.4270725Z   libnewlib-dev libstdc++-arm-none-eabi-dev libstdc++-arm-none-eabi-newlib
+2026-11-28T21:43:32.4473156Z 0 upgraded, 6 newly installed, 0 to remove and 42 not upgraded.
+2026-11-28T21:43:32.4473633Z Need to get 574 MB of archives.
+2026-11-28T21:43:32.4474164Z After this operation, 3106 MB of additional disk space will be used.
+2026-11-28T21:43:32.4474665Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-11-28T21:43:32.4808460Z Get:2 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 binutils-arm-none-eabi amd64 2.42-1ubuntu1+23 [3137 kB]
+2026-11-28T21:43:32.5281839Z Get:3 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 gcc-arm-none-eabi amd64 15:13.2.rel1-2 [57.5 MB]
+2026-11-28T21:43:33.4848973Z Get:4 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 libstdc++-arm-none-eabi-dev all 15:13.2.rel1-2+26 [1320 kB]
+2026-11-28T21:43:33.6008048Z Get:5 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 libnewlib-dev all 4.4.0.20231231-2 [140 kB]
+2026-11-28T21:43:33.6043837Z Get:6 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 libnewlib-arm-none-eabi all 4.4.0.20231231-2 [49.2 MB]
+2026-11-28T21:43:34.7309787Z Get:7 http://azure.archive.ubuntu.com/ubuntu noble/universe amd64 libstdc++-arm-none-eabi-newlib all 15:13.2.rel1-2+26 [463 MB]
+2026-11-28T21:43:44.3899899Z Fetched 574 MB in 12s (48.9 MB/s)
+2026-11-28T21:43:44.4037666Z Selecting previously unselected package binutils-arm-none-eabi.
+2026-11-28T21:43:44.4080607Z (Reading database ... 
+2026-11-28T21:43:44.4080930Z (Reading database ... 5%
+2026-11-28T21:43:44.4081282Z (Reading database ... 10%
+2026-11-28T21:43:44.4081615Z (Reading database ... 15%
+2026-11-28T21:43:44.4081943Z (Reading database ... 20%
+2026-11-28T21:43:44.4082677Z (Reading database ... 25%
+2026-11-28T21:43:44.4082899Z (Reading database ... 30%
+2026-11-28T21:43:44.4083078Z (Reading database ... 35%
+2026-11-28T21:43:44.4083256Z (Reading database ... 40%
+2026-11-28T21:43:44.4083447Z (Reading database ... 45%
+2026-11-28T21:43:44.4083615Z (Reading database ... 50%
+2026-11-28T21:43:44.4094731Z (Reading database ... 55%
+2026-11-28T21:43:44.4115161Z (Reading database ... 60%
+2026-11-28T21:43:44.4131816Z (Reading database ... 65%
+2026-11-28T21:43:44.4152896Z (Reading database ... 70%
+2026-11-28T21:43:44.4165418Z (Reading database ... 75%
+2026-11-28T21:43:44.4265044Z (Reading database ... 80%
+2026-11-28T21:43:44.4374118Z (Reading database ... 85%
+2026-11-28T21:43:44.4442684Z (Reading database ... 90%
+2026-11-28T21:43:44.4665144Z (Reading database ... 95%
+2026-11-28T21:43:44.4665461Z (Reading database ... 100%
+2026-11-28T21:43:44.4665880Z (Reading database ... 220614 files and directories currently installed.)
+2026-11-28T21:43:44.4703637Z Preparing to unpack .../0-binutils-arm-none-eabi_2.42-1ubuntu1+23_amd64.deb ...
+2026-11-28T21:43:44.4711855Z Unpacking binutils-arm-none-eabi (2.42-1ubuntu1+23) ...
+2026-11-28T21:43:44.5917726Z Selecting previously unselected package gcc-arm-none-eabi.
+2026-11-28T21:43:44.6029412Z Preparing to unpack .../1-gcc-arm-none-eabi_15%3a13.2.rel1-2_amd64.deb ...
+2026-11-28T21:43:44.6041572Z Unpacking gcc-arm-none-eabi (15:13.2.rel1-2) ...
+2026-11-28T21:43:47.4382231Z Selecting previously unselected package libstdc++-arm-none-eabi-dev.
+2026-11-28T21:43:47.4497929Z Preparing to unpack .../2-libstdc++-arm-none-eabi-dev_15%3a13.2.rel1-2+26_all.deb ...
+2026-11-28T21:43:47.4504538Z Unpacking libstdc++-arm-none-eabi-dev (15:13.2.rel1-2+26) ...
+2026-11-28T21:43:47.7203396Z Selecting previously unselected package libnewlib-dev.
+2026-11-28T21:43:47.7320757Z Preparing to unpack .../3-libnewlib-dev_4.4.0.20231231-2_all.deb ...
+2026-11-28T21:43:47.7328491Z Unpacking libnewlib-dev (4.4.0.20231231-2) ...
+2026-11-28T21:43:47.7658965Z Selecting previously unselected package libnewlib-arm-none-eabi.
+2026-11-28T21:43:47.7769879Z Preparing to unpack .../4-libnewlib-arm-none-eabi_4.4.0.20231231-2_all.deb ...
+2026-11-28T21:43:47.7776019Z Unpacking libnewlib-arm-none-eabi (4.4.0.20231231-2) ...
+2026-11-28T21:43:50.2351897Z Selecting previously unselected package libstdc++-arm-none-eabi-newlib.
+2026-11-28T21:43:50.2474468Z Preparing to unpack .../5-libstdc++-arm-none-eabi-newlib_15%3a13.2.rel1-2+26_all.deb ...
+2026-11-28T21:43:50.2482409Z Unpacking libstdc++-arm-none-eabi-newlib (15:13.2.rel1-2+26) ...
+2026-11-28T21:44:02.1042644Z Setting up binutils-arm-none-eabi (2.42-1ubuntu1+23) ...
+2026-11-28T21:44:02.1067033Z Setting up gcc-arm-none-eabi (15:13.2.rel1-2) ...
+2026-11-28T21:44:02.1087867Z Setting up libnewlib-dev (4.4.0.20231231-2) ...
+2026-11-28T21:44:02.1150828Z Setting up libnewlib-arm-none-eabi (4.4.0.20231231-2) ...
+2026-11-28T21:44:02.1210558Z Setting up libstdc++-arm-none-eabi-dev (15:13.2.rel1-2+26) ...
+2026-11-28T21:44:02.1271263Z Setting up libstdc++-arm-none-eabi-newlib (15:13.2.rel1-2+26) ...
+2026-11-28T21:44:02.1291827Z Processing triggers for man-db (2.12.0-4build2) ...
+2026-11-28T21:44:02.1306082Z Not building database; man-db/auto-update is not 'true'.
+2026-11-28T21:44:02.1317708Z Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+2026-11-28T21:44:02.5671736Z 
+2026-11-28T21:44:02.5672441Z Running kernel seems to be up-to-date.
+2026-11-28T21:44:02.5672701Z 
+2026-11-28T21:44:02.5672840Z No services need to be restarted.
+2026-11-28T21:44:02.5673000Z 
+2026-11-28T21:44:02.5673133Z No containers need to be restarted.
+2026-11-28T21:44:02.5673290Z 
+2026-11-28T21:44:02.5673450Z No user sessions are running outdated binaries.
+2026-11-28T21:44:02.5673638Z 
+2026-11-28T21:44:02.5673879Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-11-28T21:44:03.5108054Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-11-28T21:44:03.5108273Z with:
+2026-11-28T21:44:03.5108400Z   repository: raspberrypi/pico-sdk
+2026-11-28T21:44:03.5108565Z   ref: a1438dff1d38bd9c65dbd693f0e5db4b9ae91779
+2026-11-28T21:44:03.5108738Z   path: .build/pico-sdk
+2026-11-28T21:44:03.5108872Z   persist-credentials: false
+2026-11-28T21:44:03.5110374Z   token: ***
+2026-11-28T21:44:03.5110488Z   ssh-strict: true
+2026-11-28T21:44:03.5110599Z   ssh-user: git
+2026-11-28T21:44:03.5110708Z   clean: true
+2026-11-28T21:44:03.5110827Z   sparse-checkout-cone-mode: true
+2026-11-28T21:44:03.5110972Z   fetch-depth: 1
+2026-11-28T21:44:03.5111084Z   fetch-tags: false
+2026-11-28T21:44:03.5111199Z   show-progress: true
+2026-11-28T21:44:03.5111313Z   lfs: false
+2026-11-28T21:44:03.5111416Z   submodules: false
+2026-11-28T21:44:03.5111535Z   set-safe-directory: true
+2026-11-28T21:44:03.5111671Z   allow-unsafe-pr-checkout: false
+2026-11-28T21:44:03.5111828Z ##[endgroup]
+2026-11-28T21:44:03.5671695Z Syncing repository: raspberrypi/pico-sdk
+2026-11-28T21:44:03.5681726Z ##[group]Getting Git version info
+2026-11-28T21:44:03.5688921Z Working directory is '/home/runner/work/crispbasic/crispbasic/.build/pico-sdk'
+2026-11-28T21:44:03.5716446Z [command]/usr/bin/git version
+2026-11-28T21:44:03.5752341Z git version 2.56.1
+2026-11-28T21:44:03.5763026Z ##[endgroup]
+2026-11-28T21:44:03.5764197Z Temporarily overriding HOME='/home/runner/work/_temp/5a9e20ce-f16a-4e09-982b-50810eb1987f' before making global git config changes
+2026-11-28T21:44:03.5764727Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-28T21:44:03.5772041Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crispbasic/crispbasic/.build/pico-sdk
+2026-11-28T21:44:03.5809164Z ##[group]Initializing the repository
+2026-11-28T21:44:03.5814307Z [command]/usr/bin/git init /home/runner/work/crispbasic/crispbasic/.build/pico-sdk
+2026-11-28T21:44:03.5854765Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-28T21:44:03.5855857Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-28T21:44:03.5856601Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-28T21:44:03.5857212Z hint: call:
+2026-11-28T21:44:03.5858178Z hint:
+2026-11-28T21:44:03.5858489Z hint: 	git config --global init.defaultBranch <name>
+2026-11-28T21:44:03.5858768Z hint:
+2026-11-28T21:44:03.5859081Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-28T21:44:03.5859564Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-28T21:44:03.5859876Z hint:
+2026-11-28T21:44:03.5860222Z hint: 	git branch -m <name>
+2026-11-28T21:44:03.5860409Z hint:
+2026-11-28T21:44:03.5860738Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-28T21:44:03.5861396Z Initialized empty Git repository in /home/runner/work/crispbasic/crispbasic/.build/pico-sdk/.git/
+2026-11-28T21:44:03.5865096Z [command]/usr/bin/git remote add origin https://github.com/raspberrypi/pico-sdk
+2026-11-28T21:44:03.5960946Z ##[endgroup]
+2026-11-28T21:44:03.5961281Z ##[group]Disabling automatic garbage collection
+2026-11-28T21:44:03.5965445Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-28T21:44:03.6003409Z ##[endgroup]
+2026-11-28T21:44:03.6003871Z ##[group]Setting up auth
+2026-11-28T21:44:03.6009660Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T21:44:03.6041322Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T21:44:03.6280863Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T21:44:03.6327705Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T21:44:03.6557040Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T21:44:03.6600770Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T21:44:03.6813639Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-28T21:44:03.6858615Z ##[endgroup]
+2026-11-28T21:44:03.6859025Z ##[group]Fetching the repository
+2026-11-28T21:44:03.6865990Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin a1438dff1d38bd9c65dbd693f0e5db4b9ae91779
+2026-11-28T21:44:04.4563952Z From https://github.com/raspberrypi/pico-sdk
+2026-11-28T21:44:04.4564333Z  * branch            a1438dff1d38bd9c65dbd693f0e5db4b9ae91779 -> FETCH_HEAD
+2026-11-28T21:44:04.4568177Z ##[endgroup]
+2026-11-28T21:44:04.4568495Z ##[group]Determining the checkout info
+2026-11-28T21:44:04.4569833Z ##[endgroup]
+2026-11-28T21:44:04.4575292Z [command]/usr/bin/git sparse-checkout disable
+2026-11-28T21:44:04.4661416Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-28T21:44:04.4703037Z ##[group]Checking out the ref
+2026-11-28T21:44:04.4707218Z [command]/usr/bin/git checkout --progress --force a1438dff1d38bd9c65dbd693f0e5db4b9ae91779
+2026-11-28T21:44:04.5509274Z Note: switching to 'a1438dff1d38bd9c65dbd693f0e5db4b9ae91779'.
+2026-11-28T21:44:04.5509515Z 
+2026-11-28T21:44:04.5509707Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-28T21:44:04.5510329Z changes and commit them, and you can discard any commits you make in this
+2026-11-28T21:44:04.5510897Z state without impacting any branches by switching back to a branch.
+2026-11-28T21:44:04.5511200Z 
+2026-11-28T21:44:04.5511428Z If you want to create a new branch to retain commits you create, you may
+2026-11-28T21:44:04.5511884Z do so (now or later) by using -c with the switch command. Example:
+2026-11-28T21:44:04.5512282Z 
+2026-11-28T21:44:04.5512373Z   git switch -c <new-branch-name>
+2026-11-28T21:44:04.5512496Z 
+2026-11-28T21:44:04.5512583Z Or undo this operation with:
+2026-11-28T21:44:04.5512694Z 
+2026-11-28T21:44:04.5512755Z   git switch -
+2026-11-28T21:44:04.5512833Z 
+2026-11-28T21:44:04.5513023Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-28T21:44:04.5513223Z 
+2026-11-28T21:44:04.5513330Z HEAD is now at a1438df SDK 2.2.0 Release
+2026-11-28T21:44:04.5523393Z ##[endgroup]
+2026-11-28T21:44:04.5568697Z [command]/usr/bin/git log -1 --format=%H
+2026-11-28T21:44:04.5600147Z a1438dff1d38bd9c65dbd693f0e5db4b9ae91779
+2026-11-28T21:44:04.5607730Z ##[group]Removing auth
+2026-11-28T21:44:04.5611081Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T21:44:04.5646847Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T21:44:04.5854224Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T21:44:04.5886359Z http.https://github.com/.extraheader
+2026-11-28T21:44:04.5892121Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-28T21:44:04.5930730Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T21:44:04.6137416Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T21:44:04.6174129Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T21:44:04.6368755Z ##[endgroup]
+2026-11-28T21:44:04.6481162Z ##[group]Run git clone --filter=blob:none https://github.com/CrispStrobe/bw-board.git .build/bw-board
+2026-11-28T21:44:04.6481579Z [36;1mgit clone --filter=blob:none https://github.com/CrispStrobe/bw-board.git .build/bw-board[0m
+2026-11-28T21:44:04.6481921Z [36;1mgit -C .build/bw-board checkout cda715c16d4b733ceb73f7720a236b5ea9e3f21d[0m
+2026-11-28T21:44:04.6482226Z [36;1mnpm --prefix .build/bw-board ci --ignore-scripts --no-audit --no-fund[0m
+2026-11-28T21:44:04.6517195Z shell: /usr/bin/bash -e {0}
+2026-11-28T21:44:04.6517349Z ##[endgroup]
+2026-11-28T21:44:04.6580732Z Cloning into '.build/bw-board'...
+2026-11-28T21:44:07.9671991Z Updating files:   0% (1/13884)
+2026-11-28T21:44:07.9796493Z Updating files:   1% (139/13884)
+2026-11-28T21:44:07.9862647Z Updating files:   2% (278/13884)
+2026-11-28T21:44:07.9941557Z Updating files:   3% (417/13884)
+2026-11-28T21:44:07.9982596Z Updating files:   4% (556/13884)
+2026-11-28T21:44:08.0056764Z Updating files:   5% (695/13884)
+2026-11-28T21:44:08.0964734Z Updating files:   6% (834/13884)
+2026-11-28T21:44:08.1416176Z Updating files:   7% (972/13884)
+2026-11-28T21:44:08.1468601Z Updating files:   8% (1111/13884)
+2026-11-28T21:44:08.1665656Z Updating files:   9% (1250/13884)
+2026-11-28T21:44:08.1720266Z Updating files:  10% (1389/13884)
+2026-11-28T21:44:08.1765019Z Updating files:  11% (1528/13884)
+2026-11-28T21:44:08.1832792Z Updating files:  12% (1667/13884)
+2026-11-28T21:44:08.1898143Z Updating files:  13% (1805/13884)
+2026-11-28T21:44:08.1958377Z Updating files:  14% (1944/13884)
+2026-11-28T21:44:08.2059403Z Updating files:  15% (2083/13884)
+2026-11-28T21:44:08.2106479Z Updating files:  16% (2222/13884)
+2026-11-28T21:44:08.2150534Z Updating files:  17% (2361/13884)
+2026-11-28T21:44:08.2199278Z Updating files:  18% (2500/13884)
+2026-11-28T21:44:08.2247214Z Updating files:  19% (2638/13884)
+2026-11-28T21:44:08.2303063Z Updating files:  20% (2777/13884)
+2026-11-28T21:44:08.2366033Z Updating files:  21% (2916/13884)
+2026-11-28T21:44:08.2434441Z Updating files:  22% (3055/13884)
+2026-11-28T21:44:08.2484765Z Updating files:  23% (3194/13884)
+2026-11-28T21:44:08.2541425Z Updating files:  24% (3333/13884)
+2026-11-28T21:44:08.2604090Z Updating files:  25% (3471/13884)
+2026-11-28T21:44:08.2652373Z Updating files:  26% (3610/13884)
+2026-11-28T21:44:08.2707523Z Updating files:  27% (3749/13884)
+2026-11-28T21:44:08.2770716Z Updating files:  28% (3888/13884)
+2026-11-28T21:44:08.2814708Z Updating files:  29% (4027/13884)
+2026-11-28T21:44:08.2857717Z Updating files:  30% (4166/13884)
+2026-11-28T21:44:08.2949188Z Updating files:  31% (4305/13884)
+2026-11-28T21:44:08.3080727Z Updating files:  32% (4443/13884)
+2026-11-28T21:44:08.3188684Z Updating files:  33% (4582/13884)
+2026-11-28T21:44:08.3350769Z Updating files:  34% (4721/13884)
+2026-11-28T21:44:08.3456458Z Updating files:  35% (4860/13884)
+2026-11-28T21:44:08.3632112Z Updating files:  36% (4999/13884)
+2026-11-28T21:44:08.3720722Z Updating files:  37% (5138/13884)
+2026-11-28T21:44:08.3863894Z Updating files:  38% (5276/13884)
+2026-11-28T21:44:08.3997162Z Updating files:  39% (5415/13884)
+2026-11-28T21:44:08.4042642Z Updating files:  40% (5554/13884)
+2026-11-28T21:44:08.4096758Z Updating files:  41% (5693/13884)
+2026-11-28T21:44:08.4202019Z Updating files:  42% (5832/13884)
+2026-11-28T21:44:08.4374780Z Updating files:  43% (5971/13884)
+2026-11-28T21:44:08.4429857Z Updating files:  44% (6109/13884)
+2026-11-28T21:44:08.4499438Z Updating files:  45% (6248/13884)
+2026-11-28T21:44:08.4642262Z Updating files:  46% (6387/13884)
+2026-11-28T21:44:08.4888172Z Updating files:  47% (6526/13884)
+2026-11-28T21:44:08.5039493Z Updating files:  48% (6665/13884)
+2026-11-28T21:44:08.5173215Z Updating files:  49% (6804/13884)
+2026-11-28T21:44:08.5232411Z Updating files:  50% (6942/13884)
+2026-11-28T21:44:08.5279445Z Updating files:  51% (7081/13884)
+2026-11-28T21:44:08.5281250Z Updating files:  51% (7213/13884)
+2026-11-28T21:44:08.5366707Z Updating files:  52% (7220/13884)
+2026-11-28T21:44:08.5409586Z Updating files:  53% (7359/13884)
+2026-11-28T21:44:08.5555228Z Updating files:  54% (7498/13884)
+2026-11-28T21:44:08.5631910Z Updating files:  55% (7637/13884)
+2026-11-28T21:44:08.5691687Z Updating files:  56% (7776/13884)
+2026-11-28T21:44:08.5746162Z Updating files:  57% (7914/13884)
+2026-11-28T21:44:08.5870561Z Updating files:  58% (8053/13884)
+2026-11-28T21:44:08.5940256Z Updating files:  59% (8192/13884)
+2026-11-28T21:44:08.6005363Z Updating files:  60% (8331/13884)
+2026-11-28T21:44:08.6059923Z Updating files:  61% (8470/13884)
+2026-11-28T21:44:08.6112018Z Updating files:  62% (8609/13884)
+2026-11-28T21:44:08.6172396Z Updating files:  63% (8747/13884)
+2026-11-28T21:44:08.6253430Z Updating files:  64% (8886/13884)
+2026-11-28T21:44:08.6316022Z Updating files:  65% (9025/13884)
+2026-11-28T21:44:08.6364268Z Updating files:  66% (9164/13884)
+2026-11-28T21:44:08.6436492Z Updating files:  67% (9303/13884)
+2026-11-28T21:44:08.6501687Z Updating files:  68% (9442/13884)
+2026-11-28T21:44:08.6558488Z Updating files:  69% (9580/13884)
+2026-11-28T21:44:08.6614043Z Updating files:  70% (9719/13884)
+2026-11-28T21:44:08.6674224Z Updating files:  71% (9858/13884)
+2026-11-28T21:44:08.6741580Z Updating files:  72% (9997/13884)
+2026-11-28T21:44:08.6808060Z Updating files:  73% (10136/13884)
+2026-11-28T21:44:08.6877993Z Updating files:  74% (10275/13884)
+2026-11-28T21:44:08.6945164Z Updating files:  75% (10413/13884)
+2026-11-28T21:44:08.7006989Z Updating files:  76% (10552/13884)
+2026-11-28T21:44:08.7061099Z Updating files:  77% (10691/13884)
+2026-11-28T21:44:08.7175865Z Updating files:  78% (10830/13884)
+2026-11-28T21:44:08.7238150Z Updating files:  79% (10969/13884)
+2026-11-28T21:44:08.7326508Z Updating files:  80% (11108/13884)
+2026-11-28T21:44:08.7463466Z Updating files:  81% (11247/13884)
+2026-11-28T21:44:08.7525836Z Updating files:  82% (11385/13884)
+2026-11-28T21:44:08.8187295Z Updating files:  83% (11524/13884)
+2026-11-28T21:44:08.8255158Z Updating files:  84% (11663/13884)
+2026-11-28T21:44:08.8308866Z Updating files:  85% (11802/13884)
+2026-11-28T21:44:08.8397258Z Updating files:  86% (11941/13884)
+2026-11-28T21:44:08.8509214Z Updating files:  87% (12080/13884)
+2026-11-28T21:44:08.8626732Z Updating files:  88% (12218/13884)
+2026-11-28T21:44:08.8700532Z Updating files:  89% (12357/13884)
+2026-11-28T21:44:08.8772734Z Updating files:  90% (12496/13884)
+2026-11-28T21:44:08.9246064Z Updating files:  91% (12635/13884)
+2026-11-28T21:44:08.9334656Z Updating files:  92% (12774/13884)
+2026-11-28T21:44:08.9397904Z Updating files:  93% (12913/13884)
+2026-11-28T21:44:08.9461214Z Updating files:  94% (13051/13884)
+2026-11-28T21:44:08.9530930Z Updating files:  95% (13190/13884)
+2026-11-28T21:44:08.9600404Z Updating files:  96% (13329/13884)
+2026-11-28T21:44:08.9677668Z Updating files:  97% (13468/13884)
+2026-11-28T21:44:08.9745164Z Updating files:  98% (13607/13884)
+2026-11-28T21:44:08.9825092Z Updating files:  99% (13746/13884)
+2026-11-28T21:44:08.9825431Z Updating files: 100% (13884/13884)
+2026-11-28T21:44:08.9825719Z Updating files: 100% (13884/13884), done.
+2026-11-28T21:44:10.2000226Z Note: switching to 'cda715c16d4b733ceb73f7720a236b5ea9e3f21d'.
+2026-11-28T21:44:10.2000456Z 
+2026-11-28T21:44:10.2000624Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-28T21:44:10.2000936Z changes and commit them, and you can discard any commits you make in this
+2026-11-28T21:44:10.2001249Z state without impacting any branches by switching back to a branch.
+2026-11-28T21:44:10.2001402Z 
+2026-11-28T21:44:10.2001548Z If you want to create a new branch to retain commits you create, you may
+2026-11-28T21:44:10.2001842Z do so (now or later) by using -c with the switch command. Example:
+2026-11-28T21:44:10.2001990Z 
+2026-11-28T21:44:10.2002077Z   git switch -c <new-branch-name>
+2026-11-28T21:44:10.2002184Z 
+2026-11-28T21:44:10.2002257Z Or undo this operation with:
+2026-11-28T21:44:10.2002352Z 
+2026-11-28T21:44:10.2002411Z   git switch -
+2026-11-28T21:44:10.2002480Z 
+2026-11-28T21:44:10.2002851Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-28T21:44:10.2003025Z 
+2026-11-28T21:44:10.2003267Z HEAD is now at cda715c1 Merge pull request #785 from CrispStrobe/integ/kim1-corsham-timer-master-20261128
+2026-11-28T21:44:10.5876457Z npm warn skipping integrity check for git dependency ssh://git@github.com/CrispStrobe/esp8266js.git
+2026-11-28T21:44:10.5879611Z npm warn skipping integrity check for git dependency ssh://git@github.com/CrispStrobe/avr8js.git
+2026-11-28T21:44:13.8078444Z 
+2026-11-28T21:44:13.8079010Z added 3 packages in 4s
+2026-11-28T21:44:13.9087107Z ##[group]Run node scripts/verify-compiler-boards.mjs --target "$COMPILER_BOARD_TARGET" --fixture all --board-root .build/bw-board --pico-sdk .build/pico-sdk
+2026-11-28T21:44:13.9087737Z [36;1mnode scripts/verify-compiler-boards.mjs --target "$COMPILER_BOARD_TARGET" --fixture all --board-root .build/bw-board --pico-sdk .build/pico-sdk[0m
+2026-11-28T21:44:13.9088141Z [36;1m# Local users may intentionally request a build-only receipt. CI[0m
+2026-11-28T21:44:13.9088405Z [36;1m# requires all four actual simulator executions and both cold boots.[0m
+2026-11-28T21:44:13.9088637Z [36;1mnode --input-type=module <<'JS'[0m
+2026-11-28T21:44:13.9088811Z [36;1mimport assert from 'node:assert/strict';[0m
+2026-11-28T21:44:13.9088998Z [36;1mimport {readFileSync} from 'node:fs';[0m
+2026-11-28T21:44:13.9089195Z [36;1mconst target = process.env.COMPILER_BOARD_TARGET;[0m
+2026-11-28T21:44:13.9089513Z [36;1mconst report = JSON.parse(readFileSync(`.build/compiler-board-proof/${target}.json`, 'utf8'));[0m
+2026-11-28T21:44:13.9089843Z [36;1massert.equal(report.validation.status, 'simulator-pin-trace-passed');[0m
+2026-11-28T21:44:13.9090365Z [36;1massert.deepEqual(report.fixtures.map(item => item.fixture),[0m
+2026-11-28T21:44:13.9090653Z [36;1m  ['pins', 'console', 'decimal', 'overflow'].map(name => `examples/compiler/${name}.bas`));[0m
+2026-11-28T21:44:13.9090908Z [36;1mfor (const fixture of report.fixtures) {[0m
+2026-11-28T21:44:13.9091179Z [36;1m  assert.equal(fixture.validation.status, 'simulator-pin-trace-passed', fixture.fixture);[0m
+2026-11-28T21:44:13.9091479Z [36;1m  assert.equal(fixture.coldBoots.length, 2, fixture.fixture);[0m
+2026-11-28T21:44:13.9091947Z [36;1m  assert.equal(fixture.validation.uartComparison, fixture.fixture.endsWith('/overflow.bas')[0m
+2026-11-28T21:44:13.9092246Z [36;1m    ? 'exact-prefix-and-runtime-error' : 'exact-bytes');[0m
+2026-11-28T21:44:13.9092431Z [36;1m}[0m
+2026-11-28T21:44:13.9092540Z [36;1mJS[0m
+2026-11-28T21:44:13.9128126Z shell: /usr/bin/bash -e {0}
+2026-11-28T21:44:13.9128275Z env:
+2026-11-28T21:44:13.9128402Z   COMPILER_BOARD_TARGET: pico
+2026-11-28T21:44:13.9128550Z ##[endgroup]
+2026-11-28T21:45:40.8133717Z {"status":"simulator-pin-trace-passed","simulator":"Brickwright/rp2040js","hardware":"not-run","circuitPhysics":false,"fixtures":5,"coldBootsPerFixture":2,"timingToleranceMs":1}
+2026-11-28T21:45:40.8467982Z node:internal/modules/run_main:123
+2026-11-28T21:45:40.8468671Z     triggerUncaughtException(
+2026-11-28T21:45:40.8469274Z     ^
+2026-11-28T21:45:40.8469370Z 
+2026-11-28T21:45:40.8469625Z AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+2026-11-28T21:45:40.8470079Z + actual - expected
+2026-11-28T21:45:40.8470165Z 
+2026-11-28T21:45:40.8470212Z   [
+2026-11-28T21:45:40.8470345Z     'examples/compiler/pins.bas',
+2026-11-28T21:45:40.8470558Z     'examples/compiler/console.bas',
+2026-11-28T21:45:40.8470818Z     'examples/compiler/decimal.bas',
+2026-11-28T21:45:40.8471086Z     'examples/compiler/overflow.bas',
+2026-11-28T21:45:40.8471376Z +   'examples/compiler/formatted-data.bas'
+2026-11-28T21:45:40.8471596Z   ]
+2026-11-28T21:45:40.8471691Z 
+2026-11-28T21:45:40.8471869Z     at file:///home/runner/work/crispbasic/crispbasic/[eval1]:6:8
+2026-11-28T21:45:40.8472260Z     at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+2026-11-28T21:45:40.8472701Z     at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-11-28T21:45:40.8473048Z     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:282:26)
+2026-11-28T21:45:40.8473359Z     at async ModuleLoader.executeModuleJob (node:internal/modules/esm/loader:278:20)
+2026-11-28T21:45:40.8473682Z     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+2026-11-28T21:45:40.8473913Z   generatedMessage: true,
+2026-11-28T21:45:40.8474055Z   code: 'ERR_ASSERTION',
+2026-11-28T21:45:40.8474203Z   actual: [
+2026-11-28T21:45:40.8474330Z     'examples/compiler/pins.bas',
+2026-11-28T21:45:40.8480900Z     'examples/compiler/console.bas',
+2026-11-28T21:45:40.8481332Z     'examples/compiler/decimal.bas',
+2026-11-28T21:45:40.8481510Z     'examples/compiler/overflow.bas',
+2026-11-28T21:45:40.8481685Z     'examples/compiler/formatted-data.bas'
+2026-11-28T21:45:40.8481835Z   ],
+2026-11-28T21:45:40.8481946Z   expected: [
+2026-11-28T21:45:40.8482091Z     'examples/compiler/pins.bas',
+2026-11-28T21:45:40.8482251Z     'examples/compiler/console.bas',
+2026-11-28T21:45:40.8482409Z     'examples/compiler/decimal.bas',
+2026-11-28T21:45:40.8482564Z     'examples/compiler/overflow.bas'
+2026-11-28T21:45:40.8482700Z   ],
+2026-11-28T21:45:40.8482822Z   operator: 'deepStrictEqual',
+2026-11-28T21:45:40.8482962Z   diff: 'simple'
+2026-11-28T21:45:40.8483076Z }
+2026-11-28T21:45:40.8483136Z 
+2026-11-28T21:45:40.8483185Z Node.js v22.23.5
+2026-11-28T21:45:40.8515789Z ##[error]Process completed with exit code 1.
+2026-11-28T21:45:40.8559376Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-28T21:45:40.8559588Z with:
+2026-11-28T21:45:40.8559768Z   name: crispbasic-compiled-pico-15693cec5c790ee1b60370c19a817ddebc324536
+2026-11-28T21:45:40.8560202Z   path: .build/compiler-board-proof/
+2026-11-28T21:45:40.8560384Z   include-hidden-files: true
+2026-11-28T21:45:40.8560523Z   if-no-files-found: warn
+2026-11-28T21:45:40.8560648Z   retention-days: 30
+2026-11-28T21:45:40.8560766Z   compression-level: 6
+2026-11-28T21:45:40.8560884Z   overwrite: false
+2026-11-28T21:45:40.8560997Z ##[endgroup]
+2026-11-28T21:45:40.9677066Z (node:7435) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-28T21:45:40.9677870Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-28T21:45:40.9748508Z With the provided path, there will be 26 files uploaded
+2026-11-28T21:45:40.9751161Z Artifact name is valid!
+2026-11-28T21:45:40.9751684Z Root directory input is valid!
+2026-11-28T21:45:41.2871473Z Beginning upload of artifact content to blob storage
+2026-11-28T21:45:41.4005950Z (node:7435) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-28T21:45:41.7362725Z Uploaded bytes 1779579
+2026-11-28T21:45:41.7737098Z Finished uploading artifact content to blob storage!
+2026-11-28T21:45:41.7737749Z SHA256 digest of uploaded artifact zip is fe9f621d942d5fd5c1ab2c913ecf73ff439c4d6bb6d78d79f590bb01f16675c6
+2026-11-28T21:45:41.7738384Z Finalizing artifact upload
+2026-11-28T21:45:42.1087678Z Artifact crispbasic-compiled-pico-15693cec5c790ee1b60370c19a817ddebc324536.zip successfully finalized. Artifact ID 15282815441
+2026-11-28T21:45:42.1088903Z Artifact crispbasic-compiled-pico-15693cec5c790ee1b60370c19a817ddebc324536 has been successfully uploaded! Final size is 1779579 bytes. Artifact ID is 15282815441
+2026-11-28T21:45:42.1093319Z Artifact download URL: https://github.com/CrispStrobe/crispbasic/actions/runs/46191003047/artifacts/15282815441
+2026-11-28T21:45:42.1280302Z Post job cleanup.
+2026-11-28T21:45:42.1855426Z [command]/usr/bin/git version
+2026-11-28T21:45:42.1890385Z git version 2.56.1
+2026-11-28T21:45:42.1915536Z Temporarily overriding HOME='/home/runner/work/_temp/a2d01d7f-22e9-4ce3-b8ad-7fff30814ac7' before making global git config changes
+2026-11-28T21:45:42.1916318Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-28T21:45:42.1919195Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crispbasic/crispbasic/.build/pico-sdk
+2026-11-28T21:45:42.1958475Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T21:45:42.1992700Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T21:45:42.2242774Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T21:45:42.2276605Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T21:45:42.2503244Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T21:45:42.2575606Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T21:45:42.2899239Z Post job cleanup.
+2026-11-28T21:45:42.3498373Z [command]/usr/bin/git version
+2026-11-28T21:45:42.3521071Z git version 2.56.1
+2026-11-28T21:45:42.3552173Z Temporarily overriding HOME='/home/runner/work/_temp/c7e95640-93b7-47c9-868d-b55d1899487d' before making global git config changes
+2026-11-28T21:45:42.3576319Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-28T21:45:42.3600711Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/crispbasic/crispbasic
+2026-11-28T21:45:42.3623999Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-28T21:45:42.3672041Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-28T21:45:42.3964957Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-28T21:45:42.4026021Z http.https://github.com/.extraheader
+2026-11-28T21:45:42.4033607Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-28T21:45:42.4071164Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-28T21:45:42.4276022Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-28T21:45:42.4314631Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-28T21:45:42.4628178Z Cleaning up orphan processes
+2026-11-28T21:45:42.4873272Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+

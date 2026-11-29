@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "c71fa0885104ce8b070f34a87077a5ebf1a89ea9",
+  "executableCodeIdenticalTo": "49366dd1f8c764f2605675e00946363e57eea91d",
+  "baselineCompilerSha256": "da4c6e52e70c002c7fabbbc0397c558dd0c1bad052daf9acc541dbdeb3d7d5a9",
+  "candidatePaths": {
+    "COMPILER.md": "35ceb5b1c30d04139f7d31022f667322e068f65a4e189a88e314788ea624f203",
+    "src/compiler/index.mjs": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+    "tests/compiler-function-results.mjs": "1b118ee0229ce13bdab7d10bc799db430e46bf7754bb23c2ef2b85cf8c507132",
+    "tests/compiler-storage-extensions-wasm.test.mjs": "e32100de5792b2a18bd5e86fb6d778bd9e14943f0ac05678d49946c28e261ae0",
+    "tests/compiler-storage-extensions.test.mjs": "3b090de838f5c7d3bd0a371f852642bbff7d12f3fdb6e3e06aaca6ee308fbea9"
+  },
+  "candidateCompilerSha256": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b",
+  "runtimeUnchangedSha256": "a2cbbc61caf5826e3074c641016ef9ed82b60d52c00f45c369f781b45f4fe1c8",
+  "patchSha256": "2a205f850daa49488e89513266e154714d289d9780363ecb49f73020dbad9f68",
+  "focusedGate": {
+    "command": "node --test run-focused.mjs",
+    "tests": 110,
+    "pass": 110,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "compositionPerBackend": {
+      "unchangedCorpusTests": 18,
+      "unchangedStringArgumentTests": 17,
+      "newFunctionResultTests": 20
+    }
+  },
+  "unchanged35CaseReplay": {
+    "sameInputs": true,
+    "sameReferenceResults": true,
+    "counts": {
+      "native": {
+        "referencePrograms": 35,
+        "validPrograms": 22,
+        "validExactMatches": 19,
+        "validRefusals": 3,
+        "acceptedValidMismatches": 0,
+        "compileRefusals": 11,
+        "binaryExecutions": 24
+      },
+      "wasm": {
+        "referencePrograms": 35,
+        "validPrograms": 22,
+        "validExactMatches": 19,
+        "validRefusals": 3,
+        "acceptedValidMismatches": 0,
+        "compileRefusals": 11,
+        "binaryExecutions": 24
+      }
+    },
+    "changedValidCases": [
+      {
+        "name": "plain-function-string-minus",
+        "source": "PRINT FNvalue-1\nEND\nDEF FNvalue=\"a\"\nEND\n",
+        "classification": "corrected",
+        "previouslyMatchedReference": false,
+        "reference": {
+          "status": "completed",
+          "exitCode": 0,
+          "text": "a        -1\r\n"
+        },
+        "before": {
+          "status": 1,
+          "text": "",
+          "stderr": "BASIC line 1: type mismatch: number required\n"
+        },
+        "after": {
+          "status": 0,
+          "text": "a        -1\r\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "dollar-function-number-minus",
+        "source": "PRINT FNvalue$-1\nEND\nDEF FNvalue$=5\nEND\n",
+        "classification": "corrected",
+        "previouslyMatchedReference": false,
+        "reference": {
+          "status": "completed",
+          "exitCode": 0,
+          "text": "         4\r\n"
+        },
+        "before": {
+          "status": 0,
+          "text": "         5        -1\r\n",
+          "stderr": ""
+        },
+        "after": {
+          "status": 0,
+          "text": "         4\r\n",
+          "stderr": ""
+        }
+      },
+      {
+        "name": "function-branch-string",
+        "source": "PRINT FNvalue(1)-1\nEND\nDEF FNvalue(n)\nIF n THEN =\"a\"\n=5\nEND\n",
+        "classification": "explicit-subset-refusal",
+        "previouslyMatchedReference": false,
+        "reference": {
+          "status": "completed",
+          "exitCode": 0,
+          "text": "a        -1\r\n"
+        },
+        "before": {
+          "status": 1,
+          "text": "",
+          "stderr": "BASIC line 1: type mismatch: number required\n"
+        },
+        "after": {
+          "status": "refused",
+          "error": "function-branch-string.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+        }
+      },
+      {
+        "name": "function-branch-number",
+        "source": "PRINT FNvalue(0)-1\nEND\nDEF FNvalue(n)\nIF n THEN =\"a\"\n=5\nEND\n",
+        "classification": "explicit-subset-refusal",
+        "previouslyMatchedReference": true,
+        "reference": {
+          "status": "completed",
+          "exitCode": 0,
+          "text": "         4\r\n"
+        },
+        "before": {
+          "status": 0,
+          "text": "         4\r\n",
+          "stderr": ""
+        },
+        "after": {
+          "status": "refused",
+          "error": "function-branch-number.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+        }
+      },
+      {
+        "name": "function-branch-both",
+        "source": "PRINT FNvalue(1)-1\nPRINT FNvalue(0)-1\nEND\nDEF FNvalue(n)\nIF n THEN =\"a\"\n=5\nEND\n",
+        "classification": "explicit-subset-refusal",
+        "previouslyMatchedReference": false,
+        "reference": {
+          "status": "completed",
+          "exitCode": 0,
+          "text": "a        -1\r\n         4\r\n"
+        },
+        "before": {
+          "status": 1,
+          "text": "",
+          "stderr": "BASIC line 1: type mismatch: number required\n"
+        },
+        "after": {
+          "status": "refused",
+          "error": "function-branch-both.bas:1:17: FN result may be a number or string here; use an explicitly typed variable or the interpreter"
+        }
+      }
+    ],
+    "interpretation": "All19 accepted valid cases match each actual interpreter exactly. Three valid mixed-return-boundary programs are deliberately refused, including one previously matching numeric-path call; this is the authorized conservative subset restriction, not a claim of parity for those programs."
+  },
+  "semantics": {
+    "strategy": "Discovery parse without FN suffix types; monotone fixed point of possible successful DEF return types; authoritative typed reparse; type-map agreement check; explicit mixed-boundary refusal.",
+    "preserved": "Static literal/variable/builtin boundaries, numeric and string FN dollar pair, forward and recursive typed returns, bare/unambiguous mixed calls, existing undefined-function errors, actual DEF override of portable builtin.",
+    "restriction": "Return analysis includes every return site, including unreachable sites, and does not specialize for constant argument values. Use an explicit typed intermediate or interpreter when a mixed result would change token consumption."
+  },
+  "sha256": {
+    "fn-result-type-inference.patch": "2a205f850daa49488e89513266e154714d289d9780363ecb49f73020dbad9f68",
+    "frozen-sources.json": "b1dd543d61b8686607c6f0767aaba52749dd07c68b1ff64e56d95b03093e47c2",
+    "run-focused.mjs": "0044f43ae97b58fb1b13ed610b0d563aa4c213e5bf248111532c3a346cbdd834",
+    "focused-final.log": "3a58c3bccfef4b2de2653008b39e91a997373ac14e9b42a10f1518750897cf75",
+    "probe-after.mjs": "d3b81858e1a53d9a9cac86c5bda6ef9b1f81b284fa4922c3212a3d39246f7aa3",
+    "results.json": "ea9448f979cb3ef9cbec1e3ae29dcaa628004c88d8391755f2b0a3d8dcf1cab0",
+    "pair-before.mjs": "284eb56d27289b74a750858c6bbd42b0068253feae435223ce60725c2bfb130b",
+    "pair-before-results.json": "895d57c20b626cf895d0fed541fe11e187b3fca7d229fd3733adf96db122a287"
+  },
+  "scope": "Frozen five-path local successor, no runtime source change, no shared checkout edits or remote writes. Independent review is recorded separately."
+}

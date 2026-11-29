@@ -1,0 +1,454 @@
+TAP version 13
+# Subtest: release event policy: branch push
+ok 1 - release event policy: branch push
+  ---
+  duration_ms: 3.639571
+  type: 'test'
+  ...
+# Subtest: release event policy: release tag push
+ok 2 - release event policy: release tag push
+  ---
+  duration_ms: 1.466814
+  type: 'test'
+  ...
+# Subtest: release event policy: pull request
+ok 3 - release event policy: pull request
+  ---
+  duration_ms: 1.34294
+  type: 'test'
+  ...
+# Subtest: release event policy: other event on a tag
+not ok 4 - release event policy: other event on a tag
+  ---
+  duration_ms: 1.981631
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:44:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    release job selection
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:47:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: release event policy: dispatch on branch, input omitted
+ok 5 - release event policy: dispatch on branch, input omitted
+  ---
+  duration_ms: 1.567624
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on branch, dry run false
+ok 6 - release event policy: dispatch on branch, dry run false
+  ---
+  duration_ms: 1.632881
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on branch, dry run true
+ok 7 - release event policy: dispatch on branch, dry run true
+  ---
+  duration_ms: 1.440366
+  type: 'test'
+  ...
+# Subtest: release event policy: dispatch on tag, input omitted
+not ok 8 - release event policy: dispatch on tag, input omitted
+  ---
+  duration_ms: 1.231073
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:44:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    release job selection
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:47:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: release event policy: dispatch on tag, dry run false
+not ok 9 - release event policy: dispatch on tag, dry run false
+  ---
+  duration_ms: 2.1153
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:44:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    release job selection
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:47:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: release event policy: dispatch on tag, dry run true
+not ok 10 - release event policy: dispatch on tag, dry run true
+  ---
+  duration_ms: 1.489028
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:44:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    publication step selection
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/release-workflow.test.mjs:48:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a valid build stages the fixed layout with matching SHA256SUMS
+ok 11 - a valid build stages the fixed layout with matching SHA256SUMS
+  ---
+  duration_ms: 9.123117
+  type: 'test'
+  ...
+# Subtest: a tampered binary, a wrong licence or a mismatched tag is refused before writing
+ok 12 - a tampered binary, a wrong licence or a mismatched tag is refused before writing
+  ---
+  duration_ms: 5.728401
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed crispbasic.mjs
+not ok 13 - missing digest cannot authorize changed crispbasic.mjs
+  ---
+  duration_ms: 3.409328
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed crispbasic.mjs
+ok 14 - mismatched digest rejects changed crispbasic.mjs
+  ---
+  duration_ms: 1.72571
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed crispbasic.wasm
+not ok 15 - missing digest cannot authorize changed crispbasic.wasm
+  ---
+  duration_ms: 3.069541
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed crispbasic.wasm
+ok 16 - mismatched digest rejects changed crispbasic.wasm
+  ---
+  duration_ms: 1.647163
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed BBCSDL-LICENSE.txt
+not ok 17 - missing digest cannot authorize changed BBCSDL-LICENSE.txt
+  ---
+  duration_ms: 4.944393
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed BBCSDL-LICENSE.txt
+ok 18 - mismatched digest rejects changed BBCSDL-LICENSE.txt
+  ---
+  duration_ms: 3.166716
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/EMSCRIPTEN-LICENSE.txt
+not ok 19 - missing digest cannot authorize changed licenses/EMSCRIPTEN-LICENSE.txt
+  ---
+  duration_ms: 2.208779
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed licenses/EMSCRIPTEN-LICENSE.txt
+ok 20 - mismatched digest rejects changed licenses/EMSCRIPTEN-LICENSE.txt
+  ---
+  duration_ms: 1.280317
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/EMSCRIPTEN-AUTHORS.txt
+not ok 21 - missing digest cannot authorize changed licenses/EMSCRIPTEN-AUTHORS.txt
+  ---
+  duration_ms: 1.649627
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed licenses/EMSCRIPTEN-AUTHORS.txt
+ok 22 - mismatched digest rejects changed licenses/EMSCRIPTEN-AUTHORS.txt
+  ---
+  duration_ms: 1.313166
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/MUSL-COPYRIGHT.txt
+not ok 23 - missing digest cannot authorize changed licenses/MUSL-COPYRIGHT.txt
+  ---
+  duration_ms: 2.479462
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed licenses/MUSL-COPYRIGHT.txt
+ok 24 - mismatched digest rejects changed licenses/MUSL-COPYRIGHT.txt
+  ---
+  duration_ms: 1.092477
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/COMPILER-RT-LICENSE.txt
+not ok 25 - missing digest cannot authorize changed licenses/COMPILER-RT-LICENSE.txt
+  ---
+  duration_ms: 1.776045
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed licenses/COMPILER-RT-LICENSE.txt
+ok 26 - mismatched digest rejects changed licenses/COMPILER-RT-LICENSE.txt
+  ---
+  duration_ms: 1.244844
+  type: 'test'
+  ...
+# Subtest: missing digest cannot authorize changed licenses/LIBC-SOURCE-NOTICES.txt
+not ok 27 - missing digest cannot authorize changed licenses/LIBC-SOURCE-NOTICES.txt
+  ---
+  duration_ms: 1.979688
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:86:5'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:90:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: mismatched digest rejects changed licenses/LIBC-SOURCE-NOTICES.txt
+ok 28 - mismatched digest rejects changed licenses/LIBC-SOURCE-NOTICES.txt
+  ---
+  duration_ms: 1.285665
+  type: 'test'
+  ...
+# Subtest: malformed digest records are refused before output is created
+not ok 29 - malformed digest records are refused before output is created
+  ---
+  duration_ms: 1.403249
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:102:1'
+  failureType: 'testCodeFailure'
+  error: 'null'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: 'crispbasic.mjs SHA-256 does not match its record'
+  stack: |-
+    take (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/scripts/stage-release.mjs:48:73)
+    stageRelease (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/scripts/stage-release.mjs:51:5)
+    file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:107:29
+    getActual (node:assert:611:5)
+    strict.throws (node:assert:759:24)
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:107:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:107:16)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: an absent licence record cannot authorize a changed licence
+not ok 30 - an absent licence record cannot authorize a changed licence
+  ---
+  duration_ms: 4.032014
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:113:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:119:12)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: a failed restaging preserves every previously staged byte
+not ok 31 - a failed restaging preserves every previously staged byte
+  ---
+  duration_ms: 2.796926
+  type: 'test'
+  location: '/workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:123:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/be1c59ce59d3/crispbasic-release/.build/release-before/tests/stage-release.test.mjs:135:12)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 16
+# fail 15
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 200.524655

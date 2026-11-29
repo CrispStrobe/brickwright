@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-29T10:40:49.413244+00:00",
+  "repository": "CrispStrobe/brickwright",
+  "consumerHead": "a1260d632c7d76680f3112b51db6f0553ffd709d",
+  "supplierPin": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+  "node": "v24.22.3",
+  "suite": "node --test --test-reporter=tap test/crispbasic-compiler*.test.mjs test/code-device-languages.test.mjs",
+  "pass": 31,
+  "fail": 0,
+  "skipped": 0,
+  "logSha256": "e69ac0675dd06a705024e7cb001412db894b85522a6e5b33aea9b34650c8ab1b",
+  "materializedSourceBytes": 1348110,
+  "additionalSourceFiles": [
+    {
+      "path": "overlay/scratch-gui/src/lib/crispbasic-compiler.js",
+      "bytes": 4155,
+      "sha256": "bf04cfa1a1464e6217fb51e8d16da57a766cc79e8ece1963327f6ed0acd035e1",
+      "gitBlob": "ba52bd10272260f6bf418678e5f476e134186c9b"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/code-source-document.js",
+      "bytes": 11047,
+      "sha256": "e98bee02f2027e9013fc6c71aa53870730a7aebe26ca933033caa65cef7656cf",
+      "gitBlob": "28c1dedfccefa2e43cc56768d5958af41254b137"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-matrix/code-languages.js",
+      "bytes": 3395,
+      "sha256": "f86aa5bc42b0e9d0018f2118dbf1070b2fc38733d3edc5eaf646cf03921fd39d",
+      "gitBlob": "501d1b9fc8ba7a88199df3c04e714faec8164d7c"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/distribution-policy.js",
+      "bytes": 1589,
+      "sha256": "cfa6a8c9974c9446136c39e222d8272e8fe3b4f13670dd9d843cf8fde614624b",
+      "gitBlob": "8f4974962e9f76a970cdf5d12310c62839085a9d"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-asm/blink-machines.js",
+      "bytes": 3031,
+      "sha256": "bf433c48678fa89055ba9d4771cebf90ac447c744120cb3fd7789d5a84ee63f1",
+      "gitBlob": "ba6ab7895fd5316f44de19d376d5aee13ceddcb2"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js",
+      "bytes": 5254,
+      "sha256": "683d6a5dcf878e0e44fd8c13c20ffdddca36cba93768d78c52c9248958467568",
+      "gitBlob": "2be567272e656d83190280dc34ca71d0e19cf579"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js",
+      "bytes": 2302,
+      "sha256": "cec183867df2e06f61b2f9e411d7046ff6763ef8af264d6e8a2ef721fa781605",
+      "gitBlob": "15b9acf22d4845f782bde97ee2dbbcafd9db2b9a"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js",
+      "bytes": 7863,
+      "sha256": "e05de76126590bf07751c6b8ef0253f922568ba65ae1cdcce62bb7ce9485fc31",
+      "gitBlob": "00c6d7fc9c3274e1eaa96bf25f7c613c48ef9e01"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-matrix/capabilities.js",
+      "bytes": 53978,
+      "sha256": "6e8e3fac3c7d79e2e1bfabfa0dc757f50e2896597e5b4229dc2588f2393c9cde",
+      "gitBlob": "568b7154a8b615ca19b3d1a61774eb4ab71a2b71"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-i18n.js",
+      "bytes": 3748,
+      "sha256": "37d3ccc06ef37d94f251f313a8942810e25fb0d3f7af480feb954f9d7b63d2cc",
+      "gitBlob": "f3063437d8b63b64987e8c0482ecc545419b6091"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-asm/examples.js",
+      "bytes": 20107,
+      "sha256": "df190d5b92b9c92fb2e331711faee65ff3ac19bcb43c53cdb41497c350e5b6bd",
+      "gitBlob": "ea84290076bc781d0e5e9bc9ea8420762cc12460"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-matrix/census-snapshot.js",
+      "bytes": 5573,
+      "sha256": "b6b5552576b106e3d8121ed0a88e0147f32e2872f92d70c98194981c11263cab",
+      "gitBlob": "1c82733ccb905e80fcb863af1317d73c8c3ae231"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-asm/examples-i8086.js",
+      "bytes": 48857,
+      "sha256": "8005568da15f453a4889b10e7a19eaf704c7f665c8e0302824a771e367748752",
+      "gitBlob": "c5390ddd39cc476f43c7dee6a2ffc852118b845e"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-asm/examples-stc8051.js",
+      "bytes": 23633,
+      "sha256": "4860e308ba402fc93579db37610ef4a6a9473c1d726459c088cdf161e3862d61",
+      "gitBlob": "04eabd502152a5a84bc314548b8b5d94598ed152"
+    },
+    {
+      "path": "overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx",
+      "bytes": 573014,
+      "sha256": "c891de6d6098a73145458bb8235a0c375b71c329869675d9e859ce88c1d0b5d9",
+      "gitBlob": "2bd6999be584af32481fcd36c6bf8fa8e52e509c"
+    },
+    {
+      "path": "packages/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx",
+      "bytes": 573014,
+      "sha256": "c891de6d6098a73145458bb8235a0c375b71c329869675d9e859ce88c1d0b5d9",
+      "gitBlob": "2bd6999be584af32481fcd36c6bf8fa8e52e509c"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/crispbasic-compiler.js",
+      "bytes": 4155,
+      "sha256": "bf04cfa1a1464e6217fb51e8d16da57a766cc79e8ece1963327f6ed0acd035e1",
+      "gitBlob": "ba52bd10272260f6bf418678e5f476e134186c9b"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/bw-matrix/code-languages.js",
+      "bytes": 3395,
+      "sha256": "f86aa5bc42b0e9d0018f2118dbf1070b2fc38733d3edc5eaf646cf03921fd39d",
+      "gitBlob": "501d1b9fc8ba7a88199df3c04e714faec8164d7c"
+    }
+  ],
+  "claim": "Unchanged consumer baseline only; no supplier pin or product source changes; actual compiler module executes through package and controlled production-driver tests. This is not a real production browser run."
+}

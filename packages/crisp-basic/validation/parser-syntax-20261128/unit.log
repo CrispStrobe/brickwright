@@ -1,0 +1,36 @@
+✔ compile CLI emits self-contained C99 and gcc executable with a truthful build receipt (277.492332ms)
+✔ emit-c needs no toolchain and retains the requested target platform (80.180075ms)
+✔ compiler refusal reports physical and BASIC source lines before writing outputs (77.275577ms)
+✔ toolchain failure cannot produce a successful receipt (84.990305ms)
+✔ compiler CLI prevents source replacement and rejects unknown target/options (358.692062ms)
+✔ binary interpreter input is refused before compiler outputs are written (77.66852ms)
+✔ no-space numbered E-prefixed variables compile with BBCSDL line semantics (251.248635ms)
+✔ isTokenizedBbc, detokenizeBbc, and decodeInterpreterSource handle numbered and unnumbered BBCSDL records (2.611401ms)
+✔ detokenizeBbc never invents fake line numbers for mixed numbered/unnumbered records (0.384239ms)
+✔ detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA/*cmd modes (0.161604ms)
+✔ detokenizeBbc reconstructs delimiter spaces for crunched token sequences (0.24525ms)
+✔ isTokenizedBbc rejects plain text and malformed binary (0.2914ms)
+✔ DATA, REM and star-command tails preserve raw Latin-1 bytes and quotes (0.231489ms)
+✔ keyword delimiters distinguish crunched constants from legal identifiers (0.165379ms)
+✔ the independent compiler refuses interpreter binary input explicitly (0.362888ms)
+✔ structured source keeps case, strings and indentation while adding a source map (2.193501ms)
+✔ CRLF and standalone CR normalize to LF without adding a phantom final line (0.230248ms)
+✔ an initial BOM is removed; a BOM inside a program is rejected (0.650762ms)
+✔ blank unnumbered lines retain editor line identity, including consecutive blanks (0.206632ms)
+✔ explicit line numbers survive with blank separators mapped back to editor lines (0.29184ms)
+✔ mixed numbering is rejected in either order and reports the physical editor line (0.181163ms)
+✔ duplicate, descending, zero and out-of-range numbers cannot corrupt source maps (0.367805ms)
+✔ numeric prefixes have explicit semantics instead of guessed expression rewrites (0.405893ms)
+✔ Latin-1 literals round-trip as single bytes and Unicode is never silently truncated (0.34425ms)
+✔ source control bytes cannot enter the loader while ordinary tabs remain intact (0.495037ms)
+✔ raw byte limit includes generated line number but does not approximate token compression (1.026149ms)
+✔ line numbering limit counts blank physical lines and ignores the terminating newline (58.356089ms)
+✔ source diagnostics carry stable code, filename, line and column (0.64924ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1313.868152

@@ -151,26 +151,29 @@ limits and per-run ownership rules.
 
 ## Source authority and qualification
 
-The committed catalog is generated from the exact `bw-board` revision
-in the root `vendor-pins.json`. Each descriptor includes the supplier
+The committed catalog is generated from the exact `bw-board` revision in
+this repository's own `pins.json`. Each descriptor includes the supplier
 repository, commit, source path and Git blob identity. Runtime users do not
 need to install the electrical solver.
 
-From the repository root, after installing its locked dependencies:
+Check the catalog against a clean supplier checkout at that commit (a
+blobless clone with only `src/` checked out is enough). CI's `board-targets`
+job does exactly this:
 
 ```sh
-node packages/crisp-basic/scripts/sync-board-targets.mjs --check
-npm --prefix packages/crisp-basic test
-npm --prefix packages/crisp-basic run test:wasm
-node --test test/crispbasic-board-target-identity.test.mjs
+PIN=$(node -p "require('./pins.json')['bw-board']")
+git clone --filter=blob:none --no-checkout https://github.com/CrispStrobe/bw-board.git ../bw-board
+git -C ../bw-board sparse-checkout set src
+git -C ../bw-board checkout "$PIN"
+node scripts/sync-board-targets.mjs --check --bw-board-dir ../bw-board
 ```
 
-After a deliberate supplier pin move, regenerate with a clean supplier
-checkout at that exact commit:
-
-```sh
-node packages/crisp-basic/scripts/sync-board-targets.mjs --board-dir /path/to/bw-board
-```
+After a deliberate supplier move, change `pins.json`, check the supplier out
+at the new commit and regenerate with
+`node scripts/sync-board-targets.mjs --bw-board-dir ../bw-board`. Consumers
+that also pin bw-board must move together with this file. Brickwright's
+`test/crispbasic-board-target-identity.test.mjs` asserts that the catalog
+commit equals Brickwright's own `bw-board` pin.
 
 The real-WASM suite runs all eight committed program/fixture pairs and the
 RP2040/ESP8266 aliases. It checks byte output, complete operation traces,

@@ -1,0 +1,50 @@
+{
+  "argument-order-before.json": {
+    "bytes": 11323,
+    "sha256": "7428c3daee7883178fdfd96cd7f5b9da4b832616e2e2885d5590ef0beda78627"
+  },
+  "brickwright-main-audit.json": {
+    "bytes": 60645,
+    "sha256": "01e0ddd263237b7e9f642e2af2a2fde747b3aebde2510bce8426d0274999de31"
+  },
+  "known-print-boundary.json": {
+    "bytes": 707,
+    "sha256": "13fd77fb2c170d857b93776c85c184d3d8a75441e48c2955c575067d7dde8a7c"
+  },
+  "local-results.json": {
+    "bytes": 496,
+    "sha256": "15f92adac1558f9b30c3efca2c36e73d18a6c22af82bc06b0c6c7728bb0c3ae7"
+  },
+  "logs/focused-native-wasm.log": {
+    "bytes": 17737,
+    "sha256": "72b1c1e5a81261d71723d20ad0801fba67f4d8ddb5ef11c46f260c6978364e8f"
+  },
+  "logs/numeric-baseline-native.log": {
+    "bytes": 13204,
+    "sha256": "87e04f6a428dcfee8f026c87d565b2ae9077b2fb3b2d2705971fd82c6dc064d1"
+  },
+  "logs/numeric-baseline-wasm.log": {
+    "bytes": 14236,
+    "sha256": "f31aed0c98f6a40e122105164ee15c7cf115a1bc942f8c786a58a12201a5d95c"
+  },
+  "logs/test-all.log": {
+    "bytes": 95181,
+    "sha256": "e3d00be0ada6b0d76eb837265666eb0540bf2b4be074e355cde6463cac27e77c"
+  },
+  "native-build.json": {
+    "bytes": 544,
+    "sha256": "392dbcc5f1b0974281cf2e5d3839f23f6c078b7f4af6e38a6dbec25080e02f58"
+  },
+  "repository-corpus.json": {
+    "bytes": 381069,
+    "sha256": "d742bdf881b3c6103f2b6cecfa246b19b0107de31b46a0c5757ffa14d7dfe0d5"
+  },
+  "source-inputs.json": {
+    "bytes": 18300,
+    "sha256": "b467766fc1531a7bcedfa17786ef2fb2c42750caa2afb57b049d42ecbc89b783"
+  },
+  "wasm-build.json": {
+    "bytes": 6797,
+    "sha256": "e5f5bae2ae0eb6a5166fb30e1394e7ea193619b416fa07778b548e55276ea164"
+  }
+}

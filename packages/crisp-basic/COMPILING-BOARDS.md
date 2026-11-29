@@ -59,8 +59,8 @@ AVR GCC 14.2.0 and avr-libc 2.2.1.
 
 The generated AVR runtime formats binary64 values itself because avr-libc's
 floating printf only handles binary32. Its original integer-ratio formatter
-uses 288 bytes of heap workspace and rounds nine significant digits to
-nearest, with ties to even. It includes an original replacement for libf7's
+uses 288 bytes of heap workspace and rounds the requested decimal precision to
+nearest, with ties to even; the default is nine significant digits. It includes an original replacement for libf7's
 weak `__f7_get_double` boundary, correcting halfway rounding and preserving
 subnormal results. This replacement uses libf7's ten-byte representation
 (flags, seven significand bytes, signed 16-bit exponent); that ABI is qualified
@@ -105,8 +105,8 @@ node scripts/verify-compiler-boards.mjs \
 `--cc`, `--objcopy`, `--size`, and `--cmake` select explicit tool executables.
 `--build-directory` preserves a CMake build directory for incremental Pico
 builds. `--output-directory` changes the default
-`.build/compiler-board-proof` destination. The default runs all four fixtures;
-`--fixture pins|console|decimal|overflow` selects one.
+`.build/compiler-board-proof` destination. The default runs all five fixtures;
+`--fixture pins|console|decimal|overflow|formatted-data` selects one.
 
 | Fixture | Executed behavior |
 | --- | --- |
@@ -114,6 +114,7 @@ builds. `--output-directory` changes the default
 | `console.bas` | Actual UART bytes for strings, integers, binary64 PRINT, SQR/ABS, LEFT$/RIGHT$ |
 | `decimal.bas` | Large exponents, subnormals including `5E-324`, signed zero, rounding boundaries, VAL integer tags, long fractional input and trailing text |
 | `overflow.bas` | BBC numeric overflow near the largest binary64; matching output prefix, runtime source-line diagnostic and no unreachable output |
+| `formatted-data.bas` | Spaced DATA strings, typed READ, RESTORE, fixed numeric formatting, and LOCAL restoration of `@%` across a PROC call |
 
 The verifier executes each source in `examples/compiler/` through the
 independently implemented BBCSDL interpreter with its normal portable library.
@@ -137,9 +138,62 @@ source digests, observed edges, timing error, and two cold boots. Missing
 simulator dependencies yield an explicit `build-only` report with the
 reason. A trace mismatch is a failing verification, not a build-only pass.
 
+### Final compiler-correction qualification, 2026-11-28
+
+The corrected compiler source at
+`2934a742097b2719d7b05ae13be62f26716db717` passed **20 actual MCU simulator
+executions**: all five fixtures, two independent cold boots each, on both Uno
+and Pico. This run includes the new DATA/READ/RESTORE and `@%` formatter fixes.
+It is separate from the [673 passing compiler matrix executions](validation/compiler-main-correction-20261128.json).
+The [complete MCU receipt](validation/compiler-main-boards-20261128.json)
+binds the exact source, tool binaries, SDK, simulator dependencies, reference
+runtime and all generated artifacts. Both [Uno](validation/compiler-main-boards-20261128/uno.log)
+and [Pico](validation/compiler-main-boards-20261128/pico.log) verifier processes
+exited successfully; the complete per-fixture observations are retained in
+their target summary reports.
+
+| Fixture | Uno flash | Uno static SRAM | Pico BIN payload | Pico UF2 container |
+| --- | ---: | ---: | ---: | ---: |
+| Pins | 7,472 bytes | 396 bytes | 41,448 bytes | 82,944 bytes |
+| Console | 25,350 bytes | 638 bytes | 67,080 bytes | 134,656 bytes |
+| Decimal boundaries | 18,942 bytes | 566 bytes | 50,656 bytes | 101,376 bytes |
+| Numeric overflow | 15,554 bytes | 372 bytes | 48,632 bytes | 97,280 bytes |
+| Formatted DATA | 18,922 bytes | 710 bytes | 50,744 bytes | 101,888 bytes |
+
+Successful UART output matched BBCSDL byte for byte. The formatted-DATA
+fixture produced the same 54 bytes on both targets, including preserved
+spaces, fixed precision and restoration of `LOCAL @%`. The overflow fixture
+matched its 17-byte output prefix and source line 3; each implementation's
+diagnostic wording is recorded separately. GPIO high/low/high edges matched
+exactly. The largest interval errors were 0.781187 ms on Uno and 0.027232 ms
+on Pico, within the 1 ms tolerance.
+
+The run used AVR GCC 14.2.0 with avr-libc 2.2.1, ARM GCC 14.2.1, Pico SDK 2.2.0
+at `a1438dff1d38bd9c65dbd693f0e5db4b9ae91779`, and clean `bw-board`
+`cda715c16d4b733ceb73f7720a236b5ea9e3f21d` with its locked AVR fork and
+RP2040 dependency. The independent BBCSDL WASM oracle is the authentic build
+identified in the receipt; its unchanged source inputs were verified before
+reuse.
+
+All **25 firmware files and 10 generated C files** were checked against their
+reported SHA-256 hashes and preserved in a
+[612,804-byte archive on the evidence branch](https://github.com/CrispStrobe/crispbasic/blob/4faf7539acec5d96bc30ba8c4649cb0b58a28f5c/validation/firmware/compiler-main-boards-20261128/compiler-main-boards-20261128.tar.xz).
+The archive also includes source fixtures, raw reports, logs, commands,
+provenance, a member manifest and license notices. Its SHA-256 is
+`3fb8cc259f80bea4dbaf4ce7d60f3e2e572bfb867f0ad744058bdb11f261726c`;
+the uploaded bytes and every manifest member were checked again after fetching
+the evidence commit from GitHub.
+
+Static SRAM excludes stack and heap use, and the Pico payload/container sizes
+are not runtime RAM measurements. These are named-fixture simulator results;
+no physical board was exercised. The earlier measurements below remain a
+historical record of their original checkpoint.
+
 ### Observed qualification, 2026-11-28
 
-Both targets passed two cold boots per fixture against the real BBCSDL oracle.
+These earlier measurements cover the original four fixtures, before the
+`formatted-data.bas` fixture was added. Both targets passed two cold boots per
+original fixture against the real BBCSDL oracle.
 The MCU dependency was Brickwright `bw-board`
 `cda715c16d4b733ceb73f7720a236b5ea9e3f21d`, with its locked AVR fork
 `feea84c43e36e578841b5fce640202823b69b7f7` and RP2040 dependency. Pico used

@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-29T10:31:18.031Z",
+  "repository": "CrispStrobe/brickwright",
+  "main": "82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5",
+  "baseline": "82b5afda0b31b43a225aa823c303f30ed01b549b",
+  "baselineCompare": {
+    "status": "ahead",
+    "ahead": 2,
+    "behind": 0,
+    "files": [
+      "lanes/2026-11-29-academy-browser-budget-registration.md"
+    ]
+  },
+  "pins": {
+    "bw-circuit-ui": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+    "bw-board": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+    "sb3-creator": "256ae33cf5cfc9e378adf2963e2d7b4de2561efe",
+    "stc-compiler-flasher": "30f43384a9f226de3c3cb753e119dd93ca2e81ff",
+    "devices": "624cd047851e4434df5d99432dc4f1fe4035d505",
+    "stc12": "65257390341f6af333ae45af6a1fcb44ffdbd041",
+    "arrays-values": "035ab22a4d946fe5b8e367013caf898cd763e5f4",
+    "microbitplus": "3dc133320c2b9c3725bfc69b0f2d2406c4e8900f",
+    "circuitplayground": "0c4e3b4a0cee57d65474082938c352818426eebb",
+    "wedo2unified": "a6950fac246c28c6299b31a708f6071fd7b8e388",
+    "spikeprime": "ff74f1309b8807713508884048292182a369f8f5",
+    "ev3comprehensive": "ff74f1309b8807713508884048292182a369f8f5",
+    "legoboostunified": "ff74f1309b8807713508884048292182a369f8f5",
+    "legonxt": "cc7b802cd4c149d401ef0d289baa975aed6ea443",
+    "legopoweredup": "817f01ac3c8edbc4bf3e4a19af6b1cc3bf3c22ec",
+    "crispbasic": "550f8396fdb652a1a14e3635681244d2d21e59dc"
+  },
+  "openRecentPullRequests": [
+    {
+      "number": 1875,
+      "title": "Build the original Python Academy trial and complete lesson catalogue checks",
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1875",
+      "head": "8bf6b3afc3e7214e0b2001f8bf83e69298ebfe7f",
+      "branch": "work/academy-foundations-2026-11-29"
+    },
+    {
+      "number": 1879,
+      "title": "Plan independently implemented Z80ALL and related Bill Shen machines",
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1879",
+      "head": "35f0407c9618a830594b4fd5b96a044f05ba46e8",
+      "branch": "docs/shen-retrocomputers-roadmap-20261129"
+    },
+    {
+      "number": 1877,
+      "title": "Pin CrispCAD SDK 1c21666 (telemetry reply without a second copy)",
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1877",
+      "head": "34172ba5593fe7e6f2140b7941068d60bc5a69d2",
+      "branch": "chore/cad-sdk-1c21666"
+    },
+    {
+      "number": 1871,
+      "title": "feat: extend ACK service to explicit DOS and CP/M language profiles",
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1871",
+      "head": "466cac44c91d056f80bb9b310f5cf19c8b20813e",
+      "branch": "codex/ack-service-profiles-20261129"
+    },
+    {
+      "number": 1865,
+      "title": "Integrate Cowgol native platforms and checked CP/M surfaces",
+      "url": "https://github.com/CrispStrobe/brickwright/pull/1865",
+      "head": "5b8c0717c690d5d90befea2ae973d2f306c4f813",
+      "branch": "feat/cowgol-platforms-20261128"
+    }
+  ],
+  "reviewedBranches": [
+    {
+      "branch": "feat/crispbasic-pico-20261128",
+      "sha": "085b8ee1d391f3329f4bb6ee482bd05cb0bbaebe",
+      "status": "diverged",
+      "ahead": 59,
+      "behind": 165,
+      "mergeBase": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+      "lastCommits": [
+        {
+          "sha": "7367d5455bdbd3a3c9ff35af4a2387d95ad88567",
+          "subject": "Merge feature/crispbasic-board-targets-20261128 (f21c42437): CrispBASIC named board targets"
+        },
+        {
+          "sha": "085b8ee1d391f3329f4bb6ee482bd05cb0bbaebe",
+          "subject": "feat(crispbasic): run the portable library on unmodified PicoBB (RP2040)"
+        }
+      ]
+    },
+    {
+      "branch": "wip/feat/crispbasic-pico-20261128",
+      "sha": "f66a4fe5933a4286cba590dfefb26c20a4461bb5",
+      "status": "diverged",
+      "ahead": 60,
+      "behind": 165,
+      "mergeBase": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+      "lastCommits": [
+        {
+          "sha": "085b8ee1d391f3329f4bb6ee482bd05cb0bbaebe",
+          "subject": "feat(crispbasic): run the portable library on unmodified PicoBB (RP2040)"
+        },
+        {
+          "sha": "f66a4fe5933a4286cba590dfefb26c20a4461bb5",
+          "subject": "WIP snapshot of feat/crispbasic-pico-20261128 (agent paused by usage limit; working tree untouched)"
+        }
+      ]
+    },
+    {
+      "branch": "wip/feat/crispbasic-compile-20261128",
+      "sha": "08c786e61a966b6fc80de5d76a4b6980cde71740",
+      "status": "diverged",
+      "ahead": 59,
+      "behind": 165,
+      "mergeBase": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+      "lastCommits": [
+        {
+          "sha": "7367d5455bdbd3a3c9ff35af4a2387d95ad88567",
+          "subject": "Merge feature/crispbasic-board-targets-20261128 (f21c42437): CrispBASIC named board targets"
+        },
+        {
+          "sha": "08c786e61a966b6fc80de5d76a4b6980cde71740",
+          "subject": "WIP snapshot of feat/crispbasic-compile-20261128 (agent paused by usage limit; working tree untouched)"
+        }
+      ]
+    },
+    {
+      "branch": "chore/crispbasic-upstream-20261128",
+      "sha": "6117750c1193703cec6c087f636cc0cc9bc8ab66",
+      "status": "diverged",
+      "ahead": 59,
+      "behind": 165,
+      "mergeBase": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+      "lastCommits": [
+        {
+          "sha": "7367d5455bdbd3a3c9ff35af4a2387d95ad88567",
+          "subject": "Merge feature/crispbasic-board-targets-20261128 (f21c42437): CrispBASIC named board targets"
+        },
+        {
+          "sha": "6117750c1193703cec6c087f636cc0cc9bc8ab66",
+          "subject": "Pin CrispStrobe/crispbasic as the upstream of packages/crisp-basic"
+        }
+      ]
+    },
+    {
+      "branch": "chore/crispbasic-upstream-switchover-20261128",
+      "sha": "0da658fc3cd99097362dca4b37652ec109e80dae",
+      "status": "diverged",
+      "ahead": 60,
+      "behind": 165,
+      "mergeBase": "f21c42437f8937197f1cf03eb3da6cb737057d1b",
+      "lastCommits": [
+        {
+          "sha": "6117750c1193703cec6c087f636cc0cc9bc8ab66",
+          "subject": "Pin CrispStrobe/crispbasic as the upstream of packages/crisp-basic"
+        },
+        {
+          "sha": "0da658fc3cd99097362dca4b37652ec109e80dae",
+          "subject": "Switchover: CrispStrobe/crispbasic becomes the source of truth (prepared, not for merge yet)"
+        }
+      ]
+    },
+    {
+      "branch": "fix/circuit-project-replacement-ownership-20261129",
+      "sha": "3cea53d518a95a0b4093ed7c1fe69888949c9ab7",
+      "status": "behind",
+      "ahead": 0,
+      "behind": 76,
+      "mergeBase": "3cea53d518a95a0b4093ed7c1fe69888949c9ab7",
+      "lastCommits": []
+    }
+  ],
+  "findings": [
+    "Since the handoff baseline only one Academy claim Markdown file changed; no product, tests, workflow or dependency source changed.",
+    "The CrispBASIC vendor pin and separate compiler asset lock remain 550f8396fdb652a1a14e3635681244d2d21e59dc.",
+    "No new CrispBASIC vendor refresh or malformed-Circuit fix was identified in the latest/open pull requests. The project-replacement-ownership branch is fully included in main.",
+    "Old PicoBB/compiler/upstream branches include unrelated Cowgol and retro-media aggregate ancestry. Preserve these refs; do not blindly merge them into this focused consumer continuation.",
+    "The repository's own handoff identifies a separately qualified vendor and compiler-lock refresh after upstream PR10 as the next bounded integration."
+  ],
+  "nextIntegration": {
+    "supplierPrerequisite": "Fix and qualify CrispBASIC PR10, then land supplier main.",
+    "sync": "node scripts/sync-crispbasic.mjs --dir <clean supplier checkout> --pin",
+    "compilerLock": "Regenerate the five compiler source/license byte lengths and SHA-256 values at the same immutable supplier commit.",
+    "checks": [
+      "node scripts/sync-crispbasic.mjs --dir <supplier checkout> --check",
+      "CRISPBASIC_DIR=<supplier checkout> node --test test/crispbasic-vendor-identity.test.mjs",
+      "test/crispbasic-board-target-identity.test.mjs at matching bw-board pin",
+      "npm run test:crispbasic-integration",
+      "compiler package, editor, webpack and production browser gates"
+    ],
+    "boardConstraint": "Supplier board catalog provenance and pins.json must continue matching Brickwright bw-board cda715c16d4b733ceb73f7720a236b5ea9e3f21d until a separately qualified board pin move."
+  },
+  "sources": [
+    "https://github.com/CrispStrobe/brickwright/commit/82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5",
+    "https://github.com/CrispStrobe/brickwright/compare/82b5afda0b31b43a225aa823c303f30ed01b549b...82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5",
+    "https://github.com/CrispStrobe/brickwright/blob/82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5/vendor-pins.json",
+    "https://github.com/CrispStrobe/brickwright/blob/82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5/crispbasic-compiler.lock.json",
+    "https://github.com/CrispStrobe/brickwright/blob/82424b62fd4be42b95d32f29ee49cfbb1c3ca1e5/lanes/2026-11-29-integration-handoff.md"
+  ],
+  "local": {
+    "path": "/workspace/scratch/be1c59ce59d3/brickwright",
+    "checkout": "clean shallow blobless sparse main checkout",
+    "productEdits": false
+  },
+  "limits": [
+    "Read-only source and remote-state audit; no new runtime, compiler or production-browser execution claimed.",
+    "Branch comparisons are GitHub API results; local clone is shallow."
+  ]
+}

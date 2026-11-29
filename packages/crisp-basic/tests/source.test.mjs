@@ -76,7 +76,8 @@ test('numeric prefixes have explicit semantics instead of guessed expression rew
     assert.equal(prepareSource('10').numberedSource, '10\n');
     assert.equal(prepareSource('10 END').lines[0].basicLine, 10);
     sourceFailure('1.5 PRINT 1', 'invalid-line-number', 1);
-    sourceFailure('1e3 PRINT 1', 'invalid-line-number', 1);
+    assert.equal(prepareSource('10E1=7\n20PRINT E1').numberedSource, '10E1=7\n20PRINT E1\n');
+    assert.equal(prepareSource('10e3=7\n20PRINT e3').lines[0].text, 'e3=7');
     sourceFailure('-10 PRINT 1', 'invalid-line-number', 1);
     sourceFailure('+10 PRINT 1', 'invalid-line-number', 1);
     sourceFailure('PRINT 1\n123', 'mixed-line-numbering', 2);

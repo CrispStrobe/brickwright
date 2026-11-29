@@ -1,0 +1,25 @@
+✔ packaging produces a complete relocatable payload and a deterministic byte manifest (92.162583ms)
+✔ check rejects a missing payload without creating it (21.109021ms)
+✔ check rejects a tampered asset and repackaging repairs it (52.744553ms)
+✔ unexpected stale assets are rejected and removed by complete replacement (30.031791ms)
+✔ a changed host source refuses stale compiled artifacts before replacing an existing payload (20.944734ms)
+✔ a changed shared native patcher also invalidates the WASM build (18.901871ms)
+✔ packaging rejects a corrupt generated JavaScript module (12.435217ms)
+✔ packaging rejects a corrupt WASM binary (14.304821ms)
+✔ packaging rejects a corrupt BBCSDL licence (12.783623ms)
+✔ packaging rejects a corrupt wasm/licenses/EMSCRIPTEN-LICENSE.txt (14.867973ms)
+✔ packaging requires every distribution notice (12.230466ms)
+✔ packaging rejects an old build without local source provenance (11.868896ms)
+✔ packaging verifies the recorded WASM import surface against the compiled module (12.002011ms)
+✔ packaging rejects an incomplete upstream build record (11.516258ms)
+✔ production evidence binds emitted entry, chunks and exact runtime to the requested commit (26.692128ms)
+✔ production qualification authenticates emitted bytes instead of accepting an unchanged copied manifest (24.760933ms)
+✔ production qualification refuses a stale build identity and a page without the local GUI entry (21.208016ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 507.577426

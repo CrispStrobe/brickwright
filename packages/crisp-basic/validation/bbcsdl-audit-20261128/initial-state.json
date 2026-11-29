@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/CrispStrobe/crispbasic",
+  "initialMain": "15693cec5c790ee1b60370c19a817ddebc324536",
+  "initialBranches": [
+    {
+      "branch": "brickwright-mirror",
+      "sha": "a297da88e0bf7046103ba4c1f0732b83a6fcfbcb",
+      "protected": false
+    },
+    {
+      "branch": "evidence/compiler-main-boards-20261128",
+      "sha": "4faf7539acec5d96bc30ba8c4649cb0b58a28f5c",
+      "protected": false
+    },
+    {
+      "branch": "feat/bundle-c99-compiler",
+      "sha": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "protected": false
+    },
+    {
+      "branch": "fix/byte-swap-slice-20261128",
+      "sha": "2eecf2e3d0597d7d765d23ae17346dc01037ff7f",
+      "protected": false
+    },
+    {
+      "branch": "fix/ci-five-board-fixtures-20261128",
+      "sha": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "protected": false
+    },
+    {
+      "branch": "fix/compiler-format-control-20261128",
+      "sha": "90b568b0aa9078154848ce6292178f0b3eef4ee0",
+      "protected": false
+    },
+    {
+      "branch": "fix/compiler-main-parity-20261128",
+      "sha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "protected": false
+    },
+    {
+      "branch": "fix/compiler-validation-20261128",
+      "sha": "eff597d992898d5d604bb95486c1b10e13d5c4ce",
+      "protected": false
+    },
+    {
+      "branch": "fix/refuse-native-file-io-20261128",
+      "sha": "193495250f5a49d16c73eba15a71dde75ec970af",
+      "protected": false
+    },
+    {
+      "branch": "fix/thorough-audit-remediation",
+      "sha": "89695da25f0cf565ac0ea039772c708641dbcf11",
+      "protected": false
+    },
+    {
+      "branch": "main",
+      "sha": "15693cec5c790ee1b60370c19a817ddebc324536",
+      "protected": false
+    },
+    {
+      "branch": "switchover",
+      "sha": "9b81f4e188137ca1b3d5f0574f37f43416928c29",
+      "protected": false
+    },
+    {
+      "branch": "test/compiler-extension-boards-20261128",
+      "sha": "299f962f317c75c651e15215fa0a352d18d8f1c4",
+      "protected": false
+    },
+    {
+      "branch": "wip/native-file-records-20261128",
+      "sha": "48bb900f9379241d833dd0f4a91d1dcb4f263552",
+      "protected": false
+    }
+  ],
+  "initialPullRequests": [
+    {
+      "number": 3,
+      "title": "Fix the five-fixture MCU CI receipt census",
+      "state": "open",
+      "head": "fix/ci-five-board-fixtures-20261128",
+      "headSha": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "mergedAt": null
+    },
+    {
+      "number": 2,
+      "title": "Correct compiler semantics for newly merged BASIC extensions",
+      "state": "closed",
+      "head": "fix/compiler-main-parity-20261128",
+      "headSha": "0de5d73f3228f319d5ab23d0efbb0ce5cc7fc951",
+      "mergedAt": "2026-11-28T21:19:35Z"
+    },
+    {
+      "number": 1,
+      "title": "Add full SDL bundles and an independent C99 compiler with MCU qualification",
+      "state": "closed",
+      "head": "feat/bundle-c99-compiler",
+      "headSha": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "mergedAt": "2026-11-28T20:01:57Z"
+    }
+  ],
+  "upstreamBBCSDL": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "scope": "All initial remote PRs and branch tips; all tracked BASIC programs and exported shared corpora through source preparation, interpreter execution, and independent compiler paths.",
+  "status": "in-progress; no merge or final compatibility claim yet",
+  "baseline": {
+    "sourceAndAPITests": 166,
+    "compilerCoreTests": 55,
+    "restrictedWasmTests": 188,
+    "compilerWasmDifferentialTests": 119,
+    "failures": 0,
+    "skips": 0,
+    "wasmArtifact": {
+      "runId": 46194458458,
+      "artifactId": 15283630339,
+      "sourceCommit": "46d2ce8813b85a3cf68b9680813213e62f452075",
+      "zipSha256": "3f641295aa67f2cb09ba243905a32db0e7985f3a50eb4a9883a7087ced88e27c",
+      "moduleSha256": "f13f7b99726c4b7455362b2b6d9446f296bc927a3caead31a7dd1b01f8506655",
+      "wasmSha256": "710bc365ab67166c92b410ec25f662cec3548d2f24b56747dff7d5cb63c9cea2",
+      "integrity": "ZIP, both binary digests, and all nine local source inputs verified before execution"
+    }
+  },
+  "workstreams": [
+    "compiler output and numeric/syntax differential audit",
+    "source preparation, detokenizer, and actual BBCSDL lexer input preservation",
+    "whole-repository corpus census and execution",
+    "branch reconciliation, source provenance, and complete hosted integration"
+  ]
+}

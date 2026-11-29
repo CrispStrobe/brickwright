@@ -1,0 +1,376 @@
+✖ independent C99 / BBCSDL native storage extensions: STRING$ returns empty for nonpositive counts and truncates fractional counts (332.235372ms)
+✔ independent C99 / BBCSDL native storage extensions: substring and CHR$ narrowing retains exact integer low bits (259.351887ms)
+✖ native storage extensions: string argument conversion retains the target integer range: CHR$(1E100) (170.530066ms)
+✖ native storage extensions: string argument conversion retains the target integer range: LEFT$("abc",1E100) (163.556749ms)
+✖ native storage extensions: string argument conversion retains the target integer range: RIGHT$("abc",1E100) (155.036461ms)
+✖ native storage extensions: string argument conversion retains the target integer range: MID$("abc",1,1E100) (159.104916ms)
+✖ native storage extensions: string argument conversion retains the target integer range: STRING$(1E100,"") (181.535813ms)
+✖ native storage extensions: string argument conversion retains the target integer range: CHR$(-1E100) (160.582573ms)
+✖ native storage extensions: string argument conversion retains the target integer range: LEFT$("abc",-1E100) (178.419917ms)
+✖ native storage extensions: string argument conversion retains the target integer range: RIGHT$("abc",-1E100) (161.57427ms)
+✖ native storage extensions: string argument conversion retains the target integer range: MID$("abc",1,-1E100) (215.547654ms)
+✖ native storage extensions: string argument conversion retains the target integer range: STRING$(-1E100,"") (171.595161ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 1
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2499.52424
+
+✖ failing tests:
+
+test at .build/baseline/tests/compiler-parity-runner.mjs:14:9
+✖ independent C99 / BBCSDL native storage extensions: STRING$ returns empty for nonpositive counts and truncates fractional counts (332.235372ms)
+  Error: Command failed: /workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/tmp/crisp-compiler-parity-c448CS/program
+  BASIC line 1: bad string repetition count
+  
+      at genericNodeError (node:internal/errors:986:15)
+      at wrappedFn (node:internal/errors:540:14)
+      at ChildProcess.exithandler (node:child_process:417:12)
+      at ChildProcess.emit (node:events:514:28)
+      at maybeClose (node:internal/child_process:1172:16)
+      at Socket.<anonymous> (node:internal/child_process:527:11)
+      at Socket.emit (node:events:514:28)
+      at Pipe.<anonymous> (node:net:362:12) {
+    code: 1,
+    killed: false,
+    signal: null,
+    cmd: '/workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/tmp/crisp-compiler-parity-c448CS/program',
+    stdout: <Buffer 5b>,
+    stderr: <Buffer 42 41 53 49 43 20 6c 69 6e 65 20 31 3a 20 62 61 64 20 73 74 72 69 6e 67 20 72 65 70 65 74 69 74 69 6f 6e 20 63 6f 75 6e 74 0a>
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: CHR$(1E100) (170.530066ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(18) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   0,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 00 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: LEFT$("abc",1E100) (163.556749ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(17) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: RIGHT$("abc",1E100) (155.036461ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(17) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: MID$("abc",1,1E100) (159.104916ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(17) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: STRING$(1E100,"") (181.535813ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^BASIC line 3: number too big/. Input:
+  
+  'BASIC line 3: bad string repetition count\n'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:232:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'BASIC line 3: bad string repetition count\n',
+    expected: /^BASIC line 3: number too big/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: CHR$(-1E100) (160.582573ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(18) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   0,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 00 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: LEFT$("abc",-1E100) (178.419917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(17) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: RIGHT$("abc",-1E100) (161.57427ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(17) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: MID$("abc",1,-1E100) (215.547654ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+  + Buffer(17) [Uint8Array] [
+  - Buffer(8) [Uint8Array] [
+      98,
+      101,
+      102,
+      111,
+      114,
+  ...
+      10,
+  +   13,
+  +   10,
+  +   97,
+  +   102,
+  +   116,
+  +   101,
+  +   114,
+  +   13,
+  +   10
+    ]
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:223:20)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: <Buffer 62 65 66 6f 72 65 0d 0a 0d 0a 61 66 74 65 72 0d 0a>,
+    expected: <Buffer 62 65 66 6f 72 65 0d 0a>,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at .build/baseline/tests/compiler-storage-cases.mjs:10:33
+✖ native storage extensions: string argument conversion retains the target integer range: STRING$(-1E100,"") (171.595161ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^BASIC line 3: number too big/. Input:
+  
+  'BASIC line 3: bad string repetition count\n'
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/7a1e03658cc1/crispbasic-audit/.build/baseline/tests/compiler-storage-cases.mjs:232:24)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'BASIC line 3: bad string repetition count\n',
+    expected: /^BASIC line 3: number too big/,
+    operator: 'match',
+    diff: 'simple'
+  }

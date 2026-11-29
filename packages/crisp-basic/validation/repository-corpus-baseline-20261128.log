@@ -1,0 +1,33 @@
+10/72 programs; 0 failures; file:examples/circuit-blink.bas
+20/72 programs; 0 failures; file:examples/simulation.bas
+30/72 programs; 0 failures; compiler:FOR post-test entry and evaluated bounds
+40/72 programs; 0 failures; compiler:INPUT LINE preserves commas
+50/72 programs; 0 failures; compiler:integer assignment truncates in-range fractional boundaries
+60/72 programs; 0 failures; interpreter:handled BASIC errors
+70/72 programs; 0 failures; formatting:all precision bytes and results beyond the local buffer
+72/72 programs; 0 failures; formatting:localized formatting control and caller width restoration
+{
+  "status": "passed",
+  "census": {
+    "trackedBasicFiles": 22,
+    "reusableFixtures": 50,
+    "programs": 72,
+    "profiles": [
+      "native",
+      "binary64",
+      "pico",
+      "arduino-uno"
+    ]
+  },
+  "totals": {
+    "prepared": 72,
+    "emitted": 280,
+    "expectedRefusals": 8,
+    "interpreterExecutions": 130,
+    "unavailableNativePinReferences": 14,
+    "compiledExecutions": 140,
+    "exactComparisons": 126,
+    "failures": 0
+  },
+  "failures": []
+}

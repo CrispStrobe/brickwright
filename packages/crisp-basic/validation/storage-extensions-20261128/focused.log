@@ -1,0 +1,32 @@
+✔ independent C99 / BBCSDL native storage extensions: byte storage uses checked integer conversion before low-byte wrap (309.52512ms)
+✔ independent C99 / BBCSDL native storage extensions: same-type byte numeric string and array-element SWAP (279.568587ms)
+✔ independent C99 / BBCSDL native storage extensions: short and clipped LEFT and RIGHT replacements (229.770228ms)
+✔ independent C99 / BBCSDL native storage extensions: MID assignment positions and exact minus-one length (190.211439ms)
+✔ independent C99 / BBCSDL native storage extensions: slice arguments narrow through signed32 after integer conversion (184.154156ms)
+✔ independent C99 / BBCSDL native storage extensions: slice fractional arguments truncate before signed32 narrowing (180.277694ms)
+✔ independent C99 / BBCSDL native storage extensions: byte LOCAL and array-element storage retain values (167.207395ms)
+✔ independent C99 / BBCSDL native storage extensions: existing raw VDU command bytes are unchanged (88.01072ms)
+✔ independent C99 / BBCSDL native storage extensions: existing raw VDU controls preserve following PRINT columns (132.006171ms)
+✔ byte assignment preserves BBCSDL range error: a&=2147483648 (115.168865ms)
+✔ byte assignment preserves BBCSDL range error: a&=-2147483649 (100.252929ms)
+✔ byte assignment preserves BBCSDL range error: a&=4294967296 (106.263392ms)
+✔ byte assignment preserves BBCSDL range error: a&=2147483648.0 (112.389899ms)
+✔ byte assignment preserves BBCSDL range error: a&=-2147483649.0 (124.697238ms)
+✔ byte assignment preserves BBCSDL range error: DIM a&(1):a&(1)=4294967296 (110.814441ms)
+✔ SWAP preserves BBCSDL type error: a%=7:b=2.5:SWAP a%,b (130.687325ms)
+✔ SWAP preserves BBCSDL type error: a%=7:b&=2:SWAP a%,b& (121.424331ms)
+✔ SWAP preserves BBCSDL type error: a=7:b#=2.5:SWAP a,b# (130.175999ms)
+✔ SWAP preserves BBCSDL type error: a%=7:b$="text":SWAP a%,b$ (109.564354ms)
+✔ SWAP checks undefined operands before comparing their types (115.694527ms)
+✔ slice parameter range error precedes RHS evaluation: LEFT$(s$,1E100) (150.457092ms)
+✔ slice parameter range error precedes RHS evaluation: MID$(s$,1,1E100) (147.198272ms)
+✔ known slice counts below minus one are refused at the original source line (1.653285ms)
+✔ dynamic unsupported slice counts receive a runtime source diagnostic (132.989383ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3617.578331

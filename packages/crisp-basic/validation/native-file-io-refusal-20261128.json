@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "kind": "compiler-native-file-io-refusal",
+  "observedAt": "2026-11-28T20:38:37.975321+00:00",
+  "qualifiedSourceCommit": "228ee09133dca4a5dc3271fa97a4e3e9b5d7e498",
+  "qualifiedSourceTree": "818cd9025f252c2786ee0e6a4d507e27db90a745",
+  "baseCommit": "aa65dccf9f021d5a7abd42b4332ea8eb30439527",
+  "nodeVersion": "v24.22.3",
+  "decision": "Refuse the new native compiler file-I/O expansion with mapped source diagnostics; console I/O and full interpreter/bundler file support remain unchanged.",
+  "refusedForms": [
+    "OPENIN",
+    "OPENOUT",
+    "OPENUP",
+    "BGET#",
+    "BPUT# numeric",
+    "BPUT# string",
+    "PRINT#",
+    "INPUT#",
+    "CLOSE#",
+    "CLOSE#0",
+    "PTR# read",
+    "PTR# assignment",
+    "EXT#",
+    "EOF#"
+  ],
+  "refusalCoverage": {
+    "forms": 14,
+    "targets": [
+      "native",
+      "pico",
+      "arduino-uno"
+    ],
+    "contexts": [
+      "reachable source",
+      "source after END"
+    ],
+    "physicalLine": 3,
+    "basicLine": 120,
+    "code": "unsupported-file-io",
+    "assertions": 84,
+    "skipped": 0
+  },
+  "testRuns": [
+    {
+      "command": "npm run test:compiler",
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "<fresh-bbcsdl-host>",
+        "TMPDIR": "<workspace-temp>"
+      },
+      "tests": 54,
+      "pass": 54,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": {
+        "path": "native-file-io-refusal-20261128/compiler.log",
+        "sha256": "1e75539ae95d2b712e5e67febfbaea533c3db4efd7f8e0c7ed2de3bad51b98d6",
+        "rawSha256": "1e75539ae95d2b712e5e67febfbaea533c3db4efd7f8e0c7ed2de3bad51b98d6",
+        "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all diagnostics and outcomes retained."
+      }
+    },
+    {
+      "command": "npm run test:compiler:parity",
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "<fresh-bbcsdl-host>",
+        "TMPDIR": "<workspace-temp>"
+      },
+      "tests": 88,
+      "pass": 88,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "log": {
+        "path": "native-file-io-refusal-20261128/native-parity.log",
+        "sha256": "993a25803bb2e5bba88c3ad3963686b39c5d08a8e73c06eaacc30a5f4fae7c10",
+        "rawSha256": "993a25803bb2e5bba88c3ad3963686b39c5d08a8e73c06eaacc30a5f4fae7c10",
+        "sanitization": "Only the absolute workspace prefix is replaced with <workspace>; all diagnostics and outcomes retained."
+      }
+    }
+  ],
+  "totalPassingTests": 142,
+  "inputSha256": {
+    "COMPILER.md": "548b4ba4875bee68d16f6d310cef6fac81cecb28e6709970b66b090ba1511aa0",
+    "src/compiler/index.mjs": "ff2367c13438d5e36ae3fbe5d920eef1b465d780db6b22f205cc8a3de250766d",
+    "src/compiler/runtime.mjs": "c41870a8feb835ddd60abb6ad858b9af4c551e3fcd0c471b7b7e5bc07547910e",
+    "tests/compiler-bbc-extensions.test.mjs": "ce127fac4d8bbae9aaeb2f2f93061c5856bdea6de778269f7218ede9b12dd023",
+    "tests/compiler-parity.test.mjs": "3dc63bb7dcd428494ce7c2fc8ffa43e861b90d71a41832deb1a7b172b3a2d57b",
+    "tests/compiler-regressions.test.mjs": "ad8f8158702b2c8941b09ba7c13baa54b5c35c50493b3034479ab08492d5f76d",
+    "tests/compiler-for.test.mjs": "8db12645128827e395e293c57e59f28c7daa7958290441fa67a815e7ce25a5ff",
+    "tests/compiler-corpus.mjs": "9f14b845339e242358707c029c23b2ef4469bef784d6506d59c4774b37a147a9",
+    "tests/native-test-target.mjs": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce"
+  },
+  "nativeReference": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "hostSha256": "965bc9500a6d1faa470b13b46ab3da89d359d900732a90a56470477b60bc9b4f",
+    "execution": "native Linux x86-64"
+  },
+  "cliOriginalReproducer": {
+    "exitCode": 1,
+    "outputPreserved": true,
+    "stdout": "{\"schemaVersion\":1,\"status\":\"error\",\"error\":{\"message\":\"<workspace>/crispbasic-file-io-fix/.build/native-file-repro.bas:1:4: file I/O is outside the compiled subset; use the interpreter or bundle\",\"code\":\"unsupported-file-io\",\"filename\":\"<workspace>/crispbasic-file-io-fix/.build/native-file-repro.bas\",\"line\":1,\"column\":4,\"basicLine\":1,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"unsupported-file-io\",\"message\":\"file I/O is outside the compiled subset; use the interpreter or bundle\",\"filename\":\"<workspace>/crispbasic-file-io-fix/.build/native-file-repro.bas\",\"line\":1,\"column\":4,\"basicLine\":1}]}}\n",
+    "stderr": ""
+  },
+  "stable550Attribution": {
+    "sourceRevision": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+    "source": "f%=OPENOUT(\"test.dat\"):PRINT#f%,\"hello\",123:CLOSE#f%:END\n",
+    "refused": true,
+    "code": "unsupported-syntax",
+    "line": 1,
+    "column": 29,
+    "basicLine": 1,
+    "message": "original-repro.bas:1:29: unsupported source character \"#\""
+  },
+  "separateIncompleteWork": {
+    "branch": "wip/native-file-records-20261128",
+    "commit": "48bb900f9379241d833dd0f4a91d1dcb4f263552",
+    "tree": "ff81d5b161757ae34537e41ee838993c847b45b4",
+    "receipt": "validation/native-file-io-wip-20261128.json",
+    "status": "NOT_FOR_LANDING",
+    "tests": 12,
+    "passed": 9,
+    "failed": 3,
+    "skipped": 0,
+    "note": "Preserves the original codec and unweakened actual file-byte/cross-reader tests plus eight buffer-boundary measurements. Those failed tests are not represented as passing qualification here."
+  },
+  "scope": "This receipt qualifies the clean file-I/O refusal commit only. It does not claim to resolve the separately reviewed DATA, formatting-system-variable or keyword-delimiter changes in aa65.",
+  "cleanRoom": "No ABC, !BBC_C or other proprietary compiler was studied or copied. Only the permitted BBCSDL implementation and actual native runs informed the observed compatibility boundary."
+}

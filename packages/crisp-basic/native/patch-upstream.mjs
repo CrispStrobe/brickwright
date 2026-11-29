@@ -35,6 +35,15 @@ export function patchUpstream(path, original) {
         source = source.replace(/_([a-z]*)/g, '$1');
     } else if (path === 'src/bbmain.c') {
         replace('#include <setjmp.h>', '#include <setjmp.h>\nvoid crisp_runtime_error(int, const char *, unsigned short);\nvoid crisp_set_exit(int);');
+        // Source loading uses the tokenizer's actual string/DATA/REM/star modes.
+        // A separate REM text search rejects compact syntax and misses raw DATA.
+        // Ordinary lexan remains unchanged for existing runtime callers.
+        replace("char *lexan (char *esi, char *ebx, unsigned char mode)\n{",
+            "static char *crisp_lexan_impl (char *esi, char *ebx, unsigned char mode, int text_only)\n{");
+        replace("al = *esi ;\n\t\tif (al == 0x0D) break ;\n\t\tif (!range1(al))",
+            "al = *esi ;\n\t\tif (al == 0x0D) break ;\n\t\tif (text_only && !(mode & (BIT6 | BIT7))) {\n\t\t\tif ((unsigned char) al >= 128) return NULL ;\n\t\t\tif (al == '\\t') al = ' ' ;\n\t\t}\n\t\tif (!range1(al))");
+        replace("\treturn ebx ;\n}\n\nvoid crlf (void) ;",
+            "\treturn ebx ;\n}\n\nchar *lexan (char *esi, char *ebx, unsigned char mode)\n{\n\treturn crisp_lexan_impl (esi, ebx, mode, 0) ;\n}\n\nchar *crisp_lexan_text (char *esi, char *ebx, unsigned char mode)\n{\n\treturn crisp_lexan_impl (esi, ebx, mode, 1) ;\n}\n\nvoid crlf (void) ;");
         replace('int basic (void *ecx, void *edx, void *prompt)\n{',
             'int basic (void *ecx, void *edx, void *prompt)\n{\n\tconst int crisp_batch = (prompt == (void *)-1);');
         // ON ERROR changes prompt, so preserve the original batch decision.

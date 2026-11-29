@@ -1,0 +1,515 @@
+TAP version 13
+# Subtest: CLI integration requires the real built native core
+ok 1 - CLI integration requires the real built native core
+  ---
+  duration_ms: 9.749637
+  type: 'test'
+  ...
+# Subtest: CLI identifies CrispBASIC and explains its commands
+ok 2 - CLI identifies CrispBASIC and explains its commands
+  ---
+  duration_ms: 197.672213
+  type: 'test'
+  ...
+# Subtest: CLI executes a file with spaces in its path and emits only program output
+ok 3 - CLI executes a file with spaces in its path and emits only program output
+  ---
+  duration_ms: 92.101689
+  type: 'test'
+  ...
+# Subtest: JSON mode emits one parseable result without interleaved program text
+ok 4 - JSON mode emits one parseable result without interleaved program text
+  ---
+  duration_ms: 116.707235
+  type: 'test'
+  ...
+# Subtest: CLI errors use the source filename and physical line number
+ok 5 - CLI errors use the source filename and physical line number
+  ---
+  duration_ms: 81.087288
+  type: 'test'
+  ...
+# Subtest: CLI returns the program exit code for an intentional QUIT
+ok 6 - CLI returns the program exit code for an intentional QUIT
+  ---
+  duration_ms: 82.889118
+  type: 'test'
+  ...
+# Subtest: CLI --input supplies runtime data without changing source loading
+ok 7 - CLI --input supplies runtime data without changing source loading
+  ---
+  duration_ms: 85.161808
+  type: 'test'
+  ...
+# Subtest: CLI deadline stops a nonterminating program with exit 124
+ok 8 - CLI deadline stops a nonterminating program with exit 124
+  ---
+  duration_ms: 177.287122
+  type: 'test'
+  ...
+# Subtest: CLI output budget terminates excessive output with exit 125
+ok 9 - CLI output budget terminates excessive output with exit 125
+  ---
+  duration_ms: 92.430355
+  type: 'test'
+  ...
+# Subtest: a broken output pipe stops the native process and preserves the caller directory
+ok 10 - a broken output pipe stops the native process and preserves the caller directory
+  ---
+  duration_ms: 312.493214
+  type: 'test'
+  ...
+# Subtest: invalid CLI arguments fail clearly without running the source
+ok 11 - invalid CLI arguments fail clearly without running the source
+  ---
+  duration_ms: 286.943425
+  type: 'test'
+  ...
+# Subtest: unreadable source files fail without a native crash or stack trace
+ok 12 - unreadable source files fail without a native crash or stack trace
+  ---
+  duration_ms: 71.200611
+  type: 'test'
+  ...
+# Subtest: compile CLI emits self-contained C99 and gcc executable with a truthful build receipt
+ok 13 - compile CLI emits self-contained C99 and gcc executable with a truthful build receipt
+  ---
+  duration_ms: 264.429299
+  type: 'test'
+  ...
+# Subtest: emit-c needs no toolchain and retains the requested target platform
+ok 14 - emit-c needs no toolchain and retains the requested target platform
+  ---
+  duration_ms: 78.566392
+  type: 'test'
+  ...
+# Subtest: compiler refusal reports physical and BASIC source lines before writing outputs
+ok 15 - compiler refusal reports physical and BASIC source lines before writing outputs
+  ---
+  duration_ms: 93.918176
+  type: 'test'
+  ...
+# Subtest: toolchain failure cannot produce a successful receipt
+ok 16 - toolchain failure cannot produce a successful receipt
+  ---
+  duration_ms: 88.285844
+  type: 'test'
+  ...
+# Subtest: compiler CLI prevents source replacement and rejects unknown target/options
+ok 17 - compiler CLI prevents source replacement and rejects unknown target/options
+  ---
+  duration_ms: 414.36795
+  type: 'test'
+  ...
+# Subtest: binary interpreter input is refused before compiler outputs are written
+ok 18 - binary interpreter input is refused before compiler outputs are written
+  ---
+  duration_ms: 73.395937
+  type: 'test'
+  ...
+# Subtest: no-space numbered E-prefixed variables compile with BBCSDL line semantics
+ok 19 - no-space numbered E-prefixed variables compile with BBCSDL line semantics
+  ---
+  duration_ms: 196.910479
+  type: 'test'
+  ...
+# Subtest: isTokenizedBbc, detokenizeBbc, and decodeInterpreterSource handle numbered and unnumbered BBCSDL records
+ok 20 - isTokenizedBbc, detokenizeBbc, and decodeInterpreterSource handle numbered and unnumbered BBCSDL records
+  ---
+  duration_ms: 2.734507
+  type: 'test'
+  ...
+# Subtest: detokenizeBbc never invents fake line numbers for mixed numbered/unnumbered records
+ok 21 - detokenizeBbc never invents fake line numbers for mixed numbered/unnumbered records
+  ---
+  duration_ms: 0.380945
+  type: 'test'
+  ...
+# Subtest: detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA/*cmd modes
+ok 22 - detokenizeBbc decodes TLINO 3-byte line number references and REM/DATA/*cmd modes
+  ---
+  duration_ms: 0.223217
+  type: 'test'
+  ...
+# Subtest: detokenizeBbc reconstructs delimiter spaces for crunched token sequences
+ok 23 - detokenizeBbc reconstructs delimiter spaces for crunched token sequences
+  ---
+  duration_ms: 0.306202
+  type: 'test'
+  ...
+# Subtest: isTokenizedBbc rejects plain text and malformed binary
+ok 24 - isTokenizedBbc rejects plain text and malformed binary
+  ---
+  duration_ms: 0.366072
+  type: 'test'
+  ...
+# Subtest: DATA, REM and star-command tails preserve raw Latin-1 bytes and quotes
+ok 25 - DATA, REM and star-command tails preserve raw Latin-1 bytes and quotes
+  ---
+  duration_ms: 0.375587
+  type: 'test'
+  ...
+# Subtest: keyword delimiters distinguish crunched constants from legal identifiers
+ok 26 - keyword delimiters distinguish crunched constants from legal identifiers
+  ---
+  duration_ms: 0.246061
+  type: 'test'
+  ...
+# Subtest: the independent compiler refuses interpreter binary input explicitly
+ok 27 - the independent compiler refuses interpreter binary input explicitly
+  ---
+  duration_ms: 0.45083
+  type: 'test'
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: accented CRLF
+ok 28 - file routes preserve actual BBCSDL bytes: accented CRLF
+  ---
+  duration_ms: 445.783365
+  type: 'test'
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: accented CR-only complete record
+ok 29 - file routes preserve actual BBCSDL bytes: accented CR-only complete record
+  ---
+  duration_ms: 384.285933
+  type: 'test'
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: ASCII CR-only complete records
+ok 30 - file routes preserve actual BBCSDL bytes: ASCII CR-only complete records
+  ---
+  duration_ms: 360.158645
+  type: 'test'
+  ...
+# Subtest: binary file routes execute real tokenized records while compile refuses them before output
+ok 31 - binary file routes execute real tokenized records while compile refuses them before output
+  ---
+  duration_ms: 249.043319
+  type: 'test'
+  ...
+# Subtest: the pinned upstream BBCSDL binary library remains a binary file input
+ok 32 - the pinned upstream BBCSDL binary library remains a binary file input
+  ---
+  duration_ms: 1.733076
+  type: 'test'
+  ...
+# Subtest: corrupt UTF-8 and controls are refused at their source position by every file route
+ok 33 - corrupt UTF-8 and controls are refused at their source position by every file route
+  ---
+  duration_ms: 404.145247
+  type: 'test'
+  ...
+# Subtest: accented CRLF source is text despite matching the old compiler first-record heuristic
+ok 34 - accented CRLF source is text despite matching the old compiler first-record heuristic
+  ---
+  duration_ms: 1.146351
+  type: 'test'
+  ...
+# Subtest: complete CR-only record framing still gives valid accented and ASCII text precedence
+ok 35 - complete CR-only record framing still gives valid accented and ASCII text precedence
+  ---
+  duration_ms: 1.21918
+  type: 'test'
+  ...
+# Subtest: ordinary source line endings, initial BOM, tabs and empty input retain their bytes as text
+ok 36 - ordinary source line endings, initial BOM, tabs and empty input retain their bytes as text
+  ---
+  duration_ms: 0.369658
+  type: 'test'
+  ...
+# Subtest: unsupported printable Unicode remains text even when it also has binary framing
+ok 37 - unsupported printable Unicode remains text even when it also has binary framing
+  ---
+  duration_ms: 0.886558
+  type: 'test'
+  ...
+# Subtest: genuine tokenized records keep canonical, lone-zero and exact-EOF endings
+ok 38 - genuine tokenized records keep canonical, lone-zero and exact-EOF endings
+  ---
+  duration_ms: 0.339583
+  type: 'test'
+  ...
+# Subtest: UTF-8-decodable binary with source-control header bytes remains binary
+ok 39 - UTF-8-decodable binary with source-control header bytes remains binary
+  ---
+  duration_ms: 0.282156
+  type: 'test'
+  ...
+# Subtest: incomplete binary records do not win on a plausible first record alone
+ok 40 - incomplete binary records do not win on a plausible first record alone
+  ---
+  duration_ms: 0.240883
+  type: 'test'
+  ...
+# Subtest: nonrecord raw controls, C1 characters and corrupt UTF-8 cannot become accepted source
+ok 41 - nonrecord raw controls, C1 characters and corrupt UTF-8 cannot become accepted source
+  ---
+  duration_ms: 0.668439
+  type: 'test'
+  ...
+# Subtest: native parser: no-space numbered E-prefixed variables are not exponent notation
+ok 42 - native parser: no-space numbered E-prefixed variables are not exponent notation
+  ---
+  duration_ms: 28.914205
+  type: 'test'
+  ...
+# Subtest: native parser: unquoted DATA keeps Latin-1 bytes
+not ok 43 - native parser: unquoted DATA keeps Latin-1 bytes
+  ---
+  duration_ms: 7.15436
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:65:9'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"kind":"basic","code":16,"message":"Non-ASCII byte outside a string or comment","basicLine":1,"line":1,"filename":"syntax.bas"}
+    + actual - expected
+    
+    + 'error'
+    - 'completed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'completed'
+  actual: 'error'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:69:20)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: native parser: DATA keeps literal tabs and quotes
+not ok 44 - native parser: DATA keeps literal tabs and quotes
+  ---
+  duration_ms: 7.357226
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:65:9'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      Buffer(14) [Uint8Array] [
+        111,
+        110,
+        101,
+    +   32,
+    -   9,
+        116,
+        119,
+        111,
+        58,
+        99,
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 111
+    1: 110
+    2: 101
+    3: 9
+    4: 116
+    5: 119
+    6: 111
+    7: 58
+    8: 99
+    9: 97
+    10: 102
+    11: 233
+    12: 13
+    13: 10
+  actual:
+    0: 111
+    1: 110
+    2: 101
+    3: 32
+    4: 116
+    5: 119
+    6: 111
+    7: 58
+    8: 99
+    9: 97
+    10: 102
+    11: 233
+    12: 13
+    13: 10
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:70:20)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: native parser: compact THEN REM and dotted comments keep Latin-1
+not ok 45 - native parser: compact THEN REM and dotted comments keep Latin-1
+  ---
+  duration_ms: 5.250876
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:65:9'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"kind":"basic","code":16,"message":"Non-ASCII byte outside a string or comment","basicLine":1,"line":1,"filename":"syntax.bas"}
+    + actual - expected
+    
+    + 'error'
+    - 'completed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'completed'
+  actual: 'error'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:69:20)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: native parser: tabs separate statements without changing quoted tabs
+ok 46 - native parser: tabs separate statements without changing quoted tabs
+  ---
+  duration_ms: 6.117084
+  type: 'test'
+  ...
+# Subtest: native parser: valid paired BBCSDL continuation stays available in the interpreter
+ok 47 - native parser: valid paired BBCSDL continuation stays available in the interpreter
+  ---
+  duration_ms: 4.188432
+  type: 'test'
+  ...
+# Subtest: native parser: crunched binary tokens keep variable and keyword boundaries
+ok 48 - native parser: crunched binary tokens keep variable and keyword boundaries
+  ---
+  duration_ms: 4.421423
+  type: 'test'
+  ...
+# Subtest: native parser: tokenized DATA remains literal rather than a second token stream
+not ok 49 - native parser: tokenized DATA remains literal rather than a second token stream
+  ---
+  duration_ms: 5.069161
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:65:9'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"kind":"basic","code":16,"message":"Non-ASCII byte outside a string or comment","basicLine":10,"line":1,"filename":"syntax.bas"}
+    + actual - expected
+    
+    + 'error'
+    - 'completed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'completed'
+  actual: 'error'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/parser-syntax-cases.mjs:69:20)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: native parser: high bytes cannot inject tokens outside literal contexts
+ok 50 - native parser: high bytes cannot inject tokens outside literal contexts
+  ---
+  duration_ms: 10.62624
+  type: 'test'
+  ...
+# Subtest: native parser: decoded binary errors retain stored and physical line identities
+ok 51 - native parser: decoded binary errors retain stored and physical line identities
+  ---
+  duration_ms: 4.777692
+  type: 'test'
+  ...
+# Subtest: binary source reaches the native bundle through both API and CLI
+ok 52 - binary source reaches the native bundle through both API and CLI
+  ---
+  duration_ms: 110.132455
+  type: 'test'
+  ...
+# Subtest: decoded crunched program matches BBCSDL CHAIN of the original binary bytes
+ok 53 - decoded crunched program matches BBCSDL CHAIN of the original binary bytes
+  ---
+  duration_ms: 11.575963
+  type: 'test'
+  ...
+# Subtest: structured source keeps case, strings and indentation while adding a source map
+ok 54 - structured source keeps case, strings and indentation while adding a source map
+  ---
+  duration_ms: 2.605653
+  type: 'test'
+  ...
+# Subtest: CRLF and standalone CR normalize to LF without adding a phantom final line
+ok 55 - CRLF and standalone CR normalize to LF without adding a phantom final line
+  ---
+  duration_ms: 0.541207
+  type: 'test'
+  ...
+# Subtest: an initial BOM is removed; a BOM inside a program is rejected
+ok 56 - an initial BOM is removed; a BOM inside a program is rejected
+  ---
+  duration_ms: 0.872507
+  type: 'test'
+  ...
+# Subtest: blank unnumbered lines retain editor line identity, including consecutive blanks
+ok 57 - blank unnumbered lines retain editor line identity, including consecutive blanks
+  ---
+  duration_ms: 0.300493
+  type: 'test'
+  ...
+# Subtest: explicit line numbers survive with blank separators mapped back to editor lines
+ok 58 - explicit line numbers survive with blank separators mapped back to editor lines
+  ---
+  duration_ms: 0.400124
+  type: 'test'
+  ...
+# Subtest: mixed numbering is rejected in either order and reports the physical editor line
+ok 59 - mixed numbering is rejected in either order and reports the physical editor line
+  ---
+  duration_ms: 0.267153
+  type: 'test'
+  ...
+# Subtest: duplicate, descending, zero and out-of-range numbers cannot corrupt source maps
+ok 60 - duplicate, descending, zero and out-of-range numbers cannot corrupt source maps
+  ---
+  duration_ms: 0.352192
+  type: 'test'
+  ...
+# Subtest: numeric prefixes have explicit semantics instead of guessed expression rewrites
+ok 61 - numeric prefixes have explicit semantics instead of guessed expression rewrites
+  ---
+  duration_ms: 0.351731
+  type: 'test'
+  ...
+# Subtest: Latin-1 literals round-trip as single bytes and Unicode is never silently truncated
+ok 62 - Latin-1 literals round-trip as single bytes and Unicode is never silently truncated
+  ---
+  duration_ms: 0.492654
+  type: 'test'
+  ...
+# Subtest: source control bytes cannot enter the loader while ordinary tabs remain intact
+ok 63 - source control bytes cannot enter the loader while ordinary tabs remain intact
+  ---
+  duration_ms: 0.500596
+  type: 'test'
+  ...
+# Subtest: raw byte limit includes generated line number but does not approximate token compression
+ok 64 - raw byte limit includes generated line number but does not approximate token compression
+  ---
+  duration_ms: 1.32491
+  type: 'test'
+  ...
+# Subtest: line numbering limit counts blank physical lines and ignores the terminating newline
+ok 65 - line numbering limit counts blank physical lines and ignores the terminating newline
+  ---
+  duration_ms: 109.491673
+  type: 'test'
+  ...
+# Subtest: source diagnostics carry stable code, filename, line and column
+ok 66 - source diagnostics carry stable code, filename, line and column
+  ---
+  duration_ms: 0.56968
+  type: 'test'
+  ...
+1..66
+# tests 66
+# suites 0
+# pass 62
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1995.645301

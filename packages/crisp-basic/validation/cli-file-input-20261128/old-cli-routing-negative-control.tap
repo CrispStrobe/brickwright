@@ -1,0 +1,99 @@
+TAP version 13
+# Subtest: file routes preserve actual BBCSDL bytes: accented CRLF
+not ok 1 - file routes preserve actual BBCSDL bytes: accented CRLF
+  ---
+  duration_ms: 373.123587
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:57:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"schemaVersion":1,"status":"error","error":{"message":"/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/file-source-qualification/tmp/crisp-file-source-A4xkAD/source.bbc:1:1: tokenized .bbc binaries use the interpreter format; supply plain-text .bas source to compile","code":"invalid-source-type","filename":"/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/file-source-qualification/tmp/crisp-file-source-A4xkAD/source.bbc","line":1,"column":1,"basicLine":1,"diagnostics":[{"severity":"error","code":"invalid-source-type","message":"tokenized .bbc binaries use the interpreter format; supply plain-text .bas source to compile","filename":"/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/file-source-qualification/tmp/crisp-file-source-A4xkAD/source.bbc","line":1,"column":1,"basicLine":1}]}}
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:65:16)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: accented CR-only complete record
+not ok 2 - file routes preserve actual BBCSDL bytes: accented CR-only complete record
+  ---
+  duration_ms: 76.42654
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:57:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    CrispBASIC: /workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/file-source-qualification/tmp/crisp-file-source-5ni46J/source.bbc:1:14: raw control byte 0x80 is not allowed in source
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    interpreterFileRoutes (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:40:12)
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:63:15)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: file routes preserve actual BBCSDL bytes: ASCII CR-only complete records
+not ok 3 - file routes preserve actual BBCSDL bytes: ASCII CR-only complete records
+  ---
+  duration_ms: 102.639993
+  type: 'test'
+  location: '/workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:57:5'
+  failureType: 'testCodeFailure'
+  error: |-
+    CrispBASIC: /workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/.build/file-source-qualification/tmp/crisp-file-source-gHjKhv/source.bbc:2: explicit line numbers must be unique and strictly increasing
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    interpreterFileRoutes (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:40:12)
+    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/crispbasic-file-input-fix/tests/file-source-native.test.mjs:63:15)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: binary file routes execute real tokenized records while compile refuses them before output
+ok 4 - binary file routes execute real tokenized records while compile refuses them before output
+  ---
+  duration_ms: 245.509195
+  type: 'test'
+  ...
+# Subtest: the pinned upstream BBCSDL binary library remains a binary file input
+ok 5 - the pinned upstream BBCSDL binary library remains a binary file input
+  ---
+  duration_ms: 1.923944
+  type: 'test'
+  ...
+# Subtest: corrupt UTF-8 and controls are refused at their source position by every file route
+ok 6 - corrupt UTF-8 and controls are refused at their source position by every file route
+  ---
+  duration_ms: 494.338918
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 3
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1408.330524
