@@ -13,7 +13,7 @@
 // so a Node test drives this without a DOM or the network.
 
 import {activateConfig, defaultImageFetcher} from './activate.js';
-import {picoBasicCommands} from './pico-basic-source.js';
+import {picoBasicProfileCommands} from './pico-basic-source.js';
 import {ubasicSource} from './ubasic-source.js';
 export function runCpmCom(config, bytes) {
     const url = 'local-media:compiled.com';
@@ -94,7 +94,8 @@ export async function runMachineConfig(config, opts = {}) {
         if (!bm.picoBasicConsole || detail.kind !== 'rp2040js' || bm.slot !== 'flash') {
             throw new Error('BASIC source needs compatible Pico UART firmware.');
         }
-        detail.picoBasicCommands = picoBasicCommands(opts.picoBasicSource, bm.picoBasicConsole);
+        detail.picoBasicCommands = picoBasicProfileCommands(opts.picoBasicSource,
+            {dialect: bm.picoBasicConsole, library: opts.picoBasicLibrary});
     }
     if (bm.dosFastStart) detail.dosFastStart = true;
     if (bm.x86Variant) detail.x86Variant = bm.x86Variant;
