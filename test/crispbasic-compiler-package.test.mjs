@@ -9,12 +9,16 @@ import {pathToFileURL} from 'node:url';
 import test from 'node:test';
 import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
 
-async function fixture(t) {
+async function fixture(t, {gitEnv = process.env} = {}) {
     const directory = await mkdtemp(path.join(tmpdir(), 'crispbasic-compiler-package-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const source = path.join(directory, 'upstream');
     await mkdir(source);
-    const git = (...args) => execFileSync('git', ['-C', source, ...args], {encoding: 'utf8'}).trim();
+    // The subject is real local Git history, as used by the source packager.
+    // Missing Git and a rejected Git command both fail preparation below.
+    // gate-shapes-allow: actual temporary repository; tool failure never yields a fixture.
+    const git = (...args) => execFileSync('git', ['-C', source, ...args],
+        {encoding: 'utf8', env: gitEnv, stdio: 'pipe'}).trim();
     git('init', '--quiet');
     git('config', 'user.name', 'Compiler packaging test');
     git('config', 'user.email', 'compiler-test@example.invalid');
@@ -40,6 +44,27 @@ async function fixture(t) {
     return {directory, source, git, contents, lock,
         options: {lockPath, cacheRoot: path.join(directory, 'cache'), destination: path.join(directory, 'assets')}};
 }
+
+test('compiler packaging fixture fails closed when Git is absent', async t => {
+    const emptyPath = await mkdtemp(path.join(tmpdir(), 'compiler-git-absent-'));
+    t.after(() => rm(emptyPath, {recursive: true, force: true}));
+    const gitEnv = Object.fromEntries(Object.entries(process.env)
+        .filter(([name]) => name.toLowerCase() !== 'path'));
+    gitEnv.PATH = emptyPath;
+    await assert.rejects(fixture(t, {gitEnv}), error => {
+        assert.equal(error.code, 'ENOENT');
+        return true;
+    });
+});
+
+test('compiler packaging fixture fails closed on a real nonzero Git result', async t => {
+    const gitEnv = {...process.env, GIT_CONFIG_COUNT: 'not-an-integer'};
+    await assert.rejects(fixture(t, {gitEnv}), error => {
+        assert.ok(Number.isInteger(error.status) && error.status !== 0);
+        assert.match(String(error.stderr), /GIT_CONFIG_COUNT/);
+        return true;
+    });
+});
 
 test('default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds', async t => {
     const f = await fixture(t);
