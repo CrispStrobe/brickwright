@@ -35,14 +35,11 @@ export const claimProblems = (name, text) => {
     return out;
 };
 
-/** Every regular claim file directly under root/lanes, oldest first. */
+/** Every claim under root/lanes, oldest first: {file, date, slug, title, text}. */
 export const listClaims = root => {
     const dir = path.join(root, LANES_DIR);
     if (!existsSync(dir)) return [];
-    const files = readdirSync(dir, {withFileTypes: true})
-        .filter(entry => entry.isFile() && entry.name.endsWith('.md') && !NON_CLAIMS.has(entry.name))
-        .map(entry => entry.name).sort();
-    return files.map(f => {
+    return readdirSync(dir).filter(f => f.endsWith('.md') && !NON_CLAIMS.has(f)).sort().map(f => {
         const text = readFileSync(path.join(dir, f), 'utf8');
         const m = f.match(CLAIM_NAME);
         const first = text.split('\n').find(l => l.trim()) || '';
@@ -57,15 +54,7 @@ export const lanesProblems = root => {
     const dir = path.join(root, LANES_DIR);
     if (!existsSync(dir)) return [`no ${LANES_DIR}/ directory`];
     const out = [];
-    for (const entry of readdirSync(dir, {withFileTypes: true})) {
-        // Nested evidence is not a claim. Its code still has ordinary Build
-        // trigger coverage; this reader never recursively admits or reads it.
-        if (entry.isDirectory()) continue;
-        const f = entry.name;
-        if (!entry.isFile()) {
-            out.push(`${LANES_DIR}/${f}: a claim must be a regular file`);
-            continue;
-        }
+    for (const f of readdirSync(dir)) {
         if (NON_CLAIMS.has(f)) continue;
         out.push(...claimProblems(f, readFileSync(path.join(dir, f), 'utf8')));
     }

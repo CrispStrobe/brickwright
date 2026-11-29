@@ -1,30 +1,33 @@
-# Read lane claims without reading evidence directories
+# Reconcile qualification evidence with the strict lane registry
 
-Owner: CrispBASIC integration lane. Base:
-`b2458db4038c7a07e6857d832bffcc5f49fa4e8a`.
+Owner: CrispBASIC integration lane.
 
-The board prerequisite's hosted unit shard 4 failed while the shared lane
-reader tried to read an evidence directory as a claim. The reader now examines
-regular files directly under `lanes/`, ignores evidence directories, and
-refuses nonregular root entries. Every regular claim still receives the
-existing name, calendar-date, content and local-path checks. Nested files keep
-their ordinary Build triggers.
+The completed board Build at `88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea`
+found qualification evidence stored in the dated claim registry. Two repairs
+were independently saved. The first, `1a4f3d454a7c0f7321439d1767911202eee32cec`,
+made the reader distinguish claims from evidence directories. Its source,
+four byte-preserving moves and local results remain in normal Git ancestry
+and the unchanged [historical receipt](../docs/receipts/crispbasic-lanes-evidence-layout-20261128.json).
 
-Three existing Markdown records move to dated claim filenames. The raw PR
-#1868 driver TAP moves under the existing browser-profile evidence directory.
-All four moves preserve the complete original file bytes, Git blob identities,
-source references and historical outcomes. No recorded measurement is updated.
+The final composition selects the stricter layout in
+`d167d37e0282ce529ae8ecae58e860d22cbf745d`: all 43 evidence payloads are under
+`docs/validation/`, and the original lane reader, validator and negative
+tests are unchanged. The three alternative dated evidence names and the
+alternative TAP destination are resolved to that revision's documented
+destinations. No duplicate capture, changed historical measurement or new
+source-pin exception is introduced.
 
-Scope: `scripts/lib/lanes.mjs`, `test/lanes-claims.test.mjs`, those four paths,
-this claim and its bounded qualification receipt. The compiler composition has
-one additional claim-only rename, owned by the composing agent.
+The existing board-target claim records all 43 original paths, canonical
+destinations and preserved Git blobs. This claim records the reconciliation
+decision; it does not introduce a directory exemption. Every genuine dated
+claim remains in the registry, including this decision record.
 
-Local qualification passed all 20 claim/trigger checks and all 65 supplier
-policy checks, with zero failures or skips. The regressions cover ordinary and
-Markdown-shaped evidence directories; malformed root filenames, dates, empty
-claims and local paths; symlinked claims; and nested code/evidence Build
-triggers. The [receipt](../docs/receipts/crispbasic-lanes-evidence-layout-20261128.json)
-retains source identities, byte-preserving move hashes and complete local logs.
+The composition also retains both independently reviewed documentation
+trigger histories, all four measured GUI-scope declarations, both Arcade
+provenance regression suites, and the canonical repository correction in
+all five mandatory authoring drivers. Existing equality checks, scenario
+bodies, time limits and producer acquisition are unchanged.
 
-The owning agent will compose this repair into the prerequisite and compiler
-lanes. Hosted qualification remains required for those final composed heads.
+Historical local and hosted receipts keep their original source identities.
+The successor head requires the complete selected Build and runtime checks
+before landing; no predecessor browser execution is credited to it.
