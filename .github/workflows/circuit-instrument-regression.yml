@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: CrispStrobe/bw-circuit-ui
-          ref: 023b7d0fa9a9771ba4548280f221f067e1fc9e3c
+          ref: 3a21d13f3df0c70e369880a80e15d1ae97eae5b6
           path: admitted-sources/bw-circuit-ui
           persist-credentials: false
       - name: Install locked consumer and independent oracle
