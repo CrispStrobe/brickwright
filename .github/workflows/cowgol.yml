@@ -164,11 +164,15 @@ jobs:
           repository: CrispStrobe/cowgol
           ref: 89b13e71030f929b40f82018a19b5b3386650342
           path: _cowgol
+      - name: Read the committed GUI machine pin
+        id: board-pin
+        run: |
+          node -e 'const sha = require("./vendor-pins.json")["bw-board"]; if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Invalid bw-board commit"); console.log("sha=" + sha);' >> "$GITHUB_OUTPUT"
       - name: Checkout the exact GUI machine
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: CrispStrobe/bw-board
-          ref: d21d6d8b819263eb08231134b7556efa82289a90
+          ref: ${{ steps.board-pin.outputs.sha }}
           path: _bw_board
       - name: Prepare the native compiler and local HTTP service
         run: |
