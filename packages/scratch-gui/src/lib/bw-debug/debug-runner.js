@@ -1628,6 +1628,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         disposeTerminal?.();
         disposeTerminal = null;
         delete runner.terminal;
+        delete runner.captureFloppy;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
         const selectedTargetKind = selectDebugTargetKind(device, targetKind);
@@ -3189,8 +3190,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             readyMsg = S('ready.tali');
         }
 
+        const wiredBoard = bootMedia?.wired6502Board;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
-            declaredMachine ? {board: null, why: 'library machine map'} : designerBoard();
+            declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+        if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
         if (db.board) {
             targetOpts.board = db.board;
             // Machine targets drive the designer's real board rather than a
@@ -3243,7 +3246,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         if (targetOpts.py65mon) runner.console6502Source = 'py65mon';
         if ((bootMedia?.profile === 'eater' && bootMedia.name === 'basic.rom') ||
-            (declaredMachine && await isBundledMicrosoftBasic(targetOpts.rom))) {
+            await isBundledMicrosoftBasic(targetOpts.rom)) {
             const {MS_PROFILE} = await import('bw-board/basic-machine-runner.js');
             basicStartup = createBasicStartup(MS_PROFILE.bootPrompts);
             runner.sendBasicLine = line => runner.sendSerial(microsoftBasicLine(line));
@@ -3274,6 +3277,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const isCpmSystem = bootMedia && bootMedia.profile === 'cpm-system';
         const isCom = !isCpmSystem && bootMedia && (bootMedia.slot === 'com' || bootMedia.profile === 'cpm');
         const spectrum = bootMedia?.spectrum;
+        const declaredMachine = bootMedia?.machineConfigZ80;
+        const wiredBoard = bootMedia?.wiredZ80Board;
         const blink = bootMedia?.asmBlink;
         if (spectrum) {
             targetOpts.config = spectrum.kind === 'zx128' ? {clockHz: 3_546_900, zx128: true}
@@ -3324,10 +3329,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 const {SEARLE} = await import('bw-board/z80-machine.js');
                 targetOpts.config = blink.config || {...SEARLE,
                     ports: [...SEARLE.ports, {kind: 'latch', name: 'blink', at: 1}]};
-            } else if (machineConfig) targetOpts.config = benchConfigZ80();
+            } else if (declaredMachine) targetOpts.config = declaredMachine;
+            else if (machineConfig) targetOpts.config = benchConfigZ80();
             readyMsg = S('ready.romOnMap', {
                 name: bootMedia.name || S('noun.rom'),
-                map: S(machineConfig ? 'map.extracted' : 'map.searle')
+                map: declaredMachine ? 'library machine map' : S(machineConfig ? 'map.extracted' : 'map.searle')
             });
         } else if (machineConfig) {
             setStatus('attaching', S('boot.extractedZ80'));
@@ -3342,7 +3348,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
 
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
-            designerBoard();
+            declaredMachine ? {board: null, why: 'library machine map'} : designerBoard();
+        if (wiredBoard && (db.board !== wiredBoard || !machineConfig)) throw new Error('The Z80 circuit changed before boot.');
+        if (declaredMachine && typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board) {
             targetOpts.board = db.board;
             board = db.board;
@@ -3629,8 +3637,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const { PCXT8086 } =
                 await import(/* webpackChunkName: "bw-board" */ 'bw-board/i8086-machine.js');
             const img = await resolveMediaImage(bootMedia);
-            const res = await fetch(new URL('static/roms/i8086-bios.bin', document.baseURI).href);
-            if (!res.ok) throw new Error(`Failed to load i8086-bios.bin: HTTP ${res.status}`);
+            const res = await fetch(new URL('static/roms/i8086-xt-bios.bin', document.baseURI).href);
+            if (!res.ok) throw new Error(`Failed to load i8086-xt-bios.bin: HTTP ${res.status}`);
             const bios = new Uint8Array(await res.arrayBuffer());
             targetOpts.config = PCXT8086;
             targetOpts.rom = bios;
@@ -3771,8 +3779,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
                 if (priorInt) priorInt(ev);
             };
-            machine.chips.fdc1.insert(0, floppyBoot.bytes, floppyBoot.geom);
+            const fdc = machine.chips.fdc1;
+            fdc.insert(0, new Uint8Array(floppyBoot.bytes), floppyBoot.geom);
             machine.reset();
+            const captureFloppy = () => {
+                if (destroyed || runner.captureFloppy !== captureFloppy || i8086ExecutionResult !== result) {
+                    throw new Error('The floppy session is closed.');
+                }
+                const image = fdc.drives[0]?.image;
+                if (!(image instanceof Uint8Array)) throw new Error('No floppy is mounted in drive A:');
+                if (fdc.phase !== 'command' || fdc.cmdBuf.length || fdc.exec) {
+                    throw new Error('The floppy drive is busy. Wait for disk activity to finish, then try again.');
+                }
+                return new Uint8Array(image);
+            };
+            runner.captureFloppy = captureFloppy;
         }
         wireMachineBench(result, createDebugSession);
         const machine = result.adapter?.machine || result.target?.machine;
@@ -3869,13 +3890,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // (40K) exactly as the CLI qualification does, leaving every other
         // region untouched. functionalInstructionCycles matches the receipt.
         const base = PCAT80386_EXPERIMENTAL_4M_HDD_FREEDOS_VGA;
-        const hdGeom = (bootMedia && bootMedia.geometry) ||
+        const hddBytes = isHdd ? bootImg.bytes : bootMedia?.i80386Media?.hdd;
+        const hdGeom = (isHdd ? bootMedia.geometry : bootMedia?.i80386HddGeometry) ||
             { cylinders: 306, heads: 4, sectors: 17 };
         // Type-47 CMOS drive-C geometry, byte-for-byte as the CLI qualification
         // sets it, so the Bochs BIOS builds a real FDPT for drive 0 and FreeDOS
-        // mounts the partition as C:. Only applied for a hard-disk boot; a
-        // floppy boot instead selects the floppy and its drive density.
-        const hdCmos = isHdd ? (g => [
+        // mounts the partition as C:. A boot floppy can share the AT with the
+        // hard disk, in which case the CMOS boot order tries A: first.
+        const hdCmos = hddBytes ? (g => [
+            [0x12, 0xf0],
+            [0x3d, 0x21],
             [0x19, 47],
             [0x1b, g.cylinders & 0xff], [0x1c, (g.cylinders >> 8) & 0xff],
             [0x1d, g.heads & 0xff],
@@ -3893,17 +3917,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 ...base.regions.filter(r => !(r.kind === 'rom' && r.start === 0xc0000)),
                 { kind: 'rom', start: 0xc0000, end: 0xc9fff },
             ],
-            chips: withI80386MouseCmos(base.chips,
-                isHdd ? [[0x3d, 0x21], [0x12, 0xf0], ...hdCmos] : isFloppy ? i80386FloppyCmos(floppyGeom) : []),
+            chips: withI80386MouseCmos(base.chips, [
+                ...(isFloppy ? i80386FloppyCmos(floppyGeom) : []),
+                ...hdCmos
+            ]),
         };
 
         const targetOpts = { config };
         if (bootMedia?.nativeBlocks === true) targetOpts.nativeBlocks = true;
-        // A hard-disk boot attaches its image as the ATA16 drive at construction
-        // (the adapter reads opts.ataImage/ataGeometry). A floppy is inserted
-        // into the µPD765 after construction, below.
-        if (isHdd) {
-            targetOpts.ataImage = bootImg.bytes;
+        // The adapter attaches the hard disk at construction. The boot floppy
+        // is inserted into the FDC before reset.
+        if (hddBytes) {
+            targetOpts.ataImage = hddBytes;
             targetOpts.ataGeometry = hdGeom;
         }
         const db = designerBoard();
@@ -3993,6 +4018,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         wireMachineBench(result, createDebugSession);
         if (typeof result.adapter?.mouseIn === 'function' && machine.canTakeMouse?.()) {
             runner.mouseIn = event => result.adapter.mouseIn(event);
+        }
+        if (entries.floppy && typeof result.adapter.captureFloppy === 'function') {
+            const captureFloppy = () => {
+                if (destroyed || runner.captureFloppy !== captureFloppy || i8086ExecutionResult !== result) {
+                    throw new Error('The floppy session is closed.');
+                }
+                return result.adapter.captureFloppy();
+            };
+            runner.captureFloppy = captureFloppy;
         }
         const name = bootMedia.name || S('noun.floppy');
         const readyMsg = bootMedia.slot === 'floppy'

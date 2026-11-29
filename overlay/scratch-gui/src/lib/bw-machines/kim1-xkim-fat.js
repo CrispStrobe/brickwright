@@ -8,6 +8,7 @@ export const XKIM_SHORT_NAME = /^[a-z0-9_-]{1,8}(\.[a-z0-9_-]{1,3})?$/i;
 
 const mbrFatTypes = new Set([0x01, 0x04, 0x06, 0x0b, 0x0c, 0x0e]);
 const physicalSectorSize = 512;
+const dosFileLimit = 256 * 1024;
 const fail = reason => { throw new Error(`xKIM FAT image: ${reason}`); };
 
 function readVolume (disk, start, end) {
@@ -71,7 +72,7 @@ function locateVolume (disk) {
 const readShortName = (bytes, offset, length) =>
     String.fromCharCode(...bytes.subarray(offset, offset + length)).replace(/ +$/, '');
 
-function openFat (bytes) {
+function openFat (bytes, fileLimit = XKIM_FILE_LIMIT) {
     if (bytes.length > XKIM_FAT_IMAGE_LIMIT) fail('choose an image up to 128 MiB.');
     const disk = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const volume = locateVolume(disk);
@@ -143,7 +144,7 @@ function openFat (bytes) {
         }
         if (files.has(name)) fail(`duplicate filename ${name}.`);
         const size = disk.getUint32(offset + 28, true);
-        if (size > XKIM_FILE_LIMIT) fail(`${name} exceeds the 64 KiB file limit.`);
+        if (size > fileLimit) fail(`${name} exceeds the ${fileLimit / 1024} KiB file limit.`);
         totalBytes += size;
         if (files.size >= XKIM_FILE_COUNT || totalBytes > XKIM_TOTAL_LIMIT) {
             fail('the root files exceed 64 files or 2 MiB in total.');
@@ -155,7 +156,15 @@ function openFat (bytes) {
 }
 
 export function readXkimFatImage (bytes) {
-    const fat = openFat(bytes);
+    return readFatRootFiles(bytes, XKIM_FILE_LIMIT);
+}
+
+export function readDosFloppyFiles (bytes) {
+    return readFatRootFiles(bytes, dosFileLimit);
+}
+
+function readFatRootFiles (bytes, fileLimit) {
+    const fat = openFat(bytes, fileLimit);
     const {clusterSize} = fat.volume;
     return Array.from(fat.files, ([name, entry]) => {
         const data = new Uint8Array(entry.size);
@@ -232,7 +241,15 @@ function updateFsInfo (fat) {
 }
 
 export function writeXkimFatImage (source, files) {
-    const fat = openFat(source);
+    return writeFatRootFiles(source, files, XKIM_FILE_LIMIT);
+}
+
+export function writeDosFloppyFiles (source, files) {
+    return writeFatRootFiles(source, files, dosFileLimit);
+}
+
+function writeFatRootFiles (source, files, fileLimit) {
+    const fat = openFat(source, fileLimit);
     const {bits, clusterSize, copies, fatOffset, fatSectors, sectorSize, activeFat, mirrored, rootCluster} = fat.volume;
     const changes = [];
     const names = new Set();
@@ -242,7 +259,7 @@ export function writeXkimFatImage (source, files) {
         const name = file.name.toUpperCase();
         if (!XKIM_SHORT_NAME.test(file.name) || names.has(name)) fail('session files need unique 8.3 names.');
         names.add(name);
-        if (file.bytes.length > XKIM_FILE_LIMIT) fail(`${name} exceeds the 64 KiB file limit.`);
+        if (file.bytes.length > fileLimit) fail(`${name} exceeds the ${fileLimit / 1024} KiB file limit.`);
         if (fat.directories.has(name)) fail(`${name} is already a directory.`);
         const entry = fat.files.get(name);
         totalBytes += file.bytes.length - (entry?.size ?? 0);
@@ -263,7 +280,7 @@ export function writeXkimFatImage (source, files) {
     const output = new Uint8Array(source);
     if (!changes.length) return output;
     const disk = new DataView(output.buffer);
-    const resultFat = openFat(output);
+    const resultFat = openFat(output, fileLimit);
     const setCluster = (cluster, next) => {
         const count = mirrored ? copies : 1;
         for (let copy = 0; copy < count; copy++) {

@@ -3,8 +3,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
+import JSZip from 'jszip';
+import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
+import {readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
+import {readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
+import {libraryLicenseUrl, libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 
 test('the night-light browser gate inspects the complete bounded part element', () => {
@@ -67,4 +73,358 @@ test('Start 386 runs the bundled BIOS as the boot slot without requiring any dis
             detail.bootCompletion.resolve();
         }
     });
+});
+
+test('ALICE requires the exact FreeDOS 1.4 boot media before fetching guest files', async () => {
+    await assert.rejects(createAlicePascalMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+    await assert.rejects(createAlicePascalMachine(new Blob([new Uint8Array(1228800)])), /floppy checksum differs/);
+    await assert.rejects(createAlicePascalMachine(new Blob([new Uint8Array(23624258)])), /ZIP checksum differs/);
+});
+
+test('OpenGEM is an on-demand 80386 guest with linked desktop and mouse sources', async () => {
+    const item = libraryMedia.find(item => item.id === 'opengem');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'GPL-2.0-or-later');
+    assert.match(libraryLicenseUrl(item), /OPENGEM7-RC3[/]LICENSE[.]TXT$/);
+    assert.equal(item.supportSource.title, 'CuteMouse');
+    await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1228800)])), /floppy checksum differs/);
+});
+
+test('8086 floppy launch reports attachment failures and retains its declared controller display', async () => {
+    const geometry = {cylinders: 80, heads: 2, sectors: 9, bytesPerSector: 512};
+    const config = fromMediaManifest({
+        machine: 'i8086', machineConfig: 'PCXT8086',
+        slots: {floppy: {url: 'local-media:floppy', geometry}},
+        widgets: [{name: 'PC CGA', type: 'simplevga', source: 'video'}]
+    });
+    const bytes = new Uint8Array(720 * 1024);
+    const opts = {fetcher: async () => ({bytes}), awaitBoot: true};
+    await runMachineConfig(config, {...opts, dispatch: detail => {
+        assert.equal(detail.kind, 'i8086');
+        assert.equal(detail.slotId, 'floppy');
+        assert.equal(detail.bytes, bytes);
+        assert.deepEqual(detail.geometry, geometry);
+        assert.equal(detail.widgets[0].name, 'PC CGA');
+        detail.bootCompletion.resolve();
+    }});
+    await assert.rejects(runMachineConfig(config, {...opts, dispatch: detail =>
+        detail.bootCompletion.reject(new Error('floppy controller unavailable'))}), /floppy controller unavailable/);
+});
+
+test('Zmiy requires the XT FreeDOS boot image and the local game archive', async () => {
+    const item = libraryMedia.find(item => item.id === 'zmiy');
+    assert.equal(item.machine, 'i8086');
+    assert.equal(item.license, 'BSD-2-Clause');
+    assert.match(item.guestPackage.url, /v0[.]85[.]2/);
+    await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1228800)])), /720k/);
+});
+
+test('Sudoku86 uses the AT floppy and links to the original game and PS/2 driver source', async () => {
+    const item = libraryMedia.find(item => item.id === 'sudoku86');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'BSD-2-Clause');
+    assert.match(item.guestPackage.url, /v1[.]0[.]3/);
+    assert.equal(item.supportSource.title, 'CuteMouse');
+    assert.ok(!item.guestPackage.localOnly);
+    await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
+});
+
+test('FreeDOS guest packages verify the archive and extract only the declared members', async () => {
+    const archive = new JSZip();
+    archive.file('game/start.exe', Uint8Array.of(1, 2, 3));
+    archive.file('game/readme.txt', 'not requested');
+    const bytes = await archive.generateAsync({type: 'uint8array'});
+    const file = new Blob([bytes]);
+    const release = {
+        title: 'Test guest 1.0', name: 'Test guest', size: file.size, sha256: await sha256Hex(bytes),
+        directory: 'game', files: ['start.exe']
+    };
+    assert.deepEqual(await readFreedosGuestPackage(file, release), [
+        {name: 'START.EXE', bytes: Uint8Array.of(1, 2, 3)}
+    ]);
+    assert.deepEqual(await readFreedosGuestPackage(file, {...release, directory: '', files: ['game/start.exe']}), [
+        {name: 'START.EXE', bytes: Uint8Array.of(1, 2, 3)}
+    ]);
+    await assert.rejects(readFreedosGuestPackage(new Blob([new Uint8Array(file.size)]), release), /checksum differs/);
+    await assert.rejects(readFreedosGuestPackage(file, {...release, files: ['missing.exe']}), /missing missing[.]exe/);
+});
+
+test('PDOS/86 only passes its verified local 360 KiB image to the XT and Controller', async () => {
+    const item = libraryMedia.find(item => item.id === 'pdos86');
+    assert.equal(item.machine, 'i8086');
+    assert.equal(item.license, 'CC0-1.0');
+    assert.match(libraryLicenseUrl(item), /readme[.]txt$/);
+    const descriptor = item.localFloppy;
+    assert.equal(descriptor.url, 'https://www.pdos.org/flop360.img');
+    await assert.rejects(readLibraryFloppy(new Blob(), item), /360 KiB/);
+    const bytes = new Uint8Array(360 * 1024);
+    const file = new Blob([bytes]);
+    await assert.rejects(readLibraryFloppy(file, item), /checksum differs/);
+
+    const synthetic = {...descriptor, sha256: await sha256Hex(bytes)};
+    const {config, fetcher} = await readLibraryFloppy(file, {...item, localFloppy: synthetic});
+    assert.equal(config.machineConfig, 'PCXT8086');
+    await runMachineConfig(config, {fetcher, awaitBoot: true, dispatch: detail => {
+        assert.equal(detail.kind, 'i8086');
+        assert.equal(detail.slotId, 'floppy');
+        assert.deepEqual(detail.geometry, {cylinders: 40, heads: 2, sectors: 9, bytesPerSector: 512});
+        assert.deepEqual(detail.bytes, bytes);
+        assert.equal(detail.widgets[0].source, 'video');
+        detail.bootCompletion.resolve();
+    }});
+});
+
+test('PDOS/86 AT mounts the same verified floppy through the clock-equipped profile', async () => {
+    const xt = libraryMedia.find(item => item.id === 'pdos86');
+    const at = libraryMedia.find(item => item.id === 'pdos86-at');
+    assert.equal(at.machine, 'i80386');
+    assert.deepEqual(at.localFloppy, xt.localFloppy);
+    const bytes = new Uint8Array(360 * 1024);
+    const sample = {...at, localFloppy: {...at.localFloppy, sha256: await sha256Hex(bytes)}};
+    const {config, fetcher} = await readLibraryFloppy(new Blob([bytes]), sample);
+    assert.equal(config.machineConfig, 'freedos-vga');
+    assert.equal(config.bios.kind, 'bochs-lgpl');
+    await runMachineConfig(config, {fetcher, awaitBoot: true, dispatch: detail => {
+        assert.equal(detail.kind, 'i80386');
+        assert.equal(detail.slotId, 'floppy');
+        assert.deepEqual(detail.geometry, {cylinders: 40, heads: 2, sectors: 9, bytesPerSector: 512});
+        assert.deepEqual(detail.bytes, bytes);
+        assert.equal(detail.widgets[0].source, 'video');
+        detail.bootCompletion.resolve();
+    }});
+});
+
+test('Berkeley Logo uses an XT with the 1.2 MB FreeDOS disk and publisher archive', async () => {
+    const item = libraryMedia.find(item => item.id === 'berkeley-logo-dos');
+    assert.equal(item.machine, 'i8086');
+    assert.equal(item.license, 'GPL-2.0-or-later');
+    assert.equal(libraryLicenseUrl(item), 'https://people.eecs.berkeley.edu/~bh/downloads/blogo.exe');
+    await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
+    await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1200 * 1024)])), /floppy checksum differs/);
+});
+
+test('Sopwith uses a locally supplied original ZIP and the XT 1.2 MB boot disk', async () => {
+    const item = libraryMedia.find(item => item.id === 'sopwith-dos');
+    assert.equal(item.machine, 'i8086');
+    assert.equal(item.license, 'GPL-2.0-or-later');
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.match(item.guestPackage.url, /original-files[/]swauth[.]zip$/);
+    assert.match(item.supportSource.url, /original-files[/]gplsrc[.]zip$/);
+    await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
+});
+
+test('386 floppy boot passes a companion hard disk and its own geometry', async () => {
+    const floppy = new Uint8Array(2);
+    const hdd = new Uint8Array(3);
+    const floppyGeometry = {cylinders: 80, heads: 2, sectors: 15, bytesPerSector: 512};
+    const hddGeometry = {cylinders: 500, heads: 8, sectors: 17};
+    const config = fromMediaManifest({
+        title: 'AT floppy and hard disk', machine: 'i80386', bios: {kind: 'bochs-lgpl'},
+        slots: {
+            floppy: {url: 'local-media:floppy', geometry: floppyGeometry},
+            hdd: {url: 'local-media:hdd', geometry: hddGeometry}
+        },
+        bootOrder: ['floppy', 'hdd']
+    });
+    await runMachineConfig(config, {
+        fetcher: async ({url}) => ({bytes: url.endsWith(':hdd') ? hdd : floppy}),
+        awaitBoot: true,
+        dispatch: detail => {
+            assert.equal(detail.slotId, 'floppy');
+            assert.deepEqual(detail.geometry, floppyGeometry);
+            assert.deepEqual(detail.i80386HddGeometry, hddGeometry);
+            assert.equal(detail.i80386Media.hdd, hdd);
+            detail.bootCompletion.resolve();
+        }
+    });
+});
+
+test('uHex requires the selected FreeDOS package and pins the original download', async () => {
+    const entry = libraryMedia.find(row => row.id === 'uhex-dos');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.guestPackage.localOnly, true);
+    assert.match(entry.guestPackage.url, /repositories\/1\.4\/edit\/uhex\.zip$/);
+    assert.equal(entry.license, 'BSD-2-Clause');
+    const {createUhexMachine} = await import('../overlay/scratch-gui/src/lib/bw-machines/uhex-dos.js');
+    await assert.rejects(createUhexMachine(new Blob([]), undefined, new Blob([])), /120m\/x86BOOT/);
+});
+
+test('the local XT floppy picker mounts each supported raw geometry and rejects other sizes', async () => {
+    const {readLocalXtFloppy} = await import('../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js');
+    for (const [size, cylinders, sectors] of [[360, 40, 9], [720, 80, 9], [1200, 80, 15], [1440, 80, 18]]) {
+        const bytes = new Uint8Array(size * 1024);
+        bytes[bytes.length - 1] = 42;
+        const file = new Blob([bytes]);
+        file.name = 'saved.img';
+        const {config, fetcher} = await readLocalXtFloppy(file);
+        const {detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
+        assert.equal(detail.kind, 'i8086');
+        assert.deepEqual(detail.geometry, {cylinders, sectors, heads: 2, bytesPerSector: 512});
+        assert.deepEqual(detail.bytes, bytes);
+    }
+    await assert.rejects(readLocalXtFloppy(new Blob([new Uint8Array(512)])), /raw 360 KiB/);
+});
+
+test('AMB book selection accepts the authored book and rejects incomplete or oversized files', async () => {
+    const {readFile} = await import('node:fs/promises');
+    const {readAmbBook} = await import('../overlay/scratch-gui/src/lib/bw-machines/amb-dos.js');
+    const source = await readFile(new URL('../overlay/scratch-gui/static/roms/brickwright-manual.amb', import.meta.url));
+    assert.deepEqual(await readAmbBook(new Blob([source])), new Uint8Array(source));
+    await assert.rejects(readAmbBook(new Blob([source.subarray(0, 25)])), /up to 64 KiB/);
+    await assert.rejects(readAmbBook(new Blob([source.subarray(0, -1)])), /extends outside/);
+    const noIndex = Buffer.from(source);
+    noIndex.write('empty.ama', noIndex.indexOf('index.ama'), 'ascii');
+    await assert.rejects(readAmbBook(new Blob([noIndex])), /requires an index/);
+});
+
+test('TinyASM is a local 8086 guest and accepts bounded ASCII source with DOS line endings', async () => {
+    const {readTinyasmSource} = await import('../overlay/scratch-gui/src/lib/bw-machines/tinyasm-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'tinyasm-dos');
+    assert.equal(entry.machine, 'i8086');
+    assert.equal(entry.guestPackage.localOnly, true);
+    assert.equal(entry.guestFile.accept, '.asm');
+    const decode = bytes => new TextDecoder().decode(bytes);
+    assert.match(decode(await readTinyasmSource()), /Hello from the XT!/);
+    assert.equal(decode(await readTinyasmSource(new Blob(['org 100h\nret\r']))), 'org 100h\r\nret\r\n');
+    await assert.rejects(readTinyasmSource(new Blob(['a'.repeat(16385)])), /16 KiB/);
+    await assert.rejects(readTinyasmSource(new Blob([''])), /nonempty/);
+    await assert.rejects(readTinyasmSource(new Blob(['\u0000'])), /ASCII/);
+    await assert.rejects(readTinyasmSource(new Blob(['Grüße'])), /ASCII/);
+});
+
+test('TinyASM Code opens uploaded source and its rebuild keeps the original guest media requirements', async () => {
+    const {readTinyasmCode} = await import('../overlay/scratch-gui/src/lib/bw-machines/tinyasm-dos.js');
+    const code = await readTinyasmCode(undefined, undefined, new Blob(['org 0x100\r\nret']));
+    assert.equal(code.language, 'asm');
+    assert.equal(code.machine, 'i8086');
+    assert.equal(code.text, 'org 0x100\nret\n');
+    await assert.rejects(code.rebuild('org 0x100\nret'), /720k[/]x86BOOT[.]img/);
+    const abort = new AbortController();
+    abort.abort();
+    await assert.rejects(code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+});
+
+test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on the AT profile', async () => {
+    const entry = libraryMedia.find(item => item.id === 'mikeos-4.7');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.license, 'BSD-3-Clause');
+    assert.match(libraryLicenseUrl(entry), /mikeos[.]sourceforge[.]net\/LICENSE[.]TXT$/);
+    const bytes = new Uint8Array(1440 * 1024);
+    bytes[512] = 42;
+    const member = entry.localFloppy.archive.member;
+    const zip = new JSZip();
+    zip.file(member, bytes);
+    const archived = await zip.generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    const sample = {...entry, localFloppy: {...entry.localFloppy, sha256: await sha256Hex(bytes),
+        archive: {member, size: archived.length, sha256: await sha256Hex(archived)}}};
+    for (const media of [bytes, archived]) {
+        const {config, fetcher} = await readLibraryFloppy(new Blob([media]), sample);
+        assert.equal(config.machineConfig, 'freedos-vga');
+        assert.deepEqual(config.slots.floppy.geometry, {cylinders: 80, heads: 2, sectors: 18, bytesPerSector: 512});
+        assert.deepEqual(fetcher(config.slots.floppy).bytes, bytes);
+    }
+    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
+    await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
+});
+
+test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to ASCII LF', async () => {
+    const {mikeosBasicSource, mikeosBasicSample} = await import('../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js');
+    const {basicProfilesFor, standaloneBasicDrafts} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    const desktop = libraryMedia.find(item => item.id === 'mikeos-4.7');
+    const lesson = libraryMedia.find(item => item.id === 'mikeos-basic');
+    assert.equal(lesson.machine, 'i80386');
+    assert.equal(lesson.localFloppy, desktop.localFloppy);
+    assert.equal(desktop.codeFromFloppy, undefined);
+    assert.deepEqual(basicProfilesFor('i80386'), []);
+    assert.deepEqual(standaloneBasicDrafts({'mikeos-basic': mikeosBasicSample}), {'mikeos-basic': mikeosBasicSample});
+    assert.equal(new TextDecoder().decode(mikeosBasicSource('PRINT 42\r\nEND\r\n\n')), 'PRINT 42\nEND\n');
+    assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
+    assert.throws(() => mikeosBasicSource('   '), /nonempty/);
+    assert.throws(() => mikeosBasicSource('PRINT "Grüße"'), /plain ASCII/);
+    const code = lesson.codeFromFloppy({config: {slots: {floppy: {}}}, fetcher: () => ({bytes: new Uint8Array()})});
+    const abort = new AbortController();
+    abort.abort();
+    assert.throws(() => code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+});
+
+test('lDebug is a local 386 guest with the original TinyASM branch program', async () => {
+    const {ldebugBranchProgram} = await import('../overlay/scratch-gui/src/lib/bw-machines/ldebug-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'ldebug-dos');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.guestPackage.localOnly, true);
+    const program = ldebugBranchProgram();
+    assert.equal(await sha256Hex(program), 'b2beef4e2347c07849f1a2a321b7f2acbf797fc292e840cec61ff616bfb5a513');
+    program[0] = 0;
+    assert.equal(ldebugBranchProgram()[0], 0xb8);
+});
+
+test('MicroWeb uses a generated CGA pack with FUNSCII and admits only bounded ASCII start pages', async () => {
+    const {microWebCgaPack} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-cga.js');
+    const {readMicroWebIndex} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'microweb-dos');
+    assert.equal(entry.machine, 'i8086');
+    assert.equal(entry.guestPackage.localOnly, true);
+    const pack = microWebCgaPack();
+    const header = new DataView(pack.buffer);
+    assert.equal(header.getUint16(0, true), 17);
+    assert.equal(header.getUint32(2 + 16 * 12 + 8, true), pack.length);
+    assert.equal(await sha256Hex(pack), 'b12138f7e0e8a6d0665bd6b65c1dee519e7060e85f859f7b5e851b1e147de7c9');
+    assert.equal(new TextDecoder().decode(await readMicroWebIndex(new Blob(['<p>My page</p>\n']))), '<p>My page</p>\r\n');
+    await assert.rejects(readMicroWebIndex(new Blob([''])), /nonempty/);
+    await assert.rejects(readMicroWebIndex(new Blob(['x'.repeat(12 * 1024 + 1)])), /12 KiB/);
+    await assert.rejects(readMicroWebIndex(new Blob(['<p>Grüße</p>'])), /ASCII HTML/);
+    await assert.rejects(entry.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
+});
+
+test('WDe is grouped under 386 and starts with its own FAT12 sample', async () => {
+    const {createWdeSampleDisk, createWdeMachine} = await import('../overlay/scratch-gui/src/lib/bw-machines/wde-dos.js');
+    const {readXkimFatImage} = await import('../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js');
+    const item = libraryMedia.find(entry => entry.id === 'wde-dos');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'GPL-2.0-only');
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.freedosGuest, createWdeMachine);
+    await assert.rejects(createWdeMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+
+    const image = createWdeSampleDisk();
+    assert.equal(image.length, 64 * 1024);
+    assert.deepEqual(image.subarray(512, 1024), image.subarray(1024, 1536));
+    const [sample] = readXkimFatImage(image);
+    assert.equal(sample.name, 'SAMPLE.TXT');
+    assert.equal(new TextDecoder().decode(sample.bytes), 'BRICKWRIGHT FAT LAB\r\n');
+    image.fill(0);
+    assert.deepEqual(readXkimFatImage(createWdeSampleDisk()), [sample]);
+});
+
+test('the DOS GIF lesson requires the two pinned, user-supplied ZIPs', async () => {
+    const {createGifsicleMachine, gifsicleCommand} = await import('../overlay/scratch-gui/src/lib/bw-machines/gifsicle-dos.js');
+    const item = libraryMedia.find(entry => entry.id === 'gifsicle-dos');
+    assert.equal(item.freedosGuest, createGifsicleMachine);
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'GPL-2.0-only');
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    assert.match(gifsicleCommand, /--delay=8 ONE\.GIF --delay=24 TWO\.GIF.*--output=DEMO\.GIF$/);
+    await assert.rejects(createGifsicleMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});
+
+test('ImgEdit mounts its own 24x24 indexed sprite and requires the mouse driver ZIP', async () => {
+    const {createImgEditMachine, imgEditStarterBmp} = await import('../overlay/scratch-gui/src/lib/bw-machines/imgedit-dos.js');
+    const item = libraryMedia.find(entry => entry.id === 'imgedit-dos');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'BSD-3-Clause');
+    assert.equal(item.freedosGuest, createImgEditMachine);
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    await assert.rejects(createImgEditMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+
+    const bmp = imgEditStarterBmp();
+    const header = new DataView(bmp.buffer);
+    const pixels = bmp.subarray(header.getUint32(10, true));
+    assert.deepEqual([...bmp.subarray(0, 2)], [0x42, 0x4d]);
+    assert.deepEqual([header.getInt32(18, true), header.getInt32(22, true), header.getUint16(28, true)], [24, 24, 8]);
+    assert.equal(header.getUint32(2, true), bmp.length);
+    assert.equal(pixels.length, 24 * 24);
+    assert.equal(pixels.filter(index => index === 1).length, 13);
+    assert.equal(pixels.filter(index => index === 0).length, 24 * 24 - 13);
 });

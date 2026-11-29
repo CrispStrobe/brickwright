@@ -61,6 +61,7 @@ import {resolve, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {I8086Machine, PCXT8086} from 'bw-board/i8086-machine.js';
 import {assembleRaw} from 'bw-board/i8086-asm.js';
+import {buildXtBios, XT_ROM} from '../scripts/build-i8086-xt-bios.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROM = new Uint8Array(readFileSync(join(repo, 'overlay/scratch-gui/static/roms/i8086-bios.bin')));
@@ -83,9 +84,9 @@ function image (g) {
  * first instruction. Passing the vector's address instead puts the ROM 64K high
  * and the machine executes open bus while reporting that it started fine.
  */
-function posted () {
+function posted (rom = ROM) {
     const m = new I8086Machine(PCXT8086);
-    m.loadRom(ROM, 0x100000 - ROM.length);
+    m.loadRom(rom, 0x100000 - rom.length);
     m.reset();
     let steps = 0;
     while (steps < 3_000_000 && !m.cpu.halted) { m.step(); steps++; }
@@ -172,4 +173,17 @@ test('a 1.44M disk is read, and is told EOT=18 — the whole bug', () => {
         + 'at sector 9 then returns sector 9 and HEAD 1 SECTOR 1, with CF clear and AH=00 -- the '
         + 'controller doing exactly what it was told. This is the failure that loaded ELKS with every '
         + 'second sector wrong. It is invisible from the return status; only this byte shows it.');
+});
+
+test('the reproducible XT floppy BIOS delivers Alt-letter scan codes and preserves ordinary input', async () => {
+    const rom = readFileSync(XT_ROM);
+    assert.deepEqual((await buildXtBios()).bytes, rom);
+    const {m} = posted(rom);
+    m.cpu.flags |= 0x0200;
+    for (const scan of [0x38, 0x1f, 0x9f, 0xb8, 0x1f, 0x9f, 0x2a, 0x1f, 0x9f, 0xaa, 0x1d, 0x1f, 0x9f, 0x9d]) {
+        m.keyIn(scan);
+        for (let step = 0; step < 250; step++) m.step();
+    }
+    assert.equal(m.mem[0x41c], 0x26);
+    assert.deepEqual([...m.mem.subarray(0x41e, 0x426)], [0, 0x1f, 0x73, 0x1f, 0x53, 0x1f, 0x13, 0x1f]);
 });
