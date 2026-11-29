@@ -3766,7 +3766,6 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
         window.removeEventListener('bw-run-active-code', this.runActiveCode);
         window.removeEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
-        this._unmounted = true;
         this._cancelCodeTarget?.();
         window.removeEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this.setMaximizedChrome(false);
@@ -4097,8 +4096,15 @@ ${pseudo}`;
                 throw new Error(pickLocale(this.props.locale) === 'de' ?
                     'Wähle eine Maschine für dieses Schaltungsprogramm.' : 'Choose a machine for this circuit program.');
             }
-            const consoleSource = ['python', 'javascript'].includes(to) && portableBasicConsoleSource(pseudo);
-            if (consoleSource) pseudo = consoleSource;
+            const prints = ['python', 'javascript'].includes(to) &&
+                portableBasicConsoleSource(pseudo, {allowUnmarked: !this.codeDevice()});
+            if (prints) {
+                const print = text => to === 'python' ? `print(${JSON.stringify(text)})` :
+                    `console.log(${JSON.stringify(text)});`;
+                return {code: prints.map(print).join('\n') + '\n', options: this.genOpts(to),
+                    diagnostics: {direction: `${LANG_LABEL[from]} → ${LANG_LABEL[to]}`,
+                        preserved: true, changed: [], unsupported: []}};
+            }
             const portableSource = validateCrispBasicPseudocode(pseudo);
             if (portableSource) {
                 if (to === 'pseudocode') {
@@ -4267,8 +4273,8 @@ ${pseudo}`;
         }
         let document = this.codeDocumentSnapshot();
         if (!this.selectedPicoBasicMachine() && document.lang === 'pseudocode' && !document.target &&
-            (TWO_WAY.has(to) || to === 'micropython')) {
-            if (!await this.ensurePseudocodeMachine(document)) return;
+            /^\s*(PIN|PART)\s/im.test(document.code) && (TWO_WAY.has(to) || to === 'micropython')) {
+            if (!await this.ensurePseudocodeMachine(document, to)) return;
             document = this.codeDocumentSnapshot();
         }
         if (from === 'c' && document.lang !== 'c' && compiledBasicTarget(document.projections.c?.code)) {
@@ -6761,17 +6767,47 @@ ${pseudo}`;
         } catch (error) { this.setState({status: error.message}); }
     }
 
-    async ensurePseudocodeMachine (document) {
+    async ensurePseudocodeMachine (document, language = 'pseudocode') {
         if (document.lang !== 'pseudocode' || document.target ||
             !/^\s*(PIN|PART)\s/im.test(document.code)) return true;
         const de = pickLocale(this.props.locale) === 'de';
-        const refs = [...document.code.matchAll(/^\s*PIN\s+\S+\s*=\s*(P[0-3]\.[0-7])\b/gim)];
-        const options = refs.length ? [{id: 'stc12c5a60s2', label: 'STC12C5A60S2'}] :
-            DEVICE_GROUPS.flatMap(group => group.devices).filter(device => device.programmable !== false);
-        const device = await this.chooseCodeTarget(de ? 'Maschine für dieses Schaltungsprogramm wählen' :
-            'Choose a machine for this circuit program', options);
-        if (!device || this._unmounted || this.codeDocumentSnapshot().code !== document.code) return false;
-        const next = this.retargetCodeState(`DEVICE ${device.toUpperCase()}\n${document.code}`, 'pseudocode');
+        const stc = /^\s*PIN\s+\S+\s*=\s*P[0-3]\.[0-7]\b/im.test(document.code) ? 'stc12c5a60s2' : null;
+        const supported = id => codeLanguageAvailable(language, id, {
+            remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
+        });
+        const matches = () => !this._unmounted && this.codeDocumentSnapshot().code === document.code &&
+            this.state.lang === 'pseudocode';
+        let options;
+        if (stc && supported(stc)) {
+            options = [{...DEVICE_BY_ID[stc], source: `DEVICE ${stc.toUpperCase()}
+${document.code}`}];
+        } else {
+            const SB3 = (await this.lib()).default;
+            if (!matches()) return false;
+            const base = stc ? `DEVICE ${stc.toUpperCase()}
+${document.code}` : document.code;
+            const activeLow = new Set([...document.code.matchAll(/^\s*PIN\s+(\S+)\s*=.*\bACTIVE\s+LOW\s*$/gim)]
+                .map(match => match[1].toLowerCase()));
+            options = DEVICE_GROUPS.flatMap(group => group.devices)
+                .filter(device => device.programmable !== false && supported(device.id) && SB3.RETARGET_POOLS[device.id])
+                .flatMap(device => {
+                    const result = SB3.retargetPseudocode(base, device.id);
+                    if (!result.ok) return [];
+                    const source = result.pseudocode.replace(/^([ \t]*PIN[ \t]+(\S+)[ \t]*=[^\r\n]*)$/gim,
+                        (line, _full, name) => activeLow.has(name.toLowerCase()) && !/\bACTIVE\s+LOW\s*$/i.test(line) ?
+                            `${line} ACTIVE LOW` : line);
+                    return [{...device, source}];
+                });
+        }
+        if (!options.length) {
+            this.setState({status: de ? 'Für diese Pinbelegung ist kein kompatibles Zielsystem verfügbar.' :
+                'No compatible machine can preserve these circuit declarations for this language.'});
+            return false;
+        }
+        const picked = await this.chooseCodeTarget(de ? 'Kompatible Maschine für dieses Schaltungsprogramm wählen' :
+            'Choose a compatible machine for this circuit program', options);
+        if (!picked || !matches()) return false;
+        const next = this.retargetCodeState(options.find(option => option.id === picked).source, 'pseudocode');
         await new Promise(resolve => this.setState(next, resolve));
         return !this._unmounted;
     }
@@ -7294,7 +7330,7 @@ ${pseudo}`;
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             const list = (Array.isArray(data) ? data : (data.examples || []))
-                .filter(ex => ex.files?.program && (ex.kind === 'program' || ex.kind === 'full' || ex.files.rom));
+                .filter(ex => ex.files?.program || ex.files?.circuit);
             this.setState({catalog: list, catalogError: null});
         } catch (e) {
             this.setState({catalogError: e.message});
@@ -7308,14 +7344,6 @@ ${pseudo}`;
     // normalization keeps a case or underscore drift from silently emptying the list.
     _normDevice (id) {
         return normalizeDeviceId(id);
-    }
-
-    catalogForDevice (device) {
-        const selected = this._normDevice(device);
-        return (this.state.catalog || []).filter(ex => {
-            const devices = ex.devices || (ex.device ? [ex.device] : []);
-            return devices.some(target => this._normDevice(target) === selected);
-        });
     }
 
     // Load a catalog example's program.bw into the pseudocode editor. If the
@@ -7467,7 +7495,7 @@ ${pseudo}`;
         }
     }
 
-    async loadExample (key) {
+    async loadExample (key, {useAuthoredTarget = false} = {}) {
         const request = {};
         this._bundledExampleSelection = request;
         const loaded = key && (await this._loadBundledExamples());
@@ -7495,7 +7523,7 @@ ${pseudo}`;
                 }).finally(resolve);
             });
         });
-        const device = this.currentDevice();
+        const device = useAuthoredTarget ? null : this.currentDevice();
         const exampleDevice = (src.match(/^DEVICE\s+([\w-]+)/im) || [])[1];
         // Retarget hardware examples when the selected device differs.
         if (device && exampleDevice && device !== exampleDevice.toLowerCase()) {
@@ -8096,17 +8124,24 @@ ${pseudo}`;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false, codeExampleTitle: title});
         try {
-            if (example.origin === 'bundled') { await this.loadExample(example.id); return; }
+            if (example.origin === 'bundled' || example.files?.program) {
+                this.leaveCardiac();
+                this.leaveCp1();
+                this.setState({libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+                    kim1Active: false, microtronicActive: false});
+                if (example.origin === 'bundled') {
+                    await this.loadExample(example.id, {useAuthoredTarget: true});
+                    return;
+                }
+                await this.loadCatalogExample(example, selectedMachine || null, {useAuthoredTarget: !selectedMachine});
+                return;
+            }
             if (example.origin === 'cad') {
                 window.dispatchEvent(new CustomEvent('bw-open-cad-code-example', {detail: {id: example.id}}));
                 return;
             }
             if (example.origin === 'robots') {
                 window.dispatchEvent(new CustomEvent('bw-open-robot-lab', {detail: {example: example.id}}));
-                return;
-            }
-            if (example.files?.program) {
-                await this.loadCatalogExample(example, selectedMachine || null, {useAuthoredTarget: !selectedMachine});
                 return;
             }
             if (example.files?.circuit) {
@@ -8135,14 +8170,10 @@ ${pseudo}`;
             this.leaveCp1();
             this.disposeCodeRun();
             this._lastCatalogExample = null;
+            delete window.__bwExampleBench;
             this.publishGameControls(null);
             if (this.state.picoBasicMachine && (machine !== 'pico' || example.profile !== this.state.picoBasicMachine.profile.id)) {
                 this.setState({picoBasicMachine: null});
-            }
-            if (isDosSourceLanguage(language)) {
-                this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
-                    buffers: {...state.buffers, [language]: source}, output: null, status: ''}));
-                return;
             }
             const options = {basicProfile: example.profile || 'bbc', basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const document = createCodeDocument({lang: language, code: source, target: machine,
@@ -8198,14 +8229,15 @@ ${pseudo}`;
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
         const languageLabel = id => LANG_LABEL[id] || names[id === 'cp1' ? 'kosmos-cp1' : id] || id;
         const surfaceNames = {stage: local('Scratch stage', 'Scratch-Bühne'), circuit: local('Circuit', 'Schaltung'),
-            cad: 'CAD', robots: local('Robots', 'Roboter')};
+            simulator: 'Simulator', cad: 'CAD', robots: local('Robots', 'Roboter')};
         const title = example => typeof example.title === 'string' ? example.title :
             example.title?.[locale] || example.title?.en || example.id;
         const getMachines = example => library.codeExampleMachines(example);
         const getLanguages = example => example.language ? [example.language] :
             example.files?.program ? ['pseudocode'] : [];
         const available = library ? [
-            ...library.examplesForCode, ...library.existing,
+            ...library.examplesForCode.filter(example => Object.hasOwn(LANG_LABEL, example.language) ||
+                ['blocks', 'cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)), ...library.existing,
             ...(catalog || []).filter(example => example.files?.program || example.files?.circuit)
         ] : [];
         const machines = library ? [...new Set(available.flatMap(getMachines))]
@@ -8554,6 +8586,8 @@ ${pseudo}`;
         this.setState({actionsOpen: false, quickExamplesOpen: false});
         if (!await confirmAsync(de ? 'Quelltext, Entwürfe und Zielsystem im Code-Editor zurücksetzen?' :
             'Clear Code source, drafts, and the selected machine?') || this._unmounted) return;
+        this._codeRestoreError = null;
+        this._codeSaveError = null;
         this._deriveRequest = null;
         this._basicCompileRequest = null;
         this._bundledExampleSelection = null;
@@ -8564,7 +8598,6 @@ ${pseudo}`;
         this._animationImport = null;
         this._basicNumberingEdit = null;
         this._asmCache = {hash: null, asm: '', lineMap: null};
-        this._libraryBuild?.abort();
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
         this.stopCodeRun();
@@ -9257,6 +9290,7 @@ ${pseudo}`;
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
+                                data-code-action={this.selectedBasicProfile()?.compiled ? 'run' : undefined}
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>

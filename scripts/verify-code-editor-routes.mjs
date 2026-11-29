@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
+const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+page.setDefaultTimeout(20000);
+await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+page.on('dialog', dialog => dialog.accept());
+page.on('pageerror', error => console.error('Page error:', error.message));
+const tab = label => page.getByTestId('bw-lang-row').getByRole('button', {name: label, exact: true});
+const source = page.getByTestId('bw-code-editor').locator('.cm-content');
+const profile = page.getByTestId('bw-basic-profile');
+const menu = page.getByTestId('bw-code-actions-menu');
+const actions = page.getByTestId('bw-code-actions-trigger');
+const picker = page.getByTestId('bw-device-select');
+const waitSource = text => page.waitForFunction(needle =>
+    document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.textContent.includes(needle), text);
+const reset = async () => {
+    await actions.click();
+    await menu.getByTestId('bw-reset-code').click();
+    await tab('🧩 Pseudo').waitFor();
+    await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.trim() === '');
+};
+const selectBasic = async () => {
+    await tab('📺 BAS').click();
+    await profile.waitFor();
+};
+try {
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    if (!process.env.BW_SKIP_TARGET_PROOF) {
+        await typeIntoEditor(page, 'CLOCK 11059200\nPIN led1 = P1.0 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1');
+        await tab('🐍 Py').click();
+        const target = page.getByTestId('bw-code-target-dialog');
+        await target.waitFor();
+        await target.getByRole('button', {name: 'Cancel'}).click();
+        assert.equal(await picker.inputValue(), '');
+        await tab('🐍 Py').click();
+        await target.getByRole('combobox').selectOption('pico');
+        await target.getByRole('button', {name: 'Continue'}).click();
+        await waitSource('machine');
+        assert.equal(await picker.inputValue(), 'pico');
+        assert.doesNotMatch(await source.innerText(), /stc12c5a60s2/i);
+        await reset();
+    }
+
+    await selectBasic();
+    await profile.selectOption('crispbasic');
+    await typeIntoEditor(page, 'PRINT "Hallo"');
+    const row = page.getByTestId('bw-basic-options-row');
+    await row.getByTestId('bw-basic-line-numbers').check();
+    await waitSource('1 PRINT "Hallo"');
+    await row.getByTestId('bw-basic-line-numbers').uncheck();
+    await waitSource('PRINT "Hallo"');
+    assert.doesNotMatch(await source.innerText(), /^\s*\d+/);
+    await row.getByRole('button', {name: 'Hide BASIC options row'}).click();
+    assert.equal(await row.count(), 0);
+    await actions.click();
+    await menu.getByText('BASIC options', {exact: true}).click();
+    const options = menu.getByTestId('bw-basic-options-menu');
+    await options.getByTestId('bw-crispbasic-connect-circuit').waitFor();
+    await options.getByTestId('bw-basic-portable-library').check();
+    await options.getByRole('button', {name: 'Show BASIC options row'}).click();
+    if (await menu.isVisible()) await page.keyboard.press('Escape');
+
+    const wasm = page.waitForResponse(response => /\/static\/crispbasic\/wasm\/crispbasic\.wasm$/.test(response.url()));
+    await page.getByTestId('bw-basic-run').click();
+    assert.equal((await wasm).headers()['content-type'], 'application/wasm');
+    await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+    if (!process.env.BW_SKIP_CONSOLE_CONVERSION_PROOF) {
+        await tab('🐍 Py').click();
+        await waitSource('print("Hallo")');
+        await tab('📺 BAS').click();
+        await tab('🟨 JS').click();
+        await waitSource('console.log("Hallo")');
+        assert.doesNotMatch(await source.innerText(), /crispbasic-portable|_Stc12Driver/);
+        await tab('📺 BAS').click();
+    }
+    for (const [id, device] of [['bbc', 'z80'], ['ms', 'eater6502'], ['i8086', 'i8086'],
+        ['i8086-dos', 'i8086'], ['i8086-ubasic', 'i8086']]) {
+        await profile.selectOption(id);
+        assert.equal(await picker.inputValue(), device);
+        assert.match(await source.innerText(), /PRINT "Hallo"/);
+    }
+    await page.getByTestId('bw-basic-run').click();
+    await page.getByTestId('bw-basic-output').getByText('Hallo', {exact: false}).waitFor();
+
+    await actions.click();
+    await menu.getByTestId('bw-examples-library').click();
+    const gallery = page.getByRole('dialog', {name: 'Examples library'});
+    const circuit = gallery.getByRole('checkbox', {name: 'Circuit', exact: true});
+    const robots = gallery.getByRole('checkbox', {name: 'Robots', exact: true});
+    await circuit.check();
+    await robots.check();
+    assert.equal(await circuit.isChecked(), true);
+    assert.equal(await robots.isChecked(), true);
+    await gallery.getByTestId('bw-catalog-item').filter({hasText: 'Scout TT rover'}).waitFor();
+    await gallery.getByRole('button', {name: 'Close', exact: true}).click();
+
+    await reset();
+    assert.equal(await picker.inputValue(), '');
+    await typeIntoEditor(page, 'WHEN flag clicked:\n  say "Hard reload me"');
+    await page.waitForFunction(() => localStorage.getItem('bw-code-autosave')?.includes('Hard reload me'));
+    const settingsMenu = page.getByTestId('bw-settings-menu-trigger');
+    await settingsMenu.click();
+    await Promise.all([
+        page.waitForURL(/bw-hard-reload=/),
+        page.getByText(/^Reload BrickWright$/i).first().click()
+    ]);
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await source.waitFor();
+    assert.equal((await source.innerText()).trim(), '');
+    console.log('PASS Code target chooser, Python settings, BASIC numbering, Circuit options, WASM, conversion, native profiles, uBASIC, overlapping gallery filters, Reset Code and Hard Reload');
+} catch (error) {
+    console.error('Current editor', await picker.inputValue().catch(() => ''),
+        await source.innerText().catch(() => ''), await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status').catch(() => ''));
+    throw error;
+} finally {
+    await browser.close();
+}

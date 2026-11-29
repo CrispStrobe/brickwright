@@ -16,12 +16,12 @@ export const stripCrispBasicPseudocodeMarker = source => String(source || '').re
  * operations have no host, time or hardware dependency and can be projected
  * into another console language without weakening the runtime requirement.
  */
-export function portableBasicConsoleSource (source) {
-    if (!validateCrispBasicPseudocode(source)) return null;
+export function portableBasicConsoleSource (source, {allowUnmarked = false} = {}) {
+    if (!validateCrispBasicPseudocode(source) && !allowUnmarked) return null;
     const lines = String(source).split(/\r?\n/).filter(line => line.trim() && !/^\s*#/.test(line));
-    if (!/^WHEN flag clicked:\s*$/i.test(lines[0] || '') || lines.length < 2 ||
-        !lines.slice(1).every(line => /^\s+print\s+"[^"\\]*"\s*$/i.test(line))) return null;
-    return lines.join('\n') + '\n';
+    if (!/^WHEN flag clicked:\s*$/i.test(lines[0] || '') || lines.length < 2) return null;
+    const prints = lines.slice(1).map(line => /^\s+print\s+"([^"\\]*)"\s*$/i.exec(line));
+    return prints.every(Boolean) ? prints.map(match => match[1]) : null;
 }
 
 /** Any version counts as marked; an unknown version must never escape the guard. */

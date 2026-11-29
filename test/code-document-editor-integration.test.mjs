@@ -12,8 +12,8 @@ import {createCodeDocument, selectCodeDocumentLanguage,
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = [
-    'activeCode () {', 'setActiveCode (text) {', 'async deriveBuffer (src, from, to) {',
-    'switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch) {', 'async setDevice (deviceId) {',
+    'activeCode () {', 'setActiveCode (text, onChange) {', 'async deriveBuffer (src, from, to) {',
+    'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {', 'async setDevice (deviceId) {',
     'readAutosave () {', 'writeAutosave () {', 'async fromBlocks () {',
     'async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');

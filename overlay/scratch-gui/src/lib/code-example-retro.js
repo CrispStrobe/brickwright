@@ -62,47 +62,6 @@ const forthPins = [
         ': stripes 8 0 do i i 2 % pin! loop ;\nstripes']
 ].map(example('forth', 'i8086', 'circuit', ['zforth-dos']));
 
-const cowgol = [
-    ['message', 'Say hello', 'Hallo sagen', 'bw_print_text("Hello from Cowgol");'],
-    ['sum', 'Add two integers', 'Zwei ganze Zahlen addieren', 'bw_print_number(15 + 27);'],
-    ['counter', 'Change a variable', 'Eine Variable ändern', 'var count: int32 := 5;\ncount := count + 3;\nbw_print_number(count);'],
-    ['difference', 'Find a difference', 'Eine Differenz berechnen', 'bw_print_number(23 - 5);'],
-    ['multiply', 'Combine arithmetic operations', 'Rechenoperationen kombinieren', 'bw_print_number((3 + 5) * 2);'],
-    ['negative', 'Print a negative result', 'Ein negatives Ergebnis ausgeben', 'bw_print_number(4 - 19);'],
-    ['branch', 'Choose a response', 'Eine Antwort auswählen', 'var volts: int32 := 3;\nif volts < 5 then\n    bw_print_text("below limit");\nelse\n    bw_print_text("above limit");\nend if;'],
-    ['loop', 'Count down with while', 'Mit while herunterzählen', 'var count: int32 := 3;\nwhile count > 0 loop\n    bw_print_number(count);\n    count := count - 1;\nend loop;'],
-    ['accumulate', 'Accumulate a total', 'Eine Summe berechnen', 'var next: int32 := 1;\nvar total: int32 := 0;\nwhile next < 6 loop\n    total := total + next;\n    next := next + 1;\nend loop;\nbw_print_number(total);'],
-    ['use-two-values', 'Exchange two values', 'Zwei Werte austauschen', 'var first: int32 := 6;\nvar second: int32 := 9;\nvar saved: int32 := first;\nfirst := second;\nsecond := saved;\nbw_print_number(first);\nbw_print_number(second);']
-].map(([id, en, de, source]) => example(
-    'cowgol', null, 'stage', ['cowgol-blocks']
-)([id, en, de, `include "brickwright.coh";\n\n${source}`]));
-
-const sql = [
-    ['expression', 'Calculate in a query', 'In einer Abfrage rechnen', 'SELECT 6 * 7 AS answer;'],
-    ['strings', 'Combine text values', 'Texte verbinden', "SELECT 'sensor' || '-' || 'A' AS label;"],
-    ['values', 'Make a tiny table', 'Eine kleine Tabelle erstellen', "VALUES ('red', 1), ('green', 2), ('blue', 3);"],
-    ['where', 'Filter measurements', 'Messwerte filtern', 'WITH samples(value) AS (VALUES (7), (12), (19))\nSELECT value FROM samples WHERE value >= 10;'],
-    ['order', 'Find the two biggest values', 'Die zwei größten Werte finden', 'WITH readings(value) AS (VALUES (21), (3), (16), (7))\nSELECT value FROM readings ORDER BY value DESC LIMIT 2;'],
-    ['average', 'Summarize readings', 'Messwerte zusammenfassen', 'WITH sample(value) AS (VALUES (8), (12), (16))\nSELECT count(*) AS readings, avg(value) AS average FROM sample;'],
-    ['group', 'Total readings by sensor', 'Messwerte nach Sensor summieren', "WITH readings(sensor,value) AS (VALUES ('A',4), ('B',7), ('A',8))\nSELECT sensor, sum(value) AS total FROM readings GROUP BY sensor ORDER BY sensor;"],
-    ['join', 'Join codes to labels', 'Codes und Namen verknüpfen', "WITH labels(id,name) AS (VALUES (1,'light'), (2,'heat')),\n     readings(id,value) AS (VALUES (2,19), (1,24))\nSELECT name, value FROM labels JOIN readings USING (id) ORDER BY name;"],
-    ['case', 'Categorize readings', 'Messwerte einordnen', "WITH samples(value) AS (VALUES (4), (11))\nSELECT value, CASE WHEN value >= 10 THEN 'high' ELSE 'low' END AS band\nFROM samples;"],
-    ['recursive', 'Generate a number sequence', 'Eine Zahlenfolge erzeugen', 'WITH RECURSIVE count(n) AS (\n    VALUES (1) UNION ALL SELECT n + 1 FROM count WHERE n < 5\n)\nSELECT n, n * n AS square FROM count;']
-].map(example('sql', 'i80386', 'simulator', ['sqlite-dos']));
-
-const logo = [
-    ['line', 'Draw your first line', 'Die erste Linie zeichnen', 'cs\nfd 75\nht'],
-    ['square', 'Draw a square', 'Ein Quadrat zeichnen', 'cs\nrepeat 4 [fd 65 rt 90]\nht'],
-    ['triangle', 'Draw a triangle', 'Ein Dreieck zeichnen', 'cs\nrepeat 3 [fd 80 rt 120]\nht'],
-    ['star', 'Draw a five-point star', 'Einen fünfzackigen Stern zeichnen', 'cs\nrepeat 5 [fd 100 rt 144]\nht'],
-    ['gap', 'Lift the pen to leave a gap', 'Den Stift für eine Lücke anheben', 'cs\nfd 30\npu fd 25 pd\nfd 30\nht'],
-    ['circle', 'Approximate a circle with short steps', 'Mit kurzen Schritten einen Kreis annähern', 'cs\nrepeat 36 [fd 8 rt 10]\nht'],
-    ['flower', 'Rotate a square to draw a flower', 'Mit gedrehten Quadraten eine Blume zeichnen', 'cs\nrepeat 8 [repeat 4 [fd 42 rt 90] rt 45]\nht'],
-    ['spiral', 'Make a growing spiral', 'Eine wachsende Spirale zeichnen', 'cs\nmake "side 5\nrepeat 19 [fd :side rt 90 make "side :side + 5]\nht'],
-    ['procedure', 'Reuse a rectangle procedure', 'Eine Rechteckprozedur wiederverwenden', 'to box :width :height\n  repeat 2 [fd :height rt 90 fd :width rt 90]\nend\ncs\nbox 35 65\nrt 90\nbox 30 75\nht'],
-    ['polygon', 'Draw polygons with one procedure', 'Vielecke mit einer Prozedur zeichnen', 'to polygon :sides :length\n  repeat :sides [fd :length rt 360 / :sides]\nend\ncs\npolygon 6 35\npu rt 90 fd 70 lt 90 pd\npolygon 8 25\nht']
-].map(example('logo', 'i8086', 'simulator', ['berkeley-logo-dos']));
-
 const portRecipes = [
     ['add', 'Add two values', 'Zwei Werte addieren', 'lda #3\n    clc\n    adc #4', 'ld a, #3\n    add a, #4', 7],
     ['subtract', 'Subtract two values', 'Zwei Werte subtrahieren', 'lda #9\n    sec\n    sbc #3', 'ld a, #9\n    sub #3', 6],
@@ -210,9 +169,58 @@ result:
 scratch:
     .zero 1`]));
 
-const stc = [example('asm', 'stc12c5a60s2', 'circuit', ['asm-stc12c5a60s2'], [
-    'stc12c5a60s2', 'stc89c52rc', 'stc15f2k60s2'
-])(['stc12c5a60s2-carry', 'Inspect the carry bit on P1.0', 'Den Übertrag an P1.0 beobachten', `
+const armRecipes = [
+    ['add', 'Add two values', 'Zwei Werte addieren', 'movs r0, #3\n    adds r0, #4', 7],
+    ['subtract', 'Subtract two values', 'Zwei Werte subtrahieren', 'movs r0, #9\n    subs r0, #3', 6],
+    ['multiply', 'Multiply register values', 'Registerwerte multiplizieren',
+        'movs r0, #3\n    movs r1, #4\n    muls r0, r1, r0', 12],
+    ['shift', 'Double with a left shift', 'Mit einer Linksverschiebung verdoppeln',
+        'movs r0, #11\n    lsls r0, r0, #1', 22],
+    ['mask', 'Mask the low four bits', 'Die unteren vier Bits maskieren',
+        'movs r0, #113\n    movs r1, #15\n    ands r0, r1', 1],
+    ['bit-toggle', 'Flip alternate bits', 'Jedes zweite Bit umkehren',
+        'movs r0, #240\n    movs r1, #85\n    eors r0, r1', 165],
+    ['branch', 'Branch on an equal value', 'Bei einem gleichen Wert verzweigen',
+        'movs r1, #3\n    cmp r1, #3\n    beq equal\n    movs r0, #0\n    b store\nequal:\n    movs r0, #5', 5],
+    ['loop', 'Add repeatedly in a loop', 'In einer Schleife wiederholt addieren',
+        'movs r0, #0\n    movs r1, #3\nadd_more:\n    adds r0, #2\n    subs r1, #1\n    bne add_more', 6],
+    ['memory', 'Save and reload a byte', 'Ein Byte speichern und erneut laden',
+        'ldr r2, =0x20000084\n    movs r0, #6\n    strb r0, [r2]\n    movs r0, #0\n    ldrb r0, [r2]', 6],
+    ['compare', 'Choose the larger value', 'Den größeren Wert wählen',
+        'movs r0, #10\n    movs r1, #7\n    cmp r0, r1\n    bhi larger\n    movs r0, r1\nlarger:', 10]
+];
+
+const armTargets = [
+    {machine: 'pico', cpu: 'cortex-m0plus', entry: 'main', routes: ['asm-rp2040']},
+    {machine: 'stm32f030', cpu: 'cortex-m0', entry: 'reset', stack: '0x20001000',
+        machines: ['stm32f030', 'stm32g030'], routes: ['asm-stm32f030', 'asm-stm32g030']}
+];
+
+const armExamples = armTargets.flatMap(({machine, machines, cpu, entry, stack, routes}) =>
+    armRecipes.map(([id, en, de, instructions, value]) =>
+        example('asm', machine, 'simulator', routes, machines)([`${machine}-${id}`, en, de, `
+@ The result (${value}) is stored as a word at address 0x20000080.
+@ Inspect this SRAM address in the debugger after running.
+    .syntax unified
+    .cpu ${cpu}
+    .thumb${stack ? `
+    .section .vectors, "a"
+    .word ${stack}
+    .word reset + 1` : ''}
+    .text
+    .global ${entry}
+    .thumb_func
+${entry}:
+    ${instructions}
+store:
+    ldr r2, =0x20000080
+    str r0, [r2]
+idle:
+    b idle`])));
+
+const stcMachines = ['stc12c5a60s2', 'stc12c5a16s2', 'stc89c52rc', 'stc15f2k60s2', 'stc15w408as'];
+
+const stc = [example('asm', 'stc12c5a60s2', 'circuit', ['asm-stc12c5a60s2'], stcMachines)(['stc12c5a60s2-carry', 'Inspect the carry bit on P1.0', 'Den Übertrag an P1.0 beobachten', `
 ; Adding to 255 sets the carry bit. An active-low LED on P1.0 lights
 ; when carry is set, after complementing it for the LED's polarity.
     .area CODE (ABS)
@@ -229,7 +237,7 @@ const asm = ALL_ASM_EXAMPLES.map(({id, label, labelDe, source, target}) => examp
     'asm', target,
     id === 'blink' && target !== 'i8086' && target !== 'riscv32' ? 'circuit' : 'simulator',
     [`asm-${target}`],
-    target === 'stc12c5a60s2' ? [target, 'stc89c52rc', 'stc15f2k60s2'] : [target]
+    target === 'stc12c5a60s2' ? stcMachines : [target]
 )([`${target}-${id}`, label, labelDe, source]));
 
-export default [...asm, ...portExamples, ...riscv, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...sql, ...logo];
+export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins];

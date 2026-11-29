@@ -2,7 +2,7 @@ import stage from './code-example-stage.js';
 import retro from './code-example-retro.js';
 import hardware from './code-example-hardware.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
-import {MODELS} from './bw-sim/sim-session.js';
+import {MODELS} from './bw-sim/model/library-models.js';
 import {normalizeDeviceId} from './example-bench.js';
 
 export const codeExampleMachines = example => [...new Set([
@@ -12,6 +12,7 @@ export const codeExampleMachines = example => [...new Set([
 export const codeExampleSurfaces = example => [...new Set([
     ...(example.surfaces || []),
     ...(example.kind === 'stage' ? ['stage'] : []),
+    ...(example.kind === 'simulator' ? ['simulator'] : []),
     ...(example.kind === 'circuit' || example.files?.circuit ? ['circuit'] : []),
     ...(example.language === 'nqc' ? ['robots'] : [])
 ])];

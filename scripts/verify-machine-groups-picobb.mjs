@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import JSZip from 'jszip';
 import {chromium, webkit} from 'playwright';
 import {openCodeInfo} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
@@ -96,11 +97,14 @@ try {
     await rows.getByText(/^\s*63\s*$/, {exact: true}).waitFor();
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const code = page.getByTestId('bw-lang-row');
-    await code.getByRole('button', {name: '📺 BAS', exact: true}).click();
+    const machineOption = code.getByTestId('bw-device-select').locator('option:checked');
+    assert.match(await machineOption.innerText(), /PicoBB BBC BASIC/);
+    assert.equal(await code.getByRole('button', {name: '📺 BAS', exact: true}).getAttribute('aria-pressed'), 'true');
+    assert.equal(await code.getByRole('button', {name: '🧩 Pseudo', exact: true}).count(), 0);
+    assert.equal(await code.getByRole('button', {name: '🟨 JS', exact: true}).count(), 0);
     const help = await openCodeInfo(page);
     await help.getByText(/SAVE and LOAD use LittleFS/).waitFor();
     await help.getByRole('button', {name: 'Close Code help'}).click();
-    assert.equal(await code.getByRole('button', {name: '🟨 JS', exact: true}).count(), 0);
     await page.getByTestId('bw-file-menu-trigger').click();
     const download = page.waitForEvent('download');
     await page.getByText('Save to your computer', {exact: true}).click();
@@ -130,6 +134,13 @@ try {
     await send(reopened, 'RUN');
     await reopenedRows.getByText('PICO-GUI-FILE', {exact: true}).waitFor();
     assert.deepEqual(errors, []);
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await page.getByTestId('bw-lang-row').getByRole('button', {name: '📺 BAS', exact: true}).click();
+    await typeIntoEditor(page, '10 PRINT "EDITOR TO PICOBB"\n20 END\n');
+    const run = page.getByTestId('bw-basic-run');
+    assert.match(await run.getAttribute('aria-label'), /Run on PicoBB BBC BASIC/);
+    await run.click();
+    await getTerminal(page).locator('.xterm-rows').getByText('EDITOR TO PICOBB', {exact: true}).waitFor();
     console.log('CPU groups filter correctly. PicoBB ran the same LittleFS file in Controller before and after reopening its SB3.');
 } finally {
     await browser.close();
