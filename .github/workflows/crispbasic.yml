@@ -1,5 +1,6 @@
 name: CrispBASIC native and WASM runtimes
 on:
+  workflow_call:
   push:
     branches: ['**']
     paths:
