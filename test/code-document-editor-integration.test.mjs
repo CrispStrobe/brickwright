@@ -109,6 +109,32 @@ function fixture ({lang = 'pseudocode', code = defaultSource, target = 'pico', o
     };
 }
 
+test('loading a Code example replaces the old project title with the localized example title', async () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: locale => locale,
+        setProjectTitle: title => ({type: 'projectTitle/SET_PROJECT_TITLE', title}),
+        window: {}
+    });
+    const editor = new Editor();
+    let title = 'micro:bit Pin I/O';
+    editor.props = {locale: 'de', dispatch: action => { title = action.title; }};
+    editor.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines: () => ['i8086']}};
+    editor.publishGameControls = () => {};
+    editor.L = {stError: message => `Error: ${message}`};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    const example = {
+        id: 'c-rectangle', title: {en: 'Rectangle area', de: 'Rechteckfläche'},
+        language: 'c', machine: 'i8086', source: 'int main(void) { return 6 * 7; }'
+    };
+    await editor.chooseCodeExample(example, 'i8086');
+    assert.equal(editor.state.codeDocument.code, example.source);
+    assert.equal(title, 'Rechteckfläche');
+    await editor.chooseCodeExample({id: 'table', title: 'Table worksheet', language: 'sql',
+        machine: 'i80386', source: 'SELECT 42;'}, 'i80386');
+    assert.equal(editor.state.buffers.sql, 'SELECT 42;');
+    assert.equal(title, 'Table worksheet');
+});
+
 test('Pico Python shows executable MicroPython and preserves active-low GPIO', async () => {
     const code = 'DEVICE PICO\nPIN led1 = GP25 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1\n';
     const {editor} = fixture({code, target: 'pico'});

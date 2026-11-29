@@ -8214,13 +8214,13 @@ ${document.code}` : document.code;
         if (trainer === 'cp1') {
             if (window.__bwMachineExtracted?.kind !== 'cp1' && !await loadBench('cp1-first-display')) return;
             window.dispatchEvent(new CustomEvent('bw-cp1-source-load', {detail: {source: example.source}}));
-            return;
+            return true;
         }
         if (trainer === 'cardiac') {
             this.openCardiacLanguage();
             window.dispatchEvent(new CustomEvent('bw-cardiac-source-load',
                 {detail: {source: example.source, inputDeck: example.inputDeck}}));
-            return;
+            return true;
         }
         if (!partId && !await loadBench(trainer === 'kim1' ? 'kim1-wired-io' : 'busch-microtronic-wired-io')) return;
         const id = trainer === 'kim1' ? this.state.kim1PartId : this.state.microtronicPartId;
@@ -8240,6 +8240,7 @@ ${document.code}` : document.code;
         if (!root || this._unmounted) return;
         window.dispatchEvent(new CustomEvent('bw-trainer-code-example',
             {detail: {machine: example.machine, id: example.id, source: example.source}}));
+        return true;
     }
 
     async chooseCodeExample (example, selectedMachine) {
@@ -8275,7 +8276,9 @@ ${document.code}` : document.code;
                 return;
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
-                await this.openTrainerCodeExample(example);
+                if (await this.openTrainerCodeExample(example) && !this._unmounted) {
+                    this.props.dispatch(setProjectTitle(title));
+                }
                 return;
             }
             if (example.circuitId && !await new Promise((resolve, reject) => {
@@ -8302,6 +8305,7 @@ ${document.code}` : document.code;
             if (isDosSourceLanguage(language)) {
                 this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
                     buffers: {...state.buffers, [language]: source}, output: null, status: ''}));
+                this.props.dispatch(setProjectTitle(title));
                 return;
             }
             const options = {basicProfile: example.profile || 'bbc', basicLineNumbers: /^\s*\d+\s/m.test(source)};
@@ -8318,6 +8322,7 @@ ${document.code}` : document.code;
                 kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             });
+            this.props.dispatch(setProjectTitle(title));
         } catch (error) {
             if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
         }
