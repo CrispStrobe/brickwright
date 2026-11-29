@@ -669,6 +669,41 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     let xtKeyboard = null;
     let pcSerialInput = null;
     let cpmAutoRun = null;
+    // A source-owned launch remains provisional through lazy attachment and
+    // the CP/M boot prompt. start() only hands ownership back once the command
+    // is queued; afterwards editing the source does not stop a running guest.
+    let mediaLaunch = bootMedia?.launchControl || null;
+    let circuitPreparation = null;
+    let mediaLaunchSignal = mediaLaunch?.signal || null;
+    let mediaLaunchCancelled = false;
+    let resolveMediaLaunch = null;
+    const mediaLaunchDone = mediaLaunch ? new Promise(resolve => { resolveMediaLaunch = resolve; }) : null;
+    const finishMediaLaunch = (cancelled = false, error = null) => {
+        if (!mediaLaunch) return;
+        const owner = mediaLaunch;
+        mediaLaunch = null;
+        mediaLaunchCancelled = cancelled || owner.cancelled;
+        mediaLaunchSignal?.removeEventListener('abort', cancelMediaLaunch);
+        mediaLaunchSignal = null;
+        owner.release(mediaLaunchCancelled, error);
+        resolveMediaLaunch({accepted: !mediaLaunchCancelled,
+            ...(mediaLaunchCancelled ? {code: error ? 'error' : 'cancelled'} : {})});
+        resolveMediaLaunch = null;
+    };
+    const cancelMediaLaunch = () => {
+        if (!mediaLaunch) return;
+        finishMediaLaunch(true);
+        runner.destroy();
+    };
+    const checkMediaLaunch = () => {
+        if (destroyed || mediaLaunchCancelled) return false;
+        if (mediaLaunch && (mediaLaunch.cancelled || mediaLaunch.signal?.aborted ||
+            (mediaLaunch.isCurrent && !mediaLaunch.isCurrent()))) {
+            cancelMediaLaunch();
+            return false;
+        }
+        return true;
+    };
     /**
      * Board time minus target time, fixed at each (re)start (boardTimeBase).
      * The target's clock restarts at zero on every run; a board that has
@@ -1628,6 +1663,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         disposeTerminal?.();
         disposeTerminal = null;
         delete runner.terminal;
+        delete runner.captureFloppy;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
         const selectedTargetKind = selectDebugTargetKind(device, targetKind);
@@ -3189,8 +3225,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             readyMsg = S('ready.tali');
         }
 
+        const wiredBoard = bootMedia?.wired6502Board;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
-            declaredMachine ? {board: null, why: 'library machine map'} : designerBoard();
+            declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
+        if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
         if (db.board) {
             targetOpts.board = db.board;
             // Machine targets drive the designer's real board rather than a
@@ -3243,7 +3281,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         }
         if (targetOpts.py65mon) runner.console6502Source = 'py65mon';
         if ((bootMedia?.profile === 'eater' && bootMedia.name === 'basic.rom') ||
-            (declaredMachine && await isBundledMicrosoftBasic(targetOpts.rom))) {
+            await isBundledMicrosoftBasic(targetOpts.rom)) {
             const {MS_PROFILE} = await import('bw-board/basic-machine-runner.js');
             basicStartup = createBasicStartup(MS_PROFILE.bootPrompts);
             runner.sendBasicLine = line => runner.sendSerial(microsoftBasicLine(line));
@@ -3262,6 +3300,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         cpmAutoRun = null;
         const { createDebugTarget, createDebugSession } =
             await import(/* webpackChunkName: "bw-board" */ 'bw-board');
+        if (!checkMediaLaunch()) return null;
 
         const targetOpts = {};
         let readyMsg;
@@ -3274,6 +3313,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const isCpmSystem = bootMedia && bootMedia.profile === 'cpm-system';
         const isCom = !isCpmSystem && bootMedia && (bootMedia.slot === 'com' || bootMedia.profile === 'cpm');
         const spectrum = bootMedia?.spectrum;
+        const declaredMachine = bootMedia?.machineConfigZ80;
+        const wiredBoard = bootMedia?.wiredZ80Board;
         const blink = bootMedia?.asmBlink;
         if (spectrum) {
             targetOpts.config = spectrum.kind === 'zx128' ? {clockHz: 3_546_900, zx128: true}
@@ -3282,7 +3323,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         } else if (isCpmSystem) {
             setStatus('attaching', S('cpm-system.booting'));
             const fetchRom = async (p) => {
-                const r = await fetch(new URL(p, document.baseURI).href);
+                const r = await fetch(new URL(p, document.baseURI).href, {signal: mediaLaunchSignal || undefined});
                 if (!r.ok) throw new Error(`Failed to load ${p}: HTTP ${r.status}`);
                 return new Uint8Array(await r.arrayBuffer());
             };
@@ -3324,10 +3365,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 const {SEARLE} = await import('bw-board/z80-machine.js');
                 targetOpts.config = blink.config || {...SEARLE,
                     ports: [...SEARLE.ports, {kind: 'latch', name: 'blink', at: 1}]};
-            } else if (machineConfig) targetOpts.config = benchConfigZ80();
+            } else if (declaredMachine) targetOpts.config = declaredMachine;
+            else if (machineConfig) targetOpts.config = benchConfigZ80();
             readyMsg = S('ready.romOnMap', {
                 name: bootMedia.name || S('noun.rom'),
-                map: S(machineConfig ? 'map.extracted' : 'map.searle')
+                map: declaredMachine ? 'library machine map' : S(machineConfig ? 'map.extracted' : 'map.searle')
             });
         } else if (machineConfig) {
             setStatus('attaching', S('boot.extractedZ80'));
@@ -3341,8 +3383,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             readyMsg = S('ready.bbcbasic');
         }
 
+        if (!checkMediaLaunch()) return null;
         const db = blink ? {board: blink.board, why: blink.board ? 'wired Blink circuit' : 'virtual Blink machine'} :
-            designerBoard();
+            declaredMachine ? {board: null, why: 'library machine map'} : designerBoard();
+        if (wiredBoard && (db.board !== wiredBoard || !machineConfig)) throw new Error('The Z80 circuit changed before boot.');
+        if (declaredMachine && typeof window !== 'undefined') window.__bwMachineBoard = db;
         if (db.board) {
             targetOpts.board = db.board;
             board = db.board;
@@ -3352,6 +3397,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // is read directly by the virtual indicator.
         if (blink && !targetOpts.board) targetOpts.board = {advanceTo () {}, setPin () {}};
         const result = await createDebugTarget('z80', targetOpts);
+        if (!checkMediaLaunch()) {
+            result.target?.destroy?.();
+            return null;
+        }
         if (spectrum) {
             const {applyMedia} = await import('bw-board/machine-media.js');
             const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
@@ -3526,10 +3575,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // deliberately small bench. Load those two independent modules in
             // parallel, after publishing the attaching state so a cold chunk
             // fetch never looks like a dead Run button.
-            const [{createDebugSession}, {createI8086DosBench}] = await Promise.all([
+            const [{createDebugSession}, benchModule] = await Promise.all([
                 import(/* webpackChunkName: "bw-debug-i8086" */ 'bw-board/debug-session.js'),
-                import(/* webpackChunkName: "bw-debug-i8086" */ './i8086-dos-bench.js')
+                variant === '80386'
+                    ? import(/* webpackChunkName: "bw-debug-i80386-dos" */ './i80386-dos-bench.js')
+                    : import(/* webpackChunkName: "bw-debug-i8086" */ './i8086-dos-bench.js')
             ]);
+            const createDosBench = variant === '80386'
+                ? (bootMedia.machinePreset === 'dos-boot'
+                    ? benchModule.createI80386DosBootBench : benchModule.createI80386DosBench)
+                : benchModule.createI8086DosBench;
             const img = await resolveMediaImage(bootMedia);
             // The slot is authoritative when the loader named one; the MZ
             // signature decides otherwise. Guessing 'com' for an .EXE would
@@ -3540,7 +3595,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     : bootMedia.slot === 'com' ? 'com'
                         : (img.bytes[0] === 0x4d && img.bytes[1] === 0x5a) ? 'exe' : 'com';
             let exited = null;
-            const bench = await createI8086DosBench({
+            const bench = await createDosBench({
                 executionSignal: i8086ExecutionLifetime.signal,
                 bytes: img.bytes, format, args: bootMedia.dosArgs, variant: variant || bootMedia.dosVariant,
                 files: bootMedia.dosFiles ? new Map(bootMedia.dosFiles) : undefined,
@@ -3566,7 +3621,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     setStatus('ready', S('run.exited', {code}));
                 }
             });
-            i8086ExecutionResult = bench;
+            if (variant !== '80386') i8086ExecutionResult = bench;
             if (i8086ExecutionLifetime.signal.aborted) throw new Error('8086 attachment was disposed');
             // No adapter: a DOS program has no pins, no serial UART and no
             // board to drive, so there is nothing for one to bridge. Passing
@@ -3597,7 +3652,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             runner.i8086MediaIo = {
                 serial: true,
                 terminalName: 'DOS Console',
-                ...(bootMedia.i8086Assembly ? {display: 'cga', dosKeyboard: true, gpio: 'A'} : {})
+                // The service bench consumes ASCII through its DOS key queue.
+                // A declared Controller display must use that same input
+                // path, including for compiled Cowgol MZ executables.
+                dosKeyboard: true,
+                ...(bootMedia.i8086Assembly ? {display: 'cga', gpio: 'A'} : {})
             };
             runner.dosScreenText = bench.screenText;
             if (exited === null) {
@@ -3629,8 +3688,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const { PCXT8086 } =
                 await import(/* webpackChunkName: "bw-board" */ 'bw-board/i8086-machine.js');
             const img = await resolveMediaImage(bootMedia);
-            const res = await fetch(new URL('static/roms/i8086-bios.bin', document.baseURI).href);
-            if (!res.ok) throw new Error(`Failed to load i8086-bios.bin: HTTP ${res.status}`);
+            const res = await fetch(new URL('static/roms/i8086-xt-bios.bin', document.baseURI).href);
+            if (!res.ok) throw new Error(`Failed to load i8086-xt-bios.bin: HTTP ${res.status}`);
             const bios = new Uint8Array(await res.arrayBuffer());
             targetOpts.config = PCXT8086;
             targetOpts.rom = bios;
@@ -3771,8 +3830,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 }
                 if (priorInt) priorInt(ev);
             };
-            machine.chips.fdc1.insert(0, floppyBoot.bytes, floppyBoot.geom);
+            const fdc = machine.chips.fdc1;
+            fdc.insert(0, new Uint8Array(floppyBoot.bytes), floppyBoot.geom);
             machine.reset();
+            const captureFloppy = () => {
+                if (destroyed || runner.captureFloppy !== captureFloppy || i8086ExecutionResult !== result) {
+                    throw new Error('The floppy session is closed.');
+                }
+                const image = fdc.drives[0]?.image;
+                if (!(image instanceof Uint8Array)) throw new Error('No floppy is mounted in drive A:');
+                if (fdc.phase !== 'command' || fdc.cmdBuf.length || fdc.exec) {
+                    throw new Error('The floppy drive is busy. Wait for disk activity to finish, then try again.');
+                }
+                return new Uint8Array(image);
+            };
+            runner.captureFloppy = captureFloppy;
         }
         wireMachineBench(result, createDebugSession);
         const machine = result.adapter?.machine || result.target?.machine;
@@ -3817,6 +3889,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      * network clone and never the private $AT_BIOS_ROM.
      */
     async function attachI80386() {
+        if (['dos-service', 'dos-boot'].includes(bootMedia?.machinePreset)) {
+            const slots = bootMedia.machinePreset === 'dos-boot' ? ['disk'] : ['com', 'exe'];
+            if (bootMedia.profile !== 'dos' || !slots.includes(bootMedia.slot) ||
+                bootMedia.nativeBlocks || bootMedia.chips || bootMedia.i80386Media ||
+                bootMedia.x86Variant !== '80386' || bootMedia.dosVariant !== '80386') {
+                throw new Error('the 386 DOS machine needs the matching media on its fixed real-mode profile');
+            }
+            return attachI8086('80386');
+        }
         if (bootMedia?.machinePreset === 'freedos-vga') {
             return attachI80386FreedosVgaProfile();
         }
@@ -3869,13 +3950,16 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         // (40K) exactly as the CLI qualification does, leaving every other
         // region untouched. functionalInstructionCycles matches the receipt.
         const base = PCAT80386_EXPERIMENTAL_4M_HDD_FREEDOS_VGA;
-        const hdGeom = (bootMedia && bootMedia.geometry) ||
+        const hddBytes = isHdd ? bootImg.bytes : bootMedia?.i80386Media?.hdd;
+        const hdGeom = (isHdd ? bootMedia.geometry : bootMedia?.i80386HddGeometry) ||
             { cylinders: 306, heads: 4, sectors: 17 };
         // Type-47 CMOS drive-C geometry, byte-for-byte as the CLI qualification
         // sets it, so the Bochs BIOS builds a real FDPT for drive 0 and FreeDOS
-        // mounts the partition as C:. Only applied for a hard-disk boot; a
-        // floppy boot instead selects the floppy and its drive density.
-        const hdCmos = isHdd ? (g => [
+        // mounts the partition as C:. A boot floppy can share the AT with the
+        // hard disk, in which case the CMOS boot order tries A: first.
+        const hdCmos = hddBytes ? (g => [
+            [0x12, 0xf0],
+            [0x3d, 0x21],
             [0x19, 47],
             [0x1b, g.cylinders & 0xff], [0x1c, (g.cylinders >> 8) & 0xff],
             [0x1d, g.heads & 0xff],
@@ -3893,17 +3977,18 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 ...base.regions.filter(r => !(r.kind === 'rom' && r.start === 0xc0000)),
                 { kind: 'rom', start: 0xc0000, end: 0xc9fff },
             ],
-            chips: withI80386MouseCmos(base.chips,
-                isHdd ? [[0x3d, 0x21], [0x12, 0xf0], ...hdCmos] : isFloppy ? i80386FloppyCmos(floppyGeom) : []),
+            chips: withI80386MouseCmos(base.chips, [
+                ...(isFloppy ? i80386FloppyCmos(floppyGeom) : []),
+                ...hdCmos
+            ]),
         };
 
         const targetOpts = { config };
         if (bootMedia?.nativeBlocks === true) targetOpts.nativeBlocks = true;
-        // A hard-disk boot attaches its image as the ATA16 drive at construction
-        // (the adapter reads opts.ataImage/ataGeometry). A floppy is inserted
-        // into the µPD765 after construction, below.
-        if (isHdd) {
-            targetOpts.ataImage = bootImg.bytes;
+        // The adapter attaches the hard disk at construction. The boot floppy
+        // is inserted into the FDC before reset.
+        if (hddBytes) {
+            targetOpts.ataImage = hddBytes;
             targetOpts.ataGeometry = hdGeom;
         }
         const db = designerBoard();
@@ -3994,6 +4079,15 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         if (typeof result.adapter?.mouseIn === 'function' && machine.canTakeMouse?.()) {
             runner.mouseIn = event => result.adapter.mouseIn(event);
         }
+        if (entries.floppy && typeof result.adapter.captureFloppy === 'function') {
+            const captureFloppy = () => {
+                if (destroyed || runner.captureFloppy !== captureFloppy || i8086ExecutionResult !== result) {
+                    throw new Error('The floppy session is closed.');
+                }
+                return result.adapter.captureFloppy();
+            };
+            runner.captureFloppy = captureFloppy;
+        }
         const name = bootMedia.name || S('noun.floppy');
         const readyMsg = bootMedia.slot === 'floppy'
             ? S('ready.free386Floppy', {name})
@@ -4067,6 +4161,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     function pumpFrame() {
         rafId = null;
         if (!session || destroyed) return;
+        if (!checkMediaLaunch()) return;
         if (activeRunTo) {
             const result = runToController.pump();
             if (board) board.advanceTo(target.timeNs() + boardBaseNs);
@@ -4094,9 +4189,11 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const lastLine = serialLines.at(-1);
             basicStartup?.answer(lastLine, runner.sendSerial);
             if (cpmAutoRun && lastLine === 'A>') {
+                if (!checkMediaLaunch()) return;
                 const command = cpmAutoRun;
                 cpmAutoRun = null;
                 runner.sendSerial(`${command}\r`);
+                finishMediaLaunch();
             }
         }
         if (cp1RunKeyUntil !== null && (target.timeNs() >= cp1RunKeyUntil || outcome !== 'ran')) {
@@ -4521,6 +4618,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 throw new Error('Stop BASIC before starting the circuit debugger');
             }
             if (vm?.runtime?.bwCircuitRunPreparing) throw new Error('Another circuit run is preparing');
+            if (destroyed) return {accepted: false, code: 'destroyed'};
+            if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
+            mediaLaunchSignal?.addEventListener('abort', cancelMediaLaunch, {once: true});
             if (['preparing','compiling','running'].includes(vm?.runtime?.cadCircuitSimulation?.state().phase)) {
                 throw new Error('Stop the circuit–CAD simulation before starting the debugger');
             }
@@ -4530,6 +4630,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             reverseContinue.reset();
             if (!session) resetEventBreakpointRuntime();
             const preparation = {};
+            circuitPreparation = preparation;
             if (vm?.runtime) vm.runtime.bwCircuitRunPreparing = preparation;
             try {
                 if (!session) {
@@ -4569,6 +4670,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     // right-click during a run working.
                     unsubscribeBps = subscribeBreakpoints(syncBreakpoints);
                 }
+                if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
                 session.start();
                 if (cardiacInitialSnapshot) {
                     const saved = cardiacInitialSnapshot.cardiac || cardiacInitialSnapshot;
@@ -4590,7 +4692,13 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 publishBasicSerial(true);
                 setStatus(paused ? 'paused' : 'running');
                 if (paused) unschedule(); else schedule();
+                if (mediaLaunch) {
+                    if (!cpmAutoRun) finishMediaLaunch();
+                    return await mediaLaunchDone;
+                }
             } catch (e) {
+                if (!checkMediaLaunch()) return {accepted: false, code: 'cancelled'};
+                finishMediaLaunch(true, e);
                 unschedule();
                 i8086Execution.release(i8086ExecutionResult);
                 i8086ExecutionResult = null;
@@ -4608,6 +4716,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 else setStatus('error', e.message);
             } finally {
                 if (vm?.runtime?.bwCircuitRunPreparing === preparation) delete vm.runtime.bwCircuitRunPreparing;
+                if (circuitPreparation === preparation) circuitPreparation = null;
             }
         },
 
@@ -4649,6 +4758,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         },
 
         stop() {
+            if (mediaLaunch) {
+                cpmAutoRun = null;
+                finishMediaLaunch(true);
+            }
             xtKeyboard?.clear();
             pcSerialInput?.clear();
             publishBasicSerial(false);
@@ -5843,6 +5956,12 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         symbols: () => symbols,
 
         destroy({preserveRuntime = false} = {}) {
+            if (circuitPreparation && vm?.runtime?.bwCircuitRunPreparing === circuitPreparation) {
+                delete vm.runtime.bwCircuitRunPreparing;
+            }
+            circuitPreparation = null;
+            finishMediaLaunch(true);
+            cpmAutoRun = null;
             publishBasicSerial(false);
             i8086ExecutionLifetime.abort();
             i8086Execution.release(i8086ExecutionResult);

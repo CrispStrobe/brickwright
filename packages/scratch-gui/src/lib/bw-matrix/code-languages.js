@@ -1,5 +1,7 @@
 import {cell, deviceById} from './capabilities.js';
 
+export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
+
 const basicProfiles = [
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
@@ -9,6 +11,8 @@ const basicProfiles = [
     {id: 'pico-bbcbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040'},
     {id: 'pico-piccolo', device: 'pico', dialect: 'piccolo', media: 'piccolobasic-rp2040', standalone: true},
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
+    // PicoBB runs the portable library as BASIC source on its original firmware.
+    {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -42,7 +46,7 @@ export const basicProfileChoices = device => {
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
 export function standaloneBasicDrafts (buffers) {
-    return Object.fromEntries(basicProfiles.filter(profile => profile.standalone && buffers[profile.id] != null)
+    return Object.fromEntries([...basicProfiles, mikeosBasicProfile].filter(profile => profile.standalone && buffers[profile.id] != null)
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 

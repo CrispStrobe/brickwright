@@ -406,3 +406,19 @@ test('machine-generated assembly registers a view without replacing an authored 
     assert.deepEqual(own.editor.codeProjectionState(own.editor.state, own.editor.state.codeDocument,
         own.editor.state.buffers, 'asm', 'generated replacement'), {});
 });
+
+
+test('a guest worksheet keeps the canonical Code document and its own draft', async () => {
+    const {editor} = fixture();
+    const original = editor.state.codeDocument;
+    for (const [lang, source] of [['sql', 'SELECT 42;'], ['logo', 'repeat 4 [fd 20 rt 90]']]) {
+        editor.setState({lang});
+        editor.setActiveCode(source);
+        assert.equal(editor.codeDocumentSnapshot(), original);
+        assert.equal(editor.activeCode(), source);
+        await editor.switchTab('pseudocode');
+        assert.equal(editor.state.lang, 'pseudocode');
+        assert.equal(editor.state.buffers[lang], source);
+        assert.equal(editor.codeDocumentSnapshot(), original);
+    }
+});

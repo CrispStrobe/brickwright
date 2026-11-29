@@ -2,7 +2,7 @@
 import downloadBlob from '../download-blob.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
-import {saveXkimDiskImage} from './kim1-xkim-download.js';
+import {saveDiskImage} from './disk-image-download.js';
 import {
     readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT, XKIM_FILE_COUNT, XKIM_FILE_LIMIT,
     XKIM_SHORT_NAME, XKIM_TOTAL_LIMIT
@@ -70,7 +70,7 @@ export function createXkimTerminal ({rom, files, diskImage, timerLine = 'none', 
         exportImage: diskImage && ((snapshot, isOpen) => {
             const updated = writeXkimFatImage(diskImage.source, snapshot);
             const stem = diskImage.name?.replace(/\.[^.]+$/, '') || 'xkim';
-            return saveXkimDiskImage(stem + '-updated.img', updated, isOpen);
+            return saveDiskImage(stem + '-updated.img', updated, isOpen);
         }),
         title: kim1T(locale, 'xkimTerminalTitle'),
         inputLabel: kim1T(locale, 'xkimInput'),

@@ -1,3 +1,5 @@
+import {crispBasicPicoCommands} from './crispbasic-picobb-library.js';
+
 // Feed the UART editor one source line per BBC BASIC prompt. Number an
 // unnumbered listing so even multi-line constructs are entered before RUN.
 export function picoBasicCommands (source, dialect = 'bbc') {
@@ -26,6 +28,17 @@ export function picoBasicCommands (source, dialect = 'bbc') {
         throw new Error("Stefan's BASIC accepts up to 120 characters per line, including the line number.");
     }
     return [...listing, 'RUN'];
+}
+
+// A profile may add a library to its dialect's console. CrispBASIC keeps its
+// own source numbering and appends the portable library at lines 65280+.
+export function picoBasicProfileCommands (source, {dialect, library} = {}) {
+    if (library === 'crispbasic') {
+        if (dialect !== 'bbc') throw new Error('CrispBASIC on Pico needs the PicoBB console firmware.');
+        return crispBasicPicoCommands(source);
+    }
+    if (library) throw new Error(`Unknown Pico BASIC library ${library}.`);
+    return picoBasicCommands(source, dialect);
 }
 
 const consoleSpecs = {

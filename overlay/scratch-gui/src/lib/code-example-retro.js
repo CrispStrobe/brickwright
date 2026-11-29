@@ -62,6 +62,32 @@ const forthPins = [
         ': stripes 8 0 do i i 2 % pin! loop ;\nstripes']
 ].map(example('forth', 'i8086', 'circuit', ['zforth-dos']));
 
+const sql = [
+    ['expression', 'Calculate in a query', 'In einer Abfrage rechnen', 'SELECT 6 * 7 AS answer;'],
+    ['strings', 'Combine text values', 'Texte verbinden', "SELECT 'sensor' || '-' || 'A' AS label;"],
+    ['values', 'Make a tiny table', 'Eine kleine Tabelle erstellen', "VALUES ('red', 1), ('green', 2), ('blue', 3);"],
+    ['where', 'Filter measurements', 'Messwerte filtern', 'WITH samples(value) AS (VALUES (7), (12), (19))\nSELECT value FROM samples WHERE value >= 10;'],
+    ['order', 'Find the two biggest values', 'Die zwei größten Werte finden', 'WITH readings(value) AS (VALUES (21), (3), (16), (7))\nSELECT value FROM readings ORDER BY value DESC LIMIT 2;'],
+    ['average', 'Summarize readings', 'Messwerte zusammenfassen', 'WITH sample(value) AS (VALUES (8), (12), (16))\nSELECT count(*) AS readings, avg(value) AS average FROM sample;'],
+    ['group', 'Total readings by sensor', 'Messwerte nach Sensor summieren', "WITH readings(sensor,value) AS (VALUES ('A',4), ('B',7), ('A',8))\nSELECT sensor, sum(value) AS total FROM readings GROUP BY sensor ORDER BY sensor;"],
+    ['join', 'Join codes to labels', 'Codes und Namen verknüpfen', "WITH labels(id,name) AS (VALUES (1,'light'), (2,'heat')),\n     readings(id,value) AS (VALUES (2,19), (1,24))\nSELECT name, value FROM labels JOIN readings USING (id) ORDER BY name;"],
+    ['case', 'Categorize readings', 'Messwerte einordnen', "WITH samples(value) AS (VALUES (4), (11))\nSELECT value, CASE WHEN value >= 10 THEN 'high' ELSE 'low' END AS band\nFROM samples;"],
+    ['recursive', 'Generate a number sequence', 'Eine Zahlenfolge erzeugen', 'WITH RECURSIVE count(n) AS (\n    VALUES (1) UNION ALL SELECT n + 1 FROM count WHERE n < 5\n)\nSELECT n, n * n AS square FROM count;']
+].map(example('sql', 'i80386', 'simulator', ['sqlite-dos']));
+
+const logo = [
+    ['line', 'Draw your first line', 'Die erste Linie zeichnen', 'cs\nfd 75\nht'],
+    ['square', 'Draw a square', 'Ein Quadrat zeichnen', 'cs\nrepeat 4 [fd 65 rt 90]\nht'],
+    ['triangle', 'Draw a triangle', 'Ein Dreieck zeichnen', 'cs\nrepeat 3 [fd 80 rt 120]\nht'],
+    ['star', 'Draw a five-point star', 'Einen fünfzackigen Stern zeichnen', 'cs\nrepeat 5 [fd 100 rt 144]\nht'],
+    ['gap', 'Lift the pen to leave a gap', 'Den Stift für eine Lücke anheben', 'cs\nfd 30\npu fd 25 pd\nfd 30\nht'],
+    ['circle', 'Approximate a circle with short steps', 'Mit kurzen Schritten einen Kreis annähern', 'cs\nrepeat 36 [fd 8 rt 10]\nht'],
+    ['flower', 'Rotate a square to draw a flower', 'Mit gedrehten Quadraten eine Blume zeichnen', 'cs\nrepeat 8 [repeat 4 [fd 42 rt 90] rt 45]\nht'],
+    ['spiral', 'Make a growing spiral', 'Eine wachsende Spirale zeichnen', 'cs\nmake "side 5\nrepeat 19 [fd :side rt 90 make "side :side + 5]\nht'],
+    ['procedure', 'Reuse a rectangle procedure', 'Eine Rechteckprozedur wiederverwenden', 'to box :width :height\n  repeat 2 [fd :height rt 90 fd :width rt 90]\nend\ncs\nbox 35 65\nrt 90\nbox 30 75\nht'],
+    ['polygon', 'Draw polygons with one procedure', 'Vielecke mit einer Prozedur zeichnen', 'to polygon :sides :length\n  repeat :sides [fd :length rt 360 / :sides]\nend\ncs\npolygon 6 35\npu rt 90 fd 70 lt 90 pd\npolygon 8 25\nht']
+].map(example('logo', 'i8086', 'simulator', ['berkeley-logo-dos']));
+
 const portRecipes = [
     ['add', 'Add two values', 'Zwei Werte addieren', 'lda #3\n    clc\n    adc #4', 'ld a, #3\n    add a, #4', 7],
     ['subtract', 'Subtract two values', 'Zwei Werte subtrahieren', 'lda #9\n    sec\n    sbc #3', 'ld a, #9\n    sub #3', 6],
@@ -255,4 +281,4 @@ const cowgol = [
     'cowgol', null, 'stage', ['cowgol-blocks']
 )([id, en, de, `include "brickwright.coh";\n\n${source}`]));
 
-export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol];
+export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...sql, ...logo];

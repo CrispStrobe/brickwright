@@ -17,6 +17,8 @@ import {validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleS
 import {basicCompilerTarget, compiledBasicTarget} from '../../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {editBasicLineNumbers} from '../../overlay/scratch-gui/src/lib/basic-line-numbers.js';
 
+const isDosSourceLanguage = lang => lang === 'sql' || lang === 'logo';
+
 const machineHookDefaults = {
     'ensurePseudocodeMachine': 'async ensurePseudocodeMachine () { return true; }',
     // An ordinary Code fixture has no Academy panel or retained trial document.
@@ -83,7 +85,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
-        validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource,
+        validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, editBasicLineNumbers,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
