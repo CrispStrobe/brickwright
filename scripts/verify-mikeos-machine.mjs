@@ -5,7 +5,7 @@ import {chromium} from 'playwright';
 import {readXkimFatImage} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, archive] = process.argv.slice(2);
-assert.ok(url && archive, 'Pass the production app URL and the official MikeOS 4.7 ZIP.');
+assert.ok(url && archive, 'Pass the production app URL and --hosted or the official MikeOS 4.7 ZIP.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(90000);
@@ -31,9 +31,16 @@ try {
     await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('MikeOS');
     const row = dialog.locator('[data-machine-media="mikeos-4.7"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
-    assert.equal(await run.isDisabled(), true);
-    await row.getByTestId('bw-mm-local-floppy').setInputFiles(archive);
-    await run.click();
+    if (archive === '--hosted') {
+        assert.equal(await run.isEnabled(), true);
+        const [response] = await Promise.all([
+            page.waitForResponse(/\/mikeos-at\/mikeos-4[.]7-minimal[.]flp$/), run.click()
+        ]);
+        assert.ok(response.ok(), 'Pinned MikeOS download failed');
+    } else {
+        await row.getByTestId('bw-mm-local-floppy').setInputFiles(archive);
+        await run.click();
+    }
     await dialog.waitFor({state: 'hidden'});
     await waitText('Thanks for trying out MikeOS!');
     await page.getByTestId('bw-machine-fullscreen').click();
@@ -70,7 +77,7 @@ try {
     assert.equal(files.get('LINES.BIN')?.length, 179);
     assert.deepEqual(files.get('SAVED.BIN'), files.get('LINES.BIN'));
     assert.deepEqual(errors, []);
-    console.log('MikeOS booted from the pinned ZIP, read LINES.BIN metadata, ran the VGA demo, rebooted with Esc and preserved a copied file on the exported 1.44 MB floppy.');
+    console.log('MikeOS booted from verified media, read LINES.BIN metadata, ran the VGA demo, rebooted with Esc and preserved a copied file on the exported 1.44 MB floppy.');
 } catch (error) {
     console.error(errors, await dialog.getByTestId('bw-mm-status').allTextContents(), await page.evaluate(screenText));
     throw error;

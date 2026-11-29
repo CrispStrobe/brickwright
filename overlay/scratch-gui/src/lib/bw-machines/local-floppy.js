@@ -34,7 +34,7 @@ export async function readLocalXtFloppy (file) {
 }
 
 export async function readLibraryFloppy (file, {title, machine, localFloppy}, signal) {
-    const {cylinders, sectors = 9, sha256, name, archive} = localFloppy;
+    const {cylinders, sectors = 9, sha256, hostedSha256, name, archive} = localFloppy;
     signal?.throwIfAborted();
     const geometry = xtFloppyGeometry(cylinders, sectors);
     const size = geometry.cylinders * geometry.heads * geometry.sectors * geometry.bytesPerSector;
@@ -52,7 +52,8 @@ export async function readLibraryFloppy (file, {title, machine, localFloppy}, si
         const zip = await JSZip.loadAsync(bytes);
         bytes = await zip.file(archive.member).async('uint8array');
     }
-    if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
+    const hash = await sha256Hex(bytes);
+    if (bytes.length !== size || (hash !== sha256 && (zipped || hash !== hostedSha256))) {
         throw new Error(`${name} checksum differs. Choose the original disk image.`);
     }
     signal?.throwIfAborted();
