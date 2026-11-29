@@ -11,8 +11,14 @@ adds the bounded trial and complete legacy catalogue validation. The
 [composed qualification record](academy-trial/2026-11-29/composed-qualification.json)
 and [content/usage notes](../curriculum/README.md) define exactly what was checked:
 the original production build and 22 desktop browser scenarios, followed by
-408 focused checks of the current composition. The ordinary PR build now
+410 focused checks of the current composition. The ordinary PR build now
 repeats the actual Academy journey on its own assembled application.
+Its first composed run exposed a locale-remount failure: CAD teardown calls
+ordinary VM Stop, which rebuilds the target array. The corrected ownership
+guard binds the original Stage object instead, preserving legitimate Stop
+and locale changes while rejecting a replacement project. The
+[failure and regression receipt](academy-trial/2026-11-29/ci-locale-failure.json)
+preserves that diagnosis; the final hosted journey remains a landing gate.
 Source admission covers original material and one exact 0BSD code excerpt.
 Novice learner review, proficient human localization review, native/offline
 qualification and broader CPython compatibility remain open; EDU-9a's complete

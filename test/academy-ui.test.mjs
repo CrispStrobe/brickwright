@@ -43,8 +43,28 @@ const deferred = () => {
     return {promise, resolve};
 };
 
+const projectVM = ({withStage = true} = {}) => ({runtime: {
+    targets: withStage ? [{id: 'stage', isStage: true, isOriginal: true, onStopAll () {}}] : [],
+    getTargetForStage () { return this.targets.find(target => target.isStage && target.isOriginal !== false); }
+}});
+const runtimeSource = readFileSync(new URL('../packages/scratch-vm/src/engine/runtime.js', import.meta.url), 'utf8');
+// Execute the supplier's unchanged Stop, including its target-array rebuild.
+// Only thread/event transport is supplied by the fixture, not project identity.
+const actualStopAll = new Function('Runtime', `return class {${codeEditorMethod(runtimeSource, 'stopAll () {')}}`)(
+    {PROJECT_STOP_ALL: 'PROJECT_STOP_ALL'}).prototype.stopAll;
+const stopVM = vm => {
+    Object.assign(vm.runtime, {emit () {}, sequencer: {activeThread: null}, threads: [], resetRunId () {}});
+    actualStopAll.call(vm.runtime);
+};
+const replaceStage = vm => {
+    // Deliberately retain the array and serialized Stage ID. Neither is an
+    // authority for a newly deserialized project's object ownership.
+    const previous = vm.runtime.getTargetForStage();
+    vm.runtime.targets[vm.runtime.targets.indexOf(previous)] = {...previous};
+};
+
 function fixture (context, {storage = new Map(), original = 'print("my project")\n', confirm = async () => true,
-    locks = {request: async (_key, callback) => callback()}, vm = {runtime: {targets: []}},
+    locks = {request: async (_key, callback) => callback()}, vm = projectVM(),
     handoffs = new WeakMap()} = {}) {
     const sessions = [];
     const downloads = [];
@@ -157,6 +177,44 @@ test('ID-only admission preserves and restores the prior authored document and i
     assert.equal(f.editor.state.academy, null);
 });
 
+test('ordinary VM Stop preserves active Academy and both pending admission boundaries', async context => {
+    for (const boundary of ['active', 'pack loading', 'confirmation']) {
+        const gate = deferred();
+        const f = fixture(context, {confirm: boundary === 'confirmation' ? () => gate.promise : async () => true});
+        if (boundary === 'pack loading') f.editor.loadAcademyPack = () => gate.promise;
+        const opening = f.open();
+        if (boundary === 'active') await opening;
+        else await turn();
+        const vm = f.editor.props.vm;
+        const previousTargets = vm.runtime.targets;
+        const originalStage = vm.runtime.getTargetForStage();
+        stopVM(vm);
+        assert.notEqual(vm.runtime.targets, previousTargets, `${boundary}: real Stop rebuilds the array`);
+        assert.equal(vm.runtime.getTargetForStage(), originalStage, `${boundary}: the project Stage is unchanged`);
+        if (boundary !== 'active') {
+            gate.resolve(boundary === 'pack loading' ? pack : true);
+            await opening;
+        }
+        assert.equal(f.editor.academyOwnsDocument(), true, `${boundary}: ordinary Stop is not a project replacement`);
+        f.editor.closeAcademy();
+        assert.equal(f.editor.activeCode(), 'print("my project")\n');
+    }
+});
+
+test('admission without an original Stage refuses ownership and cleans up its pending request', async context => {
+    const vm = projectVM({withStage: false});
+    const f = fixture(context, {vm});
+    await f.open();
+    assert.equal(f.editor.state.academy, null);
+    assert.equal(f.editor._academyOpening, null);
+    assert.equal(f.editor.handled, 1);
+    assert.equal(f.storage.get('bw-code-autosave'), undefined);
+    assert.equal(f.editor.activeCode(), 'print("my project")\n');
+    vm.runtime.targets.push({id: 'stage', isStage: true, isOriginal: true, onStopAll () {}});
+    await f.open();
+    assert.equal(f.editor.academyOwnsDocument(), true, 'a later explicit entry can bind the now-available Stage');
+});
+
 test('a cancelled replacement or changed document while confirmation waits cannot overwrite Code', async context => {
     const gate = deferred();
     const f = fixture(context, {confirm: () => gate.promise});
@@ -179,7 +237,7 @@ for (const boundary of ['pack loading', 'confirmation']) {
         if (boundary === 'pack loading') f.editor.loadAcademyPack = () => gate.promise;
         const opening = f.open();
         await turn();
-        f.editor.props.vm.runtime.targets = [];
+        replaceStage(f.editor.props.vm);
         gate.resolve(boundary === 'pack loading' ? pack : true);
         await opening;
         assert.equal(f.editor.state.academy, null);
@@ -303,7 +361,7 @@ for (const finish of ['late output', 'close before output']) {
         const pending = f.editor.checkAcademyActivity();
         await turn();
         const worker = f.sessions.at(-1).worker;
-        f.editor.props.vm.runtime.targets = [];
+        replaceStage(f.editor.props.vm);
         assert.equal(f.editor.selectAcademyActivity(pack.lessons[1].id, pack.lessons[1].activities[0].id), false);
         assert.equal(f.editor.activeCode(), draft);
         if (finish === 'close before output') f.editor.closeAcademy();
@@ -383,15 +441,18 @@ test('an actual accepted-VM commit failure cannot restore retired Code or save a
     };
     const vm = f.editor.props.vm;
     const retiredTargets = vm.runtime.targets;
+    const retiredStage = vm.runtime.getTargetForStage();
     vm.runtime.getTargetForStage = () => vm.runtime.targets[0];
     vm.loadProject = async () => {
-        vm.runtime.targets = [{isStage: true, isOriginal: true, sprite: {costumes: []}}];
+        vm.runtime.targets = [{...retiredStage, sprite: {costumes: []}}];
         failNextCodeWrite = true;
     };
     await assert.rejects(loadProjectFile(vm, await zip.generateAsync({type: 'arraybuffer'}), 'accepted.sb3'),
         error => error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED' && error.vmAccepted === true &&
             error.storageRolledBack === true);
     assert.notEqual(vm.runtime.targets, retiredTargets, 'the VM really accepted a replacement project');
+    assert.notEqual(vm.runtime.getTargetForStage(), retiredStage);
+    assert.equal(vm.runtime.getTargetForStage().id, retiredStage.id, 'a reused Stage ID is not the same project owner');
     assert.equal(announcements, 0, 'a failed final commit publishes no successful bundle event');
     assert.equal(f.storage.get('bw-code-autosave'), accepted);
     assert.equal(f.editor.academyOwnsDocument(), false, 'the old Academy owner must be retired without a success event');
@@ -527,10 +588,10 @@ test('unload warns for actual unsaved work and stops warning after an acknowledg
     assert.equal(closedWithRecovery.prevented, true, 'closing the panel does not pretend a failed save succeeded');
 });
 
-test('a locale remount hands off the latest draft after the old pending save and clears its feedback', async context => {
+test('a locale remount survives ordinary Stop before and after retention while awaiting the latest draft save', async context => {
     const storage = new Map();
     const handoffs = new WeakMap();
-    const vm = {runtime: {targets: []}};
+    const vm = projectVM();
     const gate = deferred();
     let block = false;
     const locks = {request: async (_key, callback) => { if (block) await gate.promise; return callback(); }};
@@ -546,7 +607,16 @@ test('a locale remount hands off the latest draft after the old pending save and
     old.editor.persistAcademyProgress();
     old.editor.setActiveCode('print("newest pending draft")\n');
     old.editor._unmounted = true;
+    const originalStage = vm.runtime.getTargetForStage();
+    const entryTargets = vm.runtime.targets;
+    stopVM(vm);
+    assert.notEqual(vm.runtime.targets, entryTargets);
+    assert.equal(vm.runtime.getTargetForStage(), originalStage);
     old.editor.retainAcademyWorkspace();
+    const retainedTargets = vm.runtime.targets;
+    stopVM(vm);
+    assert.notEqual(vm.runtime.targets, retainedTargets);
+    assert.equal(vm.runtime.getTargetForStage(), originalStage);
     old.editor.disposeCodeRun();
     const replacement = fixture(context, {storage, vm, handoffs, locks});
     replacement.editor.props.locale = 'de';
@@ -577,7 +647,7 @@ test('a locale remount hands off the latest draft after the old pending save and
 test('locale handoff keeps oversized drafts without pretending they were saved', async context => {
     const storage = new Map();
     const handoffs = new WeakMap();
-    const vm = {runtime: {targets: []}};
+    const vm = projectVM();
     const old = fixture(context, {storage, vm, handoffs});
     await old.open();
     const activity = old.selectCode();
@@ -597,14 +667,14 @@ test('locale handoff keeps oversized drafts without pretending they were saved',
 test('project replacement before locale unmount persists the latest draft without retaining its retired document', async context => {
     const storage = new Map();
     const handoffs = new WeakMap();
-    const vm = {runtime: {targets: []}};
+    const vm = projectVM();
     const old = fixture(context, {storage, vm, handoffs});
     await old.open();
     const activity = old.selectCode(2, 'independent');
     await old.editor._academySaveTask;
     const draft = 'print("latest before failed-project remount")\n';
     old.editor.setActiveCode(draft);
-    vm.runtime.targets = [];
+    replaceStage(vm);
     old.editor._unmounted = true;
     old.editor.retainAcademyWorkspace();
     old.editor.disposeCodeRun();
@@ -626,15 +696,15 @@ for (const replacementKind of ['project', 'source', 'vm', 'reload']) {
     test(`a ${replacementKind} replacement cannot auto-resume an old Academy handoff`, async context => {
         const storage = new Map();
         const handoffs = new WeakMap();
-        const vm = {runtime: {targets: []}};
+        const vm = projectVM();
         const old = fixture(context, {storage, vm, handoffs});
         await old.open();
         old.selectCode();
         old.editor.setActiveCode('print("academy")\n');
         old.editor._unmounted = true;
         old.editor.retainAcademyWorkspace();
-        if (replacementKind === 'project') vm.runtime.targets = [];
-        const replacement = fixture(context, {storage, vm: replacementKind === 'vm' ? {runtime: {targets: []}} : vm,
+        if (replacementKind === 'project') replaceStage(vm);
+        const replacement = fixture(context, {storage, vm: replacementKind === 'vm' ? projectVM() : vm,
             handoffs: replacementKind === 'reload' ? new WeakMap() : handoffs});
         if (replacementKind === 'source') replacement.editor.setActiveCode('print("new ordinary owner")\n');
         const ordinary = replacement.editor.activeCode();

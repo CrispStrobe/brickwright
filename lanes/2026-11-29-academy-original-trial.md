@@ -130,10 +130,19 @@ regression failed before the fix; current Academy and project-state controls
 pass without restoring retired Code or losing the recoverable draft. The
 ordinary PR build runs the full Academy browser journey against its own build,
 with the child failure verdict and evidence retained. The final local group
-passes 408 checks without failures or skips; separate sealed-x86 compatibility
+passes 410 checks without failures or skips; separate sealed-x86 compatibility
 controls pass 35/35. See the [composed receipt](../docs/academy-trial/2026-11-29/composed-qualification.json).
 The separately merged #1880 claim owns only the ordinary-Build mirror fallback
 repair; sealed bootstrap helpers and their authorization hashes are unchanged.
+
+The first ordinary-build Academy journey passed 15 scenarios, then exposed
+the flag-on CAD cleanup calling VM Stop during a locale remount. Stop rebuilds
+the target array while retaining the original Stage. Ownership now binds the
+non-null original Stage object and VM, preserving ordinary Stop and rejecting
+a replacement Stage even when its saved ID is reused. A reproduction against
+the failed head using the actual Runtime.stopAll method fails before repair;
+the strengthened controls pass. The browser journey is unchanged and must
+pass on the corrected head. See the [failure and repair evidence](../docs/academy-trial/2026-11-29/ci-locale-failure.json).
 
 This releases the technical slice, not the full EDU-9a acceptance gate.
 Novice observation, proficient human English/German review, native/offline

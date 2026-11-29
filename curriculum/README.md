@@ -90,7 +90,10 @@ creation. The ordinary PR build calls the same proof with `--built-app`, using
 the completed production build and a confined local HTTP server. The existing
 `lightartwork` browser shard also retains its caller, logs and artifacts.
 The [composed qualification record](../docs/academy-trial/2026-11-29/composed-qualification.json)
-records 408 focused checks and the required final-head hosted journey.
+records 410 focused checks and the required final-head hosted journey.
+Project ownership uses the original Stage object, which survives ordinary
+Stop and locale teardown; a replacement Stage, even with the same saved ID,
+cannot inherit the retired Academy workspace.
 The helper tests deliberately refuse stale,
 truncated, cancelled, timed-out, unsupported and incorrectly attributed data.
 

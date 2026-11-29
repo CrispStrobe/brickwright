@@ -1951,7 +1951,7 @@ class PseudocodeImporter extends React.Component {
         if (this.state.codeDocument === this._academyOwnedDocument) this.captureAcademyDraft();
         const saved = this._academyRecord ? this.persistAcademyProgress() : Promise.resolve(false);
         if (!this.academyOwnsDocument() || !this._academyPrevious) return;
-        const handoff = {vm: this.props.vm, targets: this._academyTargets,
+        const handoff = {vm: this.props.vm, stage: this._academyStage,
             previous: this._academyPrevious, pack: this._academyPack,
             sourceState: this.codeDocumentState(this.codeDocumentSnapshot()),
             lessonId: this.state.academy.lessonId, activityId: this.state.academy.activityId,
@@ -1971,7 +1971,9 @@ class PseudocodeImporter extends React.Component {
         const restoring = (async () => {
             const saved = await handoff.ready;
             if (this._unmounted || this.props.vm !== handoff.vm ||
-                this.props.vm.runtime?.targets !== handoff.targets || this.state.academy || this._academyOpening) return false;
+                !handoff.stage?.isStage || handoff.stage.isOriginal === false ||
+                this.props.vm.runtime?.getTargetForStage?.() !== handoff.stage ||
+                this.state.academy || this._academyOpening) return false;
             // A project/bundle/source loaded during the remount takes priority.
             // Reopen only over the exact retained ordinary Code document.
             const previousDocument = handoff.previous.state.codeDocument;
@@ -1987,7 +1989,7 @@ class PseudocodeImporter extends React.Component {
             this._academyPrevious = handoff.previous;
             this._academyRequestSerial = handoff.requestSerial;
             this._academyVm = this.props.vm;
-            this._academyTargets = handoff.targets;
+            this._academyStage = handoff.stage;
             this._academyOwnedDocument = handoff.sourceState.codeDocument;
             this._academyRetiredDocument = null;
             this._academyCheckRequestId = null;
@@ -2025,8 +2027,13 @@ class PseudocodeImporter extends React.Component {
     }
 
     academyOwnsDocument (state = this.state) {
+        // Stop and sprite reordering rebuild runtime.targets without loading a
+        // project. The original Stage object survives those operations; an
+        // accepted replacement creates another Stage, even with the same ID.
+        // No Stage means that project ownership cannot safely be established.
         return Boolean(state.academy && !state.academy.detached && this._academyVm === this.props.vm &&
-            this._academyTargets === this.props.vm.runtime?.targets &&
+            this._academyStage && this._academyStage.isStage && this._academyStage.isOriginal !== false &&
+            this._academyStage === this.props.vm.runtime?.getTargetForStage?.() &&
             state.codeDocument === this._academyOwnedDocument && state.lang === 'python' &&
             state.codeDocument?.runtime === 'skulpt' && state.codeDocument?.target === null &&
             state.buffers.python === state.codeDocument.code && !state.libraryProgram && !state.libraryTarget &&
@@ -2038,18 +2045,20 @@ class PseudocodeImporter extends React.Component {
         if (this._academyRestoring) await this._academyRestoring;
         if (this._unmounted) return;
         const opening = {request, vm: this.props.vm, document: this.state.codeDocument,
-            targets: this.props.vm.runtime?.targets, lang: this.state.lang, source: this.activeCode()};
+            stage: this.props.vm.runtime?.getTargetForStage?.(), lang: this.state.lang, source: this.activeCode()};
         this._academyOpening = opening;
         try {
             const pack = await this.loadAcademyPack();
             if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
-                this.props.vm.runtime?.targets !== opening.targets) return;
+                !opening.stage?.isStage || opening.stage.isOriginal === false ||
+                this.props.vm.runtime?.getTargetForStage?.() !== opening.stage) return;
             const requestedLesson = pack.lessons.find(item => item.id === request.lessonId);
             if (!requestedLesson) throw new Error('unknown-lesson');
             if (!this.academyOwnsDocument()) {
                 if (opening.source.trim() && !(await confirmAsync(academyUI(this.props.locale).openConfirm))) return;
                 if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
-                    this.props.vm.runtime?.targets !== opening.targets) return;
+                    !opening.stage?.isStage || opening.stage.isOriginal === false ||
+                    this.props.vm.runtime?.getTargetForStage?.() !== opening.stage) return;
                 if (this.state.codeDocument !== opening.document || this.state.lang !== opening.lang ||
                     this.activeCode() !== opening.source) {
                     this.setState({status: academyUI(this.props.locale).changedWhileOpening});
@@ -2071,7 +2080,7 @@ class PseudocodeImporter extends React.Component {
                     'libraryTarget', 'cp1Active', 'cardiacActive', 'kim1Active', 'microtronicActive',
                     'asmRunDevice', 'asmMode', 'asmDialect', 'asmListing', 'basicProfile', 'basicEngine',
                     'basicLineNumbers', 'basicPortableLibrary', 'basicFilename']) retained[key] = state[key];
-                this._academyPrevious = {vm: this.props.vm, targets: opening.targets, state: retained,
+                this._academyPrevious = {vm: this.props.vm, stage: opening.stage, state: retained,
                     restoreError: this._codeRestoreError, saveError: this._codeSaveError};
             }
             this._academyPack = pack;
@@ -2102,7 +2111,8 @@ class PseudocodeImporter extends React.Component {
 
     selectAcademyActivity (lessonId, activityId, {reset = false} = {}) {
         if (!this._academyPrevious || this._academyPrevious.vm !== this.props.vm ||
-            this._academyPrevious.targets !== this.props.vm.runtime?.targets) return false;
+            !this._academyPrevious.stage?.isStage || this._academyPrevious.stage.isOriginal === false ||
+            this._academyPrevious.stage !== this.props.vm.runtime?.getTargetForStage?.()) return false;
         const pack = this._academyPack;
         const lesson = pack?.lessons.find(item => item.id === lessonId);
         const activity = lesson?.activities.find(item => item.id === activityId);
@@ -2119,7 +2129,7 @@ class PseudocodeImporter extends React.Component {
         const sourceState = this.codeDocumentState(document);
         this._academyOwnedDocument = sourceState.codeDocument;
         this._academyVm = this.props.vm;
-        this._academyTargets = this.props.vm.runtime?.targets;
+        this._academyStage = this._academyPrevious.stage;
         this._academyRetiredDocument = null;
         const record = {...this._academyRecord, selection: {lessonId, activityId}};
         // Revisiting a prediction after its worked example cannot be presented
@@ -2170,7 +2180,7 @@ class PseudocodeImporter extends React.Component {
             }
             this._academyOwnedDocument = null;
             this._academyVm = null;
-            this._academyTargets = null;
+            this._academyStage = null;
             this._academyPrevious = null;
             this._academyCheckRequestId = null;
             if (previousOwned) this.captureAcademyDraft(prevState);
@@ -2324,11 +2334,11 @@ class PseudocodeImporter extends React.Component {
         if (!owns && retainedSource) this._academyRetiredDocument = retainedDocument;
         this._academyOwnedDocument = null;
         this._academyVm = null;
-        this._academyTargets = null;
+        this._academyStage = null;
         this._academyPrevious = null;
         this.persistAcademyProgress();
         const restore = owns && previous && previous.vm === this.props.vm &&
-            previous.targets === this.props.vm.runtime?.targets;
+            previous.stage === this.props.vm.runtime?.getTargetForStage?.();
         if (restore) {
             this._codeRestoreError = previous.restoreError;
             this._codeSaveError = previous.saveError;

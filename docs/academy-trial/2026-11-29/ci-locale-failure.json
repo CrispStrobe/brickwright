@@ -1,0 +1,59 @@
+{
+  "schema": "bw.academy-hosted-locale-failure.v1",
+  "date": "2026-11-29",
+  "failedHead": "a95a4d8058e83eae00ed6b22512bd59dbbd6339a",
+  "run": "https://github.com/CrispStrobe/brickwright/actions/runs/46245435556",
+  "job": "https://github.com/CrispStrobe/brickwright/actions/runs/46245435556/job/141293758902",
+  "artifactId": 15305106851,
+  "scenario": "switching the actual app to German preserves source and invalidates prior locale feedback",
+  "observed": {
+    "passed": 15,
+    "failed": 1,
+    "remainingNotRun": 6,
+    "pageErrors": [],
+    "browser": "151.0.7922.34"
+  },
+  "failure": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('bw-academy-panel') to be visible\n\n    at [checkout]/scripts/verify-academy-browser.mjs:357:25\n    at async step ([checkout]/scripts/verify-academy-browser.mjs:177:34)\n    at async file://[checkout]/scripts/verify-academy-browser.mjs:352:9",
+  "artifacts": {
+    "ci-locale-failure-result.json": "7d2eaf24e2dd2bb346c496013d02b9f20b2ccc75267bfa295143cda890d20ea7",
+    "ci-locale-failure.png": "0f5253e7d1efe976098e7103d8ee6074e3904e247d47877ebe0bde7e0b561f3c",
+    "locale-stop-negative.log": "59b17502afa42d72a8b05f2cefd7f3181b825428727300b801ef5d325d04aefc"
+  },
+  "normalization": "The JSON report replaces the GitHub runner checkout prefix with [checkout]. The screenshot bytes are unchanged.",
+  "landing": "This failed production-build journey blocks merging. Its remaining six scenarios are not counted as passes. A corrected source head must pass the ordinary automatic build gate.",
+  "negativeReproduction": {
+    "actualRuntimeMethod": "packages/scratch-vm/src/engine/runtime.js: Runtime.stopAll",
+    "targetsArrayReplaced": true,
+    "stageObjectPreserved": true,
+    "academyOwnershipBeforeRepair": false,
+    "assertion": "ordinary VM Stop must preserve Academy ownership of the unchanged project",
+    "exitCode": 1,
+    "log": "locale-stop-negative.log",
+    "causalPath": [
+      "locale-keyed IntlProvider remounts GUI",
+      "flag-on CAD host cleanup removes coupling",
+      "coupling stop calls vm.stopAll()",
+      "Runtime.stopAll() rebuilds targets while preserving original Stage object",
+      "target-array identity wrongly rejects the Academy locale handoff"
+    ],
+    "testName": "ordinary VM Stop preserves Academy ownership of the unchanged Stage (pre-fix negative control)",
+    "tests": 1,
+    "pass": 0,
+    "fail": 1,
+    "skipped": 0
+  },
+  "repair": {
+    "identity": "Same VM and same non-null original Stage object, along with exact owned Code document/source. Stage IDs are not an ownership credential.",
+    "boundaries": [
+      "active ownership",
+      "pending pack load",
+      "pending overwrite confirmation",
+      "activity selection",
+      "close and prior-Code restore",
+      "locale handoff before and after pending progress save"
+    ],
+    "positiveControl": "Execute unchanged Runtime.stopAll(), proving that its new target array retains the original Stage and Academy ownership.",
+    "negativeControls": "Replace the Stage object while preserving both target array and Stage ID; retain accepted-VM/final-sidecar-commit-failure controls and refuse missing Stage ownership.",
+    "productionBrowserJourney": "Unchanged. The corrected source must pass all 22 scenarios in the ordinary production Build."
+  }
+}
