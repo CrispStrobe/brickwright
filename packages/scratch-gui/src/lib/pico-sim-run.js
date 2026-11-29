@@ -3,11 +3,10 @@ import {createFreshPicoEpoch, createPicoByteChannel} from './pico-sim-epoch.js';
 /**
  * Run a MicroPython program on the Pico IN THE SIMULATOR (N3c).
  *
- * The Pico ▶ Run boots the pinned MicroPython firmware in rp2040js and runs the
- * program over the SAME createPicoRepl deployment the silicon path uses:
- * write main.py, trigger machine.reset(), preserve flash, and boot a fresh SoC.
- * Every later watchdog reset repeats that whole-controller replacement; the
- * external circuit board is the only live host object retained between epochs.
+ * Pico ▶ Run boots the pinned MicroPython firmware in rp2040js. Live editor
+ * programs start over the REPL after USB connects. Firmware deployment writes
+ * main.py, triggers machine.reset(), preserves flash, and boots a fresh SoC.
+ * A watchdog reset replaces the controller and preserves the external circuit.
  *
  * DRIVE MODEL. One driver: a requestAnimationFrame pump advances the emulator
  * each frame (adapter.advanceNs, which also pushes board time and fires the
@@ -48,7 +47,8 @@ const SLICE_NS = 8_000_000; // 8 ms of sim time per frame
  * @param {object}   opts.stc      the project's STC descriptor (pins, device)
  * @param {string}   opts.py       the MicroPython program
  * @param {(s: string) => void} [opts.onStatus]  user-facing status
- * @param {(s: string) => void} [opts.onOutput]  program output after the deployment reboot
+ * @param {boolean} [opts.live]  run Python after USB is ready
+ * @param {(s: string) => void} [opts.onOutput]  visible program output
  * @param {(e: Error) => void}  [opts.onError]   a runtime traceback from the program
  * @param {AbortSignal} [opts.signal] cancels startup or a running simulator
  * @returns {Promise<{stop: () => void}>}  resolves once the program is running;
@@ -72,7 +72,7 @@ export async function startPicoSimRun (options) {
     finally { if (runtime?.bwCircuitRunPreparing === preparation) delete runtime.bwCircuitRunPreparing; }
 }
 
-async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, onOutput, signal}) {
+async function startPicoSimRunOwned ({image, vm, stc, py, live = false, onStatus, onError, onOutput, signal}) {
     const status = onStatus || (() => {});
     // Code-tab source/target replacement can happen before the asynchronous
     // startup returns its handle. Retain the existing Pico route while giving
@@ -144,7 +144,7 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, onO
         const {resolveNetlist} = await import(
             /* webpackChunkName: "bw-board" */ './bw-debug/resolve-netlist.js');
         requireActive();
-        const {createPicoRepl} = await import('./pico-repl.js');
+        const {createPicoRepl, startProgramOnRepl} = await import('./pico-repl.js');
         requireActive();
         const {USBCDC} = await import('rp2040js');
         requireActive();
@@ -171,6 +171,25 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, onO
         let usb = '';                         // every CDC byte, kept for diagnostics
         let resetGeneration = 0;
         let programEpoch = Infinity;
+        let liveOutput = null;
+        const streamRawOutput = () => {
+            let waitingForOk = true;
+            let partialAck = '';
+            let ends = 0;
+            return chunk => {
+                if (waitingForOk) {
+                    const prefix = partialAck + chunk;
+                    const index = prefix.indexOf('OK');
+                    if (index < 0) { partialAck = prefix.slice(-1); return; }
+                    waitingForOk = false;
+                    chunk = prefix.slice(index + 2);
+                }
+                for (const part of chunk.split(/(\x04)/)) {
+                    if (part === '\x04') ends++;
+                    else if (ends < 2 && part) onOutput?.(part);
+                }
+            };
+        };
 
         // Every SoC epoch gets a fresh USB host binding. The transport below reads
         // the mutable `cdc`, so pending deploy calls cross the watchdog boundary
@@ -186,7 +205,9 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, onO
                 for (const b of buf) text += String.fromCharCode(b);
                 usb = (usb + text).slice(-4096);
                 channel.append(text);
-                if (!stopped && resetGeneration >= programEpoch) onOutput?.(decoder.decode(buf, {stream: true}));
+                if (stopped) return;
+                if (liveOutput) liveOutput(decoder.decode(buf, {stream: true}));
+                else if (resetGeneration >= programEpoch) onOutput?.(decoder.decode(buf, {stream: true}));
             };
             try {
                 const epochCdc = cdc;
@@ -320,25 +341,32 @@ async function startPicoSimRunOwned ({image, vm, stc, py, onStatus, onError, onO
         requireActive();
         phase = 'enumerated';
 
-        // Install main.py through the SAME deploy path used for silicon. Its final
-        // machine.reset() asks the host to replace the complete SoC; only after the
-        // replacement enumerates USB do we report the standalone program running.
+        // The attached USB console receives live Python output from the first byte.
+        // A firmware deployment instead reports running after the replacement boots.
         try {
-            const beforeReset = resetGeneration;
-            programEpoch = beforeReset + 1;
-            subPhase = 'installing-main.py';
-            await createPicoRepl(transport, {timeoutMs: 60_000}).deployMainPy(py);
-            requireActive();
-            subPhase = 'waiting-for-reset';
-            await waitFor(() => resetGeneration > beforeReset, () => stopped, 20_000, () => pumpError);
-            requireActive();
-            subPhase = 'waiting-for-reboot';
-            await waitFor(() => usbConnected, () => stopped, 20_000, () => pumpError);
+            if (live) {
+                await startProgramOnRepl(transport, py, {timeoutMs: 60_000, onProgress: progress => {
+                    subPhase = progress;
+                    if (progress === 'raw-ack') liveOutput = streamRawOutput();
+                }});
+            } else {
+                const beforeReset = resetGeneration;
+                programEpoch = beforeReset + 1;
+                subPhase = 'installing-main.py';
+                await createPicoRepl(transport, {timeoutMs: 60_000}).deployMainPy(py);
+                requireActive();
+                subPhase = 'waiting-for-reset';
+                await waitFor(() => resetGeneration > beforeReset, () => stopped, 20_000, () => pumpError);
+                requireActive();
+                subPhase = 'waiting-for-reboot';
+                await waitFor(() => usbConnected, () => stopped, 20_000, () => pumpError);
+            }
         } catch (e) {
             requireActive();
             phase = 'error';
             lastError = e && e.message ? e.message : String(e);
-            const failure = new Error(`the Pico simulator did not install and reboot the program: ${lastError}`);
+            const action = live ? 'start the program' : 'install and reboot the program';
+            const failure = new Error(`the Pico simulator did not ${action}: ${lastError}`);
             if (onError) onError(failure);
             teardown();
             throw failure;
