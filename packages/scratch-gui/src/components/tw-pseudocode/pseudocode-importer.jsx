@@ -55,6 +55,7 @@ import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resourc
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
 import {validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
 import {portableBasicConsoleSource} from '../../lib/crispbasic-console-source.js';
+import {pythonCodeProfiles, selectedPythonCodeProfile} from '../../lib/python-code-profiles.js';
 import {CODE_AUTOSAVE_KEY as BW_AUTOSAVE_KEY} from '../../lib/hard-reload.js';
 import {PORTABLE_GPIO_PROFILES} from 'bw-board/portable-gpio.js';
 import {getCostumeDocument, inspectArtwork, applyArtwork, syncAnimationResources} from '../../lib/bw-artwork-bundle.js';
@@ -1442,6 +1443,10 @@ class PseudocodeImporter extends React.Component {
             compactChrome: false,
             basicOptionsCollapsed: false,
             basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false,
+            pythonOptionsCollapsed: false,
+            pythonRunProfile: (() => {
+                try { return localStorage.getItem('bw-python-run-profile'); } catch { return null; }
+            })(),
             // micro:bit debug granularity: 'block' (marker debugger on stock firmware,
             // the lightweight default) or 'line' (settrace line-level on the debug firmware).
             debugLevel: (() => { try { return localStorage.getItem('bw-microbit-debug-level') === 'line' ? 'line' : 'block'; } catch { return 'block'; } })(),
@@ -1920,9 +1925,9 @@ class PseudocodeImporter extends React.Component {
     }
 
     syncCodeRunRoute () {
-        const {lang, basicProfile} = this.state;
+        const {lang, basicProfile, pythonRunProfile} = this.state;
         const device = this.codeDevice();
-        const profile = lang === 'basic' ? basicProfile : null;
+        const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
         if (before && before.device === device && before.lang === lang && before.profile === profile && before.vm === vm) return;
@@ -5945,20 +5950,25 @@ ${pseudo}`;
         }
     }
 
-    async deployToPico () {
+    async deployToPico (pythonSource = null) {
         if (this._picoBasicHardware) await this.closePicoBasicHardware();
-        const src = this.state.buffers.pseudocode || '';
+        const authoredPython = typeof pythonSource === 'string';
+        const src = authoredPython ? pythonSource : this.state.buffers.pseudocode || '';
         if (!src.trim()) return;
         this.setState({busy: true, status: ''});
         try {
-            const SB3Creator = (await this.lib()).default;
-            const creator = new SB3Creator();
-            creator.parse(src);
-            const r = creator.generateMicroPython();
-            if (!r.ok) {
-                this.setState({busy: false,
-                    status: this.L.deployPicoFail((r.reasons || []).join('; ') || 'not expressible in MicroPython')});
-                return;
+            let py = src;
+            if (!authoredPython) {
+                const SB3Creator = (await this.lib()).default;
+                const creator = new SB3Creator();
+                creator.parse(src);
+                const r = creator.generateMicroPython();
+                if (!r.ok) {
+                    this.setState({busy: false,
+                        status: this.L.deployPicoFail((r.reasons || []).join('; ') || 'not expressible in MicroPython')});
+                    return;
+                }
+                py = r.py;
             }
             const tauri = await import(
                 /* webpackChunkName: "pico-repl" */ '../../lib/pico-tauri-transport.js');
@@ -5978,7 +5988,7 @@ ${pseudo}`;
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
                 const transport = await tauri.openTransport(path);
                 try {
-                    await createPicoRepl(transport).deployMainPy(r.py);
+                    await createPicoRepl(transport).deployMainPy(py);
                     this.setState({busy: false, status: this.L.deployPicoDone});
                 } finally {
                     await transport.close().catch(() => {});
@@ -5991,14 +6001,14 @@ ${pseudo}`;
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
                 const transport = webSerialTransport(port);
                 try {
-                    await createPicoRepl(transport).deployMainPy(r.py);
+                    await createPicoRepl(transport).deployMainPy(py);
                     this.setState({busy: false, status: this.L.deployPicoDone});
                 } finally {
                     await transport.close().catch(() => {});
                 }
             } else {
                 // Safari & friends: hand over main.py and say why.
-                await downloadBlob('main.py', new Blob([r.py], {type: 'text/x-python'}));
+                await downloadBlob('main.py', new Blob([py], {type: 'text/x-python'}));
                 this.setState({busy: false, status: this.L.deployPicoSaved});
             }
         } catch (e) {
@@ -6477,6 +6487,18 @@ ${pseudo}`;
         session.replyToInput(input.requestId, this.state.codeInputValue);
     }
 
+    pythonProfiles (target = this.currentDevice()) {
+        const usb = (typeof navigator !== 'undefined' && Boolean(navigator.serial)) ||
+            (typeof window !== 'undefined' && Boolean(window.__TAURI__?.core));
+        return pythonCodeProfiles(this.state.lang, target, usb);
+    }
+
+    selectPythonRunProfile (id) {
+        if (!this.pythonProfiles().some(profile => profile.id === id)) return;
+        this.setState({pythonRunProfile: id});
+        try { localStorage.setItem('bw-python-run-profile', id); } catch { /* session selection still works */ }
+    }
+
     // Console runs own their clicked source, lazy runtime load, worker and input.
     // A worker is a Stop/responsiveness boundary, not a complete security sandbox.
     // Owned generated programs register their task lifetime with the worker.
@@ -6496,11 +6518,12 @@ ${pseudo}`;
             return;
         }
         if (lang === 'javascript' && this.state.libraryProgram?.interpreter === 'dojs') return this.runLibraryProgram();
-        // Pico + Python: run in the SIMULATOR — boot MicroPython in rp2040js and
-        // run the program live over the same createPicoRepl the silicon deploy
-        // uses (N3c), instead of the in-page Skulpt console below.
+        // Both Pico destinations use the MicroPython document and the same
+        // deployment protocol. The default is the RP2040 simulator.
         if ((lang === 'python' || lang === 'micropython') && this.currentDevice() === 'pico') {
-            return this.runPicoSim(this.activeCode());
+            const source = this.activeCode();
+            const profile = selectedPythonCodeProfile(this.pythonProfiles(document.target), this.state.pythonRunProfile);
+            return profile.id === 'pico-usb' ? this.deployToPico(source) : this.runPicoSim(source);
         }
         const code = this.activeCode();
         const request = {vm: this.props.vm, lang, code, runtime: document.runtime,
@@ -8986,7 +9009,7 @@ ${document.code}` : document.code;
         this.setState(reset);
     }
 
-    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, basicOptions) {
+    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, profileOptions) {
         const item = {...csel, ...toolStyles(false).button, display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
             width: '100%', boxSizing: 'border-box', textAlign: 'left', cursor: 'pointer', height: 'auto',
             minHeight: 32, padding: '6px 8px', whiteSpace: 'normal', fontSize: 12};
@@ -9002,12 +9025,12 @@ ${document.code}` : document.code;
                 {this.state.actionsOpen && <>
                     <div data-code-menu-group data-code-overflow-controls>
                         {renderDeviceSelect(true)}
-                        {basicOptions && <details data-keep-open>
+                        {profileOptions && <details data-keep-open>
                             <summary data-overflow-action>
-                                <Icon name="properties" />{pickLocale(this.props.locale) === 'de' ? 'BASIC-Optionen' : 'BASIC options'}
+                                <Icon name="properties" />{profileOptions.label}
                                 <Icon name="chevronRight" size={12} />
                             </summary>
-                            {basicOptions}
+                            {profileOptions.content}
                         </details>}
                         <button type="button" onClick={() => this.openFullCatalog()} data-overflow-action
                             data-testid="bw-examples-library">
@@ -9333,6 +9356,33 @@ ${document.code}` : document.code;
             !(this.state.lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) && Boolean(codeDevice) &&
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
+        const pythonProfiles = this.pythonProfiles();
+        const pythonProfile = selectedPythonCodeProfile(pythonProfiles, this.state.pythonRunProfile);
+        const pythonProfileLabel = pythonProfile?.[german ? 'de' : 'en'];
+        const renderDriverOptions = () => (
+            <>
+                <label title={this.L.driverTitle}>
+                    {german ? 'Hardwaretreiber' : 'Hardware driver'}
+                    <select value={this.state.driverMode} disabled={this.state.busy}
+                        onChange={e => this.setGenOpt({driverMode: e.target.value})}>
+                        <option value="shim">{this.L.driverShim}</option>
+                        <option value="remote">{this.L.driverRemote}</option>
+                        <option value="ondevice">{this.L.driverOnbrick}</option>
+                        <option value="simulator">{this.L.driverSim}</option>
+                    </select>
+                </label>
+                <label title={this.L.asyncTitle}>
+                    <input type="checkbox" checked={this.state.asyncMode} disabled={this.state.busy}
+                        onChange={e => this.setGenOpt({asyncMode: e.target.checked})} />
+                    {this.L.asyncLabel}
+                </label>
+                <label title={this.L.eventsTitle}>
+                    <input type="checkbox" checked={this.state.eventsMode} disabled={this.state.busy}
+                        onChange={e => this.setGenOpt({eventsMode: e.target.checked})} />
+                    {this.L.eventsLabel}
+                </label>
+            </>
+        );
         const renderCodeControls = menu => (
             <React.Fragment>
                     <div data-testid={menu ? undefined : "bw-code-action-row"} style={{display: 'inline-flex', alignSelf: 'center',
@@ -9366,8 +9416,9 @@ ${document.code}` : document.code;
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
-                        {this.currentDevice() === 'pico' && !picoBasicHardware && !['basic', 'c'].includes(this.state.lang) ? (
-                            <button data-code-action="run" onClick={this.deployToPico} disabled={this.state.busy}
+                        {this.currentDevice() === 'pico' && !picoBasicHardware &&
+                            !['basic', 'c'].includes(this.state.lang) && !pythonProfile ? (
+                            <button data-code-action="run" onClick={() => this.deployToPico()} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#2f9e44,#237a34)'}}>
@@ -9555,7 +9606,7 @@ ${document.code}` : document.code;
                                 {this.L.flashSwd}
                             </button>
                         ) : null}
-                        {menu && (showDriverOptions || this.state.lang === 'javascript') && (
+                        {menu && this.state.lang === 'javascript' && (
                             <details data-keep-open data-testid="bw-code-language-settings">
                                 <summary data-overflow-action>
                                     <Icon name="properties" />
@@ -9571,36 +9622,16 @@ ${document.code}` : document.code;
                                             <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
                                         </select>
                                     </label>}
-                                    {showDriverOptions && <>
-                                        <label title={this.L.driverTitle}>
-                                            {german ? 'Hardwaretreiber' : 'Hardware driver'}
-                                            <select value={this.state.driverMode} disabled={this.state.busy}
-                                                onChange={e => this.setGenOpt({driverMode: e.target.value})}>
-                                                <option value="shim">{this.L.driverShim}</option>
-                                                <option value="remote">{this.L.driverRemote}</option>
-                                                <option value="ondevice">{this.L.driverOnbrick}</option>
-                                                <option value="simulator">{this.L.driverSim}</option>
-                                            </select>
-                                        </label>
-                                        <label title={this.L.asyncTitle}>
-                                            <input type="checkbox" checked={this.state.asyncMode} disabled={this.state.busy}
-                                                onChange={e => this.setGenOpt({asyncMode: e.target.checked})} />
-                                            {this.L.asyncLabel}
-                                        </label>
-                                        <label title={this.L.eventsTitle}>
-                                            <input type="checkbox" checked={this.state.eventsMode} disabled={this.state.busy}
-                                                onChange={e => this.setGenOpt({eventsMode: e.target.checked})} />
-                                            {this.L.eventsLabel}
-                                        </label>
-                                    </>}
+                                    {showDriverOptions && renderDriverOptions()}
                                 </div>
                             </details>
                         )}
-                        {(this.state.lang === 'python' || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button data-code-action="run" onClick={this.run} disabled={this.state.running || academyPredictionPending || (dojs && this.state.busy)}
+                        {(pythonProfile || this.state.lang === 'javascript') && this.activeCode().trim() ? (
+                            <button data-code-action="run" onClick={this.run}
+                                disabled={this.state.running || academyPredictionPending || ((pythonProfile || dojs) && this.state.busy)}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : dojs ? 'DOjS' : 'JavaScript'}
+                                ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
                         {this.state.codeSessionRunning ? (
@@ -10001,87 +10032,117 @@ ${document.code}` : document.code;
                     id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
         </>;
         const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile && !mikeosBasic;
-        const renderBasicOptions = menu => (
-            <div data-testid={menu ? "bw-basic-options-menu" : "bw-basic-options-row"}
-                data-code-menu-options={menu || undefined} style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
-                        <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
-                            {this.L.profile}
-                            <select value={basicProfile.id === 'bbc' && this.usesCrispBasicInterpreter(basicProfile) ?
-                                    'crispbasic' : basicProfile.id} data-testid="bw-basic-profile"
-                                disabled={Boolean(picoBasicMachine) || this.state.running || this.state.basicResetting}
-                                onChange={e => this.selectBasicProfile(e.target.value)}
-                                style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                                {(picoBasicMachine ? [picoBasicMachine.profile] : basicProfileChoices(codeDevice))
-                                    .map(profile => <option key={profile.id} value={profile.id}
-                                        disabled={Boolean(profile.media && !remoteMachineImagesAllowed()) ||
-                                            (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
-                                            !basicProfileCompatible(profile, codeDevice))}>
-                                        {basicProfileLabels[profile.id]}
-                                    </option>)}
-                                {!picoBasicMachine && <option value="__all_profiles__">
-                                    {this.state.basicProfileOverride ?
-                                        (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
-                                        (german ? 'Profile anderer Maschinen zulassen' : 'Allow profiles for other machines')}
-                                </option>}
-                            </select>
-                        </label>
-                        {basicProfile.browser || basicProfile.id === 'bbc' ? (
-                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
-                                {this.L.basicEngine}
-                                <select value={basicProfile.browser ? 'crispbasic' : this.state.basicEngine}
-                                    disabled={basicProfile.browser || this.state.running || this.state.basicResetting}
-                                    onChange={e => this.setGenOpt({basicEngine: e.target.value})}
-                                    style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}
-                                    data-testid="bw-basic-engine">
-                                    <option value="crispbasic">{this.L.basicCrispEngine}</option>
-                                    {!basicProfile.browser && <option value="z80">{this.L.basicZ80Engine}</option>}
-                                </select>
-                            </label>
-                        ) : null}
-                        {this.usesCrispBasicInterpreter(basicProfile) ? (
-                            <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
-                                <input type="checkbox" checked={Boolean(this.state.basicPortableLibrary)}
-                                    disabled={this.state.running || this.state.basicResetting}
-                                    onChange={event => this.setBasicPortableLibrary(event.target.checked)}
-                                    data-testid="bw-basic-portable-library" />
-                                {this.L.basicPortableLibrary}
-                            </label>
-                        ) : null}
-                        {this.usesCrispBasicInterpreter(basicProfile) && <>
-                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
-                                <input type="checkbox" checked={Boolean(this.state.basicConnectCircuit)}
-                                    disabled={this.state.running || this.state.basicResetting}
-                                    onChange={event => this.setState({basicConnectCircuit: event.target.checked,
-                                        ...(event.target.checked ? {} : {basicConnectCad: false})})}
-                                    data-testid="bw-crispbasic-connect-circuit" />
-                                {this.L.basicConnectCircuit}
-                            </label>
-                            {process.env.BW_ENABLE_CAD && this.state.basicConnectCircuit && <label
-                                style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.basicConnectCadHint}>
-                                <input type="checkbox" checked={Boolean(this.state.basicConnectCad)}
-                                    disabled={this.state.running || this.state.basicResetting}
-                                    onChange={event => this.setState({basicConnectCad: event.target.checked})}
-                                    data-testid="bw-crispbasic-connect-cad" />
-                                {this.L.basicConnectCad}
-                            </label>}
-                        </>}
-                        {!this.standaloneBasicProfile() && <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
-                            <input type="checkbox" checked={this.state.basicLineNumbers || Boolean(picoBasicMachine)}
-                                disabled={Boolean(picoBasicMachine) || basicProfile.id === 'ms' || this.state.running || this.state.basicResetting}
-                                onChange={e => this.changeBasicLineNumbers(e.target.checked)} data-testid="bw-basic-line-numbers" />
-                            {this.L.lineNumbers}{' '}{basicProfile.id === 'ms' ? this.L.alwaysOn6502 : ''}
-                        </label>}
-                        {!(menu && compactCode) && <button type="button" onClick={() => this.setState({basicOptionsCollapsed: !menu})}
-                            aria-label={menu ? (german ? 'BASIC-Optionen einblenden' : 'Show BASIC options row') :
-                                (german ? 'BASIC-Optionen ausblenden' : 'Hide BASIC options row')}
-                            >{menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}</button>}
-                    </div>
+        const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : null;
+        const profileName = profileKind === 'basic' ? 'BASIC' : 'Python';
+        const collapseKey = `${profileKind}OptionsCollapsed`;
+        const renderProfileOptions = (menu, fields) => (
+            <div data-testid={`bw-${profileKind}-options-${menu ? 'menu' : 'row'}`}
+                data-code-menu-options={menu || undefined}
+                style={menu ? undefined : {display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px',
+                    background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
+                {fields}
+                {!(menu && compactCode) && <button type="button" onClick={() => this.setState({[collapseKey]: !menu})}
+                    aria-label={german ? `${profileName}-Optionen ${menu ? 'einblenden' : 'ausblenden'}` :
+                        `${menu ? 'Show' : 'Hide'} ${profileName} options row`}>
+                    {menu ? (german ? 'Optionsleiste einblenden' : 'Show options row') : '×'}
+                </button>}
+            </div>
         );
-        const basicOptionsInMenu = hasBasicOptions && (compactCode || this.state.basicOptionsCollapsed) ?
-            renderBasicOptions(true) : null;
+        const renderBasicOptions = () => (
+            <>
+                <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                    {this.L.profile}
+                    <select value={basicProfile.id === 'bbc' && this.usesCrispBasicInterpreter(basicProfile) ?
+                            'crispbasic' : basicProfile.id} data-testid="bw-basic-profile"
+                        disabled={Boolean(picoBasicMachine) || this.state.running || this.state.basicResetting}
+                        onChange={e => this.selectBasicProfile(e.target.value)}
+                        style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
+                        {(picoBasicMachine ? [picoBasicMachine.profile] : basicProfileChoices(codeDevice))
+                            .map(profile => <option key={profile.id} value={profile.id}
+                                disabled={Boolean(profile.media && !remoteMachineImagesAllowed()) ||
+                                    (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
+                                    !basicProfileCompatible(profile, codeDevice))}>
+                                {basicProfileLabels[profile.id]}
+                            </option>)}
+                        {!picoBasicMachine && <option value="__all_profiles__">
+                            {this.state.basicProfileOverride ?
+                                (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
+                                (german ? 'Profile anderer Maschinen zulassen' : 'Allow profiles for other machines')}
+                        </option>}
+                    </select>
+                </label>
+                {basicProfile.browser || basicProfile.id === 'bbc' ? (
+                    <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                        {this.L.basicEngine}
+                        <select value={basicProfile.browser ? 'crispbasic' : this.state.basicEngine}
+                            disabled={basicProfile.browser || this.state.running || this.state.basicResetting}
+                            onChange={e => this.setGenOpt({basicEngine: e.target.value})}
+                            style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}
+                            data-testid="bw-basic-engine">
+                            <option value="crispbasic">{this.L.basicCrispEngine}</option>
+                            {!basicProfile.browser && <option value="z80">{this.L.basicZ80Engine}</option>}
+                        </select>
+                    </label>
+                ) : null}
+                {this.usesCrispBasicInterpreter(basicProfile) ? (
+                    <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
+                        <input type="checkbox" checked={Boolean(this.state.basicPortableLibrary)}
+                            disabled={this.state.running || this.state.basicResetting}
+                            onChange={event => this.setBasicPortableLibrary(event.target.checked)}
+                            data-testid="bw-basic-portable-library" />
+                        {this.L.basicPortableLibrary}
+                    </label>
+                ) : null}
+                {this.usesCrispBasicInterpreter(basicProfile) && <>
+                    <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                        <input type="checkbox" checked={Boolean(this.state.basicConnectCircuit)}
+                            disabled={this.state.running || this.state.basicResetting}
+                            onChange={event => this.setState({basicConnectCircuit: event.target.checked,
+                                ...(event.target.checked ? {} : {basicConnectCad: false})})}
+                            data-testid="bw-crispbasic-connect-circuit" />
+                        {this.L.basicConnectCircuit}
+                    </label>
+                    {process.env.BW_ENABLE_CAD && this.state.basicConnectCircuit && <label
+                        style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.basicConnectCadHint}>
+                        <input type="checkbox" checked={Boolean(this.state.basicConnectCad)}
+                            disabled={this.state.running || this.state.basicResetting}
+                            onChange={event => this.setState({basicConnectCad: event.target.checked})}
+                            data-testid="bw-crispbasic-connect-cad" />
+                        {this.L.basicConnectCad}
+                    </label>}
+                </>}
+                {!this.standaloneBasicProfile() && <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
+                    <input type="checkbox" checked={this.state.basicLineNumbers || Boolean(picoBasicMachine)}
+                        disabled={Boolean(picoBasicMachine) || basicProfile.id === 'ms' || this.state.running || this.state.basicResetting}
+                        onChange={e => this.changeBasicLineNumbers(e.target.checked)} data-testid="bw-basic-line-numbers" />
+                    {this.L.lineNumbers}{' '}{basicProfile.id === 'ms' ? this.L.alwaysOn6502 : ''}
+                </label>}
+            </>
+        );
+        const renderPythonOptions = () => (
+            <>
+                <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                    {this.L.profile}
+                    <select value={pythonProfile.id} data-testid="bw-python-profile"
+                        disabled={pythonProfiles.length === 1 || this.state.busy || this.state.running}
+                        onChange={event => this.selectPythonRunProfile(event.target.value)}>
+                        {pythonProfiles.map(profile =>
+                            <option key={profile.id} value={profile.id}>{profile[german ? 'de' : 'en']}</option>)}
+                    </select>
+                </label>
+                {showDriverOptions && renderDriverOptions()}
+            </>
+        );
+        const profileInMenu = compactCode || this.state[collapseKey];
+        const profileOptions = profileKind && renderProfileOptions(profileInMenu,
+            hasBasicOptions ? renderBasicOptions() : renderPythonOptions());
+        const profileOptionsInMenu = profileKind && profileInMenu ? {
+            label: german ? `${profileName}-Optionen` : `${profileName} options`,
+            content: profileOptions
+        } : null;
         const codeTools = <>
             {this.renderCodeInfo(machine)}
-            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, basicOptionsInMenu)}
+            {this.renderActionMenu(csel, () => controls, renderLanguages, machine, renderDeviceSelect, profileOptionsInMenu)}
         </>;
         const maximizeButton = <button type="button" onClick={() => this.toggleMaximize()}
             style={{...csel, cursor: 'pointer', minWidth: 24, alignSelf: 'center'}}
@@ -10158,7 +10219,7 @@ ${document.code}` : document.code;
                 ) : null}
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
-                {hasBasicOptions && !compactCode && !this.state.basicOptionsCollapsed && renderBasicOptions(false)}
+                {!profileInMenu && profileOptions}
                 {this.state.lang === 'basic' && this.state.basicWarnings.length ? (
                     <ul style={{margin: '4px 0', padding: '8px 12px 8px 28px', fontSize: 12, color: '#92400e',
                         background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, flexShrink: 0}}
