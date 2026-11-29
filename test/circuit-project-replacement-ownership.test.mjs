@@ -13,6 +13,7 @@ import {BoardImpl, ControllerPanel, registerAllDevices, getDevice} from 'bw-boar
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import * as bundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 import * as autosave from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
+import {runProjectOperation} from '../overlay/scratch-gui/src/lib/bw-project-operation.js';
 import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {inspectArtwork, applyArtwork} from '../overlay/scratch-gui/src/lib/bw-artwork-bundle.js';
 import {restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
@@ -94,7 +95,7 @@ function fixture (t, candidate = source) {
         scopeAfter(candidate, 'this._onBundleCollect = () => {').slice(1, -1));
     browser.addEventListener('bw-project-bundle-collect', () =>
         collect.call(host, storage, serializeControllerPanel, autosave.getCircuitProjectGeneration));
-    const dependencies = {...bundle, inspectArtwork, applyArtwork, restorePicoFlashProject,
+    const dependencies = {...bundle, inspectArtwork, applyArtwork, restorePicoFlashProject, runProjectOperation,
         unpackLms, setActiveLms, clearActiveLms, window: browser, CustomEvent};
     const load = new Function(...Object.keys(dependencies),
         `const announce = detail => ${scopeAfter(loader, 'const announce = detail => {')};
