@@ -10,7 +10,7 @@ import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/dist
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {validateCrispBasicPseudocode, crispBasicModeError}
     from '../../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
-import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/crispbasic-portable-console.js';
+import {portableBasicConsoleSource} from '../../overlay/scratch-gui/src/lib/crispbasic-console-source.js';
 
 // Machine-mode hooks the importer calls around retargeting (CP1, CARDIAC,
 // maximized chrome). Fixtures that observe them define their own; otherwise
