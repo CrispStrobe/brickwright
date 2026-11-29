@@ -1,5 +1,16 @@
 # Brickwright roadmap
 
+## ACK retro-language integration — 2026-11-29
+
+The [coordinated ACK plan](docs/ACK-LANGUAGE-PLAN.md) records current C,
+Pascal and BASIC routes, the existing compiler integration, and per-platform
+qualification. Start with the existing Pascal service and the owner’s
+[CrispStrobe/ack fork](https://github.com/CrispStrobe/ack): explicit language
+and DOS/CP/M ABI selection, then real compile/run receipts. Keep CrispBASIC
+and established MCU compilers; no new repositories. Hosted/UI readiness and
+future WASM, DPMI and 68000 work retain separate acceptance gates.
+
+
 The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machine, circuit, desktop, and editor requests and their verification.
 
 ## Languages across Simulator and silicon — 2026-11-28
