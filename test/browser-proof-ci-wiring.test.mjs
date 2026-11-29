@@ -35,7 +35,7 @@ const runShell = step => {
 const scratch = prefix => mkdtempSync(path.join(tmpdir(), prefix));
 
 test('each new browser proof keeps its failing process verdict, log, URL and required arguments', () => {
-    assert.equal(proofs.length, 38);
+    assert.equal(proofs.length, 39);
     const cwd = scratch('bw-proof-wiring-');
     try {
         writeFileSync(path.join(cwd, 'node'), `#!${process.execPath}\nconsole.log('fixture-argv ' + JSON.stringify(process.argv.slice(2)));\nconsole.error('intentional proof process failure');\nprocess.exit(42);\n`, {mode: 0o755});
@@ -67,7 +67,26 @@ test('each new browser proof keeps its failing process verdict, log, URL and req
         assert.deepEqual(argumentsByScript.get('scripts/verify-cad-dxf-region-browser.mjs'), ['http://127.0.0.1:8617/', '', `${cadDir}/region.dxf`, `${cadDir}/region.pdf`]);
         assert.deepEqual(argumentsByScript.get('scripts/verify-cad-path-dxf-browser.mjs'), ['http://127.0.0.1:8617/', '', `${cadDir}/path.dxf`]);
         assert.deepEqual(argumentsByScript.get('scripts/verify-owned-console-code-tab.mjs'), ['--url', 'http://127.0.0.1:8617/', '--out', 'test-results/browser-proof/lightartwork/owned-console/current.json']);
+        assert.deepEqual(argumentsByScript.get('scripts/verify-academy-browser.mjs'), ['http://127.0.0.1:8617/']);
     } finally { rmSync(cwd, {recursive: true, force: true}); }
+});
+
+test('Academy has a real-app caller, retained evidence and conservative content-change selection', () => {
+    const proof = proofs.find(step => step.id === 'bw_proof_academy_browser');
+    assert(proof, 'the Academy browser proof is independently called');
+    assert.deepEqual(shardsOf(proof), ['lightartwork']);
+    assert.equal(proof.timeout, 8);
+    assert.match(runShell(proof), /BW_STEP_BUDGET_MIN=8 node --import \.\/scripts\/lib\/register-gui-scope\.mjs scripts\/verify-academy-browser\.mjs http:\/\/127\.0\.0\.1:8617\//);
+    assert(source.includes("bw_proof_academy_browser\t${{ steps['bw_proof_academy_browser'].outcome }}\t${{ steps['bw_proof_academy_browser'].conclusion }}"),
+        'the runner terminal audit records the actual proof outcome');
+    const upload = browser.steps.find(step => step.id === 'bw_proof_lightartwork_evidence');
+    assert.match(body(upload), /path: test-results\/browser-proof\/lightartwork\//);
+    const context = loadContext(ROOT);
+    assert.deepEqual(decide(['scripts/verify-academy-browser.mjs'], context).needed, ['lightartwork']);
+    for (const file of ['curriculum/python-intro/trial.json', 'curriculum/python-intro/code/output-predict.py',
+        'overlay/scratch-gui/src/components/tw-pseudocode/academy-panel.jsx']) {
+        assert(decide([file], context).needed.includes('lightartwork'), `${file}: the real Academy journey must run`);
+    }
 });
 
 test('new proof families remain selected when a PR also changes another browser family', () => {

@@ -24,6 +24,7 @@ const catalog = {
 
 const UI = {
     en: {library: 'Lessons',
+        academy: 'Academy · Python trial', academyNote: 'Three lessons: output, expressions and variables. Opens in Code.',
         collapse: 'Collapse lessons', expand: 'Expand lessons',
         move: 'Move lessons: drag this header or use the arrow keys',
         close: 'Close lessons',
@@ -50,6 +51,7 @@ const UI = {
         manualNote: 'Automatic checks are aids, not tests.',
         benchReady: 'Bench ready — mark this step when you have the reading.'},
     de: {library: 'Lektionen',
+        academy: 'Academy · Python-Erprobung', academyNote: 'Drei Lektionen: Ausgabe, Ausdrücke und Variablen. Öffnet sich in Code.',
         collapse: 'Lektionen einklappen', expand: 'Lektionen ausklappen',
         move: 'Lektionen verschieben: Kopfzeile ziehen oder Pfeiltasten verwenden',
         close: 'Lektionen schließen',
@@ -137,7 +139,7 @@ const eventNames = {
  */
 const ARMING_EVENTS = new Set(['circuit-ready']);
 
-const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson}) => {
+const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson, onOpenAcademy}) => {
     const lang = language(locale);
     const text = UI[lang];
     const lesson = catalog.lessons.find(item => item.id === lessonId) || null;
@@ -334,6 +336,11 @@ const GuidedLessons = ({initialEvent, lessonId, locale, onClose, onSelectLesson}
                     </select>
                 </div>
                 <div className={styles.catalog}>
+                    {onOpenAcademy ? <button type="button" className={styles.lessonCard}
+                        data-testid="bw-academy-entry" onClick={() => onOpenAcademy('python.intro.programs.output')}>
+                        <span className={styles.lessonTitle}>{text.academy}</span>
+                        <span className={styles.lessonObjective}>{text.academyNote}</span>
+                    </button> : null}
                     {visibleLessons.map(item => {
                         const copy = localized(item.copy, lang);
                         const saved = loadProgress(item);
@@ -499,6 +506,7 @@ GuidedLessons.propTypes = {
     lessonId: PropTypes.string,
     locale: PropTypes.string,
     onClose: PropTypes.func.isRequired,
+    onOpenAcademy: PropTypes.func,
     onSelectLesson: PropTypes.func.isRequired
 };
 
