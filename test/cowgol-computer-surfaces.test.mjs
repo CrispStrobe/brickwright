@@ -79,7 +79,7 @@ function fixture ({hold = null, images = true, toolchains = true, device = 'z80'
             getTargetForStage: () => stage, stc: project.stc
         }}},
         lib: async () => ({default: SB3Creator}),
-        compile: async options => { imports.push(options); await pause('import'); return true; }
+        compile: async options => { imports.push(options); await pause('import'); return {isCurrent: () => true}; }
     });
     return {editor, built, mounted, dispatched, imports, entered, release,
         setDevice: value => { device = value; },

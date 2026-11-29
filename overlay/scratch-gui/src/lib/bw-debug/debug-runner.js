@@ -673,6 +673,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
     // the CP/M boot prompt. start() only hands ownership back once the command
     // is queued; afterwards editing the source does not stop a running guest.
     let mediaLaunch = bootMedia?.launchControl || null;
+    let circuitPreparation = null;
     let mediaLaunchSignal = mediaLaunch?.signal || null;
     let mediaLaunchCancelled = false;
     let resolveMediaLaunch = null;
@@ -4629,6 +4630,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             reverseContinue.reset();
             if (!session) resetEventBreakpointRuntime();
             const preparation = {};
+            circuitPreparation = preparation;
             if (vm?.runtime) vm.runtime.bwCircuitRunPreparing = preparation;
             try {
                 if (!session) {
@@ -4714,6 +4716,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 else setStatus('error', e.message);
             } finally {
                 if (vm?.runtime?.bwCircuitRunPreparing === preparation) delete vm.runtime.bwCircuitRunPreparing;
+                if (circuitPreparation === preparation) circuitPreparation = null;
             }
         },
 
@@ -5953,6 +5956,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         symbols: () => symbols,
 
         destroy({preserveRuntime = false} = {}) {
+            if (circuitPreparation && vm?.runtime?.bwCircuitRunPreparing === circuitPreparation) {
+                delete vm.runtime.bwCircuitRunPreparing;
+            }
+            circuitPreparation = null;
             finishMediaLaunch(true);
             cpmAutoRun = null;
             publishBasicSerial(false);

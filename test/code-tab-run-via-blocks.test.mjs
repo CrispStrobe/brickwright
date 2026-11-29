@@ -24,10 +24,10 @@ test('board run requires a successful current conversion even if the prior repor
         activeCode: () => 'source', codeDevice: () => 'pico', compile: async () => undefined});
     await editor.runViaBlocksOnDevice();
     assert.equal(opened, 0, 'a prior successful report cannot authorize this refused import');
-    editor.compile = async () => true;
+    editor.compile = async () => ({isCurrent: () => true});
     await editor.runViaBlocksOnDevice();
     assert.equal(opened, 1);
-    editor.compile = async () => { editor.state.lang = 'python'; return true; };
+    editor.compile = async () => { editor.state.lang = 'python'; return {isCurrent: () => true}; };
     await editor.runViaBlocksOnDevice();
     assert.equal(opened, 1, 'a language change revokes the debugger action');
 });

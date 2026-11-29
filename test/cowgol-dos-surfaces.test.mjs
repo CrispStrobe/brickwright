@@ -114,7 +114,7 @@ function fixture ({hold = null, lang = 'cowgol', toolchains = true, replyChange 
         setState (change) { Object.assign(this.state, typeof change === 'function' ? change(this.state) : change); },
         props: {vm: {toJSON: () => JSON.stringify(project), runtime: {getTargetForStage: () => stage, stc: project.stc}}},
         lib: async () => ({default: SB3Creator}),
-        compile: async options => { imports.push(options); await pause('import'); return true; }
+        compile: async options => { imports.push(options); await pause('import'); return {isCurrent: () => true}; }
     });
     return {editor, code, bytes, diskBytes, built, dispatched, imports, prepared, entered, release,
         refuseImages: () => { images = false; },

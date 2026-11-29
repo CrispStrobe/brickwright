@@ -174,7 +174,7 @@ export async function runMachineConfig(config, opts = {}) {
     const awaitBoot = (activated.machinePreset === 'freedos-vga' || serialMachine ||
         (activated.targetKind === 'i80386' && ['dos-service', 'dos-boot'].includes(activated.machinePreset)) ||
         (activated.targetKind === 'i80386' && ['bios', 'floppy'].includes(bm.slot)) ||
-        (activated.targetKind === 'i8086' && ['rom', 'com', 'exe', 'floppy'].includes(bm.slot))) &&
+        (activated.targetKind === 'i8086' && ['rom', 'com', 'exe', 'floppy', 'disk'].includes(bm.slot))) &&
         (opts.awaitBoot ?? typeof opts.dispatch !== 'function');
     let completion = null;
     let timer = null;

@@ -6,8 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {basicProfileFor, hiddenCodeDrafts} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
-import {blinkFamily, blinkSource, blinkStarter} from '../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
+import {basicProfileFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import cowgolToPseudocode from '../overlay/scratch-gui/src/lib/sb3-creator-cowgol-reader.js';
 
 const importer = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url);
@@ -26,11 +25,12 @@ const methods = extract('    convertedSource (', '    // source → pseudocode')
     extract('    publishAppliedDevice (stc) {',
         '    // Real hardware, two minutes: generate MicroPython and push it to a');
 const Editor = codeDocumentEditorClass(original, methods, {
-    TWO_WAY: new Set(['pseudocode']), DOS_LANG: {}, codeArtworkMatches: () => false, captureCodeArtwork: () => null,
+    DOS_LANG: {cowgol: {load: async () => ({default: cowgolToPseudocode})}},
+    codeArtworkMatches: () => false, captureCodeArtwork: () => null,
     classifyConversionWarnings: () => ({changed: [], unsupported: []}),
     conversionFailure: error => ({message: error.message, issues: []}), pickLocale: () => 'en',
     confirmAsync: async () => true,
-    DEVICE_BY_ID: {pico: {core: 'rp2040', label: 'Pico'}, i8086: {core: 'i8086', label: '8086'}}
+    DEVICE_BY_ID: {pico: {core: 'rp2040', label: 'Pico'}, i8086: {core: 'i8086', label: '8086'}, riscv32: {core: 'riscv32', label: 'RISC-V'}}
 });
 const deferred = () => {
     let resolve;
@@ -155,7 +155,7 @@ test('strict Cowgol import accepts the real reader range qualification and retai
     f.editor.state.lang = 'cowgol';
     f.editor.state.buffers.cowgol = 'include "cowgol.coh"; include "brickwright.coh"; var n: int32 := 42; bw_print_number(n);';
     const applied = await f.editor.compile({strict: true});
-    assert.equal(applied, true);
+    assert.equal(applied?.applied, true);
     assert.deepEqual(f.calls, ['load', 'refresh']);
     assert.match(f.editor.state.status, /32/);
     assert.equal(f.editor.state.conversionReport.preserved, true);
@@ -232,7 +232,7 @@ test('RISC-V C export refusal after a successful Cowgol import is a warning abou
     f.editor.riscvGenerationRefusal = true;
     const stage = f.editor.props.vm.runtime.getTargetForStage();
     const applied = await f.editor.compile({strict: true, targetDevice: 'riscv32'});
-    assert.equal(applied, true);
+    assert.equal(applied?.applied, true);
     assert.deepEqual(f.calls, ['load', 'refresh']);
     assert.notEqual(f.editor.props.vm.runtime.getTargetForStage(), stage);
     assert.equal(f.editor.props.vm.runtime.stc.device, 'riscv32');
@@ -429,7 +429,7 @@ for (const boundary of ['refresh', 'comment']) {
 
 test('a current unsupported conversion keeps its refusal after an older load completes', async () => {
     const f = fixture('load'); const old = f.editor.compile(); await f.entered.promise;
-    f.editor.state.lang = 'c'; await f.editor.compile();
+    f.editor.state.lang = 'nqc'; await f.editor.compile();
     const afterRefusalBusy = f.editor.state.busy;
     f.release.resolve(); await old;
     assert.equal(afterRefusalBusy, false);
