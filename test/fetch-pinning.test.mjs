@@ -61,7 +61,7 @@ import {nativeBenchmarkFetchPin} from '../scripts/lib/native-benchmark-fetch-pin
 import {cadSdkFetchPins} from '../scripts/lib/cad-sdk-fetch-pins.mjs';
 import {currentJoltFetchPin} from '../scripts/lib/sim-engine-admission.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync, writeFileSync, mkdtempSync, rmSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdtempSync, rmSync, lstatSync} from 'node:fs';
 import {execFileSync, execSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -105,7 +105,7 @@ const DETECTORS = [
     ['arm', /developer\.arm\.com\/[^\s'"`)\\]+/g],
     ['git', /git\s+(?:clone|ls-remote)\s[^\n]*/g],
     // `uses:` is a GitHub Actions keyword, so it is matched ONLY in workflow
-    // files and only at the head of a step. An unanchored `/uses:/` reads
+    // files and only at a `uses:` key (job or step). An unanchored `/uses:/` reads
     // `refuses: ${…}` in a script and `'…board uses:'` in a component as
     // action references — three false offenders out of a first run, which is
     // its own small lesson about detectors that match on a suffix.
@@ -203,12 +203,91 @@ const describeSkips = ({unreadable, nul}) => {
     return lines;
 };
 
+// Local reusable workflows execute the caller's commit, without an @ref. This
+// is deliberately a narrow recognizer for block mappings, not a YAML parser:
+// unsupported/ambiguous structure cannot qualify a local call. Scalar and
+// sequence bodies never acquire mapping ancestry just because their text
+// contains `jobs:`, `uses:` or `workflow_call:`.
+const workflowMappings = (source, file) => {
+    const root = {indent: -1, mapping: true, structured: true, children: []};
+    const stack = [root];
+    const lines = new Map();
+    stripComments(source, file).split('\n').forEach((line, number) => {
+        if (!line.trim()) return;
+        const indent = line.match(/^ */)[0].length;
+        while (stack.at(-1).indent >= indent) stack.pop();
+        const parent = stack.at(-1);
+        const match = line.match(/^ *(?:([A-Za-z_][\w-]*)|'([A-Za-z_][\w-]*)'|"([A-Za-z_][\w-]*)"):(?:[ \t]+(.*)|[ \t]*)$/);
+        const value = (match?.[4] || '').replace(/(?:^|[ \t]+)#.*$/, '').trim();
+        const node = {parent, indent, key: match?.[1] || match?.[2] || match?.[3], value,
+            mapping: Boolean(match) && value === '',
+            structured: parent.structured && parent.mapping && Boolean(match), children: []};
+        parent.children.push(node);
+        lines.set(number, node);
+        stack.push(node);
+    });
+    return {root, lines};
+};
+const unambiguousMapping = (node) => Boolean(node?.structured && node.mapping
+    && node.children.every((child) => child.structured && child.indent === node.children[0].indent)
+    && new Set(node.children.map((child) => child.key)).size === node.children.length);
+const childNamed = (node, key) => node?.children.find((child) => child.key === key);
+const isLocalUse = (ref) => ref.startsWith('.') || ref.startsWith('/');
+const readWorkflow = (file) => {
+    const absolute = path.join(ROOT, file);
+    assert.ok(lstatSync(absolute).isFile(), `${file} is not a regular workflow file`);
+    const source = readFileSync(absolute, 'utf8');
+    assert.ok(!source.includes('\0'), `${file} is not workflow text`);
+    return source;
+};
+const localWorkflowProblems = (file, source, tracked, read = readWorkflow) => {
+    const body = stripComments(source, file);
+    const {root, lines} = workflowMappings(source, file);
+    const usesDetector = DETECTORS.find(([kind]) => kind === 'uses')[1];
+    const problems = [];
+    let count = 0;
+    for (const match of body.matchAll(usesDetector)) {
+        const ref = match[1];
+        if (!isLocalUse(ref)) continue;
+        count++;
+        const line = body.slice(0, match.index).split('\n').length - 1;
+        const reject = (reason) => problems.push(`${file}:${line + 1} ${ref}: ${reason}`);
+        if (!/^\.\/\.github\/workflows\/[A-Za-z0-9_][A-Za-z0-9_.-]*\.ya?ml$/.test(ref)) {
+            reject('expected ./.github/workflows/<filename>.yml or .yaml without a ref or subdirectory');
+            continue;
+        }
+        const use = lines.get(line);
+        const job = use?.parent;
+        const jobs = job?.parent;
+        if (!/^\.github\/workflows\/[A-Za-z0-9_][A-Za-z0-9_.-]*\.ya?ml$/.test(file)
+            || !unambiguousMapping(root) || !unambiguousMapping(jobs) || !unambiguousMapping(job)
+            || jobs !== childNamed(root, 'jobs') || use?.key !== 'uses' || use.value !== ref) {
+            reject('local reusable workflow calls must be an unambiguous jobs.<id>.uses value');
+            continue;
+        }
+        const target = ref.slice(2);
+        if (!tracked.has(target)) {
+            reject('callee is not tracked by git');
+            continue;
+        }
+        let callee;
+        try { callee = workflowMappings(read(target), target).root; }
+        catch (error) { reject(`callee cannot be read as workflow text: ${error.message}`); continue; }
+        const events = childNamed(callee, 'on');
+        const callable = childNamed(events, 'workflow_call');
+        if (!unambiguousMapping(callee) || !unambiguousMapping(events) || !unambiguousMapping(callable)) {
+            reject('callee must declare an unambiguous on.workflow_call mapping');
+        }
+    }
+    return {count, problems};
+};
+
 // ─── the declared census ──────────────────────────────────────────────────────
 //
 // Every non-`uses:` fetch site in the tree, with the class that makes it
 // immutable — or, for the two that are not, the reason stated instead of
-// hidden. `uses:` is not enumerated row-by-row: there are 48 of them and one
-// blanket rule ("40-hex, no exceptions") is stronger than 48 rows.
+// hidden. External `uses:` is not enumerated row-by-row: every one requires
+// 40-hex, with a separate structural check for same-commit local workflows.
 //
 // CLASSES
 //   sha-const     the ref is a constant in the SAME file, asserted 40-hex below
@@ -875,22 +954,91 @@ describe('fetch pinning: every fetch that decides what ships names an immutable 
             + 'non-markdown files are also being skipped:\n  ' + droppedForSelf.join('\n  '));
     });
 
-    test('every `uses:` in every workflow names a 40-hex action sha, not a movable tag', () => {
+    test('every external `uses:` names a 40-hex action sha and local workflow calls are same-commit', () => {
         // `@v4` is a tag its publisher REPOINTS. Two green runs can have executed
         // different code with nothing in this repo recording which — and the
         // green line reads the same either way. It is also the supply-chain hole
         // GitHub's own hardening guide names: whoever can move `v4` runs code in
         // jobs that hold this repo's `pages: write`, `id-token: write` and the
         // App Store signing secrets.
-        const uses = hits.filter((h) => h.kind === 'uses').map((h) => h.text);
-        assert.ok(uses.length >= 48,
-            `only ${uses.length} \`uses:\` lines found across the workflows, expected at least 48 — `
+        const uses = hits.filter((h) => h.kind === 'uses');
+        const external = uses.filter((h) => !isLocalUse(h.text));
+        assert.ok(external.length >= 48,
+            `only ${external.length} external \`uses:\` lines found across the workflows, expected at least 48 — `
             + 'the scan stopped matching and the assertion below would report a clean sweep over nothing.');
-        const unpinned = uses.filter((u) => !/@[0-9a-f]{40}$/.test(u));
+        const unpinned = external.map((h) => h.text).filter((u) => !/@[0-9a-f]{40}$/.test(u));
         assert.deepEqual(unpinned, [],
             'these workflow steps use a MOVABLE ref:\n  ' + unpinned.join('\n  ')
             + '\nPin the full 40-character commit sha and put the version in a trailing '
             + 'comment:\n  gh api repos/<owner>/<repo>/commits/<tag> --jq .sha');
+        const local = uses.filter((h) => isLocalUse(h.text));
+        const checked = [...new Set(local.map((h) => h.file))]
+            .map((file) => localWorkflowProblems(file, readWorkflow(file), new Set(files)));
+        assert.equal(checked.reduce((total, result) => total + result.count, 0), local.length,
+            'local-call validation must inspect every scanner occurrence, including duplicate references');
+        assert.deepEqual(checked.flatMap((result) => result.problems), [],
+            'INVALID LOCAL WORKFLOW CALL: only tracked reusable workflows at jobs.<id>.uses execute the caller commit');
+    });
+
+    test('local-call structure refuses malformed paths and misplaced or duplicated actual caller source', () => {
+        const caller = '.github/workflows/compiler-qualification.yml';
+        const source = readWorkflow(caller);
+        const ref = './.github/workflows/crispbasic.yml';
+        const line = `    uses: ${ref}`;
+        const tracked = new Set(files);
+        assert.deepEqual(localWorkflowProblems(caller, source, tracked).problems, []);
+        assert.ok(localWorkflowProblems('.github/workflows/nested/caller.yml', source, tracked).problems.length,
+            'a caller outside the workflow root was accepted');
+        const mutations = [
+            ['local action', source.replace(ref, './action')],
+            ['movable local ref', source.replace(ref, `${ref}@main`)],
+            ['full SHA on a local ref', source.replace(ref, `${ref}@${'0'.repeat(40)}`)],
+            ['path traversal', source.replace(ref, './.github/workflows/../crispbasic.yml')],
+            ['nested workflow directory', source.replace(ref, './.github/workflows/nested/crispbasic.yml')],
+            ['extra scalar token', source.replace(line, `${line} extra`)],
+            ['step call', source.replace(line, `    steps:\n      - uses: ${ref}`)],
+            ['nested mapping', source.replace(line, `    env:\n      uses: ${ref}`)],
+            ['scalar body', source.replace(line, `    env:\n      NOTE: |\n        uses: ${ref}`)],
+            ['valid reference repeated in a step', source.replace(line, `${line}\n    steps:\n      - uses: ${ref}`)],
+            ['duplicate uses key', source.replace(line, `${line}\n${line}`)],
+            ['duplicate jobs key', `${source}\njobs:\n  another:\n    runs-on: ubuntu-latest\n`]
+        ];
+        for (const [name, changed] of mutations) {
+            assert.notEqual(changed, source, `${name}: mutation did not change the caller`);
+            assert.ok(localWorkflowProblems(caller, changed, tracked).problems.length, `${name}: was accepted`);
+        }
+    });
+
+    test('local callees must be tracked, readable and declare the actual workflow_call event', () => {
+        const caller = '.github/workflows/compiler-qualification.yml';
+        const target = '.github/workflows/crispbasic.yml';
+        const source = readWorkflow(caller);
+        const callee = readWorkflow(target);
+        const tracked = new Set(files);
+        const withoutEvent = callee.replace('  workflow_call:\n', '');
+        assert.notEqual(withoutEvent, callee, 'callee mutation did not remove workflow_call');
+        const untracked = new Set(tracked);
+        untracked.delete(target);
+        assert.ok(localWorkflowProblems(caller, source, untracked).problems.some((p) => p.includes('not tracked')));
+        assert.ok(localWorkflowProblems(caller, source, tracked, (file) => {
+            if (file === target) throw new Error('ENOENT: tracked callee is missing');
+            return readWorkflow(file);
+        }).problems.some((p) => p.includes('cannot be read')));
+        const mutations = [
+            ['event removed', withoutEvent],
+            ['event only in a comment', withoutEvent.replace('on:\n', 'on:\n  # workflow_call:\n')],
+            ['event only nested elsewhere', `${withoutEvent}\nenv:\n  workflow_call:\n`],
+            ['event only in a scalar', `${withoutEvent}\nenv:\n  NOTE: |\n    workflow_call:\n`],
+            ['scalar event value', callee.replace('  workflow_call:\n', '  workflow_call: false\n')],
+            ['duplicate event mapping', callee.replace('  workflow_call:\n', '  workflow_call:\n  workflow_call:\n')],
+            ['duplicate on mapping', `${callee}\non:\n  workflow_dispatch:\n`]
+        ];
+        for (const [name, changed] of mutations) {
+            assert.notEqual(changed, callee, `${name}: mutation did not change the callee`);
+            const result = localWorkflowProblems(caller, source, tracked,
+                (file) => file === target ? changed : readWorkflow(file));
+            assert.ok(result.problems.some((p) => p.includes('on.workflow_call')), `${name}: was accepted`);
+        }
     });
 
     test('every content-fetch site is in the declared census, and every census row is in the tree', () => {
