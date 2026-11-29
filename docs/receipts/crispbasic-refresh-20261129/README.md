@@ -29,3 +29,15 @@ The earlier baseline checkpoint contained only receipts and a replay helper. It 
 The real consumer packager and editor adapter were exercised with the unchanged old lock and a temporary candidate lock for `16351f740afdac21516bb06352169a7aafff1213`. GCC 14.2.0 compiled the emitted C and the probes executed it. The old compiler errors on negative STRING$ repetition after printing the opening bracket; the candidate emits the exact empty bracket result. Numeric FN-dollar minus one prints 4 in both versions, making it a preservation control. The candidate refuses the mixed-result boundary before execution with the correct physical and BASIC line; the old compiler reaches a later runtime type error.
 
 `semantic-probe.json` retains source text, exact compiler asset manifests, output bytes, diagnostics and C/source hashes. The replay script generates its own three BASIC fixtures and removes its temporary staged assets and executables. This earlier evidence is a temporary candidate comparison, not a vendor-adoption or browser result. The checked-in supplier pin and compiler lock were unchanged at that checkpoint; the completed local adoption is recorded separately above.
+
+## Runtime payload correction after hosted qualification
+
+The first adoption head, `d2ba799fd76c592c766e85fec1a9fe562048dd44`, failed the actual WASM integration gate on its original PR attempt. The consumer runtime export list omitted `src/detokenize.mjs`, imported by `wasm-session.mjs`, and its transitive dependency `src/file-source.mjs`. Both files already existed in the exact supplier export. The separate five-file compiler package was complete.
+
+The correction adds those two unchanged supplier modules to `scripts/package-crispbasic.mjs` and the synthetic source fixture in `test/crispbasic-assets.test.mjs`. It retains the actual relocated browser import and every existing integrity/refusal assertion, checks both new files against their original bytes, and changes the strict expected asset count from 23 to 25.
+
+The recovered original source reproduced **16 passes and one relocated-import failure out of 17**. The corrected focused suite passes **17/17**, with zero failures, cancellations or skips. The producer's exact supplier comparison still passes for all **393 files** at `06aa0eb`. These focused fixtures use synthetic WASM artifact bytes; they do not establish real interpreter or full browser execution.
+
+The current Academy claim-only main move `ffa80851` is preserved through normal merge ancestry. It adds one independent claim file and no executable change. The supplier tree, board pin and five-file compiler lock remain unchanged.
+
+See [runtime-payload-correction.json](runtime-payload-correction.json), [original local failure](runtime-payload-before.log), and [corrected focused execution](runtime-payload-after.log) for exact source inputs, transcript hashes, all six observed hosted failure names, and the original 437-case integration census. That failed run is retained as a failure. The corrected head requires a fresh automatic selected qualification set; no unchanged job was manually rerun or cancelled.

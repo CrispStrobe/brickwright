@@ -27,7 +27,8 @@ async function fixture(t) {
     const packageRoot = join(directory, 'package');
     const destination = join(directory, 'static/crispbasic');
     const sources = new Set([...WASM_LOCAL_INPUTS, 'package.json', 'browser.mjs',
-        'src/source.mjs', 'src/wasm-session.mjs', 'src/wasm-worker.mjs',
+        'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
+        'src/wasm-session.mjs', 'src/wasm-worker.mjs',
         'src/wasm-capabilities.mjs', 'src/simulation-host.mjs', 'src/simulation-protocol.mjs',
         'src/cli-simulation.mjs', 'src/board-targets.mjs', 'src/board-target-catalog.mjs',
         'LICENSE', 'THIRD-PARTY-NOTICES.md']);
@@ -72,6 +73,11 @@ test('packaging produces a complete relocatable payload and a deterministic byte
     assert.ok(manifest.files['src/board-targets.mjs']);
     assert.ok(manifest.files['src/board-target-catalog.mjs']);
     assert.ok(manifest.files['src/cli-simulation.mjs']);
+    for (const source of ['src/detokenize.mjs', 'src/file-source.mjs']) {
+        assert.ok(manifest.files[source], `${source} is included in the relocated runtime`);
+        assert.deepEqual(await readFile(join(options.destination, source)),
+            await readFile(join(options.packageRoot, source)), `${source} retains exact supplier bytes`);
+    }
     const browser = await import(pathToFileURL(join(options.destination, 'browser.mjs')).href);
     assert.equal(browser.resolveBoardTarget('rp2040').id, 'pi_pico',
         'the relocated browser API imports every target dependency');
@@ -196,7 +202,7 @@ test('production evidence binds emitted entry, chunks and exact runtime to the r
     assert.deepEqual(report.entries, ['gui.12345678.js']);
     assert.equal(report.chunkCount, 1);
     assert.equal(report.assets['chunks/editor.js'].sha256, sha(Buffer.from('/* synthetic lazy chunk */')));
-    assert.equal(report.crispbasic.assetCount, 23);
+    assert.equal(report.crispbasic.assetCount, 25);
     assert.equal(report.crispbasic.files['wasm/crispbasic.wasm'].sha256, options.build.wasmSha256);
 });
 

@@ -72,7 +72,8 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE) 
         const bytes = await copy(`.build/wasm/licenses/${name}`, `licenses/${name}`);
         expectDigest(bytes, notice.sha256, notice.path);
     }
-    for (const path of ['browser.mjs', 'src/source.mjs', 'src/wasm-session.mjs',
+    for (const path of ['browser.mjs', 'src/source.mjs', 'src/detokenize.mjs',
+        'src/file-source.mjs', 'src/wasm-session.mjs',
         'src/wasm-worker.mjs', 'src/wasm-capabilities.mjs', 'src/simulation-host.mjs',
         'src/simulation-protocol.mjs', 'src/cli-simulation.mjs', 'src/board-targets.mjs',
         'src/board-target-catalog.mjs', 'THIRD-PARTY-NOTICES.md']) {
