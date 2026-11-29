@@ -23,6 +23,10 @@ desktop. They share a minimal FreeDOS floppy with matching kernel and FreeCOM
 source. DOjS still uses desktop downloads or local imports. Its publisher archive
 contains CC BY-NC-SA examples, so browser delivery needs a reduced archive and
 matching source for the linked components.
+
+Berkeley Logo 3.6, ALICE Pascal and OpenGEM also use the Media Lab floppy.
+Their programs still come from their existing checksum-pinned publisher URLs.
+Each entry offers an optional local boot disk under ⓘ.
 [Media Lab boot and runtime downloads](https://github.com/CrispStrobe/brickwright-media-lab/tree/c84d85eba292ea27665c6851087754b2a33c961b/projects/dos-guest-media)
 
 ### Media Lab redistribution

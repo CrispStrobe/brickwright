@@ -2,6 +2,9 @@
 import {defaultImageFetcher, sha256Hex} from './activate.js';
 
 const guestDownloads = {
+    'berkeley-logo-dos': ['freedos14'],
+    'alice-pascal': ['freedos14'],
+    opengem: ['freedos14'],
     'sqlite-dos': ['freedos14', 'sqlite', 'cwsdpmi', 'djgpp205'],
     'dojs-dos': ['freedos14', 'dojs', 'djgpp205'],
     'tpasm-dos': ['freedos14', 'tpasm', 'djgpp205'],

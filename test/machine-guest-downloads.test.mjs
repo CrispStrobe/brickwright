@@ -47,7 +47,7 @@ test('the desktop download path rejects bad bytes and stops dispatch on cancella
 });
 
 test('browser auto-launch requires a hosted artifact for every dependency', async t => {
-    for (const profile of ['sqlite-dos', 'tpasm-dos', 'grafx2-dos']) assert.equal(canDownloadGuestOnWeb(profile), true);
+    for (const profile of ['sqlite-dos', 'tpasm-dos', 'grafx2-dos', 'berkeley-logo-dos', 'alice-pascal', 'opengem']) assert.equal(canDownloadGuestOnWeb(profile), true);
     assert.equal(canDownloadGuestOnWeb('dojs-dos'), false);
     assert.equal(canDownloadGuestOnWeb('__proto__'), false);
     const local = new Blob(['local']);
@@ -61,4 +61,17 @@ test('browser auto-launch requires a hosted artifact for every dependency', asyn
     const allLocal = [local, local, local, local];
     assert.deepEqual(await resolveGuestDownloads('sqlite-dos', allLocal, {web: true}), allLocal);
     assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('applications which already fetch publisher media need only the hosted boot floppy', async t => {
+    const local = new Blob(['boot override']);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.match(new URL(url).pathname, /\/projects\/dos-guest-media\/freedos-1200\.img$/);
+        return new Response(null, {status: 404});
+    });
+    for (const profile of ['berkeley-logo-dos', 'alice-pascal', 'opengem']) {
+        assert.deepEqual(await resolveGuestDownloads(profile, [local], {web: true}), [local]);
+        await assert.rejects(resolveGuestDownloads(profile, [], {web: true}), /HTTP 404/);
+    }
+    assert.equal(fetch.mock.callCount(), 3);
 });
