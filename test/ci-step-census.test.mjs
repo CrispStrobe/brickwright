@@ -16,10 +16,12 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {readFileSync, readdirSync, mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {parseStepPointers, judgeSteps, STEP_HEADING} from '../scripts/lib/skip-pointers.mjs';
-import {census, yamlSteps, why, workflowSource, mergeWorkflowReadings, READINGS} from '../scripts/gen-ci-steps.mjs';
+import {census, yamlSteps, why, workflowSource, mergeWorkflowReadings, retireWorkflowReadings, assertBranchRuns, READINGS} from '../scripts/gen-ci-steps.mjs';
 
 test('a scoped workflow refresh preserves unrelated dated evidence and main provenance', () => {
     const previous = {repo: 'owner/repo', headSha: 'old-main', newestMainRun: 1,
@@ -143,4 +145,105 @@ test('the census over runs (mutation): a shard\'s gate that ran one job over RAN
     assert.equal(w2['w.yml'].steps['gate A'].class, 'never', 'skipped in every shard of every run: never');
     assert.deepEqual(yamlSteps(yaml).map(s => s.name), ['gate A', 'gate B', 'measure']);
     assert.match(why("matrix.os == 'macos-latest'", false), /^matrix/); assert.match(why("startsWith(github.ref, 'refs/tags/')", false), /^tag/); assert.match(why("steps.order.outputs.stale != 'true'", false), /^outcome guard/);
+});
+
+test('branch-scoped observations retain failures and refuse another proposal\'s metadata', () => {
+    const runs = [{headBranch: 'feature/boards', conclusion: 'failure'},
+        {headBranch: 'feature/boards', conclusion: 'success'}];
+    assert.doesNotThrow(() => assertBranchRuns(runs, 'feature/boards'));
+    assert.doesNotThrow(() => assertBranchRuns([], 'feature/boards'));
+    assert.throws(() => assertBranchRuns([...runs, {headBranch: 'other/proposal'}], 'feature/boards'),
+        /outside feature\/boards/);
+    assert.doesNotThrow(() => assertBranchRuns([...runs, {headBranch: 'other/proposal'}]));
+});
+
+
+const retirementFixture = () => ({repo: 'owner/repo', generatedAt: '2026-11-01T00:00:00.000Z',
+    headSha: 'a'.repeat(40), newestMainRun: 17,
+    lastRefresh: {workflow: 'live.yml', at: '2026-11-01T00:00:00.000Z', sourceSha: 'a'.repeat(40)},
+    runs: [{run: 16, workflow: 'gone.yml', branch: 'main', sha: 'a'.repeat(40)},
+        {run: 17, workflow: 'live.yml', branch: 'main', sha: 'a'.repeat(40)}],
+    workflowsInTree: ['gone.yml', 'live.yml'],
+    workflows: Object.fromEntries(['gone.yml', 'live.yml'].map(name => [name, {
+        runs: 1, sourceSha: 'a'.repeat(40), stepsInFile: ['Verify'], inFileInNoRun: [],
+        steps: {Verify: {existed: 1, ran: 1, class: 'always'}}, jobs: {}
+    }]))});
+const retirement = {inTree: ['live.yml'], at: '2026-11-28T23:00:00.000Z',
+    reason: 'The independent supplier now owns this workflow.'};
+
+test('retiring a removed workflow preserves every measured run, step and provenance field', () => {
+    const previous = retirementFixture(), original = structuredClone(previous);
+    const result = retireWorkflowReadings(previous, 'gone.yml', retirement);
+    assert.deepEqual(previous, original, 'the input observations are immutable');
+    assert.deepEqual(result, {...original, workflowsInTree: ['live.yml'],
+        retiredWorkflows: {'gone.yml': {at: retirement.at, reason: retirement.reason}}});
+    assert.equal(result.runs, previous.runs, 'no run was deleted, replaced or invented');
+    assert.equal(result.workflows, previous.workflows, 'all historical step measurements remain intact');
+    assert.deepEqual(judgeSteps(result, []), []);
+    const unrun = structuredClone(result);
+    unrun.workflows['live.yml'].runs = 0;
+    assert.match(judgeSteps(unrun, [])[0], /live\.yml: no completed run/,
+        'retirement must not excuse an active workflow with no observations');
+});
+
+test('retirement refuses active or unrecorded workflows and undated or unexplained changes', () => {
+    const previous = retirementFixture();
+    assert.throws(() => retireWorkflowReadings(previous, 'gone.yml', {...retirement,
+        inTree: ['gone.yml', 'live.yml']}), /still in the tree/);
+    assert.throws(() => retireWorkflowReadings(previous, 'unrecorded.yml', retirement), /recorded current workflow/);
+    for (const reason of ['', '   ', undefined]) {
+        assert.throws(() => retireWorkflowReadings(previous, 'gone.yml', {...retirement, reason}), /explicit reason/);
+    }
+    for (const at of ['', 'yesterday', '2026-02-30T00:00:00.000Z']) {
+        assert.throws(() => retireWorkflowReadings(previous, 'gone.yml', {...retirement, at}), /canonical UTC/);
+    }
+    const once = retireWorkflowReadings(previous, 'gone.yml', retirement);
+    assert.throws(() => retireWorkflowReadings(once, 'gone.yml', retirement), /recorded current workflow/);
+});
+
+test('a later observed reintroduction becomes active without a stale retirement marker', () => {
+    const previous = retireWorkflowReadings(retirementFixture(), 'gone.yml', retirement);
+    const fresh = {repo: previous.repo, generatedAt: '2026-11-29T00:00:00.000Z',
+        runs: [{run: 18, workflow: 'gone.yml', branch: 'main', sha: 'b'.repeat(40)}],
+        workflows: {'gone.yml': {...previous.workflows['gone.yml'], sourceSha: 'b'.repeat(40)}}};
+    const result = mergeWorkflowReadings(previous, fresh, 'gone.yml');
+    assert.deepEqual(result.workflowsInTree, ['gone.yml', 'live.yml']);
+    assert.equal(Object.hasOwn(result.retiredWorkflows, 'gone.yml'), false);
+    assert.deepEqual(result.workflows['live.yml'], previous.workflows['live.yml']);
+    assert.deepEqual(result.runs, [previous.runs[1], fresh.runs[0]]);
+});
+
+test('the real retirement CLI reads the workflow directory and cannot silently fetch or retire active code', t => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'ci-retirement-'));
+    t.after(() => rmSync(directory, {recursive: true, force: true}));
+    for (const name of ['scripts/gen-ci-steps.mjs', 'scripts/lib/workflow-gates.mjs', 'scripts/lib/skip-pointers.mjs']) {
+        const destination = path.join(directory, name);
+        mkdirSync(path.dirname(destination), {recursive: true});
+        writeFileSync(destination, readFileSync(path.join(ROOT, name)));
+    }
+    mkdirSync(path.join(directory, '.github/workflows'), {recursive: true});
+    mkdirSync(path.join(directory, 'docs/generated'), {recursive: true});
+    writeFileSync(path.join(directory, '.github/workflows/live.yml'), 'jobs:\n  check:\n    steps:\n      - name: Verify\n        run: true\n');
+    writeFileSync(path.join(directory, 'CI-POINTERS.md'), '');
+    const destination = path.join(directory, 'docs/generated/ci-step-census.json');
+    const previous = retirementFixture(), before = JSON.stringify(previous, null, 2) + '\n';
+    writeFileSync(destination, before);
+    const run = args => spawnSync(process.execPath, [path.join(directory, 'scripts/gen-ci-steps.mjs'), ...args],
+        {cwd: directory, encoding: 'utf8', env: {...process.env, PATH: ''}});
+    const active = run(['--retire-workflow', 'live.yml', '--reason', retirement.reason]);
+    assert.notEqual(active.status, 0); assert.match(active.stderr, /still in the tree/);
+    assert.equal(readFileSync(destination, 'utf8'), before);
+    const mixed = run(['--retire-workflow', 'gone.yml', '--reason', retirement.reason, '--fetch']);
+    assert.notEqual(mixed.status, 0); assert.match(mixed.stderr, /separate from fetching/);
+    assert.equal(readFileSync(destination, 'utf8'), before);
+    const retired = run(['--retire-workflow', 'gone.yml', '--reason', retirement.reason, '--check']);
+    assert.equal(retired.status, 0, retired.stderr || retired.stdout);
+    assert.match(retired.stdout, /REWRITTEN to retire gone\.yml; historical observations are unchanged/);
+    const actual = JSON.parse(readFileSync(destination, 'utf8'));
+    assert.deepEqual(actual.workflowsInTree, ['live.yml']);
+    assert.deepEqual(actual.runs, previous.runs);
+    assert.deepEqual(actual.workflows, previous.workflows);
+    assert.equal(actual.generatedAt, previous.generatedAt);
+    assert.equal(actual.retiredWorkflows['gone.yml'].reason, retirement.reason);
+    assert.equal(new Date(actual.retiredWorkflows['gone.yml'].at).toISOString(), actual.retiredWorkflows['gone.yml'].at);
 });

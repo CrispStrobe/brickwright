@@ -2,6 +2,7 @@
 // CI work: this test belongs on GitHub's runner, not the tiny development VPS.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {addedAnalogPrograms, assertAddedAnalogPrograms} from './helpers/i8086-gallery-cohort.mjs';
 import {execFile} from 'node:child_process';
 import {existsSync, readdirSync} from 'node:fs';
 import {mkdtemp, readFile, rm, symlink, writeFile} from 'node:fs/promises';
@@ -48,7 +49,6 @@ const expectedEmitted = [
     'arduino-05-arrays',
     'arduino-05-for-loop',
     'arduino-05-switch-case-2',
-    'arduino-06-ping',
     'arduino-sk-p02-spaceship',
     'arduino-sk-p09-motorized-pinwheel',
     'arduino-sk-p11-crystal-ball',
@@ -78,9 +78,9 @@ const expectedEmitted = [
     'two-toggle-keys',
     'z80-pd-bench'
 ];
-const labProgramNames = () => {
+const programNames = prefix => {
     const dir = join(root, 'overlay/scratch-gui/examples');
-    return readdirSync(dir).filter(name => name.startsWith('lab-') &&
+    return readdirSync(dir).filter(name => name.startsWith(prefix) &&
         existsSync(join(dir, name, 'program.bw'))).sort();
 };
 const namesOf = rows => rows.map(row => row.split(': ')[0]);
@@ -119,12 +119,20 @@ const auditReach = (receipt, {compiled}) => {
     // lab-* gallery programs, analog bench circuits with no hardware
     // declarations. Every one is refused at retarget (retargetRefused
     // 135 -> 227); no wait count, emit or compile moves.
-    assert.equal(s.programs, 399);
-    assert.equal(s.retargetRefused, 227);
-    const labPrograms = labProgramNames();
-    assert.equal(labPrograms.length, 92, 'the lab-* gallery program count moved');
+    // The original 399 programs remain; 244 analog lab programs and 56
+    // CP1 stubs add only to the retarget-refused denominator. Keep every
+    // actual wait/print/lowering/compile expectation unchanged.
+    // 29 named analog additions retain retarget refusals; the actual HC-SR04
+    // Ping declaration is now parse-refused instead of counting its old input approximation.
+    assert.equal(s.programs, 728);
+    assert.equal(s.retargetRefused, 556);
+    const labPrograms = programNames('lab-');
+    const cp1Programs = programNames('cp1-');
+    assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
+    assert.equal(cp1Programs.length, 56, 'the CP1 gallery program count moved');
+    assertAddedAnalogPrograms(join(root, 'overlay/scratch-gui/examples'), namesOf(receipt.retarget));
     const retargetRows = new Map(receipt.retarget.map(row => row.split(': ')));
-    for (const name of labPrograms) {
+    for (const name of [...labPrograms, ...cp1Programs]) {
         assert.equal(retargetRows.get(name), 'the source has no hardware declarations to retarget', name);
     }
     for (const name of ["school-intercom-101455", "school-led-people-dog", "school-miniorgan-107056"]) assert.ok(namesOf(receipt.retarget).includes(name), name);
@@ -149,7 +157,9 @@ const auditReach = (receipt, {compiled}) => {
     // examples' joined prints are refused by name (printRefused +13), and
     // mb05-faceplate-matrix's constant exceeds 16 bits (int16Refused +1).
     assert.equal(s.hostC, 0);
-    assert.deepEqual(namesOf(receipt.int16), ['mb05-faceplate-matrix']);
+    // The MAX7219 bit-shift lesson restored at 737ca7fe needs 32768/65535. These exceed
+    // signed i16 and must remain a named refusal, not silently truncated C.
+    assert.deepEqual(receipt.int16, ['disp-led-matrix: 32768, 65535', 'mb05-faceplate-matrix: 18157905']);
     assert.deepEqual(namesOf(receipt.loweringRefused), [
         '70-calculator',
         '70-calculator-simple',
@@ -191,11 +201,12 @@ const auditReach = (receipt, {compiled}) => {
         'N2e list lowering is implemented; ADC remains smoothing\'s sole terminal choke');
     assert.equal(receipt.choke.some(row => /(?:^|, )numericLists(?:,|$)/.test(row.split(': ')[1] || '')), false,
         'an implemented numeric-list feature must never be reported as unsupported');
-    assert.equal(s.emits, 62,
+    assert.equal(s.emits, 61,
         'c879 removes two unsafe timer fallbacks from N2c\'s historical 44, then N2d adds four prints, '
         + 'P7 adds i8086-blink, N2f adds crystal-ball, c593574 adds lesson 56, B10 adds eight of '
         + 'sb3-creator #49\'s examples, and sb3-creator c9be966f (#151 DEVICE-line C) adds five '
-        + '(arduino-04-ascii-table, aurora65-workstation, eater6502-bench, eater6502-full-build, mb01-display)');
+        + '(arduino-04-ascii-table, aurora65-workstation, eater6502-bench, eater6502-full-build, mb01-display); '
+        + 'ab87dc9f replaces Ping with its real HC-SR04, which is now refused on i8086');
     if (compiled) {
         assert.equal(s.compiled, s.emits,
             `every emitted program must compile through SmallerC: ${JSON.stringify(receipt.compileFailed)}`);
@@ -204,17 +215,17 @@ const auditReach = (receipt, {compiled}) => {
     assert.equal(s.longLeaked, 0);
     // 1 -> 3 at sb3-creator 8f4b6316 (task D6): the two parallel-LCD1602
     // programs' declaration is refused on i8086 instead of skipped.
-    assert.equal(s.parseFailed, 8);
+    assert.equal(s.parseFailed, 9);
     assert.deepEqual(receipt.parseFailed.map(row => row.split(': ')[0]),
         ['80-a2-lcd-moving-text', '81-8051-lcd1602-parallel', '82-a2-led-row',
-            'clock-ds3231', 'eeprom-start-counter', 'i2c-scanner', 'sense-distance-alarm',
+            'arduino-06-ping', 'clock-ds3231', 'eeprom-start-counter', 'i2c-scanner', 'sense-distance-alarm',
             'sense-thermometer-1wire']);
     assert.equal(s.retargetRefused + s.parseFailed + s.choke + s.printRefused + s.loweringRefused + s.hostC
         + s.int16Refused + s.waitLiteralRefused + s.waitComputedRefused + s.emits, s.programs,
     'every gallery program must land in exactly one outcome bucket');
 };
 
-test('the 399-program gallery records the wait/print gains and every emitted program compiles',
+test('the 728-program gallery records the wait/print gains and every emitted program compiles',
     {timeout: 300000}, async t => {
         const {stdout} = await execFileP(process.execPath, [
             '--import', guiScopeHook,
@@ -260,6 +271,7 @@ test('commented-zero mutation cannot put either timer program back into honest r
             'isolated mutant retained a bare GUI dependency outside test attribution');
         try {
             const dependencies = [
+                'sb3-creator-crispbasic-mode.js',
                 'sb3-creator-runtime.js',
                 'sb3-creator-scratchruntime.js',
                 'sb3-creator-chostruntime.js',

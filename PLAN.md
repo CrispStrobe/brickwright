@@ -1,6 +1,273 @@
 # Brickwright improvement plan
 
+## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
+
+Status: **planned, unclaimed; documentation only**. Owner decision: do what we
+can independently now, starting with Z80ALL Rev2/Rev3 compatibility. Do not
+attempt exact reproduction of original schematics, PCB layouts, CPLD source or
+programming files, ROMs, monitors, disk images, fonts, artwork or other assets,
+and do not redistribute those assets. Publicly downloadable is not a license.
+Credit Bill Shen and link to his [Z80ALL project](https://github.com/Plasmode/Z80ALL)
+and [builder pages](https://retrobrewcomputers.org/doku.php?id=builderpages:plasmo:start)
+as references, not admitted content. Use documented interface facts and
+independently authored source, behavioral models, circuits, tests, lessons,
+firmware and artwork; preserve provenance and the project's permissive license
+boundary. No automated upstream asset download/cache, bundling or build-time
+fetch. Optional user-supplied media may be mounted locally only when lawfully
+obtained and supported, without republishing it through the example library,
+shared projects or distribution. Any later change to this boundary needs a
+separate owner decision and rights review; no permission request is a
+prerequisite to independently implementing the documented interfaces.
+
+Deliver **functional first, Circuits second**, sharing one authoritative
+machine, not a second GUI emulator. Engine ownership is in
+[bw-board PLAN](https://github.com/CrispStrobe/bw-board/blob/master/PLAN.md);
+circuit editing/rendering belongs to bw-circuit-ui, application integration to
+Brickwright. Land qualified upstream behavior first and adopt reviewed exact
+package SHAs through the established pin/lock/provenance gates. Do not change
+the existing Z80/CP/M or lesson behavior to accommodate a new profile.
+
+- Z80ALL-compatible standalone machine: reuse the Z80 and debugger; model
+  banked 128 KiB SRAM, 16-bit I/O, CPLD bootstrap and decode behavior, 4 KiB
+  dual-port video RAM (64×48 monochrome text plus 128 writable 8×8 glyphs),
+  PS/2 input and vertical-blank interrupt, 8-bit CF/ATA and local disk state.
+  The original board's nominal CPU clock is 25.175 MHz; distinguish functional
+  time from qualified bus or pixel timing.
+- Build an original bootstrap, monitor and board-specific BIOS from the
+  documented interfaces, reproducibly from source. Reuse only the separately
+  admitted CP/M 2.2 CCP/BDOS and licensed assets with their existing notices
+  and provenance. Real cold boot from CF, native I/O and persistent disk
+  behavior are acceptance targets; the existing BDOS trap/host RAM-disk
+  shortcut must not be presented as a Z80ALL-compatible cold boot.
+- Machine Manager preset, Widgets display and keyboard, Code/ASM/COM loader,
+  run/pause/step/reset, memory/bank/port/IRQ inspection, bounded snapshots and
+  disk import/export policy. Reuse the current workbench and local storage.
+  Author EN/DE examples for banking, writable fonts, keyboard, interrupts,
+  CF and CP/M; run offline and distinguish unavailable media or unsupported
+  operations from working features. Browser/native qualification is separate.
+- Independently drawn educational Circuits example, not a replica of the
+  author's schematic or PCB: CPU, memory, CPLD behavioral block, dual-port RAM,
+  CF, PS/2, VGA and expansion connections where modeled. Reusable components
+  and explicit connectivity must drive execution, not just annotate a hidden
+  preset. Inspect memory/I/O cycles and bank selects; rewire/disconnect
+  meaningful nets and prove changed behavior or an explicit refusal. Label
+  omitted signals, timing and electrical limits; no pin-perfect, analog or
+  physical compatibility claim. Later qualify deeper circuit fidelity only
+  where justified.
+
+The [roadmap](ROADMAP.md#bill-shen-retrocomputers--independent-compatibility--2026-11-29)
+carries phase gates and the follow-on family: **65ALL**, **VGA65**, **VGARC**
+and **ZRC512**. Treat each as a separate revision-specific interface contract
+under the same no-original-assets rule, rather than assuming that a working
+Z80ALL proves the other machines. KIORC/serial expansion and a 512 KiB
+Z80ALL variant are later candidates, not initial requirements or evidence.
+Existing priorities and lane ownership are unchanged; claim implementation
+separately before work starts.
+
+## Full Python course and reusable Academy infrastructure — 2026-11-29
+
+Owner-requested extension of milestone 2: a full beginner-to-intermediate
+Python 3 course, integrated with existing lessons, editable examples, the
+Code tab and the workbench, followed by courses for other languages.
+
+The detailed specification is split into three coordinated documents:
+[Academy architecture and delivery plan](docs/ACADEMY-PLAN.md),
+[Python syllabus, competency graph and corpus budget](docs/PYTHON-CURRICULUM.md),
+and [curriculum licensing, attribution and source inventory](docs/CURRICULUM-LICENSING.md).
+The latter carries 28 candidate source entries, qualitative breadth and
+didactic assessments, scope/rights evidence links, excluded works and
+version-specific cautions. None is automatically admitted.
+
+- Target 100–120 distinct lessons, 350–450 runnable examples, 450–650
+  exercises, 12–18 projects across 18 modules (planning budget
+  114/400/550/16). Core modules 1–14 need no physical hardware; 15–16
+  intermediate; 17–18 optional graphics/game and physical computing tracks
+  depend on separately qualified adapters. Bilingual EN/DE throughout.
+- One generic curriculum engine with shared concept IDs, language/dialect
+  refinements, typed interactive activities, an indexed example library,
+  local versioned attempts and real behavioral assessment. Preserve the
+  existing contextual drawer, lesson IDs, progress, project routing and
+  manual/observed distinction through a legacy adapter. The learning
+  workspace uses the actual editor, not a second IDE.
+- Permit only non-NC, non-ND, non-copyleft educational assets. Pin and
+  review each exact edition/file/cell; record component-level provenance
+  for prose, tasks, code, tests, solutions, figures, datasets and translations.
+  Preserve required notices in the editor, lesson/task UI, source/copy,
+  print, project export, offline packs and app distribution; gate releases
+  on missing/prohibited licenses or stripped attribution. Do not equate
+  repository code and textbook rights. Original OpenStax 2024 CC BY
+  edition is a conditional candidate; current online NC-SA is excluded.
+- Reuse the authored-source/owned-console infrastructure merged in PR #1855
+  and coordinate remaining R/LP work; canonical general Python is proposed
+  qualified CPython/Pyodide (lazy, pinned), Skulpt remains explicit
+  lightweight baseline, MicroPython remains distinct. Execute exact
+  authored source or refuse; conversion to blocks is not required.
+  Non-isolated input, native/WebView/offline and runtime package admission
+  remain explicit gates. Worker lifecycle is not a security sandbox.
+- Deliver EDU-0 through EDU-13 in bounded, claimed slices (see roadmap
+  and detailed plan). Start EDU-9a with three original canonical lessons
+  (output, expressions, assignment) using minimum schema/run/check/save
+  contracts. Expand to EDU-9b: 12 lessons, 40 examples, 60 tasks, EN/DE,
+  with explicit prerequisite scaffolds and separately recorded platform,
+  offline and mixed-source acceptance. Both stages count toward the same
+  final budget; original authoring does not depend on import tooling.
+  No external import before provenance/attribution gates; expand by
+  reviewed module after learner/evidence validation. EDU-11's core plus
+  intermediate budget is 102/360/500/14; electives complete 114/400/550/16.
+  Second-language pilot proves the generic engine before another full course.
+
+Status: **planned, implementation unclaimed**. This documentation does not
+close existing runtime, supplier, hosted or device gates, declare imported
+assets approved, or imply shipping. Decide exact authoring format/location
+and original educational-content license before publishing course assets.
+Follow the existing lane and upstream ownership protocol.
+
+## ACK: ANSI C, Pascal and BASIC — 2026-11-29
+
+The [coordinated ACK plan](docs/ACK-LANGUAGE-PLAN.md) records current C,
+Pascal and BASIC routes, the existing compiler integration, and per-platform
+qualification. Start with the existing Pascal service and the owner’s
+[CrispStrobe/ack fork](https://github.com/CrispStrobe/ack): explicit language
+and DOS/CP/M ABI selection, then real compile/run receipts. Keep CrispBASIC
+and established MCU compilers; no new repositories. Hosted/UI readiness and
+future WASM, DPMI and 68000 work retain separate acceptance gates.
+
+
 The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machine, circuit, desktop, and editor requests and their verification.
+
+## Language execution across Simulator and silicon — 2026-11-28
+
+The owner-requested extension covers Python, JavaScript and C across the Code
+tab, Simulator and physical boards. Extend the existing
+[language/device matrix](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md) and
+[code runtime plan](docs/CODE-RUNTIME-AND-GAME-EXPORT.md); preserve the
+R0–R4, G0–G4 and J0–J6 tracks and the existing capability registry.
+
+### Current source audit
+
+Baseline: main `b474327531ab9133f27c69fce9c6bd776bce2b50`. These are implemented
+routes and their limits, not a new hardware qualification. The host application
+has browser and Tauri Windows/macOS/Linux/Android/iOS targets; host packaging
+does not establish which languages run on each simulated or physical machine.
+
+| Area | Existing route | Qualification boundary / next gap |
+| --- | --- | --- |
+| Host Code tab | Blocks/pseudocode, Skulpt Python and browser/WebView JavaScript; owned console workers and task handling | Skulpt is not CPython. Source/target persistence and conversion repairs have an existing integration owner; console execution is not the shared circuit/device bridge |
+| Pico / RP2040 | Actual MicroPython firmware in the CPU simulator; Python deployment by serial or `main.py` download; hosted C and a UF2 wrapper | Simulator install/reset already exists. Main's edited-source caller needs the already-claimed repair in PR #1855; physical deploy source selection is a separate gap. The SRAM-origin C wrapper does not prove flash-resident power-cycle boot |
+| micro:bit / Calliope and MakeCode targets | MicroPython paths and offline PXT/native compilation, including supported EV3, Circuit Playground Express and Arcade profiles | PXT needs the exact matching base firmware; missing bases are explicit refusals. Qualify each target/artifact/transport combination rather than treating PXT compilation as universal hardware support |
+| AVR / Arduino and STC / 8051 | Existing C/C++ and assembly toolchains, CPU simulation and target-specific deployment; optional local SDCC WASM already exists | Python/JS lowering covers declared subsets, not arbitrary interpreter semantics. Compiler location, ABI/runtime and available transport remain per-target facts |
+| RISC-V, ESP8266 and retro machines | RV32 C (local shecc subset / hosted full compiler), SDK-free ESP8266 C simulation, and existing assembly/BASIC/Forth/Tcl/Lisp and other target-language routes | A working emulator/compiler does not establish a silicon transport. Preserve useful retro routes without promising full Python/JS interpreters on tiny targets |
+| LEGO and specialized labs | Target-specific NQC/NXC, MicroPython/virtual-hub paths, native firmware profiles and specialized machine languages; Verilog is a separate lab | Virtual source execution, real firmware emulation and physical hub deployment have distinct limits and acceptance evidence |
+
+The matrix and older boot notes contain historical states. Reconcile actual
+callers and current pins before changing a capability: Pico reset and several
+PXT/native paths are already implemented. The existing
+[Code/Pico ownership claim](lanes/2026-11-27-code-document-pico-ownership.md)
+and [integration PR #1855](https://github.com/CrispStrobe/brickwright/pull/1855)
+remain with their owners; their unmerged candidate is not main acceptance.
+
+### Delivery sequence
+
+Every route must name its language/dialect, runtime, board/CPU, artifact,
+compiler location, transport and evidence. Distinguish host execution,
+language-level simulation, instruction-level firmware simulation, compilation,
+and physical deployment. Keep native execution and lowering separate; arbitrary
+Python or JavaScript must not silently become another program through blocks/C.
+
+Source correctness and execution ownership remain the first runtime priorities:
+complete R1/R2 and J1 through their existing claims, including exact-or-refused
+conversion, authored source/target persistence, input, Stop and restart.
+LP0/LP1 can establish route and package data independently; runtime adapters
+then use the existing R3/R4 and J2 service/bridge boundaries.
+
+1. **LP0 — current route inventory:** reconcile the matrix with actual callers,
+   pinned dependencies and firmware/transport paths. Preserve evidence levels
+   and generate the visible matrix from the same capability data.
+2. **LP1 — runtime and toolchain packages:** record exact artifact identities,
+   component licenses, source/build recipes, runtime/output exceptions,
+   distribution class and emulator eligibility. Extend the existing SDCC
+   download manager and build-output policy. Start with a shared package
+   inventory and known-payload exclusion checks; hash-verified installation,
+   cache migration and additional compilers are subsequent acceptance slices.
+3. **LP2 — Python:** qualify explicit CPython/Pyodide and MicroPython modes
+   without silently changing dialect. Prioritize Pico and micro:bit, then
+   selected SAMD/CircuitPython and board-specific SPIKE/other 32-bit profiles.
+   Use a versioned device API and clock, and qualify Simulator and physical
+   execution independently. Bytecode compilation is not native machine code.
+4. **LP3 — C:** finish one compile → firmware simulation → physical deployment
+   route, including target ABI, linker/startup/runtime and peripheral support.
+   Pico is the reference: persistent flash-resident startup/boot2 and power-cycle
+   evidence, followed by micro:bit and selected SAMD cells. Expand AVR,
+   STC/8051 and RISC-V cell by cell; retain the retro toolchains. Optional GCC,
+   Clang/LLVM and SDCC packages compile native MCU code even when the compiler
+   itself runs as browser WASM.
+5. **LP4 — JavaScript on silicon:** retain browser/WebView JavaScript for host
+   execution and evaluate Kaluma on the existing Pico/RP2040 simulator first.
+   Measure its language subset, device API and RAM/flash footprint before
+   promising other boards. QuickJS/MQuickJS are later candidates for a concrete
+   target need; a bytecode-producing tool does not imply standalone native code.
+6. **LP5 — portable WASM:** evaluate WAMR or another compatible device runtime
+   only for a demonstrated workload and suitable 32-bit target. Browser WASM
+   needs supported imports, a memory budget and an on-device interpreter/AOT
+   runtime; it is not directly flashable firmware.
+
+For each admitted Pico Python/JS/C route, the acceptance program must read a
+changing input, control PWM or a motor, print output, survive project save/reopen,
+and stop/restart correctly. Record source/artifact identities and independent
+Simulator/physical results; C additionally proves power-cycle startup. Use the
+same admitted source and API semantics where the route promises parity.
+
+### Distribution boundary
+
+Code and firmware vendored into BW must remain **non-NC and non-GPL**.
+Separately distributed GPL WASM tools may be downloaded explicitly by the user,
+with license/source disclosure, verified artifacts, cancellable installation,
+offline reuse and removal. They must not enter the shipped bundle or initial
+pre-cache. This supersedes the older matrix plan's hosted-only GPL wording.
+WASM, Workers and separate origins do not by themselves settle whether
+components form separate works.
+
+Check compiler executables, linked runtimes/SDKs/firmware, and user programs
+separately; compiler licensing alone does not determine output licensing.
+The optional-GPL allowance does not approve NC dependencies. Existing
+component-specific LGPL treatment, including the two 386 BIOS images, grants
+no blanket approval to new LGPL packages such as pygame-ce. Prefer permissive
+new engines and review their complete dependency/firmware graphs.
+
+Preserve exact-artifact vendor-chip and emulator eligibility checks: firmware
+allowed on physical silicon can still be unsuitable for Simulator. An MIT core
+does not qualify all bundled wireless libraries or a complete firmware image.
+
+LP1a implementation: the [claimed first slice](lanes/2026-11-28-lp1-toolchain-inventory.md)
+now shares the existing SDCC origin, cache identity and nine members between the
+loader and a selected-package inventory. The output guard rejects its directory
+and eight distinctive JS/WASM filenames, while retaining the existing boot-media
+and sparse-code checks. Forty-six focused source controls pass; this is not a
+complete dependency/license audit or a new compiler/runtime adoption.
+
+LP1b implementation: the [verified-installation/cache slice](lanes/2026-11-28-lp1-verified-installation-cache.md)
+pins all nine SDCC members to immutable supplier bytes. Managed downloads,
+cached reuse, offline installed-state inspection and browser blob resolution
+check SHA-256 and byte length; corrupt entries are repaired individually, and
+missing members cannot bypass verification through an origin URL. Service-worker
+activation retains the exact optional cache without prefetching or creating it.
+Forty-nine focused controls pass, including same-length corruption for every
+member and actual worker activation. A live-origin check accepted all nine
+members (6,737,737 bytes) and resolved them offline through verified snapshots.
+Independent review closed a final-write cancellation gap with a regression test.
+
+LP1 follow-up: complete compiler-component, linked-runtime and generated-output
+license evidence. Full browser update/mutation qualification remains hosted:
+the local browser executable is unavailable. Explicit development mode and
+direct Node staged-toolchain harnesses are outside this managed-installation
+guarantee. Applicable hosted gates and upstream identity still control landing;
+the inherited integration failures are not waived by these focused results.
+
+Status: **plan recorded; incremental implementation and per-target qualification
+follow in claimed slices**. Existing runtime candidates and unrelated blockers
+retain their recorded status. LP1's SDCC-backed inventory, known-payload boundary
+and verified managed installation do not add an interpreter or accept a new
+compiler payload, and do not complete LP1's separate license qualification.
 
 ## Code execution and game export (Python and JavaScript) — 2026-11-27
 
@@ -1375,6 +1642,14 @@ hardware pairing.
 ## Milestone 2 — Examples become guided lessons
 
 Status: **79-lesson engineering draft complete; reviewed curriculum active**
+
+2026-11-29 extension: the [full programming curriculum and Academy plan](docs/ACADEMY-PLAN.md)
+builds on this schema and review history with course/module manifests, typed
+activities, exact runtime execution, assessment and per-asset provenance.
+See the [Python curriculum](docs/PYTHON-CURRICULUM.md) and
+[licensing/source inventory](docs/CURRICULUM-LICENSING.md). The historical
+engineering-lesson scope and status below remain intact; the new EDU track
+is planned, not complete.
 
 Extend selected examples with a small, versioned lesson schema: objective,
 prerequisites, ordered checkpoints, hints, success conditions, and optional hardware

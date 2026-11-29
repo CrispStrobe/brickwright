@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-11-28T21:32:11.241817+00:00",
+  "sourceCommit": "c990d5ef6ed9326f1d53e774db7d7c6b723cb9d7",
+  "parentCommit": "f294d8ddfec65e68dbaa4b8e3d1211b4dbf3685a",
+  "sourceTree": "5db2a634464c0a131a66fac4ce06120a8d1d4df3",
+  "reviewedCommits": {
+    "picoOwnershipAndExactScope": "8f2ab9c8b06bc7f99eadf8ac0fad166d9a647e78",
+    "cadCodecProvenance": "8d3ba9c17b341019121f1aa62f838eff278d8e23",
+    "mandatoryInterpreterFirmware": "f294d8ddfec65e68dbaa4b8e3d1211b4dbf3685a"
+  },
+  "problem": "The integration profile registry adds bbc-c99 without media. Unfiltered mandatory firmware loops call loadPicoBasicFirmware on that compiled profile and fail with undefined revision before any fetch.",
+  "change": "Select media-backed noncompiled interpreter profiles for both downloads and UART boots, assert all three exact expected interpreter identities, and prove bbc-c99 exclusion. Product profiles, timeouts, skip reasons, production loaders and CI workflow gates are unchanged.",
+  "results": {
+    "mandatoryCiRuns": [
+      {
+        "profileRegistry": "board",
+        "profileSource": "f294d8ddfec65e68dbaa4b8e3d1211b4dbf3685a",
+        "exitStatus": 0,
+        "summary": {
+          "tests": "10",
+          "pass": "10",
+          "fail": "0",
+          "cancelled": "0",
+          "skipped": "0",
+          "todo": "0"
+        }
+      },
+      {
+        "profileRegistry": "integration",
+        "profileSource": "a659a16543dd1441c64bf1efbc7ad6887b424476",
+        "exitStatus": 0,
+        "summary": {
+          "tests": "10",
+          "pass": "10",
+          "fail": "0",
+          "cancelled": "0",
+          "skipped": "0",
+          "todo": "0"
+        }
+      }
+    ],
+    "localOptionalRun": {
+      "exitStatus": 0,
+      "summary": {
+        "tests": "10",
+        "pass": "6",
+        "fail": "0",
+        "cancelled": "0",
+        "skipped": "4",
+        "todo": "0"
+      },
+      "skipRecords": 4,
+      "allExactPointersValidated": true,
+      "rawStdoutBytes": 0
+    },
+    "actualUartFirmwareBoots": 6,
+    "bootInterpretation": "Three actual UF2 firmware executions per profile registry, two registries. Each ten-test CI run includes three firmware boot cases, six protocol/selection controls and one download check; these are not twenty firmware boots.",
+    "picoOwnership": {
+      "baseline": {
+        "pass": 10,
+        "fail": 1,
+        "skipped": 0
+      },
+      "fixed": {
+        "pass": 11,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "cadAffectedTests": {
+      "selectedTests": 2,
+      "baseline": {
+        "pass": 0,
+        "fail": 2
+      },
+      "fixed": {
+        "pass": 2,
+        "fail": 0,
+        "skipped": 0
+      },
+      "scope": "The two affected canonical-byte/reproduction tests were selected. They execute two fresh real codec contexts, unchanged worker decoding, and altered worker/factory refusal controls. Browser UI was not run."
+    },
+    "guiScope": {
+      "pureBoundaryAssertions": 4,
+      "cliChecks": [
+        {
+          "name": "declared",
+          "exitStatus": 0,
+          "expected": 0
+        },
+        {
+          "name": "unknown-importer",
+          "exitStatus": 1,
+          "expected": 1
+        },
+        {
+          "name": "unknown-module",
+          "exitStatus": 1,
+          "expected": 1
+        }
+      ]
+    },
+    "skipPointerControls": {
+      "pointers": 2,
+      "exactReasonsAccepted": true,
+      "movedReasonsRefused": true,
+      "missingDatesRefused": true,
+      "missingWorkflowsRefused": true,
+      "unitAndScopeGatesRetained": true
+    }
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "CI": "true",
+    "PICO_BASIC_MEDIA_DIR": "unset",
+    "BW_TEST_LIVE_PICO_DOWNLOAD": "unset",
+    "TMPDIR": "/workspace/scratch/3cdb117b9e13/tmp"
+  },
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "test/pico-basic-hardware.test.mjs"
+  ],
+  "integrationProfileCheck": {
+    "sourceCommit": "a659a16543dd1441c64bf1efbc7ad6887b424476",
+    "path": "overlay/scratch-gui/src/lib/bw-matrix/code-languages.js",
+    "sha256": "4e78e1337add5f8a80c2d13de04ec5ed8be097257301b004e292c7e2825068fd",
+    "method": "Only this exact production profile registry replaced the parent registry in the isolated materialized checkout for the second complete CI=true run; it was then restored. No feature/main refs or product sources were edited."
+  },
+  "sourceFingerprints": {
+    "overlay/scratch-gui/src/lib/bw-machines/library-media.js": "cf9ffb78121da58eedab9ea83195ea9ca0c673bcd2007699905a4c975e19426a",
+    "overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js": "63c9a3ff571d087a224034ac05a6e52bbb0a239815efd8e555c2c12c52093d00",
+    "overlay/scratch-gui/src/lib/bw-machines/machine-config.js": "762f7fb56e327fcec3f97dfb392782e2fe9da79a5d051e20ec99b65ee11ebef4",
+    "overlay/scratch-gui/src/lib/bw-machines/importers.js": "77054c355b566c788ee7069cc18ecb1fee44db6223810bb7261734b885c4c9e4",
+    "overlay/scratch-gui/src/lib/bw-machines/activate.js": "33995c8258cce59997d1376bb70a9b91f0918dc1eab59cd4082ca8eb16183b91",
+    "overlay/scratch-gui/src/lib/distribution-policy.js": "cfa6a8c9974c9446136c39e222d8272e8fe3b4f13670dd9d843cf8fde614624b",
+    "overlay/scratch-gui/src/lib/bw-machines/gray-framebuffer.js": "7e064a4917a5e0de5ea692e18d87ca289d360de15bed4dc5f34c4a937f65af25",
+    "overlay/scratch-gui/src/lib/bw-i18n.js": "37d3ccc06ef37d94f251f313a8942810e25fb0d3f7af480feb954f9d7b63d2cc",
+    "overlay/scratch-gui/src/lib/bw-machines/ace-kim-library.js": "e9d68fbefccd9bafa7dc29d648e524b37327d20ee6aa54ee72d39ed4d0a23496",
+    "overlay/scratch-gui/src/lib/bw-machines/kim1-l10n.js": "e8a7969db9734829438315791a40b4e6e8163f5a7ab3fa938495a12c41f73225",
+    "overlay/scratch-gui/src/lib/bw-matrix/code-languages.js": "f519f1903fc80815a7be71180350ad395c8d1d7262f9d39f33dd47f2d3ed7822",
+    "overlay/scratch-gui/src/lib/bw-matrix/capabilities.js": "6e8e3fac3c7d79e2e1bfabfa0dc757f50e2896597e5b4229dc2588f2393c9cde",
+    "overlay/scratch-gui/src/lib/bw-matrix/census-snapshot.js": "b6b5552576b106e3d8121ed0a88e0147f32e2872f92d70c98194981c11263cab",
+    "overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js": "cec183867df2e06f61b2f9e411d7046ff6763ef8af264d6e8a2ef721fa781605",
+    "overlay/scratch-gui/src/lib/bw-machines/pico-basic-console.js": "f1336dc75c0c82c143589f2a4f5a9fa2d774e3dc6328000927f6ee053dc4a577",
+    "overlay/scratch-gui/src/lib/bw-debug/terminal-output.js": "ea73d8b8114d749004c70d11fa564bc338a836fadb3d791d8469595127a5625c",
+    "packages/scratch-gui/package.json": "82029a4eb56322b062a380d9c8aa713b1dcbeb4085cb76cf4de33e9bdfa75550",
+    "test/pico-basic-hardware.test.mjs": "8b9f578861a021b165bac8369bfd6aee1786f18e4bcdf52e56a6357774ca6e5e"
+  },
+  "dependencies": {
+    "bwBoard": {
+      "commit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+      "cleanTrackedTree": true,
+      "adapterSha256": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2"
+    },
+    "rp2040js": {
+      "version": "1.3.3",
+      "lock": {
+        "version": "1.3.3",
+        "resolved": "https://registry.npmjs.org/rp2040js/-/rp2040js-1.3.3.tgz",
+        "integrity": "sha512-6uE6/Ht8L654aF3fB8HS6ICmywzEq1KN71XZq45RR0BUs9SUitPoy+mySoLEHPso6mu2695RCS1hKnchRlGhMA==",
+        "license": "MIT",
+        "engines": {
+          "node": ">=18.0.0"
+        }
+      },
+      "entry": {
+        "bytes": 4826,
+        "sha256": "47aeec9ced486ad5feda2f5b006275f37184ea77b8afc43668caccfeb5a84bcd"
+      }
+    },
+    "xterm": {
+      "version": "6.0.0",
+      "lock": {
+        "version": "6.0.0",
+        "resolved": "https://registry.npmjs.org/@xterm/xterm/-/xterm-6.0.0.tgz",
+        "integrity": "sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg==",
+        "license": "MIT",
+        "workspaces": [
+          "addons/*"
+        ]
+      },
+      "archive": {
+        "bytes": 1418562,
+        "sha256": "908e66e04af6c8dc6b00dd3b54de088e2e81e5ed866284fd6c2fb3c2d1c7a3f6"
+      },
+      "lockedSha512VerifiedBeforeExtraction": true,
+      "entry": {
+        "bytes": 488663,
+        "sha256": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972"
+      }
+    },
+    "note": "The parent commit message reports rp2040js 1.3.4 for its historical run. Both reviewed committed GUI locks select 1.3.3; this independent qualification uses actual 1.3.3 and does not relabel the parent claim."
+  },
+  "firmwareFingerprints": {
+    "method": "Reacquired through the unchanged production loader after the CI test runs; actual run buffers were not retained.",
+    "rows": [
+      {
+        "profile": "pico-bbcbasic",
+        "dialect": "bbc",
+        "media": "picobb-rp2040",
+        "sourceRevision": "d6f09f79a6c73a2fcdf7f53b75624aa01f096baf",
+        "license": "Zlib",
+        "bytes": 917504,
+        "sha256": "f0acd59bfd93182c2dcde4af65d36f3d20cf2e8eecc6c6ec760c1ac9654264d8"
+      },
+      {
+        "profile": "pico-piccolo",
+        "dialect": "piccolo",
+        "media": "piccolobasic-rp2040",
+        "sourceRevision": "b1931dbdc0f17978b5db95ac7e9018b19913eaf7",
+        "license": "BSD-3-Clause",
+        "bytes": 178176,
+        "sha256": "96039d676e1cb589cbc0735eed9cec709f6cf300e51412ca241416273791aa24"
+      },
+      {
+        "profile": "pico-stefan",
+        "dialect": "stefan",
+        "media": "stefan-basic-rp2040",
+        "sourceRevision": "ac3da4ed3ba0d79168903062dbef6667c361c614",
+        "license": "BSD-3-Clause AND LGPL-2.1-or-later",
+        "bytes": 246272,
+        "sha256": "a544f1f9c14dfc6595c5367a4471881cb28bbff6a49873d8caa306474d433575"
+      }
+    ]
+  },
+  "cadIntegrity": {
+    "entireSdkPayloadUnchanged": true,
+    "dwgFixtureBytes": 6448,
+    "dwgFixtureSha256": "8f84ee202b78ae048d584a35adf00c46c8df933e995fb35718940dca79464b5a",
+    "upstreamFactoryAndLicenseCheckedViaGitHubAt": "7b736aa0407584af9b2b276917e97a2a2740a2aa",
+    "details": "docs/validation/pico-firmware-profile-scope-20261128/unchanged-cad-payload.json"
+  },
+  "evidence": [
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-baseline.log",
+      "bytes": 3926,
+      "sha256": "7581110d08a86b0f7c8aac24f5ff07275bc6715b35845d936ea60ecb24af1146"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-fixed.log",
+      "bytes": 3106,
+      "sha256": "314a62789752a2b35edb9fca3a77dc9b718c3f4e4149cce9502128779b82bb6e"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/cad-baseline.log",
+      "bytes": 2312,
+      "sha256": "3b3f0b31b15ba1c691f9b6521b47a7971936f7a0dd59b62cdc3cc52a385400d6"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/cad-fixed.log",
+      "bytes": 763,
+      "sha256": "3ddcdaba90a19c7a2a48ae580401a9ef8522f0acedf142b53ca42386b986852a"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/test-results.json",
+      "bytes": 883,
+      "sha256": "0a16a515cedfd6d17947679c94ec5c73dbec878329d63090016e01ff9ea9061d"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/gui-results.json",
+      "bytes": 315,
+      "sha256": "6d41e42f22bfa65b90836da4bdfe1f98c1084e20c68b07b520844275462777b3"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/gui-declared.log",
+      "bytes": 407,
+      "sha256": "93a8738d40971853c21b586b6b9c3a36d81043a25e79fe57b83bcc08f3f4ad94"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/gui-unknown-importer.log",
+      "bytes": 626,
+      "sha256": "d128e6860996041915e4364fa0acd1354fec6650c56a60c98b0ad286c31db6a6"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/gui-unknown-module.log",
+      "bytes": 768,
+      "sha256": "010ca92677fe4c48f2d5f2d08a22d822b3d920df8e5469d663fc0c7907baefd8"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/canonical-upstream-comparison.json",
+      "bytes": 551,
+      "sha256": "e1066bbeb41b17bfdca9956807eb20ac58f14fc5243dd2235aaf346ea0377f95"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/unchanged-cad-payload.json",
+      "bytes": 823,
+      "sha256": "e2f4d6b4153c95e2169c98d4d730d6246b975c23d55efbceca024160767b11ef"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-hardware-board-ci.log",
+      "bytes": 2848,
+      "sha256": "154ee5f861c015c6a5f45848be7916b04bd455811e84dc18d304956150e0e9ab"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-hardware-integration-ci.log",
+      "bytes": 2846,
+      "sha256": "f2b0d3fd62e4aa0c665e2eaa5128186fd8a5fa09afe48f28e2b67ba6717bb5e6"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-hardware-ci-results.json",
+      "bytes": 557,
+      "sha256": "1a647368979bd2f8482448d940093a7fd9d86dbb0612977e154196c1699309d7"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-hardware-local.log",
+      "bytes": 3201,
+      "sha256": "84e74c4bb1a2c5a406016a2c734ceb82206c20d0786295a9d1658a553a69b568"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/pico-hardware-local.census.json",
+      "bytes": 1098,
+      "sha256": "fc7d75ecc68e882850abb3369a0605c5694406c55374b13dae335f4c906136ab"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/actual-skip-pointer-results.json",
+      "bytes": 2774,
+      "sha256": "f6b1cc3fc4cfec20098a3ae179761381c5dbfe49f6cc8dadb01b627dd7b3ff9c"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/skip-pointer-results.json",
+      "bytes": 186,
+      "sha256": "60e9cab00ae30eeee72ce24a8e60e8d9f673598f8040c0637cf05b4e647823ef"
+    },
+    {
+      "path": "docs/validation/pico-firmware-profile-scope-20261128/production-media-fingerprints.json",
+      "bytes": 1107,
+      "sha256": "d759a5cc9f62d11ed51c9ea96c9e474763f8799728765e3d1c9437caaaf446c3"
+    }
+  ],
+  "limitations": [
+    "The isolated checkout materialized exact required Git blobs and reused verified dependency packages; it was not a full install or full CI shard.",
+    "Actual firmware executes in RP2040 simulation; no physical hardware was used.",
+    "The mandatory CI paths make acquisition/hash/dialect failures ordinary failures; local optional skips remain explicit and point to the real unit step.",
+    "Browser UI, production builds and unrelated unit-shard failures were not qualified by this bounded review.",
+    "Downloaded firmware buffers from the actual test runs were not retained. Subsequent production-loader acquisitions are separately identified in the fingerprint record."
+  ]
+}

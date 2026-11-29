@@ -1,0 +1,363 @@
+TAP version 13
+# Subtest: the route serves the Uno/Nano family, the Mega and the ATtinys, each on its own engine
+ok 1 - the route serves the Uno/Nano family, the Mega and the ATtinys, each on its own engine
+  ---
+  duration_ms: 2.10663
+  type: 'test'
+  ...
+# Subtest: the engine for each board is the one the debug panel picks for that device
+ok 2 - the engine for each board is the one the debug panel picks for that device
+  ---
+  duration_ms: 26.180288
+  type: 'test'
+  ...
+# Subtest: a build asks the one hosted compile for an arduino-language hex
+ok 3 - a build asks the one hosted compile for an arduino-language hex
+  ---
+  duration_ms: 1.483269
+  type: 'test'
+  ...
+# Subtest: the board's crystal wins over the clock the image reports, and a mismatch is kept
+ok 4 - the board's crystal wins over the clock the image reports, and a mismatch is kept
+  ---
+  duration_ms: 4.64457
+  type: 'test'
+  ...
+# Subtest: a refusal is the sketch's; a dead network is not
+ok 5 - a refusal is the sketch's; a dead network is not
+  ---
+  duration_ms: 2.12681
+  type: 'test'
+  ...
+# Subtest: the starters: Serial sketches only where there is a USART
+ok 6 - the starters: Serial sketches only where there is a USART
+  ---
+  duration_ms: 0.419484
+  type: 'test'
+  ...
+# Subtest: an Uno sketch using a class, String, F() and a late-defined function prints over Serial
+ok 7 - an Uno sketch using a class, String, F() and a late-defined function prints over Serial
+  ---
+  duration_ms: 144.565979
+  type: 'test'
+  ...
+# Subtest: an attiny85 sketch blinks at its 8 MHz crystal, and would run double-speed at the default
+ok 8 - an attiny85 sketch blinks at its 8 MHz crystal, and would run double-speed at the default
+  ---
+  duration_ms: 668.479483
+  type: 'test'
+  ...
+# Subtest: an attiny88 sketch blinks at its 8 MHz crystal, and would run double-speed at the default
+ok 9 - an attiny88 sketch blinks at its 8 MHz crystal, and would run double-speed at the default
+  ---
+  duration_ms: 532.432483
+  type: 'test'
+  ...
+# Subtest: a Mega sketch prints over Serial on the atmega2560 engine
+ok 10 - a Mega sketch prints over Serial on the atmega2560 engine
+  ---
+  duration_ms: 123.848046
+  type: 'test'
+  ...
+# Subtest: the C tab ▶ is gated by the route table and uses the one hosted compile
+ok 11 - the C tab ▶ is gated by the route table and uses the one hosted compile
+  ---
+  duration_ms: 3.315474
+  type: 'test'
+  ...
+# Subtest: the debug panel boots a sketch as firmware, on the engine the route named
+ok 12 - the debug panel boots a sketch as firmware, on the engine the route named
+  ---
+  duration_ms: 1.48403
+  type: 'test'
+  ...
+# Subtest: the AVR attach survives firmware with no symbols and a project with no pins
+ok 13 - the AVR attach survives firmware with no symbols and a project with no pins
+  ---
+  duration_ms: 0.875862
+  type: 'test'
+  ...
+# Subtest: a sketch on the bare chip gets a calm note, not the red improvised-board alert
+ok 14 - a sketch on the bare chip gets a calm note, not the red improvised-board alert
+  ---
+  duration_ms: 0.510872
+  type: 'test'
+  ...
+# Subtest: the way back from a running image is a labelled button, in both locales
+ok 15 - the way back from a running image is a labelled button, in both locales
+  ---
+  duration_ms: 0.533856
+  type: 'test'
+  ...
+# Subtest: a sketch's symbol table travels with its image into the debugger
+ok 16 - a sketch's symbol table travels with its image into the debugger
+  ---
+  duration_ms: 0.90784
+  type: 'test'
+  ...
+# Subtest: with its table loaded, the engine reads a sketch global where the table says
+ok 17 - with its table loaded, the engine reads a sketch global where the table says
+  ---
+  duration_ms: 72.098411
+  type: 'test'
+  ...
+# Subtest: serial INPUT: the echo starter hears what is typed and answers
+ok 18 - serial INPUT: the echo starter hears what is typed and answers
+  ---
+  duration_ms: 139.76368
+  type: 'test'
+  ...
+# Subtest: the runner offers serial input only where the chip can receive
+ok 19 - the runner offers serial input only where the chip can receive
+  ---
+  duration_ms: 0.882212
+  type: 'test'
+  ...
+# Subtest: an Arduboy sketch goes to the console, and the console runs it: picture and D-pad
+ok 20 - an Arduboy sketch goes to the console, and the console runs it: picture and D-pad
+  ---
+  duration_ms: 1513.333612
+  type: 'test'
+  ...
+# Subtest: the Arduboy asks for no symbols (its 28 KB is tight, and the console has no variables view)
+ok 21 - the Arduboy asks for no symbols (its 28 KB is tight, and the console has no variables view)
+  ---
+  duration_ms: 0.43694
+  type: 'test'
+  ...
+# Subtest: the EEPROM starter completes: a write finishes and the count prints
+ok 22 - the EEPROM starter completes: a write finishes and the count prints
+  ---
+  duration_ms: 100.582857
+  type: 'test'
+  ...
+# Subtest: the Wire starter finds an SSD1306 on A4/A5, and nothing on an empty board
+ok 23 - the Wire starter finds an SSD1306 on A4/A5, and nothing on an empty board
+  ---
+  duration_ms: 31.649825
+  type: 'test'
+  ...
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: (1) every bw-board device id has a profile or a named refusal
+ok 24 - (1) every bw-board device id has a profile or a named refusal
+  ---
+  duration_ms: 4.832324
+  type: 'test'
+  ...
+# Subtest: (1b) every id is catalogued exactly once, and every refusal reason is in the vocabulary
+ok 25 - (1b) every id is catalogued exactly once, and every refusal reason is in the vocabulary
+  ---
+  duration_ms: 0.826888
+  type: 'test'
+  ...
+# Subtest: (2) profile verbs and emitter verbs agree in both directions
+ok 26 - (2) profile verbs and emitter verbs agree in both directions
+  ---
+  duration_ms: 25.542245
+  type: 'test'
+  ...
+# Subtest: (3) the stored verb×family matrix is exactly what the emitter branches say
+ok 27 - (3) the stored verb×family matrix is exactly what the emitter branches say
+  ---
+  duration_ms: 34.532265
+  type: 'test'
+  ...
+# 8051 base-dialect exceptions (stubbed 8051 branch): (none)
+# Subtest: (4) the generated PART-PROFILES.md is current
+ok 28 - (4) the generated PART-PROFILES.md is current
+  ---
+  duration_ms: 78.525891
+  type: 'test'
+  ...
+# (node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/overlay/scratch-gui/src/lib/bw-parts/profiles.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: current Circuit proposal is a reversible historical-browser derivative with a real VDP key route
+ok 29 - current Circuit proposal is a reversible historical-browser derivative with a real VDP key route
+  ---
+  duration_ms: 136.340664
+  type: 'test'
+  ...
+# Subtest: the historical parent bytes stay frozen and neither edits nor the current driver can impersonate them
+ok 30 - the historical parent bytes stay frozen and neither edits nor the current driver can impersonate them
+  ---
+  duration_ms: 10.901044
+  type: 'test'
+  ...
+# Subtest: Circuit key observer forwards actual target calls and restores on success and throw
+ok 31 - Circuit key observer forwards actual target calls and restores on success and throw
+  ---
+  duration_ms: 2.18613
+  type: 'test'
+  ...
+# Subtest: Circuit key observer restores inherited and own keyIn property shapes
+ok 32 - Circuit key observer restores inherited and own keyIn property shapes
+  ---
+  duration_ms: 0.386263
+  type: 'test'
+  ...
+# Subtest: Circuit diagnostic distinguishes React callback props from bubbled physical handling
+ok 33 - Circuit diagnostic distinguishes React callback props from bubbled physical handling
+  ---
+  duration_ms: 1.641278
+  type: 'test'
+  ...
+# Subtest: materialized browser observer instruments the real VDP element and target
+ok 34 - materialized browser observer instruments the real VDP element and target
+  ---
+  duration_ms: 2.333693
+  type: 'test'
+  ...
+# Subtest: callable Circuit pixel observer decodes canvas bytes and rejects mismatched frames
+ok 35 - callable Circuit pixel observer decodes canvas bytes and rejects mismatched frames
+  ---
+  duration_ms: 21.916722
+  type: 'test'
+  ...
+# Subtest: production build version derives from exact PR head, not ambient merge commit
+ok 36 - production build version derives from exact PR head, not ambient merge commit
+  ---
+  duration_ms: 2.860477
+  type: 'test'
+  ...
+# Subtest: the menu-bar (i) panel uses the catalogue's width and wraps, rather than its own 420px
+ok 37 - the menu-bar (i) panel uses the catalogue's width and wraps, rather than its own 420px
+  ---
+  duration_ms: 1.171047
+  type: 'test'
+  ...
+# Subtest: both surfaces still render through ONE markdown implementation
+ok 38 - both surfaces still render through ONE markdown implementation
+  ---
+  duration_ms: 1.092379
+  type: 'test'
+  ...
+# Subtest: language-specific notes share the Code help popover with wrapping
+ok 39 - language-specific notes share the Code help popover with wrapping
+  ---
+  duration_ms: 7.52616
+  type: 'test'
+  ...
+# Subtest: the C note still states the tone gap, in both languages it ships
+ok 40 - the C note still states the tone gap, in both languages it ships
+  ---
+  duration_ms: 5.681627
+  type: 'test'
+  ...
+# Subtest: instrument: Wave 7 still has the ten lessons this gate measures
+ok 41 - instrument: Wave 7 still has the ten lessons this gate measures
+  ---
+  duration_ms: 2.027811
+  type: 'test'
+  ...
+# Subtest: ADJUDICATED (was OPEN DEFECT): the active-high level depends on port mode, and the lesson teaches that
+ok 42 - ADJUDICATED (was OPEN DEFECT): the active-high level depends on port mode, and the lesson teaches that
+  ---
+  duration_ms: 59.512671
+  type: 'test'
+  ...
+# Subtest: machines-gates-registers: all four signals move, and the bitop dialect is one form now
+ok 43 - machines-gates-registers: all four signals move, and the bitop dialect is one form now
+  ---
+  duration_ms: 64.126555
+  type: 'test'
+  ...
+# Subtest: machines-clocks: the oscillator itself is measurable and tunable
+ok 44 - machines-clocks: the oscillator itself is measurable and tunable
+  ---
+  duration_ms: 1591.548257
+  type: 'test'
+  ...
+# Subtest: machines-clocks: the step button clocks state, and the state holds after the press
+ok 45 - machines-clocks: the step button clocks state, and the state holds after the press
+  ---
+  duration_ms: 33.764356
+  type: 'test'
+  ...
+# Subtest: machines-memory-maps and machines-address-decode: the map the lessons ask for is produced and displayed
+ok 46 - machines-memory-maps and machines-address-decode: the map the lessons ask for is produced and displayed
+  ---
+  duration_ms: 111.514619
+  type: 'test'
+  ...
+# Subtest: machines-contention: the evidence the lesson asks for is exact, down to the address
+ok 47 - machines-contention: the evidence the lesson asks for is exact, down to the address
+  ---
+  duration_ms: 69.036818
+  type: 'test'
+  ...
+# Subtest: machines-contention: the edit its checkpoint asks for now reaches the lesson
+ok 48 - machines-contention: the edit its checkpoint asks for now reaches the lesson
+  ---
+  duration_ms: 4.831163
+  type: 'test'
+  ...
+# Subtest: D7 CLOSED for the two 6502 benches: they ship an image and the example load supplies it
+ok 49 - D7 CLOSED for the two 6502 benches: they ship an image and the example load supplies it
+  ---
+  duration_ms: 12.849896
+  type: 'test'
+  ...
+# Subtest: machines-6502-execution: the debugger reports everything the checkpoint asks for
+ok 50 - machines-6502-execution: the debugger reports everything the checkpoint asks for
+  ---
+  duration_ms: 44.753319
+  type: 'test'
+  ...
+# Subtest: ADJUDICATED (was OPEN DEFECT): the 6502 refuses a cycle step by name, and the scope still cannot resolve a bus at CPU speed
+ok 51 - ADJUDICATED (was OPEN DEFECT): the 6502 refuses a cycle step by name, and the scope still cannot resolve a bus at CPU speed
+  ---
+  duration_ms: 54.037789
+  type: 'test'
+  ...
+# Subtest: machines-interrupts-performance: its bench ships an interrupt program with a handler of its own
+ok 52 - machines-interrupts-performance: its bench ships an interrupt program with a handler of its own
+  ---
+  duration_ms: 0.249236
+  type: 'test'
+  ...
+# Subtest: z80-bench still extracts as the machine it draws, and keeps its BBC BASIC fallback
+ok 53 - z80-bench still extracts as the machine it draws, and keeps its BBC BASIC fallback
+  ---
+  duration_ms: 32.869205
+  type: 'test'
+  ...
+# Subtest: the Wave 7 revisions are present, EN and DE, at the content version this review recorded
+ok 54 - the Wave 7 revisions are present, EN and DE, at the content version this review recorded
+  ---
+  duration_ms: 0.519324
+  type: 'test'
+  ...
+# (node:22) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the generated reader-coverage document is current
+ok 55 - the generated reader-coverage document is current
+  ---
+  duration_ms: 837.435736
+  type: 'test'
+  ...
+# Subtest: the document separates the three outcomes and says it sets no threshold
+ok 56 - the document separates the three outcomes and says it sets no threshold
+  ---
+  duration_ms: 424.747826
+  type: 'test'
+  ...
+# (node:28) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/compiler-validation/brick-unit7-audit/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+1..56
+# tests 56
+# suites 0
+# pass 56
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4071.576394

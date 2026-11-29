@@ -1,3 +1,4 @@
+import {ackWorkflowBeforeServiceProfiles} from './helpers/reviewed-ack-service-workflows.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,6 +7,7 @@ import vm from 'node:vm';
 import {spawn,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {hddWorkflowBeforeRepositoryIdentity} from './helpers/reviewed-repository-identity.mjs';
+import {basicOracleBeforeCrispBasicNotice} from './helpers/reviewed-basic-oracle-notice.mjs';
 const root = fileURLToPath(new URL('../',import.meta.url));
 const readOriginalControlSummary = stdout => JSON.parse(stdout.trim());
 const runControlChildren = async (specs,deadlineMs) => {
@@ -125,7 +127,7 @@ test('internal V8 tag is excluded from five isolated pushes and current main-onl
     const source = new Map();
     const check = (name, workflow) => {
         assert.equal(workflow.split(block).length,2,`${name}: one exact branch and tag filter`);
-        assert.equal(createHash('sha256').update(heldBeforeConcurrencyPolicy(name,workflow).replace(block,'  push:\n')).digest('hex'),
+        assert.equal(createHash('sha256').update(ackWorkflowBeforeServiceProfiles(name, basicOracleBeforeCrispBasicNotice(name, heldBeforeConcurrencyPolicy(name,workflow))).replace(block,'  push:\n')).digest('hex'),
             reviewed.get(name),`${name}: every preexisting trigger, path, job and step is byte-held`);
         const branches=workflow.match(/^    branches: \['([^']+)'\]$/gm) || [];
         const tags=workflow.match(/^    tags-ignore: \['([^']+)'\]$/gm) || [];
@@ -150,7 +152,7 @@ test('internal V8 tag is excluded from five isolated pushes and current main-onl
         pascal.replace("    branches: ['**']","    branches: ['main']"),
         pascal.replace('bw-gui-hdd-actual-v8-*','bw-gui-hdd-actual-v7-*'),
         pascal.replace('bw-gui-hdd-actual-v8-*','v*'),
-        pascal.replace('          push: true','          push: false'),
+        pascal.replace('          push: false','          push: true'),
     ]) assert.throws(() => check(name,mutation),'a branch, tag or image-publish drift must refuse');
     const rust=fs.readFileSync(new URL('../.github/workflows/rust-notices.yml',import.meta.url),'utf8');
     const rustRoutes = workflow => {

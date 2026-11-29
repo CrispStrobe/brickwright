@@ -204,6 +204,7 @@ try {
     }
     const run = page.locator('[data-debug-panel]:visible [data-debug-run]').first();
     if (!await run.isVisible()) await page.getByRole('button', {name: 'Open debugger', exact: true}).first().click();
+    // gate-shapes-allow: reachability precedes the enabled-control check; actual engine state and the artifact-withheld negative branch decide the verdict.
     await run.waitFor();
     check('the Run control is reachable', await run.isEnabled());
 

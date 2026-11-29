@@ -10,6 +10,11 @@
  *   node scripts/gen-ci-steps.mjs --fetch --workflow arcade-controls.yml
  *     Refresh just that workflow; retain every other recorded observation.
  *     --baseline-ref HEAD can use committed readings after an uncommitted refresh.
+ *     --branch feature/name limits that refresh to the named branch and records
+ *     the scope, so another proposal's newer workflow is not adopted as its source.
+ *   node scripts/gen-ci-steps.mjs --retire-workflow removed.yml --reason "Moved upstream"
+ *     Remove a deleted workflow from the current inventory, retaining every
+ *     historical observation. This reads the local workflow directory, not CI.
  *
  * Per (workflow, step name), aggregated over every job instance in a run (a
  * shard's gate that runs in the sibling shard RAN): runs it appeared in, runs
@@ -130,8 +135,11 @@ export const workflowSource = (runs, workflow, fallback, recordedMainSha) => {
 
 export const mergeWorkflowReadings = (previous, fresh, workflow) => {
     if (previous.repo !== fresh.repo || !fresh.workflows[workflow]) throw new Error('Workflow refresh must match the recorded repository and workflow');
+    const retiredWorkflows = {...previous.retiredWorkflows};
+    delete retiredWorkflows[workflow];
     return {
         ...previous,
+        ...(previous.retiredWorkflows ? {retiredWorkflows} : {}),
         generatedAt: fresh.generatedAt,
         runs: [...previous.runs.filter(r => r.workflow !== workflow), ...fresh.runs],
         workflowsInTree: [...new Set([...previous.workflowsInTree, workflow])].sort(),
@@ -140,7 +148,33 @@ export const mergeWorkflowReadings = (previous, fresh, workflow) => {
     };
 };
 
-const fetchAll = (selectedWorkflow, recordedMainSha) => {
+/** Retire only a removed declaration; historical run and step data stay intact. */
+export const retireWorkflowReadings = (previous, workflow, {inTree, at, reason}) => {
+    if (!Array.isArray(inTree) || inTree.includes(workflow)) {
+        throw new Error('Cannot retire a workflow that is still in the tree');
+    }
+    if (!previous.workflowsInTree.includes(workflow) || !Object.hasOwn(previous.workflows, workflow)) {
+        throw new Error('Retirement requires a recorded current workflow');
+    }
+    if (typeof reason !== 'string' || !reason.trim()) throw new Error('Retirement needs an explicit reason');
+    if (typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) {
+        throw new Error('Retirement needs a canonical UTC timestamp');
+    }
+    return {
+        ...previous,
+        workflowsInTree: previous.workflowsInTree.filter(name => name !== workflow),
+        retiredWorkflows: {...previous.retiredWorkflows, [workflow]: {at, reason: reason.trim()}}
+    };
+};
+
+/** Refuse mixed-branch metadata for an explicitly scoped refresh. */
+export const assertBranchRuns = (runs, branch) => {
+    if (branch && runs.some(run => run.headBranch !== branch)) {
+        throw new Error(`Branch-scoped readings received a run outside ${branch}`);
+    }
+};
+
+const fetchAll = (selectedWorkflow, recordedMainSha, selectedBranch) => {
     const repo = gh(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner']).trim();
     const inTree = readdirSync(path.join(ROOT, '.github/workflows')).filter(f => f.endsWith('.yml'));
     if (selectedWorkflow && !inTree.includes(selectedWorkflow)) throw new Error(`Unknown workflow: ${selectedWorkflow}`);
@@ -156,12 +190,13 @@ const fetchAll = (selectedWorkflow, recordedMainSha) => {
         // branch. Chicken and egg, with the tooling holding both.
         let list = [];
         try {
-            list = JSON.parse(gh(['run', 'list', '--repo', repo, '--workflow', wf, '--limit', String(wf === 'build.yml' ? BUILD_WINDOW : RUNS_PER_WORKFLOW), '--json', 'databaseId,headSha,headBranch,status,conclusion,createdAt']))
+            list = JSON.parse(gh(['run', 'list', '--repo', repo, '--workflow', wf, ...(selectedBranch ? ['--branch', selectedBranch] : []), '--limit', String(wf === 'build.yml' ? BUILD_WINDOW : RUNS_PER_WORKFLOW), '--json', 'databaseId,headSha,headBranch,status,conclusion,createdAt']))
                 .filter(r => r.status === 'completed' && r.conclusion !== 'cancelled');
         } catch (e) {
             if (!/404|not found/i.test(String(e.stderr || e.message || e))) throw e;
             console.warn(`${wf}: no runs yet (not on the default branch) — declared steps only`);
         }
+        assertBranchRuns(list, selectedBranch);
         // build.yml: the last GREEN_MAIN green main runs plus every branch dispatch in the window
         const picked = wf === 'build.yml' ? [...list.filter(r => r.headBranch === 'main' && r.conclusion === 'success').slice(0, GREEN_MAIN), ...list.filter(r => r.headBranch !== 'main')] : list;
         for (const r of picked) {
@@ -196,24 +231,43 @@ const fetchAll = (selectedWorkflow, recordedMainSha) => {
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+    const option = flag => {
+        const index = process.argv.indexOf(flag);
+        if (index < 0) return undefined;
+        const value = process.argv[index + 1];
+        if (!value || value.startsWith('--')) throw new Error(`${flag} needs a value`);
+        return value;
+    };
+    const retiredWorkflow = option('--retire-workflow');
+    if (retiredWorkflow) {
+        if (['--fetch', '--workflow', '--branch', '--baseline-ref'].some(flag => process.argv.includes(flag))) {
+            throw new Error('Workflow retirement is separate from fetching observations');
+        }
+        const previousText = readFileSync(READINGS, 'utf8');
+        const body = retireWorkflowReadings(JSON.parse(previousText), retiredWorkflow, {
+            inTree: readdirSync(path.join(ROOT, '.github/workflows')).filter(name => name.endsWith('.yml')),
+            at: new Date().toISOString(), reason: option('--reason')
+        });
+        const indentation = previousText.match(/\n([ \t]+)"/)?.[1] || 1;
+        writeFileSync(READINGS, JSON.stringify(body, null, indentation) + '\n');
+        console.log(`::notice::${path.relative(ROOT, READINGS)} was REWRITTEN to retire ${retiredWorkflow}; historical observations are unchanged.`);
+    }
     if (process.argv.includes('--fetch')) {
-        const option = flag => {
-            const index = process.argv.indexOf(flag);
-            if (index < 0) return undefined;
-            const value = process.argv[index + 1];
-            if (!value || value.startsWith('--')) throw new Error(`${flag} needs a value`);
-            return value;
-        };
         const selectedWorkflow = option('--workflow');
         const baselineRef = option('--baseline-ref');
+        const selectedBranch = option('--branch');
+        if (selectedBranch && !selectedWorkflow) throw new Error('--branch requires --workflow');
         if (baselineRef && !selectedWorkflow) throw new Error('--baseline-ref requires --workflow');
         const previousText = selectedWorkflow ? (baselineRef
             ? execFileSync('git', ['show', `${baselineRef}:docs/generated/ci-step-census.json`], {cwd: ROOT, encoding: 'utf8'})
             : readFileSync(READINGS, 'utf8')) : null;
         const previous = previousText ? JSON.parse(previousText) : null;
-        const {repo, runs, newestMain, yamlAtSha, sourceShas, wfs} = fetchAll(selectedWorkflow, previous?.headSha);
+        const {repo, runs, newestMain, yamlAtSha, sourceShas, wfs} = fetchAll(selectedWorkflow, previous?.headSha, selectedBranch);
         const workflows = census(runs, yamlAtSha);
-        for (const wf of wfs) workflows[wf].sourceSha = sourceShas[wf];
+        for (const wf of wfs) {
+            workflows[wf].sourceSha = sourceShas[wf];
+            if (selectedBranch) workflows[wf].sourceBranch = selectedBranch;
+        }
         const fresh = {generatedAt: new Date().toISOString(), repo, headSha: newestMain?.sha, newestMainRun: newestMain?.run, runs: runs.map(r => ({run: r.run, workflow: r.workflow, branch: r.branch, sha: r.sha})), workflowsInTree: wfs, workflows};
         const body = selectedWorkflow ? mergeWorkflowReadings(previous, fresh, selectedWorkflow) : fresh;
         // A scoped refresh preserves the existing presentation as well as the

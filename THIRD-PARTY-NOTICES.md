@@ -1955,7 +1955,7 @@ imports code from, **BBC BASIC (Z80) / PicoBB (C)** by R.T. Russell.
 BBC BASIC (Z80) and PicoBB (the C/Pico port) are copyright
 (c) R.T. Russell, distributed under the **zlib licence** (see
 https://github.com/rtrussell/BBCSDL/blob/master/licence.txt). The
-interpreter binaries, when shipped, are included **unmodified**.
+legacy Z80 interpreter binary is included **unmodified**.
 
 The name "BBC BASIC" is used by permission of the BBC, granted to
 R.T. Russell. This project uses the name only to describe compatibility
@@ -1980,6 +1980,39 @@ sources are pinned in `bundled-upstream-pins.json`.
 `static/roms/bbc-video-6502.rom` is built from the Brickwright lesson source
 in `firmware/bbc-video-6502/main.s`. Copyright (c) 2026, Christian Ströbele
 (CrispStrobe). Distributed under the BSD-3-Clause licence.
+
+## CrispBASIC restricted WASM runtime — BSD-3-Clause / zlib
+
+Builds prepared with `npm run build:crispbasic` also ship the restricted
+CrispBASIC browser interpreter under `static/crispbasic/`. Its C interpreter
+comes from **BBCSDL**, copyright (c) 2021 Richard T. Russell, under the
+**zlib licence**, pinned to commit `6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f` of
+https://github.com/rtrussell/BBCSDL. CrispBASIC's host, worker and session code
+is **BSD-3-Clause**, copyright (c) 2026 Christian Ströbele (CrispStrobe).
+This is a modified integration: its explicit host replaces SDL/console
+services and applies the restrictions recorded in the package's patch files.
+It is branded CrispBASIC; BBC BASIC describes language compatibility.
+
+Emscripten **3.1.64** supplies runtime/support code under its **MIT and
+University of Illinois/NCSA licences**. The compiled library components retain
+their own musl, math-library, dlmalloc and compiler-rt notices. The payload
+includes the complete original notices under `static/crispbasic/licenses/`,
+the CrispBASIC licence as `LICENSE.txt`, and the package's
+`THIRD-PARTY-NOTICES.md`. Build and payload manifests record source inputs,
+compiler settings, imports and artifact digests; the packaging command verifies
+the upstream and toolchain licence hashes before writing the served files.
+
+See `packages/crisp-basic/THIRD-PARTY-NOTICES.md`,
+`packages/crisp-basic/upstream.lock.json` and
+`packages/crisp-basic/wasm/toolchain.lock.json` for provenance. The browser
+payload does not contain the native backend, SDL or the Matrix Brandy oracle.
+
+CrispBASIC's upstream home is https://github.com/CrispStrobe/crispbasic,
+extracted with its history from `packages/crisp-basic/` on 2026-11-28.
+`packages/crisp-basic/` is that repository, unmodified, at the `crispbasic`
+commit in `vendor-pins.json`, without its repository-only `.github/` and
+`tools/` paths. `scripts/sync-crispbasic.mjs` copies it and
+`test/crispbasic-vendor-identity.test.mjs` holds the copy byte-identical.
 
 ## CP/M 2.2 (Z80) — redistributable (DRDOS grant) + MIT
 
@@ -2767,8 +2800,8 @@ including Three.js (MIT), Manifold (Apache-2.0) and the bundled font licenses.
 The SDK is copied to the application only when `BW_ENABLE_CAD=1`.
 
 The SDK also carries CrispCAD's optional exact B-rep kernel,
-`@crispcad/exact-kernel` 0.1.7 (https://github.com/CrispStrobe/crispcad-kernel-lab,
-release `exact-kernel-v0.1.7`), MIT AND Apache-2.0. It prebundles smlibwasm 0.6.2
+`@crispcad/exact-kernel` 0.1.11 (https://github.com/CrispStrobe/crispcad-kernel-lab,
+release `exact-kernel-v0.1.11`), MIT AND Apache-2.0. It prebundles smlibwasm 0.6.2
 (`@classcad/smlibwasm`, MIT, Copyright 2026 AWV Informatik AG), built from source
 by the kernel lab with recorded provenance, with SMLib
 and its SM_API wrapper from USD BRep (Apache-2.0, Copyright 2020-2026 NVIDIA
@@ -2776,8 +2809,11 @@ CORPORATION & AFFILIATES, a few files modified by AWV Informatik AG), the
 Emscripten runtime (MIT) and the Brotli static dictionary (MIT); it contains no
 OpenCASCADE code. Its NOTICE, LICENSE and full MIT and Apache-2.0 texts are part
 of the SDK's `NOTICE.txt`. The kernel lives under `static/cad-sdk/assets/exact/`
-and is fetched only when a user runs an exact feature, exact measurement or STEP
-export; the service worker caches it only after such a request.
+and is fetched only when a user runs an exact feature, exact measurement, STEP
+export, STEP import (also of assemblies), STEP evidence, a surface-blend
+inspection, a drawing from exact edges (also its datums and tolerance frames), an
+exact section, a manufacturing check or the faces offered for assembly mates
+(from the CAD tab's File menu, its toolbar or the terminal); the service worker caches it only after such a request.
 
 The optional Scout TT project generator retains the Adafruit CAD Parts MIT
 notice at `licenses/adafruit-cad-parts-MIT.txt` (Copyright (c) 2016 Adafruit
@@ -2816,3 +2852,71 @@ retained notices and exact provenance before Run.
 Copyright (c) 2026 Brickwright contributors. The vendored benchmark sources and
 full MIT licence ship in `overlay/scratch-gui/src/lib/bw-native-benchmarks/`
 (`LICENSE`).
+
+## MicroController-Lab — MIT
+
+Copyright (c) 2022 Ashrith Sagar. Six self-contained 8051 algorithms are
+adapted from `AshrithSagar/MicroController-Lab` at
+`11d6f887feaffb763b937693d440d79fda31a65c`. Brickwright adds SDAS8051 syntax,
+reproducible inputs, prediction prompts and an explicit finish address. The
+complete MIT notice accompanies each source and ships at
+`overlay/scratch-gui/static/licenses/ashrith-sagar-microcontroller-lab.MIT.txt`.
+Retained originals and Git blob identities are in the teaching fixtures.
+
+## cute-os — MIT
+
+Copyright (c) 2022 Mahmoud Karam. The optional SDCC scheduler lesson adapts
+`makaram99/cute-os` at `c489ebfb1a9186903b6c60db66bd1154ec703d71` to Timer0,
+with bounded task periods and observable completion. It ships as guest source
+and HEX in `overlay/scratch-gui/static/teaching/bw8051-1/`; the full MIT license
+is `overlay/scratch-gui/static/licenses/cute-os.MIT.txt`. No Keil startup file
+or compiler runtime from that repository is imported.
+
+## STC15lib — Apache-2.0
+
+Selected STC15lib headers by Michael Golovanov (mgoblin), pinned to v0.18.0
+at `9b6dfece57540e344da6ce5f5dc1593274ee9321`, build the selected GPIO, ADC,
+timer and hourglass firmware. Original header attribution, including STC
+vendor attribution, is retained. The complete Apache-2.0 license and source
+archive ship beside the firmware under
+`overlay/scratch-gui/static/firmware/bw8051-1/`. The HAL remains guest code.
+
+## ElectronicHourGlassKit — MIT
+
+Copyright (c) 2025 Michael Golovanov. Stage 2 and its LED helper from
+`mgoblin/ElectronicHourGlassKit` at
+`f434bb574ba5a89350bf26beca7cb0462db3c2dc` are shipped unchanged, with a
+simplified teaching circuit. The source archive and full MIT license accompany
+the image under `overlay/scratch-gui/static/firmware/bw8051-1/`.
+
+## stc_diyclock — MIT
+
+Copyright (c) 2016 Jens Jensen. Selected four-digit firmware from
+`orangetrialtruck/stc_diyclock` at `0a3972439846843dc3f4671a8bbc6f9846b2e17a`
+is built with NMEA disabled. Six build/runtime corrections are retained as
+an explicit patch; the original files, MIT license and STC MCU attribution
+remain in the accompanying source archive. The image, circuit and source
+package ship under `overlay/scratch-gui/static/firmware/bw8051-1/`.
+
+## Academy optional Python documentation example — 0BSD
+
+The separately attributed example in
+`curriculum/references/python-docs-assignment.py` adapts only code lines
+96–98 of `Doc/tutorial/introduction.rst` from Python 3.13.0, pinned to
+[`60403a5409ff2c3f3b07dd2ca91a7a3e096839c7`](https://github.com/python/cpython/blob/60403a5409ff2c3f3b07dd2ca91a7a3e096839c7/Doc/tutorial/introduction.rst#L96-L98).
+The adaptation removes interactive prompts and prints the final expression.
+It does not include the surrounding tutorial prose.
+
+The LICENSE at that same revision offers documentation code under
+PSF-2.0 OR 0BSD; this exact excerpt uses the 0BSD option. Its original
+complete 0BSD notice remains in the program, the generated Academy pack,
+the attribution view and source downloads. The source registry and its
+scope receipt under `curriculum/sources/evidence/` record the exact
+upstream file, license snapshot, byte lengths, SHA-256 hashes, locator,
+adaptation and admitted output digest. This admission applies to this
+excerpt only.
+
+Python documentation contributors and the Python Software Foundation are
+the upstream authors. The original three-lesson Academy prose and programs
+are separately declared in `curriculum/README.md`; their licenses do not
+replace this excerpt's notice or license.

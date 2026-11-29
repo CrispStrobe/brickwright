@@ -1,0 +1,44 @@
+{
+  "schema": "bw.academy-ci-harness-repair.v1",
+  "date": "2026-11-29",
+  "failedHead": "239b57552e0e448fc95a04d92a25d0bc027b5e6e",
+  "failedJob": "https://github.com/CrispStrobe/brickwright/actions/runs/46240466659/job/141275914788",
+  "failure": {
+    "step": "Verify source round trips, controller profiles and coupled CAD physics",
+    "command": "npm run test:crispbasic-integration",
+    "tests": 434,
+    "passed": 421,
+    "failed": 12,
+    "skipped": 1,
+    "cause": "The generated BASIC browser shell extracted editor methods that now call academyOwnsDocument, without including that production predicate."
+  },
+  "repair": {
+    "path": "scripts/lib/crispbasic-editor-harness.mjs",
+    "sha256": "acf24fede516122aa0f1846dacd210710a97d4c9b89c92ac18ac6eb14fe985e2",
+    "change": "Include the actual production academyOwnsDocument method and explicitly initialize the BASIC shell without an Academy workspace.",
+    "existingNegativeControlsUnchanged": true,
+    "qualifiedProductFilesRechecked": 66,
+    "qualifiedProductHashMismatches": 0,
+    "priorProductReceipt": "qualification.json"
+  },
+  "localVerification": {
+    "browserHarnessBefore": {"passed": 2, "failed": 12},
+    "browserHarnessAfter": {"passed": 14, "failed": 0},
+    "allHelperConsumers": {
+      "command": "node --test test/crispbasic-browser-harness.test.mjs test/crispbasic-ui.test.mjs test/crispbasic-conversion.test.mjs",
+      "passed": 87,
+      "failed": 0,
+      "skipped": 0,
+      "environment": "TMPDIR points to a writable workspace directory."
+    },
+    "fullIntegrationAttempt": {
+      "command": "npm run test:crispbasic-integration",
+      "exitCode": 1,
+      "passed": 332,
+      "failed": 101,
+      "skipped": 1,
+      "limitation": "The local checkout has no packages/crisp-basic/.build WASM artifacts or pinned Emscripten SDK. Runtime-dependent tests fail on the missing build outputs. This attempt does not qualify the full integration suite."
+    }
+  },
+  "landing": "The repaired head must pass the normal automatic GitHub qualification, including CrispBASIC's pinned WASM build and full integration suite. No failed gate is waived or rerun unchanged."
+}

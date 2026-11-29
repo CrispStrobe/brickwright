@@ -46,6 +46,22 @@ const BWB = path.join(ROOT, 'node_modules/bw-board/src');
 const {Circuit} = await loadCircuitModel(ROOT);
 const EX = path.join(ROOT, 'overlay/scratch-gui/examples/79-a2-sampler');
 const PROGRAM = fs.readFileSync(path.join(EX, 'program.bw'), 'utf8');
+// The lesson uses key 12 as Clear. Keep its exact pin/clock declarations and
+// benches, but make the scanner proof report every key without lesson actions.
+const headerEnd = PROGRAM.indexOf('\n  WHEN started:');
+assert.ok(headerEnd >= 0, 'the sampler declaration/body boundary is missing');
+const KEYPAD_SWEEP = PROGRAM.slice(0, headerEnd) + [
+    '',
+    '  WHEN started:',
+    '    show number 0 on display',
+    '    FOREVER:',
+    '      set pressed to keys',
+    '      IF pressed >= 0 THEN:',
+    '        show number pressed on display',
+    '      wait 30 ms',
+    ''
+].join('\n');
+
 const CHIPS = [['STC89C52RC', 'stc89c52rc'], ['STC12C5A60S2', 'stc12c5a60s2'], ['STC15F2K60S2', 'stc15f2k60s2']];
 const MS = 1_000_000;
 
@@ -102,10 +118,10 @@ async function runCompiled (source, device, chip) {
     return {b, adapter};
 }
 
-test('compiled C: every one of the sixteen keys shows on every chip\'s 79-a2-sampler bench',
+test('compiled C: every one of the sixteen keys is scanned on every chip\'s 79-a2-sampler bench',
     {skip: skipIfNoSdcc, timeout: 300000}, async () => {
         for (const [device, chip] of CHIPS) {
-            const {b, adapter} = await runCompiled(PROGRAM, device, chip);
+            const {b, adapter} = await runCompiled(KEYPAD_SWEEP, device, chip);
             adapter.runNs(100 * MS);
             assert.equal(shown(b), '       0', `${chip}: show number 0`);
             const seen = [];
@@ -117,6 +133,22 @@ test('compiled C: every one of the sixteen keys shows on every chip\'s 79-a2-sam
                 adapter.runNs(60 * MS);
             }
             assert.deepEqual(seen, [...Array(16).keys()].map(String), `${chip}: keys 0..15`);
+        }
+    });
+
+test('compiled C: the unchanged gallery shows key 6 and uses key 12 to clear the display',
+    {skip: skipIfNoSdcc, timeout: 300000}, async () => {
+        for (const [device, chip] of CHIPS) {
+            const {b, adapter} = await runCompiled(PROGRAM, device, chip);
+            adapter.runNs(100 * MS);
+            b.setPartParam('KEYPAD_keys', 'pressed', 6);
+            adapter.runNs(100 * MS);
+            assert.equal(shown(b).trim(), '6', chip + ': the visible number before Clear');
+            b.setPartParam('KEYPAD_keys', 'pressed', -1);
+            adapter.runNs(60 * MS);
+            b.setPartParam('KEYPAD_keys', 'pressed', 12);
+            adapter.runNs(100 * MS);
+            assert.equal(shown(b).trim(), '0', chip + ': the authored key-12 Clear action');
         }
     });
 

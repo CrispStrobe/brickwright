@@ -1,11 +1,13 @@
 /**
- * Is an example a self-contained DEVICE BOARD rather than one missing a circuit?
+ * Is an example a self-contained board or machine rather than one missing a circuit?
  *
  * Some examples legitimately ship no circuit file: a micro:bit or a SPIKE hub
  * IS the board, so there is nothing to place beside it. `test/declared-pins-
  * wired.test.mjs` has always known this — it asserts the equivalence "no
  * circuit if and only if device-only" and computes device-ness from three
- * fields.
+ * fields. The five standalone CARDIAC strip examples declare `deviceOnly`
+ * explicitly. A missing circuit must not turn a wired CARDIAC example into
+ * a standalone one.
  *
  * The Circuit tab did not know it. `circuit-tab.jsx`'s loadExample tested only
  * `ex.files.circuit` and, finding none, told the learner:
@@ -24,9 +26,33 @@
  * only help a human reading the index.
  */
 
+import {makeT} from './bw-i18n.js';
+
+const TEXT = {
+    en: {
+        unnamed: 'that example',
+        spike: 'SPIKE hub',
+        cardiac: '"{id}" runs on the CARDIAC machine with its input and output strips, ' +
+            'so there is no external circuit to place. Open the CARDIAC workspace to run it.',
+        device: '"{id}" runs on the {device} itself — the device is the whole board, ' +
+            'so there is no circuit to place. Open it from the Code tab and run it there.',
+        missing: '"{id}" lists no circuit file, so there is nothing to place on the board.'
+    },
+    de: {
+        unnamed: 'dieses Beispiel',
+        spike: 'SPIKE Hub',
+        cardiac: '"{id}" läuft auf der CARDIAC-Maschine mit Eingabe- und Ausgabestreifen. ' +
+            'Daher gibt es keine externe Schaltung zu platzieren. Öffne den CARDIAC-Arbeitsbereich, um das Programm auszuführen.',
+        device: '"{id}" läuft direkt auf dem {device}; das Gerät ist die ganze Platine. ' +
+            'Daher gibt es keine Schaltung zu platzieren. Öffne das Beispiel im Code-Tab und führe es dort aus.',
+        missing: '"{id}" enthält keine Schaltungsdatei. Daher gibt es nichts auf der Platine zu platzieren.'
+    }
+};
+const message = makeT(TEXT);
+
 /**
  * @param {object} example an entry from examples/index.json
- * @returns {boolean} true when the example's device IS the board
+ * @returns {boolean} true when the example needs no external circuit
  */
 export const isDeviceOnlyExample = example =>
     Boolean(example) && (
@@ -38,20 +64,24 @@ export const isDeviceOnlyExample = example =>
 /**
  * What to tell someone who opened an example that ships no circuit.
  * @param {object} example an entry from examples/index.json
+ * @param {string} locale the editor locale, including regional tags
  * @returns {{deviceOnly: boolean, message: string}} the explanation, or the fault
  */
-export const noCircuitMessage = example => {
-    const id = (example && example.id) || 'that example';
+export const noCircuitMessage = (example, locale = 'en') => {
+    const id = (example && example.id) || message(locale, 'unnamed');
     if (isDeviceOnlyExample(example)) {
-        const device = example.authored === 'spike' ? 'SPIKE hub' : 'micro:bit';
+        if (example.target === 'cardiac') return {
+            deviceOnly: true,
+            message: message(locale, 'cardiac', {id})
+        };
+        const device = example.authored === 'spike' ? message(locale, 'spike') : 'micro:bit';
         return {
             deviceOnly: true,
-            message: `"${id}" runs on the ${device} itself — the device is the whole board, ` +
-                'so there is no circuit to place. Open it from the Code tab and run it there.'
+            message: message(locale, 'device', {id, device})
         };
     }
     return {
         deviceOnly: false,
-        message: `"${id}" lists no circuit file, so there is nothing to place on the board.`
+        message: message(locale, 'missing', {id})
     };
 };

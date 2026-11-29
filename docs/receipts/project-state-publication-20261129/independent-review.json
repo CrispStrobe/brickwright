@@ -1,0 +1,115 @@
+{
+  "format": "brickwright-recommit-independent-review",
+  "version": 1,
+  "observedAt": "2026-11-29T07:26:46.922587+00:00",
+  "repository": "CrispStrobe/brickwright",
+  "base": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+  "verdict": "No blocking defect found in the frozen bounded transaction repair. Ready for exact-source hosted qualification.",
+  "files": [
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-project-bundle.js",
+      "bytes": 29951,
+      "sha256": "9c46f828de7f301980700f7e04f7893bd23cd870a35d3c2a3b6f1cabdf67b29e",
+      "gitBlob": "0d0b3f661de4a57279fa82a4d421f6d3cd4b40a8"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/bw-project-bundle.js",
+      "bytes": 29951,
+      "sha256": "9c46f828de7f301980700f7e04f7893bd23cd870a35d3c2a3b6f1cabdf67b29e",
+      "gitBlob": "0d0b3f661de4a57279fa82a4d421f6d3cd4b40a8"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-project-load.js",
+      "bytes": 4044,
+      "sha256": "ecdde9497f20128de9cd406b0eaf95bed9a29c2e504f9c82478813adcf6d8fac",
+      "gitBlob": "62bac8ec222c616577eb2a73c7b1307fda9db444"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/bw-project-load.js",
+      "bytes": 4044,
+      "sha256": "ecdde9497f20128de9cd406b0eaf95bed9a29c2e504f9c82478813adcf6d8fac",
+      "gitBlob": "62bac8ec222c616577eb2a73c7b1307fda9db444"
+    },
+    {
+      "path": "test/circuit-project-replacement-ownership.test.mjs",
+      "bytes": 30917,
+      "sha256": "4662f1bbd27b2bacccd2a1dd66b95df2aef8c954321f3720f717b8b2d03ffaa1",
+      "gitBlob": "7c4339e22f5dd10e859364e4cb0823f2e5ce7b9d"
+    },
+    {
+      "path": "test/autosave-project-consistency.test.mjs",
+      "bytes": 26981,
+      "sha256": "382efc0fc828782b9fd19e5913cd4ea9b5e26d4d13c94286dc05d9cde1aa44e3",
+      "gitBlob": "2d9c16c12d699a4a451f131e26b9b82df394ba76"
+    }
+  ],
+  "independentVerification": {
+    "command": "node --test test/circuit-project-replacement-ownership.test.mjs test/autosave-project-consistency.test.mjs",
+    "tests": 48,
+    "pass": 48,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "log": "/workspace/scratch/7a1e03658cc1/integration-qualification/recommit-independent.log",
+    "logSha256": "c5ad87b5b6d1accf545d6e0825d3a943d3b48f43e5d19367084d982eecefbce7",
+    "hashesStableBeforeAfter": true,
+    "gitDiffCheckExit": 0
+  },
+  "reviewedInvariants": [
+    "apply retains a frozen copy of the exact accepted persistent key/value snapshot; session-CAD fallback stores smallState instead of retrying the oversized CAD record",
+    "final commit changes persistent storage only and does not replace original rollback metadata or advance Circuit/CAD/Logikus generation counters",
+    "all synchronous post-VM restoration steps and final commit are inside the publication-failure catch; ordinary thrown Error identity/cause/code are preserved with vmAccepted=true",
+    "global localStorage resolution occurs inside the commit helper try, covering getter failure as well as key/enumeration/write failure",
+    "successful commit and announcement have no intervening await or timer boundary",
+    "failed post-VM restoration or commit prevents bundle collection and attachment before the Scratch-only repack fallback; original saveNow rejects without persistence",
+    "invalid/future/preflight-failed/VM-rejected later loads preserve existing refusal; only successful later commit re-enables saving",
+    "existing no-Circuit/legacy replacement, ordinary edits, VM rejection rollback, and sidecar generation/metadata controls remain active",
+    "source mirrors are byte-identical and six frozen executable/test paths remained unchanged across independent replay",
+    "supplier version/pins and existing production assertions/deadlines are unchanged"
+  ],
+  "evidenceLimits": [
+    "The historical production run46234207899 remains14/15; its screenshot shows a stale circuit but did not capture which writer caused it. The actual pinned supplier callback deterministically reproduces that symptom independently.",
+    "An accepted sidecar refused by the live Circuit parser can leave an old supplier callback writing after announcement. This supplier-lifetime boundary remains unresolved and must not be included in successful-load claims.",
+    "The post-VM restore-exception diagnostic was a historical failing control before the final patch. It is now covered by four real queued-save regression cases and is not a remaining accepted limitation.",
+    "The existing operation coordinator serializes shared loader and autosave snapshots; this review does not claim all arbitrary concurrent edits or export paths are atomic.",
+    "This48-case replay overlaps the author wider gate and is not added to its test count."
+  ],
+  "ciSelection": {
+    "sourceCommit": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+    "sources": [
+      ".github/workflows/build.yml",
+      "scripts/ci-browser-scope.mjs",
+      "scripts/ci-docs-only.mjs"
+    ],
+    "sharedInputs": [
+      "overlay/scratch-gui/src/lib/bw-project-bundle.js",
+      "packages/scratch-gui/src/lib/bw-project-bundle.js",
+      "overlay/scratch-gui/src/lib/bw-project-load.js",
+      "packages/scratch-gui/src/lib/bw-project-load.js"
+    ],
+    "classification": "All four source paths match SHARED and require every browser/FPGA family if the thorough tier is enabled. Tests/docs cannot subtract needed families.",
+    "ordinaryPullRequestWithoutCiFull": {
+      "fast": true,
+      "thorough": false,
+      "browser": false,
+      "fpga": false,
+      "expectedJobGraph": 18
+    },
+    "pullRequestWithCiFull": {
+      "fast": true,
+      "thorough": true,
+      "browser": true,
+      "fpga": true,
+      "expectedJobGraph": 54
+    },
+    "mainPush": {
+      "fast": true,
+      "thorough": true,
+      "browser": true,
+      "fpga": true,
+      "expectedJobGraph": 54
+    },
+    "note": "Graph counts inferred from unchanged exact workflow and observed previous18/54 graphs; actual hosted selection must be inventoried. No gates or path filters altered."
+  }
+}

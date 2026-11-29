@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Hosted ACK (BSD-3) compile endpoint: Pascal source -> 8086 MS-DOS .COM, for the brickwright-lite code tab.",
+  "description": "Hosted ACK compile endpoint for ANSI C, Pascal, Modula-2 and BASIC to DOS86 or CP/M COM artifacts.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "build-ack": "bash build-ack.sh",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=18"

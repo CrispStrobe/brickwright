@@ -117,6 +117,8 @@ The green flag starts the Scratch scripts and the circuit simulation together.
 A **LEGO SPIKE App 3 Python** program can also be imported and run on the
 virtual hub. The full language-and-target table is in
 [the code-tab language/device bridge](docs/CODE-TAB-LANGUAGE-DEVICE-BRIDGE.md).
+The [ACK language plan](docs/ACK-LANGUAGE-PLAN.md) distinguishes current
+C/Pascal/BASIC toolchains, verified execution and planned DOS/CP/M integration.
 
 **Extensions and media.** 23 extensions ship built in (the LEGO family,
 gamepad, arrays, text-to-speech, camera, a bridge to the circuit surface, GPIO,

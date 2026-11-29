@@ -1,0 +1,55 @@
+.panel {
+    flex: 0 1 auto;
+    min-height: 7rem;
+    max-height: 44%;
+    overflow: auto;
+    margin: 4px 0 8px;
+    padding: 12px 14px;
+    border: 1px solid #9db3ca;
+    border-radius: 8px;
+    background: #f4f8fc;
+    color: #182b42;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.panel h2 {margin: 0; font-size: 16px;}
+.panel p {margin: 7px 0;}
+.header, .controls {display: flex; align-items: center; flex-wrap: wrap; gap: 8px;}
+.header {justify-content: space-between;}
+.controls {margin: 8px 0;}
+.controls label {display: flex; align-items: center; gap: 5px;}
+.panel select {max-width: 260px; padding: 5px;}
+.panel button {padding: 5px 9px; border: 1px solid #7792af; border-radius: 5px; background: white; color: #182b42; cursor: pointer;}
+.panel button:disabled {opacity: .55; cursor: default;}
+.panel button:focus-visible, .panel select:focus-visible, .panel summary:focus-visible, .panel input:focus-visible {
+    outline: 3px solid #005fcc;
+    outline-offset: 2px;
+}
+.panel .primary {background: #185694; color: white; border-color: #185694; font-weight: 600;}
+.panel pre {white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; margin: 5px 0; background: white; border: 1px solid #c7d2df; border-radius: 4px; color: #152b44;}
+.panel details {margin-top: 8px;}
+.panel summary {cursor: pointer; font-weight: 600;}
+.note {font-size: 12px; color: #425c78;}
+.choices {display: flex; flex-wrap: wrap; gap: 10px; border: 0; padding: 0; margin: 8px 0;}
+.choices label {display: flex; align-items: flex-start; gap: 5px;}
+.choices pre {margin: 0; min-width: 70px;}
+.feedback {padding: 8px; border-left: 4px solid #52779c; background: #e4edf6; margin: 8px 0;}
+.error {padding: 8px; border-left: 4px solid #a86600; background: #fff3d5; color: #653b00;}
+.columns {display: flex; gap: 10px; flex-wrap: wrap;}
+.columns > div {flex: 1 1 150px;}
+.license {max-height: 220px; overflow: auto;}
+.recoveryImport {display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px;}
+.recoveryImport label {font-weight: 600;}
+.recoveryImport input {min-width: 0; max-width: 100%;}
+.recoveryImport p {flex-basis: 100%;}
+.recoveryPreview {margin: 10px 0; padding: 10px; border: 1px solid #7792af; border-radius: 5px; background: white;}
+.recoveryPreview h3 {margin: 0; font-size: 14px;}
+.recoveryPreview ul {margin: 6px 0; padding-left: 22px;}
+.recoverySummary {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0;}
+.recoverySummary dt {overflow-wrap: anywhere;}
+.recoverySummary dd {margin: 0; font-weight: 600; text-align: right;}
+@media (max-width: 600px) {
+    .panel {padding: 9px; max-height: 46%;}
+    .controls label {width: 100%;}
+    .panel select {max-width: 100%; flex: 1;}
+}

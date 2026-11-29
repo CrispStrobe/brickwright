@@ -1,6 +1,170 @@
 # Brickwright roadmap
 
+## Bill Shen retrocomputers — independent compatibility — 2026-11-29
+
+**Planned, implementation unclaimed.** Owner scope: independently implement
+Z80ALL functionality first and an educational circuit where feasible; no exact
+reproduction or redistribution of original assets. See [PLAN](PLAN.md#bill-shen-standalone-retrocomputers--independent-implementation--2026-11-29)
+and the [engine roadmap](https://github.com/CrispStrobe/bw-board/blob/master/ROADMAP.md).
+Use [Rev3 public interface documentation](https://github.com/Plasmode/Z80ALL/blob/main/Z80ALL_rev3/Memory_and_IO_Map.md)
+as factual reference, not a license to import code/designs. Do not promote an
+unverified map, original firmware or disk image to a shipped artifact.
+
+| Phase | Scope | Acceptance / evidence |
+| --- | --- | --- |
+| SHEN-0 | Revision-specific behavior/provenance contract | Original implementation only; record source links, exact revisions, interface facts, ambiguities (especially fixed upper bank/reset alias) and model limits; no upstream asset intake. Resolve ambiguous behavior with independent tests or explicit refusal. |
+| SHEN-1 | Functional Z80ALL-compatible engine in bw-board | Native Z80 I/O reaches 16-bit video addresses; bank switches/reset/ROM disable, text and mutable glyphs, PS/2 register semantics and IRQ enable/ack tested with original positive and negative fixtures; no regression to existing Z80 machines. |
+| SHEN-2 | Original firmware + 8-bit CF/ATA + real CP/M | Cold boot through emulated storage, reproducible owned bootstrap/BIOS, licensed CP/M with provenance, DIR/TYPE/SAVE/COM and read/write/reopen persistence; absent/invalid media and errors explicit; no host BDOS shortcut represented as board execution. |
+| SHEN-3 | Brickwright Machine Manager / Widgets / Code / ASM | Exact qualified bw-board pin, real screen and input, run/step/reset, bank-aware debugger, disk and snapshot boundaries; original EN/DE examples, browser/native and offline receipts; no unsupported feature silently advertised. |
+| SHEN-4 | Circuits and reusable parts | bw-board device contracts and bw-circuit-ui rendering/extraction, then independent circuit example and lesson; wiring-derived execution, real changes on disconnected/rewired selects, meaningful refusal; functional and electrical/timing fidelity stated separately. |
+| SHEN-5 | Optional Z80ALL expansion | Separate serial/KIORC/RCBus device qualifications; investigate 512 KiB Z80ALL variant and separately licensed RomWBW compatibility without assuming ZRC512 equivalence. |
+| SHEN-6a | 65ALL-compatible | Standalone W65C02, its own memory-mapped CPLD/CF/VGA/PS/2 contract and independently authored reset/bootstrap/monitor; existing 6502 core and shared devices where compatible; prove native program, boot and circuit scope independently. |
+| SHEN-6b | VGA65-compatible | Minimal standalone 6502 bitmap/VGA machine; independently implement documented CPU-driven scanout and keyboard timing rather than substitute Z80ALL character VRAM; prove display generation, retrace workload and bounded timing. |
+| SHEN-6c | VGARC-compatible | Reusable RCBus VGA/PS/2 add-on, revision-specific register/scroll/IRQ behavior and host-bus adapter; prove host interaction independently, then integration with compatible Z80 SBCs. |
+| SHEN-6d | ZRC512-compatible | Independent 512 KiB banked Z80/RCBus, CF boot, serial, RTC and other documented peripherals in stages; qualify ROM-less RomWBW only against an audited, separately admissible build or lawful local media; eventually combine with VGARC. |
+
+Follow-on references: [Bill Shen's project index](https://retrobrewcomputers.org/doku.php?id=builderpages:plasmo:start),
+[65ALL Rev1](https://www.retrobrewcomputers.org/doku.php?id=builderpages:plasmo:65all:65all_r1),
+[VGA65 discussion](https://groups.google.com/g/retro-comp/c/NlLsPXgX550/m/FcOhpmznAgAJ),
+[VGARC](https://www.retrobrewcomputers.org/doku.php?id=builderpages:plasmo:vgarc),
+[ZRC512](https://www.retrobrewcomputers.org/doku.php?id=builderpages:plasmo:zrc512:zrc512home).
+The follow-on order is provisional; the shared video/storage/keyboard/bus
+contracts should reduce duplication, not erase differences. Each has its own
+revision, legal/provenance gate, tests, qualification and honest fidelity
+label. No original schematics, Gerbers, CPLD/ROM/monitor binaries or sources,
+disk images, fonts or artwork are admitted by this plan; no automated fetch or
+redistribution. Local user-supplied media is optional and non-bundled.
+No feature, asset, release or implementation lane is qualified by this
+documentation decision.
+
+## Full Python course / Academy — 2026-11-29
+
+Status: **planned, implementation unclaimed**. Owner-requested extension of
+[PLAN milestone 2](PLAN.md#milestone-2--examples-become-guided-lessons).
+See [architecture and acceptance gates](docs/ACADEMY-PLAN.md),
+[18-module Python syllabus and competencies](docs/PYTHON-CURRICULUM.md),
+and [28-entry source inventory, licensing and didactic assessments](docs/CURRICULUM-LICENSING.md).
+No new course, imported asset, runtime or deployment is qualified by this plan.
+
+| Phase | Work | Required evidence |
+| --- | --- | --- |
+| EDU-0 | Agree architecture, license policy, corpus and ownership boundary | Decisions and open dependencies recorded; no duplicate editor/runtime track |
+| EDU-1 | Minimum schemas, concept graph, source records and generated index | Deterministic catalogue exercised by the first slice; reject missing, cyclic, duplicate, incompatible or unlicensed records; one non-Python contract fixture |
+| EDU-2 | Legacy lesson adapter | Existing IDs, bilingual content, checkpoints, project opening and progress preserved; readiness is not mastery |
+| EDU-3 | Course browser and learning workspace | Course/module navigation, search, responsive and accessible panes, real editor entry point, lazy assets |
+| EDU-4 | Course-aware source/runtime integration coordinated with R1/R2 and LP1/LP2 | Exact source, explicit engine/target, input, output, Stop/Reset, save/reopen, offline/runtime capability refusal; no required block conversion |
+| EDU-5 | Typed activities and assessment engine | First prediction and behavior checks, then trace/Parsons and other formats; alternate solutions, incorrect/timeout/stale controls, explicit session-outcome mapping |
+| EDU-6 | Local progress, attempts and review | First durable drafts and attempts, then fuller migration/import/review; separate completion/pass/assistance, localized task revisions, no loss or false pass |
+| EDU-7 | Attribution UI, code copying and distribution exports | Per-asset source/notice/change preservation in lessons, tasks, code, print, offline packs and app/project exports; negative license gates |
+| EDU-8 | Reproducible content intake/authoring tooling | Pinned sources, scope/evidence and cell/file mapping, safe notebook/Markdown conversion, review queue; no bulk auto-admission |
+| EDU-9a | First original-content browser slice | Three canonical lessons: output, expressions, assignment; EN/DE, exact-source run/check/Stop, saved work, wrong/stale controls and novice feedback; no input/importer dependency |
+| EDU-9b | Bilingual end-to-end pilot | 12 canonical lessons / 40 examples / 60 tasks, including EDU-9a; explicit prerequisite scaffolds, input, transfer and persisted evidence; separate browser/native/offline and mixed-source receipts |
+| EDU-10 | Full hardware-independent beginner course | Modules 1–14; 89 lessons / 313 examples / 440 tasks / 12 projects budget; validated objectives, alternate/incorrect tests, bilingual reviews |
+| EDU-11 | Intermediate course | Modules 15–16; core plus intermediate budget 102 lessons / 360 examples / 500 tasks / 14 projects; coverage evidence, not padding |
+| EDU-12 | Games/graphics and physical computing electives | Modules 17–18 add 12/40/50/2; combined accepted EDU-10/11/12 reaches 114/400/550/16. Separate qualified game/device routes and real simulation/physical evidence |
+| EDU-13 | Second-language pilot | Shared concepts/schema/assessment/provenance proven on another language (JS proposed; C/BASIC alternatives), no Python-specific fork |
+
+Concrete budget across all 18 modules: 114 lessons, 400 runnable examples,
+550 exercises and 16 projects; core may ship while elective runtime gates
+remain open. Distinguish unique IDs from translations and projections,
+candidate from admitted, and reviewed from deployed content.
+
+Order: first close the existing whole-catalogue validation gap (the UI loads
+102 lessons; the global test currently covers 79, with separate wave tests).
+Then build only the EDU-1/3/4/5/6/7 contracts needed for EDU-9a, preserving
+legacy behavior; expand the legacy adapter and activity types as needed.
+PR #1855 is merged: reuse its authored-source/owned-console infrastructure;
+canonical CPython, input and platform work still require R/LP qualification.
+EDU-7 rights/notices gate every published asset; EDU-8 imports only reviewed
+components and is not required for original authoring. EDU-9a/9b are stages
+of EDU-9, not extra count budgets. Address the EDU-9b learner/evidence gates
+before large-scale authoring; qualify browser, native and offline releases
+independently. EDU-12 depends on actual game/device capability evidence;
+EDU-13 demonstrates generic reuse. Follow the lane protocol and upstream
+ownership boundaries.
+
+The educational-content policy is stricter than separate software/runtime
+policies: no NC, ND or copyleft. Record exact source editions and per-asset
+licenses including code, text, prompts, tests, solutions, figures, datasets,
+translations and modifications. Preserve full applicable notices across
+distribution. In particular only the verified original 2024 OpenStax CC BY
+edition is a candidate; current online NC-SA is excluded. No source entry
+is admitted just by appearing in the inventory.
+
+## ACK retro-language integration — 2026-11-29
+
+The [coordinated ACK plan](docs/ACK-LANGUAGE-PLAN.md) records current C,
+Pascal and BASIC routes, the existing compiler integration, and per-platform
+qualification. Start with the existing Pascal service and the owner’s
+[CrispStrobe/ack fork](https://github.com/CrispStrobe/ack): explicit language
+and DOS/CP/M ABI selection, then real compile/run receipts. Keep CrispBASIC
+and established MCU compilers; no new repositories. Hosted/UI readiness and
+future WASM, DPMI and 68000 work retain separate acceptance gates.
+
+
 The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machine, circuit, desktop, and editor requests and their verification.
+
+## Languages across Simulator and silicon — 2026-11-28
+
+See the [current audit and execution sequence](PLAN.md#language-execution-across-simulator-and-silicon--2026-11-28),
+[existing capability matrix](docs/LANGUAGE-DEVICE-MATRIX-PLAN.md) and
+[code-runtime acceptance criteria](docs/CODE-RUNTIME-AND-GAME-EXPORT.md).
+This track extends current routes without declaring every language available
+on every machine. Existing R1/R2/J1 source and worker work, including PR #1855's
+Pico simulator fix, stays with its current owners. New execution adapters depend
+on its qualification.
+
+| Phase | Work | Required evidence |
+| --- | --- | --- |
+| LP0 | Reconcile current language/runtime/target routes using the existing capability registry | Actual callers, pins and artifacts; separate host, language simulation, firmware simulation, compile and silicon capabilities; declared versus measured support visible |
+| LP1 | Generalize optional runtime/toolchain packages and distribution checks from SDCC | Exact versions/hashes, component licenses, source/build recipes and output exceptions; explicit download/cache/remove; prohibited payload absent from web/native bundles and pre-cache |
+| LP2 | Qualify explicit MicroPython and CPython modes through R3/R4 | Exact authored source or explicit refusal, shared clock/device API, Pico and micro:bit first; selected SAMD/CircuitPython and SPIKE profiles later; Simulator and board results recorded independently |
+| LP3 | Complete compiled-C routes and expand board cells | Target/ABI/startup/linker/runtime profile; Pico flash-resident power-cycle boot first, then micro:bit/selected SAMD; exact artifacts run on declared emulators and reach hardware through actual transports |
+| LP4 | Qualify one JavaScript-on-silicon runtime through J2 and the common bridge | Kaluma on Pico first; measured RAM/flash and language subset; input/PWM/output and Stop/reset lifecycle; separate Simulator/silicon evidence, no browser-engine compatibility inference |
+| LP5 | Evaluate portable WASM when a workload justifies it | Compatible device interpreter/AOT runtime, imported API and memory budget, full license inventory and independently qualified execution; no universal MCU claim |
+
+LP1 starts with a shared SDCC package inventory driving download membership
+and the known-payload build guard. Hash-verified installs and cache migration
+remain follow-up gates, followed by optional AVR/ARM GCC or Clang packages.
+A compiler running as WASM may emit native AVR/ARM/8051 firmware; the chip does
+not need a WASM runtime for that path.
+
+New vendored components must be **non-NC and non-GPL**. Optional user-downloaded
+GPL WASM tools are permitted with their own distribution obligations; this
+supersedes the older matrix plan's hosted-only GPL sentence. Keep compiler,
+linked runtime/firmware and program/asset licenses separate. Preserve explicit
+LGPL exceptions and the exact-artifact gate for vendor-chip-restricted or
+unaudited firmware; the optional allowance does not authorize NC payloads.
+
+Reuse the existing MicroPython/Skulpt/Pyodide evaluation and JS host track.
+MicroPython bytecode, native machine code, C compiled to WASM, firmware on an
+emulated CPU and source lowered through blocks are different results and must
+be labeled accordingly. Keep the advanced retro-language routes; widen board
+coverage after current source semantics and modern reference routes are dependable.
+
+LP1a implementation checkpoint: shared SDCC package metadata now drives the
+existing downloader identities and the known-payload output guard; 46 focused
+source controls pass. Main landing uses the applicable automatic PR checks.
+[The claim](lanes/2026-11-28-lp1-toolchain-inventory.md) preserves exact scope
+and evidence.
+
+LP1b implementation checkpoint: all nine optional SDCC members now carry
+SHA-256/byte-length evidence from immutable supplier revision
+`64ea6915733cf6d6563dfe9424c8cc71b4731e06`. Managed download, cached reuse,
+offline inspection and browser import resolution verify the accepted bytes;
+service-worker activation retains the exact optional cache without prefetch.
+Forty-nine focused controls pass, independently reviewed, and a live-origin
+probe verified all 6,737,737 bytes and offline blob resolution. The
+[LP1b claim](lanes/2026-11-28-lp1-verified-installation-cache.md) records the
+scope and remaining hosted browser qualification. Complete compiler-component,
+linked-runtime and generated-output license evidence remains open; LP1 as a
+whole is not complete, and inherited hosted integration failures still block
+main landing.
+
+Status: **planned; claim and land bounded slices in LP0/LP1 → LP2/LP3 →
+LP4 → LP5 order**, with R1/R2/J1 as dependencies for new execution behavior.
+No pending runtime, silicon, installed-application or license qualification is
+closed by this plan.
 
 ## Code runtimes and game export (Python and JavaScript) — 2026-11-27
 
@@ -48,6 +212,28 @@ desktop packages, and J6 separately qualified Android/iOS packages. Prefer the
 existing Tauri tooling; an Electron desktop package needs its own reason and
 dependency/update review. None of these JS gates is closed by the Python runtime
 or authored pygame packaging probes.
+
+### Game export status — 2026-11-27 (evening)
+
+First G0/J3/G1 slices are implemented upstream in sb3-creator
+([#249](https://github.com/CrispStrobe/sb3-creator/pull/249),
+`docs/GAME-EXPORT.md`): a source-aware game model with a capability report
+(exact / approximate / unsupported; unsupported refuses), an editable
+generator-based JS game on the `bwgame-v1` runtime (module `index.html` and a
+self-contained `play.html`), and the same game as Python + pygame
+(`python main.py`). `bw export-game <file.bw|.py|.js|.c|.bas|.sb3> --to web|pygame`.
+
+Evidence: 17 gallery programs run frame-identical in scratch-vm and as exported
+JS (one tick per frame, frame clock, shared seeded random); 18 games, including
+the collision games, give byte-identical JS and Python state traces; pseudocode,
+generated Python and generated JavaScript export one identical game. Documented
+differences: one tick per frame, box collision around drawn content, simplified
+bubbles/monitors, ghost/brightness-only effects.
+
+Not yet: Brickwright adoption (vendor map + Code-tab "Playable web game" /
+"Python + pygame game" actions are prepared on `integ/code-runtime-20261127`,
+awaiting the sb3-creator pin move), Arcade source profile, desktop/mobile
+packaging (G3/G4, J4–J6).
 
 ## Examples across the workspace
 
@@ -1425,6 +1611,11 @@ add explicit runtime, host-platform and convertibility axes. A program can run
 in Python while being unsupported for conversion to blocks; an imported game can
 be admitted by one execution backend and refused by another. Retain the existing
 native/lowered distinction without treating it as whole-program equivalence.
+
+2026-11-28 follow-on: [LP0–LP5](#languages-across-simulator-and-silicon--2026-11-28)
+reconcile these cells with actual host/Simulator/silicon routes and add explicit
+runtime/artifact distribution policy. Preserve this registry; the new track adds
+evidence and route dimensions rather than another capability table.
 
 `docs/LANGUAGE-DEVICE-MATRIX-PLAN.md`. Every (language, device) cell is **native**, **lowered**
 (through the dialect AST) or both; there is no refused cell, only `native: null` with a cited

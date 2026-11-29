@@ -113,13 +113,12 @@ test('C and ASM render every signed-16 boundary as the same exact DOS rows',
         assert.deepEqual(cRows, asmRows, 'complete C/ASM screenText differs');
     });
 
-test('all four measured numeric candidates render the same first row on C and ASM',
+test('all three current numeric candidates render the same first row on C and ASM',
     {timeout: 240000}, async () => {
         const names = [
             'arduino-01-digital-read-serial',
             'arduino-02-digital-input-pullup',
-            'arduino-02-state-change',
-            'arduino-06-ping'
+            'arduino-02-state-change'
         ];
         const {default: SB3Creator} = await import(new URL('sb3-creator.js', L).href);
         for (const name of names) {
@@ -149,6 +148,20 @@ test('all four measured numeric candidates render the same first row on C and AS
             assert.deepEqual(cRows, asmRows, `${name}: complete C/ASM screenText differs`);
         }
     });
+
+
+test('the real HC-SR04 Ping lesson retains its i8086 refusal instead of the former one-bit approximation', async () => {
+    const source = await readFile(new URL('../overlay/scratch-gui/examples/arduino-06-ping/program.bw',
+        import.meta.url), 'utf8');
+    assert.match(source, /^PART us = HCSR04 /m);
+    assert.match(source, /print distance from us/);
+    const {default: SB3Creator} = await import(new URL('sb3-creator.js', L).href);
+    const retargeted = SB3Creator.retargetPseudocode(source, 'stc12c5a60s2');
+    assert.notEqual(retargeted && retargeted.ok, false, 'the part must survive retargeting');
+    const deviceSource = asText(retargeted).replace(/^DEVICE .*$/m, 'DEVICE i8086');
+    assert.match(deviceSource, /^PART us = HCSR04 /m, 'the harness must preserve the real sensor declaration');
+    assert.throws(() => new SB3Creator().parse(deviceSource), /HCSR04 is not available on i8086/);
+});
 
 test('a loaded INT16_MIN variable initialiser compiles and reaches numeric output',
     {timeout: 180000}, async () => {

@@ -1,0 +1,53 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<worktree>/overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to <worktree>/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commented-zero mutation cannot put either timer program back into honest reach
+not ok 1 - commented-zero mutation cannot put either timer program back into honest reach
+  ---
+  duration_ms: 1692.915293
+  type: 'test'
+  location: '<worktree>/test/i8086-wait-reach.test.mjs:239:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /safety-correct emitted set changed/. Input:
+    
+    'AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n' +
+      '\n' +
+      '728 !== 699\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  error: |-
+    Expected values to be strictly equal:
+    
+    728 !== 699
+    
+  stack: |-
+    auditReach (file://<worktree>/test/i8086-wait-reach.test.mjs:125:12)
+    file://<worktree>/test/i8086-wait-reach.test.mjs:298:33
+    getActual (node:assert:611:5)
+    strict.throws (node:assert:759:24)
+    TestContext.<anonymous> (file://<worktree>/test/i8086-wait-reach.test.mjs:298:20)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://<worktree>/test/i8086-wait-reach.test.mjs:298:20)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1409:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1910.092821

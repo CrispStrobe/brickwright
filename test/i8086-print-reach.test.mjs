@@ -2,6 +2,7 @@
 // live output belong to hosted acceptance after the boundary is chosen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {addedAnalogPrograms, assertAddedAnalogPrograms} from './helpers/i8086-gallery-cohort.mjs';
 import {execFile} from 'node:child_process';
 import {existsSync, readdirSync} from 'node:fs';
 import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
@@ -21,14 +22,14 @@ const script = join(root, 'scripts/measure-i8086-print-reach.mjs');
 const measureRaw = async examples => (await execFileP(process.execPath,
     ['--import', hook, script, '--examples', examples],
     {cwd: root, maxBuffer: 8 * 1024 * 1024})).stdout;
-const labProgramNames = () => {
+const programNames = prefix => {
     const dir = join(root, 'overlay/scratch-gui/examples');
-    return readdirSync(dir).filter(name => name.startsWith('lab-') &&
+    return readdirSync(dir).filter(name => name.startsWith(prefix) &&
         existsSync(join(dir, name, 'program.bw'))).sort();
 };
 const measure = async examples => JSON.parse(await measureRaw(examples));
 
-test('the exact 399-program post-production print census is disjoint and exhaustive',
+test('the exact 728-program post-production print census is disjoint and exhaustive',
     {timeout: 120000}, async () => {
         const absolute = join(root, 'overlay/scratch-gui/examples');
         const absoluteBytes = await measureRaw(absolute);
@@ -72,30 +73,43 @@ test('the exact 399-program post-production print census is disjoint and exhaust
         // hardware declarations, so every one is retarget refused and adds only
         // to the program/none/retargetRefused denominators (135 -> 227); every
         // other bucket, the emitted set and the opcode inventory are unchanged.
-        assert.equal(report.programs, 399);
-        const labPrograms = labProgramNames();
-        assert.equal(labPrograms.length, 92, 'the lab-* gallery program count moved');
+        // The original 399 programs remain. The shipping cohort adds 244
+        // analog lab and 56 CP1 stubs; all add only to no-output/retarget
+        // buckets. The actual print inventory and emitted sets stay fixed.
+        assert.equal(report.programs, 728);
+        const labPrograms = programNames('lab-');
+        const cp1Programs = programNames('cp1-');
+        assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
+        assert.equal(cp1Programs.length, 56, 'the CP1 gallery program count moved');
+        // Since 9cf06d9b, 29 additional named analog benches contain no MCU
+        // statements and retain their retarget refusal. The real HC-SR04 Ping
+        // rewrite (ab87dc9f) is now a named parse refusal on i8086, rather than
+        // the former one-bit input approximation. No other emitted program is lost.
+        assertAddedAnalogPrograms(absolute, report.terminal.retargetRefused.map(row => row.split(': ')[0]));
+        assert.ok(report.terminal.parseFailed.some(row => row.startsWith('arduino-06-ping: ')),
+            'the real HC-SR04 declaration must retain its named i8086 refusal');
         const retargetRows = new Map(report.terminal.retargetRefused.map(row => row.split(': ')));
-        for (const name of labPrograms) {
+        for (const name of [...labPrograms, ...cp1Programs]) {
             assert.equal(retargetRows.get(name), 'the source has no hardware declarations to retarget', name);
         }
         assert.deepEqual(report.source.operations, {say: 0, sayForSecs: 0, print: 120, total: 120});
         assert.deepEqual(report.source.values, {literalText: 48, numericLiteral: 0, computed: 72});
         assert.deepEqual(report.source.programCounts,
-            {literalText: 6, numericLiteral: 0, computed: 34, mixed: 16, none: 343});
+            {literalText: 6, numericLiteral: 0, computed: 34, mixed: 16, none: 672});
         // Until B11 every output-bearing program parsed on the 8086, so the
         // opcode inventory equalled the source one. 7 computed prints do not
         // reach an opcode: those of the five PART programs (parseFailed, 6) and
         // chip-thermometer's (retargetRefused, 1); since B12 the pitch
-        // follower's reach it again.
-        assert.deepEqual(report.opcode.operations, {say: 0, sayForSecs: 0, print: 113, total: 113},
+        // follower's reach it again. The real HC-SR04 Ping rewrite removes one
+        // more computed output from the opcode inventory through its named refusal.
+        assert.deepEqual(report.opcode.operations, {say: 0, sayForSecs: 0, print: 112, total: 112},
             'retarget/parse changed the output-opcode inventory');
-        assert.deepEqual(report.opcode.values, {literalText: 48, numericLiteral: 0, computed: 65},
+        assert.deepEqual(report.opcode.values, {literalText: 48, numericLiteral: 0, computed: 64},
             'retarget/parse changed the output-value inventory');
         assert.equal(report.invariants.sourceLiteralTextPrograms, 22);
         assert.equal(report.invariants.sourceNumericOrComputedPrograms, 50);
         assert.equal(report.invariants.sourceOutputPrograms, 56);
-        assert.equal(report.invariants.sourceProgramCount, 399);
+        assert.equal(report.invariants.sourceProgramCount, 728);
         // 151 -> 150 at sb3-creator fa96f5f5+ (task D5): 82-a2-led-row's
         // `light only led step on leds` names a LEDBANK8, which i8086 does not
         // have, so the line was DROPPED with a warning and the program counted
@@ -113,7 +127,7 @@ test('the exact 399-program post-production print census is disjoint and exhaust
         // random-lucky-light, guess-the-number), -1 retarget-refused
         // (arduino-02-tone-pitch-follower); the five PART examples are parseFailed.
         // 163 -> 164 at 70488a68 (task B12): the pitch follower parses again.
-        assert.equal(report.invariants.opcodeProgramCount, 164);
+        assert.equal(report.invariants.opcodeProgramCount, 163);
         assert.equal(report.invariants.sourceProgramExhaustive, true);
         assert.equal(report.invariants.opcodeProgramExhaustive, true);
         assert.equal(report.invariants.currentOutputCount, 56);
@@ -123,22 +137,22 @@ test('the exact 399-program post-production print census is disjoint and exhaust
         // route: arduino-04-ascii-table and eater6502-full-build emit, and the
         // other 13 (the Arduino String examples' joined prints) are printRefused.
         assert.deepEqual(report.currentOutput.counts,
-            {notReached: 6, hostC: 0, refused: 38, emitted: 12, commentOnly: 0});
+            {notReached: 7, hostC: 0, refused: 38, emitted: 11, commentOnly: 0});
         assert.deepEqual(report.terminalCounts, {
-            retargetRefused: 227, parseFailed: 8, noOutputOpcode: 114, hostC: 0,
+            retargetRefused: 556, parseFailed: 9, noOutputOpcode: 114, hostC: 0,
             printRefused: 15, remainingChoke: 22, waitRefused: 1, int16Refused: 0,
-            longLeaked: 0, emitted: 12, commentOnly: 0
+            longLeaked: 0, emitted: 11, commentOnly: 0
         });
-        assert.equal(report.invariants.terminalCount, 399);
+        assert.equal(report.invariants.terminalCount, 728);
         assert.equal(report.invariants.terminalExhaustive, true);
         assert.deepEqual(report.chokeCombinationCounts, {
-            adc: 17, none: 28, 'adc + tone': 1,
+            adc: 17, none: 27, 'adc + tone': 1,
             'adc + pwm': 1, 'adc + now': 3
         });
         assert.deepEqual(report.remainingChokeCounts, {adc: 22, tone: 1, pwm: 1, now: 3});
         // 17 -> 32 at c9be966f: the former host-C programs' variable prints are device occurrences now.
         assert.equal(report.computedForms.variable.deviceOccurrences, 32);
-        assert.equal(report.computedForms.stc12_read.deviceOccurrences, 15);
+        assert.equal(report.computedForms.stc12_read.deviceOccurrences, 14);
         assert.equal(report.computedForms.operator_join.deviceOccurrences, 5);
         assert.deepEqual(report.computedForms.operator_join.devicePrograms,
             ['arduino-08-string-addition', 'guess-the-number']);
@@ -147,7 +161,6 @@ test('the exact 399-program post-production print census is disjoint and exhaust
             'arduino-02-digital-input-pullup',
             'arduino-02-state-change',
             'arduino-04-ascii-table',
-            'arduino-06-ping',
             'arduino-sk-p11-crystal-ball',
             'binary-counter-buttons',
             'eater6502-full-build',

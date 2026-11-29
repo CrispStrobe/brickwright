@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-29T00:51:11.506893+00:00",
+  "purpose": "Execute the live CrispBasic pin-refusal case using the already fetched real supplier history",
+  "phase": "independently reviewed focused checkpoint; successor full hosted qualification required",
+  "base": "1b8c2053e284242e76c47e09ffe3fdac880b42b8",
+  "baseTree": "5964216af82fa8ed9ca9b59f1e36bdfe17a66e23",
+  "observedFailure": {
+    "run": 46205728274,
+    "job": 141168957219,
+    "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46205728274/job/141168957219",
+    "tests": 2800,
+    "passed": 2795,
+    "failed": 0,
+    "skipped": 5,
+    "postSuiteFailure": "The new sync-crispbasic live refusal test skipped because CRISPBASIC_DIR was unset; the unchanged skip-accounting gate refused it."
+  },
+  "change": {
+    "path": ".github/workflows/build.yml",
+    "originalBlob": "2dafb1136b6bb0eb3e6ea3575421c55b3a943e71",
+    "candidateBlob": "1f7c385365e4588388f53a0b8aea91f3f2d327ec",
+    "addedLines": 2,
+    "export": "CRISPBASIC_DIR=$RUNNER_TEMP/vendor-history/crispbasic.git",
+    "source": "Both existing history steps already clone the full canonical bare repository. The export introduces no additional clone or network operation."
+  },
+  "qualification": {
+    "inputs": {
+      "consumerHead": "1b8c2053e284242e76c47e09ffe3fdac880b42b8",
+      "consumerTree": "5964216af82fa8ed9ca9b59f1e36bdfe17a66e23",
+      "completeIndexFiles": 22581,
+      "packageFiles": 185,
+      "packageBytes": 1699643,
+      "supplierHead": "155ad5a9a78487580a3bf9f89b03390a775a155b",
+      "installedPin": "550f8396fdb652a1a14e3635681244d2d21e59dc",
+      "pinIsAncestor": true,
+      "supplierShallow": "false",
+      "supplierCommits": 101,
+      "testBlob": "c65c39e579b47b17f624c7d0d09aa524c2a0d7db"
+    },
+    "before": {
+      "phase": "missing-env",
+      "exit": 0,
+      "summary": [
+        "# tests 8",
+        "# pass 4",
+        "# fail 0",
+        "# skipped 4",
+        "# todo 0"
+      ],
+      "crispbasicCase": [
+        "# Subtest: sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical",
+        "ok 5 - sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP CRISPBASIC_DIR unset"
+      ],
+      "failures": []
+    },
+    "after": {
+      "phase": "real-bare-history",
+      "exit": 0,
+      "summary": [
+        "# tests 8",
+        "# pass 5",
+        "# fail 0",
+        "# skipped 3",
+        "# todo 0"
+      ],
+      "crispbasicCase": [
+        "# Subtest: sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical",
+        "ok 5 - sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical"
+      ],
+      "failures": []
+    },
+    "beforeTap": "TAP version 13\n# Subtest: an unchanged pin is nothing to decide; a moved pin without --pin is a refusal naming old and new; with --pin it moves\nok 1 - an unchanged pin is nothing to decide; a moved pin without --pin is a refusal naming old and new; with --pin it moves\n  ---\n  duration_ms: 7.645581\n  type: 'test'\n  ...\n# Subtest: recordPin is the backstop: it refuses the same move, keeps the file byte-identical, and records with --pin\nok 2 - recordPin is the backstop: it refuses the same move, keeps the file byte-identical, and records with --pin\n  ---\n  duration_ms: 4.715328\n  type: 'test'\n  ...\n# Subtest: every sync that records a pin pre-checks the move before it writes, and says the rule where its usage lives\nok 3 - every sync that records a pin pre-checks the move before it writes, and says the rule where its usage lives\n  ---\n  duration_ms: 1.026239\n  type: 'test'\n  ...\n# Subtest: the tool that exists to move the pins passes --pin to every pin-recording sync it runs\nok 4 - the tool that exists to move the pins passes --pin to every pin-recording sync it runs\n  ---\n  duration_ms: 0.736222\n  type: 'test'\n  ...\n# vendor-forward does not run sync-crispbasic.mjs; its pin moves only by hand, with --pin\n# vendor-forward does not run sync-flasher.mjs; its pin moves only by hand, with --pin\n# Subtest: sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 5 - sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP CRISPBASIC_DIR unset\n  ---\n  duration_ms: 0.177027\n  type: 'test'\n  ...\n# Subtest: sync-examples.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 6 - sync-examples.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP SB3_CREATOR_DIR unset\n  ---\n  duration_ms: 0.180582\n  type: 'test'\n  ...\n# Subtest: sync-flasher.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 7 - sync-flasher.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP STC_COMPILER_DIR unset\n  ---\n  duration_ms: 0.160843\n  type: 'test'\n  ...\n# Subtest: sync-sb3creator.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 8 - sync-sb3creator.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP SB3_CREATOR_DIR unset\n  ---\n  duration_ms: 0.107562\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 4\n# fail 0\n# cancelled 0\n# skipped 4\n# todo 0\n# duration_ms 152.039188\n",
+    "afterTap": "TAP version 13\n# Subtest: an unchanged pin is nothing to decide; a moved pin without --pin is a refusal naming old and new; with --pin it moves\nok 1 - an unchanged pin is nothing to decide; a moved pin without --pin is a refusal naming old and new; with --pin it moves\n  ---\n  duration_ms: 7.720193\n  type: 'test'\n  ...\n# Subtest: recordPin is the backstop: it refuses the same move, keeps the file byte-identical, and records with --pin\nok 2 - recordPin is the backstop: it refuses the same move, keeps the file byte-identical, and records with --pin\n  ---\n  duration_ms: 4.363557\n  type: 'test'\n  ...\n# Subtest: every sync that records a pin pre-checks the move before it writes, and says the rule where its usage lives\nok 3 - every sync that records a pin pre-checks the move before it writes, and says the rule where its usage lives\n  ---\n  duration_ms: 0.984516\n  type: 'test'\n  ...\n# Subtest: the tool that exists to move the pins passes --pin to every pin-recording sync it runs\nok 4 - the tool that exists to move the pins passes --pin to every pin-recording sync it runs\n  ---\n  duration_ms: 0.612305\n  type: 'test'\n  ...\n# vendor-forward does not run sync-crispbasic.mjs; its pin moves only by hand, with --pin\n# vendor-forward does not run sync-flasher.mjs; its pin moves only by hand, with --pin\n# Subtest: sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 5 - sync-crispbasic.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\n  ---\n  duration_ms: 406.681235\n  type: 'test'\n  ...\n# Subtest: sync-examples.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 6 - sync-examples.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP SB3_CREATOR_DIR unset\n  ---\n  duration_ms: 0.218099\n  type: 'test'\n  ...\n# Subtest: sync-flasher.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 7 - sync-flasher.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP STC_COMPILER_DIR unset\n  ---\n  duration_ms: 0.105409\n  type: 'test'\n  ...\n# Subtest: sync-sb3creator.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical\nok 8 - sync-sb3creator.mjs --dir <checkout at another sha> refuses by name and leaves vendor-pins.json byte-identical # SKIP SB3_CREATOR_DIR unset\n  ---\n  duration_ms: 0.06\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 3\n# todo 0\n# duration_ms 549.750428\n",
+    "actualNewCase": "The real supplier HEAD is ahead of the installed pin; the unchanged test verifies named refusal, Nothing was written, byte-identical pins and a clean temporary worktree.",
+    "unrelatedSkips": "Three existing SB3/STC checkout-dependent cases remain explicit; no execution credit is claimed for them."
+  },
+  "preserved": "The full existing test file, pin rules, skip-accounting checker, all prior workflow bytes and both history loops are unchanged. No skip pointer or exception is added."
+}

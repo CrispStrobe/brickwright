@@ -1,0 +1,14 @@
+{
+  "source": "4931eca46819043e8ce2efdb423b5274642f07d9",
+  "cohortIdentityMatchesGitDelta": true,
+  "addedPrograms": 29,
+  "baselinePassed": true,
+  "omittedRefusal": {
+    "rejected": true,
+    "message": "lab-cap-two-way-leds: the new analog bench must retain its named retarget refusal"
+  },
+  "hiddenMcuStatement": {
+    "rejected": true,
+    "message": "lab-cap-two-way-leds: the new analog bench must not contain a hidden MCU program\n+ actual - expected\n\n+ [\n+   'DEVICE I8086'\n+ ]\n- []\n"
+  }
+}

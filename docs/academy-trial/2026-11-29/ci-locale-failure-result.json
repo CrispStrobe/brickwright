@@ -1,0 +1,566 @@
+{
+  "schema": "bw.academy-browser-proof.v1",
+  "status": "failed",
+  "startedAt": "2026-11-29T09:37:00.262Z",
+  "url": "http://127.0.0.1:41325/",
+  "scope": "Rendered desktop Chromium app, actual CodeMirror and Skulpt worker, EN/DE lesson UI, local reload and downloaded source/progress. No native, offline, sandbox-security or learning-outcome qualification.",
+  "manifestSha256": "b1f85f280401cae6a87f3e7eeb05de047a000abc8a4010743a680e400ef4b890",
+  "checks": [
+    {
+      "name": "actual app opens with an independent Python document and legacy catalogue",
+      "status": "passed",
+      "legacyLessons": 102,
+      "elapsedMs": 1804
+    },
+    {
+      "name": "python.intro.programs.output: prediction precedes real execution and remains separate evidence",
+      "status": "passed",
+      "elapsedMs": 493
+    },
+    {
+      "name": "python.intro.programs.output: modification reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 812
+    },
+    {
+      "name": "python.intro.programs.output: independent reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 750
+    },
+    {
+      "name": "python.intro.programs.expressions: prediction precedes real execution and remains separate evidence",
+      "status": "passed",
+      "elapsedMs": 339
+    },
+    {
+      "name": "python.intro.programs.expressions: modification reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 748
+    },
+    {
+      "name": "python.intro.programs.expressions: independent reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 745
+    },
+    {
+      "name": "python.intro.variables.assignment: prediction precedes real execution and remains separate evidence",
+      "status": "passed",
+      "elapsedMs": 359
+    },
+    {
+      "name": "python.intro.variables.assignment: modification reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 757
+    },
+    {
+      "name": "python.intro.variables.assignment: independent reference and alternate pass while the wrong control fails",
+      "status": "passed",
+      "elapsedMs": 731
+    },
+    {
+      "name": "editing and reverting a passed source requires a fresh check",
+      "status": "passed",
+      "elapsedMs": 326
+    },
+    {
+      "name": "hint and solution use remain visible without replacing the learner source",
+      "status": "passed",
+      "elapsedMs": 395
+    },
+    {
+      "name": "source and progress downloads preserve the actual draft and source obligations",
+      "status": "passed",
+      "elapsedMs": 151
+    },
+    {
+      "name": "closing restores the prior Code document and reopening resumes the last lesson",
+      "status": "passed",
+      "elapsedMs": 230
+    },
+    {
+      "name": "actual page reload recovers source, selection and assistance from local progress",
+      "status": "passed",
+      "elapsedMs": 1099
+    },
+    {
+      "name": "switching the actual app to German preserves source and invalidates prior locale feedback",
+      "status": "failed",
+      "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('bw-academy-panel') to be visible\n\n    at [checkout]/scripts/verify-academy-browser.mjs:357:25\n    at async step ([checkout]/scripts/verify-academy-browser.mjs:177:34)\n    at async file://[checkout]/scripts/verify-academy-browser.mjs:352:9"
+    }
+  ],
+  "workers": [
+    {
+      "url": "blob:http://127.0.0.1:41325/9c7bfc80-6a59-4c53-9267-6092d113c7b7",
+      "createdAt": "2026-11-29T09:37:01.113Z",
+      "closedAt": "2026-11-29T09:37:09.074Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/f934df38-93aa-4227-9dbc-8a7bed68155d",
+      "createdAt": "2026-11-29T09:37:02.634Z",
+      "closedAt": "2026-11-29T09:37:02.687Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/bbfdca29-8b78-4ce5-8dcd-7cef07a81132",
+      "createdAt": "2026-11-29T09:37:02.918Z",
+      "closedAt": "2026-11-29T09:37:02.964Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/3ee9fcea-2361-4357-b85c-9aa2d9aa95cf",
+      "createdAt": "2026-11-29T09:37:03.178Z",
+      "closedAt": "2026-11-29T09:37:03.222Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/92cd5b42-84ac-49c3-bcf1-33e6ce185db8",
+      "createdAt": "2026-11-29T09:37:03.427Z",
+      "closedAt": "2026-11-29T09:37:03.471Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/477999d7-81b3-4dab-a9d4-42abdad1a3ed",
+      "createdAt": "2026-11-29T09:37:03.693Z",
+      "closedAt": "2026-11-29T09:37:03.739Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/1ef5b0dc-f698-46c5-b502-7459c0c1750d",
+      "createdAt": "2026-11-29T09:37:03.929Z",
+      "closedAt": "2026-11-29T09:37:03.972Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/8d142921-e40d-4110-85fa-ee379006dd92",
+      "createdAt": "2026-11-29T09:37:04.177Z",
+      "closedAt": "2026-11-29T09:37:04.219Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/8d517cc4-d4d8-444e-a66b-1178faa78536",
+      "createdAt": "2026-11-29T09:37:04.549Z",
+      "closedAt": "2026-11-29T09:37:04.591Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/34b5ba82-eef0-4c6e-aae1-c0042a595707",
+      "createdAt": "2026-11-29T09:37:04.809Z",
+      "closedAt": "2026-11-29T09:37:04.855Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/78808614-d61f-41a8-aa75-e307ccb51510",
+      "createdAt": "2026-11-29T09:37:05.027Z",
+      "closedAt": "2026-11-29T09:37:05.070Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/eab934a1-ee14-46d6-9c9a-7786fdab2cf6",
+      "createdAt": "2026-11-29T09:37:05.266Z",
+      "closedAt": "2026-11-29T09:37:05.315Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/61ea95fc-97b5-4f85-8506-a73070e80e1c",
+      "createdAt": "2026-11-29T09:37:05.545Z",
+      "closedAt": "2026-11-29T09:37:05.589Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/da73206f-a276-4479-be24-eb20f72677cc",
+      "createdAt": "2026-11-29T09:37:05.766Z",
+      "closedAt": "2026-11-29T09:37:05.810Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/09d559d0-2d7e-4ea5-9643-578b834ec071",
+      "createdAt": "2026-11-29T09:37:06.009Z",
+      "closedAt": "2026-11-29T09:37:06.055Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/7ad842e5-d8da-42d8-a511-a09e3af77216",
+      "createdAt": "2026-11-29T09:37:06.394Z",
+      "closedAt": "2026-11-29T09:37:06.440Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/b1b0e001-8afa-4303-b29d-fd4fc7dcabcd",
+      "createdAt": "2026-11-29T09:37:06.647Z",
+      "closedAt": "2026-11-29T09:37:06.689Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/5df11544-c327-445e-9249-1846a7df20c3",
+      "createdAt": "2026-11-29T09:37:06.893Z",
+      "closedAt": "2026-11-29T09:37:06.937Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/01872a16-ab60-4db2-bdb3-bdf7a1262b81",
+      "createdAt": "2026-11-29T09:37:07.126Z",
+      "closedAt": "2026-11-29T09:37:07.171Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/0568b126-a9ae-47c3-8aba-9e7723a5cf19",
+      "createdAt": "2026-11-29T09:37:07.394Z",
+      "closedAt": "2026-11-29T09:37:07.439Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/8ec548fb-8faf-4555-86cf-f42fce5adef1",
+      "createdAt": "2026-11-29T09:37:07.627Z",
+      "closedAt": "2026-11-29T09:37:07.673Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/2c31c98d-6811-4e91-be76-487de571316e",
+      "createdAt": "2026-11-29T09:37:07.859Z",
+      "closedAt": "2026-11-29T09:37:07.906Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/0f0c80a6-4cbe-4b13-bd5d-02203ed34314",
+      "createdAt": "2026-11-29T09:37:08.176Z",
+      "closedAt": "2026-11-29T09:37:08.221Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/2a90cac7-2353-4541-af8d-8d044d723dbd",
+      "createdAt": "2026-11-29T09:37:08.476Z",
+      "closedAt": "2026-11-29T09:37:08.523Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/2fa0572d-9e74-4acd-968a-1e467571b44c",
+      "createdAt": "2026-11-29T09:37:09.310Z",
+      "closedAt": "2026-11-29T09:38:10.488Z"
+    },
+    {
+      "url": "blob:http://127.0.0.1:41325/2f06746c-8cd3-46a1-9037-d5c948687d17",
+      "createdAt": "2026-11-29T09:37:10.074Z",
+      "closedAt": "2026-11-29T09:37:10.121Z"
+    }
+  ],
+  "runtimeResponses": [
+    {
+      "url": "http://127.0.0.1:41325/chunks/skulpt-stdlib.19b24aba0049c9484fde.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:41325/chunks/skulpt.e70d0f60089ca04caa7e.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:41325/chunks/skulpt-stdlib.19b24aba0049c9484fde.js",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:41325/chunks/skulpt.e70d0f60089ca04caa7e.js",
+      "status": 200
+    }
+  ],
+  "downloads": [
+    {
+      "filename": "assignment-with-notices.py",
+      "suggestedFilename": "python.intro.variables.assignment.independent.py",
+      "bytes": 2700,
+      "sha256": "591a3afd592644ee90073f153080088be5ce92b800cd60d4474ddc2b74440293"
+    },
+    {
+      "filename": "progress-recovery.json",
+      "suggestedFilename": "brickwright-academy-progress.json",
+      "bytes": 107212,
+      "sha256": "fe10818c44b6d1d6b2e779353412622df6a0104a6a0fa589c2898829409e9001"
+    }
+  ],
+  "confirmations": [
+    {
+      "type": "confirm",
+      "message": "Open the Academy trial in this Code editor? Your current Code document will be retained and restored when you close Academy."
+    },
+    {
+      "type": "confirm",
+      "message": "Open the Academy trial in this Code editor? Your current Code document will be retained and restored when you close Academy."
+    },
+    {
+      "type": "confirm",
+      "message": "Open the Academy trial in this Code editor? Your current Code document will be retained and restored when you close Academy."
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    "english-assisted-output.png",
+    "failure.png"
+  ],
+  "fixtures": [
+    {
+      "assetId": "python.intro.code.output.predict",
+      "kind": "prediction-output",
+      "expectedStatus": "pass",
+      "observed": "Ada\nMilo\n",
+      "sourceSha256": "9104483fd4170246cd2be2a26b745532f95c9df66e54b97d7b1772cf4321194e",
+      "workerIndexes": [
+        1
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.modify.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "Ada Lina\n",
+      "sourceSha256": "6cc648f08ecf5a91d3dcb07a4e08a2a59bf2c3ca6082f7239c1572508ce89a5a",
+      "workerIndexes": [
+        2
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.modify.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Ada\nLina\n",
+      "sourceSha256": "98e0dabf84ac857aa2e730ef76fbe16900bb4e63af5d07e1550fc0b91da79941",
+      "workerIndexes": [
+        3
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.modify.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Ada\nLina\n",
+      "sourceSha256": "3ae4f87bc34dee85f268bcc19f53c8d7ee0bd6be057f38d60e459df4a2b89200",
+      "workerIndexes": [
+        4
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.independent.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "Omar\nNora\n",
+      "sourceSha256": "0c878fb59727bd8542ad740614075ed9adda6e1f09abead51d3fd29eb41ff9b9",
+      "workerIndexes": [
+        5
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.independent.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Nora\nOmar\n",
+      "sourceSha256": "68756ce5fb1403cf1fdafa21472e990b6a708ee053c901d2262a372cb3f0f80c",
+      "workerIndexes": [
+        6
+      ]
+    },
+    {
+      "assetId": "python.intro.code.output.independent.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "Nora\nOmar\n",
+      "sourceSha256": "965185c97253d09dcda78eb9c6ec70e9b6655ac8ef33dd44a7c659b626f954cc",
+      "workerIndexes": [
+        7
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.predict",
+      "kind": "prediction-output",
+      "expectedStatus": "pass",
+      "observed": "8\n6 + 2\n",
+      "sourceSha256": "066f06fb9722e1d39cfe39266d324c608269f1c279f479ebb98879e0af83fd8f",
+      "workerIndexes": [
+        8
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.modify.starter",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "9 - 4\n",
+      "sourceSha256": "b043fd8c7941aa04d2a90b5156babaa65a67800e4786bae1f39ba8c72cc2f310",
+      "workerIndexes": [
+        9
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.modify.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "5\n",
+      "sourceSha256": "4dbe3f1fb54d2ab58bef73f3ee7c71abd5003ee8322bc51093f35d022f66311c",
+      "workerIndexes": [
+        10
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.modify.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "5\n",
+      "sourceSha256": "c9fe83ded973c02c1dab30776b162f132f300e8e5c3ef731dcafa84b0c69f4bb",
+      "workerIndexes": [
+        11
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.independent.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "9\n",
+      "sourceSha256": "468f58b39e3555a2194ed609f012d654a875c094c311891c7b2068d4a9fda114",
+      "workerIndexes": [
+        12
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.independent.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "18\n",
+      "sourceSha256": "c033315437e6b68783c8c651c75a2c13bc051d0bb276dde633026cfd42e7754a",
+      "workerIndexes": [
+        13
+      ]
+    },
+    {
+      "assetId": "python.intro.code.expressions.independent.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "18\n",
+      "sourceSha256": "555a5d502350e298e489cf34303cbaaef10fb1677f38d79f677c4df7d67953c3",
+      "workerIndexes": [
+        14
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.predict",
+      "kind": "prediction-output",
+      "expectedStatus": "pass",
+      "observed": "4\n9\n",
+      "sourceSha256": "d991d7a8bb6e4e4b2132fffd9fa696037d971c9c436e157eccfe855b11aad551",
+      "workerIndexes": [
+        15
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.modify.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "4\n4\n",
+      "sourceSha256": "ec46610899e24ee351a85d1616327cfa41113364b39233d8caa229d02f123d3f",
+      "workerIndexes": [
+        16
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.modify.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "9\n9\n",
+      "sourceSha256": "0c3e066d8be82af4a3af1930157f94edb0d7635348695a9270bef48ed5fe7563",
+      "workerIndexes": [
+        17
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.modify.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "9\n9\n",
+      "sourceSha256": "459bd638f02838e148bceb5785348f8f85a1cd004cc6731dd6e666bdfe319d60",
+      "workerIndexes": [
+        18
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.independent.wrong",
+      "kind": "stdout",
+      "expectedStatus": "fail",
+      "observed": "24\n8\n",
+      "sourceSha256": "1cac08aec6623ad5ec6a42f8e413b1b09bcb8444faef78a04f47b6ed9d101412",
+      "workerIndexes": [
+        19
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.independent.reference",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "15\n8\n",
+      "sourceSha256": "0d10ba0d3ff53f79cb58a7b21a64cd22718293cacaa2b18453fe2c4e78f26a7e",
+      "workerIndexes": [
+        20
+      ]
+    },
+    {
+      "assetId": "python.intro.code.assignment.independent.alternate",
+      "kind": "stdout",
+      "expectedStatus": "pass",
+      "observed": "15\n8\n",
+      "sourceSha256": "af122a86697fcce58367d52ef2605c53ac61737c4e65089195adbbe8e09f650d",
+      "workerIndexes": [
+        21
+      ]
+    }
+  ],
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "playwright": "1.62.1",
+    "suppliedBrowserArgs": [
+      "--enable-automation"
+    ],
+    "browserExecutable": "Playwright-managed Chromium",
+    "browser": "151.0.7922.34",
+    "browserCommandLine": [
+      "/home/runner/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell",
+      "--disable-field-trial-config",
+      "--disable-background-networking",
+      "--disable-background-timer-throttling",
+      "--disable-backgrounding-occluded-windows",
+      "--disable-back-forward-cache",
+      "--disable-breakpad",
+      "--disable-client-side-phishing-detection",
+      "--disable-component-extensions-with-background-pages",
+      "--disable-component-update",
+      "--no-default-browser-check",
+      "--disable-default-apps",
+      "--disable-dev-shm-usage",
+      "--disable-edgeupdater",
+      "--disable-extensions",
+      "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,BoundaryEventDispatchTracksNodeRemoval,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion",
+      "--enable-features=CDPScreenshotNewSurface",
+      "--allow-pre-commit-input",
+      "--disable-hang-monitor",
+      "--disable-ipc-flooding-protection",
+      "--disable-popup-blocking",
+      "--disable-prompt-on-repost",
+      "--disable-renderer-backgrounding",
+      "--disable-updater-scheduler",
+      "--force-color-profile=srgb",
+      "--metrics-recording-only",
+      "--no-first-run",
+      "--password-store=basic",
+      "--use-mock-keychain",
+      "--no-service-autorun",
+      "--export-tagged-pdf",
+      "--disable-search-engine-choice-screen",
+      "--unsafely-disable-devtools-self-xss-warnings",
+      "--edge-skip-compat-layer-relaunch",
+      "--disable-infobars",
+      "--disable-search-engine-choice-screen",
+      "--disable-sync",
+      "--enable-unsafe-swiftshader",
+      "--headless",
+      "--hide-scrollbars",
+      "--mute-audio",
+      "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+      "--no-sandbox",
+      "--enable-automation",
+      "--user-data-dir=/tmp/playwright_chromiumdev_profile-xxY8uD",
+      "--remote-debugging-pipe",
+      "--no-startup-window",
+      "--use-gl=angle",
+      "--use-angle=swiftshader-webgl",
+      "--ozone-platform=headless",
+      "--allow-pre-commit-input"
+    ],
+    "pageCapabilities": {
+      "crossOriginIsolated": false,
+      "sharedArrayBuffer": false
+    }
+  },
+  "entryDocumentSha256": "873cada858fb8de7dec5adedb2a87d7ce4a8086bead30b82df06cd804aa06c7a",
+  "failure": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n  - waiting for getByTestId('bw-academy-panel') to be visible\n\n    at [checkout]/scripts/verify-academy-browser.mjs:357:25\n    at async step ([checkout]/scripts/verify-academy-browser.mjs:177:34)\n    at async file://[checkout]/scripts/verify-academy-browser.mjs:352:9",
+  "failureView": {
+    "url": "http://127.0.0.1:41325/",
+    "selectedTabs": [
+      "Skripte"
+    ],
+    "academyPanels": 0,
+    "academy": null,
+    "output": null,
+    "source": "# Prior Code document must survive Academy: Ω\nprint(\"prior-work\")\n"
+  },
+  "finishedAt": "2026-11-29T09:38:10.517Z"
+}

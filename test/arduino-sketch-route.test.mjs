@@ -33,6 +33,7 @@ import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {packageSourceRoot} from './helpers/package-source.mjs';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(REPO, 'overlay/scratch-gui/src');
@@ -241,15 +242,33 @@ test('the C tab ▶ is gated by the route table and uses the one hosted compile'
     }
 });
 
-test('the debug panel boots a sketch as firmware, on the engine the route named', () => {
+test('the debug panel boots a sketch as firmware, on the engine the route named', async () => {
     const src = read('components/tw-pseudocode/debug-panel.jsx');
-    // N4 routes an assembled ARM image ('firmware') through the same boot.
-    assert.match(src, /if \(format === 'avr-sketch' \|\| format === 'firmware'\) return this\._runSketch\(e\.detail\);/);
-    const body = src.slice(src.indexOf('    _runSketch (detail) {'));
-    const fn = body.slice(0, body.indexOf('\n    }\n') + 6);
-    assert.match(fn, /this\._userFirmware = firmware;/);
-    assert.match(fn, /kind: kind \|\| this\.state\.kind/);
-    assert.match(fn, /this\.onStart\(\)/);
+    const Panel = new Function(`return class {
+        _onAsmRomReady(e) ${scopeAfter(src, '_onAsmRomReady (e)')}
+        _runSketch(detail) ${scopeAfter(src, '_runSketch (detail)')}
+    }`)();
+    // Exercise the ordinary firmware route through the actual event handler.
+    // ASM blink has a completion branch around this same boot operation.
+    for (const format of ['avr-sketch', 'firmware', 'unknown-format']) {
+        const panel = new Panel();
+        let starts = 0, teardowns = 0;
+        panel.state = {kind: 'emulator', ui: {phase: 'idle'}};
+        panel._teardownRunner = () => {teardowns++;};
+        panel.setState = (update, done) => {Object.assign(panel.state, update);done?.();};
+        panel.onStart = () => {starts++;return 'started';};
+        const firmware = {name: 'owned sketch', text: ':00000001FF'};
+        const result = await panel._onAsmRomReady({detail: {format, firmware, kind: 'attiny88'}});
+        if (format === 'unknown-format') {
+            assert.equal(result, undefined);assert.equal(starts, 0);assert.equal(teardowns, 0);
+            assert.equal(panel._userFirmware, undefined);
+        } else {
+            assert.equal(result, 'started');assert.equal(starts, 1);assert.equal(teardowns, 1);
+            assert.strictEqual(panel._userFirmware, firmware);
+            assert.equal(panel.state.firmwareName, firmware.name);
+            assert.equal(panel.state.kind, 'attiny88', 'the image chooses its engine, not the previous picker');
+        }
+    }
 });
 
 test('the AVR attach survives firmware with no symbols and a project with no pins', () => {

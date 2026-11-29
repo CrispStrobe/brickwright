@@ -1,11 +1,14 @@
 import {
     inspectBrickwrightState,
     applyBrickwrightInspection,
+    commitBrickwrightInspection,
+    failBrickwrightCommit,
     rollbackBrickwrightInspection
-} from './bw-project-bundle';
+} from './bw-project-bundle.js';
 import {restorePicoFlashProject} from './bw-machines/pico-basic-flash.js';
-import {inspectArtwork, applyArtwork} from './bw-artwork-bundle';
-import {unpackLms, setActiveLms, clearActiveLms} from './mindstorms-lms';
+import {inspectArtwork, applyArtwork} from './bw-artwork-bundle.js';
+import {unpackLms, setActiveLms, clearActiveLms} from './mindstorms-lms.js';
+import {runProjectOperation} from './bw-project-operation.js';
 
 const announce = detail => {
     if (typeof window !== 'undefined') {
@@ -27,38 +30,56 @@ const announce = detail => {
  * @returns {Promise<void>} resolves once every tab has been told its storage changed
  */
 const loadProjectFile = async (vm, input, filename) => {
-    let rawFile = input;
-    let lms = null;
-    if (filename && /\.lms$/i.test(filename)) {
-        lms = await unpackLms(rawFile);
-        rawFile = lms.scratch;
-    }
-    const artwork = await inspectArtwork(rawFile);
-    const inspection = await inspectBrickwrightState(rawFile);
-    if (inspection.outcome === 'invalid' || inspection.outcome === 'future') {
-        announce(inspection);
-        const reason = inspection.reason || inspection.report?.action;
-        throw new Error(`Brickwright project state ${inspection.outcome}: ${reason}`);
-    }
-    const bundle = applyBrickwrightInspection(inspection);
-    if (bundle.outcome === 'storage-failed') {
-        throw new Error(`Brickwright project state storage failed: ${bundle.reason}`);
-    }
-    await vm.loadProject(rawFile).catch(error => {
-        const rollback = rollbackBrickwrightInspection(bundle);
-        if (!rollback.rolledBack) {
-            error.message += `; auxiliary rollback failed: ${rollback.reason}`;
+    return runProjectOperation(vm, async () => {
+        let rawFile = input;
+        let lms = null;
+        if (filename && /\.lms$/i.test(filename)) {
+            lms = await unpackLms(rawFile);
+            rawFile = lms.scratch;
         }
-        throw error;
+        const artwork = await inspectArtwork(rawFile);
+        const inspection = await inspectBrickwrightState(rawFile);
+        if (inspection.outcome === 'invalid' || inspection.outcome === 'future') {
+            announce(inspection);
+            const reason = inspection.reason || inspection.report?.action;
+            throw new Error(`Brickwright project state ${inspection.outcome}: ${reason}`);
+        }
+        const bundle = applyBrickwrightInspection(inspection);
+        if (bundle.outcome === 'storage-failed') {
+            throw new Error(`Brickwright project state storage failed: ${bundle.reason}`);
+        }
+        await vm.loadProject(rawFile).catch(error => {
+            const rollback = rollbackBrickwrightInspection(bundle);
+            if (!rollback.rolledBack) {
+                error.message += `; auxiliary rollback failed: ${rollback.reason}`;
+            }
+            throw error;
+        });
+        try {
+            restorePicoFlashProject(vm.runtime?.getTargetForStage?.(), inspection.picoFlash);
+            applyArtwork(artwork, vm);
+            if (lms) setActiveLms(lms);
+            else clearActiveLms();
+            const committed = commitBrickwrightInspection(bundle);
+            if (committed.outcome === 'storage-failed') {
+                const error = new Error(`Brickwright project state commit failed after the Scratch project loaded: ${committed.reason}`);
+                error.code = 'BRICKWRIGHT_STATE_COMMIT_FAILED';
+                error.storageRolledBack = committed.rolledBack;
+                if (committed.rollbackReason) error.storageRollbackReason = committed.rollbackReason;
+                throw error;
+            }
+        } catch (error) {
+            // Scratch has accepted the new archive. Keep the original failure
+            // and refuse saving until a later load commits all of its state.
+            failBrickwrightCommit(error);
+            error.vmAccepted = true;
+            throw error;
+        }
+        // A project that spans four tabs is only really loaded when all four are. Tell the tabs
+        // their storage changed; they seed from localStorage on mount and this is what makes an
+        // already-mounted tab notice.
+        if (bundle && typeof window !== 'undefined') announce(bundle);
     });
-    restorePicoFlashProject(vm.runtime?.getTargetForStage?.(), inspection.picoFlash);
-    applyArtwork(artwork, vm);
-    if (lms) setActiveLms(lms);
-    else clearActiveLms();
-    // A project that spans four tabs is only really loaded when all four are. Tell the tabs
-    // their storage changed; they seed from localStorage on mount and this is what makes an
-    // already-mounted tab notice.
-    if (bundle && typeof window !== 'undefined') announce(bundle);
 };
 
 export default loadProjectFile;

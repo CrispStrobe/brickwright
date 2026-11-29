@@ -1,0 +1,12 @@
+✔ vendor-pins.json pins crispbasic to a full sha (0.726456ms)
+✔ the vendored set excludes only the upstream repository-only paths (0.663381ms)
+✔ the copy carries the package licence and upstream notices (14.976665ms)
+✔ packages/crisp-basic equals CrispStrobe/crispbasic at the pin (24.365466ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.744664

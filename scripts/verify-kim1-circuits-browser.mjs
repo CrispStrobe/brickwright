@@ -41,6 +41,7 @@ try {
     await page.getByTestId('bw-circuit-panel-examples').first().click();
     await page.getByPlaceholder(/^Search \d+ examples/).first().fill('KIM-1');
     const card = page.locator('[data-example-id="kim1-wired-io"]:visible');
+    // gate-shapes-allow: artwork readiness is followed by decoded image width, exact key count and actual CPU/LED behavior; these faces intentionally persist.
     await card.locator('img[data-example-artwork]').waitFor();
     await page.waitForFunction(() => document.querySelector('[data-example-id="kim1-wired-io"] img')?.naturalWidth > 0);
     await card.getByText('KIM-1: Wired I/O', {exact: true}).click();
@@ -93,6 +94,7 @@ try {
         const state = window.__board.getDeviceState('kim1');
         return [state.cpu.a, state.pc, state.running];
     }), [0x17, 0x0202, false]);
+    // gate-shapes-allow: expected single-step display state; the next key action and RAM assertions verify execution.
     await panel.locator('[data-kim1-display="0202A2"]').waitFor();
     await panel.locator('[data-kim1-sst]').uncheck();
     checks.push('Invalid source is rejected atomically, and SST exposes the next instruction on the display');

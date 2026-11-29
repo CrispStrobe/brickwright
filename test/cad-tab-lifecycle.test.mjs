@@ -6,6 +6,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import JSZip from 'jszip';
+import * as editorOverflow from '../overlay/scratch-gui/src/components/tw-pseudocode/editor-overflow-styles.js';
 import * as cameraPreferences from '../overlay/scratch-gui/src/lib/bw-camera-preferences.js';
 import * as project from '../overlay/scratch-gui/src/lib/bw-cad-project.js';
 import * as sdk from '../overlay/scratch-gui/static/cad-sdk/sdk.js';
@@ -35,13 +36,14 @@ const documentText = title => sdk.serializeDocument(sdk.createDocument(title));
 // exposes the host callbacks, and records disposal. No browser claim is made.
 async function fixture ({text = documentText('First project'), loadSDK} = {}) {
     const previous = {window: globalThis.window, document: globalThis.document, localStorage: globalThis.localStorage};
-    const values = new Map([[project.CAD_STORAGE_KEY, text]]), inputs = [], editors = [], surfaces = new Map();
+    const values = new Map([[project.CAD_STORAGE_KEY, text]]), inputs = [], editors = [], surfaces = new Map(), appendedStyles = [];
     globalThis.window = new EventTarget();
     globalThis.localStorage = {get length () { return values.size; }, key: i => [...values.keys()][i],
         getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
         removeItem: key => values.delete(key)};
     globalThis.document = {body: {appendChild () {}}, createElement: type => {
         if (type === 'div') return {dataset:{},style:{},querySelector:()=>null,remove () {}};
+        if (type === 'style') return {tagName: 'STYLE', textContent: ''};
         assert.equal(type, 'input');
         const input = {style: {}, files: [], removed: false, click () {}, remove () { this.removed = true; }};
         inputs.push(input);
@@ -64,6 +66,7 @@ async function fixture ({text = documentText('First project'), loadSDK} = {}) {
     }};
     const module = {exports: {}};
     new Function('require', 'module', 'exports', code)(name => {
+        if (name === './editor-overflow-styles.js') return editorOverflow;
         if (name === './cad-circuit-panel.jsx') return {__esModule: true, default: () => null};
         if (name.endsWith('/bw-cad-robot-catalog.js')) return {CAD_ROBOT_EXAMPLES:[{id:'robot-tt-rover'}]};
         if (name.endsWith('/bw-cad-robot-projects.js')) return {openCadRobotProject:async()=>false};
@@ -81,10 +84,16 @@ async function fixture ({text = documentText('First project'), loadSDK} = {}) {
     const Component = module.exports.default;
     let renderer;
     const mount = () => flush(() => { renderer = create(React.createElement(Component,
-        {vm: {}, isVisible: true, locale: 'en', theme: 'default'}), {createNodeMock: () => ({})}); });
+        {vm: {}, isVisible: true, locale: 'en', theme: 'default'}), {createNodeMock: () => ({
+            shadowRoot: {appendChild: node => {
+                assert.equal(node.tagName, 'STYLE', 'the CAD host installs a stylesheet in its shadow root');
+                appendedStyles.push(node);
+                return node;
+            }}
+        })}); });
     const unmount = () => flush(() => { renderer?.unmount(); renderer = null; });
     await mount();
-    return {values, inputs, editors, surfaces, mount, unmount, hostedSDK,
+    return {values, inputs, editors, surfaces, appendedStyles, mount, unmount, hostedSDK,
         current: () => window.__bwCad?.editor,
         alerts: () => renderer.root.findAllByProps({role: 'alert'}).map(node => node.children.join(' ')).join(' '),
         async load (cad, {legacy = false} = {}) {
@@ -118,6 +127,8 @@ test('unsupported incoming CAD retires the previous editor and preserves its exa
     const f = await fixture();
     try {
         const old = f.current();
+        assert.deepEqual(f.appendedStyles.map(node => node.textContent), [editorOverflow.editorOverflowStyles],
+            'the actual shared overflow stylesheet is installed in the mounted CAD shadow root');
         old.session.add({kind: 'box', size: [10, 20, 30]});
         assert.equal(f.surfaces.get('cad').canUndo(), true);
         const future = JSON.stringify({...JSON.parse(documentText('Future project')), version: 999, futureData: {kept: true}});

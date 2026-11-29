@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-28T23:26:36Z",
+  "purpose": "Restore Build admission for the three documents newly referenced by the gate-coverage census.",
+  "base": "88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea",
+  "change": {
+    "path": ".github/workflows/build.yml",
+    "description": "Add exactly three positive docs path entries; keep all existing tests, census rules, scopes and admissions intact."
+  },
+  "hostedFailure": {
+    "repository": "CrispStrobe/brickwright",
+    "event": "pull_request",
+    "runId": 46199315544,
+    "jobId": 141149247407,
+    "jobName": "unit (2/8)",
+    "sourceHead": "88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea",
+    "checkout": "311ae3678b1e63e598f23c727de5e025c026cc52",
+    "suite": {
+      "tests": 2794,
+      "passed": 2789,
+      "failed": 1,
+      "skipped": 4,
+      "cancelled": 0
+    },
+    "failureLogExcerpt": "2026-11-28T23:13:40.9481818Z # Subtest: every doc some non-comment line of code mentions is re-included; every re-include is mentioned\n2026-11-28T23:13:40.9483425Z not ok 242 - every doc some non-comment line of code mentions is re-included; every re-include is mentioned\n2026-11-28T23:13:40.9484428Z   ---\n2026-11-28T23:13:40.9484908Z   duration_ms: 2108.765426\n2026-11-28T23:13:40.9485450Z   type: 'test'\n2026-11-28T23:13:40.9486409Z   location: '/home/runner/work/brickwright/brickwright/test/build-trigger-paths.test.mjs:80:1'\n2026-11-28T23:13:40.9487633Z   failureType: 'testCodeFailure'\n2026-11-28T23:13:40.9488236Z   error: |-\n2026-11-28T23:13:40.9489512Z     docs code mentions that a push would NOT build for — add each to the push paths in build.yml:\n2026-11-28T23:13:40.9500139Z       LANGUAGE-DEVICE-MATRIX-PLAN.md  <- test/gate-coverage.test.mjs:84, test/gate-coverage.test.mjs:174\n2026-11-28T23:13:40.9501852Z       MEDIA-LAB-LIBRARY-ROADMAP.md  <- test/gate-coverage.test.mjs:49, test/gate-coverage.test.mjs:54, test/gate-coverage.test.mjs:114\n2026-11-28T23:13:40.9503633Z       WORKBENCH-OWNER-ROADMAP.md  <- test/gate-coverage.test.mjs:59, test/gate-coverage.test.mjs:64, test/gate-coverage.test.mjs:69\n2026-11-28T23:13:40.9504726Z     + actual - expected\n2026-11-28T23:13:40.9505109Z     \n2026-11-28T23:13:40.9505843Z     + [\n2026-11-28T23:13:40.9506412Z     +   'LANGUAGE-DEVICE-MATRIX-PLAN.md',\n2026-11-28T23:13:40.9507238Z     +   'MEDIA-LAB-LIBRARY-ROADMAP.md',\n2026-11-28T23:13:40.9508224Z     +   'WORKBENCH-OWNER-ROADMAP.md'\n2026-11-28T23:13:40.9508869Z     + ]\n2026-11-28T23:13:40.9509538Z     - []\n2026-11-28T23:13:40.9509981Z     \n2026-11-28T23:13:40.9510561Z   code: 'ERR_ASSERTION'\n2026-11-28T23:13:40.9511121Z   name: 'AssertionError'\n2026-11-28T23:13:40.9511847Z   expected:\n2026-11-28T23:13:40.9512354Z   actual:\n2026-11-28T23:13:40.9512958Z     0: 'LANGUAGE-DEVICE-MATRIX-PLAN.md'\n2026-11-28T23:13:40.9513743Z     1: 'MEDIA-LAB-LIBRARY-ROADMAP.md'\n2026-11-28T23:13:40.9514460Z     2: 'WORKBENCH-OWNER-ROADMAP.md'\n2026-11-28T23:13:40.9515229Z   operator: 'deepStrictEqual'\n2026-11-28T23:13:40.9515820Z   stack: |-\n2026-11-28T23:13:40.9564202Z     TestContext.<anonymous> (file:///home/runner/work/brickwright/brickwright/test/build-trigger-paths.test.mjs:85:12)\n2026-11-28T23:13:40.9565643Z     Test.runInAsyncScope (node:async_hooks:214:14)\n2026-11-28T23:13:40.9566406Z     Test.run (node:internal/test_runner/test:1047:25)\n2026-11-28T23:13:40.9567142Z     Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n2026-11-28T23:13:40.9568145Z     Test.postRun (node:internal/test_runner/test:1173:19)\n2026-11-28T23:13:40.9568843Z     Test.run (node:internal/test_runner/test:1101:12)\n2026-11-28T23:13:40.9570472Z     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n2026-11-28T23:13:40.9571256Z   ...\n2026-11-28T23:13:40.9572605Z # Subtest: no top-level doc is read through a path built from a variable — the one shape the census cannot see\n2026-11-28T23:13:40.9574454Z ok 243 - no top-level doc is read through a path built from a variable — the one shape the census cannot see\n2026-11-28T23:13:40.9575462Z   ---"
+  },
+  "localQualification": {
+    "environment": {
+      "temporaryDirectory": "/workspace/scratch/3cdb117b9e13/tmp"
+    },
+    "baseline": {
+      "tests": 8,
+      "passed": 7,
+      "failed": 1,
+      "skipped": 0,
+      "log": "TAP version 13\n# Subtest: the doc census reads shipped JSX and excludes only UUID pane compilation scratch files\nok 1 - the doc census reads shipped JSX and excludes only UUID pane compilation scratch files\n  ---\n  duration_ms: 3.143674\n  type: 'test'\n  ...\n# Subtest: the push trigger is a paths filter: everything first, then negations, then the docs put back\nok 2 - the push trigger is a paths filter: everything first, then negations, then the docs put back\n  ---\n  duration_ms: 0.731464\n  type: 'test'\n  ...\n# Subtest: HISTORY-only skips by name while executable and governed build inputs still trigger (mutation)\nok 3 - HISTORY-only skips by name while executable and governed build inputs still trigger (mutation)\n  ---\n  duration_ms: 1.5767\n  type: 'test'\n  ...\n# Subtest: every doc some non-comment line of code mentions is re-included; every re-include is mentioned\nnot ok 4 - every doc some non-comment line of code mentions is re-included; every re-include is mentioned\n  ---\n  duration_ms: 1007.945444\n  type: 'test'\n  location: '/workspace/scratch/3cdb117b9e13/brickwright-unit-gates/test/build-trigger-paths.test.mjs:80:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    docs code mentions that a push would NOT build for — add each to the push paths in build.yml:\n      LANGUAGE-DEVICE-MATRIX-PLAN.md  <- test/gate-coverage.test.mjs:84, test/gate-coverage.test.mjs:174\n      MEDIA-LAB-LIBRARY-ROADMAP.md  <- test/gate-coverage.test.mjs:49, test/gate-coverage.test.mjs:54, test/gate-coverage.test.mjs:114\n      WORKBENCH-OWNER-ROADMAP.md  <- test/gate-coverage.test.mjs:59, test/gate-coverage.test.mjs:64, test/gate-coverage.test.mjs:69\n    + actual - expected\n    \n    + [\n    +   'LANGUAGE-DEVICE-MATRIX-PLAN.md',\n    +   'MEDIA-LAB-LIBRARY-ROADMAP.md',\n    +   'WORKBENCH-OWNER-ROADMAP.md'\n    + ]\n    - []\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected:\n  actual:\n    0: 'LANGUAGE-DEVICE-MATRIX-PLAN.md'\n    1: 'MEDIA-LAB-LIBRARY-ROADMAP.md'\n    2: 'WORKBENCH-OWNER-ROADMAP.md'\n  operator: 'deepStrictEqual'\n  stack: |-\n    TestContext.<anonymous> (file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/test/build-trigger-paths.test.mjs:85:12)\n    Test.runInAsyncScope (node:async_hooks:227:14)\n    Test.run (node:internal/test_runner/test:1402:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:974:18)\n    Test.postRun (node:internal/test_runner/test:1542:19)\n    Test.run (node:internal/test_runner/test:1467:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)\n  ...\n# Subtest: no top-level doc is read through a path built from a variable — the one shape the census cannot see\nok 5 - no top-level doc is read through a path built from a variable — the one shape the census cannot see\n  ---\n  duration_ms: 783.221582\n  type: 'test'\n  ...\n# Subtest: the trigger list cannot vouch for itself, and a name printed as markdown is not a read (mutation)\nok 6 - the trigger list cannot vouch for itself, and a name printed as markdown is not a read (mutation)\n  ---\n  duration_ms: 1424.117807\n  type: 'test'\n  ...\n# output-only mentions in this tree (reported, not counted): 2\\\\n  scripts/gen-language-device-matrix.mjs:97: > Plan, task ids and decisions: \\\\`docs/LANGUAGE-DEVICE-MATRIX-PLAN.md\\\\`.\\\\n  scripts/gen-reader-coverage.mjs:171: > this file is stale. Plan: \\\\`docs/LANGUAGE-DEVICE-MATRIX-PLAN.md\\\\`, task L3.\n# Subtest: the verdict is by name, both directions (mutation)\nok 7 - the verdict is by name, both directions (mutation)\n  ---\n  duration_ms: 0.784143\n  type: 'test'\n  ...\n# Subtest: the census counts mentions on code lines, never in comments\nok 8 - the census counts mentions on code lines, never in comments\n  ---\n  duration_ms: 692.211667\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 7\n# fail 1\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 4067.995206\n"
+    },
+    "corrected": {
+      "command": "node --test --test-reporter=tap test/build-trigger-paths.test.mjs test/ci-docs-only.test.mjs",
+      "tests": 14,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "log": "TAP version 13\n# Subtest: the doc census reads shipped JSX and excludes only UUID pane compilation scratch files\nok 1 - the doc census reads shipped JSX and excludes only UUID pane compilation scratch files\n  ---\n  duration_ms: 4.164065\n  type: 'test'\n  ...\n# Subtest: the push trigger is a paths filter: everything first, then negations, then the docs put back\nok 2 - the push trigger is a paths filter: everything first, then negations, then the docs put back\n  ---\n  duration_ms: 0.721529\n  type: 'test'\n  ...\n# Subtest: HISTORY-only skips by name while executable and governed build inputs still trigger (mutation)\nok 3 - HISTORY-only skips by name while executable and governed build inputs still trigger (mutation)\n  ---\n  duration_ms: 1.669851\n  type: 'test'\n  ...\n# Subtest: every doc some non-comment line of code mentions is re-included; every re-include is mentioned\nok 4 - every doc some non-comment line of code mentions is re-included; every re-include is mentioned\n  ---\n  duration_ms: 916.024869\n  type: 'test'\n  ...\n# Subtest: no top-level doc is read through a path built from a variable — the one shape the census cannot see\nok 5 - no top-level doc is read through a path built from a variable — the one shape the census cannot see\n  ---\n  duration_ms: 762.865052\n  type: 'test'\n  ...\n# Subtest: the trigger list cannot vouch for itself, and a name printed as markdown is not a read (mutation)\nok 6 - the trigger list cannot vouch for itself, and a name printed as markdown is not a read (mutation)\n  ---\n  duration_ms: 1382.698705\n  type: 'test'\n  ...\n# output-only mentions in this tree (reported, not counted): 2\\\\n  scripts/gen-language-device-matrix.mjs:97: > Plan, task ids and decisions: \\\\`docs/LANGUAGE-DEVICE-MATRIX-PLAN.md\\\\`.\\\\n  scripts/gen-reader-coverage.mjs:171: > this file is stale. Plan: \\\\`docs/LANGUAGE-DEVICE-MATRIX-PLAN.md\\\\`, task L3.\n# Subtest: the verdict is by name, both directions (mutation)\nok 7 - the verdict is by name, both directions (mutation)\n  ---\n  duration_ms: 0.241404\n  type: 'test'\n  ...\n# Subtest: the census counts mentions on code lines, never in comments\nok 8 - the census counts mentions on code lines, never in comments\n  ---\n  duration_ms: 707.449714\n  type: 'test'\n  ...\n# Subtest: docs-only is the push trigger filter applied to the PR, failing closed\nok 9 - docs-only is the push trigger filter applied to the PR, failing closed\n  ---\n  duration_ms: 2.403477\n  type: 'test'\n  ...\n# Subtest: the CLI prints a GITHUB_OUTPUT line\nok 10 - the CLI prints a GITHUB_OUTPUT line\n  ---\n  duration_ms: 162.038206\n  type: 'test'\n  ...\n# Subtest: build.yml wires the tiers: scope, gate, fast and thorough conditions\nok 11 - build.yml wires the tiers: scope, gate, fast and thorough conditions\n  ---\n  duration_ms: 2.145718\n  type: 'test'\n  ...\n# Subtest: actual workflow admission accepts selected tiers and rejects absent or invalid execution\nok 12 - actual workflow admission accepts selected tiers and rejects absent or invalid execution\n  ---\n  duration_ms: 32.676174\n  type: 'test'\n  ...\n# Subtest: actual workflow selector keeps fast PR default and existing thorough/main/dispatch behavior\nok 13 - actual workflow selector keeps fast PR default and existing thorough/main/dispatch behavior\n  ---\n  duration_ms: 41.663829\n  type: 'test'\n  ...\n# Subtest: admission matrix rejects buildable missing-branch and unconditional-success mutations\nok 14 - admission matrix rejects buildable missing-branch and unconditional-success mutations\n  ---\n  duration_ms: 44.749235\n  type: 'test'\n  ...\n1..14\n# tests 14\n# suites 0\n# pass 14\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 3924.182251\n"
+    },
+    "admissions": [
+      {
+        "file": "docs/LANGUAGE-DEVICE-MATRIX-PLAN.md",
+        "stdout": "docs_only=false\n",
+        "stderr": "code\tdocs/LANGUAGE-DEVICE-MATRIX-PLAN.md\n",
+        "exit": 0
+      },
+      {
+        "file": "docs/MEDIA-LAB-LIBRARY-ROADMAP.md",
+        "stdout": "docs_only=false\n",
+        "stderr": "code\tdocs/MEDIA-LAB-LIBRARY-ROADMAP.md\n",
+        "exit": 0
+      },
+      {
+        "file": "docs/WORKBENCH-OWNER-ROADMAP.md",
+        "stdout": "docs_only=false\n",
+        "stderr": "code\tdocs/WORKBENCH-OWNER-ROADMAP.md\n",
+        "exit": 0
+      }
+    ],
+    "negativeControl": {
+      "stdout": "docs_only=true\n",
+      "stderr": "docs\tHISTORY.md\n",
+      "exit": 0
+    }
+  },
+  "inputs": {
+    ".github/workflows/build.yml": {
+      "sha256": "cd7d667907d9a464e90baec5992dbcf7921d22fa68dc8f342a63f3dfc4a139d1",
+      "bytes": 365688
+    },
+    "test/build-trigger-paths.test.mjs": {
+      "sha256": "23646719184b31b1752d7a42f4456c521db95f0cd873a68247861c9239577f37",
+      "bytes": 11401
+    },
+    "test/ci-docs-only.test.mjs": {
+      "sha256": "6166e04c69518403129d1a00faa9b612367c38d2ac0be9bfa01e0c230658aa5f",
+      "bytes": 8795
+    },
+    "test/gate-coverage.test.mjs": {
+      "sha256": "b4bcaf62bfde2d3e1202cd98ba640fbe9ce0669cc232c0e5ba7621310555ba7c",
+      "bytes": 65496
+    },
+    "scripts/lib/doc-triggers.mjs": {
+      "sha256": "ad065619bed7783e7b659bd9fcef85af3c5eb13af442d6aa37230b3a505972f4",
+      "bytes": 8798
+    },
+    "scripts/ci-docs-only.mjs": {
+      "sha256": "c0ab4c7b69e1de83d5c8609d40bb49cb56a50cfebaa508315814c6263e107679",
+      "bytes": 2843
+    }
+  },
+  "limits": [
+    "This receipt does not qualify the entire hosted Build run or a successor PR head.",
+    "An initial local invocation lacked a writable TMPDIR; the reproduced baseline and passing qualification recorded here use the explicit writable directory."
+  ]
+}

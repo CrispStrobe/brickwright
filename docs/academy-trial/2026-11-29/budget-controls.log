@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: the readings file is the generator's, names its runs, and covers exactly the gates build.yml has
+ok 1 - the readings file is the generator's, names its runs, and covers exactly the gates build.yml has
+  ---
+  duration_ms: 3.75445
+  type: 'test'
+  ...
+# Subtest: every gate's timeout-minutes is its derivation, and the comment beside it says so
+ok 2 - every gate's timeout-minutes is its derivation, and the comment beside it says so
+  ---
+  duration_ms: 15.196195
+  type: 'test'
+  ...
+# Subtest: mutation: a readings file built under a different cap or floor is red naming the number
+ok 3 - mutation: a readings file built under a different cap or floor is red naming the number
+  ---
+  duration_ms: 2.596816
+  type: 'test'
+  ...
+# Subtest: the derivation (mutation): factor, floor, cap, provisional, over-cap
+ok 4 - the derivation (mutation): factor, floor, cap, provisional, over-cap
+  ---
+  duration_ms: 0.576629
+  type: 'test'
+  ...
+# Subtest: mutation: one literal edited is red naming the step; a gate with no readings is red naming it
+ok 5 - mutation: one literal edited is red naming the step; a gate with no readings is red naming it
+  ---
+  duration_ms: 15.30697
+  type: 'test'
+  ...
+# Subtest: Cross Ratio budget has honest registered readings and the existing provisional derivation
+ok 6 - Cross Ratio budget has honest registered readings and the existing provisional derivation
+  ---
+  duration_ms: 0.192898
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 180.16427

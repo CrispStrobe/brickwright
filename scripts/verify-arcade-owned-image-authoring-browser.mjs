@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
 import JSZip from 'jszip';
-import {openCodeActions, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions, openCodeInfo, waitForBlocksLoaded, waitForProjectRead} from './lib-code-actions.mjs';
 import {inspectGuiHarnessSource} from './lib/gui-harness-source.mjs';
 import {inspectGuiArtifactResponse} from './lib/gui-artifact-response.mjs';
 import {makeCodeProjectFile,readMakeCodeProjectText} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
@@ -22,7 +22,7 @@ assert.ok(process.env.BW_GUI_BUILD_RECEIPT&&process.env.BW_GUI_BUILD_ARCHIVE,'Ac
 const receipt=JSON.parse(await fs.readFile(process.env.BW_GUI_BUILD_RECEIPT,'utf8'));
 const inspected=inspectGuiHarnessSource({root,executable:process.env.BW_GUI_GIT_EXECUTABLE});
 assert.equal(receipt.sourceSha,inspected.sourceSha);assert.equal(receipt.build.checkoutSha,inspected.sourceSha);assert.equal(receipt.build.conclusion,'success');
-for(const key of ['runId','jobId','artifactId'])assert.match(String(receipt.build[key]),/^\d+$/);assert.equal(receipt.build.runUrl,`https://github.com/CrispStrobe/brickwright-lite/actions/runs/${receipt.build.runId}`);
+for(const key of ['runId','jobId','artifactId'])assert.match(String(receipt.build[key]),/^\d+$/);assert.equal(receipt.build.runUrl,`https://github.com/CrispStrobe/brickwright/actions/runs/${receipt.build.runId}`);
 const pins=JSON.parse(await fs.readFile(path.join(root,'vendor-pins.json'),'utf8'));assert.equal(receipt.producerSha,pins['sb3-creator']);assert.equal(receipt.arraysValuesSha,pins['arrays-values']);
 assert.equal(sha(await fs.readFile(process.env.BW_GUI_BUILD_ARCHIVE)),receipt.build.archiveSha256);
 assert.ok(Object.keys(receipt.assets).length);for(const name of Object.keys(receipt.assets))assert.ok(Number.isSafeInteger(receipt.assetBytes[name]));
@@ -46,7 +46,7 @@ const fresh=async()=>{
  // Error listener is observational and cannot change a block, target or primitive.
  await tab.evaluate(()=>{window.__bwOwnedImageErrors=[];window.__brickwrightStore.getState().scratchGui.vm.runtime.on('BLOCKS_ERROR',e=>window.__bwOwnedImageErrors.push(String(e)));});return tab;
 };
-const loaded=async()=>{await page.getByText('Blocks loaded.',{exact:true}).waitFor({timeout:60000});await page.waitForFunction(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.bwDeviceId==='arcade'&&document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled===false);};
+const loaded=async()=>{await waitForBlocksLoaded(page, {timeout:60000});await page.waitForFunction(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.bwDeviceId==='arcade'&&document.querySelector('[data-testid="bw-open-file"] input[type=file]')?.disabled===false);};
 const apply=async()=>{await page.getByRole('button',{name:/To blocks/}).first().click();await loaded();};
 const open=async file=>{await codeTab();await openCodeActions(page);await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(file);await (await openCodeInfo(page)).getByTestId('bw-code-status').filter({hasText: /Imported the Arcade game/}).waitFor({timeout:60000});assert.doesNotMatch(await page.getByTestId('bw-code-status').innerText(),/unsupported|not translated|could not|partial/i);await page.getByRole('button',{name:'Close Code help'}).click();await apply();};
 const expected=(changed,original)=>({imageLiteralCalls:3,imageLiteralChanged:changed,imageLiteralOriginal:original,imageLiteralLater:original,imageLiteralOutside:0,imageLiteralAliasSame:true,imageLiteralFresh:true,imageLiteralLaterFresh:true,imageLiteralScore:changed+2*original+10});
@@ -95,7 +95,7 @@ const play=async(label,wanted)=>{
  await page.getByTitle('Stop',{exact:true}).first().click();
 };
 const codePaint=async(from,to)=>{
- await codeTab();await page.getByRole('button',{name:/From blocks/}).first().click();await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor();
+ await codeTab();await page.getByRole('button',{name:/From blocks/}).first().click();await waitForProjectRead(page);
  const code=await readCode(),pattern=new RegExp(`^(.*arcade set image pixel .* color )(\\(?${from}\\)?)(\\s*)$`,'gm');
  const matches=[...code.matchAll(pattern)];assert.equal(matches.length,1,'The actual editable Image mutation must have one concrete Number literal; no fallback source rewrite');
  const next=code.replace(pattern,`$1${to}$3`);await editor().click();await page.keyboard.press('Control+a');await page.keyboard.insertText(next);assert.equal(await readCode(),next);await apply();report.journeys.push(`visible Code Number edit ${from} to ${to}`);
@@ -127,7 +127,7 @@ const journey=async()=>{
  page=await fresh();await codeTab();await page.getByTestId('bw-device-select').selectOption('arcade');await loaded();await open(sourceFile);await play('qualified-source',expected(7,1));await consoleRoundtrip(19);
  await codePaint(7,6);await play('Code-edit',expected(6,1));await paint();await play('Pixel-edit',expected(6,3));
  await blockPaint(6,5);await play('Blocks-edit',expected(5,3));await blockPaint(5,7);await play('restored-qualified-current-state',expected(7,3));
- await codeTab();await page.getByRole('button',{name:/From blocks/}).first().click();await page.getByText('Read the current project into all languages.',{exact:false}).first().waitFor();await openCodeActions(page);
+ await codeTab();await page.getByRole('button',{name:/From blocks/}).first().click();await waitForProjectRead(page);await openCodeActions(page);
  const[download]=await Promise.all([page.waitForEvent('download'),page.getByTestId('bw-makecode-arcade-export').click()]);const exportedPath=path.join(out,'owned-image-current.mkcd');await download.saveAs(exportedPath);const exported=await fs.readFile(exportedPath),returned=await readMakeCodeProjectText(exported.toString('utf8'),'mkcd');assert.deepEqual(returned.files,qualifiedExport,'Actual visible authoring must reproduce the exact already qualified current export');report.export={bytes:exported.length,sha256:sha(exported),files:returned.files};
  await page.getByText('File',{exact:true}).first().click();const[saved]=await Promise.all([page.waitForEvent('download'),page.getByText('Save to your computer',{exact:true}).click()]);const sb3=path.join(out,'owned-image.sb3');await saved.saveAs(sb3);const zip=await JSZip.loadAsync(await fs.readFile(sb3));assert.ok(zip.file('project.json'));assert.ok(zip.file('brickwright/artwork/v1.json'));report.sb3={sha256:sha(await fs.readFile(sb3))};
  await page.context().close();page=await fresh();await page.getByText('File',{exact:true}).first().click();const chooser=page.waitForEvent('filechooser');await page.getByText('Load from your computer',{exact:true}).click();await(await chooser).setFiles(sb3);await page.waitForFunction(()=>{const vm=window.__brickwrightStore.getState().scratchGui.vm;return typeof vm.runtime._primitives.arcade_declareCallable==='function'&&vm.runtime.targets.some(t=>Object.values(t.blocks._blocks).some(b=>b.opcode==='arcade_frameImage'))&&vm.runtime.targets.some(t=>Object.values(t.variables).some(v=>v.name==='imageLiteralCalls'));});await play('fresh-SB3',expected(7,3));await consoleRoundtrip(23);const reopened=await artwork();assert.deepEqual(Array.from(svgToPixels(reopened.svg).pixels),[3,0,0,4]);await open(exportedPath);await play('current-export-reimport',expected(7,3));

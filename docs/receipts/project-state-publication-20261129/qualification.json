@@ -1,0 +1,247 @@
+{
+  "format": "brickwright-project-state-publication-audit",
+  "version": 1,
+  "createdAtUtc": "2026-11-29T07:26:04.625007+00:00",
+  "repository": "https://github.com/CrispStrobe/brickwright",
+  "baseCommit": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+  "baseTree": "d0e703b76ec500d7a16549fe934473f3d24aceaf",
+  "sourceStatus": "Uncommitted local correction on the named base; hosted qualification must bind to the eventual published commit.",
+  "historicalProductionFailure": {
+    "runId": 46234207899,
+    "jobId": 141257512027,
+    "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46234207899/job/141257512027",
+    "commit": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+    "tree": "d0e703b76ec500d7a16549fe934473f3d24aceaf",
+    "artifact": {
+      "id": 15299453395,
+      "name": "crispbasic-production-af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+      "bytes": 2287957,
+      "expectedSha256": "da6a5b38404f8d10faa34bd487ccefbc2aba5dfd2fd126440a1c11aedb9e22b5",
+      "actualSha256": "da6a5b38404f8d10faa34bd487ccefbc2aba5dfd2fd126440a1c11aedb9e22b5"
+    },
+    "result": {
+      "expected": 15,
+      "passed": 14,
+      "failed": 1,
+      "pageErrors": 0,
+      "failingScenario": "production BASIC Stop releases pins and motor ownership without discarding or stepping CAD"
+    },
+    "phase": "openCadRobot after uploader title/loading-state/Blocks completion and public Circuit reopen, before opening CAD or running BASIC",
+    "failureScreenshot": {
+      "pathWithinArtifact": "artifacts/crispbasic-production/failure-12.png",
+      "bytes": 152280,
+      "sha256": "84b4d1753dece5cdcf771b1fa3728d183d3098ac0b1fb0bc2af0e104bea51a28",
+      "observed": "Scout title with the retired battery/resistor/LED starter Circuit."
+    },
+    "attributionLimit": "The screenshot and timeout are consistent with the independently reproduced stale writer; the historical run did not retain storage/model state sufficient to identify its exact writer."
+  },
+  "supplier": {
+    "repository": "https://github.com/CrispStrobe/bw-circuit-ui",
+    "commit": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+    "sourcePath": "src/components/CircuitDesigner.jsx",
+    "sourceUrl": "https://github.com/CrispStrobe/bw-circuit-ui/blob/659431ce46a7b6d4ae472182b069ec301aee0df3/src/components/CircuitDesigner.jsx",
+    "sourceSha256": "f5b29c4590ee5ef26b3261afc5e8740433d7d901da2304233edd2e0f0d0c431a",
+    "sourceMatchesFetchedPinnedCommit": true,
+    "autosaveEffectSha256": "8d12b1d8749e40fb89ab8afb24194d18c645fddd6c6cf0536784eed3fc4b6946",
+    "timerDelayMs": 800,
+    "testExecution": "The tests extract and execute the unchanged pinned supplier autosave effect with the real Circuit/model/serializer, replacing only its scheduler."
+  },
+  "baselineReproduction": {
+    "base": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+    "vendorCommit": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+    "vendorSourceSha256": "f5b29c4590ee5ef26b3261afc5e8740433d7d901da2304233edd2e0f0d0c431a",
+    "actualEffectSha256": "8d12b1d8749e40fb89ab8afb24194d18c645fddd6c6cf0536784eed3fc4b6946",
+    "actualTimerDelayMs": 800,
+    "trace": [
+      {
+        "step": "armed-original-800ms-timer",
+        "generation": 0,
+        "storedParts": [
+          "resistor_1"
+        ]
+      },
+      {
+        "step": "accepted-before-vm-resolves",
+        "generation": 1,
+        "storedParts": [
+          "uno",
+          "logic",
+          "ground",
+          "battery",
+          "driver",
+          "left",
+          "right"
+        ]
+      },
+      {
+        "step": "actual-vendor-timer-fired",
+        "generation": 1,
+        "storedParts": [
+          "resistor_1"
+        ]
+      },
+      {
+        "step": "load-resolved-and-announced",
+        "generation": 1,
+        "storedParts": [
+          "resistor_1"
+        ],
+        "livePartIds": [
+          "resistor_1"
+        ],
+        "hostAdoptedNewGeneration": true
+      },
+      {
+        "step": "control-timer-before-acceptance",
+        "storedParts": [
+          "uno",
+          "logic",
+          "ground",
+          "battery",
+          "driver",
+          "left",
+          "right"
+        ],
+        "livePartIds": [
+          "uno",
+          "logic",
+          "ground",
+          "battery",
+          "driver",
+          "left",
+          "right"
+        ]
+      }
+    ],
+    "scope": "Controlled scheduler invokes the actual pinned vendor effect callback with the real Circuit model and actual shared loader/host consumers. Reproduces a product overwrite interleaving; the hosted failure did not capture enough state to prove this was its exact write."
+  },
+  "correction": {
+    "acceptedSnapshot": "Apply retains a frozen copy of the effective persistent snapshot after the original transaction succeeds; CAD quota fallback retains its smaller persistent snapshot and exact live CAD text.",
+    "publication": "After VM acceptance and all synchronous Pico/artwork/LMS restores, recommit the accepted storage snapshot immediately before the loaded notification, with no intervening await.",
+    "identity": "Do not run apply twice or replace its original rollback preimage, ownership generation, preserved bundle, live CAD, or live Logikus metadata.",
+    "postVmFailure": "A separate failBrickwrightCommit transition blocks collection/attachment if any post-VM restore step or the final storage commit fails. Original restoration Error identity, cause and code are preserved and vmAccepted is true.",
+    "saveRefusal": "The guard runs before collect events and outside the archive fallback. Actual queued saveNow returns false without persisting a mixed or Scratch-only archive, and retains its pending dirty retry.",
+    "recovery": "Initial invalid/future/storage-refused loads and VM rejection do not clear prior refusal. Successful rollback restores its prior refusal. Only a successful final commit clears it.",
+    "storageAccess": "The final commit catches write/rollback failures, storage enumeration failures and a throwing global localStorage getter.",
+    "unchanged": "No supplier pin changes, Storage interception, production wait/deadline changes, or weakened production assertions."
+  },
+  "tests": {
+    "command": "node --test test/circuit-project-replacement-ownership.test.mjs test/autosave-project-consistency.test.mjs test/project-bundle-roundtrip.test.mjs test/project-bundle-archive.test.mjs test/project-bundle-integrity.test.mjs test/project-bundle-refusal-alerts.test.mjs test/cad-project-bundle.test.mjs test/fpga-project-bundle.test.mjs test/autosave-settings.test.mjs test/project-bundle-consumers.test.mjs test/refused-sidecar-keeps-circuit-record.test.mjs",
+    "node": "v24.22.3",
+    "files": 11,
+    "tests": 98,
+    "passed": 98,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "log": {
+      "path": "docs/receipts/project-state-publication-20261129/local-tests.log",
+      "bytes": 15655,
+      "sha256": "3d38349fb978329656ac747f61b3ec4c880209ec97cfc0bdb55bcd5fd98abdd5"
+    },
+    "executableSourceHashesUnchangedBeforeAndAfter": true,
+    "primarySuites": {
+      "ownership": 28,
+      "actualAutosave": 20,
+      "relatedBundleCadFpgaRefusal": 50
+    },
+    "controls": [
+      "Actual supplier callback before acceptance, during pending VM load, and after valid model adoption with later edits.",
+      "Bypassing only final recommit reproduces the retired displayed Circuit with both existing host guards active.",
+      "Original host guard-removal negative assertions remain, using an explicitly disabled final recommit so the new layer does not hide the old control.",
+      "Legacy/no-Circuit loads clear a supplier-revived record; rejected VM restores the exact initial record and generation.",
+      "CAD quota fallback is attempted once; final commit does not reinsert oversized CAD, reset live Logikus/CAD or advance their generations.",
+      "Final write failure with successful/failed immediate storage rollback is explicit and never announces success.",
+      "Queued real autosave under final failure performs zero collection/persistence; hidden-page retry stays pending.",
+      "Subsequent invalid/future/initial-storage/VM-rejected loads preserve refusal; a successful load recovers complete saving.",
+      "Each post-VM Pico/artwork/LMS restoration failure preserves Error identity/cause/code, blocks queued real autosave, and recovers on complete retry.",
+      "Storage key() and the global localStorage getter can fail after VM acceptance without allowing a mixed export.",
+      "Recommit preserves the original rollback object and exact ownership metadata."
+    ],
+    "intermediateObservations": [
+      "The first broader run had 3 ENOENT test failures caused by absent tracked sparse-worktree files (native autosave/iOS metadata, FPGA views, Sim Lab model). Restored those exact af27 bytes and reran the full selected set; no product changes were used to fix these environment failures.",
+      "An interim narrow recommit patch still allowed a controlled artwork restore exception to release a mixed queued save. That diagnostic motivated the post-VM failure guard and is now covered by four passing restoration regressions; it is not a remaining limitation."
+    ]
+  },
+  "qualifiedSourceInputs": [
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-project-bundle.js",
+      "bytes": 29951,
+      "sha256": "9c46f828de7f301980700f7e04f7893bd23cd870a35d3c2a3b6f1cabdf67b29e"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/bw-project-bundle.js",
+      "bytes": 29951,
+      "sha256": "9c46f828de7f301980700f7e04f7893bd23cd870a35d3c2a3b6f1cabdf67b29e"
+    },
+    {
+      "path": "overlay/scratch-gui/src/lib/bw-project-load.js",
+      "bytes": 4044,
+      "sha256": "ecdde9497f20128de9cd406b0eaf95bed9a29c2e504f9c82478813adcf6d8fac"
+    },
+    {
+      "path": "packages/scratch-gui/src/lib/bw-project-load.js",
+      "bytes": 4044,
+      "sha256": "ecdde9497f20128de9cd406b0eaf95bed9a29c2e504f9c82478813adcf6d8fac"
+    },
+    {
+      "path": "test/circuit-project-replacement-ownership.test.mjs",
+      "bytes": 30917,
+      "sha256": "4662f1bbd27b2bacccd2a1dd66b95df2aef8c954321f3720f717b8b2d03ffaa1"
+    },
+    {
+      "path": "test/autosave-project-consistency.test.mjs",
+      "bytes": 26981,
+      "sha256": "382efc0fc828782b9fd19e5913cd4ea9b5e26d4d13c94286dc05d9cde1aa44e3"
+    }
+  ],
+  "unresolvedBoundary": {
+    "case": "An accepted Circuit sidecar passes bundle shape validation but the live Circuit parser refuses it, leaving the old model in place.",
+    "example": {
+      "version": 1,
+      "parts": [
+        null
+      ],
+      "wires": []
+    },
+    "observation": "A supplier autosave callback that fires after that notification can still write the retired model. Host generation guards correctly remain retired; the supplier has no per-instance ownership contract.",
+    "historicalLateControls": {
+      "base": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+      "trace": [
+        {
+          "control": "valid-adoption-then-timer",
+          "storedParts": [
+            "uno",
+            "logic",
+            "ground",
+            "battery",
+            "driver",
+            "left",
+            "right"
+          ],
+          "liveParts": [
+            "uno",
+            "logic",
+            "ground",
+            "battery",
+            "driver",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "control": "parser-refusal-then-late-timer",
+          "hostAdoptedGeneration": false,
+          "storedParts": [
+            "resistor_2"
+          ],
+          "warningCount": 2
+        }
+      ],
+      "scope": "Post-notification controls establish the limit of a one-time pre-notification storage recommit."
+    },
+    "scope": "This correction repairs valid-load publication and its pre-notification failure paths. It is not a general lifetime authorization guard for supplier writes after a live parser refusal."
+  },
+  "hostedQualification": "Pending fresh push/PR and effective merge-tree checks. The local98 pass does not restamp the historical af27 hosted failure."
+}

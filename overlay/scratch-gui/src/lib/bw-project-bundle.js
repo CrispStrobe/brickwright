@@ -1,4 +1,5 @@
 import {CONNECTIONS_KEY, validateConnections} from './bw-cad-circuit/connections.js';
+import {getCircuitProjectGeneration, setCircuitProjectGeneration} from './circuit-autosave-record.js';
 import {validateCp1Workspace} from './cp1-project.js';
 import {LOGIKUS_STORAGE_KEY, LOGIKUS_WORKSPACE_MAX_BYTES, validateWorkspace as validateLogikusWorkspace,
     getLiveWorkspace as getLiveLogikusWorkspace, setLiveWorkspace as setLiveLogikusWorkspace,
@@ -55,6 +56,10 @@ const KNOWN_SECTIONS = Object.freeze(['code', 'circuit', 'controller', 'legacyWi
 const FPGA_DESIGN_KEY = 'bw-fpga-autosave';
 const FPGA_GATES_KEY = 'bw-fpga-gates-autosave';
 let preservedBundle = null;
+// Failed post-VM restoration or final commit leaves the VM on the accepted
+// project while storage may still describe the retired one. Only another
+// successful commit makes this combination safe to save.
+let projectCommitFailure = null;
 const utf8Size = value => new TextEncoder().encode(value).byteLength;
 
 /**
@@ -295,12 +300,15 @@ const inspectBrickwrightState = async buffer => {
 const applyBrickwrightInspection = (inspection, storage = localStorage) => {
     if (inspection.outcome !== 'loaded' && inspection.outcome !== 'legacy') return inspection;
     const previousPreserved = preservedBundle;
+    const previousProjectCommitFailure = projectCommitFailure;
+    const previousCircuitGeneration = getCircuitProjectGeneration();
     const previousSimLabRefusal = simLabSaveFailure();
     const previousCadText = getLiveCadText();
     const previousCadGeneration = getCadProjectGeneration();
     const previousLogikusWorkspace = getLiveLogikusWorkspace();
     const previousLogikusGeneration = getLogikusGeneration();
-    let result = replaceProjectState(storage, inspection.state || {});
+    let acceptedState = inspection.state || {};
+    let result = replaceProjectState(storage, acceptedState);
     let sessionCad;
     if (result.outcome === 'storage-failed' && result.rolledBack &&
         ['QuotaExceededError', 'NS_ERROR_DOM_QUOTA_REACHED'].includes(result.errorName) &&
@@ -310,11 +318,15 @@ const applyBrickwrightInspection = (inspection, storage = localStorage) => {
         // autosaves while committing the smaller editor state transactionally.
         const {[CAD_STORAGE_KEY]: cad, ...smallState} = inspection.state;
         result = replaceProjectState(storage, smallState);
-        if (result.outcome === 'loaded') sessionCad = cad;
+        if (result.outcome === 'loaded') {
+            sessionCad = cad;
+            acceptedState = smallState;
+        }
     }
     if (result.outcome !== 'loaded') return {...result, report: inspection.report};
     // Retire the previous circuit before controller teardown can emit input
     // events. The host adopts this generation on the bundle-loaded event.
+    setCircuitProjectGeneration(previousCircuitGeneration + 1);
     setLiveLogikusWorkspace(undefined);
     setLogikusGeneration(previousLogikusGeneration + 1);
     clearSimLabSaveFailure();
@@ -322,9 +334,40 @@ const applyBrickwrightInspection = (inspection, storage = localStorage) => {
     if (sessionCad !== undefined) setLiveCadText(sessionCad);
     preservedBundle = inspection.outcome === 'loaded' && inspection.version === BUNDLE_VERSION ?
         {outcome: 'loaded', document: inspection.passthrough} : null;
-    return {...result, storageMode: sessionCad === undefined ? 'persistent' : 'session-cad', outcome: inspection.outcome, version: inspection.version,
+    return {...result, acceptedState: Object.freeze({...acceptedState}),
+        storageMode: sessionCad === undefined ? 'persistent' : 'session-cad', outcome: inspection.outcome, version: inspection.version,
         found: inspection.outcome === 'loaded', report: inspection.report, previousPreserved, previousSimLabRefusal, previousCadText, previousCadGeneration,
-        previousLogikusWorkspace, previousLogikusGeneration};
+        previousLogikusWorkspace, previousLogikusGeneration, previousCircuitGeneration, previousProjectCommitFailure};
+};
+
+// Call only once the VM has accepted the replacement; its old project cannot
+// be recovered merely by restoring the tab storage preimage.
+const failBrickwrightCommit = error => {
+    projectCommitFailure = String(error?.message || error || 'project restoration failed');
+};
+
+/**
+ * Finish a successful VM load with the accepted storage snapshot. Independent
+ * editor timers can write the retired project while the loader awaits the VM.
+ * Do not apply the inspection again: that would replace the original rollback
+ * preimage, advance generations and clear live CAD/Logikus state a second time.
+ */
+const commitBrickwrightInspection = (applied, storage) => {
+    let result;
+    try {
+        result = !applied || !['loaded', 'legacy'].includes(applied.outcome) || !isRecord(applied.acceptedState) ?
+            {outcome: 'storage-failed', keys: 0, rolledBack: false, reason: 'accepted snapshot missing'} :
+            replaceProjectState(storage === undefined ? localStorage : storage, applied.acceptedState);
+    } catch (error) {
+        // Storage can become inaccessible while awaiting the VM, before even
+        // the rollback preimage can be read. Saving must still fail closed.
+        result = {outcome: 'storage-failed', keys: 0, rolledBack: false, reason: error.message};
+    }
+    if (result.outcome === 'loaded') projectCommitFailure = null;
+    else failBrickwrightCommit(result.reason);
+    // A commit has no new load rollback preimage. The initial applied result
+    // remains the authority for rollback if the VM rejects the project.
+    return result.outcome === 'loaded' ? {outcome: 'loaded', keys: result.keys} : result;
 };
 
 /** Restore auxiliary state when the Scratch half fails after a successful apply. */
@@ -335,6 +378,8 @@ const rollbackBrickwrightInspection = (applied, storage = localStorage) => {
     const restored = replaceProjectState(storage, applied.previous);
     if (restored.outcome === 'loaded') {
         preservedBundle = applied.previousPreserved || null;
+        projectCommitFailure = applied.previousProjectCommitFailure ?? null;
+        setCircuitProjectGeneration(applied.previousCircuitGeneration ?? getCircuitProjectGeneration());
         setLiveCadText(applied.previousCadText);
         setCadProjectGeneration(applied.previousCadGeneration ?? getCadProjectGeneration());
         setLiveLogikusWorkspace(applied.previousLogikusWorkspace);
@@ -345,8 +390,17 @@ const rollbackBrickwrightInspection = (applied, storage = localStorage) => {
     return {...restored, rolledBack: restored.outcome === 'loaded'};
 };
 
+const assertProjectStateCommitted = () => {
+    if (projectCommitFailure === null) return;
+    const error = new Error(`Project was not saved because its tab state failed to commit after Scratch loaded: ${projectCommitFailure}. Reopen the project to retry.`);
+    error.code = 'BRICKWRIGHT_STATE_COMMIT_FAILED';
+    error.vmAccepted = true;
+    throw error;
+};
+
 /** Read the content keys out of localStorage. Returns {} when unavailable. */
 const collectState = () => {
+    assertProjectStateCommitted();
     const out = {};
     try {
         for (let i = 0; i < localStorage.length; i++) {
@@ -376,14 +430,18 @@ const loadJSZip = async () => {
  *
  * Returns the ORIGINAL blob unchanged if there is nothing to add or if the
  * repack fails — saving the Scratch half is strictly better than saving
- * nothing. Explicit live-tab history refusals and the bundle byte cap reject
- * the save so stale or unreadable content cannot look like a successful export.
+ * nothing. Explicit live-tab history refusals, a failed post-VM restoration or
+ * final sidecar commit and the bundle byte cap reject the save so stale or
+ * unreadable content cannot look like a successful export.
  *
  * @param {Blob} blob - the .sb3 produced by vm.saveProjectSb3()
  * @param {object} options - injectable clock for deterministic archive tests
  * @returns {Promise<Blob>} the blob to hand to the download
  */
 const attachBrickwrightState = async (blob, {now = () => new Date(), mutateZip = null, project = null} = {}) => {
+    // Fail before collection and outside the repack fallback: neither a mixed
+    // bundle nor a Scratch-only archive may look like a successful save.
+    assertProjectStateCommitted();
     // Save-what-you-SEE, not what the debounced autosaves last wrote: the
     // circuit autosave only updates on an EDIT, so a loaded-but-untouched
     // example saved the PREVIOUS bench (measured: the screen showed the
@@ -485,6 +543,6 @@ const extractBrickwrightState = async buffer => {
 
 export {
     attachBrickwrightState, extractBrickwrightState, inspectBrickwrightState,
-    applyBrickwrightInspection, rollbackBrickwrightInspection, parseBundleDocument, replaceProjectState,
+    applyBrickwrightInspection, commitBrickwrightInspection, failBrickwrightCommit, rollbackBrickwrightInspection, parseBundleDocument, replaceProjectState,
     encodeProjectState, decodeProjectState, isContentKey, BUNDLE_PATH, BUNDLE_FORMAT, BUNDLE_VERSION
 };

@@ -1,0 +1,150 @@
+TAP version 13
+# (node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/bw-debug/debug-runner.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the green flag and debugger share the same program ownership rule
+ok 1 - the green flag and debugger share the same program ownership rule
+  ---
+  duration_ms: 3.102392
+  type: 'test'
+  ...
+# Subtest: the Debug pane: a green flag starts the runner only when it is the run's author, else ends its session
+ok 2 - the Debug pane: a green flag starts the runner only when it is the run's author, else ends its session
+  ---
+  duration_ms: 3.025977
+  type: 'test'
+  ...
+# Subtest: Circuit Sim starts wired blocks and supports a second run after stop
+ok 3 - Circuit Sim starts wired blocks and supports a second run after stop
+  ---
+  duration_ms: 1.730892
+  type: 'test'
+  ...
+# Subtest: the circuit tab shows a runner's board only while its run lives
+ok 4 - the circuit tab shows a runner's board only while its run lives
+  ---
+  duration_ms: 3.465941
+  type: 'test'
+  ...
+# Subtest: a board that outlives a run keeps its clock moving when the target's restarts at zero
+ok 5 - a board that outlives a run keeps its clock moving when the target's restarts at zero
+  ---
+  duration_ms: 16.51824
+  type: 'test'
+  ...
+# (node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/3cdb117b9e13/brickwright-unit-gates/overlay/scratch-gui/src/lib/example-bench.js is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /workspace/scratch/3cdb117b9e13/brickwright-unit-gates/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Circuit Designer has a view toggle (realistic / schematic) and a mode attribute
+ok 6 - Circuit Designer has a view toggle (realistic / schematic) and a mode attribute
+  ---
+  duration_ms: 1.355456
+  type: 'test'
+  ...
+# Subtest: the production circuit host injects the device model accessor the designer consumes
+ok 7 - the production circuit host injects the device model accessor the designer consumes
+  ---
+  duration_ms: 0.531452
+  type: 'test'
+  ...
+# Subtest: part editor uses focused, native numeric controls
+ok 8 - part editor uses focused, native numeric controls
+  ---
+  duration_ms: 0.161944
+  type: 'test'
+  ...
+# Subtest: light circuit theme does not override toggle paint
+ok 9 - light circuit theme does not override toggle paint
+  ---
+  duration_ms: 0.23136
+  type: 'test'
+  ...
+# Subtest: Circuit Designer side selectors expose toggle and divider
+ok 10 - Circuit Designer side selectors expose toggle and divider
+  ---
+  duration_ms: 144.875607
+  type: 'test'
+  ...
+# Subtest: Circuit Designer keeps simulation and debugger controls in the instruments column
+ok 11 - Circuit Designer keeps simulation and debugger controls in the instruments column
+  ---
+  duration_ms: 1.809742
+  type: 'test'
+  ...
+# Subtest: oscilloscope exposes real scale, edge trigger, and time-cursor controls
+ok 12 - oscilloscope exposes real scale, edge trigger, and time-cursor controls
+  ---
+  duration_ms: 0.399122
+  type: 'test'
+  ...
+# Subtest: debugger selection is not disabled merely because the Circuit tab is active
+ok 13 - debugger selection is not disabled merely because the Circuit tab is active
+  ---
+  duration_ms: 22.623695
+  type: 'test'
+  ...
+# Subtest: debugger-only pane: dock 'solo' portals just the DebugPanel while coding
+ok 14 - debugger-only pane: dock 'solo' portals just the DebugPanel while coding
+  ---
+  duration_ms: 20.017983
+  type: 'test'
+  ...
+# Subtest: Green Flag and Red Flag reach Circuit Designer even without MCU code
+ok 15 - Green Flag and Red Flag reach Circuit Designer even without MCU code
+  ---
+  duration_ms: 12.466946
+  type: 'test'
+  ...
+# Subtest: SIM starts the same MCU program path as Green Flag
+ok 16 - SIM starts the same MCU program path as Green Flag
+  ---
+  duration_ms: 133.18959
+  type: 'test'
+  ...
+# Subtest: example loading publishes its localized name as the project title
+ok 17 - example loading publishes its localized name as the project title
+  ---
+  duration_ms: 0.489019
+  type: 'test'
+  ...
+# Subtest: lesson drawer leaves right-pane controls unobstructed
+ok 18 - lesson drawer leaves right-pane controls unobstructed
+  ---
+  duration_ms: 0.197898
+  type: 'test'
+  ...
+# Subtest: main tab row retains the right-pane toggle
+ok 19 - main tab row retains the right-pane toggle
+  ---
+  duration_ms: 0.644923
+  type: 'test'
+  ...
+# Subtest: Settings exposes an app-internal hard reload without clearing project storage
+ok 20 - Settings exposes an app-internal hard reload without clearing project storage
+  ---
+  duration_ms: 0.2187
+  type: 'test'
+  ...
+# Subtest: the full-screen exit control clears the menu bar band instead of hiding inside it
+ok 21 - the full-screen exit control clears the menu bar band instead of hiding inside it
+  ---
+  duration_ms: 0.194964
+  type: 'test'
+  ...
+# Subtest: placed S040 retains its circuit face while standalone boards retain the generic mirror
+ok 22 - placed S040 retains its circuit face while standalone boards retain the generic mirror
+  ---
+  duration_ms: 5.846293
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 449.469578

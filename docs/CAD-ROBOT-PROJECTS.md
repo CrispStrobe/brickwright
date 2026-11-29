@@ -2168,3 +2168,194 @@ and 14.74° of tilt at 6.36 simulated seconds. Stop, Reset, repeat Run,
 and worker reuse after a gravity edit passed. Scout passed Stop,
 Reset, and repeat Run. Sustained playback on the shared Mac measured
 0.648× for Atlas and 0.955× for Scout in these runs.
+
+### Reuse shaft feedback in the circuit host
+
+The coupled session converts each mechanical shaft reply once and uses
+that feedback when calculating the next impulse. Drive conversion
+factors are computed at startup. Electrical readouts are assembled
+on demand. The 5 ms cadence and the order of electrical advance,
+mechanical advance, and feedback are preserved.
+
+Two 600-tick Chrome replays in opposite orders used the packaged bw.11
+SDK and matched CAD poses, joint readings, circuit voltages, electrical
+solve counts, and warm restarts. Atlas went from 3,600 shaft conversions
+to 1,803 and Scout from 2,400 to 1,202 in both orders. During the first
+order, Atlas ran at 0.577 → 0.590× and Scout at 0.739 → 0.796×. During
+the reverse order they ran at 0.517 → 0.583× and 0.888 → 0.806×
+respectively. These replays establish the reduction in host work.
+Sustained 1× production playback remains open.
+
+All 45 focused tests passed with the pinned Board source, including
+AVR feedback, cancellation, and the regression check for redundant
+shaft reads. The new regression check failed against the previous
+implementation.
+
+The existing Brickwright browser bundle with the updated session module
+served locally passed one-click Run, Stop, Reset, and repeat Run on
+both projects. Atlas also reused its worker after a gravity edit and
+reached 45.65 mm of lift and 14.98° of tilt. Sustained playback on the
+shared Mac measured 0.499× for Atlas and 0.665× for Scout.
+
+### Batch the CAD cable harness
+
+CrispCAD submits the visible harness as one indexed mesh. Vertex
+colors preserve the conductor colors. Cables with missing attachment
+bodies are excluded until their anchors return. Moving cables update
+the affected vertex buffers.
+[CrispCAD source](https://github.com/CrispStrobe/CrispCAD/commit/afb2984bbef61009913fcaeba9f53283ff7a65cb)
+
+In a 100-frame Chrome replay, harness draws went from 33 to one for
+Atlas and from 21 to one for Scout. Total viewport draw calls fell
+from 10,400 to 7,200 for Atlas and from 8,574 to 6,574 for Scout. Both
+comparison orders matched every body transform and the sampled
+conductor positions, normals, and colors. CPU time for frame
+submission across 100 frames, using three replays per version:
+
+| Robot | First order, before → after | Reverse order, before → after |
+| --- | ---: | ---: |
+| Atlas | 288.7 → 228.5 ms | 271.4 → 222.6 ms |
+| Scout | 227.5 → 219.1 ms | 261.8 → 221.4 ms |
+
+Both robots also drew 100 frames in live Chrome runs driven by 600
+circuit and mechanical ticks. The harnesses and chassis moved, and
+parking restored the authored scene. Sustained 1× playback remains open.
+
+The TypeScript build and all four wiring tests passed. The
+attachment-body test passed on an isolated retry after its first run
+exceeded the deadline. The refreshed CrispCAD source also passed 31
+exact STEP import and edge-reference tests.
+
+Brickwright pins SDK `afb2984`. Vite wrote the bundle before the
+process was killed during its gzip size report. The packager then
+validated the emitted SDK, all 842 files matched their manifest
+hashes, and all nine pin tests passed. Chrome loaded the packaged
+exact kernel and measured the test box at 6,000 mm³ and 2,200 mm².
+With the packaged bw.11 SIMD engine in the existing Brickwright
+browser host, Atlas and Scout passed one-click Run, Stop, Reset,
+and repeat Run. Atlas also reused its worker after a gravity edit.
+Sustained playback measured 0.570× for Atlas and 0.848× for Scout.
+
+### Limit Circuit–CAD progress notifications
+
+Brickwright keeps a coherent status snapshot for every completed
+program batch and publishes progress at most once per 100 ms.
+The first completed batch and lifecycle updates are published
+immediately. The expanded panel consumes that cadence directly.
+The collapsed panel keeps its once-per-second readout.
+
+With the shared Chromium binary and SDK `afb2984`, the same Atlas
+project ran for 6.065 simulated seconds before and after the change.
+Progress events fell from 182 to 90. The full CAD frame and circuit
+readings matched exactly, and both runs passed Run, Stop, Reset,
+repeat Run, and a restart after a gravity edit. Sustained playback
+measured 0.637× and 0.590× under changing load. Scout passed Run,
+Stop, Reset, and repeat Run at 0.682× with the change. These checks
+served the updated modules in the existing Brickwright GUI bundle.
+Sustained 1× playback remains open.
+
+All 46 focused tests passed. The new bridge regression verifies
+that direct status reads stay current between notifications,
+readings stay aligned with the last completed batch while a tick
+is in flight, and Stop and Reset publish immediately.
+
+### Skip hidden Assembly Simulation control updates
+
+The CAD assembly panel refreshes its controls only when visible.
+Rendering, motion traces, and replay recording continue while it is
+hidden. Opening the panel shows the current pose, joint readings, and
+replay range immediately.
+[CrispCAD source](https://github.com/CrispStrobe/CrispCAD/commit/babd27ae4f59b579ec3220bde9c0aed152894711)
+
+In the shared Chromium, Atlas produced 4,785 hidden-panel DOM
+mutations with SDK `02287df` and zero with `babd27a`. The full CAD
+snapshot and Circuit readings matched at 6.065 simulated seconds.
+Both runs passed one-click Run, Stop, Reset, repeat Run, and a restart
+after a gravity edit. Scout also passed the lifecycle checks and
+produced zero hidden-panel mutations. Atlas measured 0.814× with
+the previous SDK and 0.681× with the new one. Scout measured 1.003×
+with the new SDK. Sustained 1× across the full workload remains open.
+The live tests used the existing Brickwright browser host and the
+respective packaged SDKs.
+
+All 49 focused CrispCAD tests passed. The Brickwright SB3 check passed
+for CAD document versions 41–46, the exact kernel loaded and measured
+the smoke-test box in Chromium, and all 842 SDK file hashes and nine
+pin tests passed. The SDK build skips gzip size reporting and completed
+without the previous reporting-stage failure. Brickwright pins
+`babd27a`.
+
+### Reuse the CAD worker watchdog
+
+The simulation client keeps one watchdog for all pending requests.
+Ordinary steps keep their ten-second deadline and startup keeps its
+sixty-second deadline. Completing a request removes it from the
+pending map. When the watchdog wakes, it checks the next pending
+deadline. A stalled worker is terminated and all pending requests
+reject as before.
+[CrispCAD source](https://github.com/CrispStrobe/CrispCAD/commit/059c08ae9a63ef3991ab7cf41a62a6ae7a7c19a9)
+
+Across 600 simulated worker replies, the unit probe counted two timer
+allocations including startup and one cancellation before disposal.
+In the existing Brickwright GUI host with shared Chromium, Atlas
+allocated 1,360 worker timers with SDK `babd27a` and two with `059c08a`
+over roughly six simulated seconds. Both runs passed one-click Run,
+Stop, Reset, repeat Run, and the gravity-edit restart. The new SDK
+measured 1.002× on Atlas and 1.004× on Scout in these runs. Atlas's
+previous SDK measured 0.999×. These runs establish lower timer
+traffic and show real-time playback on this Mac in this run.
+
+All 52 focused tests passed, including overlapping deadlines, worker
+disposal, telemetry, and the incoming hole-driven fastening suite.
+The real Brickwright SB3 write and load path preserved CAD document
+versions 41–47, including the byte representation of a version 47
+standard counterbored hole. Brickwright pins SDK `059c08a`.
+All 842 SDK file hashes and nine pin tests passed.
+
+### Upload only new motion trail vertices
+
+The viewport uploads appended trace vertices and reuses the buffered
+prefix when replay seeks backward. A new trail or the eviction of the
+oldest sample at the 2,000-sample cap rebuilds the buffer. Scenes without
+tracers skip the trace pose map and repeated viewport invalidation.
+[CrispCAD source](https://github.com/CrispStrobe/CrispCAD/commit/8b784d7db79faefa6dd0cfc84afaf59d568f4add)
+
+In the existing Brickwright GUI host with shared Chromium, Atlas
+ran with a chassis tracer for 12.065 simulated seconds in both
+versions. Captured trace-buffer uploads fell from 18,336,000 bytes
+with SDK `059c08a` to 9,288 bytes with `8b784d7`. All 380 shared
+recorded path samples matched exactly. Atlas measured 0.691× and
+0.788× in the separate runs. Scout measured 1.001× over 12.130
+simulated seconds with the new SDK and no added tracer. Both
+robots passed Run, Stop, Reset, and repeat Run. Atlas also passed
+the restart after a gravity edit.
+
+All 37 focused CrispCAD tests passed, including trace append and
+replay, manufacturing, and the editor menu. Brickwright pins SDK
+`8b784d7`. All 843 SDK file hashes and nine pin tests passed.
+The real Brickwright SB3 path passed for CAD document versions 41–47.
+
+### Reuse trail slots after the sample cap
+
+Once a trail has 2,000 points, its next sample overwrites the oldest
+vertex slot. A fixed index buffer draws the slots in chronological
+order across the wrap. Seeking within the buffered trail changes
+the visible range without rewriting its vertices.
+[CrispCAD source](https://github.com/CrispStrobe/CrispCAD/commit/811bc9977e3558bf2c1df712b450817fb9160716)
+
+A shared-Chromium WebGL viewport test seeded the same 2,000-point
+trail and advanced it 240 times in each version. The 240 uploads
+fell from 5,760,000 to 2,880 bytes. Every frame drew the same ordered
+vertices and positioned the marker at the same newest point. Replay
+seeks and repeated wraps passed the focused tests. All 19 tests
+in the focused suite passed.
+
+With the packaged SDK in the existing Brickwright GUI host, Atlas
+with a tracer and Scout passed Run, Stop, Reset, and repeat Run.
+Atlas also passed a restart after a gravity edit. At 12.065
+simulated seconds its full CAD frame and circuit readings matched
+SDK `8b784d7` exactly. All 375 shared trail samples matched.
+The shared Mac measured 0.536× for Atlas and 0.811× for Scout.
+The 1× target remains open across the tested workloads.
+Brickwright pins SDK `811bc99`. All 843 file hashes and nine pin
+tests passed.

@@ -5,11 +5,29 @@ import JSZip from 'jszip';
 import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
+import {readFileSync} from 'node:fs';
+import {balancedFrom} from './helpers/js-scope.mjs';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
 import {libraryLicenseUrl, libraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
+
+test('the night-light browser gate inspects the complete bounded part element', () => {
+    const source = readFileSync(new URL('../scripts/verify-machine-library-launch.mjs', import.meta.url), 'utf8');
+    const start = source.indexOf("await night.waitForFunction(() => Boolean(document.querySelector('[data-part-id]')");
+    assert.ok(start >= 0, 'the actual replacement-board predicate remains identifiable');
+    const args = balancedFrom(source, source.indexOf('(', start), '(', ')');
+    const run = parts => new Function('document', `return (${args.slice(1, -1)})();`)({
+        querySelector: () => parts[0] || null,
+        querySelectorAll: () => parts
+    });
+    const prefix = '<div data-part-id="board" data-layout="' + 'x'.repeat(500) + '">';
+    assert.equal(run([{outerHTML: prefix + '<span>STM32F030</span></div>'}]), true,
+        'valid board identity after a long layout attribute must remain visible to the gate');
+    assert.equal(run([{outerHTML: prefix + '<span>Arduino Uno</span></div>'}]), false);
+    assert.equal(run([]), false, 'an absent replacement board cannot qualify');
+});
 
 test('partcl launch sends its 80186 variant and mounted script to the live runner', async () => {
     const baseUrl = 'https://example.test/projects/tcl-dos/';
@@ -329,7 +347,7 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     assert.equal(lesson.machine, 'i80386');
     assert.equal(lesson.localFloppy, desktop.localFloppy);
     assert.equal(desktop.codeFromFloppy, undefined);
-    assert.deepEqual(basicProfilesFor('i80386'), []);
+    assert.ok(!basicProfilesFor('i80386').some(profile => profile.id === 'mikeos-basic'));
     assert.deepEqual(standaloneBasicDrafts({'mikeos-basic': mikeosBasicSample}), {'mikeos-basic': mikeosBasicSample});
     assert.equal(new TextDecoder().decode(mikeosBasicSource('PRINT 42\r\nEND\r\n\n')), 'PRINT 42\nEND\n');
     assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);

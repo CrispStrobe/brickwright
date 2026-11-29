@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-29T00:49:11.523853+00:00",
+  "purpose": "Observe completed Arcade block imports through the actual visible Code Info controls",
+  "phase": "reviewed focused checkpoint; complete hosted authoring qualification required",
+  "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+  "observedFailure": {
+    "run": 46205343476,
+    "job": 141170812309,
+    "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46205343476/job/141170812309",
+    "artifact": 15287643956,
+    "zipBytes": 1625042,
+    "zipSHA256": "48c63a30ab14ca10c9f519da0f4218bdd50d98d9fff5ff42b586a4c4c672e576",
+    "observation": "The actual import completed with status Blocks loaded.; the public Info popup containing that status was closed. The original visible-text wait timed out.",
+    "pageErrors": 0
+  },
+  "change": "Open Info using its public control; await the exact latest bw-code-status; close using Close Code help. All subsequent authoring assertions and original wait options remain.",
+  "qualification": {
+    "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+    "candidatePaths": [
+      {
+        "path": "scripts/verify-arcade-numeric-authoring-gui.mjs",
+        "gitBlob": "b38b49e388cd423b27011cb63b2d70cc66a47027",
+        "bytes": 56667
+      },
+      {
+        "path": "scripts/verify-arcade-event-authoring-gui.mjs",
+        "gitBlob": "bd367e73602b33267755426710c2b6b3f6900568",
+        "bytes": 22161
+      },
+      {
+        "path": "scripts/verify-arcade-live-font-authoring-gui.mjs",
+        "gitBlob": "907189782ad867438cebdaa4f7ecebebd7e671b9",
+        "bytes": 18157
+      },
+      {
+        "path": "scripts/verify-arcade-controller-repeat-authoring-gui.mjs",
+        "gitBlob": "2a5e897702a3c38336b46491ee9c4179797c7f6f",
+        "bytes": 25842
+      },
+      {
+        "path": "scripts/verify-arcade-owned-image-authoring-browser.mjs",
+        "gitBlob": "3992a36172a521e1187444d90a625aeedb602ea7",
+        "bytes": 21950
+      },
+      {
+        "path": "scripts/lib-code-actions.mjs",
+        "gitBlob": "60d156be44bad22cfceb248c54dd5deaf333d8b8",
+        "bytes": 3744
+      },
+      {
+        "path": "test/arcade-code-status-ui.test.mjs",
+        "gitBlob": "9c5cfffb812865b43fc3a0ab34ffc57c0fa12fb6",
+        "bytes": 8392
+      }
+    ],
+    "driverWaitSites": 12,
+    "explicit60000Deadlines": 8,
+    "unchangedDefaultDeadlines": 4,
+    "allOtherDriverBytesUnchanged": true,
+    "focusedTests": {
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0
+    },
+    "mutationControls": {
+      "killed": 6,
+      "survived": 0
+    },
+    "shapeFindings": {
+      "originalSixSourceFiles": 0,
+      "candidateSixSourceFiles": 0,
+      "threeTestFiles": 0
+    },
+    "browserQualification": "New full hosted authoring run still required; no new browser success is claimed by the controlled-locator regression."
+  },
+  "mechanicalInventory": {
+    "base": "fe497d67d24c5ab1941ff076aa9f912c924d72b6",
+    "driverCount": 5,
+    "statusWaitSites": 12,
+    "drivers": [
+      {
+        "path": "scripts/verify-arcade-numeric-authoring-gui.mjs",
+        "beforeBlob": "1977fabf0e01d4ba4d4662de906aa88d02bc49b4",
+        "afterBlob": "b38b49e388cd423b27011cb63b2d70cc66a47027",
+        "sites": [
+          {
+            "line": 210,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor();",
+            "after": "await waitForBlocksLoaded(page);",
+            "timeout": "unchanged default"
+          },
+          {
+            "line": 319,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          },
+          {
+            "line": 372,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          },
+          {
+            "line": 429,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          },
+          {
+            "line": 515,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          }
+        ],
+        "allOtherBytesUnchanged": true
+      },
+      {
+        "path": "scripts/verify-arcade-event-authoring-gui.mjs",
+        "beforeBlob": "dbab6041017aa32179ca19afedbbc485380f8420",
+        "afterBlob": "bd367e73602b33267755426710c2b6b3f6900568",
+        "sites": [
+          {
+            "line": 85,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor();",
+            "after": "await waitForBlocksLoaded(page);",
+            "timeout": "unchanged default"
+          },
+          {
+            "line": 207,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          }
+        ],
+        "allOtherBytesUnchanged": true
+      },
+      {
+        "path": "scripts/verify-arcade-live-font-authoring-gui.mjs",
+        "beforeBlob": "3f22c5a18fb4f57af882de7491a454bd9191f880",
+        "afterBlob": "907189782ad867438cebdaa4f7ecebebd7e671b9",
+        "sites": [
+          {
+            "line": 84,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor();",
+            "after": "await waitForBlocksLoaded(page);",
+            "timeout": "unchanged default"
+          },
+          {
+            "line": 162,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          }
+        ],
+        "allOtherBytesUnchanged": true
+      },
+      {
+        "path": "scripts/verify-arcade-controller-repeat-authoring-gui.mjs",
+        "beforeBlob": "0a5f7a3997ecc89e9d74ed3fd9d29bf6949b25cd",
+        "afterBlob": "2a5e897702a3c38336b46491ee9c4179797c7f6f",
+        "sites": [
+          {
+            "line": 84,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor();",
+            "after": "await waitForBlocksLoaded(page);",
+            "timeout": "unchanged default"
+          },
+          {
+            "line": 230,
+            "before": "await page.getByText('Blocks loaded.', {exact: true}).waitFor({timeout: 60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout: 60000});",
+            "timeout": 60000
+          }
+        ],
+        "allOtherBytesUnchanged": true
+      },
+      {
+        "path": "scripts/verify-arcade-owned-image-authoring-browser.mjs",
+        "beforeBlob": "77fdedb8a5a76ac039756b123b41e7f0b30f2b14",
+        "afterBlob": "3992a36172a521e1187444d90a625aeedb602ea7",
+        "sites": [
+          {
+            "line": 49,
+            "before": "await page.getByText('Blocks loaded.',{exact:true}).waitFor({timeout:60000});",
+            "after": "await waitForBlocksLoaded(page, {timeout:60000});",
+            "timeout": 60000
+          }
+        ],
+        "allOtherBytesUnchanged": true
+      }
+    ],
+    "helperBeforeBlob": "8735528780678ceb3e20e8b8dc34baeb75cc5bbe",
+    "helperAfterBlob": "60d156be44bad22cfceb248c54dd5deaf333d8b8"
+  },
+  "mutationControls": {
+    "controls": [
+      {
+        "control": "original-hidden-wait",
+        "exitCode": 1,
+        "failedTests": [
+          "not ok 1 - closed Info is opened, the latest completion is observed, and the public Close control restores it"
+        ]
+      },
+      {
+        "control": "omit-open-info",
+        "exitCode": 1,
+        "failedTests": [
+          "not ok 1 - closed Info is opened, the latest completion is observed, and the public Close control restores it",
+          "not ok 3 - a later current notice is observed while Info is open",
+          "not ok 4 - historical success cannot satisfy a pending, failed or merely similar current status",
+          "not ok 5 - a missing current notice cannot be replaced by a retained historical success",
+          "not ok 7 - the existing explicit 60-second or Playwright-default status deadline is passed through unchanged"
+        ]
+      },
+      {
+        "control": "accept-any-status",
+        "exitCode": 1,
+        "failedTests": [
+          "not ok 4 - historical success cannot satisfy a pending, failed or merely similar current status"
+        ]
+      },
+      {
+        "control": "accept-historical-status",
+        "exitCode": 1,
+        "failedTests": [
+          "not ok 3 - a later current notice is observed while Info is open",
+          "not ok 4 - historical success cannot satisfy a pending, failed or merely similar current status",
+          "not ok 5 - a missing current notice cannot be replaced by a retained historical success",
+          "not ok 7 - the existing explicit 60-second or Playwright-default status deadline is passed through unchanged"
+        ]
+      },
+      {
+        "control": "omit-public-close",
+        "exitCode": 1,
+        "failedTests": [
+          "not ok 1 - closed Info is opened, the latest completion is observed, and the public Close control restores it",
+          "not ok 2 - an already-open Info popup remains open until the exact completion is read",
+          "not ok 3 - a later current notice is observed while Info is open"
+        ]
+      },
+      {
+        "control": "inflate-status-timeout",
+        "exitCode": 1,
+        "failedTests": [
+          "not ok 7 - the existing explicit 60-second or Playwright-default status deadline is passed through unchanged"
+        ]
+      }
+    ],
+    "killed": 6,
+    "survived": 0
+  },
+  "independentReplay": {
+    "tests": 32,
+    "passed": 32,
+    "failed": 0,
+    "skipped": 0,
+    "runtime": "Node24.22.3"
+  },
+  "boundary": "Controlled-locator tests execute the actual shared helper. They do not replace the mandatory production browser and original SDK authoring job."
+}

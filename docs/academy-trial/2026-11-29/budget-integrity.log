@@ -1,0 +1,14 @@
+{
+  "added": "Browser gate — Academy Python trial",
+  "entry": {
+    "n": 0,
+    "p95": null,
+    "max": null,
+    "readings": []
+  },
+  "priorEntries": 263,
+  "currentEntries": 264,
+  "allPriorBytesUnchanged": true,
+  "workflowBytesUnchanged": true,
+  "workflowSha256": "3f39115ffc7061970ed7426339c67f00b15bd8aa00e3d71f50ebedad88682ad0"
+}

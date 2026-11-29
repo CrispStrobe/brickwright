@@ -24,7 +24,12 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 import {asmExamplesFor, riscvCExamplesFor, arduinoSketchExamplesFor} from '../../lib/bw-asm/examples.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
+import {prepareCompiledBasic, compiledBasicTarget, assertCompiledBasicRoute,
+    requestCompiledBasicBuild} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
+import {stcRunFor, stcAssemblyFirmware} from '../../lib/bw-asm/stc-image.js';
+import {STC_FIRMWARE_EXAMPLES, STC_FIRMWARE_ASSET_ROOT, loadStcFirmwareExample}
+    from '../../lib/bw-asm/stc-firmware-examples.js';
 import {
     requestAssembly, requestCBuild, asmRouteFor, cRouteFor, requestRiscvCBuild, requestBasicBuild, asmTargetForDevice, ASM_DIALECTS,
     RISCV_CC_ENDPOINT,
@@ -46,6 +51,8 @@ import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view
 import downloadBlob from '../../lib/download-blob.js';
 import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resource-menu.js';
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
+import {validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
+import {PORTABLE_GPIO_PROFILES} from 'bw-board/portable-gpio.js';
 import {getCostumeDocument, inspectArtwork, applyArtwork, syncAnimationResources} from '../../lib/bw-artwork-bundle.js';
 import {captureCodeArtwork, codeArtworkMatches, retainCodeArtwork,
     captureCodeArtworkRevision, codeArtworkRevisionMatches} from '../../lib/bw-code-artwork.js';
@@ -97,12 +104,32 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
+import AcademyPanel from './academy-panel.jsx';
+import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
+import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academyRuntimeIdentity,
+    normalizeAcademyAssistance}
+    from '../../lib/academy-assessment.mjs';
+import {loadAcademyProgress, saveAcademyProgress, appendAcademyAttempt, exportAcademyProgress}
+    from '../../lib/academy-progress.mjs';
+import {exportAcademySource} from '../../lib/academy-export.mjs';
+import {ACADEMY_RECOVERY_MAX_BYTES, parseAcademyRecovery, prepareAcademyRecoveryImport}
+    from '../../lib/academy-recovery.mjs';
+import {
+    createCodeDocument, readCodeDocument, editCodeDocument, selectCodeDocumentLanguage,
+    addCodeProjection, restoreCodeDocumentState, serializeCodeDocument,
+    codeDocumentConversionRefusal, codeTargetFromSource, OWNED_CONSOLE_EXECUTION
+} from '../../lib/code-source-document.js';
 // F10: an imported MakeCode project's own files, kept in the .sb3 and marked stale once the program changes.
 import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.js';
 
 // gui.jsx's tab order: the FPGA tab follows Circuit. Stated here because the
 // handoff has to name a tab index and a wrong one silently switches to Sounds.
 const FPGA_TAB_INDEX = 5;
+
+// The upstream locale-keyed IntlProvider remounts the GUI when its language
+// changes. Keep only an owned in-memory Academy handoff for that same VM; a
+// page reload has no such handoff and uses the explicit saved-progress entry.
+const academyWorkspaceHandoffs = new WeakMap();
 
 const L10N = {
     en: {
@@ -200,6 +227,12 @@ const L10N = {
         arcRunTitle: 'Turn this Scratch project into a MakeCode Arcade game (sprites from their costumes, scripts as code) and run it in MakeCode\'s Arcade simulator',
         arcExport: '⬆ To MakeCode Arcade',
         arcExportTitle: 'Save this project as a MakeCode Arcade game that arcade.makecode.com opens',
+        gameWeb: '⬆ Playable web game (.zip)',
+        gameWebTitle: 'Export this project as an editable JavaScript game: open play.html in any browser',
+        gamePy: '⬆ Python + pygame game (.zip)',
+        gamePyTitle: 'Export this project as an editable Python game: pip install pygame, then python main.py',
+        gameDone: (f, a) => `Saved ${f}.${a ? ` ${a} block kind(s) run approximately — see README.md in the zip.` : ''}`,
+        gameRefused: r => `Not exported: these blocks have no game-runtime equivalent yet — ${r}`,
         arcDone: (f, u) => `Saved ${f} — drop it on arcade.makecode.com.${u ? ` ${u} block kind(s) have no Arcade counterpart (commented where they stood).` : ''}`,
         arcStarted: u => `Running as a MakeCode Arcade game.${u ? ` ${u} block kind(s) have no Arcade counterpart.` : ''}`,
         saveEmpty: 'Nothing to save — this tab is empty.',
@@ -223,6 +256,11 @@ const L10N = {
         fromBlocks: 'From blocks ⇨', fromBlocksTitle: 'Read the current blocks back into all languages',
         compactToBlocks: '⇦ Blocks', compactFromBlocks: 'Blocks ⇨',
         run: 'Run', runBasic: '▶ Run BASIC', runFe: '▶ Run fe', runTcl: '▶ Run Tcl', runForth: '▶ Run Forth', animationLabel: 'Animation', runViaBlocks: d => `▶ ${d} via blocks`,
+        basicC99Compile: 'Compile BASIC', basicC99Compiling: 'Compiling BASIC to C99…',
+        basicC99Emulate: 'Build C and emulate',
+        basicC99Native: 'Native C99 source is ready. Save the C file for gcc, or use crispbasic compile to build a native executable.',
+        basicC99Ready: 'C99 source is ready. The original BASIC is retained. Use the C build, flash or firmware actions for the selected target.',
+        basicC99Pico: 'Pico C99 source is ready. Build with crispbasic compile --target pico, then import its UF2/ELF. This requires the Pico SDK; the hosted SRAM compiler cannot build it.',
         runFeRiscv: '▶ fe on RISC-V', runTclRiscv: '▶ Tcl on RISC-V',
         runTclRiscvTitle: 'Build Jim Tcl with this program as C and run it on the RISC-V board', runForthRiscv: '▶ Forth on RISC-V',
         runForthRiscvTitle: 'Build zForth with this program as C and run it on the RISC-V board', runFeRiscvTitle: 'Build the fe interpreter with this program as C and run it on the RISC-V board',
@@ -243,6 +281,28 @@ const L10N = {
         basicInputExhausted: 'Program asked for INPUT but no more answers were provided.',
         basicNoPrompt: 'BASIC did not reach its ready prompt — the ROM may not have loaded.',
         basicLoading: 'Loading BASIC machine…',
+        basicEngine: 'Engine', basicCrispEngine: 'CrispBASIC (browser)', basicZ80Engine: 'BBC BASIC Z80 (retro)',
+        basicZ80Numbering: line => `BBC BASIC Z80 needs unique, increasing, unsigned whole-number line numbers on every statement (editor line ${line}). Enable Line numbers and regenerate the BASIC, or choose CrispBASIC.`,
+        basicCrispLoading: 'Loading CrispBASIC…', basicCrispRunning: 'CrispBASIC is running.',
+        basicCrispStopped: 'CrispBASIC stopped.', basicCrispStopping: 'Stopping CrispBASIC…',
+        basicCrispReset: 'Reset', basicCrispResetDone: 'CrispBASIC reset.',
+        basicCrispCompleted: code => code ? `Completed (exit ${code}).` : 'Completed.',
+        basicCrispTimeout: 'CrispBASIC reached the 60-second run limit.',
+        basicCrispOutputLimit: 'CrispBASIC reached the output limit.',
+        basicCrispSimulationLimit: 'CrispBASIC reached a circuit simulation limit.',
+        basicConnectCircuit: 'Connect Circuit',
+        basicConnectCad: 'Connect CAD motors',
+        basicConnectCadHint: 'Use the saved circuit–CAD motor connections. BASIC delays advance the circuit and CAD world together. Stop preserves the last completed physical state.',
+        basicCircuitControllers: count => `Supported Circuit controllers (${count})`,
+        basicCircuitHost: 'CrispBASIC runs in this browser and controls the simulated pins. Use the logical pin numbers below; only pins exposed by the loaded circuit are available.',
+        basicCircuitBenchVoltage: 'bench voltage',
+        basicPortableLibrary: 'Portable BASIC ↔ pseudocode',
+        basicPortableHint: 'Use the qualified portable subset when switching between BASIC and pseudocode. Regenerate from blocks to apply this choice to generated BASIC. Circuit calls need Connect Circuit to run. Portable pseudocode retains its CrispBASIC requirement when saved; To blocks and other runtimes refuse it. Toggle reverses the requested output level. Unsupported operations are reported as conversion errors.',
+        basicCrispError: 'CrispBASIC could not finish this program.',
+        basicInputLine: 'Program input', basicInputKey: 'One character (empty for Enter)',
+        basicInputSend: 'Send', basicInputEnd: 'End input',
+        basicInputKeyError: 'Enter one Latin-1 character, or leave the field empty for Enter.',
+        basicCrispScope: 'Text, input and basic VDU drawing. Connect Circuit enables digital pins and simulated time on the current circuit; Connect CAD motors also drives its connected mechanical joints. Physical hardware, files, graphics queries, sound and source debugging are unavailable. Runs stop after 60 seconds.',
         basic8086Building: 'Compiling BASIC for the 8086 in this browser…',
         basicRealDosBuilding: 'Compiling BASIC and preparing a real MS-DOS 2.0 boot disk…',
         basicRealDosFailed: (m) => `Could not prepare the MS-DOS boot disk: ${m}`,
@@ -285,6 +345,9 @@ const L10N = {
         stop: 'Stop',
         codeInput: 'Program input', codeInputSend: 'Send',
         codeConsolePython: 'Python console · Skulpt', codeConsoleJs: 'JavaScript console',
+        jsProgram: 'JavaScript generation', jsClassic: 'Classic source', jsConsole: 'Console program',
+        jsGenerationHint: 'Choose the JavaScript generated from blocks or Pseudo. This setting preserves authored JavaScript.',
+        jsConsoleHint: 'Console programs support input and waits. Keep editing and running this JavaScript; conversion back to blocks is unavailable.',
         codeStopped: 'Stopped.', codeNoOutput: '(no output)',
         codeTimeout: 'Stopped after 4 seconds of execution. Time spent waiting for input does not count.',
         codeOutputLimit: 'Stopped: the console output limit (65,536 characters) was reached.',
@@ -314,7 +377,7 @@ const L10N = {
         stWarn: w => `Loaded with warnings — ${w}`,
         foreverLoop: 'This project has a forever (game) loop, so it runs in the blocks — press the green flag to play it. For a text run, try an algorithmic example (quiz, operators, 2048, …).',
         cNote: 'C for the STC12 / 8051. Paste your own firmware and press ⇦ To blocks, or compile it to a .hex with stc-compiler.vercel.app. One 8051 gap to know: tone (set <buzzer> to N hz) has no STC12 driver yet — it compiles to a SILENT no-op on the 8051 (and on the Pico), with no error; only the Arduino/AVR build makes sound. On the 8086 the C compiles and runs locally (SmallerC + the in-browser assembler); drive the 8255’s pins with the port-I/O primitives bw_outb(port, value) and bw_inb(port) — cdecl, 16-bit args, caller cleans — the same ones the generated C uses. Keep scalar variables and parameters unsigned (word-wide), not unsigned char: reading a byte value makes SmallerC emit MOVZX, an 80386 instruction the 8086 assembler refuses.',
-        basicNote: 'Runs BBC BASIC (R.T. Russell, zlib) or 6502 BASIC (derived from MIT-licensed source). Toggle profile and line numbers above. Multi-WHEN programs cannot be shown (BASIC is single-threaded). The BBC BASIC machine is cross-checked against R.T. Russell\'s BBCSDL reference interpreter by the twin-run oracle.',
+        basicNote: 'BBC BASIC runs in CrispBASIC, the restricted browser build of R.T. Russell’s BBCSDL interpreter. Choose BBC BASIC Z80 for the retro machine, or the 6502/8086 profiles for those targets. VDU rendering supports text and basic drawing; full graphics compatibility, graphics queries, files, sound and source debugging are unavailable in CrispBASIC. Connect Circuit enables digital GPIO and simulated time on the active supported circuit; analog I/O, PWM and physical-board execution are unavailable. Conversion to blocks still supports only the reader’s documented subset. Multi-WHEN programs cannot be shown (BASIC is single-threaded).',
         asmNote: 'Write assembly or view the compiled listing. Source mode: write per-device assembly and assemble+run — the 6502/Z80/8086 benches boot the image directly. TWO ASSEMBLERS, and which one runs is always in the status line: 8086 assembly is built IN THIS BROWSER (no network, MASM syntax), while 8051/6502/Z80/AVR go to the hosted toolchain. Listing mode: generated read-only evidence, linked locally for bundled 8051 targets and explicitly hosted for unsupported targets. To blocks: 8086 assembly that ▶ Run on 8086 produced reads back; anything else is refused by name, with a count.',
         asmLifted: n => `${n} assembly statement(s) read back into the dialect`,
         asmLiftRefused: (why, n) => `Not read back: ${why}${n ? ` (${n} statement(s) before it were)` : ''}`,
@@ -324,6 +387,10 @@ const L10N = {
         asmModeLabel: 'Mode:', asmSource: 'Source (editable)', asmListing: 'Listing (from compiler)',
         asmBlinkRunning: (machine, route) => `Blink 0 is running on ${machine} · ${route}`,
         asmExampleLabel: 'Example:', asmExamplePick: 'choose…',
+        stcFirmwareLabel: 'Firmware circuit:',
+        stcFirmwareReplace: name => `Open "${name}"? This replaces the current project, code and circuit. Save any work you want to keep first.`,
+        stcFirmwareLoading: 'Loading firmware and circuit…',
+        stcFirmwareSources: 'Sources, patches and licences',
         asmExampleReplace: 'Replace what is in the assembly editor?',
         asmExampleLoaded: n => `Loaded "${n}". Press Assemble & Run to build it.`,
         assembleAndRun: '🔩 Assemble & Run',
@@ -559,6 +626,12 @@ const L10N = {
         arcRunTitle: 'Dieses Scratch-Projekt in ein MakeCode-Arcade-Spiel umwandeln (Figuren aus ihren Kostümen, Skripte als Code) und im MakeCode-Arcade-Simulator ausführen',
         arcExport: '⬆ Zu MakeCode Arcade',
         arcExportTitle: 'Dieses Projekt als MakeCode-Arcade-Spiel speichern, das arcade.makecode.com öffnet',
+        gameWeb: '⬆ Spielbares Web-Spiel (.zip)',
+        gameWebTitle: 'Dieses Projekt als bearbeitbares JavaScript-Spiel exportieren: play.html in jedem Browser öffnen',
+        gamePy: '⬆ Python-+-pygame-Spiel (.zip)',
+        gamePyTitle: 'Dieses Projekt als bearbeitbares Python-Spiel exportieren: pip install pygame, dann python main.py',
+        gameDone: (f, a) => `${f} gespeichert.${a ? ` ${a} Blockart(en) laufen nur näherungsweise — siehe README.md im Zip.` : ''}`,
+        gameRefused: r => `Nicht exportiert: Für diese Blöcke gibt es noch keine Spiel-Laufzeit — ${r}`,
         arcDone: (f, u) => `${f} gespeichert — auf arcade.makecode.com ablegen.${u ? ` Für ${u} Blockart(en) gibt es in Arcade keine Entsprechung (als Kommentar markiert).` : ''}`,
         arcStarted: u => `Läuft als MakeCode-Arcade-Spiel.${u ? ` Für ${u} Blockart(en) gibt es in Arcade keine Entsprechung.` : ''}`,
         saveEmpty: 'Nichts zu speichern — dieser Tab ist leer.',
@@ -582,6 +655,11 @@ const L10N = {
         fromBlocks: 'Von Blöcken ⇨', fromBlocksTitle: 'Das aktuelle Projekt in alle Sprachen einlesen',
         compactToBlocks: '⇦ Blöcke', compactFromBlocks: 'Blöcke ⇨',
         run: 'Ausführen', runBasic: '▶ BASIC ausführen', runFe: '▶ fe ausführen', runTcl: '▶ Tcl ausführen', runForth: '▶ Forth ausführen', animationLabel: 'Animation', runViaBlocks: d => `▶ ${d} über Blöcke`,
+        basicC99Compile: 'BASIC kompilieren', basicC99Compiling: 'BASIC wird nach C99 übersetzt…',
+        basicC99Emulate: 'C bauen und emulieren',
+        basicC99Native: 'Nativer C99-Quelltext ist bereit. Als C-Datei für gcc speichern oder mit crispbasic compile eine ausführbare Datei bauen.',
+        basicC99Ready: 'C99-Quelltext ist bereit. Das ursprüngliche BASIC bleibt erhalten. Die C-Aktionen zum Bauen, Flashen oder Laden der Firmware verwenden das gewählte Ziel.',
+        basicC99Pico: 'Pico-C99-Quelltext ist bereit. Mit crispbasic compile --target pico bauen und UF2/ELF importieren. Dafür ist das Pico SDK nötig; der gehostete SRAM-Compiler kann es nicht bauen.',
         runFeRiscv: '▶ fe auf RISC-V', runTclRiscv: '▶ Tcl auf RISC-V',
         runTclRiscvTitle: 'Jim Tcl mit diesem Programm als C bauen und auf dem RISC-V-Board ausführen', runForthRiscv: '▶ Forth auf RISC-V',
         runForthRiscvTitle: 'zForth mit diesem Programm als C bauen und auf dem RISC-V-Board ausführen', runFeRiscvTitle: 'Den fe-Interpreter mit diesem Programm als C bauen und auf dem RISC-V-Board ausführen',
@@ -603,6 +681,28 @@ const L10N = {
         basicInputExhausted: 'Programm hat INPUT erwartet, aber es waren keine weiteren Antworten vorhanden.',
         basicNoPrompt: 'BASIC hat seine Bereit-Eingabeaufforderung nicht erreicht — das ROM wurde möglicherweise nicht geladen.',
         basicLoading: 'BASIC-Maschine wird geladen…',
+        basicEngine: 'Engine', basicCrispEngine: 'CrispBASIC (Browser)', basicZ80Engine: 'BBC BASIC Z80 (Retro)',
+        basicZ80Numbering: line => `BBC BASIC Z80 benötigt für jede Anweisung eindeutige, aufsteigende, ganzzahlige Zeilennummern ohne Vorzeichen (Editorzeile ${line}). Zeilennummern aktivieren und BASIC neu erzeugen oder CrispBASIC wählen.`,
+        basicCrispLoading: 'CrispBASIC wird geladen…', basicCrispRunning: 'CrispBASIC läuft.',
+        basicCrispStopped: 'CrispBASIC gestoppt.', basicCrispStopping: 'CrispBASIC wird gestoppt…',
+        basicCrispReset: 'Zurücksetzen', basicCrispResetDone: 'CrispBASIC zurückgesetzt.',
+        basicCrispCompleted: code => code ? `Beendet (Exit ${code}).` : 'Beendet.',
+        basicCrispTimeout: 'CrispBASIC hat die Laufzeitgrenze von 60 Sekunden erreicht.',
+        basicCrispOutputLimit: 'CrispBASIC hat die Ausgabegrenze erreicht.',
+        basicCrispSimulationLimit: 'CrispBASIC hat eine Grenze der Schaltungssimulation erreicht.',
+        basicConnectCircuit: 'Schaltung verbinden',
+        basicConnectCad: 'CAD-Motoren verbinden',
+        basicConnectCadHint: 'Die gespeicherten Motorverbindungen zwischen Schaltung und CAD verwenden. BASIC-Wartezeiten treiben Schaltung und CAD-Welt gemeinsam voran. Stopp erhält den letzten abgeschlossenen physikalischen Zustand.',
+        basicCircuitControllers: count => `Unterstützte Schaltungscontroller (${count})`,
+        basicCircuitHost: 'CrispBASIC läuft in diesem Browser und steuert die simulierten Pins. Verwende die logischen Pinnummern unten; verfügbar sind nur die Pins der geladenen Schaltung.',
+        basicCircuitBenchVoltage: 'Spannung der Schaltung',
+        basicPortableLibrary: 'Portables BASIC ↔ Pseudocode',
+        basicPortableHint: 'Beim Wechsel zwischen BASIC und Pseudocode die geprüfte portable Teilmenge verwenden. Für erzeugtes BASIC diese Auswahl mit „Aus Blöcken“ anwenden. Schaltungsaufrufe benötigen „Schaltung verbinden“. Portabler Pseudocode behält beim Speichern seine CrispBASIC-Anforderung; „Zu Blöcken“ und andere Laufzeiten lehnen ihn ab. Umschalten kehrt den angeforderten Ausgangspegel um. Nicht unterstützte Operationen werden als Konvertierungsfehler gemeldet.',
+        basicCrispError: 'CrispBASIC konnte dieses Programm nicht beenden.',
+        basicInputLine: 'Programmeingabe', basicInputKey: 'Ein Zeichen (leer für Eingabetaste)',
+        basicInputSend: 'Senden', basicInputEnd: 'Eingabe beenden',
+        basicInputKeyError: 'Ein Latin-1-Zeichen eingeben oder das Feld für die Eingabetaste leer lassen.',
+        basicCrispScope: 'Text, Eingabe und einfache VDU-Zeichnungen. Schaltung verbinden aktiviert digitale Pins und simulierte Zeit; CAD-Motoren verbinden treibt zusätzlich die verbundenen mechanischen Gelenke an. Physische Hardware, Dateien, Grafikabfragen, Ton und Quelltext-Debugging sind nicht verfügbar. Läufe enden nach 60 Sekunden.',
         basic8086Building: 'Übersetze BASIC für den 8086 in diesem Browser…',
         basicRealDosBuilding: 'Übersetze BASIC und bereite eine echte MS-DOS-2.0-Bootdiskette vor…',
         basicRealDosFailed: (m) => `Die MS-DOS-Bootdiskette konnte nicht vorbereitet werden: ${m}`,
@@ -645,6 +745,9 @@ const L10N = {
         stop: 'Stopp',
         codeInput: 'Programmeingabe', codeInputSend: 'Senden',
         codeConsolePython: 'Python-Konsole · Skulpt', codeConsoleJs: 'JavaScript-Konsole',
+        jsProgram: 'JavaScript-Erzeugung', jsClassic: 'Klassischer Quelltext', jsConsole: 'Konsolenprogramm',
+        jsGenerationHint: 'Wählt die JavaScript-Erzeugung aus Blöcken oder Pseudo. Selbst bearbeitetes JavaScript bleibt erhalten.',
+        jsConsoleHint: 'Konsolenprogramme unterstützen Eingaben und Wartezeiten. JavaScript kann bearbeitet und ausgeführt, aber nicht zurück in Blöcke umgewandelt werden.',
         codeStopped: 'Gestoppt.', codeNoOutput: '(keine Ausgabe)',
         codeTimeout: 'Nach 4 Sekunden Ausführung gestoppt. Wartezeit auf Eingaben zählt nicht mit.',
         codeOutputLimit: 'Gestoppt: Das Ausgabelimit der Konsole (65.536 Zeichen) wurde erreicht.',
@@ -674,7 +777,7 @@ const L10N = {
         stWarn: w => `Mit Warnungen geladen — ${w}`,
         foreverLoop: 'Dieses Projekt hat eine Endlosschleife (Spiel), es läuft daher in den Blöcken — klicke die grüne Flagge zum Spielen. Für einen Text-Lauf nimm ein algorithmisches Beispiel (Quiz, Operatoren, 2048, …).',
         cNote: 'C für den STC12 / 8051. Eigene Firmware einfügen und „⇦ Zu Blöcken” drücken, oder auf stc-compiler.vercel.app zu .hex kompilieren. Eine 8051-Lücke: tone (set <buzzer> to N hz) hat noch keinen STC12-Treiber — es kompiliert auf dem 8051 (und dem Pico) zu einem STILLEN No-op, ohne Fehler; nur der Arduino/AVR-Build erzeugt Ton. Auf dem 8086 wird das C lokal kompiliert und ausgeführt (SmallerC + der In-Browser-Assembler); die Pins des 8255 werden mit den Port-I/O-Primitiven bw_outb(port, value) und bw_inb(port) angesteuert — cdecl, 16-Bit-Argumente, der Aufrufer räumt auf — dieselben, die das erzeugte C nutzt. Skalare Variablen und Parameter unsigned (wortbreit) halten, nicht unsigned char: das Lesen eines Byte-Werts lässt SmallerC MOVZX erzeugen, eine 80386-Instruktion, die der 8086-Assembler ablehnt.',
-        basicNote: 'BBC BASIC (R.T. Russell, zlib) oder 6502 BASIC (abgeleitet von MIT-lizenzierter Quelle). Profil und Zeilennummern oben umschalten. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded). Die BBC-BASIC-Maschine wird vom Twin-Run-Orakel gegen R.T. Russells BBCSDL-Referenzinterpreter gegengeprüft.',
+        basicNote: 'BBC BASIC läuft in CrispBASIC, der eingeschränkten Browser-Version von R.T. Russells BBCSDL-Interpreter. Für die Retro-Maschine BBC BASIC Z80 wählen; 6502/8086 haben eigene Profile. Die VDU-Anzeige unterstützt Text und einfache Zeichnungen. Vollständige Grafikkompatibilität, Grafikabfragen, Dateien, Ton und Quelltext-Debugging sind in CrispBASIC nicht verfügbar. Schaltung verbinden ermöglicht digitale GPIOs und simulierte Zeit in der aktiven unterstützten Schaltung; analoge Ein-/Ausgabe, PWM und Ausführung auf physischer Hardware sind nicht verfügbar. Die Umwandlung in Blöcke unterstützt weiterhin nur die dokumentierte Teilmenge des Readers. Multi-WHEN-Programme werden nicht dargestellt (BASIC ist einzel-threaded).',
         asmNote: 'Assembler schreiben oder kompiliertes Listing ansehen. Source-Modus: gerätespezifischen Assembler schreiben und assemblieren+ausführen — die 6502-/Z80-/8086-Werkbänke booten das Image direkt. ZWEI ASSEMBLER, und welcher lief, steht immer in der Statuszeile: 8086-Assembler wird IN DIESEM BROWSER gebaut (ohne Netz, MASM-Syntax), 8051/6502/Z80/AVR gehen an den gehosteten Dienst. Listing-Modus: erzeugter, schreibgeschützter Beleg, für gebündelte 8051-Ziele lokal gelinkt und für nicht unterstützte Ziele ausdrücklich gehostet. Zu Blöcken: 8086-Assembler, den ▶ Auf 8086 ausführen erzeugt hat, wird zurückgelesen; alles andere wird namentlich und gezählt abgelehnt.',
         asmLifted: n => `${n} Assembler-Anweisung(en) in den Dialekt zurückgelesen`,
         asmLiftRefused: (why, n) => `Nicht zurückgelesen: ${why}${n ? ` (${n} Anweisung(en) davor schon)` : ''}`,
@@ -684,6 +787,10 @@ const L10N = {
         asmModeLabel: 'Modus:', asmSource: 'Source (editierbar)', asmListing: 'Listing (vom Compiler)',
         asmBlinkRunning: (machine, route) => `LED 0 blinkt auf ${machine} · ${route}`,
         asmExampleLabel: 'Beispiel:', asmExamplePick: 'wählen…',
+        stcFirmwareLabel: 'Firmware-Schaltung:',
+        stcFirmwareReplace: name => `„${name}“ öffnen? Dies ersetzt Projekt, Code und Schaltung. Speichere vorher alles, was du behalten möchtest.`,
+        stcFirmwareLoading: 'Firmware und Schaltung werden geladen…',
+        stcFirmwareSources: 'Quellen, Änderungen und Lizenzen',
         asmExampleReplace: 'Inhalt des Assembler-Editors ersetzen?',
         asmExampleLoaded: n => `„${n}" geladen. Mit Assemblieren & Ausführen bauen.`,
         assembleAndRun: '🔩 Assemblieren & Ausführen',
@@ -993,7 +1100,6 @@ const readExtraLangs = () => {
         return Array.isArray(saved) ? saved.filter(l => BW_OPTIONAL_LANGS.some(([id]) => id === l)) : [];
     } catch { return []; }
 };
-const BW_AUTOSAVE_MAX = 512 * 1024;   // localStorage is ~5MB total; don't hog it
 
 const LANG_LABEL = {logo: 'Logo', sql: 'SQL', pseudocode: 'Pseudocode', python: 'Python', javascript: 'JavaScript', c: 'C', basic: 'BASIC', asm: 'ASM', micropython: 'micro:bit', nqc: 'NQC', fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'};
 
@@ -1286,14 +1392,21 @@ class PseudocodeImporter extends React.Component {
             // ever left without one — a missing buffer made activeCode()
             // undefined and crashed the tab on open.
             buffers: Object.fromEntries(Object.keys(LANG_LABEL).map(l => [l, ''])),
-            basicProfile: 'bbc', basicLineNumbers: true,
+            basicProfile: 'bbc', basicEngine: 'crispbasic', basicLineNumbers: false, basicConnectCircuit: false, basicConnectCad: false,
+            basicPortableLibrary: false,
+            basicFilename: 'editor.bas', basicOutputRunId: 0,
+            basicWarnings: [], basicGenerationFailed: false,
+            basicInputMethod: null, basicInputValue: '', basicInputError: '', basicDiagnostic: null,
+            crispBasicActive: false, basicResetting: false,
             uploads: [], status: '', conversionReport: null, busy: false, showInfo: false, showMatrix: false,
             codeNotices: [], codeNoticeId: 0,
             showArt: false, output: null, running: false, picoSimRunning: false,
             codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
             // Hardware-extension codegen options (see reference/runtime-drivers.md): the emitted
             // driver (shim / remote / on-brick), plus async/await and event-hat switches.
-            driverMode: 'shim', asyncMode: false, eventsMode: false,
+            driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic',
+            codeDocument: null, codeTarget: null, codeRuntime: null,
+            academy: null,
             spikeUsbRoute: typeof navigator !== 'undefined' &&
                 (/iPad|iPhone|Android/i.test(navigator.userAgent) ||
                     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'bridge' : 'direct',
@@ -1356,6 +1469,8 @@ class PseudocodeImporter extends React.Component {
         this.openCodeFile = this.openCodeFile.bind(this);
         this.saveCodeFile = this.saveCodeFile.bind(this);
         this._autosaveTimer = null;
+        this._academyRequestSerial = 0;
+        this._onAcademyBeforeUnload = event => this.onAcademyBeforeUnload(event);
     }
 
     onHardwareState = () => this.forceUpdate();
@@ -1486,6 +1601,7 @@ class PseudocodeImporter extends React.Component {
     };
 
     componentDidMount () {
+        window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onStopCodeRun);
         this.bindCodeStopRuntime();
         this._unmounted = false;
@@ -1524,10 +1640,7 @@ class PseudocodeImporter extends React.Component {
                 if (src) {
                     if (src !== this.state.buffers.pseudocode) {
                         this._publishControlsFor(src);
-                        this.setState(s => ({
-                            lang: 'pseudocode',
-                            buffers: {...s.buffers, pseudocode: src}
-                        }));
+                        this.setState(this.authoredCodeState('pseudocode', src));
                     }
                     delete vm.runtime.bwPseudocodeSource;
                     return true;
@@ -1547,11 +1660,14 @@ class PseudocodeImporter extends React.Component {
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
-                this.setState(st => ({
-                    lang: saved.lang,
-                    ...this.restoreCodeBuffer(st, saved),
+                const restored = this.codeDocumentState(saved);
+                this.setState({
+                    ...restored,
+                    ...this.restoreStandaloneBasic({...this.state, ...restored}, saved),
                     status: this.L.restored(LANG_LABEL[saved.lang] || saved.lang)
-                }));
+                });
+            } else if (this._codeRestoreError) {
+                this.setState({status: this._codeRestoreError});
             }
         }
         // If a device is already set (e.g. from a loaded project), fetch the
@@ -1565,12 +1681,15 @@ class PseudocodeImporter extends React.Component {
         // buffer minus the last keystrokes — flush synchronously. LOADED: the
         // restored autosave is in localStorage but this mounted editor still
         // shows the old buffer; a loaded PROJECT wins over anything unsaved.
-        this._onBundleCollect = () => {
+        this._onBundleCollect = event => {
             if (this._autosaveTimer) {
                 clearTimeout(this._autosaveTimer);
                 this._autosaveTimer = null;
             }
-            this.writeAutosave();
+            if (!this.writeAutosave()) {
+                event?.detail?.refuseCodeSave?.(this._codeSaveError || this._codeRestoreError ||
+                    'Current Code source could not be saved.');
+            }
         };
         window.addEventListener('bw-project-bundle-collect', this._onBundleCollect);
 
@@ -1596,14 +1715,13 @@ class PseudocodeImporter extends React.Component {
             // An NQC example (the Robot Lab's RCX models) goes into the NQC buffer as text:
             // the pane compiles and downloads it itself.
             if (event.detail.lang === 'nqc') {
-                this.setState({lang: 'nqc', output: null, status: '', buffers: {...this.state.buffers, nqc: code}});
+                this.setState({...this.authoredCodeState('nqc', code), output: null, status: ''});
                 return;
             }
             this._animationImport = null;
             this._makeCodeRequest = null;
             this._codeArtwork = null;
-            this.setState({lang: 'pseudocode', output: null, status: '',
-                buffers: {...this.state.buffers, pseudocode: code}}, () => {
+            this.setState({...this.authoredCodeState('pseudocode', code), output: null, status: ''}, () => {
                 const complete = typeof event.detail.onComplete === 'function' ? event.detail.onComplete : () => {};
                 Promise.resolve(this.compile({strict: typeof event.detail.onComplete === 'function'}))
                     .then(() => complete({ok: true}), error => {
@@ -1666,21 +1784,28 @@ class PseudocodeImporter extends React.Component {
                 const reason = event.detail.reason || event.detail.report?.action || outcome;
                 return `Project blocks loaded; Brickwright state${version} was not applied: ${reason}`;
             };
+            if (refused) {
+                // A rejected sidecar must preserve the live document, including
+                // edits that have not reached the debounced autosave yet.
+                this.setState({status: refusal()});
+                return;
+            }
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
-                this.setState(st => ({
-                    lang: saved.lang,
-                    ...this.restoreCodeBuffer(st, saved),
+                const restored = this.codeDocumentState(saved);
+                this.setState({
+                    ...restored,
+                    ...this.restoreStandaloneBasic({...this.state, ...restored}, saved),
                     status: refused
                         ? refusal()
                         : this.L.restored(LANG_LABEL[saved.lang] || saved.lang)
-                }));
+                });
             } else if (outcome === 'legacy' || outcome === 'loaded') {
+                this._codeRestoreError = null;
                 this.publishGameControls(null);
                 this.setState({
-                    lang: 'pseudocode',
-                    buffers: Object.fromEntries(Object.keys(LANG_LABEL).map(l => [l, ''])),
+                    ...this.codeDocumentState(createCodeDocument()),
                     status: ''
                 });
             } else if (refused) {
@@ -1696,6 +1821,8 @@ class PseudocodeImporter extends React.Component {
             this.props.onPendingBundleHandled();
         }
         this.props.onReady();
+        this.restoreAcademyWorkspace();
+        if (this.props.academyRequest) this.openAcademyRequest(this.props.academyRequest);
     }
 
     /**
@@ -1752,6 +1879,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentDidUpdate (prevProps, prevState) {
+        this.updateAcademyOwnership(prevProps, prevState);
+        if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
+            this.openAcademyRequest(this.props.academyRequest);
+        }
         const hardware = this._picoBasicHardware;
         if (hardware && (prevProps.vm !== this.props.vm || this.state.lang !== 'basic' ||
             this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
@@ -1760,8 +1891,11 @@ class PseudocodeImporter extends React.Component {
             !this.allowsCodeLanguage(this.state.lang)) {
             this.setState({lang: 'pseudocode', output: null, emptyTabOffer: null, langMenuOpen: false});
         }
-        if (prevProps.vm !== this.props.vm) {
+        if (prevProps.vm !== this.props.vm || prevState.codeTarget !== this.state.codeTarget) {
             this.disposeCodeRun();
+            if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
+        }
+        if (prevProps.vm !== this.props.vm) {
             this.bindCodeStopRuntime();
         }
         if (prevProps.vm !== this.props.vm || prevState.lang !== this.state.lang ||
@@ -1785,8 +1919,9 @@ class PseudocodeImporter extends React.Component {
         // once per keystroke. Watches the ACTIVE tab, both its language and
         // its text, so switching tabs re-saves under the new language.
         const activeBuffer = this.state.lang === 'basic' ? this.standaloneBasicProfile()?.id || 'basic' : this.state.lang;
-        if (prevState.lang !== this.state.lang || prevState.basicProfile !== this.state.basicProfile ||
-            prevState.buffers[activeBuffer] !== this.state.buffers[activeBuffer]) {
+        if (!this.academyOwnsDocument() && (prevState.codeDocument !== this.state.codeDocument || prevState.lang !== this.state.lang ||
+            prevState.basicProfile !== this.state.basicProfile ||
+            prevState.buffers[activeBuffer] !== this.state.buffers[activeBuffer])) {
             if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
             this._autosaveTimer = setTimeout(() => {
                 this._autosaveTimer = null;
@@ -1799,10 +1934,37 @@ class PseudocodeImporter extends React.Component {
         try {
             const raw = localStorage.getItem(BW_AUTOSAVE_KEY);
             if (!raw) return null;
-            const v = JSON.parse(raw);
-            if (!v || !CODE_FILES[v.lang] || typeof v.code !== 'string' || !v.code.trim()) return null;
-            return v;
-        } catch { return null; }   // absent, unparseable, or a shape we no longer write
+            const document = readCodeDocument(JSON.parse(raw));
+            this._codeRestoreError = null;
+            return document;
+        } catch (error) {
+            this._codeRestoreError = `Could not restore Code: ${error.message}. The saved source is retained.`;
+            return null;
+        }
+    }
+
+    /**
+     * Drafts that live beside the authored document: ASM/NQC and standalone
+     * BASIC profile buffers are edited independently, and a machine that hides
+     * a language keeps its authored text (hiddenCodeDrafts). A document state
+     * rebuilds every view buffer, so carry these across it.
+     */
+    withRetainedDrafts (next, state, lang = state.lang, target = this.codeDevice()) {
+        const own = next.codeDocument && next.codeDocument.lang;
+        const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '', sql: state.buffers.sql ?? '',
+            logo: state.buffers.logo ?? '', ...standaloneBasicDrafts(state.buffers)};
+        const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) => key !== own && value));
+        return {...next, buffers: {...next.buffers, ...keep,
+            ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
+    }
+
+    /** A restored document whose generation options name a standalone Pico BASIC profile. */
+    restoreStandaloneBasic (state, document) {
+        const profile = document.lang === 'basic' && document.generationOptions &&
+            document.generationOptions.basicProfile;
+        if (!profile) return {};
+        const restored = this.restoreCodeBuffer(state, {lang: 'basic', code: document.code, profile});
+        return restored.basicProfile ? restored : {};
     }
 
     restoreCodeBuffer (state, saved) {
@@ -1815,20 +1977,649 @@ class PseudocodeImporter extends React.Component {
         return {buffers: {...state.buffers, [saved.lang]: saved.code}};
     }
 
-    writeAutosave () {
-        const lang = this.state.lang;
-        const profile = lang === 'basic' ? this.standaloneBasicProfile()?.id : undefined;
-        const code = this.state.buffers[profile || lang] || '';
+    async loadAcademyPack () {
+        const module = await import(/* webpackChunkName: "academy-python-trial" */ '../../lib/academy/pack.json');
+        return module.default || module;
+    }
+
+    onAcademyBeforeUnload (event) {
+        // The platform cannot promise to finish asynchronous storage work while
+        // unloading. Warn only while this session has work that is not durable.
+        if (!this._academyRestoring && (!this._academyRecord ||
+            !(this._academyDirty || this._academyDraftTimer || this._academySaveTask ||
+            this._academySaveError || Object.keys(this._academyTransientDrafts || {}).length))) return;
+        event.preventDefault();
+        event.returnValue = '';
+    }
+
+    retainAcademyWorkspace () {
+        // A failed project commit can replace the VM's project without a
+        // bundle-loaded event. Preserve the draft, but never hand its retired
+        // document back to the replacement project during a locale remount.
+        if (this.state.codeDocument === this._academyOwnedDocument) this.captureAcademyDraft();
+        const saved = this._academyRecord ? this.persistAcademyProgress() : Promise.resolve(false);
+        if (!this.academyOwnsDocument() || !this._academyPrevious) return;
+        const handoff = {vm: this.props.vm, stage: this._academyStage,
+            previous: this._academyPrevious, pack: this._academyPack,
+            sourceState: this.codeDocumentState(this.codeDocumentSnapshot()),
+            lessonId: this.state.academy.lessonId, activityId: this.state.academy.activityId,
+            transientDrafts: this._academyTransientDrafts, storage: this._academyStorage,
+            requestSerial: this._academyRequestSerial};
+        // The old owner may still be writing the last draft. The replacement
+        // must receive its acknowledged revision before attempting another save.
+        handoff.ready = Promise.resolve(saved).then(() => ({record: this._academyRecord,
+            writable: this._academyWritable, error: this._academySaveError}));
+        academyWorkspaceHandoffs.set(this.props.vm, handoff);
+    }
+
+    restoreAcademyWorkspace () {
+        const handoff = academyWorkspaceHandoffs.get(this.props.vm);
+        if (!handoff) return Promise.resolve(false);
+        academyWorkspaceHandoffs.delete(this.props.vm);
+        const restoring = (async () => {
+            const saved = await handoff.ready;
+            if (this._unmounted || this.props.vm !== handoff.vm ||
+                !handoff.stage?.isStage || handoff.stage.isOriginal === false ||
+                this.props.vm.runtime?.getTargetForStage?.() !== handoff.stage ||
+                this.state.academy || this._academyOpening) return false;
+            // A project/bundle/source loaded during the remount takes priority.
+            // Reopen only over the exact retained ordinary Code document.
+            const previousDocument = handoff.previous.state.codeDocument;
+            try {
+                if (serializeCodeDocument(this.codeDocumentSnapshot()) !== serializeCodeDocument(previousDocument)) return false;
+            } catch { return false; }
+            this._academyPack = handoff.pack;
+            this._academyRecord = saved.record;
+            this._academyWritable = saved.writable;
+            this._academySaveError = saved.error;
+            this._academyStorage = handoff.storage;
+            this._academyTransientDrafts = handoff.transientDrafts;
+            this._academyPrevious = handoff.previous;
+            this._academyRequestSerial = handoff.requestSerial;
+            this._academyVm = this.props.vm;
+            this._academyStage = handoff.stage;
+            this._academyOwnedDocument = handoff.sourceState.codeDocument;
+            this._academyRetiredDocument = null;
+            this._academyCheckRequestId = null;
+            this._academyNextCheck = null;
+            this.setState({...handoff.sourceState,
+                academy: {lessonId: handoff.lessonId, activityId: handoff.activityId, record: saved.record,
+                    result: null, choiceId: '', detached: false, notice: '', saveError: saved.error,
+                    saveStatus: saved.error || Object.keys(handoff.transientDrafts || {}).length ? 'unsaved' : 'saved'},
+                libraryProgram: null, libraryTarget: null, cp1Active: false, cardiacActive: false,
+                kim1Active: false, microtronicActive: false, asmRunDevice: null, importedPython: true,
+                authoredSources: {python: handoff.sourceState.buffers.python}, output: null, status: '',
+                busy: false, running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '',
+                codeRunLabel: '', conversionReport: null}, () => {
+                this.captureAcademyDraft();
+                this.persistAcademyProgress();
+            });
+            return true;
+        })();
+        this._academyRestoring = restoring;
+        return restoring.finally(() => {
+            if (this._academyRestoring === restoring) this._academyRestoring = null;
+        });
+    }
+
+    academyContext (state = this.state) {
+        const academy = state.academy;
+        const pack = this._academyPack;
+        if (!academy || !pack) return null;
+        const lesson = pack.lessons.find(item => item.id === academy.lessonId);
+        const activity = lesson?.activities.find(item => item.id === academy.activityId);
+        if (!lesson || !activity) return null;
+        return {pack, lesson, activity, locale: academyLocale(this.props.locale),
+            source: state.buffers.python || '', sourceRevision: state.codeDocument?.revision,
+            assistance: normalizeAcademyAssistance(this._academyRecord?.assistance[activity.id])};
+    }
+
+    academyOwnsDocument (state = this.state) {
+        // Stop and sprite reordering rebuild runtime.targets without loading a
+        // project. The original Stage object survives those operations; an
+        // accepted replacement creates another Stage, even with the same ID.
+        // No Stage means that project ownership cannot safely be established.
+        return Boolean(state.academy && !state.academy.detached && this._academyVm === this.props.vm &&
+            this._academyStage && this._academyStage.isStage && this._academyStage.isOriginal !== false &&
+            this._academyStage === this.props.vm.runtime?.getTargetForStage?.() &&
+            state.codeDocument === this._academyOwnedDocument && state.lang === 'python' &&
+            state.codeDocument?.runtime === 'skulpt' && state.codeDocument?.target === null &&
+            state.buffers.python === state.codeDocument.code && !state.libraryProgram && !state.libraryTarget &&
+            !state.cp1Active && !state.cardiacActive && !state.kim1Active && !state.microtronicActive);
+    }
+
+    async openAcademyRequest (request) {
+        if (!request || typeof request.lessonId !== 'string') return;
+        if (this._academyRestoring) await this._academyRestoring;
+        if (this._unmounted) return;
+        const opening = {request, vm: this.props.vm, document: this.state.codeDocument,
+            stage: this.props.vm.runtime?.getTargetForStage?.(), lang: this.state.lang, source: this.activeCode()};
+        this._academyOpening = opening;
         try {
-            if (!code.trim()) {
-                // Only drop the record if it is THIS tab's — emptying the C tab
-                // must not throw away saved pseudocode.
-                const cur = this.readAutosave();
-                if (cur && cur.lang === lang && cur.profile === profile) localStorage.removeItem(BW_AUTOSAVE_KEY);
-            } else if (code.length <= BW_AUTOSAVE_MAX) {
-                localStorage.setItem(BW_AUTOSAVE_KEY, JSON.stringify({lang, code, profile}));
+            const pack = await this.loadAcademyPack();
+            if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
+                !opening.stage?.isStage || opening.stage.isOriginal === false ||
+                this.props.vm.runtime?.getTargetForStage?.() !== opening.stage) return;
+            const requestedLesson = pack.lessons.find(item => item.id === request.lessonId);
+            if (!requestedLesson) throw new Error('unknown-lesson');
+            if (!this.academyOwnsDocument()) {
+                if (opening.source.trim() && !(await confirmAsync(academyUI(this.props.locale).openConfirm))) return;
+                if (this._unmounted || this._academyOpening !== opening || this.props.vm !== opening.vm ||
+                    !opening.stage?.isStage || opening.stage.isOriginal === false ||
+                    this.props.vm.runtime?.getTargetForStage?.() !== opening.stage) return;
+                if (this.state.codeDocument !== opening.document || this.state.lang !== opening.lang ||
+                    this.activeCode() !== opening.source) {
+                    this.setState({status: academyUI(this.props.locale).changedWhileOpening});
+                    return;
+                }
+                if (this._autosaveTimer) clearTimeout(this._autosaveTimer);
+                this._autosaveTimer = null;
+                const saved = this.writeAutosave();
+                if (!saved && opening.source.length) {
+                    this.setState({status: this._codeSaveError || this._codeRestoreError ||
+                        academyUI(this.props.locale).storageError});
+                    return;
+                }
+                const state = this.state;
+                // Keep the prior source owner and independent machine drafts,
+                // without reviving an old run or its output on return.
+                const retained = this.codeDocumentState(this.codeDocumentSnapshot());
+                for (const key of ['lang', 'buffers', 'authoredSources', 'importedPython', 'libraryProgram',
+                    'libraryTarget', 'cp1Active', 'cardiacActive', 'kim1Active', 'microtronicActive',
+                    'asmRunDevice', 'asmMode', 'asmDialect', 'asmListing', 'basicProfile', 'basicEngine',
+                    'basicLineNumbers', 'basicPortableLibrary', 'basicFilename']) retained[key] = state[key];
+                this._academyPrevious = {vm: this.props.vm, stage: opening.stage, state: retained,
+                    restoreError: this._codeRestoreError, saveError: this._codeSaveError};
             }
-        } catch { /* private mode, or the quota is full: autosave is a courtesy */ }
+            this._academyPack = pack;
+            if (!this._academyRecord || this._academyRecord.packId !== pack.id) {
+                try { this._academyStorage = localStorage; } catch { this._academyStorage = null; }
+                const restored = loadAcademyProgress(this._academyStorage, pack);
+                this._academyRecord = restored.record;
+                this._academyWritable = restored.writable;
+                this._academySaveError = restored.error;
+            }
+            const selection = this._academyRecord.selection;
+            const lesson = request.resume === true && selection ?
+                pack.lessons.find(item => item.id === selection.lessonId) || requestedLesson : requestedLesson;
+            const activityId = request.activityId || (selection?.lessonId === lesson.id && selection.activityId);
+            this.selectAcademyActivity(lesson.id,
+                lesson.activities.find(item => item.id === activityId)?.id || lesson.activities[0].id);
+        } catch (error) {
+            if (!this._unmounted && this._academyOpening === opening) {
+                this.setState({status: academyUI(this.props.locale).loadFailed});
+            }
+        } finally {
+            if (this._academyOpening === opening) {
+                this._academyOpening = null;
+                this.props.onAcademyRequestHandled(request.requestId);
+            }
+        }
+    }
+
+    selectAcademyActivity (lessonId, activityId, {reset = false} = {}) {
+        if (!this._academyPrevious || this._academyPrevious.vm !== this.props.vm ||
+            !this._academyPrevious.stage?.isStage || this._academyPrevious.stage.isOriginal === false ||
+            this._academyPrevious.stage !== this.props.vm.runtime?.getTargetForStage?.()) return false;
+        const pack = this._academyPack;
+        const lesson = pack?.lessons.find(item => item.id === lessonId);
+        const activity = lesson?.activities.find(item => item.id === activityId);
+        const asset = pack?.codeAssets.find(item => item.id === (activity?.starterRef || activity?.exampleRef));
+        if (!lesson || !activity || !asset || typeof asset.source !== 'string') return false;
+        if (!reset && this.academyOwnsDocument()) this.captureAcademyDraft();
+        this._academyCheckRequestId = null;
+        this.disposeCodeRun();
+        const draft = activity.kind === 'code' &&
+            (this._academyTransientDrafts?.[activity.id] || this._academyRecord.drafts[activity.id]);
+        const source = draft ? draft.source : asset.source;
+        const document = createCodeDocument({lang: 'python', code: source, target: null, runtime: 'skulpt'});
+        if (draft) document.revision = draft.sourceRevision + 1;
+        const sourceState = this.codeDocumentState(document);
+        this._academyOwnedDocument = sourceState.codeDocument;
+        this._academyVm = this.props.vm;
+        this._academyStage = this._academyPrevious.stage;
+        this._academyRetiredDocument = null;
+        const record = {...this._academyRecord, selection: {lessonId, activityId}};
+        // Revisiting a prediction after its worked example cannot be presented
+        // as an unseen prediction. Locale switches retain the same assistance.
+        if (activity.kind === 'workedExample') {
+            const prediction = lesson.activities.find(item => item.kind === 'prediction');
+            if (prediction) record.assistance = {...record.assistance, [prediction.id]:
+                normalizeAcademyAssistance({...record.assistance[prediction.id], workedExampleRevealed: true})};
+        }
+        this._academyRecord = record;
+        this.setState({...sourceState, academy: {lessonId, activityId, record,
+            result: null, choiceId: '', detached: false, notice: '', saveStatus: 'unsaved',
+            saveError: this._academySaveError || null},
+        libraryProgram: null, libraryTarget: null, cp1Active: false, cardiacActive: false,
+        kim1Active: false, microtronicActive: false, asmRunDevice: null, importedPython: true,
+        authoredSources: {python: source}, output: null, status: '', langMenuOpen: false,
+        busy: false, running: false, conversionReport: null}, () => {
+            this.captureAcademyDraft();
+            this.persistAcademyProgress();
+        });
+        return true;
+    }
+
+    captureAcademyDraft (state = this.state) {
+        const context = this.academyContext(state);
+        if (!context || context.activity.kind !== 'code' || state.lang !== 'python') return;
+        const draft = {source: context.source, sourceRevision: context.sourceRevision,
+            locale: context.locale, semanticRevision: context.lesson.semanticRevision,
+            translationVersion: context.lesson.localeRevisions[context.locale].revision};
+        if (context.source.length > 65536) {
+            this._academyTransientDrafts = {...this._academyTransientDrafts, [context.activity.id]: draft};
+            if (!this._unmounted) this.setState(current => current.academy ? {
+                academy: {...current.academy, saveStatus: 'unsaved'}} : null);
+            return;
+        }
+        if (this._academyTransientDrafts) delete this._academyTransientDrafts[context.activity.id];
+        this._academyRecord = {...this._academyRecord, drafts: {...this._academyRecord.drafts,
+            [context.activity.id]: draft}};
+        this._academyDirty = true;
+    }
+
+    updateAcademyOwnership (prevProps, prevState) {
+        if (!this.state.academy) return;
+        if (!this.academyOwnsDocument() && !this.state.academy.detached) {
+            const previousOwned = prevState.codeDocument === this._academyOwnedDocument;
+            if (this.state.codeDocument === this._academyOwnedDocument) {
+                this._academyRetiredDocument = this._academyOwnedDocument;
+            }
+            this._academyOwnedDocument = null;
+            this._academyVm = null;
+            this._academyStage = null;
+            this._academyPrevious = null;
+            this._academyCheckRequestId = null;
+            if (previousOwned) this.captureAcademyDraft(prevState);
+            this.disposeCodeRun();
+            this.setState(state => ({academy: {...state.academy, detached: true, result: null,
+                record: this._academyRecord}}));
+            this.persistAcademyProgress();
+        } else if (prevProps.locale !== this.props.locale) {
+            this._academyCheckRequestId = null;
+            this.setState(state => ({academy: {...state.academy, result: null, choiceId: ''}}));
+        }
+    }
+
+    persistAcademyProgress () {
+        this._academyDirty = true;
+        if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
+        this._academyDraftTimer = null;
+        if (this._academySaveTask) return this._academySaveTask;
+        if (!this._academyWritable) {
+            if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                record: this._academyRecord, saveStatus: 'unsaved', saveError: this._academySaveError}} : null);
+            return Promise.resolve(false);
+        }
+        const task = async () => {
+            while (this._academyDirty) {
+                this._academyDirty = false;
+                const snapshot = this._academyRecord;
+                if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                    record: this._academyRecord, saveStatus: 'saving'}} : null);
+                const saved = await saveAcademyProgress(this._academyStorage, snapshot);
+                if (!saved.ok) {
+                    this._academySaveError = saved.error;
+                    this._academyWritable = false;
+                    if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                        record: this._academyRecord, saveStatus: 'unsaved', saveError: saved.error}} : null);
+                    return false;
+                }
+                const changed = this._academyRecord !== snapshot;
+                this._academyRecord = changed ? {...this._academyRecord, revision: saved.record.revision} : saved.record;
+                this._academyDirty = changed;
+                this._academySaveError = null;
+                if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                    record: this._academyRecord, saveStatus: Object.keys(this._academyTransientDrafts || {}).length ? 'unsaved' :
+                        changed ? 'saving' : 'saved', saveError: null}} : null);
+            }
+            return true;
+        };
+        this._academySaveTask = task().finally(() => { this._academySaveTask = null; });
+        return this._academySaveTask;
+    }
+
+    academyCurrentAttempt (requestId = this._academyCheckRequestId) {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'code' || !requestId) return null;
+        try { return createAcademyAttempt({...context, requestId}); } catch { return null; }
+    }
+
+    async checkAcademyActivity () {
+        if (!this.academyOwnsDocument() || this.state.running) return;
+        const requestId = `academy-${Date.now()}-${++this._academyRequestSerial}`;
+        this._academyCheckRequestId = requestId;
+        const attempt = this.academyCurrentAttempt(requestId);
+        if (!attempt) {
+            this.setState(state => ({academy: {...state.academy, result: {status: 'unsupported'}}}));
+            return;
+        }
+        this.captureAcademyDraft();
+        this.setState(state => ({academy: {...state.academy, result: null}}));
+        // One-shot internal handoff: React's ordinary onClick event is never
+        // interpreted as a grading request by run().
+        this._academyNextCheck = attempt;
+        await this.run();
+    }
+
+    finishAcademyCheck (attempt, execution) {
+        if (this._unmounted || this._academyRecord?.packId !== attempt.packId) return;
+        const result = gradeAcademyOutput(attempt, execution, this.academyCurrentAttempt());
+        this._academyRecord = appendAcademyAttempt(this._academyRecord, attempt.activityId, result);
+        this.setState(state => state.academy ? {academy: {...state.academy, record: this._academyRecord,
+            ...(state.academy.activityId === attempt.activityId && this._academyCheckRequestId === attempt.requestId
+                ? {result} : {})}} : null);
+        this.persistAcademyProgress();
+    }
+
+    chooseAcademyPrediction (choiceId) {
+        const context = this.academyContext();
+        if (!this.academyOwnsDocument() || context?.activity.kind !== 'prediction' ||
+            !context.activity.choices.some(choice => choice.id === choiceId)) return;
+        this.setState(state => ({academy: {...state.academy, choiceId, result: null}}));
+    }
+
+    checkAcademyPrediction () {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'prediction') return;
+        const choiceId = this.state.academy.choiceId;
+        if (!context.activity.choices.some(choice => choice.id === choiceId)) return;
+        const grade = gradeAcademyPrediction({activity: context.activity, choiceId, assistance: context.assistance});
+        const result = {...grade, packId: context.pack.id, packVersion: context.pack.contentVersion,
+            packDigest: context.pack.packDigest,
+            lessonId: context.lesson.id, activityId: context.activity.id, semanticRevision: context.lesson.semanticRevision,
+            locale: context.locale, translationVersion: context.lesson.localeRevisions[context.locale].revision,
+            source: context.source, sourceRevision: context.sourceRevision,
+            graderVersion: 'academy-prediction-v1', requestId: `prediction-${Date.now()}-${++this._academyRequestSerial}`,
+            runtimeIdentity: academyRuntimeIdentity(context.pack)};
+        this._academyRecord = appendAcademyAttempt(this._academyRecord, context.activity.id, result);
+        this._academyRecord = {...this._academyRecord, assistance: {...this._academyRecord.assistance,
+            [context.activity.id]: {...context.assistance, workedExampleRevealed: true}}};
+        this.setState(state => ({academy: {...state.academy, result, record: this._academyRecord}}));
+        this.persistAcademyProgress();
+    }
+
+    revealAcademyAssistance (hintId, solution = false) {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument() || context.activity.kind !== 'code') return;
+        if (!solution && !context.activity.hints.some(hint => hint.id === hintId)) return;
+        const assistance = {...context.assistance,
+            hintIds: solution ? context.assistance.hintIds || [] :
+                [...new Set([...(context.assistance.hintIds || []), hintId])],
+            solutionRevealed: Boolean(solution || context.assistance.solutionRevealed)};
+        this._academyRecord = {...this._academyRecord, assistance: {...this._academyRecord.assistance,
+            [context.activity.id]: assistance}};
+        this.setState(state => ({academy: {...state.academy, record: this._academyRecord}}));
+        this.persistAcademyProgress();
+    }
+
+    async resetAcademyActivity () {
+        const academy = this.state.academy;
+        const document = this.state.codeDocument;
+        if (!this.academyOwnsDocument() || !(await confirmAsync(academyUI(this.props.locale).resetConfirm))) return;
+        if (this._unmounted || this.state.academy?.activityId !== academy.activityId ||
+            this.state.codeDocument !== document || !this.academyOwnsDocument()) return;
+        const record = {...this._academyRecord};
+        for (const field of ['drafts', 'attempts', 'assistance', 'historyOmitted']) {
+            record[field] = {...record[field]};
+            delete record[field][academy.activityId];
+        }
+        this._academyRecord = record;
+        if (this._academyTransientDrafts) delete this._academyTransientDrafts[academy.activityId];
+        this.selectAcademyActivity(academy.lessonId, academy.activityId, {reset: true});
+    }
+
+    closeAcademy () {
+        if (!this.state.academy) return;
+        const owns = this.academyOwnsDocument();
+        const retainedDocument = this._academyOwnedDocument;
+        const retainedSource = this.state.codeDocument === retainedDocument;
+        if (retainedSource) this.captureAcademyDraft();
+        const previous = this._academyPrevious;
+        this._academyCheckRequestId = null;
+        if (retainedSource) this.disposeCodeRun();
+        if (!owns && retainedSource) this._academyRetiredDocument = retainedDocument;
+        this._academyOwnedDocument = null;
+        this._academyVm = null;
+        this._academyStage = null;
+        this._academyPrevious = null;
+        this.persistAcademyProgress();
+        const restore = owns && previous && previous.vm === this.props.vm &&
+            previous.stage === this.props.vm.runtime?.getTargetForStage?.();
+        if (restore) {
+            this._codeRestoreError = previous.restoreError;
+            this._codeSaveError = previous.saveError;
+        }
+        this.setState({...(restore ? previous.state : {}), academy: null,
+            ...(restore ? {status: '', output: null, running: false} : {})});
+    }
+
+    async exportAcademyCode (copy = false) {
+        const context = this.academyContext();
+        if (!context || !this.academyOwnsDocument()) return;
+        const activityId = context.activity.id;
+        let notice;
+        try {
+            const exported = exportAcademySource(context.pack, context.activity, context.source);
+            if (copy) {
+                if (!navigator.clipboard?.writeText) throw new Error('clipboard-unavailable');
+                await navigator.clipboard.writeText(exported.text);
+            } else await downloadBlob(exported.filename, new Blob([exported.text], {type: 'text/x-python;charset=utf-8'}));
+            notice = copy ? 'copied' : 'exported';
+        } catch { notice = copy ? 'copy-failed' : 'export-failed'; }
+        if (!this._unmounted) this.setState(state => state.academy?.activityId === activityId ? {
+            academy: {...state.academy, notice}} : null);
+    }
+
+    async exportAcademyRecovery () {
+        if (!this._academyRecord) return;
+        // Build the exact export below without changing the live record. This
+        // lets a learner download current work while reviewing an import.
+        try {
+            let record = {...this._academyRecord,
+                drafts: {...this._academyRecord.drafts, ...this._academyTransientDrafts}};
+            const context = this.academyOwnsDocument() && this.academyContext();
+            if (context?.activity?.kind === 'code') record = {...record, drafts: {...record.drafts,
+                [context.activity.id]: {source: context.source, sourceRevision: context.sourceRevision,
+                    locale: context.locale, semanticRevision: context.lesson.semanticRevision,
+                    translationVersion: context.lesson.localeRevisions[context.locale].revision}}};
+            const text = exportAcademyProgress(record, this._academyPack);
+            await downloadBlob('brickwright-academy-progress.json', new Blob([text], {type: 'application/json'}));
+        } catch {
+            if (!this._unmounted) this.setState(state => state.academy ? {
+                academy: {...state.academy, notice: 'export-failed'}} : null);
+        }
+    }
+
+    academyRecoveryIsCurrent (request) {
+        const academy = this.state.academy;
+        return Boolean(request && this._academyRecoveryRequest === request && !this._unmounted &&
+            this.academyOwnsDocument() && !this.state.running && !this.state.busy && !this.state.codeSessionRunning &&
+            this.props.vm === request.vm && this._academyStage === request.stage &&
+            this._academyPack === request.pack && this._academyPrevious === request.previous &&
+            this.state.codeDocument === request.document && academyLocale(this.props.locale) === request.locale &&
+            academy.lessonId === request.lessonId && academy.activityId === request.activityId &&
+            academy.choiceId === request.choiceId && academy.result === request.result &&
+            this._codeSession === request.session &&
+            this._academyRecord.attempts === request.attempts && this._academyRecord.assistance === request.assistance &&
+            (!request.record || this._academyRecord === request.record) &&
+            (!request.record || this._academyTransientDrafts === request.transientDrafts));
+    }
+
+    async previewAcademyRecovery (file) {
+        if (!file || this._academyRecoverySaving || !this.academyOwnsDocument()) return false;
+        if (this.state.running || this.state.busy || this.state.codeSessionRunning) {
+            this.setState(state => ({academy: {...state.academy, notice: 'recovery-running'}}));
+            return false;
+        }
+        const academy = this.state.academy;
+        const request = {vm: this.props.vm, stage: this._academyStage, pack: this._academyPack,
+            previous: this._academyPrevious, document: this.state.codeDocument,
+            locale: academyLocale(this.props.locale), lessonId: academy.lessonId, activityId: academy.activityId,
+            choiceId: academy.choiceId, result: academy.result, session: this._codeSession,
+            attempts: this._academyRecord.attempts, assistance: this._academyRecord.assistance};
+        this._academyRecoveryRequest = request;
+        this.setState(state => ({academy: {...state.academy, recoveryPreview: null, recoveryBusy: true,
+            notice: 'recovery-reading'}}));
+        try {
+            if (!Number.isSafeInteger(file.size) || file.size < 0 || file.size > ACADEMY_RECOVERY_MAX_BYTES) {
+                throw new Error('recovery-too-large');
+            }
+            if (typeof file.arrayBuffer !== 'function') throw new Error('recovery-read-failed');
+            let bytes;
+            try { bytes = await file.arrayBuffer(); } catch { throw new Error('recovery-read-failed'); }
+            if (!Number.isSafeInteger(bytes?.byteLength) || bytes.byteLength > ACADEMY_RECOVERY_MAX_BYTES) {
+                throw new Error('recovery-too-large');
+            }
+            let text;
+            try { text = new TextDecoder('utf-8', {fatal: true}).decode(bytes); }
+            catch { throw new Error('recovery-invalid'); }
+            if (!this.academyRecoveryIsCurrent(request)) throw new Error('recovery-stale');
+            const recovery = parseAcademyRecovery(text, request.pack);
+            // A preview is based on the acknowledged local record, never the
+            // backup's browser revision or an older in-flight save snapshot.
+            this.captureAcademyDraft();
+            const saved = await this.persistAcademyProgress();
+            if (!this.academyRecoveryIsCurrent(request)) throw new Error('recovery-stale');
+            if (!saved || !this._academyWritable) throw new Error('recovery-storage-blocked');
+            request.record = this._academyRecord;
+            request.transientDrafts = this._academyTransientDrafts;
+            request.prepared = prepareAcademyRecoveryImport(request.record, recovery, request.pack,
+                {transientDrafts: request.transientDrafts || {}});
+            this.setState(state => ({academy: {...state.academy, recoveryPreview: request.prepared.summary,
+                recoveryBusy: false, notice: ''}}));
+            return true;
+        } catch (error) {
+            if (this._academyRecoveryRequest === request) {
+                this._academyRecoveryRequest = null;
+                if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                    recoveryPreview: null, recoveryBusy: false,
+                    notice: /^recovery-/.test(error.message) ? error.message : 'recovery-invalid'}} : null);
+            }
+            return false;
+        }
+    }
+
+    cancelAcademyRecovery () {
+        if (this._academyRecoverySaving) return;
+        this._academyRecoveryRequest = null;
+        if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+            recoveryPreview: null, recoveryBusy: false, notice: ''}} : null);
+    }
+
+    applyAcademyRecovery () {
+        const request = this._academyRecoveryRequest;
+        if (this._academyRecoverySaving) return this._academySaveTask || Promise.resolve(false);
+        if (!request?.prepared || !this.academyRecoveryIsCurrent(request) || this._academySaveTask) {
+            this._academyRecoveryRequest = null;
+            if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                recoveryPreview: null, recoveryBusy: false, notice: 'recovery-stale'}} : null);
+            return Promise.resolve(false);
+        }
+        if (!this._academyWritable) {
+            this.setState(state => ({academy: {...state.academy, notice: 'recovery-storage-blocked'}}));
+            return Promise.resolve(false);
+        }
+        this._academyRecoverySaving = true;
+        this._academyDirty = false;
+        this.setState(state => ({academy: {...state.academy, recoveryBusy: true}}));
+        // Assign the shared save task before a synchronous test lock or a queued
+        // browser lock can publish. Normal draft saves wait behind this task.
+        const task = Promise.resolve().then(async () => {
+            const prepared = request.prepared;
+            const saved = await saveAcademyProgress(this._academyStorage, prepared.record, {
+                canCommit: () => this.academyRecoveryIsCurrent(request),
+                onCommit: record => {
+                    this._academyRecord = record;
+                    this._academyTransientDrafts = prepared.transientDrafts;
+                    this._academySaveError = null;
+                    this._academyCheckRequestId = null;
+                    this._academyNextCheck = null;
+                    this._academyRecoveryRequest = null;
+                    const selection = record.selection || {lessonId: request.lessonId, activityId: request.activityId};
+                    // reset skips capturing the pre-import source back over the
+                    // acknowledged restored draft. It does not erase history.
+                    this.selectAcademyActivity(selection.lessonId, selection.activityId, {reset: true});
+                    if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                        recoveryBusy: false, recoveryPreview: null, notice: 'recovery-restored'}} : null);
+                }
+            });
+            if (!saved.ok) {
+                if (saved.error !== 'recovery-stale') {
+                    this._academySaveError = saved.error;
+                    this._academyWritable = false;
+                }
+                if (this._academyRecoveryRequest === request) {
+                    this._academyRecoveryRequest = null;
+                    if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
+                        recoveryPreview: null, recoveryBusy: false,
+                        notice: saved.error === 'recovery-stale' ? 'recovery-stale' : 'recovery-save-failed',
+                        ...(saved.error === 'recovery-stale' ? {} : {saveStatus: 'unsaved', saveError: saved.error})}} : null);
+                }
+                return false;
+            }
+            return true;
+        });
+        this._academySaveTask = task.finally(() => {
+            this._academySaveTask = null;
+            this._academyRecoverySaving = false;
+            // Selection captures a fresh source revision; edits/locale teardown
+            // during a refused import may also have queued a normal draft save.
+            // Waiting for this flush keeps the existing locale handoff contract.
+            if (this._academyDirty) return this.persistAcademyProgress();
+        });
+        return this._academySaveTask;
+    }
+
+    renderAcademyPanel () {
+        const context = this.academyContext();
+        if (!context) return null;
+        const academy = this.state.academy;
+        return <AcademyPanel {...context} record={academy.record} result={academy.result}
+            choiceId={academy.choiceId} running={this.state.running} owned={this.academyOwnsDocument()}
+            unsavedDrafts={Object.keys(this._academyTransientDrafts || {}).length}
+            saveStatus={academy.saveStatus} saveError={academy.saveError} notice={academy.notice}
+            recoveryPreview={academy.recoveryPreview} recoveryBusy={Boolean(academy.recoveryBusy)}
+            onImportRecovery={file => this.previewAcademyRecovery(file)}
+            onApplyRecovery={() => this.applyAcademyRecovery()} onCancelRecovery={() => this.cancelAcademyRecovery()}
+            onLesson={lessonId => {
+                const lesson = context.pack.lessons.find(item => item.id === lessonId);
+                if (lesson) this.selectAcademyActivity(lessonId, lesson.activities[0].id);
+            }}
+            onActivity={activityId => this.selectAcademyActivity(context.lesson.id, activityId)}
+            onChoice={choiceId => this.chooseAcademyPrediction(choiceId)}
+            onPrediction={() => this.checkAcademyPrediction()} onRun={() => this.run()}
+            onCheck={() => this.checkAcademyActivity()} onStop={this._onStopCodeRun}
+            onHint={hintId => this.revealAcademyAssistance(hintId)}
+            onSolution={() => this.revealAcademyAssistance(null, true)}
+            onClose={() => this.closeAcademy()}
+            onResume={() => this.openAcademyRequest({lessonId: context.lesson.id, activityId: context.activity.id})}
+            onReset={() => this.resetAcademyActivity()} onExport={() => this.exportAcademyCode()}
+            onCopy={() => this.exportAcademyCode(true)} onRecovery={() => this.exportAcademyRecovery()} />;
+    }
+
+    writeAutosave () {
+        // Academy drafts have their own versioned record. Project exports and
+        // ordinary Code autosave keep the document retained before the trial.
+        if (this.academyOwnsDocument()) return !(this._academyPrevious?.restoreError || this._academyPrevious?.saveError);
+        // Ownership can expire before the loader publishes a replacement Code
+        // document. Do not promote the still-visible Academy source into the
+        // newly accepted project's autosave, including after the panel closes.
+        if (this.state.codeDocument && (this.state.codeDocument === this._academyOwnedDocument ||
+            this.state.codeDocument === this._academyRetiredDocument)) return false;
+        // An unreadable/future record is retained until an explicit new edit or
+        // source load. Merely opening a tab must not overwrite it with emptiness.
+        if (this._codeRestoreError) return false;
+        try {
+            localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(this.codeDocumentSnapshot()));
+            this._codeSaveError = null;
+            return true;
+        } catch (error) {
+            this._codeSaveError = `Code remains in the editor, but could not be saved: ${error.message}`;
+            if (!this._unmounted) this.setState({status: this._codeSaveError});
+            return false;
+        }
     }
 
     /** Which tab owns a filename, preferring the one already open (.py is shared). */
@@ -1869,6 +2660,7 @@ class PseudocodeImporter extends React.Component {
         }
         const reader = new FileReader();
         reader.onload = () => {
+            this._codeRestoreError = null;
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
@@ -1879,11 +2671,12 @@ class PseudocodeImporter extends React.Component {
                 return;
             }
             this.setState(st => ({
-            lang, uploads: [],
+            ...this.codeDocumentState(createCodeDocument({lang, code: String(reader.result)})), uploads: [],
+            basicFilename: lang === 'basic' ? file.name : 'editor.bas',
+            basicWarnings: [], basicGenerationFailed: false,
             // Same exclusivity the editor's own onChange uses: one authored
             // buffer at a time, so a stale translation of the PREVIOUS source
             // cannot sit in another tab pretending to match.
-            buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(l => [l, ''])), [lang]: String(reader.result)},
             asmMode: lang === 'asm' ? 'source' : st.asmMode,
             output: null,
             status: this.L.openDone(file.name, LANG_LABEL[lang] || lang)
@@ -2103,8 +2896,63 @@ class PseudocodeImporter extends React.Component {
      * are reading.
      */
     _asmCredit () {
-        const ex = this._asmExamples().find(e => e.attribution);
+        const source = (this.state.buffers.asm || '').trim();
+        const ex = this._asmExamples().find(e => e.attribution && e.source.trim() === source);
         return ex ? ex.attribution : null;
+    }
+
+    async loadStcFirmwareCircuit (id) {
+        const example = STC_FIRMWARE_EXAMPLES.find(item => item.id === id);
+        if (!example || this.state.busy) return;
+        const german = pickLocale(this.props.locale) === 'de';
+        const name = german ? example.labelDe : example.label;
+        if (!(await confirmAsync(this.L.stcFirmwareReplace(name)))) return;
+        this.setState({busy: true, status: this.L.stcFirmwareLoading});
+        let conversionRequest = null;
+        try {
+            const {circuit, detail} = await loadStcFirmwareExample(id);
+            if (this.props.vm.stopAll) this.props.vm.stopAll();
+            const stc = {device: detail.firmware.device, clock: detail.firmware.fCpu, pins: []};
+            // Use the normal project-loading path so an earlier project's
+            // blocks cannot continue driving this firmware's circuit.
+            const compiling = this.compile({strict: true,
+                pseudocode: `DEVICE ${stc.device.toUpperCase()}\nCLOCK ${stc.clock}\n`});
+            conversionRequest = this._conversionRequest;
+            const applied = await compiling;
+            // A superseded conversion returns without throwing. An earlier
+            // project may even have the same DEVICE, so metadata equality is
+            // not proof that this particular replacement was applied.
+            if (!applied || !applied.isCurrent() ||
+                String(applied.stc?.device || '').toLowerCase() !== stc.device) {
+                throw new Error('The project changed while loading this firmware example');
+            }
+            this.setState({busy: true, status: this.L.stcFirmwareLoading});
+            await new Promise((resolve, reject) => {
+                const timeout = setTimeout(() => reject(new Error('Circuit loading timed out')), 15000);
+                window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
+                    data: circuit,
+                    onLoaded: () => { clearTimeout(timeout); resolve(); },
+                    onError: error => { clearTimeout(timeout); reject(error); }
+                }}));
+            });
+            if (!applied.isCurrent()) {
+                throw new Error('The project changed while loading this firmware example');
+            }
+            this.publishAppliedDevice(stc);
+            try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {
+                detail: {key: 'bw-right-pane-hidden', value: '0'}
+            }));
+            window.__bwPendingMedia = {type: 'asm', detail};
+            window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
+            this.setState({busy: false,
+                status: german ? example.descriptionDe : example.description});
+        } catch (error) {
+            // A newer conversion owns its own busy state and feedback. This
+            // cancelled loader must not mark that newer operation finished.
+            if (conversionRequest && this._conversionRequest !== conversionRequest) return;
+            this.setState({busy: false, status: error.message});
+        }
     }
 
     /**
@@ -2122,9 +2970,14 @@ class PseudocodeImporter extends React.Component {
         if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
         const family = example.source ? blinkFamily(example.source) : null;
         const source = id === 'blink0' ? blinkStarter : family ? blinkSource(family) : example.source;
+        // When ASM is the authored program, an example replaces that program (and
+        // drops projections that described the old one). Beside a document in
+        // another language, ASM is an independent draft and only the draft changes.
+        const document = this.state.codeDocument;
         this.setState(state => ({
-            buffers: {...state.buffers, asm: source},
             libraryProgram: state.libraryProgram?.language === 'asm' ? null : state.libraryProgram,
+            ...(document && document.lang !== 'asm' ? {buffers: {...state.buffers, asm: source}} :
+                this.authoredCodeState('asm', source, this.currentDevice())),
             asmMode: 'source',
             status: this.L.asmExampleLoaded(
                 pickLocale(this.props.locale) === 'de' ? example.labelDe : example.label)
@@ -2234,11 +3087,10 @@ class PseudocodeImporter extends React.Component {
         if (res.warnings?.length) status += ` · ${res.warnings.join(' · ')}`;
         if (res.dependencyMessages?.length) status += ` · ${res.dependencyMessages.join(' · ')}`;
         this.setState({
-            lang: res.lang,
+            ...this.authoredCodeState(res.lang, res.code, res.project.target),
             importedPython: res.kind === 'micropython',
             // Same exclusivity openCodeFile keeps: one authored buffer, so
             // no stale translation of a previous source can masquerade.
-            buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(l => [l, ''])), [res.lang]: res.code},
             // The game's artwork rides the same route as an SVG the user
             // drops in themselves: compile() applies `uploads` to the
             // sprites it just parsed, so the costumes land with the code.
@@ -2357,6 +3209,7 @@ class PseudocodeImporter extends React.Component {
     // program but not a single comment — blocks carry no file-level text — so
     // a documented source can only survive as its own file.
     saveCodeFile () {
+        if (this.state.academy && this.academyOwnsDocument()) return this.exportAcademyCode();
         const code = this.activeCode() || '';
         if (!code.trim()) { this.setState({status: this.L.saveEmpty}); return; }
         const name = this.saveFileName();
@@ -2882,6 +3735,34 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
+    // The current project as a playable, editable game outside the editor:
+    // target 'web' (JavaScript, play.html) or 'pygame' (Python). The exporter
+    // (sb3-creator src/game, vendored) reads the saved .sb3 — the same bytes
+    // File > Save writes — and refuses blocks its runtime cannot reproduce.
+    async exportPlayableGame (target) {
+        this.setState({busy: true, conversionReport: null});
+        try {
+            const blob = await this.props.vm.saveProjectSb3();
+            const [{exportGame, loadSb3, zipExport}, {rasterizeInPage}] = await Promise.all([
+                import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-export.js'),
+                import(/* webpackChunkName: "bw-game-export" */ '../../lib/sb3-creator-game-raster.js')]);
+            const title = (this.props && this.props.projectTitle) || 'brickwright-game';
+            // Costumes are rasterized with this page's own canvas: pixel collisions and
+            // touching colour in the exported game, with no extra dependency.
+            const out = await exportGame(await loadSb3(await blob.arrayBuffer()), {target, title, rasterize: rasterizeInPage});
+            if (!out.ok) {
+                this.setState({busy: false, status: this.L.gameRefused(out.reasons.join('; '))});
+                return;
+            }
+            const filename = `${out.name}-${target === 'pygame' ? 'pygame' : 'web'}.zip`;
+            const zip = await zipExport(out.files, out.name);
+            await downloadBlob(filename, new Blob([zip], {type: 'application/zip'}));
+            this.setState({busy: false, status: this.L.gameDone(filename, Object.keys(out.report.approximate).length)});
+        } catch (err) {
+            this.setState({busy: false, status: this.L.mcFailed('game export', (err && err.message) || String(err))});
+        }
+    }
+
     // Export the exact source recovered from an imported MakeCode artefact.
     // This is deliberately not labelled as a BrickWright->UF2 compiler: edits
     // made after translation are not reverse-translated into these files.
@@ -2903,6 +3784,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
+        this._unmounted = true;
+        if (this._academyRecord) this.retainAcademyWorkspace();
+        if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
         window.removeEventListener('bw-library-code', this.openLibraryCode);
         window.removeEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
@@ -2912,10 +3797,12 @@ class PseudocodeImporter extends React.Component {
         this._unmounted = true;
         this._libraryBuild?.abort();
         this.disposeCodeRun();
+        if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) this.closePicoBasicHardware();
         window.removeEventListener('bw-stop-all', this._onStopCodeRun);
         if (this._codeStopRuntime) this._codeStopRuntime.removeListener('PROJECT_STOP_ALL', this._onStopCodeRun);
         this._codeStopRuntime = null;
+        this.disposeCrispBasic().catch(() => {});
         if (this._unregisterCodeMenu) this._unregisterCodeMenu();
         this._makeCodeRequest = null;
         const vm = this.props.vm;
@@ -3002,6 +3889,120 @@ class PseudocodeImporter extends React.Component {
         } catch (e) { /* a browser that refuses CustomEvent cannot be helped here */ }
     }
 
+    codeRuntimeFor (lang, target) {
+        if (lang === 'javascript') return 'javascript';
+        if (lang === 'python' || lang === 'micropython') return target === 'pico' ? 'pico-micropython' : 'skulpt';
+        return null;
+    }
+
+    codeGenerationOptions (state = this.state) {
+        const basicTarget = state.libraryTarget || state.codeDocument?.target ||
+            codeTargetFromSource('pseudocode', state.buffers?.pseudocode || '');
+        const basicProfile = basicProfileFor(basicTarget, state.basicProfile);
+        return {driver: state.driverMode || 'shim', async: Boolean(state.asyncMode),
+            events: Boolean(state.eventsMode),
+            basicProfile: state.basicProfile || 'bbc', basicLineNumbers: state.basicLineNumbers !== false,
+            ...(this.usesCrispBasicInterpreter(basicProfile, state) && state.basicPortableLibrary ? {basicMode: 'crispbasic'} : {}),
+            ...(state.jsExecution === OWNED_CONSOLE_EXECUTION ? {execution: OWNED_CONSOLE_EXECUTION} : {})};
+    }
+
+    /** Bridge older source-loading routes to the same authored-document owner. */
+    codeDocumentSnapshot (state = this.state) {
+        const lang = state.lang;
+        // Resolve the BASIC profile's machine from state, not currentDevice():
+        // currentDevice() reads the target through this snapshot.
+        const machine = lang === 'basic' && (state.libraryTarget || (state.codeDocument && state.codeDocument.target) ||
+            codeTargetFromSource('pseudocode', state.buffers.pseudocode || ''));
+        const standalone = lang === 'basic' && basicProfileFor(machine, state.basicProfile);
+        const code = state.buffers[standalone && standalone.standalone ? standalone.id : lang] || '';
+        const document = state.codeDocument;
+        if (document) {
+            const expected = document.lang === lang ? document.code : document.projections[lang]?.code;
+            if (expected === code || (expected === undefined && !code)) {
+                return document.selectedLang === lang ? document : selectCodeDocumentLanguage(document, lang,
+                    {runtime: this.codeRuntimeFor(lang, document.target)});
+            }
+            return editCodeDocument(document, {lang, code,
+                runtime: this.codeRuntimeFor(lang, lang === 'pseudocode' ? codeTargetFromSource(lang, code) : document.target),
+                generationOptions: this.codeGenerationOptions(state)});
+        }
+        const target = codeTargetFromSource('pseudocode', state.buffers.pseudocode || '');
+        return createCodeDocument({lang, code, target, runtime: this.codeRuntimeFor(lang, target),
+            generationOptions: this.codeGenerationOptions(state)});
+    }
+
+    codeDocumentState (document) {
+        let options = document.generationOptions;
+        // A bare portable .bw file has its runtime marker, but no editor profile.
+        // Resolve that requirement before BASIC conversion can choose a target's
+        // default (which may be a compiler or a native interpreter). A saved
+        // explicit profile remains authoritative and is still checked on convert.
+        if (document.lang === 'pseudocode' && !options.basicProfile) {
+            let portableSource = false;
+            try { portableSource = validateCrispBasicPseudocode(document.code); }
+            catch (e) { /* Retain invalid source for editing; conversion reports the marker diagnostic. */ }
+            if (portableSource) {
+                const profile = basicProfilesFor(document.target).find(item => item.browser || item.id === 'bbc');
+                if (profile) {
+                    options = {...options, basicProfile: profile.id, basicMode: 'crispbasic'};
+                    document = {...document, generationOptions: options};
+                }
+            }
+        }
+        const profile = basicProfileFor(document.target, options.basicProfile);
+        const portable = options.basicMode === 'crispbasic' &&
+            this.usesCrispBasicInterpreter(profile, {basicEngine: 'crispbasic'});
+        return {...restoreCodeDocumentState(document, Object.keys(LANG_LABEL)),
+            driverMode: options.driver || 'shim', asyncMode: Boolean(options.async), eventsMode: Boolean(options.events),
+            basicProfile: options.basicProfile || 'bbc', basicLineNumbers: options.basicLineNumbers !== false,
+            ...(portable ? {basicEngine: 'crispbasic', basicPortableLibrary: true} : {}),
+            jsExecution: options.execution === OWNED_CONSOLE_EXECUTION || document.execution === OWNED_CONSOLE_EXECUTION ||
+                document.projections.javascript?.execution === OWNED_CONSOLE_EXECUTION ? OWNED_CONSOLE_EXECUTION : 'classic'};
+    }
+
+    /** An explicit file/example/import replaces the authored program, not a view. */
+    authoredCodeState (lang, code, target = undefined) {
+        this._codeRestoreError = null;
+        const resolvedTarget = target === undefined ? codeTargetFromSource(lang, code) : target;
+        return this.codeDocumentState(createCodeDocument({lang, code, target: resolvedTarget,
+            runtime: this.codeRuntimeFor(lang, resolvedTarget), generationOptions: this.codeGenerationOptions()}));
+    }
+
+    retargetCodeState (source, selectedLang = this.state.lang) {
+        const document = editCodeDocument(this.codeDocumentSnapshot(), {lang: 'pseudocode', code: source,
+            runtime: null, generationOptions: this.codeGenerationOptions()});
+        this._codeRestoreError = null;
+        return this.codeDocumentState(selectCodeDocumentLanguage(document, selectedLang,
+            {runtime: this.codeRuntimeFor(selectedLang, document.target)}));
+    }
+
+    /** Machine build output is a view of the captured editor revision. */
+    codeProjectionState (state, document, buffers, lang, code) {
+        if (state.buffers !== buffers || !code || document.lang === lang) return {};
+        const next = addCodeProjection(document, {lang, code, sourceRevision: document.revision,
+            options: this.genOpts(lang), runtime: this.codeRuntimeFor(lang, document.target)});
+        return this.codeDocumentState(selectCodeDocumentLanguage(next, state.lang,
+            {runtime: this.codeRuntimeFor(state.lang, document.target)}));
+    }
+
+    /** Keep generated buffers tied to the source and options that produced them. */
+    codeDocumentWithBuffers (buffers, sourceLang, selectedLang = this.state.lang, diagnostics = null,
+        authoredDocument = null) {
+        const code = buffers[sourceLang] || '';
+        const target = sourceLang === 'pseudocode' ? codeTargetFromSource(sourceLang, code) :
+            this.codeDocumentSnapshot().target;
+        let document = authoredDocument ? {...authoredDocument, projections: {}} :
+            createCodeDocument({lang: sourceLang, code, target,
+                runtime: this.codeRuntimeFor(sourceLang, target), generationOptions: this.codeGenerationOptions()});
+        for (const [lang, text] of Object.entries(buffers)) {
+            if (lang !== document.lang && text) document = addCodeProjection(document, {lang, code: text,
+                sourceRevision: document.revision, options: this.genOpts(lang), diagnostics,
+                runtime: this.codeRuntimeFor(lang, document.target)});
+        }
+        return selectCodeDocumentLanguage(document, selectedLang,
+            {runtime: this.codeRuntimeFor(selectedLang, document.target)});
+    }
+
     /** Show or hide the on-request tabs (fe, Tcl); remembered per browser. */
     activeCode () {
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
@@ -3012,26 +4013,45 @@ class PseudocodeImporter extends React.Component {
         return this.state.buffers[this.state.lang] ?? '';
     }
     setActiveCode (text) {
+        if (this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code') return;
         if (this.state.lang === 'asm' && this.state.asmMode === 'listing') return;
         this.invalidateArcadeReport();
+        // A standalone BASIC profile edits its own draft beside the authored
+        // document; ASM and NQC drafts are edited independently as well.
         const profile = this.state.lang === 'basic' && this.standaloneBasicProfile();
         if (profile) {
             this.setState(state => ({buffers: {...state.buffers, [profile.id]: text}}));
             return;
         }
+        this._codeRestoreError = null;
         this.setState(s => {
-            const independent = {asm: s.buffers.asm ?? '', nqc: s.buffers.nqc ?? '', sql: s.buffers.sql ?? '', logo: s.buffers.logo ?? '', ...standaloneBasicDrafts(s.buffers)};
-            if (Object.hasOwn(independent, s.lang)) return {buffers: {...s.buffers, [s.lang]: text}};
+            if (isDosSourceLanguage(s.lang)) return {buffers: {...s.buffers, [s.lang]: text}};
+            const generationFailed = s.lang === 'basic' && this.basicGenerationPlaceholder(text);
+            const basicState = {basicFilename: s.lang === 'basic' ? s.basicFilename : 'editor.bas',
+                basicWarnings: generationFailed ? (s.basicWarnings.length ? s.basicWarnings :
+                    ['Remove or replace the generation-error banner before running or converting BASIC.']) : [],
+                basicGenerationFailed: generationFailed};
+            // An independent draft beside a document of another language stays a
+            // draft; when ASM/NQC IS the authored document, the edit revises it.
+            if ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang) {
+                return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
+            }
             const device = s.buffers.pseudocode?.match(/^DEVICE\s+([\w-]+)[^\n]*/im);
             const nextDevice = s.lang === 'pseudocode' ? text.match(/^DEVICE\s+([\w-]+)/im) : device;
             const target = nextDevice?.[1]?.toLowerCase() || s.libraryTarget;
-            const hiddenDrafts = hiddenCodeDrafts(s.authoredSources, s.buffers, target, s.lang);
-            return {
-                ...(nextDevice && {libraryTarget: null}),
-                authoredSources: {...hiddenDrafts, [s.lang]: text},
-                buffers: {...Object.fromEntries(Object.keys(LANG_LABEL).map(lang => [lang, ''])), ...hiddenDrafts,
-                    ...independent, pseudocode: device ? `${device[0]}\n` : '', [s.lang]: text}
-            };
+            const next = this.withRetainedDrafts(this.codeDocumentState(editCodeDocument(this.codeDocumentSnapshot(s),
+                {lang: s.lang, code: text, generationOptions: this.codeGenerationOptions(s)})), s, s.lang, target);
+            const academy = this.academyOwnsDocument(s) ? {...s.academy, saveStatus: 'unsaved',
+                result: s.academy.result ? {...s.academy.result, status: 'stale'} : null} : null;
+            if (academy) this._academyOwnedDocument = next.codeDocument;
+            return {...next, ...basicState, ...(nextDevice && {libraryTarget: null}),
+                ...(academy ? {academy} : {}),
+                authoredSources: {...hiddenCodeDrafts(s.authoredSources, s.buffers, target, s.lang), [s.lang]: text}};
+        }, () => {
+            if (!this.academyOwnsDocument()) return;
+            this.captureAcademyDraft();
+            if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
+            this._academyDraftTimer = setTimeout(() => this.persistAcademyProgress(), 600);
         });
     }
 
@@ -3066,33 +4086,79 @@ class PseudocodeImporter extends React.Component {
     // source → pseudocode → parse() → project → generate(to). Returns {code} or {error}.
     async deriveBuffer (src, from, to) {
         try {
-            const SB3 = (await this.lib()).default;
-            let result;
-            if (from === 'c') result = await this.readC(src);
+            const refusal = codeDocumentConversionRefusal(this.state.codeDocument, from, src);
+            if (refusal) throw new Error(refusal);
+            const crispEngine = this.usesCrispBasicInterpreter();
+            const portableRead = crispEngine && this.state.basicPortableLibrary;
+            // A saved portable source carries its runtime requirement with it.
+            // Check it before loading a compiler or touching a destination buffer.
+            if (from === 'pseudocode' && validateCrispBasicPseudocode(src) &&
+                to !== 'pseudocode' && !(to === 'basic' && crispEngine)) {
+                throw crispBasicModeError(to);
+            }
+            let read = null;
+            if (from === 'c') read = await this.readC(src);
             else if (from === 'python' || from === 'javascript') {
                 const readers = await import(/* webpackChunkName: "sb3-creator-readers" */ '../../lib/robot-lab-pseudocode.js');
-                result = from === 'python' ? readers.readPython(src) : readers.readJavaScript(src);
-            } else if (from === 'basic') result = (await import(/* webpackChunkName: "sb3-creator-basic" */ '../../lib/sb3-creator-basic.js')).default(src);
-            else if (DOS_LANG[from]) result = (await DOS_LANG[from].load()).default(src);
-            const pseudo = result ? this.convertedSource(result) : src;
+                read = from === 'python' ? readers.readPython(src) : readers.readJavaScript(src);
+            } else if (from === 'basic') {
+                if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(src)) {
+                    throw new Error((this.state.basicWarnings || []).join('\n') || 'BASIC generation was refused. Remove or replace the generation-error banner.');
+                }
+                read = (await import(/* webpackChunkName: "sb3-creator-basic" */ '../../lib/sb3-creator-basic.js')).default(
+                    src, portableRead ? {mode: 'crispbasic'} : undefined);
+                if (read.ok === false) throw new Error((read.reasons || []).join('\n') || 'BASIC conversion refused.');
+            }
+            else if (DOS_LANG[from]) read = (await DOS_LANG[from].load()).default(src);
+            const pseudo = read ? this.convertedSource(read) : src;
+            const portableSource = validateCrispBasicPseudocode(pseudo);
+            if (portableSource) {
+                if (to === 'pseudocode') {
+                    return {code: pseudo, diagnostics: {direction: `${LANG_LABEL[from] || from} → ${LANG_LABEL[to] || to}`,
+                        preserved: true, changed: [], unsupported: []}, options: this.genOpts(to)};
+                }
+                if (to !== 'basic' || !crispEngine) throw crispBasicModeError(to);
+            }
+            // A portable source keeps portable generation even with the toggle off;
+            // the conversion turns the toggle on with it (basicPortableLibrary below).
+            const portableGeneration = Boolean(crispEngine && (this.state.basicPortableLibrary || portableSource));
+            const SB3 = (await this.lib()).default;
             const creator = new SB3();
             creator.parse(pseudo);
             const proj = creator.project;
             let code;
+            let basicWarnings = [];
+            let basicGenerationFailed = false;
             if (to === 'pseudocode') code = new SB3().decompile(proj);
-            else if (to === 'python') code = new SB3().generatePython(proj, this.genOpts());
+            else if (to === 'python') code = new SB3().generatePython(proj, this.genOpts(to));
             else if (to === 'c') code = new SB3().generateC(proj);
             else if (to === 'basic') {
-                const r = new SB3().generateBASIC(proj, {profile: this.selectedBasicProfile()?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: this.state.basicLineNumbers});
-                code = r.ok ? r.basic : `REM === Cannot show as BASIC ===\n${r.reasons.map(s => 'REM ' + s).join('\n')}`;
+                const r = new SB3().generateBASIC(proj, {...this.basicGenerationOptions(),
+                    ...(portableGeneration ? {mode: 'crispbasic'} : {})});
+                if (!r.ok) throw new Error(r.reasons.join('; '));
+                code = r.basic;
+                basicWarnings = r.warnings || [];
             } else if (to === 'micropython') {
                 const r = new SB3().generateMicroPython(proj);
-                code = r.ok ? r.py : `# === Cannot generate MicroPython ===\n${r.reasons.map(s => '# ' + s).join('\n')}`;
+                if (!r.ok) throw new Error(r.reasons.join('; '));
+                code = r.py;
             } else if (DOS_LANG[to]) {
                 code = DOS_LANG[to].generate(await DOS_LANG[to].load(), proj);
-            } else code = new SB3().generateJavaScript(proj, this.genOpts());
-            return {code};
-        } catch (e) { return {error: e.message}; }
+            } else code = new SB3().generateJavaScript(proj, this.genOpts(to));
+            if (to === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION &&
+                !/^\/\/ owned-console-v1:/m.test(code)) throw new Error('This compiler revision does not support console programs.');
+            const classified = classifyConversionWarnings([...(read?.warnings || []), ...(creator.warnings || [])]);
+            const diagnostics = {direction: `${LANG_LABEL[from] || from} → ${LANG_LABEL[to] || to}`,
+                preserved: true, changed: classified.changed, unsupported: [...classified.unsupported, ...(read?.unsupported || [])]};
+            return {code, diagnostics, options: this.genOpts(to), ...(to === 'basic' ? {basicWarnings, basicGenerationFailed,
+                basicPortableLibrary: portableGeneration} : {})};
+        } catch (e) {
+            const failure = conversionFailure(e);
+            return {error: failure.message, diagnostics: {direction: `${LANG_LABEL[from] || from} → ${LANG_LABEL[to] || to}`,
+                preserved: false, changed: [], unsupported: failure.issues,
+                ...(failure.diagnostics ? {diagnostics: failure.diagnostics, sourceSpan: failure.sourceSpan,
+                    code: failure.code} : {})}};
+        }
     }
 
     /**
@@ -3211,6 +4277,7 @@ class PseudocodeImporter extends React.Component {
             this.setState({lang: 'basic', output: null, status: '', emptyTabOffer: null});
             return;
         }
+        const document = this.codeDocumentSnapshot();
         // ASM tab: author mode just switches. Listing mode must RE-DERIVE: the
         // listing belongs to the program as it is now, and the program may have
         // changed since the listing was built (To blocks, an edit in another
@@ -3221,18 +4288,32 @@ class PseudocodeImporter extends React.Component {
         // (verify-local-asm-listing, run 33984595568).
         if (to === 'asm') {
             if (this.state.asmMode === 'listing') { this.fetchAsmListing(); return; }
-            this.setState({lang: 'asm', output: null, status: ''});
+            this.setState({...this.codeDocumentState(selectCodeDocumentLanguage(document, 'asm')),
+                output: null, status: ''});
             return;
         }
-        const existing = this.state.buffers[to];
-        const src = this.state.buffers[from];
+        const projection = document.projections[to];
+        const existing = to === document.lang || (projection &&
+            JSON.stringify(projection.options) === JSON.stringify(this.genOpts(to)));
+        // A generated tab is a view of the authored document. Derive another
+        // view from that document instead of roundtripping generated async JS.
+        const src = document.code;
+        const sourceLang = document.lang;
         // ASM source and NQC are edited independently. MicroPython has a
         // generated preview, but switching away does not reparse it as Pseudocode.
+        // Leaving the ASM tab is not a conversion either: assembly is not a source
+        // the other languages are derived from.
         const independent = !TWO_WAY.has(from) || to === 'nqc' || isDosSourceLanguage(to) || (from === 'basic' && standalone);
         const hasSource = (buffer, language) => Boolean(buffer && (language === 'pseudocode' ?
             buffer.replace(/^DEVICE\s+[^\n]*(?:\n|$)/im, '') : buffer).trim());
-        if (independent || hasSource(existing, to) || !hasSource(src, from)) {
+        if (independent || (!TWO_WAY.has(to) && hasSource(this.state.buffers[to], to))) {
             this.setState({lang: to, output: null, status: '', emptyTabOffer: null});
+            return;
+        }
+        if (existing || !src || !src.trim()) {
+            this.setState({...this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage(document, to,
+                {runtime: this.codeRuntimeFor(to, document.target)})), this.state, to),
+                output: null, status: '', emptyTabOffer: null});
             return;
         }
         const request = {};
@@ -3243,7 +4324,8 @@ class PseudocodeImporter extends React.Component {
         const ownsEditor = state => ownsRequest() && state.lang === from &&
             state.buffers === buffers && this.props.vm === vm;
         this.setState({busy: true, status: this.L.stConverting(to), emptyTabOffer: null});
-        this.deriveBuffer(src, from, to).then(({code, error}) => {
+        this.deriveBuffer(src, sourceLang, to).then(({code, error, diagnostics, options, basicWarnings = [], basicGenerationFailed = false,
+            basicPortableLibrary = false}) => {
             // A failed conversion keeps the source tab, and offers an explicit
             // way into the requested tab with an empty buffer instead of a dead end.
             if (!ownsRequest()) return;
@@ -3252,9 +4334,20 @@ class PseudocodeImporter extends React.Component {
                 // An edit/revert is a new revision even when its text matches.
                 // Only this request's busy state may outlive editor ownership.
                 if (!ownsEditor(state)) return {busy: false};
-                if (error) return {busy: false, status: this.L.stCantShow(to, error), emptyTabOffer: to};
-                return {lang: to, busy: false, output: null, status: '', emptyTabOffer: null,
-                    buffers: {...state.buffers, [to]: code}};
+                if (error) return {busy: false, status: this.L.stCantShow(to, error), emptyTabOffer: to,
+                    conversionReport: diagnostics || null};
+                // A portable conversion turns the portable toggle on; the document's
+                // generation options follow it so the stale-conversion fence agrees.
+                const portableOn = to === 'basic' && basicPortableLibrary && !state.basicPortableLibrary;
+                const owner = portableOn ? {...document,
+                    generationOptions: this.codeGenerationOptions({...state, basicPortableLibrary: true})} : document;
+                const next = addCodeProjection(owner, {lang: to, code, sourceRevision: document.revision,
+                    options: options || this.genOpts(to), diagnostics: diagnostics || null,
+                    runtime: this.codeRuntimeFor(to, document.target)});
+                return {...this.withRetainedDrafts(this.codeDocumentState(next), state, to), busy: false, output: null, status: '', emptyTabOffer: null,
+                    ...(to === 'basic' ? {basicWarnings, basicGenerationFailed, basicFilename: 'editor.bas',
+                        ...(portableOn ? {basicPortableLibrary: true} : {})} : {}),
+                    conversionReport: diagnostics || null};
             });
         });
     }
@@ -3263,8 +4356,15 @@ class PseudocodeImporter extends React.Component {
         if (this.state.busy || this.state.emptyTabOffer !== to) return;
         // The source buffer is kept; only the requested tab opens, empty.
         const device = this.currentDevice();
-        this.setState(s => ({lang: to, output: null, status: '', emptyTabOffer: null,
-            buffers: {...s.buffers, [to]: to === 'pseudocode' && device ? `DEVICE ${device}\n` : ''}}));
+        this.setState(state => {
+            const document = this.codeDocumentSnapshot(state);
+            const projections = {...document.projections};
+            delete projections[to];
+            const next = this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage({...document, projections}, to,
+                {runtime: this.codeRuntimeFor(to, document.target)})), state, to);
+            if (to === 'pseudocode' && device && !next.buffers.pseudocode) next.buffers = {...next.buffers, pseudocode: `DEVICE ${device}\n`};
+            return {...next, output: null, status: '', statusExpanded: false, emptyTabOffer: null};
+        });
     }
 
     /** Simple hash for cache key — FNV-1a 32-bit on the source string. */
@@ -3373,7 +4473,7 @@ class PseudocodeImporter extends React.Component {
      * `bw-asm-rom-ready` → circuit-tab stashes it → debug-panel boots it.
      * The detail grew `slotId`/`profile` because a .COM is not a ROM — see
      * `lib/bw-debug/i8086-dos-bench.js`. Auto-run is wired for the 6502, Z80
-     * and 8086 benches; other targets assemble (errors surface here) and say
+     * and 8086 benches, and STC firmware; other targets assemble (errors surface here) and say
      * so rather than pretending to have run.
      */
     chooseBlinkMachine (family, source) {
@@ -3576,6 +4676,15 @@ class PseudocodeImporter extends React.Component {
                 : (out.image ? out.image.segments.reduce((n, s) => n + s.bytes.length, 0) : 0);
             this.deliverAssembly(detail, asmBlink, machine ? this.L.asmBlinkRunning(blinkMachineLabel(machine, this.props.locale), routeName) + warn :
                 this.L.asmBuiltBench(builtLen, routeName, bench) + warn);
+        } else if (stcRunFor(out.target)) {
+            let detail;
+            try {
+                detail = stcAssemblyFirmware(out, (this.currentStc() || {}).clock);
+            } catch (e) {
+                this.setState({busy: false, status: this.L.asmTransportError(routeName, e.message)});
+                return;
+            }
+            this.deliverAssembly(detail, null, this.L.asmBuiltArm(out.bytes.length, routeName, out.target) + warn);
         } else if (armRunFor(out.target)) {
             // N4: the hosted ARM chain returns Intel HEX; the STM32F030 light
             // tier and rp2040js take a flash/SRAM image. Same firmware hand-off
@@ -3677,6 +4786,8 @@ class PseudocodeImporter extends React.Component {
      */
     async runPseudocodeOn8086 () {
         const src = this.state.buffers.pseudocode || '';
+        const editorBuffers = this.state.buffers;
+        const sourceDocument = this.codeDocumentSnapshot();
         if (!src.trim()) {
             this.setState({status: this.L.run8086Empty});
             return;
@@ -3713,7 +4824,7 @@ class PseudocodeImporter extends React.Component {
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
         this.setState(st => ({
             busy: false,
-            buffers: {...st.buffers, asm: out.asm},
+            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
             status: this.L.run8086Built(out.bytes.length, blocks) + warn
         }));
     }
@@ -3792,6 +4903,8 @@ class PseudocodeImporter extends React.Component {
      */
     async runCOn8086 () {
         const source = this.state.buffers.c || '';
+        const editorBuffers = this.state.buffers;
+        const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) {
             this.setState({status: this.L.runC8086Empty});
             return;
@@ -3824,7 +4937,7 @@ class PseudocodeImporter extends React.Component {
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
         this.setState(st => ({
             busy: false,
-            buffers: {...st.buffers, asm: out.asm || st.buffers.asm},
+            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
             status: this.L.runC8086Built(out.bytes.length, routeName) + warn
         }));
     }
@@ -3905,7 +5018,7 @@ class PseudocodeImporter extends React.Component {
         const current = (this.state.buffers.c || '').trim();
         if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
         this.setState(state => ({
-            buffers: {...state.buffers, c: ex.source},
+            ...this.authoredCodeState('c', ex.source, this.currentDevice()),
             riscvCRoute: ex.route || state.riscvCRoute,
             riscvCanRetryServer: false,
             status: this.L.asmExampleLoaded(
@@ -3969,7 +5082,7 @@ class PseudocodeImporter extends React.Component {
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
         let built;
         try {
-            built = await requestSketchBuild({
+            built = await (compiledBasicTarget(source) ? requestCompiledBasicBuild : requestSketchBuild)({
                 source, device,
                 compile: async (code, target, format, language, extra) =>
                     await this.hostedCompileC(code, target, format, language, extra)
@@ -4013,11 +5126,11 @@ class PseudocodeImporter extends React.Component {
         if (!ex) return;
         const current = (this.state.buffers.c || '').trim();
         if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
-        this.setState(state => ({
-            buffers: {...state.buffers, c: ex.source},
+        this.setState({
+            ...this.authoredCodeState('c', ex.source, this.currentDevice()),
             status: this.L.asmExampleLoaded(
                 pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label)
-        }));
+        });
     }
 
     /**
@@ -4029,6 +5142,8 @@ class PseudocodeImporter extends React.Component {
      */
     async runBasicOn8086 (code) {
         const source = code != null ? code : this.activeCode();
+        const editorBuffers = this.state.buffers;
+        const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) return;
         this.setState({busy: true, running: true, status: this.L.basic8086Building,
             output: null, basicRawOutput: '', basicIsBbc: false});
@@ -4052,7 +5167,7 @@ class PseudocodeImporter extends React.Component {
         const warn = out.warnings.length ? this.L.asmWarnings(out.warnings) : '';
         this.setState(st => ({
             busy: false, running: false,
-            buffers: {...st.buffers, asm: out.asm || st.buffers.asm},
+            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
             status: this.L.runC8086Built(out.bytes.length, this.L.runC8086Route) + warn
         }));
     }
@@ -4068,6 +5183,8 @@ class PseudocodeImporter extends React.Component {
      */
     async runBasicOnRealDos (code) {
         const source = code != null ? code : this.activeCode();
+        const editorBuffers = this.state.buffers;
+        const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) return;
         this.setState({busy: true, running: true, status: this.L.basicRealDosBuilding,
             output: null, basicRawOutput: '', basicIsBbc: false});
@@ -4099,7 +5216,7 @@ class PseudocodeImporter extends React.Component {
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
         this.setState(st => ({busy: false, running: false,
-            buffers: {...st.buffers, asm: out.asm || st.buffers.asm},
+            ...this.codeProjectionState(st, sourceDocument, editorBuffers, 'asm', out.asm),
             status: this.L.basicRealDosBooted(out.bytes.length)}));
     }
 
@@ -4349,8 +5466,11 @@ class PseudocodeImporter extends React.Component {
         return this.state.libraryTarget || (this.state.lang === 'asm' && this.state.asmRunDevice) || this.currentDevice();
     }
 
-    // Read the DEVICE id from the pseudocode buffer. Returns lowercase id or null.
+    // Target belongs to the authored document, including while its Pseudo view
+    // is absent after editing Python/JS. A legacy source loader is reconciled
+    // by codeDocumentSnapshot before it is saved or executed.
     currentDevice () {
+        if (this.state.codeDocument) return this.codeDocumentSnapshot().target;
         const src = this.state.buffers.pseudocode || '';
         const m = src.match(/^DEVICE\s+([\w-]+)/im);
         return m ? m[1].toLowerCase() : null;
@@ -4397,13 +5517,30 @@ class PseudocodeImporter extends React.Component {
         this.leaveCp1();
         this.leaveCardiac();
         this.setState({libraryTarget: null, kim1Active: false, microtronicActive: false, langMenuOpen: false});
+        // Selecting an execution target for authored text does not recompile
+        // an unrelated Pseudo projection or replace the visible source.
+        const document = this.codeDocumentSnapshot();
+        const request = {};
+        this._deviceRequest = request;
+        const buffers = this.state.buffers;
+        const vm = this.props.vm;
+        const ownsRequest = () => !this._unmounted && this._deviceRequest === request && this.props.vm === vm;
+        const ownsEditor = () => ownsRequest() && this.state.buffers === buffers;
+        if (document.lang !== 'pseudocode') {
+            if (deviceId && !DEVICE_BY_ID[deviceId]) return;
+            this._codeRestoreError = null;
+            this.setState({...this.codeDocumentState(editCodeDocument(document, {
+                lang: document.lang, code: document.code, target: deviceId || null,
+                runtime: this.codeRuntimeFor(document.lang, deviceId || null)
+            })), status: '', showCatalog: Boolean(deviceId)});
+            if (deviceId) this.loadCatalog();
+            return;
+        }
         if (!deviceId) {
             // "no chips" — pure Scratch stage mode. Drop the DEVICE line and the
             // runtime device hints; "Load example…" goes back to the stage games.
-            this.setState(s => ({
-                showCatalog: false, status: '',
-                buffers: {...s.buffers, pseudocode: (s.buffers.pseudocode || '').replace(/^DEVICE\s+[\w-]+[^\n]*\n?/im, '')}
-            }));
+            this.setState({...this.retargetCodeState(document.code.replace(/^DEVICE\s+[\w-]+[^\n]*\n?/im, ''),
+                'pseudocode'), showCatalog: false, status: ''});
             this.publishAppliedDevice(null);
             return;
         }
@@ -4429,6 +5566,7 @@ class PseudocodeImporter extends React.Component {
         let canRetarget = false;
         if (hasPins) {
             SB3Creator = (await this.lib()).default;
+            if (!ownsEditor()) return;
             canRetarget = !!(SB3Creator.RETARGET_POOLS && SB3Creator.RETARGET_POOLS[deviceId]);
         }
 
@@ -4453,11 +5591,12 @@ class PseudocodeImporter extends React.Component {
                     // Clear it atomically with the retarget so an immediate
                     // tab switch derives the newly rewritten example instead
                     // of reusing a stale (or failed) prior build.
-                    buffers: {...this.state.buffers, pseudocode: result.pseudocode, micropython: ''},
+                    ...this.retargetCodeState(result.pseudocode),
                     status: result.warnings.length
                         ? `Retargeted to ${info.label}: ${result.warnings.join('; ')}`
                         : `Retargeted to ${info.label}.`
                 }, () => {
+                    if (!ownsRequest()) return;
                     // The switch must produce a RUNNABLE project and a
                     // matching bench, exactly like loading an example does —
                     // retargeting only the text left the VM and the Circuit
@@ -4480,6 +5619,7 @@ class PseudocodeImporter extends React.Component {
             const line = `DEVICE ${deviceId.toUpperCase()}`;
             let nextSource = '';
             await new Promise(resolve => this.setState(s => {
+                if (!ownsRequest()) return null;
                 const buf = s.buffers.pseudocode || '';
                 let next;
                 if (/^DEVICE\s+[\w-]+/im.test(buf)) {
@@ -4488,8 +5628,9 @@ class PseudocodeImporter extends React.Component {
                     next = line + '\n' + buf;
                 }
                 nextSource = next;
-                return { buffers: { ...s.buffers, pseudocode: next, micropython: '' } };
+                return this.retargetCodeState(next);
             }, resolve));
+            if (!ownsRequest()) return;
             // A sensor/display-only example has no PIN/PART declaration, but
             // it is still a runnable program. The old no-pins route rewrote
             // only the editor text, leaving the VM and generated MicroPython
@@ -4500,12 +5641,17 @@ class PseudocodeImporter extends React.Component {
                 return;
             }
             await this.compile({pseudocode: nextSource});
+            if (!ownsRequest()) return;
             if (['microbit', 'calliopemini'].includes(deviceId)) {
+                const sourceDocument = this.codeDocumentSnapshot();
+                const currentBuffers = this.state.buffers;
                 const generated = await this.deriveBuffer(nextSource, 'pseudocode', 'micropython');
                 if (!generated.error) {
-                    await new Promise(resolve => this.setState(s => ({
-                        buffers: {...s.buffers, micropython: generated.code}
-                    }), resolve));
+                    await new Promise(resolve => this.setState(s => ownsRequest() && s.buffers === currentBuffers ?
+                        this.codeDocumentState(selectCodeDocumentLanguage(addCodeProjection(sourceDocument, {
+                            lang: 'micropython', code: generated.code, sourceRevision: sourceDocument.revision,
+                            options: generated.options || this.genOpts('micropython'), diagnostics: generated.diagnostics || null
+                        }), s.lang, {runtime: this.codeRuntimeFor(s.lang, sourceDocument.target)})) : null, resolve));
                 }
             }
         }
@@ -4689,6 +5835,11 @@ class PseudocodeImporter extends React.Component {
      * @returns {Promise<object>} the service's successful response
      */
     async hostedCompileC (code, target, format, language = 'c', extra = {}) {
+        assertCompiledBasicRoute(code, target, language);
+        if (compiledBasicTarget(code) === 'arduino-uno') {
+            extra = {...extra, fosc: 16000000,
+                options: [...new Set([...(extra.options || []), '-mdouble=64', '-mlong-double=64', '-Wl,-u,vfprintf', '-lprintf_flt', '-lm'])]};
+        }
         const res = await fetch('https://stc-compiler.vercel.app/compile', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({code, language, target, format, ...extra})
@@ -4743,7 +5894,9 @@ class PseudocodeImporter extends React.Component {
             return this.deployToPico();
         }
 
-        const src = this.state.buffers.pseudocode || '';
+        const compiledC = this.state.lang === 'c' && compiledBasicTarget(this.state.buffers.c) === 'arduino-uno'
+            ? this.state.buffers.c : null;
+        const src = compiledC || this.state.buffers.pseudocode || '';
         if (!src.trim()) return;
 
         const noSerial = typeof navigator === 'undefined' || !navigator.serial;
@@ -4754,10 +5907,13 @@ class PseudocodeImporter extends React.Component {
         try {
             // Compile through the same hosted service and format the Run
             // path uses: hex for STC/AVR, a raw bin for STM32.
-            const SB3Creator = (await this.lib()).default;
-            const creator = new SB3Creator();
-            creator.parse(src);
-            const cSrc = creator.generateC(creator.project, {debug: false});
+            let cSrc = compiledC;
+            if (!cSrc) {
+                const SB3Creator = (await this.lib()).default;
+                const creator = new SB3Creator();
+                creator.parse(src);
+                cSrc = creator.generateC(creator.project, {debug: false});
+            }
             const COMPILE_TARGET = {
                 'arduino-nano': 'atmega328p', 'arduino-uno': 'atmega328p',
                 'atmega328p': 'atmega328p', 'atmega168p': 'atmega168p',
@@ -4850,33 +6006,59 @@ class PseudocodeImporter extends React.Component {
     }
 
     // Hardware-extension codegen options passed to generatePython/generateJavaScript.
-    genOpts () { return {driver: this.state.driverMode, async: this.state.asyncMode, events: this.state.eventsMode}; }
+    genOpts (lang = this.state.lang) {
+        if (lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) {
+            return {driver: 'shim', async: true, events: false, execution: OWNED_CONSOLE_EXECUTION};
+        }
+        if (lang === 'basic') return {profile: this.state.basicProfile, lineNumbers: this.state.basicLineNumbers};
+        return {driver: this.state.driverMode, async: this.state.asyncMode, events: this.state.eventsMode};
+    }
 
-    // Apply a codegen-option change and regenerate the active code view.
+    // The portable pin library is a preference for the next explicit From
+    // blocks action. Keep both authored text and existing generated views.
+    setBasicPortableLibrary (enabled) {
+        const request = {};
+        this._deriveRequest = request;
+        this.setState(state => {
+            if (this._unmounted || this._deriveRequest !== request) return null;
+            const patch = {basicPortableLibrary: Boolean(enabled)};
+            const document = this.codeDocumentSnapshot(state);
+            return {...patch, busy: false, codeDocument: {...document,
+                generationOptions: this.codeGenerationOptions({...state, ...patch})}};
+        });
+    }
+
+    // Other codegen-option changes regenerate the active code view.
     setGenOpt (patch) {
         const request = {};
         this._deriveRequest = request;
         const lang = this.state.lang;
         const buffers = this.state.buffers;
         const vm = this.props.vm;
+        const document = this.codeDocumentSnapshot();
         const ownsRequest = () => !this._unmounted && this._deriveRequest === request;
         const ownsEditor = state => ownsRequest() && state.lang === lang &&
             state.buffers === buffers && this.props.vm === vm;
-        this.setState(state => ownsEditor(state) ? patch : null, () => {
+        this.setState(state => ownsEditor(state) ? {...patch, codeDocument: {...document,
+            generationOptions: this.codeGenerationOptions({...state, ...patch})}} : null, () => {
             if (!ownsRequest()) return;
-            const src = buffers.pseudocode;
-            if (!ownsEditor(this.state) || lang === 'pseudocode' || !src || !src.trim()) {
+            const src = document.code;
+            if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim()) {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
             this.setState({busy: true, status: this.L.stRegen});
-            this.deriveBuffer(src, 'pseudocode', lang).then(({code, error}) => {
+            this.deriveBuffer(src, document.lang, lang).then(({code, error, diagnostics, options}) => {
                 if (!ownsRequest()) return;
                 this.setState(state => {
                     if (!ownsRequest()) return null;
                     if (!ownsEditor(state)) return {busy: false};
-                    if (error) return {busy: false, status: error};
-                    return {busy: false, status: '', output: null, buffers: {...state.buffers, [lang]: code}};
+                    if (error) return {busy: false, status: error, conversionReport: diagnostics || null};
+                    const next = addCodeProjection({...document, generationOptions: this.codeGenerationOptions(state)},
+                        {lang, code, sourceRevision: document.revision, options: options || this.genOpts(lang),
+                            diagnostics: diagnostics || null, runtime: this.codeRuntimeFor(lang, document.target)});
+                    return {...this.withRetainedDrafts(this.codeDocumentState(next), state, lang), busy: false, status: '', output: null,
+                        conversionReport: diagnostics || null};
                 });
             });
         });
@@ -4996,6 +6178,7 @@ class PseudocodeImporter extends React.Component {
 
     stopCodeRun () {
         this._libraryBuild?.abort();
+        if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
             if (this.state.busy) this.closePicoBasicHardware();
             else this._picoBasicHardware.session?.terminal.send([3]);
@@ -5028,19 +6211,32 @@ class PseudocodeImporter extends React.Component {
 
     // Console runs own their clicked source, lazy runtime load, worker and input.
     // A worker is a Stop/responsiveness boundary, not a complete security sandbox.
-    // Generated detached async IIFEs still need an upstream task-lifetime contract.
+    // Owned generated programs register their task lifetime with the worker.
     async run () {
+        const academyCheck = this._academyNextCheck || null;
+        this._academyNextCheck = null;
+        if (this.state.academy && this.academyOwnsDocument() &&
+            this.academyContext()?.activity.kind === 'prediction' && !this.state.academy.result) return;
+        if (!academyCheck) this._academyCheckRequestId = null;
         const lang = this.state.lang;
         this.disposeCodeRun();
         if (lang === 'javascript' && this.state.libraryProgram?.interpreter === 'dojs') return this.runLibraryProgram();
+        const document = this.codeDocumentSnapshot();
+        const expectedRuntime = this.codeRuntimeFor(lang, document.target);
+        if (document.runtime && document.runtime !== expectedRuntime) {
+            this.setState({status: `The saved runtime ${document.runtime} is not available for this target. Source is preserved.`});
+            if (academyCheck) this.finishAcademyCheck(academyCheck, {status: 'unavailable'});
+            return;
+        }
         // Pico + Python: run in the SIMULATOR — boot MicroPython in rp2040js and
         // run the program live over the same createPicoRepl the silicon deploy
         // uses (N3c), instead of the in-page Skulpt console below.
         if ((lang === 'python' || lang === 'micropython') && this.currentDevice() === 'pico') {
-            return this.runPicoSim();
+            return this.runPicoSim(this.activeCode());
         }
         const code = this.activeCode();
-        const request = {vm: this.props.vm, lang, code};
+        const request = {vm: this.props.vm, lang, code, runtime: document.runtime,
+            target: document.target, sourceRevision: document.revision};
         this._codeRunRequest = request;
         const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
         const python = lang === 'python' || lang === 'micropython';
@@ -5048,6 +6244,7 @@ class PseudocodeImporter extends React.Component {
         // shared worker/board bridge. It has no worker Stop guarantee; do not
         // silently replace its working board access with an empty worker stub.
         const legacySimulator = lang === 'javascript' && this.state.driverMode === 'simulator' &&
+            !codeDocumentConversionRefusal(document, lang, code) &&
             /(^|[^.\w])prompt\s*\(/.test(code);
         this.setState(() => ownsRequest() ? {
             output: '', running: true, status: python ? this.L.stLoadingPy : '',
@@ -5086,6 +6283,7 @@ class PseudocodeImporter extends React.Component {
         });
         this._codeSession = session;
         const result = await session.promise;
+        if (academyCheck) this.finishAcademyCheck(academyCheck, result);
         if (!ownsRequest() || this._codeSession !== session) return;
         this._codeSession = null;
         const note = result.status === 'timeout' ? this.L.codeTimeout :
@@ -5102,40 +6300,59 @@ class PseudocodeImporter extends React.Component {
      * program, deployment protocol and reboot boundary the silicon path uses.
      * Refuses by name only when the firmware asset is absent.
      */
-    async runPicoSim () {
-        const src = this.state.buffers.pseudocode || '';
+    async runPicoSim (pythonSource = null) {
+        const src = typeof pythonSource === 'string' ? pythonSource : this.state.buffers.pseudocode || '';
         if (!src.trim()) return;
+        this.stopPicoSim();
+        const request = {};
+        this._picoSimRequest = request;
+        const controller = new AbortController();
+        this._picoSimAbort = controller;
+        const vm = this.props.vm;
+        const target = this.currentDevice();
+        const ownsRequest = () => !this._unmounted && this._picoSimRequest === request &&
+            this.props.vm === vm && this.currentDevice() === target;
         this.setState({output: '', running: true, picoSimRunning: false, status: ''});
         try {
-            const SB3Creator = (await this.lib()).default;
-            const creator = new SB3Creator();
-            creator.parse(src);
-            const r = creator.generateMicroPython();
-            if (!r.ok) {
-                this.setState({running: false, status:
-                    this.L.deployPicoFail((r.reasons || []).join('; ') || 'not expressible in MicroPython')});
-                return;
+            let py = src;
+            if (typeof pythonSource !== 'string') {
+                const SB3Creator = (await this.lib()).default;
+                if (!ownsRequest()) return;
+                const creator = new SB3Creator();
+                creator.parse(src);
+                const r = creator.generateMicroPython();
+                if (!r.ok) {
+                    this.setState({running: false, status:
+                        this.L.deployPicoFail((r.reasons || []).join('; ') || 'not expressible in MicroPython')});
+                    return;
+                }
+                py = r.py;
             }
             const {startPicoSimRun} = await import(
                 /* webpackChunkName: "pico-sim-run" */ '../../lib/pico-sim-run.js');
             const {loadPicoFirmware} = await import('../../lib/pico-firmware.js');
+            if (!ownsRequest()) return;
             const fw = await loadPicoFirmware();
+            if (!ownsRequest()) return;
             if (!fw) {
                 this.setState({running: false, status: this.L.picoSimNoFirmware});
                 return;
             }
             const handle = await startPicoSimRun({
                 image: fw.image,
-                vm: this.props.vm,
+                vm,
                 stc: this.currentStc(),
-                py: r.py,
-                onStatus: s => this.setState({status: s}),
-                onError: e => this.setState({status:
-                    this.L.deployPicoFail(e && e.message ? e.message : String(e))})
+                py,
+                signal: controller.signal,
+                onStatus: s => { if (ownsRequest()) this.setState({status: s}); },
+                onError: e => { if (ownsRequest()) this.setState({status:
+                    this.L.deployPicoFail(e && e.message ? e.message : String(e))}); }
             });
+            if (!ownsRequest()) { handle.stop(); return; }
             this._picoSimStop = handle.stop;
             this.setState({picoSimRunning: true});
         } catch (e) {
+            if (!ownsRequest()) return;
             this._picoSimStop = null;
             this.setState({running: false, picoSimRunning: false, status:
                 this.L.deployPicoFail(e && e.message ? e.message : String(e))});
@@ -5145,11 +6362,16 @@ class PseudocodeImporter extends React.Component {
     /** Stop a live Pico simulator run: interrupt the program and tear the run
      *  down (the RUN board dies with it, the canvas rebinds to the designer). */
     stopPicoSim () {
+        this._picoSimRequest = null;
+        if (this._picoSimAbort) {
+            this._picoSimAbort.abort();
+            this._picoSimAbort = null;
+        }
         if (this._picoSimStop) {
             try { this._picoSimStop(); } catch { /* teardown must not throw at the user */ }
             this._picoSimStop = null;
         }
-        this.setState({running: false, picoSimRunning: false, status: this.L.picoSimStopped});
+        if (!this._unmounted) this.setState({running: false, picoSimRunning: false, status: this.L.picoSimStopped});
     }
 
     // Flash the micro:bit simulator with the current MicroPython code.
@@ -5468,8 +6690,267 @@ class PseudocodeImporter extends React.Component {
             status: result && result.ok ? this.L.nqcSent : String((result && result.log) || 'download failed')});
     }
 
+    // Keep engine loading behind an overridable method so lifecycle tests can
+    // hold the actual editor at the same asynchronous boundary as a cold tab.
+    async loadCrispBasicRunner () {
+        return import(/* webpackChunkName: "crispbasic-runner" */ '../../lib/crispbasic-runner.js');
+    }
+
+    async compileCrispBasic () {
+        const profile = this.selectedBasicProfile();
+        if (this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
+            this.state.lang !== 'basic' || !(profile?.compiled || this.usesCrispBasicInterpreter(profile)) ||
+            this.state.basicGenerationFailed) return;
+        const source = this.activeCode();
+        if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const compileState = {...this.state};
+        const document = this.codeDocumentSnapshot();
+        const device = this.codeDevice();
+        const vm = this.props.vm;
+        const request = this._basicCompileRequest = {};
+        const owns = () => !this._unmounted && this._basicCompileRequest === request;
+        const current = (state = this.state) => owns() && state.buffers === compileState.buffers && state.lang === 'basic' &&
+            state.codeDocument === compileState.codeDocument && state.libraryTarget === compileState.libraryTarget &&
+            state.basicProfile === compileState.basicProfile && state.basicEngine === compileState.basicEngine &&
+            this.codeDevice() === device && this.props.vm === vm;
+        this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
+        try {
+            const built = await prepareCompiledBasic({source, device, filename: this.state.basicFilename || 'editor.bas'});
+            if (!current()) return;
+            // A C-authored document may have a BASIC projection. Do not replace
+            // that original C document when compiling its BASIC view.
+            if (document.lang === 'c') {
+                this.saveBlob(built.c, 'compiled-basic.c', 'text/x-c');
+                this.setState({status: this.L.basicC99Ready});
+                return;
+            }
+            const next = addCodeProjection(document, {lang: 'c', code: built.c,
+                sourceRevision: document.revision, options: this.genOpts('c'),
+                diagnostics: {direction: 'BBC BASIC → C99', preserved: true, changed: [], unsupported: []}});
+            this.setState(state => current(state) ? {
+                ...this.withRetainedDrafts(this.codeDocumentState(next), state, 'c'),
+                lang: 'c', output: null, basicDiagnostic: null,
+                status: built.target === 'pico' ? this.L.basicC99Pico :
+                    built.target === 'native' ? this.L.basicC99Native : this.L.basicC99Ready
+            } : null);
+        } catch (error) {
+            if (current()) {
+                const diagnostic = this.crispBasicDiagnostic(error, this.state.basicFilename || 'editor.bas');
+                this.setState({status: diagnostic.message, basicDiagnostic: diagnostic});
+                if (diagnostic.line) this.setHighlightedLine(diagnostic.line);
+            }
+        } finally {
+            // React can batch the projection updater with this completion.
+            // Keep ownership until both have committed; otherwise current()
+            // rejects our own queued result before React evaluates it.
+            if (owns()) this.setState({busy: false}, () => {
+                if (this._basicCompileRequest === request) this._basicCompileRequest = null;
+            });
+        }
+    }
+
+    async runCrispBasic (code) {
+        if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
+        const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
+        const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
+        const circuit = this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
+            ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
+        this._crispBasicRun = run;
+        const owns = () => !this._unmounted && this._crispBasicRun === run;
+        const ownsOutcome = () => !this._unmounted && this._crispBasicEpoch === epoch;
+        this.setState(s => ({output: '', running: true, status: this.L.basicCrispLoading,
+            basicRawOutput: '', basicIsBbc: true, crispBasicActive: true,
+            basicOutputRunId: s.basicOutputRunId + 1, basicDiagnostic: null,
+            basicInputMethod: null, basicInputValue: '', basicInputError: ''}));
+        this.setHighlightedLine(null);
+        let result;
+        let failure;
+        // A project/circuit replacement during the editor's cold import must
+        // revoke this Run before the loaded adapter can acquire a new board.
+        const pendingCircuitChange = event => {
+            if (run.runner || !owns()) return;
+            if (event.type === 'bw-project-bundle-loaded' &&
+                ['future', 'invalid', 'storage-failed'].includes(event.detail?.outcome)) return;
+            if (event.type === 'bw-settings-change' && event.detail?.key !== 'bw-device-id') return;
+            this.stopCrispBasic();
+        };
+        const circuitEvents = circuit && typeof window !== 'undefined' ?
+            ['bw-circuit-changed', 'bw-board-ready', 'bw-project-bundle-loaded', 'bw-settings-change',
+                'bw-stop-all', 'bw-power-off', 'bw-green-flag',
+                ...(circuit.cad ? ['bw-cad-circuit-bindings-changed', 'bw-cad-toggle', 'bw-cad-simulation-interrupt'] : [])] : [];
+        for (const name of circuitEvents) window.addEventListener(name, pendingCircuitChange);
+        const circuitRuntimeEvents = circuit?.runtime?.on && circuit?.runtime?.off ?
+            ['PROJECT_STOP_ALL', 'PROJECT_START', 'PROJECT_LOADED'].map(name => [name, () => pendingCircuitChange({type: name})]) : [];
+        for (const [name, handler] of circuitRuntimeEvents) circuit.runtime.on(name, handler);
+        try {
+            const {createCrispBasicRunner} = await this.loadCrispBasicRunner();
+            if (!owns() || run.cancelled) return;
+            run.runner = createCrispBasicRunner({...(circuit ? {circuit} : {}), onEvent: event => {
+                if (!owns() || run.cancelled) return;
+                if (event.type === 'state' && (event.state === 'loading' || event.state === 'running')) {
+                    this.setState(() => ownsOutcome() && !run.cancelled ? {
+                        status: event.state === 'loading' ? this.L.basicCrispLoading : this.L.basicCrispRunning
+                    } : null);
+                    return;
+                }
+                if (event.type !== 'view') return;
+                // React may batch the final bytes with completion. The epoch
+                // keeps those accepted bytes after the active run is cleared,
+                // while Stop, Reset, a newer run and unmount revoke stale work.
+                this.setState(() => ownsOutcome() && !run.cancelled ? {
+                    output: event.output, basicRawOutput: event.rawOutput,
+                    basicInputMethod: event.inputMethod
+                } : null);
+            }});
+            result = await run.runner.run(code, {filename: run.filename, interactive: true, timeoutMs: 60000});
+        } catch (error) {
+            failure = error;
+        } finally {
+            for (const name of circuitEvents) window.removeEventListener(name, pendingCircuitChange);
+            for (const [name, handler] of circuitRuntimeEvents) circuit.runtime.off(name, handler);
+            // Run owns a fresh adapter. Do not enable the next Run until its
+            // worker and callbacks have been disposed, even on a host failure.
+            try { if (run.runner) await run.runner.dispose(); }
+            catch (error) { if (!failure && !result?.error) failure = error; }
+            if (owns()) {
+                this._crispBasicRun = null;
+                const error = failure || (result && result.error);
+                let status = this.L.basicCrispError;
+                if (!failure && result) {
+                    if (result.status === 'completed') status = this.L.basicCrispCompleted(result.exitCode);
+                    else if (result.status === 'cancelled') status = this.L.basicCrispStopped;
+                    else if (result.status === 'timeout') status = this.L.basicCrispTimeout;
+                    else if (result.status === 'output-limit') status = this.L.basicCrispOutputLimit;
+                    else if (result.status === 'simulation-limit') status = this.L.basicCrispSimulationLimit;
+                }
+                const diagnostic = error ? this.crispBasicDiagnostic(error, run.filename) : null;
+                this.setState(() => ownsOutcome() ? {running: false, crispBasicActive: false, status, basicDiagnostic: diagnostic,
+                    basicInputMethod: null, basicInputValue: '', basicInputError: ''} : null);
+                if (diagnostic && diagnostic.line && ownsOutcome() && this.state.lang === 'basic' &&
+                    this.state.buffers.basic === run.source) this.setHighlightedLine(diagnostic.line);
+            }
+        }
+        return result;
+    }
+
+    crispBasicDiagnostic (error, filename) {
+        const name = error.filename || filename;
+        const line = Number.isInteger(error.line) ? error.line : null;
+        const column = Number.isInteger(error.column) ? error.column : null;
+        const location = `${name}${line === null ? '' : `:${line}`}${column === null ? '' : `:${column}`}`;
+        const message = String(error.message || error);
+        return {line, message: error.kind === 'host' || message.startsWith(`${location}:`) ? message : `${location}: ${message}`};
+    }
+
+    stopCrispBasic () {
+        const run = this._crispBasicRun;
+        if (!run) return;
+        run.cancelled = true;
+        if (run.runner) {
+            run.runner.cancel();
+            this.setState({basicInputMethod: null, status: this.L.basicCrispStopping});
+        } else {
+            // A cold dynamic import is not cancellable; revoke its right to
+            // start a session when it resolves, and leave the editor usable.
+            this._crispBasicRun = null;
+            this.setState({running: false, crispBasicActive: false, basicInputMethod: null, status: this.L.basicCrispStopped});
+        }
+    }
+
+    async resetCrispBasic () {
+        if (this._crispBasicReset || this._unmounted) return;
+        const reset = this._crispBasicReset = {};
+        this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
+        const run = this._crispBasicRun;
+        this._crispBasicRun = null;
+        if (run) run.cancelled = true;
+        this.setState({basicResetting: true, basicInputMethod: null});
+        let failure;
+        try {
+            if (run && run.runner) {
+                await run.runner.reset();
+            }
+        } catch (error) { failure = error; }
+        try { if (run && run.runner) await run.runner.dispose(); }
+        catch (error) { failure = error; }
+        if (this._unmounted || this._crispBasicReset !== reset) return;
+        this._crispBasicReset = null;
+        this.setState(s => ({running: false, crispBasicActive: false, basicResetting: false, output: '', basicRawOutput: '',
+            basicOutputRunId: s.basicOutputRunId + 1, basicInputMethod: null, basicInputValue: '', basicInputError: '',
+            basicDiagnostic: failure ? this.crispBasicDiagnostic(failure, 'editor.bas') : null,
+            status: failure ? this.L.basicCrispError : this.L.basicCrispResetDone}));
+        this.setHighlightedLine(null);
+    }
+
+    async disposeCrispBasic () {
+        this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
+        this._crispBasicReset = null;
+        const run = this._crispBasicRun;
+        this._crispBasicRun = null;
+        if (run) run.cancelled = true;
+        if (run && run.runner) {
+            run.runner.cancel();
+            await run.runner.dispose();
+        }
+    }
+
+    sendCrispBasicInput (event) {
+        if (event) event.preventDefault();
+        const run = this._crispBasicRun;
+        const method = this.state.basicInputMethod;
+        if (!run || !run.runner || run.cancelled || !method) return;
+        const value = this.state.basicInputValue;
+        try {
+            if (method === 'key' && (value.length > 1 || (value && value.charCodeAt(0) > 255))) {
+                throw new Error(this.L.basicInputKeyError);
+            }
+            run.runner.writeInput(method === 'line' ? `${value}\n` : value || '\r');
+            this.setState({basicInputMethod: null, basicInputValue: '', basicInputError: ''});
+        } catch (error) { this.setState({basicInputError: error.message}); }
+    }
+
+    endCrispBasicInput () {
+        const run = this._crispBasicRun;
+        if (!run || !run.runner || run.cancelled) return;
+        try {
+            run.runner.endInput();
+            this.setState({basicInputMethod: null, basicInputValue: '', basicInputError: ''});
+        } catch (error) { this.setState({basicInputError: error.message}); }
+    }
+
+    z80BasicNumberingIssue (code) {
+        let previous = -1;
+        const lines = code.split(/\r\n|\r|\n/);
+        for (let index = 0; index < lines.length; index++) {
+            if (!lines[index].trim()) continue;
+            const match = /^[ \t]*(\d+)(.*)$/.exec(lines[index]);
+            if (!match || /^\.|^[eE][+-]?\d/.test(match[2])) return index + 1;
+            const number = Number(match[1]);
+            if (!Number.isSafeInteger(number) || number <= previous) return index + 1;
+            previous = number;
+        }
+        return null;
+    }
+
+    basicGenerationPlaceholder (text) {
+        // This is an explanatory failure buffer, not an empty BASIC program.
+        // Whitespace edits (or a saved/reopened buffer) must not clear refusal;
+        // removing/replacing the banner is an explicit authored correction.
+        return /^[ \t]*(?:\d+[ \t]*)?REM[ \t]*===[ \t]*Cannot[ \t]*show[ \t]*as[ \t]*BASIC[ \t]*===/mi.test(String(text || ''));
+    }
+
+    basicGenerationOptions (state = this.state) {
+        const profile = basicProfileFor(this.codeDevice(), state.basicProfile);
+        return {profile: profile?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: state.basicLineNumbers,
+            ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
+    }
+
     selectedBasicProfile () {
         return this.state.libraryProgram?.basicProfile || basicProfileFor(this.codeDevice(), this.state.basicProfile);
+    }
+
+    usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {
+        return Boolean(profile?.browser || (profile?.id === 'bbc' && state.basicEngine === 'crispbasic'));
     }
 
     standaloneBasicProfile (lang = this.state.lang) {
@@ -5620,12 +7101,26 @@ class PseudocodeImporter extends React.Component {
 
     async runBasic () {
         const selection = this.selectedBasicProfile();
+        if (selection?.compiled) return this.compileCrispBasic();
         const profile = selection?.id;
-        if (!profile || this.state.busy || this.state.running) return;
+        if (!profile || this.state.busy || this.state.running || this.state.basicResetting) return;
         const code = this.activeCode();
         if (!code.trim()) {
             this.setState({status: this.L.basicEmpty});
             return;
+        }
+        if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (this.usesCrispBasicInterpreter(selection)) return this.runCrispBasic(code);
+        if (profile === 'bbc' && this.state.basicEngine === 'z80') {
+            // The retro runner types each line at a console prompt. An
+            // unnumbered statement would execute while loading, before RUN.
+            // Admit the authored text as-is; never silently number or sort it.
+            const line = this.z80BasicNumberingIssue(code);
+            if (line !== null) {
+                this.setState({status: this.L.basicZ80Numbering(line), basicDiagnostic: null,
+                    output: null, basicRawOutput: '', basicIsBbc: false});
+                return;
+            }
         }
         if (selection === this.state.libraryProgram?.basicProfile ||
             (profile === 'i8086-ubasic' && this.state.libraryProgram?.dosSourceName)) {
@@ -5639,7 +7134,9 @@ class PseudocodeImporter extends React.Component {
         // the 8086 DOS bench (the language itself runs on the machine).
         if (profile === 'i8086-ubasic') return this.runBasicOnDosInterp(code);
         if (selection.media) return this.runPicoBasic(code, selection);
-        this.setState({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '', basicIsBbc: false});
+        this.setState(s => ({output: '', running: true, status: this.L.basicLoading, basicRawOutput: '',
+            basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null, basicInputMethod: null,
+            basicOutputRunId: s.basicOutputRunId + 1}));
         try {
             const isBbc = profile === 'bbc';
             let runner;
@@ -5780,9 +7277,8 @@ class PseudocodeImporter extends React.Component {
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
-            this.setState({busy: false, lang: 'pseudocode', output: null, uploads: [],
-                status: warnings.length ? warnings.join('; ') : '',
-                buffers: {pseudocode: src, python: '', javascript: '', c: '', basic: '', asm: '', micropython: ''}},
+            this.setState({...this.authoredCodeState('pseudocode', src), busy: false, output: null, uploads: [],
+                status: warnings.length ? warnings.join('; ') : ''},
             () => {
                 Promise.resolve(this.compile({scratchExample: !device && !exDevice && !ex.files?.controller})).catch(e => this.setState(
                     {status: `Loaded, but building the project failed: ${e.message}`}));
@@ -5877,7 +7373,7 @@ class PseudocodeImporter extends React.Component {
         // example browser. Compile only after React has committed the new buffer.
         const apply = patch => new Promise(resolve => {
             if (this._unmounted || this._bundledExampleSelection !== request) { resolve(); return; }
-            this.setState(patch, () => {
+            this.setState({...patch, ...this.authoredCodeState('pseudocode', patch.buffers.pseudocode)}, () => {
                 if (this._unmounted || this._bundledExampleSelection !== request) { resolve(); return; }
                 Promise.resolve(this.compile({scratchExample: !device && !exampleDevice})).then(() => {
                     if (patch.status && !this._unmounted && this._bundledExampleSelection === request) {
@@ -5986,13 +7482,21 @@ class PseudocodeImporter extends React.Component {
     }
     async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {
         if (pseudocode == null && this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
+        const vm = this.props.vm;
         const conversionRequest = {};
         this._conversionRequest = conversionRequest;
         const buffersAtStart = this.state.buffers;
         const languageAtStart = this.state.lang;
+        let authoredDocument = this.codeDocumentSnapshot();
+        if (typeof pseudocode === 'string' &&
+            (authoredDocument.lang !== 'pseudocode' || authoredDocument.code !== pseudocode)) {
+            authoredDocument = editCodeDocument(authoredDocument, {lang: 'pseudocode', code: pseudocode,
+                runtime: null, generationOptions: this.codeGenerationOptions()});
+        }
         let ownedAnimation = this._animationImport;
         let ownedMakeCodeRequest = this._makeCodeRequest;
-        const ownsConversion = () => this._conversionRequest === conversionRequest;
+        const ownsConversion = () => !this._unmounted && this.props.vm === vm &&
+            this._conversionRequest === conversionRequest;
         // Buffers are immutable editor revisions. Equality of the source text
         // alone would allow an edit/revert to revive an older conversion.
         const ownsEditor = state => ownsConversion() &&
@@ -6013,6 +7517,9 @@ class PseudocodeImporter extends React.Component {
         const activeAtStart = this.activeCode();
         try {
             let source = typeof pseudocode === 'string' ? pseudocode : this.activeCode();
+            const refusal = codeDocumentConversionRefusal(this.state.codeDocument, lang, source);
+            if (refusal) throw new Error(refusal);
+            if (lang === 'pseudocode' && validateCrispBasicPseudocode(source)) throw crispBasicModeError('To blocks');
             let parseWarnings = [];
             if (lang === 'asm') {
                 const lift = (await import(/* webpackChunkName: "bw-asm-reader" */ '../../lib/bw-asm/asm-8086-to-pseudocode.js')).default;
@@ -6031,7 +7538,11 @@ class PseudocodeImporter extends React.Component {
                 const res = (await import(/* webpackChunkName: "sb3-creator-readers" */ '../../lib/robot-lab-pseudocode.js')).readJavaScript(source);
                 source = this.convertedSource(res); parseWarnings = res.warnings || [];
             } else if (lang === 'basic') {
+                if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(source)) {
+                    throw new Error((this.state.basicWarnings || []).join('\n') || 'BASIC generation was refused. Remove or replace the generation-error banner.');
+                }
                 const res = (await import(/* webpackChunkName: "sb3-creator-basic" */ '../../lib/sb3-creator-basic.js')).default(source);
+                if (res.ok === false) throw new Error((res.reasons || []).join('\n') || 'BASIC conversion refused.');
                 source = this.convertedSource(res); parseWarnings = res.warnings || [];
             } else if (DOS_LANG[lang]) {
                 const res = (await DOS_LANG[lang].load()).default(source);
@@ -6052,6 +7563,7 @@ class PseudocodeImporter extends React.Component {
                 const res = await this.readC(text);
                 source = this.convertedSource(res); parseWarnings = parseWarnings.concat(res.warnings || []);
             }
+            if (validateCrispBasicPseudocode(source)) throw crispBasicModeError('To blocks');
             const SB3Creator = (await this.lib()).default;
             const creator = new SB3Creator();
             creator.parse(source);
@@ -6104,7 +7616,7 @@ class PseudocodeImporter extends React.Component {
                     throw new Error(artwork.reason || 'Artwork or the loaded project changed while preparing this conversion. Read From blocks again.');
                 }
             }
-            if (!ownsConversion() || this._makeCodeRequest !== ownedMakeCodeRequest) return;
+            if (!ownsEditor(this.state)) return;
             if (this.props.vm.runtime.getTargetForStage() !== stage || this._animationImport !== pending || this.state.uploads !== uploads ||
                 this.activeCode() !== activeAtStart) throw new Error('The code or loaded project changed while preparing this conversion. Try again.');
             // A request still preparing a new conversion does not revoke the
@@ -6114,6 +7626,7 @@ class PseudocodeImporter extends React.Component {
             await this.props.vm.loadProject(projectBytes);
             const loadedStage = this.props.vm.runtime.getTargetForStage();
             const ownsLoadedProject = () => this._conversionProjectLoad === conversionRequest &&
+                !this._unmounted && this.props.vm === vm &&
                 this.props.vm.runtime.getTargetForStage() === loadedStage;
             if (!ownsLoadedProject()) return;
             if (ownsEditor(this.state)) {
@@ -6127,7 +7640,6 @@ class PseudocodeImporter extends React.Component {
             this._codeArtwork = captureCodeArtwork(this.props.vm, creator.project, sourceDeclarations);
             // Auto-select the first sprite with scripts so the Blocks palette
             // shows meaningful blocks, not "Stage selected — no motion blocks".
-            const vm = this.props.vm;
             if (vm.runtime && vm.runtime.targets) {
                 const best = vm.runtime.targets.find(
                     t => !t.isStage && t.blocks.getScripts().length > 0
@@ -6207,13 +7719,19 @@ class PseudocodeImporter extends React.Component {
                 setCircuitView({fullWidth: false, dock: 'off', rightPaneVisible: usesScratchStage(proj)});
             }
             const nb = {...this.state.buffers};
-            if (lang !== 'pseudocode') nb.pseudocode = new SB3Creator().decompile(proj);
-            if (lang !== 'python') nb.python = new SB3Creator().generatePython(proj, this.genOpts());
-            if (lang !== 'javascript') nb.javascript = new SB3Creator().generateJavaScript(proj, this.genOpts());
+            if (typeof pseudocode === 'string') nb.pseudocode = source;
+            else if (lang !== 'pseudocode') nb.pseudocode = new SB3Creator().decompile(proj);
+            if (lang !== 'python') nb.python = new SB3Creator().generatePython(proj, this.genOpts('python'));
+            if (lang !== 'javascript') nb.javascript = this.state.jsExecution === OWNED_CONSOLE_EXECUTION ? '' :
+                new SB3Creator().generateJavaScript(proj, this.genOpts('javascript'));
             if (lang !== 'c') nb.c = new SB3Creator().generateC(proj);
+            let basicWarnings = [];
+            let basicGenerationFailed = false;
             if (lang !== 'basic') {
-                const br = new SB3Creator().generateBASIC(proj, {profile: this.selectedBasicProfile()?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: this.state.basicLineNumbers});
+                const br = new SB3Creator().generateBASIC(proj, this.basicGenerationOptions());
                 nb.basic = br.ok ? br.basic : `REM === Cannot show as BASIC ===\n${br.reasons.map(s => 'REM ' + s).join('\n')}`;
+                basicWarnings = [...(br.reasons || []), ...(br.warnings || [])];
+                basicGenerationFailed = !br.ok;
             }
             // fe and Tcl are NOT regenerated here: their generators load lazily, and
             // awaiting them inside compile() raced with the user on a slow runner —
@@ -6228,20 +7746,41 @@ class PseudocodeImporter extends React.Component {
             const warns = [...parseWarnings, ...creator.warnings];
             if (missing.length) warns.push(`no sprite named: ${missing.join(', ')}`);
             const classified = classifyConversionWarnings(warns);
-            publishEditor(state => ({
-                buffers: {...nb, ...hiddenCodeDrafts(state.authoredSources, state.buffers, this.codeDevice(), lang)},
-                // This flag belongs to the admitted buffer regeneration too.
-                importedPython: false,
-                uploads: state.uploads.filter(upload => !appliedUploads.has(upload)),
-                status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) : this.L.stLoaded,
-                conversionReport: {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
-                    changed: classified.changed, unsupported: classified.unsupported}
-            }));
+            // Document restoration creates the buffers that React actually
+            // publishes. Keep that revision's identity for the load receipt.
+            let publishedBuffers = null;
+            publishEditor(state => {
+                const update = {
+                    ...this.withRetainedDrafts(this.codeDocumentState(this.codeDocumentWithBuffers(nb, authoredDocument.lang, languageAtStart,
+                        {changed: classified.changed, unsupported: classified.unsupported}, authoredDocument)), state, lang),
+                    basicWarnings, basicGenerationFailed, basicFilename: 'editor.bas',
+                    // This flag belongs to the admitted buffer regeneration too.
+                    importedPython: false,
+                    uploads: state.uploads.filter(upload => !appliedUploads.has(upload)),
+                    status: warns.length ? this.L.stWarn(warns.slice(0, 4).join(' · ')) : this.L.stLoaded,
+                    conversionReport: {direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: true,
+                        changed: classified.changed, unsupported: classified.unsupported}
+                };
+                publishedBuffers = update.buffers;
+                return update;
+            });
+            // Existing callers may ignore this receipt. Multi-step loaders
+            // use it to distinguish an applied conversion from an early
+            // cancellation, and to revoke later work when its project/editor
+            // has been superseded. React may not have committed `nb` yet.
+            return {applied: true, stc, isCurrent: () => !this._unmounted &&
+                ownsConversion() && ownsLoadedProject() &&
+                this._animationImport === ownedAnimation &&
+                this._makeCodeRequest === ownedMakeCodeRequest &&
+                this.state.lang === languageAtStart &&
+                this.state.buffers === (publishedBuffers || buffersAtStart)};
         } catch (e) {
             const failure = conversionFailure(e);
             publishEditor({status: this.L.stError(failure.message), conversionReport: {
                 direction: `${LANG_LABEL[lang] || lang} → Blocks`, preserved: false,
-                changed: [], unsupported: failure.issues
+                changed: [], unsupported: failure.issues,
+                ...(failure.diagnostics ? {diagnostics: failure.diagnostics, sourceSpan: failure.sourceSpan,
+                    code: failure.code} : {})
             }});
             if (strict) throw e;
         } finally {
@@ -6253,18 +7792,35 @@ class PseudocodeImporter extends React.Component {
     async fromBlocks () {
         if (isDosSourceLanguage(this.state.lang)) return;
         if (this.state.lang === 'basic' && this.standaloneBasicProfile()) return;
+        const request = {};
+        this._deriveRequest = request;
+        const vm = this.props.vm;
+        const lang = this.state.lang;
+        const previousBuffers = this.state.buffers;
+        const originalProject = vm.toJSON();
+        const ownsRequest = () => !this._unmounted && this._deriveRequest === request;
+        const ownsEditor = state => ownsRequest() && this.props.vm === vm && state.lang === lang &&
+            state.buffers === previousBuffers && vm.toJSON() === originalProject;
         this.setState({busy: true, status: this.L.stReading, conversionReport: null});
         try {
             const SB3Creator = (await this.lib()).default;
             const {assetLibraryRecords, withoutAssetLibraries} = await import('../../lib/bw-asset-library.js');
-            const savedProject = JSON.parse(this.props.vm.toJSON());
-            const project = withoutAssetLibraries(savedProject, assetLibraryRecords(this.props.vm, savedProject));
-            const basicResult = new SB3Creator().generateBASIC(project, {profile: this.selectedBasicProfile()?.dialect === 'ms' ? 'ms' : 'bbc', lineNumbers: this.state.basicLineNumbers});
+            const savedProject = JSON.parse(originalProject);
+            const project = withoutAssetLibraries(savedProject, assetLibraryRecords(vm, savedProject));
+            // VM serialization can retain device declarations only in the
+            // Stage persistence comment. Restore them before any generator,
+            // including legacy BASIC, reads this detached project snapshot.
+            if (!project.stc) {
+                const stc = SB3Creator.readStc(project);
+                if (stc) project.stc = stc;
+            }
+            const basicResult = new SB3Creator().generateBASIC(project, this.basicGenerationOptions());
             const mpResult = new SB3Creator().generateMicroPython(project);
             const buffers = {
                 pseudocode: new SB3Creator().decompile(project),
-                python: new SB3Creator().generatePython(project, this.genOpts()),
-                javascript: new SB3Creator().generateJavaScript(project, this.genOpts()),
+                python: new SB3Creator().generatePython(project, this.genOpts('python')),
+                javascript: lang !== 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION ? '' :
+                    new SB3Creator().generateJavaScript(project, this.genOpts('javascript')),
                 c: new SB3Creator().generateC(project),
                 basic: basicResult.ok ? basicResult.basic : `REM === Cannot show as BASIC ===\n${basicResult.reasons.map(s => 'REM ' + s).join('\n')}`,
                 asm: this.state.buffers.asm ?? '',
@@ -6273,9 +7829,13 @@ class PseudocodeImporter extends React.Component {
                 logo: this.state.buffers.logo ?? '',
                 ...standaloneBasicDrafts(this.state.buffers),
                 micropython: mpResult.ok ? mpResult.py : `# === Cannot generate MicroPython ===\n${mpResult.reasons.map(s => '# ' + s).join('\n')}`,
-                ...(await dosLangBuffersFor(project, this.state.lang))
+                ...(await dosLangBuffersFor(project, lang))
             };
-            this.setState({importedPython: false});
+            if (lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION &&
+                !/^\/\/ owned-console-v1:/m.test(buffers.javascript)) {
+                throw new Error('This compiler revision does not support console programs.');
+            }
+            if (!ownsEditor(this.state)) return;
             const baseline = new SB3Creator();
             baseline.parse(buffers.pseudocode);
             this._animationImport = null;
@@ -6285,8 +7845,13 @@ class PseudocodeImporter extends React.Component {
             // list each one: a count of column-0 comments reported "✓ OK" for them.
             const unsupportedDiagnostics = Array.from(buffers.pseudocode.matchAll(/^\s*# unsupported:\s*(.*)$/gm), match => match[1].trim());
             const unsupported = unsupportedDiagnostics.length;
-            this.setState(state => ({
-                buffers: {...buffers, ...hiddenCodeDrafts(state.authoredSources, state.buffers, this.codeDevice())},
+            this._codeRestoreError = null;
+            this.setState(state => ownsEditor(state) ? {
+                ...this.withRetainedDrafts(this.codeDocumentState(this.codeDocumentWithBuffers(buffers, 'pseudocode', lang,
+                    {changed: [], unsupported: unsupportedDiagnostics})), state),
+                importedPython: false,
+                basicWarnings: [...(basicResult.reasons || []), ...(basicResult.warnings || [])],
+                basicGenerationFailed: !basicResult.ok, basicFilename: 'editor.bas',
                 uploads: [], // the live project now owns its artwork; old import SVGs are stale
                 output: null,
                 status: unsupported ?
@@ -6294,14 +7859,15 @@ class PseudocodeImporter extends React.Component {
                     'Read the current project into all languages. Edit any of them, then “To blocks”.',
                 conversionReport: {direction: 'Blocks → Code', preserved: true, changed: [],
                     unsupported: unsupportedDiagnostics}
-            }));
+            } : null);
         } catch (e) {
             const failure = conversionFailure(e);
-            this.setState({status: this.L.stError(failure.message), conversionReport: {
+            this.setState(state => ownsEditor(state) ? {status: this.L.stError(failure.message), conversionReport: {
                 direction: 'Blocks → Code', preserved: false, changed: [], unsupported: failure.issues
-            }});
+            }} : null);
+        } finally {
+            this.setState(() => ownsRequest() ? {busy: false} : null);
         }
-        this.setState({busy: false});
     }
 
     /** Imperative API: highlight a source line (1-based) in the editor.
@@ -6501,7 +8067,10 @@ class PseudocodeImporter extends React.Component {
             'Open Berkeley Logo (DOS) in Machines to run this program.',
             'Öffne Berkeley Logo (DOS) unter Maschinen, um dieses Programm auszuführen.'
         );
-        const languageNote = sqlSetup || logoSetup || (standalone?.dialect === 'mikeos' ? local(
+        const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
+            'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
+            'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : standalone?.dialect === 'mikeos' ? local(
             'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
             'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
         ) : standalone ? notes[standalone.dialect] + ' ' + local(
@@ -6767,6 +8336,12 @@ class PseudocodeImporter extends React.Component {
                     <button type="button" onClick={() => this.exportArcade()} data-overflow-action style={item}
                         title={this.L.arcExportTitle} disabled={this.state.busy}
                         data-testid="bw-makecode-arcade-export"><Icon name="save" />{this.L.arcExport.replace(/^⬆\s*/, '')}</button>
+                    <button type="button" onClick={() => this.exportPlayableGame('web')} data-overflow-action style={item}
+                        title={this.L.gameWebTitle} disabled={this.state.busy}
+                        data-testid="bw-game-export-web"><Icon name="save" />{this.L.gameWeb.replace(/^⬆\s*/, '')}</button>
+                    <button type="button" onClick={() => this.exportPlayableGame('pygame')} data-overflow-action style={item}
+                        title={this.L.gamePyTitle} disabled={this.state.busy}
+                        data-testid="bw-game-export-pygame"><Icon name="save" />{this.L.gamePy.replace(/^⬆\s*/, '')}</button>
                     </div>
                     <div data-code-menu-group role="group" aria-label={this.L.reference}>
                     <button type="button" onClick={() => this.setState(s => ({showArt: !s.showArt}))}
@@ -6852,6 +8427,9 @@ class PseudocodeImporter extends React.Component {
 
     render () {
         const codeInput = this.state.codeInput;
+        const academyReadOnly = this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code';
+        const academyPredictionPending = this.academyOwnsDocument() &&
+            this.academyContext()?.activity.kind === 'prediction' && !this.state.academy.result;
         // The selected .tab-panel is display:flex (row); like .blocks-wrapper we must
         // flex-grow to fill the column width, else we shrink to content (~660px) and
         // leave a big gap before the stage.
@@ -6867,6 +8445,8 @@ class PseudocodeImporter extends React.Component {
         const max = this.state.maximized;
         const codeDevice = this.codeDevice();
         const usesMacDevicePicker = typeof window !== 'undefined' && window.__TAURI__ && /^Mac/.test(navigator.platform);
+        const ownedConsoleSource = Boolean(codeDocumentConversionRefusal(
+            this.state.codeDocument, this.state.lang, this.activeCode()));
         const csel = {...sel, padding: '4px 8px', fontSize: 12}; // compact select
         const languageTabStyle = active => ({
             padding: this.state.cardiacActive ? '5px 6px' : '6px 10px', border: '1px solid #cbd5e1', borderBottomColor: active ? '#fff' : '#cbd5e1',
@@ -6965,7 +8545,7 @@ class PseudocodeImporter extends React.Component {
                             {this.state.picoBasicConnected && <button type="button" data-testid="bw-pico-basic-disconnect"
                                 onClick={() => this.closePicoBasicHardware()}>{this.picoBasicHardwareText('disconnect')}</button>}
                         </React.Fragment>}
-                        {this.currentDevice() === 'pico' && !picoBasicHardware ? (
+                        {this.currentDevice() === 'pico' && !picoBasicHardware && this.state.lang !== 'basic' ? (
                             <button onClick={this.deployToPico} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
@@ -7010,7 +8590,8 @@ class PseudocodeImporter extends React.Component {
                             method downloads the image + names the programmer for
                             the rest. Pico keeps its own MicroPython button above. */}
                         {this.currentDevice() !== 'pico'
-                         && this.state.lang === 'pseudocode'
+                         && (this.state.lang === 'pseudocode' ||
+                             (this.state.lang === 'c' && compiledBasicTarget(this.state.buffers.c) === 'arduino-uno'))
                          && this.flashFamily(this.currentDevice()) !== null ? (
                             <button onClick={this.flashToBoard} disabled={this.state.busy}
                                 data-testid={menu ? "bw-flash-board-menu" : "bw-flash-board"}
@@ -7147,7 +8728,7 @@ class PseudocodeImporter extends React.Component {
                                         data-testid={menu ? "bw-run-arduino-sketch-menu" : "bw-run-arduino-sketch"}
                                         title={this.L.runSketchTitle}
                                         style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                        {this.L.runSketch}
+                                        {compiledBasicTarget(this.state.buffers.c) ? this.L.basicC99Emulate : this.L.runSketch}
                                     </button>
                                 </span>
                             ) : null}
@@ -7169,7 +8750,21 @@ class PseudocodeImporter extends React.Component {
                                 {this.L.flashSwd}
                             </button>
                         ) : null}
-                        {this.state.lang !== 'pseudocode' && this.state.lang !== 'c' && /_[a-z]+\.|Driver/.test(this.activeCode()) ? (
+                        {this.state.lang === 'javascript' ? (
+                            <label title={this.L.jsGenerationHint} style={{fontSize: 13}}>
+                                {this.L.jsProgram}{' '}
+                                <select data-testid="bw-js-execution-target" aria-label={this.L.jsProgram}
+                                    value={this.state.jsExecution} disabled={this.state.busy}
+                                    onChange={e => this.setGenOpt({jsExecution: e.target.value})}
+                                    style={{padding: '5px 8px', borderRadius: 6, border: '1px solid #cbd5e1', font: 'inherit'}}>
+                                    <option value="classic">{this.L.jsClassic}</option>
+                                    <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
+                                </select>
+                            </label>
+                        ) : null}
+                        {this.state.lang !== 'pseudocode' && this.state.lang !== 'c' &&
+                         !(this.state.lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) &&
+                         /_[a-z]+\.|Driver/.test(this.activeCode()) ? (
                             <span style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                 <label title={this.L.driverTitle}>
                                     🔌{' '}
@@ -7192,7 +8787,7 @@ class PseudocodeImporter extends React.Component {
                             </span>
                         ) : null}
                         {(this.state.lang === 'python' || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button onClick={this.run} disabled={this.state.running || (dojs && this.state.busy)}
+                            <button onClick={this.run} disabled={this.state.running || academyPredictionPending || (dojs && this.state.busy)}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
                                 ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : dojs ? 'DOjS' : 'JavaScript'}
@@ -7258,12 +8853,56 @@ class PseudocodeImporter extends React.Component {
                                 ■ {this.L.stop}
                             </button>
                         ) : null}
-                        {this.state.lang === 'basic' && this.activeCode().trim() ? (
-                            <button onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy}
+                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (
+                            <button onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic)}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {mikeosBasic ? '▶ MikeOS BASIC' : this.L.runBasic}
                             </button>
+                        ) : null}
+                        {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
+                            <button type="button" onClick={() => this.compileCrispBasic()}
+                                disabled={this.state.running || this.state.busy || this.state.basicResetting ||
+                                    this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
+                                style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>
+                                {this.L.basicC99Compile}
+                            </button>
+                        ) : null}
+                        {this.state.crispBasicActive && this.state.running ? (
+                            <button type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}
+                                style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}
+                                data-testid="bw-crispbasic-stop">
+                                ■ {this.L.stop}
+                            </button>
+                        ) : null}
+                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
+                            <button type="button" onClick={() => this.resetCrispBasic()}
+                                disabled={this.state.basicResetting || (this.state.running && !this.state.crispBasicActive)}
+                                style={actionBtn} data-testid="bw-crispbasic-reset">
+                                {this.L.basicCrispReset}
+                            </button>
+                        ) : null}
+                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
+                            <label style={{display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'}}>
+                                <input type="checkbox" checked={Boolean(this.state.basicConnectCircuit)}
+                                    disabled={this.state.running || this.state.basicResetting}
+                                    onChange={event => this.setState({basicConnectCircuit: event.target.checked,
+                                        ...(event.target.checked ? {} : {basicConnectCad: false})})}
+                                    data-testid="bw-crispbasic-connect-circuit" />
+                                {this.L.basicConnectCircuit}
+                            </label>
+                        ) : null}
+                        {process.env.BW_ENABLE_CAD && this.state.lang === 'basic' && this.usesCrispBasicInterpreter() &&
+                            this.state.basicConnectCircuit ? (
+                            <label style={{display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap'}}
+                                title={this.L.basicConnectCadHint}>
+                                <input type="checkbox" checked={Boolean(this.state.basicConnectCad)}
+                                    disabled={this.state.running || this.state.basicResetting}
+                                    onChange={event => this.setState({basicConnectCad: event.target.checked})}
+                                    data-testid="bw-crispbasic-connect-cad" />
+                                {this.L.basicConnectCad}
+                            </label>
                         ) : null}
                         {this.state.lang === 'fe' && this.activeCode().trim() ? (
                             <button onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
@@ -7392,7 +9031,8 @@ class PseudocodeImporter extends React.Component {
             this.state.kim1Active ? 'kim1' : null;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
-        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
+        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
+            crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
             'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
         const renderLanguages = menu => (
@@ -7526,6 +9166,7 @@ class PseudocodeImporter extends React.Component {
                         {languageBar}
                     </div>
                 </details> : languageBar}
+                {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.state.microtronicActive ? (
                     <React.Suspense fallback={null}>
@@ -7544,26 +9185,81 @@ class PseudocodeImporter extends React.Component {
                     <div ref={this.props.onCp1CodeSlot} data-cp1-language-pane
                         style={{flex: 1, minHeight: 0, overflow: 'auto'}} />
                 ) : <React.Fragment>
+                {ownedConsoleSource ? (
+                    <div data-testid="bw-code-conversion-limit" role="status"
+                        style={{padding: '5px 10px', marginTop: 4, background: '#fff8e1', border: '1px solid #f0c36d',
+                            borderRadius: 6, color: '#5d4300', fontSize: 12, lineHeight: 1.4, flexShrink: 0}}>
+                        {this.L.jsConsoleHint}
+                    </div>
+                ) : null}
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
                 {this.state.lang === 'basic' && basicProfile && !mikeosBasic && !max && (
-                    <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
+                    <div style={{display: 'flex', flexWrap: 'wrap', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                         <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                             {this.L.profile}
-                            <select value={basicProfile.id} data-testid="bw-basic-profile" onChange={e => this.setState({basicProfile: e.target.value})}
+                            <select value={basicProfile.id} data-testid="bw-basic-profile" disabled={this.state.running || this.state.basicResetting}
+                                onChange={e => this.setGenOpt({basicProfile: e.target.value, basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false})}
                                 style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
                                 {basicProfilesFor(codeDevice).map(({id}) =>
                                     <option key={id} value={id}>{basicProfileLabels[id]}</option>)}
                             </select>
                         </label>
+                        {basicProfile.browser || basicProfile.id === 'bbc' ? (
+                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                                {this.L.basicEngine}
+                                <select value={basicProfile.browser ? 'crispbasic' : this.state.basicEngine}
+                                    disabled={basicProfile.browser || this.state.running || this.state.basicResetting}
+                                    onChange={e => this.setGenOpt({basicEngine: e.target.value})}
+                                    style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}
+                                    data-testid="bw-basic-engine">
+                                    <option value="crispbasic">{this.L.basicCrispEngine}</option>
+                                    {!basicProfile.browser && <option value="z80">{this.L.basicZ80Engine}</option>}
+                                </select>
+                            </label>
+                        ) : null}
+                        {this.usesCrispBasicInterpreter(basicProfile) ? (
+                            <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
+                                <input type="checkbox" checked={Boolean(this.state.basicPortableLibrary)}
+                                    disabled={this.state.running || this.state.basicResetting}
+                                    onChange={event => this.setBasicPortableLibrary(event.target.checked)}
+                                    data-testid="bw-basic-portable-library" />
+                                {this.L.basicPortableLibrary}
+                            </label>
+                        ) : null}
                         {!this.standaloneBasicProfile() && <label style={{display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer'}}>
                             <input type="checkbox" checked={this.state.basicLineNumbers}
-                                disabled={basicProfile.id === 'ms'}
-                                onChange={e => this.setState({basicLineNumbers: e.target.checked, buffers: {...this.state.buffers, basic: ''}})} />
+                                disabled={basicProfile.id === 'ms' || this.state.running || this.state.basicResetting}
+                                onChange={e => this.setGenOpt({basicLineNumbers: e.target.checked, basicWarnings: [],
+                                    basicGenerationFailed: false, basicFilename: 'editor.bas'})} />
                             {this.L.lineNumbers}{' '}{basicProfile.id === 'ms' ? this.L.alwaysOn6502 : ''}
                         </label>}
                     </div>
                 )}
+                {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() ? (
+                    <div style={{padding: '6px 12px', fontSize: 12, color: '#475569', flexShrink: 0}}
+                        data-testid="bw-crispbasic-capabilities">
+                        {this.L.basicCrispScope}
+                        {this.state.basicPortableLibrary ? <p style={{margin: '4px 0 0'}}>{this.L.basicPortableHint}</p> : null}
+                        <details style={{marginTop: 4}} data-testid="bw-crispbasic-controller-list">
+                            <summary style={{cursor: 'pointer'}}>{this.L.basicCircuitControllers(PORTABLE_GPIO_PROFILES.length)}</summary>
+                            <p style={{margin: '4px 0'}}>{this.L.basicCircuitHost}</p>
+                            <ul style={{margin: 0, paddingLeft: 20}}>
+                                {PORTABLE_GPIO_PROFILES.map(profile => <li key={profile.kind}>
+                                    <strong>{profile.label}</strong>{' — '}{profile.numbering}{' ('}
+                                    {profile.nominalVoltage === null ? this.L.basicCircuitBenchVoltage : `${profile.nominalVoltage} V`}{')'}
+                                </li>)}
+                            </ul>
+                        </details>
+                    </div>
+                ) : null}
+                {this.state.lang === 'basic' && this.state.basicWarnings.length ? (
+                    <ul style={{margin: '4px 0', padding: '8px 12px 8px 28px', fontSize: 12, color: '#92400e',
+                        background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, flexShrink: 0}}
+                        data-testid="bw-basic-generation-warnings">
+                        {this.state.basicWarnings.map((warning, index) => <li key={index}>{warning}</li>)}
+                    </ul>
+                ) : null}
                 {this.state.lang === 'asm' && !max && (
                     <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
                         {!guestAsm && <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
@@ -7592,6 +9288,22 @@ class PseudocodeImporter extends React.Component {
                             </label>
                         )}
                         {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(false)}
+                        {!guestAsm && this.state.asmMode === 'source' && stcRunFor(asmTargetForDevice(this._asmDevice())) && (
+                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                                {this.L.stcFirmwareLabel}
+                                <select data-testid="bw-stc-firmware-examples" value=""
+                                    disabled={this.state.busy}
+                                    onChange={e => this.loadStcFirmwareCircuit(e.target.value)}>
+                                    <option value="">{this.L.asmExamplePick}</option>
+                                    {STC_FIRMWARE_EXAMPLES.map(ex => <option key={ex.id} value={ex.id}>
+                                        {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
+                                    </option>)}
+                                </select>
+                                <a href={`${STC_FIRMWARE_ASSET_ROOT}sources.tar.gz`} download>
+                                    {this.L.stcFirmwareSources}
+                                </a>
+                            </label>
+                        )}
                         {/* The licence is the CONDITION these ship under, so it
                             is visible where they are chosen rather than only in
                             THIRD-PARTY-NOTICES.md. The programs also carry their
@@ -7732,14 +9444,14 @@ class PseudocodeImporter extends React.Component {
                         <FallbackEditor
                         value={this.activeCode()}
                         onChange={text => this.setActiveCode(text)}
-                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode)}
+                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                     }>
                         <CMEditor
                             ref={ref => { this._cmEditor = ref; }}
                             value={this.activeCode()}
                             onChange={text => this.setActiveCode(text)}
-                            readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode)}
+                            readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
                         />
@@ -7749,7 +9461,7 @@ class PseudocodeImporter extends React.Component {
                     <FallbackEditor
                         value={this.activeCode()}
                         onChange={text => this.setActiveCode(text)}
-                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode)}
+                        readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                     />
                 )}
 
@@ -7894,8 +9606,32 @@ class PseudocodeImporter extends React.Component {
                 {/* VDU terminal for BBC BASIC — renders DRAW/MOVE/PLOT graphics */}
                 {this.state.basicIsBbc && this.state.basicRawOutput ? (
                     <React.Suspense fallback={null}>
-                        <VduTerminal output={this.state.basicRawOutput} />
+                        <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
+                ) : null}
+                {this.state.crispBasicActive && this.state.basicInputMethod ? (
+                    <form onSubmit={event => this.sendCrispBasicInput(event)}
+                        style={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 0'}}
+                        data-testid="bw-crispbasic-input-form">
+                        <label style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                            {this.state.basicInputMethod === 'key' ? this.L.basicInputKey : this.L.basicInputLine}
+                            <input type="text" value={this.state.basicInputValue}
+                                maxLength={this.state.basicInputMethod === 'key' ? 1 : 4096}
+                                onChange={event => this.setState({basicInputValue: event.target.value, basicInputError: ''})}
+                                autoComplete="off" spellCheck={false} data-testid="bw-crispbasic-input" />
+                        </label>
+                        <button type="submit" data-testid="bw-crispbasic-send">{this.L.basicInputSend}</button>
+                        <button type="button" onClick={() => this.endCrispBasicInput()}
+                            data-testid="bw-crispbasic-end-input">{this.L.basicInputEnd}</button>
+                        {this.state.basicInputError ? <span role="alert" style={{color: '#b91c1c'}}>{this.state.basicInputError}</span> : null}
+                    </form>
+                ) : null}
+                {this.state.lang === 'basic' && this.state.basicDiagnostic ? (
+                    <div role="alert" style={{padding: '8px 12px', color: '#991b1b', background: '#fef2f2',
+                        border: '1px solid #fecaca', borderRadius: 6, overflowWrap: 'anywhere'}}
+                        data-testid="bw-crispbasic-diagnostic">
+                        {this.state.basicDiagnostic.message}
+                    </div>
                 ) : null}
                 {this.state.output != null ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
@@ -7930,6 +9666,9 @@ class PseudocodeImporter extends React.Component {
 }
 
 PseudocodeImporter.propTypes = {
+    academyRequest: PropTypes.shape({lessonId: PropTypes.string, activityId: PropTypes.string,
+        requestId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), resume: PropTypes.bool}),
+    onAcademyRequestHandled: PropTypes.func,
     onCp1CodeSlot: PropTypes.func,
     onCardiacCodeSlot: PropTypes.func,
     onCardiacToolsSlot: PropTypes.func,
@@ -7948,6 +9687,8 @@ PseudocodeImporter.propTypes = {
 };
 
 PseudocodeImporter.defaultProps = {
+    academyRequest: null,
+    onAcademyRequestHandled: () => {},
     isVisible: true,
     pendingBundleDetail: null,
     onPendingBundleHandled: () => {},

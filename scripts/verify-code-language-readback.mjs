@@ -16,6 +16,7 @@ const app = async () => {
     });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    // gate-shapes-allow: this persistent toolbar is readiness; the cases assert replacement VM opcodes, retained source and refusal preservation.
     await page.getByTestId('bw-lang-row').waitFor();
     return page;
 };

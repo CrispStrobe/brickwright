@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "createdUtc": "2026-11-28T21:30:05.570188+00:00",
+  "baseCommit": "7bcdbc9a00dc5ca6098445ad83d21c21ba705bd4",
+  "scope": "Local source-level gates for reviewed inherited CI failures; full hosted browser qualification remains required. No browser or physical hardware was executed by this receipt.",
+  "sourceFingerprints": {
+    ".github/workflows/build.yml": "fc103256559b0b572aef1137dafa99ffb42b5258e39a16b7679be2761ddcf42d",
+    "scripts/verify-code-arcade-run.mjs": "00c3b9f0286acf0388c64b1fbf4b1bbd05ff8c8f9981df8539e8cf0193707b4a",
+    "scripts/verify-code-conversion-matrix.mjs": "fcb5b65274dfb7e60efcabb54300d7acdc01bd4801f2c63c7666453a891245aa",
+    "scripts/verify-code-language-readback.mjs": "cd0f70a66e50a2f2f339aae65fc9e32d4e1954fe0e94b48b6b0f52f67305f9f4",
+    "scripts/verify-imported-machine-profiles.mjs": "c1408c48bba8284d55cfd35e13c78bf0acac8eabe8a10ec67923ce5c39a95634",
+    "scripts/verify-kim1-circuits-browser.mjs": "885cb25727c5a6fa816938b62a6cf6cca741e1798bf0ac34f4d9e92146b1cbde",
+    "scripts/verify-labwired-engine.mjs": "a8de019ddc01613c0dfd8f8538cdf01b77ef372306c03abd6988bb398458245c",
+    "scripts/verify-logikus-browser.mjs": "2141d742b9dcc5f7e47dbe7b37944c50be8680efca94034f47156d81823dae47",
+    "scripts/verify-machine-library-launch.mjs": "d8d063e6eaed90e9a1425b729d957550b1ae08659bc5d3b7b650901fd7b0eecd",
+    "test/crispbasic-assets.test.mjs": "2cbb056d16b6981efdfd13d644d25087234c9d564e869213126475c769a48a81",
+    "test/crispbasic-conversion.test.mjs": "942bb9460c4f97b41b7dd7600e98e92f722c166cb9f5c1de16729bc8eb4ae214",
+    "test/crispbasic-production-ui.test.mjs": "379fa88bcc5c4a2ef9a73c26336fc3733bf8aa7d8ab239323d6f307183c93ae2",
+    "test/machine-library-launch.test.mjs": "00d0ab27cf612ab9fca116097c624f2b1afe48df8ed88aca09322d538e73a79d",
+    "test/retro-6502-workbench.test.mjs": "30df27292573b919a8c598ca0f2e9ec427312d887a13e7403499041ca9e87d40"
+  },
+  "executed": {
+    "tests": 63,
+    "pass": 63,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "log": "lanes/crispbasic-unit-gates-20261128/focused.log",
+    "sha256": "f1df961927cf730ff76c11b310c68a0a2f2ecd84bcf67cdca1be0938df6a3892",
+    "files": [
+      "test/gate-shapes.test.mjs",
+      "test/browser-gate-budgets.test.mjs",
+      "test/crispbasic-cad-ci.test.mjs",
+      "test/crispbasic-production-ui.test.mjs",
+      "test/crispbasic-assets.test.mjs",
+      "test/crispbasic-conversion.test.mjs",
+      "test/machine-library-launch.test.mjs"
+    ]
+  },
+  "dependencyCorrection": {
+    "repository": "CrispStrobe/bw-circuit-ui",
+    "commit": "659431ce46a7b6d4ae472182b069ec301aee0df3",
+    "path": "package.json",
+    "bytes": 12988,
+    "sha256": "cf8642baeaaf1c38bbeeb9b112f42f601d316010bf2fef1aeb12a3604db405ca",
+    "method": "GitHub raw exact-commit reader compared byte for byte with the installed package. The bw-board i8086 checksum was independently checked and remains unchanged."
+  },
+  "gateShapeTriage": {
+    "baselineRaised": false,
+    "detectorChanged": false,
+    "remainingAmbientBindings": 10,
+    "remainingOtherKinds": 0,
+    "reasons": [
+      "Last-line extraction used for a case label or a UART prompt is not qualified-name admission; packaging uses path.basename explicitly.",
+      "Optional Git lookup in Logikus fills report metadata only and supplies no verdict.",
+      "Persistent UI controls are readiness prerequisites for subsequent source/VM/CPU/framebuffer/engine assertions; site comments identify those checks.",
+      "The production regression test contains a source needle removed by a failing mutation, not a browser appearance assertion.",
+      "A real fixed-width part-HTML scan was replaced by a complete bounded-element scan; the actual predicate is exercised with an STM32 marker after 500 bytes, an unrelated board, and no board."
+    ]
+  }
+}

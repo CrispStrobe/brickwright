@@ -79,12 +79,30 @@ active native build keeps its frontend inputs unchanged.
 
 The two editors share rectangle intersection math, touch arithmetic and core
 transform arithmetic already. With CAD hosted through its SDK, future CAD
-improvements flow through a pinned SDK update. The next shared extraction is
-camera gesture intents and precision/readout formatting. Robots keeps its fixed
+improvements flow through a pinned SDK update. Camera pointer intents are shared
+and pinned too (`src/lib/editor-interaction/camera-pointer.js`); precision/readout
+formatting remains a possible next extraction. Robots keeps its fixed
 Technic dimensions, connector snapping and physics model; the SDK retains its
 solid document and millimetre/Z-up coordinate system. CAD-to-Robots geometry
 export already exists in the CAD adapter; enabling simulated custom parts still
 requires explicit authored connectors and collision metadata.
+
+## Release synchronization
+
+After building and pinning its SDK, the CAD repository offers a read-only
+cross-check of the exact SDK hashes and source revision, the shared interaction
+modules and the common Jolt release and SHA-512:
+
+```sh
+# In the clean CAD checkout, after build:brickwright-sdk and sync-cad-sdk:
+npm run verify:brickwright-sync -- /path/to/brickwright
+```
+
+The simulation, renderer and model catalogue stay in the shared CAD SDK; host
+changes provide visibility, SB3 persistence and program commands rather than a
+forked editor. Pin the complete SDK directory, including its lazy catalogue
+chunks, workers, WASM and notices. A pin update does not replace an installed
+Brickwright binary; that application must be rebuilt to ship the new bundle.
 
 ## Shared fixes upstreamed on 15 November 2026
 
@@ -139,6 +157,316 @@ be signed with our distribution identity before upload. Compute the packaged
 runtime pin after this signing step and rebuild with that pin. The receipt's
 runtime-pin check covers the package before Apple's TestFlight re-signing;
 launching the installed TestFlight simulator was not tested in this delivery.
+
+## External mechanical clock for CrispBASIC (28 November 2026)
+
+Lite pins CrispCAD SDK `0b577f63d60424ead19e1aaa9cf602f81fee60ff` (previously
+`422e567`), CrispCAD main after "Merge preserved external mechanical clock
+recovery (#80)". It lets a program-driven host (CrispBASIC with Connect CAD
+motors) own the clock while CAD keeps its fixed solver quantum. The approved
+manifest, commit and carrier hashes in `scripts/lib/cad-sdk-fetch-pins.mjs`
+follow this SDK.
+
+## Linked instances, mates, datums and manufacturing checks: document versions 51 and 52 (28 November 2026)
+
+Lite pins CrispCAD SDK `422e5675f180ddb9febd34af2fe7114bd567092b` (previously
+`3336b7a`), CrispCAD main. Over `3336b7a` it brings:
+
+- **Assemblies, document version 51** (CrispCAD `9307d42`, BrickWright proof
+  `b14f359`): linked instances (`instance` nodes that place another copy of a
+  part and follow its edits; Unlink makes an independent copy), mates
+  (coincident, concentric, distance) between stable face names, solved in the
+  Assembly dialog's new Mates tab, a planetary set whose carrier turns, exact
+  edges on exploded assembly sheets, and group rename inside the dialog.
+- **Drawings, document version 52** (`24dd9c1`): datum feature symbols (ISO
+  5459) and feature control frames (ISO 1101) attached to exact faces and edges
+  of an assembly sheet, thread symbols, and DXF DIMENSION entities for the
+  automatic dimensions.
+- **Check for manufacturing** (`fdf0804`, analysis only): CNC pocket depth
+  against the tool, dogbones with suggested positions, injection moulding
+  (draft, undercuts along the pull, wall uniformity).
+- **Fixes** (`5db89fe`..`9bff537`): edge picking in the 3D view tests visibility
+  at each edge's own point; STEP import on tablets shows progress from the
+  exact worker with a 44 px Cancel; Shift during an object drag gives fine
+  precision again.
+- The exact kernel stays at 0.1.11 (the SDK's `NOTICE.txt` is unchanged).
+  THIRD-PARTY-NOTICES.md now also names datums and tolerance frames and the
+  faces offered for mates as kernel triggers.
+
+`editor-menu.ts` did not change between `3336b7a` and `422e567`, so the CAD
+tab's File and Edit menus list the same entries as after the previous sync.
+The new features are reached inside existing entries: linked copies and the
+Mates tab in **File > Assemblies > Groups and suppression…**, datums and
+tolerances in the drawing sheet opened by **File > Drawings and checks >
+Assembly drawing from exact edges…**, the new analyses in **Check for
+manufacturing…**. No host code changed for this sync.
+
+Until this sync the vendored editor refused documents of versions 51 and 52.
+CrispCAD's `npm run verify:brickwright` round-trips one document of each
+version from 41 to 52 through the real BrickWright writer and loader: version 51
+two linked instances of one part with a coincident and a concentric mate
+(measured exactly like their part, following an edit of the part, the mates
+still satisfied), version 52 two datums and two tolerance frames on exact faces
+by stable name (the model unchanged, still resolving on the exact B-rep). The 22
+robot projects regenerated from this pin are byte-identical, so
+`static/cad-robots` is unchanged.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 52; 51 and 52
+new) and `verify:brickwright-sync`; `sync-cad-sdk.mjs --check`;
+`gen:cad-robots:check` (against the pin and against the embedded documents);
+the CAD SDK fetch-pin and fetch-pinning tests (25 pass) and `prove:pins` (11/11
+mutations caught); `verify-built-cad-sdk` (846 files) and
+`verify-built-cad-robot-projects` (22); `verify-cad-editor.mjs` default,
+`--sdk-only`, `--ipad`, `--shapes-ui`, `--sdk-only --shapes-ui`, `--robots` and
+`--robots --ipad`. In the CAD tab, driven through the menus on a desktop window
+(mouse) and an iPad-sized touch viewport with the compact chrome, everything of
+the previous section passes again (STEP import 6000 mm³, two edges picked and
+chamfered 5880 mm³, STEP and DXF export, manufacturing check, holes and
+fasteners, printability, the MPM3610 assembly as groups with an exploded view),
+and in addition: File > Assemblies > Groups and suppression… places a linked
+copy of a lid from the Groups tab, and the Mates tab loads faces from the exact
+kernel and adds a coincident mate of the base's top and the lid's underside,
+which moves the lid onto the base (z 12); the design saves at version 51 with
+one instance and one mate. File > Drawings and checks > Assembly drawing from
+exact edges… of a 40 × 30 × 10 plate at 1:1 attaches datum A to the plate's top
+face by a click or a tap in the front view, Export drawing DXF downloads an
+R2000 DXF with 3 DIMENSION entities, and the saved sheet keeps the datum at
+version 52. The File menu opened from the CAD tab's bar on an iPad in landscape
+is taller than its window (718 px in 613 px) and scrolls. A 2 mm chamfer of the
+box's +z edges measures exactly 5810.667 mm³ with kernel 0.1.11; the version 42
+and 43 loft documents open, edit and save at their versions; a version 46
+document opens and saves at 46; a 150-hole rim fillet is refused with the
+tablet-limits message before the kernel runs. The `BW_ENABLE_CAD=0` build
+passes `--expect-absent`.
+
+## Assemblies, split, materials and drawing export: document versions 48 to 50 and kernel 0.1.11 (28 November 2026)
+
+Lite pins CrispCAD SDK `3336b7aa70a8dceec4c1f82f6861fe8e1c2be896` (previously
+`811bc99`): CrispCAD main `4b6421a` plus the BrickWright round-trip proof for
+document versions 48 to 50 (`3336b7a`). Over `811bc99` it brings:
+
+- **Exact drawing follow-ups, document version 48** (CrispCAD `e4477f4`):
+  automatic dimensions and ISO 129-1 hole callouts on exact assembly sheets,
+  true ellipses, exact sections from the kernel's cut faces, cone and torus
+  silhouettes, and **Export drawing (PDF, SVG or DXF)** (DXF R2000 or R12, paper
+  millimetres). Assembly sheets save their exact-edges and automatic-dimensions
+  choice (version 48).
+- **Split by plane, document version 49; materials and mass; surface blends;
+  STEP evidence** (`7d0bcba`): split nodes keep one side of a body (both sides
+  follow the source's edits; exact planar cut in the kernel); read-only
+  materials/mass, blend and STEP-evidence reports.
+- **Assemblies, document version 50** (`f395a44`): STEP import keeps the file's
+  product structure as nested groups; groups, suppression, configurations and
+  exploded views (display only, also on drawing sheets) in an optional assembly
+  block; mechanism check; planetary gear preset; the touch-first Assembly dialog
+  with a slider/play bar over the 3D view.
+- **Exact kernel 0.1.11** (release `exact-kernel-v0.1.11`, STEP occurrence
+  chains for the product structure); THIRD-PARTY-NOTICES.md names it and the new
+  kernel triggers (STEP evidence, surface blends, exact sections).
+- **Menus from `editor-menu.ts`** (`4b6421a`): the definition gained an
+  **Assemblies** section (Groups and suppression…, Exploded view,
+  Configurations…, Check mechanism…, Insert planetary gear set), Export drawing,
+  Materials and mass…, Inspect surface blends…, STEP evidence… and Split body….
+
+Host side in BrickWright:
+
+- The CAD tab's File menu picks the new sections up from `editor.menuItems()`
+  with no new code: **Assemblies** is a new File submenu; **Drawings and
+  checks** now also lists Export drawing (PDF, SVG or DXF)… and Materials and
+  mass…; **Exact modeling** lists Inspect surface blends…. Split body… sits in
+  the editor's Object section, so it joins Mirror and Pattern in **Edit > CAD
+  tools**. Further entries of the editor's File section (now STEP evidence…)
+  follow Export STEP in the File menu; before, only the two STEP entries were
+  taken from that section.
+- With these additions the File menu is taller than an iPad in landscape when it
+  opens from the CAD tab's bar (compact chrome): a top-level menu taller than
+  the window now scrolls inside it, and its submenus open fixed beside their
+  item (moved up to fit) instead of being clipped by the scrolling list
+  (`menu.jsx`).
+
+BrickWright's SB3 bundle keeps `brickwright/cad.json` byte for byte at every
+version; until this sync the vendored editor refused documents of versions 48 to
+50. CrispCAD's `npm run verify:brickwright` now round-trips one document of each
+version from 41 to 50 through the real BrickWright writer and loader: version 48
+an exact assembly sheet with automatic dimensions, version 49 both sides of a
+split block (5400 + 3600 mm³ in Manifold and in the exact kernel), version 50
+nested groups, an exploded view inside a group with a sheet drawn in it, two
+configurations and a suppressed body (the loaded document leaves it out and
+switches configurations). The 22 robot projects regenerated from this pin are
+byte-identical, so `static/cad-robots` is unchanged.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 50; 48, 49 and 50
+new) and `verify:brickwright-sync`; `sync-cad-sdk.mjs --check`;
+`gen:cad-robots:check` (against the pin and against the embedded documents);
+the CAD SDK fetch-pin and fetch-pinning tests (25 pass) and `prove:pins` (11/11
+mutations caught); `verify-built-cad-sdk` (846 files) and
+`verify-built-cad-robot-projects` (22); `verify-cad-editor.mjs` default,
+`--sdk-only`, `--ipad`, `--shapes-ui`, `--sdk-only --shapes-ui`, `--robots` and
+`--robots --ipad`, which now also find the Assemblies submenu, Export drawing,
+Materials and mass, Inspect surface blends and STEP evidence in the File menu
+(menu bar and CAD bar, desktop and iPad viewports, every entry inside the
+window) and Split body… in Edit > CAD tools. In the CAD tab, driven through the
+menus on a desktop window (mouse) and an iPad-sized touch viewport with the
+compact chrome: everything of the previous section (STEP import as an exact
+body, 6000 mm³; two edges picked in the 3D view and chamfered, 5880 mm³; STEP
+export; drawing from exact edges; manufacturing check; holes and fasteners;
+printability); Drawings and checks > Export drawing (PDF, SVG or DXF)… opens on
+the export controls and Export drawing DXF downloads an R2000 DXF of the
+chamfered block (67 entities); File > Import STEP as exact bodies… of the
+Adafruit 4739 MPM3610 board (23 bodies) keeps its assembly as groups (PCB
+Component with the MPM3610:IC1 group nested, version 50); File > Assemblies >
+Groups and suppression… shows the tree; File > Assemblies > Exploded view opens
+the dialog on its exploded-view tab, a view inside PCB Component (6 steps) is
+shown on the presentation bar at 100 % with 22 items moved, Done restores the
+model, and the menu entry then shows the saved view directly; the design saves
+at version 50. A 2 mm chamfer of the box's +z edges measures exactly
+5810.667 mm³ with kernel 0.1.11; the version 42 and 43 loft documents open, edit
+and save at their versions; a version 46 document opens and saves at 46; a
+150-hole rim fillet is refused with the tablet-limits message before the kernel
+runs. The `BW_ENABLE_CAD=0` build passes `--expect-absent`.
+
+## The CAD editor's menu in BrickWright's File menu (27 November 2026)
+
+Lite pins CrispCAD SDK `811bc9977e3558bf2c1df712b450817fb9160716` (vendored for
+the motion-trail work, see CAD-ROBOT-PROJECTS.md), which contains everything
+below; this change adds only the host side. The exact features, STEP exchange,
+standard holes and the manufacturing check are now reachable from the CAD tab's
+menus, not only from the CAD terminal (CrispCAD convergence Phase 7.1):
+
+- **One menu definition in CrispCAD.** The editor's menu is data
+  (`editor-menu.ts`: command, label, section, availability, whether it loads the
+  exact kernel); `editor.menuItems()` returns it translated with each item's
+  enabled state, and the host runs `editor.executeCommand(item.command)`.
+  `cad-tab.jsx` only maps it onto BrickWright's menus; a command CrispCAD adds to
+  the definition appears here with the next pin.
+- **File menu** (at the left of the CAD tab's bar with the compact chrome, in the
+  menu bar otherwise): after the existing CAD items, **Import STEP as exact
+  bodies…** (a chooser for `.step`/`.stp` only: `requestImport` receives
+  `{accept:'.step,.stp', purpose:'exact-step'}`) and **Export STEP (exact
+  B-rep)…** (the export dialog on STEP), then the submenus **Exact modeling
+  (B-rep)** (Fillet, chamfer or shell…; Fillet or chamfer chosen edges…, which
+  opens the dialog on "Chosen edges" and goes straight to picking them on the
+  model in the 3D view; Measure exactly, a dialog with the kernel's volume,
+  area, bounds and centroid; Recompute exact features), **Holes and fasteners**
+  (Standard hole, Fasten holes, Standard parts; CrispCAD `abecefe`, document
+  version 47) and **Drawings and checks** (Assembly drawing…, Assembly drawing
+  from exact edges…, which opens with "Exact edges (B-rep)" on, and Check for
+  manufacturing…; CrispCAD `87b4282`). The rest of the editor's commands
+  (more views, mirror, pattern, revolve, terminal, command palette, …) join
+  **Edit > CAD tools**. German labels come from the SDK.
+- **Narrow windows and iPads:** with the compact chrome ("..." toggle) the File
+  menu sits in the CAD tab's bar and the other menus behind the toggle; submenus
+  open on tap. A submenu longer than the window (Edit > CAD tools) now moves up
+  and scrolls inside the window instead of running off its bottom edge
+  (`menu.jsx`).
+- The editor's own toolbar shows the same exact items in its Edit menu ("Fillet
+  or chamfer chosen edges…", "Measure exactly", "Recompute exact features").
+- Same lazy loading and tablet limits: every item runs through the SDK's exact
+  worker, so nothing under `assets/exact/` is requested until one runs.
+- Also in this pin: picking edges in the 3D view now works with a mouse on a
+  receding edge (a box's top face; touch already worked), CrispCAD `e5340c3`;
+  `verify:brickwright` also round-trips document version 47 (`6627468`).
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright`
+(versions 41 to 47, version 47 new) and `verify:brickwright-sync`;
+`sync-cad-sdk.mjs --check`; `gen:cad-robots:check` (the 22 robot projects are
+byte-identical, so `static/cad-robots` is unchanged); the CAD SDK fetch-pin
+and fetch-pinning tests (24 pass) and `prove:pins` (11/11 mutations caught);
+`verify-built-cad-sdk` (843 files) and `verify-built-cad-robot-projects` (22);
+`verify-cad-editor.mjs` default, `--sdk-only`, `--ipad`, `--shapes-ui`,
+`--sdk-only --shapes-ui`, `--robots` and `--robots --ipad`, which now also open
+the File menu in the menu bar and, after the "..." toggle, in the CAD tab's bar
+(desktop and iPad viewport), and find Import STEP as exact bodies, Export STEP
+and the three submenus with every entry inside the window, without fetching the
+kernel. In the CAD tab, driven only through the menus on a desktop window
+(mouse) and on an iPad-sized touch viewport with the compact chrome: File >
+Import STEP as exact bodies… offers `.step,.stp` and imports a 20 × 30 × 10 mm
+block as an exact body (version 45), fetching the kernel only then; Exact
+modeling > Measure exactly gives 6000 mm³; Exact modeling > Fillet or chamfer
+chosen edges… goes straight to picking, two 30 mm edges are clicked or tapped on
+the model, and the 2 mm chamfer measures exactly 5880 mm³ with two stable edge
+references; Export STEP (exact B-rep)… downloads a STEP file; Drawings and
+checks > Assembly drawing from exact edges… opens with exact edges on, Check for
+manufacturing… runs a report; Holes and fasteners > Standard hole… and Standard
+parts… open; Check printability… opens; Edit > CAD tools > CAD terminal opens
+the terminal (desktop); after a reload the design displays without the kernel.
+A 2 mm chamfer of the box's +z edges measures exactly 5810.667 mm³; the version
+42 and 43 loft documents open, edit and save at their versions; a version 46
+document opens and saves at 46; a 150-hole rim fillet is refused with the
+tablet-limits message before the kernel runs. The `BW_ENABLE_CAD=0` build
+passes `--expect-absent`. Not changed: the three pre-existing failures of
+`asset-editor-menu`, `circuit-file-menu-reach` and `robot-editor-menu` unit
+tests fail the same way without this change.
+
+## Chosen-edge fillets, STEP import as exact bodies and kernel 0.1.10 (27 November 2026)
+
+Lite pins CrispCAD SDK `02287df59bdb8ba7f3685a9241dd6b299276b1c3` (previously
+`afb2984b`, the robot-wiring pin; the last section here described `68666ce`).
+`02287df` is CrispCAD main `80d8666` plus the BrickWright round-trip proof for
+document versions 44 to 46. Over `68666ce` the exact-modeling side brings:
+
+- **Exact kernel 0.1.10** (CrispCAD `083a85f`, release `exact-kernel-v0.1.10`,
+  tarball SHA-256 `ffe86ae0...9b7d`), after 0.1.8 (topology, face naming,
+  fillet/chamfer of edge indices, strict `importStepBodies`) and 0.1.9, which
+  the `afb2984` pin already carried without THIRD-PARTY-NOTICES.md following;
+  it now names 0.1.10. STEP export writes one named, coloured solid per body.
+  Exact commands recorded with 0.1.9 replay as stale, as designed.
+- **Fillet and chamfer of chosen edges, document version 44** (CrispCAD
+  `a981d0f`, `80d8666`): "Chosen edges" in the Fillet, chamfer, shell dialog
+  lists the body's B-rep edges; they are picked in the dialog's edge drawing or,
+  new in this pin, with "Pick in the 3D view" on the model itself (24 px touch,
+  10 px mouse targets, hidden edges never picked). Edges are stored as stable
+  references (the two faces each edge bounds), resolved again after upstream
+  edits; a reference that no longer resolves leaves the feature stale rather
+  than picking another edge.
+- **STEP import as exact bodies, document version 45** (CrispCAD `6e86c6e`,
+  `80d8666`): File > Import STEP as exact bodies keeps each solid's B-rep and the
+  kernel's display mesh, so the project opens, displays, simulates and prints
+  without loading the kernel; exact measure, fillet, chamfer, shell and STEP
+  export work on the body. Import is about twice as fast in this pin (58-body
+  board 38.5 s to 19.5 s) and new imports store a lighter display mesh.
+- **CAD Script loft pairing, document version 46** (CrispCAD `afa1536`):
+  `loft([...], {pairing: "closest"})` and `smoothLoft` re-start each section
+  where it is closest to the previous one; lofts without the option are
+  unchanged byte for byte.
+- **Drawings from exact edges** (`f8730d4`): assembly drawing sheets can take
+  B-rep edges and true arcs from the kernel. **Rounded and bevelled hole rims**
+  display in linear time (`286f36a`; 200-hole plate fillet display 28 s to
+  2 s). **Journal export** writes parametric profiles and Booleans of portable
+  bodies as CAD Script (`7264e9a`).
+
+BrickWright's SB3 bundle keeps `brickwright/cad.json` byte for byte at every
+version; until this sync the vendored editor refused version 46 documents.
+CrispCAD's `npm run verify:brickwright` now round-trips one document of each
+version from 41 to 46 through the real BrickWright writer and loader (`02287df`).
+The 22 robot projects were regenerated from this pin with
+`npm run gen:cad-robots`: they are byte-identical to the committed ones, so
+`static/cad-robots` is unchanged, and `npm run gen:cad-robots:check` passes.
+
+Checks on a fresh `BW_ENABLE_CAD=1` production GUI build of this pin, in the
+shared Chromium: CrispCAD `verify:brickwright` (versions 41 to 46) and
+`verify:brickwright-sync`; `sync-cad-sdk.mjs --check`; `gen:cad-robots:check`
+(against the pin and the embedded documents); the CAD SDK fetch-pin and
+fetch-pinning tests (24 pass) and `prove:pins` (11/11 mutations caught);
+`verify-built-cad-sdk` (842 files) and `verify-built-cad-robot-projects` (22);
+`verify-cad-editor.mjs` default, `--sdk-only`, `--ipad`, `--shapes-ui`,
+`--sdk-only --shapes-ui`, `--robots` and `--robots --ipad`. In the CAD tab: a
+2 mm chamfer of the box's +z edges measures exactly 5810.667 mm³ with the
+kernel fetched only on first use; the version 42 and 43 loft documents open,
+edit and save at their versions; a 150-hole rim fillet is refused with the
+tablet-limits message before the kernel runs. A STEP export of a 20 × 30 × 10 mm
+block imported with `import step` (File > Import STEP as exact bodies is not
+shown in the tab's menu bar; the terminal command opens the same chooser)
+becomes an exact body (version 45) measuring 6000 mm³; two 30 mm edges chosen
+in the dialog's edge drawing chamfer it to exactly 5880 mm³ with two stable
+edge references, and after a reload Manifold displays it with no request under
+`assets/exact/`. A version 46 paired-loft document opens (6000 mm³), edits and
+saves at version 46. The `BW_ENABLE_CAD=0` build passes `--expect-absent`.
+Picking edges in the 3D view itself was not driven in BrickWright (the dialog's
+button is present); CrispCAD's `exact-edge-pick-viewport` spec covers it.
 
 ## Exact kernel 0.1.7 and faster shape thumbnails (26 November 2026)
 

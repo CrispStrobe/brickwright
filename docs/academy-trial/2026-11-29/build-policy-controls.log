@@ -1,0 +1,17 @@
+✔ each new browser proof keeps its failing process verdict, log, URL and required arguments (2642.546853ms)
+✔ Academy has a real-app caller, retained evidence and conservative content-change selection (1407.090242ms)
+✔ new proof families remain selected when a PR also changes another browser family (1264.982923ms)
+✔ the bounded browser installer adds Firefox for the robot view proofs and retains Chromium elsewhere (600.730749ms)
+✔ browser setup uses the locked CLI when package resolution is unavailable (18.973033ms)
+✔ missing local browser CLI fails without installing an unreviewed replacement (4.15663ms)
+✔ required browser acceptance cannot become a soft deployment gate (4.296838ms)
+✔ heavy cycle qualification is GitHub-hosted and absent from ordinary local test scripts (0.424382ms)
+✔ failed native qualification does not still download and launch Chromium (0.379526ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6031.276858

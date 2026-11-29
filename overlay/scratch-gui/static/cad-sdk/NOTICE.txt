@@ -19,6 +19,11 @@ Adapted kernelCAD source (MIT):
   unmodified, not part of any package or app bundle)
 - tests/fixtures/kcad/*.kcad.ts are catalog models whose meta() declares CC0-1.0
   (see tests/fixtures/kcad/PROVENANCE.md)
+- packages/core/src/fastener-tables.ts: ISO fastener table rows (clearance, tap drill, head,
+  nut, washer and stocked-length tables) ported as data from CrispStrobe/crispcad-kernel-lab
+  `src/modeling/parts/fastenerStockTables.ts`, `fastenerIsoDims.ts` and `holeInsert.ts` at
+  c4bea5b93 (same licence and copyright header; regrouped by thread, counterbore and
+  heat-set insert rows added); the code around them is original
 are copied from w1ne/kernelCAD-web commit 964fa6cfe94ecf16c2c44b94770846ae23665d82
 with their SPDX/copyright headers retained; each file states what was modified
 (import paths, local types and, for spurGear.ts, a local error renderer). They do
@@ -68,9 +73,9 @@ Runtime dependencies:
   (MIT / University of Illinois-NCSA). Preserve their upstream notices when
   redistributing a runtime build.
 - fflate 0.8.3, MIT, copyright Arjun Barrett.
-- Optional exact B-rep kernel: `@crispcad/exact-kernel` 0.1.7 from the CrispCAD
+- Optional exact B-rep kernel: `@crispcad/exact-kernel` 0.1.11 from the CrispCAD
   kernel lab (https://github.com/CrispStrobe/crispcad-kernel-lab, release
-  `exact-kernel-v0.1.7`), MIT AND Apache-2.0, copyright CrispCAD contributors. It
+  `exact-kernel-v0.1.11`), MIT AND Apache-2.0, copyright CrispCAD contributors. It
   prebundles smlibwasm 0.6.2 (`@classcad/smlibwasm`, MIT, copyright 2026 AWV
   Informatik AG), built from source by the lab with recorded provenance and
   without its OFL font, with SMLib and its SM_API wrapper from USD BRep
@@ -1600,10 +1605,10 @@ from `experiments/exact-kernel` on 2026-11-25).
 
 Runtime dependencies:
 - `@brickwright/cad-core` 0.1.0 (this repository, BSD-3-Clause).
-- `@crispcad/exact-kernel` 0.1.7 from the CrispCAD kernel lab
-  (https://github.com/CrispStrobe/crispcad-kernel-lab, release `exact-kernel-v0.1.7`,
-  tarball `crispcad-exact-kernel-0.1.7.tgz`, SHA-256
-  09f406f64f4f9059ee03dc20cee7e4d99e7c07c5494f4f8d6c7eb6d1a11ad92b), declared
+- `@crispcad/exact-kernel` 0.1.11 from the CrispCAD kernel lab
+  (https://github.com/CrispStrobe/crispcad-kernel-lab, release `exact-kernel-v0.1.11`,
+  tarball `crispcad-exact-kernel-0.1.11.tgz`, SHA-256
+  24ce04fc2ffe88f9ed6360ed5779588f39d24a05d22c1af42e773c4a28ea6716), declared
   `MIT AND Apache-2.0`, copyright CrispCAD contributors. It has no runtime dependencies.
   Its `dist/` prebundles:
   - smlibwasm 0.6.2 (`@classcad/smlibwasm`), MIT, copyright 2026 AWV Informatik AG,
@@ -1662,9 +1667,9 @@ Runtime dependencies:
   (MIT / University of Illinois-NCSA). Preserve their upstream notices when
   redistributing a runtime build.
 - fflate 0.8.3, MIT, copyright Arjun Barrett.
-- Optional exact B-rep kernel: `@crispcad/exact-kernel` 0.1.7 from the CrispCAD
+- Optional exact B-rep kernel: `@crispcad/exact-kernel` 0.1.11 from the CrispCAD
   kernel lab (https://github.com/CrispStrobe/crispcad-kernel-lab, release
-  `exact-kernel-v0.1.7`), MIT AND Apache-2.0, copyright CrispCAD contributors. It
+  `exact-kernel-v0.1.11`), MIT AND Apache-2.0, copyright CrispCAD contributors. It
   prebundles smlibwasm 0.6.2 (`@classcad/smlibwasm`, MIT, copyright 2026 AWV
   Informatik AG), built from source by the lab with recorded provenance and
   without its OFL font, with SMLib and its SM_API wrapper from USD BRep
