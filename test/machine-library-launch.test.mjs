@@ -255,3 +255,18 @@ test('AMB book selection accepts the authored book and rejects incomplete or ove
     noIndex.write('empty.ama', noIndex.indexOf('index.ama'), 'ascii');
     await assert.rejects(readAmbBook(new Blob([noIndex])), /requires an index/);
 });
+
+test('TinyASM is a local 8086 guest and accepts bounded ASCII source with DOS line endings', async () => {
+    const {readTinyasmSource} = await import('../overlay/scratch-gui/src/lib/bw-machines/tinyasm-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'tinyasm-dos');
+    assert.equal(entry.machine, 'i8086');
+    assert.equal(entry.guestPackage.localOnly, true);
+    assert.equal(entry.guestFile.accept, '.asm');
+    const decode = bytes => new TextDecoder().decode(bytes);
+    assert.match(decode(await readTinyasmSource()), /Hello from the XT!/);
+    assert.equal(decode(await readTinyasmSource(new Blob(['org 100h\nret\r']))), 'org 100h\r\nret\r\n');
+    await assert.rejects(readTinyasmSource(new Blob(['a'.repeat(16385)])), /16 KiB/);
+    await assert.rejects(readTinyasmSource(new Blob([''])), /nonempty/);
+    await assert.rejects(readTinyasmSource(new Blob(['\u0000'])), /ASCII/);
+    await assert.rejects(readTinyasmSource(new Blob(['Grüße'])), /ASCII/);
+});

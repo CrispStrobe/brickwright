@@ -43,6 +43,8 @@ const T = {
         ambBook: 'AMB book (optional)',
         localXt: 'Boot a local 8086 floppy',
         localXtInfo: 'Select a raw floppy image in 360 KiB, 720 KiB, 1.2 MB or 1.44 MB format.',
+        tinyasmHelp: 'Choose the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and TinyASM 2020-11-27a. TinyASM builds and runs HELLO.ASM in Controller. Upload ASCII ASM to assemble your own program. Use Save image to keep the source, listing and COM file.',
+        tinyasmSource: 'ASM source (optional)',
         uhexXtHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 720k/x86BOOT.img and the uHex ZIP. Edit SAMPLE.BIN, press Alt+S, then Esc. Click Save image to download the floppy.',
         uhexHelp: 'Select the FreeDOS 1.4 Floppy Edition ZIP or 120m/x86BOOT.img and the uHex ZIP. In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
@@ -82,6 +84,8 @@ const T = {
         ambBook: 'AMB-Buch (optional)',
         localXt: 'Lokale 8086-Diskette starten',
         localXtInfo: 'Wähle ein Rohabbild mit 360 KiB, 720 KiB, 1,2 MB oder 1,44 MB.',
+        tinyasmHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und TinyASM 2020-11-27a. TinyASM assembliert und startet HELLO.ASM im Controller. Importiere eine ASCII-ASM-Datei für dein eigenes Programm. Mit Abbild speichern bleiben Quelltext, Listing und COM-Datei erhalten.',
+        tinyasmSource: 'ASM-Quelltext (optional)',
         uhexXtHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 720k/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN, drücke Alt+S und dann Esc. Wähle Abbild speichern.',
         uhexHelp: 'Wähle das ZIP der FreeDOS 1.4 Floppy Edition oder 120m/x86BOOT.img und das uHex-ZIP. Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
@@ -221,7 +225,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [dosPackageBusy, setDosPackageBusy] = React.useState(false);
     const [guestMedia, setGuestMedia] = React.useState({});
     const [guestPackages, setGuestPackages] = React.useState({});
-    const [guestBooks, setGuestBooks] = React.useState({});
+    const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     React.useEffect(() => () => mediaLaunch.current?.abort(), []);
     const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false});
@@ -701,7 +705,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             }
                                                             if (item.freedosGuest) {
                                                                 const {config, fetcher} = await item.freedosGuest(guestMedia[item.id], build.signal,
-                                                                    guestPackages[item.id], guestBooks[item.id]);
+                                                                    guestPackages[item.id], guestFiles[item.id]);
                                                                 return await onRun(config, {fetcher, signal: build.signal});
                                                             }
                                                             const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
@@ -739,12 +743,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         setGuestPackages(current => ({...current, [item.id]: selected}));
                                                     }} />
                                             </label>}
-                                            {item.optionalBook && <label style={fieldsStyle}>{t('ambBook')}{' '}
-                                                <input type="file" accept=".amb" data-testid="bw-mm-freedos-guest-book"
+                                            {item.guestFile && <label style={fieldsStyle}>{t(item.guestFile.label)}{' '}
+                                                <input type="file" accept={item.guestFile.accept} data-testid={item.guestFile.testId}
                                                     disabled={launching !== null}
                                                     onChange={event => {
                                                         const file = event.target.files?.[0] || null;
-                                                        setGuestBooks(current => ({...current, [item.id]: file}));
+                                                        setGuestFiles(current => ({...current, [item.id]: file}));
                                                     }} />
                                             </label>}
                                         </MachineEntry>)}

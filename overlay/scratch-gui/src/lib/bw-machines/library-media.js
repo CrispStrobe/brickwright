@@ -1,3 +1,4 @@
+import {createTinyasmMachine, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
 import {berkeleyLogoDosUrl, berkeleyLogoProjectUrl, createBerkeleyLogoMachine} from './berkeley-logo.js';
@@ -94,9 +95,13 @@ export const libraryMedia = [
         freedosGuest: createSopwithMachine, freedosHelp: 'sopwithHelp',
         guestPackage: {url: sopwithDosUrl, title: 'Sopwith Author’s Edition ZIP', localOnly: true},
         supportSource: {title: 'Sopwith source ZIP', url: sopwithSourceUrl}},
+    {id: 'tinyasm-dos', title: 'TinyASM (DOS)', machine: 'i8086', license: 'BSD-2-Clause',
+        licenseFile: tinyasmLicenseUrl, freedosGuest: createTinyasmMachine, freedosHelp: 'tinyasmHelp',
+        guestPackage: {url: tinyasmDownloadUrl, title: 'FreeDOS TinyASM 2020-11-27a ZIP', localOnly: true},
+        guestFile: {label: 'tinyasmSource', accept: '.asm', testId: 'bw-mm-freedos-guest-source'}},
     {id: 'amb-reader', title: 'AMB Reader (DOS)', machine: 'i8086', license: 'MIT',
         licenseFile: ambProjectUrl, freedosGuest: createAmbMachine, freedosHelp: 'ambHelp',
-        guestPackage: {url: ambReaderUrl, title: 'AMB Reader ZIP', localOnly: true}, optionalBook: true},
+        guestPackage: {url: ambReaderUrl, title: 'AMB Reader ZIP', localOnly: true}, guestFile: {label: 'ambBook', accept: '.amb', testId: 'bw-mm-freedos-guest-book'}},
     {id: 'uhex-dos', title: 'uHex 1.0.4a (DOS)', machine: 'i80386', license: 'BSD-2-Clause',
         licenseFile: uhexProjectUrl, freedosGuest: createUhexMachine, freedosHelp: 'uhexHelp',
         guestPackage: {url: uhexDownloadUrl, title: 'FreeDOS uHex ZIP', localOnly: true}},
