@@ -477,6 +477,20 @@ export function boardTimeBase (board, target) {
     return base > 0n ? base : 0n;
 }
 
+/** Give the 6502 adapter a board clock whose zero is the CPU's reset time. */
+export function boardAtClockOrigin (board) {
+    const origin = board.timeNs;
+    if (typeof origin !== 'bigint' || origin === 0n) return board;
+    const advanceTo = time => board.advanceTo(origin + time);
+    return new Proxy(board, {
+        get (target, key) {
+            if (key === 'advanceTo') return advanceTo;
+            const value = Reflect.get(target, key);
+            return typeof value === 'function' ? value.bind(target) : value;
+        }
+    });
+}
+
 /**
  * Does this runner compile and run the project's OWN blocks? The same split
  * start() makes when it picks `built` (null for an interpreter or boot-media
@@ -3230,7 +3244,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             declaredMachine && !wiredBoard ? {board: null, why: 'library machine map'} : designerBoard();
         if (wiredBoard && db.board !== wiredBoard) throw new Error('The 65C02 circuit changed before boot.');
         if (db.board) {
-            targetOpts.board = db.board;
+            // The adapter timestamps each VIA edge. Keep those edges in the
+            // circuit clock's epoch when the Designer has already advanced it.
+            targetOpts.board = boardAtClockOrigin(db.board);
             // Machine targets drive the designer's real board rather than a
             // private BoardImpl, but it is still the runner's active board.
             // Keep the shared runner.board() contract so CircuitTab can bind

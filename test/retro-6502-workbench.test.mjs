@@ -14,6 +14,7 @@ import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
+import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js';
 
 import {MS_PROFILE} from 'bw-board/basic-machine-runner.js';
 import {createBasicStartup, isBundledMicrosoftBasic, microsoftBasicLine} from '../overlay/scratch-gui/src/lib/bw-debug/basic-startup.js';
@@ -226,7 +227,8 @@ test('the actual display bench selects the four-bit ROM and mirrors physical LCD
     assert.equal(panel.mode, 'play');
     assert.deepEqual(panel.getWidget('LCD').binding, {target: 'part', partId: 'lcd'});
     const adapter = createM6502Adapter({rom: make6502LcdHelloRom(lcd.at), config});
-    adapter.attachBoard(circuit.board);
+    circuit.board.advanceTo(30_000_000n);
+    adapter.attachBoard(boardAtClockOrigin(circuit.board));
     const binding = bindPanelToBoard(panel, circuit.board);
     try {
         adapter.advanceNs(41_000_000);
