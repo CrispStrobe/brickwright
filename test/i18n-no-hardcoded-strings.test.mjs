@@ -149,27 +149,80 @@ const FIELD = /(?:hint|label|title|placeholder|summary):\s*'([A-Z][^']{8,})'/g;
 // qualifiers distinguishing Nano/Uno and a bare ATmega. Keep the rest of this
 // vendored module in the sentence census; a file-wide exemption would also
 // hide future hints, instructions or placeholders.
+const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / Uno',
+    'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)']);
 const PROPER_NOUN_LABELS = {
-    'lib/cowgol.js': new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / Uno',
-        'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)'])
+    'lib/cowgol.js': COWGOL_TARGET_LABELS,
+    'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS
+};
+
+// Software/release identities in the checked guest-package descriptors and
+// machine titles. Versions, editions and platform qualifiers identify the
+// actual distribution. Only these title values are admitted; instructions in
+// these modules and names used in another field remain in the prose census.
+const PROPER_NOUN_TITLES = {
+    'lib/bw-machines/alice-pascal.js': new Set(['ALICE Pascal']),
+    'lib/bw-machines/amb-dos.js': new Set(['AMB Reader']),
+    'lib/bw-machines/berkeley-logo.js': new Set(['Berkeley Logo 3.6', 'Berkeley Logo (DOS)']),
+    'lib/bw-machines/dojs-dos.js': new Set(['DOjS 1.14.0 for DOS', 'DOjS (DOS)']),
+    'lib/bw-machines/freedos-djgpp.js': new Set(['DJGPP 2.05 development kit', 'FreeDOS CWSDPMI 7a']),
+    'lib/bw-machines/freedos-mouse.js': new Set(['CuteMouse 2.1 beta 4']),
+    'lib/bw-machines/gifsicle-dos.js': new Set(['FreeDOS gifsicle 1.92a']),
+    'lib/bw-machines/grafx2-dos.js': new Set(['GrafX2 2.2 for FreeDOS', 'GrafX2 (DOS)']),
+    'lib/bw-machines/imgedit-dos.js': new Set(['FreeDOS ImgEdit 2024-08-06', 'ImgEdit (DOS)']),
+    'lib/bw-machines/microweb-dos.js': new Set(['MicroWeb 2.1', 'MicroWeb 2.1 (offline)']),
+    'lib/bw-machines/mikeos-basic.js': new Set(['MikeOS BASIC']),
+    'lib/bw-machines/opengem.js': new Set(['OpenGEM 7 RC3']),
+    'lib/bw-machines/sopwith.js': new Set(['Sopwith Author’s Edition (DOS)']),
+    'lib/bw-machines/sqlite-dos.js': new Set(['FreeDOS SQLite 3.46.1r1', 'SQLite (DOS)']),
+    'lib/bw-machines/sudoku86.js': new Set(['Sudoku86 1.0.3']),
+    'lib/bw-machines/tinyasm-dos.js': new Set(['TinyASM 2020-11-27a', 'TinyASM (DOS)']),
+    'lib/bw-machines/tpasm-dos.js': new Set(['TPASM V1.12 for DOS', 'TPASM (DOS)']),
+    'lib/bw-machines/wde-dos.js': new Set(['WDe 1.1 (FAT12)']),
+    'lib/bw-machines/zmiy.js': new Set(['Zmiy 0.85.2'])
 };
 const untranslatedFields = (text, file) => [...text.matchAll(FIELD)].filter(match =>
-    !(match[0].startsWith('label:') && PROPER_NOUN_LABELS[file]?.has(match[1])));
+    !(match[0].startsWith('label:') && PROPER_NOUN_LABELS[file]?.has(match[1])) &&
+    !(match[0].startsWith('title:') && PROPER_NOUN_TITLES[file]?.has(match[1])));
 
 test('compiler target labels do not exempt new prose or other modules', () => {
-    const file = 'lib/cowgol.js';
-    const text = readFileSync(resolve(root, 'overlay/scratch-gui/src', file), 'utf8');
-    assert.deepEqual(new Set([...text.matchAll(FIELD)].map(match => match[1])), PROPER_NOUN_LABELS[file],
-        'the named compiler target population must stay exact and live');
-    assert.deepEqual(untranslatedFields(text, file), []);
-    const sentence = 'Select this target for compilation';
-    for (const field of ['hint', 'label', 'title', 'placeholder', 'summary']) {
-        const changed = text + `\nconst instruction = {${field}: '${sentence}'};`;
-        assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [sentence],
-            'a new ' + field + ' in the compiler module must remain visible');
+    for (const file of Object.keys(PROPER_NOUN_LABELS)) {
+        const text = readFileSync(resolve(root, 'overlay/scratch-gui/src', file), 'utf8');
+        assert.deepEqual(new Set([...text.matchAll(FIELD)].map(match => match[1])), PROPER_NOUN_LABELS[file],
+            'the named compiler target population must stay exact and live');
+        assert.deepEqual(untranslatedFields(text, file), []);
+        const sentence = 'Select this target for compilation';
+        for (const field of ['hint', 'label', 'title', 'placeholder', 'summary']) {
+            const changed = text + `\nconst instruction = {${field}: '${sentence}'};`;
+            assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [sentence],
+                'a new ' + field + ' in the compiler module must remain visible');
+        }
+        assert.equal(untranslatedFields(text, 'lib/another-module.js').length, 5,
+            'canonical labels must not exempt an unrelated module');
     }
-    assert.equal(untranslatedFields(text, 'lib/another-module.js').length, 5,
-        'canonical labels must not exempt an unrelated module');
+});
+
+test('guest product titles do not exempt instructions, other fields or other modules', () => {
+    for (const [file, titles] of Object.entries(PROPER_NOUN_TITLES)) {
+        const text = readFileSync(resolve(root, 'overlay/scratch-gui/src', file), 'utf8');
+        const fields = [...text.matchAll(FIELD)];
+        assert.deepEqual(new Set(fields.filter(match => match[0].startsWith('title:')).map(match => match[1])),
+            titles, 'the exact named release population must remain present in ' + file);
+        assert.deepEqual(untranslatedFields(text, file), []);
+        const sentence = 'Select this software before continuing';
+        for (const field of ['hint', 'label', 'title', 'placeholder', 'summary']) {
+            const changed = text + `\nconst instruction = {${field}: '${sentence}'};`;
+            assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [sentence]);
+        }
+        const title = [...titles][0];
+        for (const field of ['hint', 'label', 'placeholder', 'summary']) {
+            const changed = text + `\nconst instruction = {${field}: '${title}'};`;
+            assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [title],
+                'a title value must not exempt another field');
+        }
+        assert.equal(untranslatedFields(text, 'lib/another-module.js').length, fields.length,
+            'a title value must not exempt another module');
+    }
 });
 
 const libFiles = () => {
