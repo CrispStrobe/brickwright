@@ -493,6 +493,7 @@ class SimLabPane extends React.Component {
 
     async componentDidMount () {
         window.addEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
+        window.addEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = true;
         this.unregisterMenu = registerEditorMenuActions('robots', () => this.editorMenuActions());
         this.onProgramStart = () => { if (this.state.manualOverride) this.setManualOverride(false); };
@@ -555,7 +556,24 @@ class SimLabPane extends React.Component {
         this.installConnections();
         this.raf = requestAnimationFrame(this.frame);
         await this.openStored();
+        this.openRequestedCodeExample();
     }
+
+    openRequestedCodeExample = event => {
+        if (!this.lib || !this.api || this.disposed) return;
+        const runtime = this.props.vm?.runtime;
+        const request = runtime?.bwRobotLabCodeExample || event?.detail;
+        if (!request?.example) return;
+        if (runtime) delete runtime.bwRobotLabCodeExample;
+        this.openGalleryExample(request.example, !request.source).then(async () => {
+            if (!this.disposed && request.source && this.rcxHub()) {
+                await this.loadRcxExample(request.source);
+                if (!this.disposed && this.rcxHub()?.status === 'ready') this.runRcx();
+            }
+        }).catch(error => {
+            if (!this.disposed) this.setState({message: error.message});
+        });
+    };
 
     /**
      * The Robot Lab API (docs/SIM-LAB.md "Steering the Lab") over this pane: blocks reach it as
@@ -864,6 +882,7 @@ class SimLabPane extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener(CAMERA_PREFERENCES_EVENT, this.onCameraPreferences);
+        window.removeEventListener(ROBOT_LAB_EVENTS.open, this.openRequestedCodeExample);
         this._menuMounted = false;
         if (this.unregisterMenu) this.unregisterMenu();
         this.props.vm?.runtime?.removeListener('PROJECT_RUN_START', this.onProgramStart);

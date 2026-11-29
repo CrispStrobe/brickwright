@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {MicrotronicPanel} from 'bw-circuit-ui/components/MicrotronicPanel.jsx';
+import {watchTrainerExamples} from '../../lib/trainer-example-input.js';
 
 export default function MicrotronicSurface({vm, partId, variant, locale, Editor}) {
     const [, redraw] = useState(0);
+    const codeRoot = useRef(null);
+    useEffect(() => variant === 'code' ? watchTrainerExamples(codeRoot, 'microtronic', 'mic') : undefined, [variant]);
     useEffect(() => {
         const sync = () => redraw(value => value + 1);
         window.addEventListener('bw-board-ready', sync);
@@ -20,8 +23,8 @@ export default function MicrotronicSurface({vm, partId, variant, locale, Editor}
     const control = detail => window.dispatchEvent(new CustomEvent('bw-microtronic-control', {
         detail: {board, partId, ...detail}
     }));
-    return <MicrotronicPanel board={board} part={part} lang={locale}
+    return <div ref={codeRoot} style={{display: 'contents'}}><MicrotronicPanel board={board} part={part} lang={locale}
         variant={variant} Editor={Editor} onProgramChange={(id, program) => control({program})}
         onExecutionModeChange={(id, executionMode) => control({executionMode})}
-        onRunClock={() => control({run: true})} />;
+        onRunClock={() => control({run: true})} /></div>;
 }

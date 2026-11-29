@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+const lessons = [
+    {
+        id: 'greeting', title: {en: 'A first message', de: 'Eine erste Nachricht'},
+        python: 'print("Hello, Brickwright!")',
+        javascript: 'console.log("Hello, Brickwright!");',
+        basic: 'PRINT "HELLO, BRICKWRIGHT!"',
+        basic8086: '10 PRINT 101\n20 END',
+        c: 'bw_print("Hello, Brickwright!");',
+        pseudocode: 'say "Hello, Brickwright!" for 2 seconds',
+        dos: 'print "Hello, Brickwright!"'
+    },
+    {
+        id: 'rectangle-area', title: {en: 'Area of a rectangle', de: 'Fläche eines Rechtecks'},
+        python: 'width = 6\nheight = 7\nprint(width * height)',
+        javascript: 'const width = 6;\nconst height = 7;\nconsole.log(width * height);',
+        basic: 'W = 6\nH = 7\nPRINT W * H',
+        c: 'int width = 6, height = 7;\nbw_print_num(width * height);',
+        pseudocode: 'say (6 * 7) for 2 seconds',
+        dos: 'print (6 * 7)'
+    },
+    {
+        id: 'count-up', title: {en: 'Count from one to five', de: 'Von eins bis fünf zählen'},
+        python: 'for number in range(1, 6):\n    print(number)',
+        javascript: 'for (let number = 1; number <= 5; number++) {\n    console.log(number);\n}',
+        basic: 'FOR I = 1 TO 5\nPRINT I\nNEXT I',
+        c: 'int number;\nfor (number = 1; number <= 5; number++) {\n    bw_print_num(number);\n}',
+        pseudocode: 'set count to 1\nREPEAT 5:\n  say count for 0.4 seconds\n  change count by 1',
+        dos: 'set count to 1\nREPEAT 5:\n  print count\n  change count by 1'
+    },
+    {
+        id: 'count-down', title: {en: 'A countdown', de: 'Ein Countdown'},
+        python: 'count = 5\nwhile count > 0:\n    print(count)\n    count -= 1\nprint("Go!")',
+        javascript: 'let count = 5;\nwhile (count > 0) {\n    console.log(count);\n    count--;\n}\nconsole.log("Go!");',
+        basic: 'FOR I = 1 TO 5\nPRINT 6 - I\nNEXT I\nPRINT "GO!"',
+        basic8086: '10 FOR I = 1 TO 5\n20 PRINT 6 - I\n30 NEXT I\n40 PRINT 109\n50 END',
+        c: 'int count = 5;\nwhile (count > 0) {\n    bw_print_num(count);\n    count--;\n}\nbw_print("Go!");',
+        pseudocode: 'set count to 5\nREPEAT 5:\n  say count for 0.4 seconds\n  change count by -1\nsay "Go!" for 2 seconds',
+        dos: 'set count to 5\nREPEAT 5:\n  print count\n  change count by -1\nprint "Go!"'
+    },
+    {
+        id: 'choose-message', title: {en: 'Choose a message', de: 'Eine Nachricht auswählen'},
+        python: 'score = 7\nif score >= 5:\n    print("Level complete")\nelse:\n    print("Try again")',
+        javascript: 'const score = 7;\nif (score >= 5) {\n    console.log("Level complete");\n} else {\n    console.log("Try again");\n}',
+        basic: 'S = 7\nIF S < 5 THEN PRINT "TRY AGAIN"\nIF S > 4 THEN PRINT "LEVEL COMPLETE"',
+        basic8086: '10 S = 7\n20 IF S < 5 THEN 50\n30 PRINT 111\n40 GOTO 60\n50 PRINT 112\n60 END',
+        basicNumbered: '10 S = 7\n20 IF S < 5 THEN 50\n30 PRINT "LEVEL COMPLETE"\n40 GOTO 60\n50 PRINT "TRY AGAIN"\n60 END',
+        c: 'int score = 7;\nif (score >= 5) {\n    bw_print("Level complete");\n} else {\n    bw_print("Try again");\n}',
+        pseudocode: 'set score to 7\nIF score > 4 THEN:\n  say "Level complete" for 2 seconds\nELSE:\n  say "Try again" for 2 seconds',
+        dos: 'set score to 7\nIF score > 4 THEN:\n  print "Level complete"\nELSE:\n  print "Try again"'
+    },
+    {
+        id: 'sum', title: {en: 'Add the first five numbers', de: 'Die ersten fünf Zahlen addieren'},
+        python: 'total = 0\nfor number in range(1, 6):\n    total += number\nprint(total)',
+        javascript: 'let total = 0;\nfor (let number = 1; number <= 5; number++) {\n    total += number;\n}\nconsole.log(total);',
+        basic: 'S = 0\nFOR I = 1 TO 5\nS = S + I\nNEXT I\nPRINT S',
+        c: 'int number, total = 0;\nfor (number = 1; number <= 5; number++) {\n    total += number;\n}\nbw_print_num(total);',
+        pseudocode: 'set total to 0\nset count to 1\nREPEAT 5:\n  change total by count\n  change count by 1\nsay total for 2 seconds',
+        dos: 'set total to 0\nset count to 1\nREPEAT 5:\n  change total by count\n  change count by 1\nprint total'
+    },
+    {
+        id: 'squares', title: {en: 'A table of squares', de: 'Eine Tabelle mit Quadratzahlen'},
+        python: 'for number in range(1, 6):\n    print(number * number)',
+        javascript: 'for (let number = 1; number <= 5; number++) {\n    console.log(number * number);\n}',
+        basic: 'FOR I = 1 TO 5\nPRINT I * I\nNEXT I',
+        c: 'int number;\nfor (number = 1; number <= 5; number++) {\n    bw_print_num(number * number);\n}',
+        dos: 'set count to 1\nREPEAT 5:\n  print (count * count)\n  change count by 1'
+    },
+    {
+        id: 'coordinates', title: {en: 'Pairs of coordinates', de: 'Koordinatenpaare'},
+        python: 'for x in range(1, 3):\n    for y in range(1, 4):\n        print(10 * x + y)',
+        javascript: 'for (let x = 1; x <= 2; x++) {\n    for (let y = 1; y <= 3; y++) {\n        console.log(10 * x + y);\n    }\n}',
+        basic: 'FOR X = 1 TO 2\nFOR Y = 1 TO 3\nPRINT 10 * X + Y\nNEXT Y\nNEXT X',
+        c: 'int x, y;\nfor (x = 1; x <= 2; x++) {\n    for (y = 1; y <= 3; y++) {\n        bw_print_num(10 * x + y);\n    }\n}',
+        dos: 'set row to 1\nREPEAT 2:\n  set column to 1\n  REPEAT 3:\n    print ((row * 10) + column)\n    change column by 1\n  change row by 1'
+    },
+    {
+        id: 'powers-of-two', title: {en: 'Double a number repeatedly', de: 'Eine Zahl mehrfach verdoppeln'},
+        python: 'value = 1\nfor step in range(6):\n    print(value)\n    value *= 2',
+        javascript: 'let value = 1;\nfor (let step = 0; step < 6; step++) {\n    console.log(value);\n    value *= 2;\n}',
+        basic: 'V = 1\nFOR I = 1 TO 6\nPRINT V\nV = V * 2\nNEXT I',
+        c: 'int step, value = 1;\nfor (step = 0; step < 6; step++) {\n    bw_print_num(value);\n    value *= 2;\n}',
+        dos: 'set value to 1\nREPEAT 6:\n  print value\n  set value to (value * 2)'
+    },
+    {
+        id: 'swap', title: {en: 'Swap two values', de: 'Zwei Werte vertauschen'},
+        python: 'left = 14\nright = 25\nspare = left\nleft = right\nright = spare\nprint(left, right)',
+        javascript: 'let left = 14;\nlet right = 25;\nconst spare = left;\nleft = right;\nright = spare;\nconsole.log(left, right);',
+        basic: 'A = 14\nB = 25\nT = A\nA = B\nB = T\nPRINT A; B',
+        c: 'int left = 14, right = 25;\nint spare = left;\nleft = right;\nright = spare;\nbw_print_num(left);\nbw_print_num(right);',
+        dos: 'set first to 14\nset second to 25\nset spare to first\nset first to second\nset second to spare\nprint first\nprint second'
+    }
+];
+
+const indent = (source, spaces = 2) => source.split('\n').map(line => ' '.repeat(spaces) + line).join('\n');
+// PiccoloBASIC keywords and variable names are lowercase, and its editor
+// expects an unnumbered listing. Preserve the spelling of string literals.
+const piccoloBasic = source => source.replace(/"[^"]*"|[A-Z]+/g, token =>
+    token.startsWith('"') ? token : token.toLowerCase());
+const numbered = source => source.split('\n').map((line, index) => `${(index + 1) * 10} ${line}`).join('\n');
+const stageScript = body => 'WHEN flag clicked:\n' + indent(body);
+const sprite = body => 'SPRITE Artist:\n' + indent(stageScript(body));
+const entry = ({id, title, description, circuitId}, language, source, machine = null, kind = 'stage', extra = {}) => ({
+    id: [language, machine, extra.profile, id].filter(Boolean).join('-'),
+    title, ...(description ? {description} : {}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
+});
+
+const canvas = [
+    {id: 'walk', title: {en: 'Walk across the canvas', de: 'Über die Bühne laufen'},
+        body: 'go to x: -100 y: 0\npoint in direction 90\nREPEAT 10:\n  move 20 steps\n  wait 0.1 seconds'},
+    {id: 'square', title: {en: 'Draw a square', de: 'Ein Quadrat zeichnen'},
+        body: 'clear\ngo to x: -50 y: -40\npoint in direction 90\npen down\nREPEAT 4:\n  move 100 steps\n  turn left 90 degrees\npen up'},
+    {id: 'triangle', title: {en: 'Draw a triangle', de: 'Ein Dreieck zeichnen'},
+        body: 'clear\ngo to x: -55 y: -40\npoint in direction 90\nset pen size to 4\npen down\nREPEAT 3:\n  move 110 steps\n  turn left 120 degrees\npen up'},
+    {id: 'spiral', title: {en: 'Draw a growing spiral', de: 'Eine wachsende Spirale zeichnen'},
+        body: 'clear\ngo to x: 0 y: 0\npoint in direction 90\nset distance to 10\npen down\nREPEAT 18:\n  move distance steps\n  turn right 80 degrees\n  change distance by 4\npen up'},
+    {id: 'jump', title: {en: 'Jump with the space bar', de: 'Mit der Leertaste springen'},
+        source: 'SPRITE Artist:\n  WHEN flag clicked:\n    go to x: 0 y: -70\n  WHEN space key pressed:\n    change y by 70\n    wait 0.25 seconds\n    change y by -70'},
+    {id: 'keyboard', title: {en: 'Steer a sprite with the arrows', de: 'Eine Figur mit den Pfeiltasten steuern'},
+        source: 'SPRITE Artist:\n  WHEN flag clicked:\n    go to x: 0 y: 0\n  WHEN left arrow key pressed:\n    change x by -15\n  WHEN right arrow key pressed:\n    change x by 15\n  WHEN up arrow key pressed:\n    change y by 15\n  WHEN down arrow key pressed:\n    change y by -15'}
+];
+
+const circuit = [
+    {id: 'led-pulse', title: {en: 'Pulse a Circuit LED', de: 'Eine LED kurz einschalten'},
+        circuitId: 'pico04-button',
+        description: {en: 'Use a Pico Circuit with a resistor and LED on GP15.', de: 'Verwende eine Pico-Schaltung mit Vorwiderstand und LED an GP15.'},
+        pseudocode: 'DEVICE PICO\nPIN led = GP15 OUTPUT\n\nWHEN flag clicked:\n  turn on led\n  wait 0.5 seconds\n  turn off led',
+        basic: 'PROCpinMode(15,"output")\nPROCdigitalWrite(15,1)\nPROCdelay(500)\nPROCdigitalWrite(15,0)\nEND',
+        python: 'from machine import Pin\nfrom time import sleep_ms\n\nled = Pin(15, Pin.OUT)\nled.value(1)\nsleep_ms(500)\nled.value(0)'},
+    {id: 'button-led', title: {en: 'Read a Circuit button', de: 'Einen Taster abfragen'},
+        circuitId: 'pico04-button',
+        description: {en: 'Use a Pico Circuit with a pulled-down button on GP3 and an LED with a resistor on GP15.', de: 'Verwende einen Pico mit Taster und Pull-down an GP3 sowie LED und Vorwiderstand an GP15.'},
+        pseudocode: 'DEVICE PICO\nPIN led = GP15 OUTPUT\nPIN button = GP3 INPUT\n\nWHEN flag clicked:\n  FOREVER:\n    IF read button = 1 THEN:\n      turn on led\n    ELSE:\n      turn off led\n    wait 0.05 seconds',
+        basic: 'PROCpinMode(15,"output")\nPROCpinMode(3,"input")\nFOR I = 1 TO 100\nIF FNdigitalRead(3) = 1 THEN PROCdigitalWrite(15,1) ELSE PROCdigitalWrite(15,0)\nPROCdelay(50)\nNEXT I\nEND',
+        python: 'from machine import Pin\nfrom time import sleep_ms\n\nled = Pin(15, Pin.OUT)\nbutton = Pin(3, Pin.IN, Pin.PULL_DOWN)\nfor _ in range(100):\n    led.value(button.value())\n    sleep_ms(50)'}
+];
+
+const c8086 = body => 'extern void bw_print(const char *text);\nextern void bw_print_num(int value);\n\nint main(void) {\n' +
+    indent(body, 4) + '\n    return 0;\n}';
+const cRiscv = body => 'int main(void) {\n' +
+    indent(body.replace(/bw_print_num\(([^;]+)\);/g, 'printf("%d\\n", $1);')
+        .replace(/bw_print\(("[^"]+")\);/g, 'printf("%s\\n", $1);'), 4) +
+    '\n    return 0;\n}';
+
+const simulatorBasic = [
+    {machine: 'z80', profile: 'bbc', engine: 'z80'},
+    {machine: 'eater6502', profile: 'ms'},
+    {machine: 'i8086', profile: 'i8086'},
+    {machine: 'i8086', profile: 'i8086-dos'},
+    {machine: 'i8086', profile: 'i8086-ubasic'},
+    {machine: 'pico', profile: 'pico-bbcbasic'},
+    {machine: 'pico', profile: 'pico-piccolo'},
+    {machine: 'pico', profile: 'pico-stefan'},
+    {machine: 'pico', profile: 'pico-crispbasic'}
+];
+
+export const codeExampleStage = [
+    ...lessons.flatMap(lesson => [
+        ...(lesson.pseudocode ? [entry(lesson, 'pseudocode', stageScript(lesson.pseudocode))] : []),
+        entry(lesson, 'python', lesson.python),
+        entry(lesson, 'javascript', lesson.javascript),
+        entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
+        entry(lesson, 'pseudocode', 'DEVICE I8086\n\n' + stageScript(lesson.dos), 'i8086', 'simulator'),
+        entry(lesson, 'python', lesson.python, 'pico', 'simulator'),
+        entry(lesson, 'c', c8086(lesson.c), 'i8086', 'simulator'),
+        entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator'),
+        ...simulatorBasic.map(({machine, profile, engine}) => {
+            const compiled = ['i8086', 'i8086-dos'].includes(profile);
+            const source = profile === 'pico-piccolo' ? piccoloBasic(lesson.basic + '\nEND') :
+                (compiled && lesson.basic8086) || lesson.basicNumbered || numbered(lesson.basic + '\nEND');
+            const example = compiled && lesson.id === 'greeting' ? {...lesson,
+                title: {en: 'Print your first number', de: 'Eine erste Zahl ausgeben'}} : lesson;
+            return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
+        })
+    ]),
+    ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
+    ...circuit.flatMap(example => [
+        entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),
+        entry(example, 'python', example.python, 'pico', 'circuit'),
+        entry(example, 'basic', example.basic, 'pico', 'circuit', {profile: 'crispbasic', connectCircuit: true})
+    ])
+];
+
+export default codeExampleStage;

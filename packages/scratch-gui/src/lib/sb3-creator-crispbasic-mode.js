@@ -11,6 +11,19 @@ const directives = source => [...String(source || '').matchAll(directivePattern(
 /** Consume a validated directive as metadata, using the same admission rule. */
 export const stripCrispBasicPseudocodeMarker = source => String(source || '').replace(directivePattern(), '');
 
+/**
+ * The portable reader also marks literal-only console programs. Their print
+ * operations have no host, time or hardware dependency and can be projected
+ * into another console language without weakening the runtime requirement.
+ */
+export function portableBasicConsoleSource (source) {
+    if (!validateCrispBasicPseudocode(source)) return null;
+    const lines = String(source).split(/\r?\n/).filter(line => line.trim() && !/^\s*#/.test(line));
+    if (!/^WHEN flag clicked:\s*$/i.test(lines[0] || '') || lines.length < 2 ||
+        !lines.slice(1).every(line => /^\s+print\s+"[^"\\]*"\s*$/i.test(line))) return null;
+    return lines.join('\n') + '\n';
+}
+
 /** Any version counts as marked; an unknown version must never escape the guard. */
 export function isCrispBasicPseudocode(source) {
     return directives(source).length !== 0;

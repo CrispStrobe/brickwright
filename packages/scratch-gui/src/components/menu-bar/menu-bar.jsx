@@ -1054,7 +1054,7 @@ class MenuBar extends React.Component {
                         data-testid="bw-workspace-reload"
                         aria-label={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload BrickWright'})}
                         title={this.props.intl.formatMessage({id: 'gui.menuBar.reloadBrickwright', defaultMessage: 'Reload BrickWright'})}
-                        onClick={hardReload}
+                        onClick={() => hardReload({resetCode: true})}
                     >
                         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                             <path d="M20 11a8 8 0 1 0-2 6m2-13v7h-7"

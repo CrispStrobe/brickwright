@@ -336,13 +336,15 @@ const GUIComponent = props => {
     }, [showCad, props.activeTabIndex, props.onActivateTab, cadTabIndex, robotLabIndex]);
     if (!robotLabWanted && !fpgaLayoutChanging && props.activeTabIndex === robotLabIndex) setRobotLabWanted(true);
     React.useEffect(() => {
-        const onOpen = () => {
+        const onOpen = event => {
+            const {example, source} = event.detail || {};
+            if (example && props.vm?.runtime) props.vm.runtime.bwRobotLabCodeExample = {example, source};
             setRobotLabWanted(true);
             if (props.onActivateTab) props.onActivateTab(robotLabIndex);
         };
         window.addEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
         return () => window.removeEventListener(ROBOT_LAB_OPEN_EVENT, onOpen);
-    }, [props.onActivateTab, robotLabIndex]);
+    }, [props.onActivateTab, props.vm, robotLabIndex]);
     const chooseStarter = React.useCallback(journey => {
         setStarterBusy(true);
         setStarterError('');
@@ -369,6 +371,11 @@ const GUIComponent = props => {
         props.onActivateTab(journey.editorTab);
         window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: journey}));
     }, [props.onActivateTab, props.vm, props.intl, robotLabIndex, cadTabIndex]);
+    React.useEffect(() => {
+        const open = event => chooseStarter({id: event.detail.id, projectId: event.detail.id, action: 'cad-robot'});
+        window.addEventListener('bw-open-cad-code-example', open);
+        return () => window.removeEventListener('bw-open-cad-code-example', open);
+    }, [chooseStarter]);
     React.useEffect(() => {
         const openLessonProject = event => {
             const lesson = event.detail || {};
