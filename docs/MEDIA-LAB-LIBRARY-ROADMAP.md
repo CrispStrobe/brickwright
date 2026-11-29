@@ -22,6 +22,26 @@ The plain browser still needs local files for these four entries. Expand
 automatic web delivery only for approved upstream downloads that browsers can
 read or separately hosted media with the required source and notices.
 
+### Media Lab redistribution
+
+Host reviewed game and tool archives separately from the app. Record each
+binary's exact version, checksum, upstream provenance, component licenses and
+notices. For GPL components, make the corresponding source and build scripts
+available alongside the binary unless the component's redistribution terms
+provide a specific alternative. Use the bytes downloaded from Media Lab to
+retest each Machines entry. [GNU GPLv2 redistribution guidance](https://www.gnu.org/licenses/old-licenses/gpl-2.0-faq.html)
+
+- Begin with the shared FreeDOS boot floppy and only the runtime files used by
+  these guests. Inventory the boot image’s contents and source packages. SQLite's
+  FreeDOS archive and the CWSDPMI package already contain nested source archives,
+  which need checking against their binaries.
+- Check the exact notices and source for TPASM, DOjS and GrafX2, including
+  their bundled extenders and libraries. The DJGPP 2.05 notice expressly covers
+  redistribution of its original `EMU387.DXE` when recipients receive enough
+  information to obtain DJGPP. CuteMouse ships its driver source and license.
+- Use immutable Media Lab URLs and SHA-256 pins. Enable one-click browser Run
+  once all required files for a guest are available through that route.
+
 The 8086 and 80386 PDOS/86 entries can download the same original public-domain
 floppy from Media Lab on the web and desktop. Local import remains available.
 
