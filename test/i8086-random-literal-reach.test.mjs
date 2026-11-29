@@ -170,6 +170,7 @@ test('N2f production holds device 61 and mixed generation 61 without neutralisat
         // statements and retain their retarget refusal. The real HC-SR04 Ping
         // rewrite (ab87dc9f) is now a named parse refusal on i8086, rather than
         // the former one-bit input approximation. No other emitted program is lost.
+        // The 13 named analog restorations at 5183862e add only retarget refusals.
         assert.equal(labPrograms.length, 336 + addedAnalogPrograms.length, 'the lab-* gallery program count moved');
         assert.equal(cp1Programs.length, 56, 'the CP1 gallery program count moved');
         for (const variant of Object.values(report.variants)) {
@@ -180,7 +181,7 @@ test('N2f production holds device 61 and mixed generation 61 without neutralisat
             }
         }
         assert.deepEqual(report.variants.baseline.counts, {
-            programs: 728, retargetRefused: 556, parsed: 163, parseFailed: 9,
+            programs: 741, retargetRefused: 569, parsed: 163, parseFailed: 9,
             refused: 102, generatedHost: 0, generatedDevice: 61, generatedTotal: 61
         });
         assert.equal(report.variants.literalOnly.counts.generatedTotal, 61);

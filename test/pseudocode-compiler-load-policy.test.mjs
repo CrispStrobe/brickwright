@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const methodBody = signature => {
+    const needle = signature + ' {';
+    assert.equal(source.split(needle).length, 2, 'the actual method signature must occur once');
+    return balancedFrom(source, source.indexOf(needle) + needle.length - 1, '{', '}', signature);
+};
 
 test('device discovery does not speculatively load the full compiler', () => {
     assert.doesNotMatch(source, /computeExampleCompat|exampleCompat|_exampleCompatCache/,
@@ -24,8 +29,7 @@ test('real compiler consumers retain the lazy registering door', () => {
         source.indexOf('async deployToPico ()'));
     assert.match(setDevice, /if \(hasPins\) \{[\s\S]*await this\.lib\(\)/,
         'retargeting a program with pins still needs the compiler');
-    const loadExample = source.slice(source.indexOf('async loadExample (key)'),
-        source.indexOf('publishGameControls (gameKey)'));
+    const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false} = {})');
     assert.match(loadExample, /device && exampleDevice && device !== exampleDevice\.toLowerCase\(\)[\s\S]*await this\.lib\(\)/,
         'loading an example for a different device still needs the compiler');
 });
@@ -39,13 +43,13 @@ test('hosted pre-Circuit receipts reject a speculative compiler fetch', () => {
     'the verdict must explain which user actions legitimately load the compiler');
 });
 
-test('bundled examples wait for the no-device Tools menu', () => {
+test('bundled examples stay lazy while the current example library exposes loading and retry', () => {
     const reveal = source.slice(source.indexOf('_reveal ()'), source.indexOf('componentDidUpdate'));
-    assert.doesNotMatch(reveal, /loadExamples|_loadBundledExamples/,
+    assert.doesNotMatch(reveal, /loadExamples|_loadBundledExamples|loadCodeExampleLibrary/,
         'showing Code must not fetch its optional bundled-example picker');
 
     const menu = scopeAfter(source,
-        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect)');
+        '    renderActionMenu (csel, renderCodeControls, renderLanguages, machine, renderDeviceSelect, basicOptions)');
     assert.match(menu, /onToggle=\{\(\) => this\.setState\(state => \(\{actionsOpen: !state\.actionsOpen\}\)\)\}/,
         'the popup must retain whether Tools is open across device changes');
     assert.match(menu, /onClose=\{\(\) => this\.setState\(\{actionsOpen: false\}\)\}/,
@@ -55,9 +59,13 @@ test('bundled examples wait for the no-device Tools menu', () => {
     assert.match(update,
         /this\.state\.actionsOpen && !this\.currentDevice\(\)[\s\S]*bundledExamplesStatus === 'idle'[\s\S]*this\._loadBundledExamples\(\)/,
         'opening Tools, or changing its selected device to none, must demand the bundled picker');
-    assert.match(menu, /bundledExamplesStatus === 'error'[\s\S]*bw-load-example-retry/,
+    const picker = scopeAfter(source, 'renderExamplePicker (compact, machine, language)');
+    assert.match(picker, /onToggle=\{\(\) => \{\s*this\.loadCodeExampleLibrary\(\)/,
+        'opening the public example picker must demand the same shared library');
+    const catalog = scopeAfter(source, 'renderCatalogControl (full, activeMachine, activeLanguage)');
+    assert.match(catalog, /codeExampleLibraryError \? <button[\s\S]*this\.loadCodeExampleLibrary\(\)[\s\S]*bw-code-example-library-retry/,
         'a failed chunk fetch must expose a retry action');
-    assert.match(menu, /bundledExamplesStatus !== 'ready'[\s\S]*bw-load-example-loading/,
+    assert.match(catalog, /!library \? this\.L\.catalogLoading/,
         'the picker must describe its loading state instead of appearing empty');
     for (const text of ['Loading built-in examples…', 'Built-in examples unavailable — retry',
         'Eingebaute Beispiele werden geladen…',
@@ -86,10 +94,33 @@ test('bundled example loading is retryable, race-safe and unmount-safe', () => {
         'restored games still demand-load examples to publish their controls');
     assert.match(controls, /catch\([\s\S]*publishGameControls\(null\)/,
         'a failed restored-source lookup must not leave stale game controls active');
-    const loadExample = source.slice(source.indexOf('async loadExample (key)'),
-        source.indexOf('publishGameControls (gameKey)'));
+    const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false} = {})');
     assert.match(loadExample, /await this\._loadBundledExamples\(\)/,
         'selecting while a fetch is pending must await that same loader');
+});
+
+test('the actual unified library loader refuses a failed bundled fetch and retries without caching a partial catalog', async () => {
+    const body = scopeAfter(source, 'async loadCodeExampleLibrary ()');
+    const edge = 'import(/* webpackChunkName: "code-example-library" */ \'../../lib/code-example-library.js\')';
+    assert.equal(body.split(edge).length, 2, 'only the real module-loading boundary is controlled');
+    let imports = 0, bundled = null;
+    const load = new Function('GROUPS', 'codeTargetFromSource', 'loadLibrary',
+        'return async function () ' + body.replace(edge, 'loadLibrary()'))(
+        [{items: [['stage', 'Stage example']]}], () => null,
+        async () => { imports++; return {examplesForCode: []}; });
+    const context = {state: {}, L: {examplesRetry: 'Built-in examples unavailable — retry'},
+        setState(patch) { Object.assign(this.state, patch); },
+        async _loadBundledExamples() { return bundled; }, async loadCatalog() {}};
+    await load.call(context);
+    assert.equal(context.state.codeExampleLibrary, undefined, 'a failed bundle must not cache an incomplete library');
+    assert.match(context.state.codeExampleLibraryError, /unavailable/);
+    assert.equal(context._exampleLibraryLoading, false);
+    bundled = {stage: 'PRINT 1'};
+    await load.call(context);
+    assert.deepEqual(context.state.codeExampleLibrary.existing.map(example => example.id), ['stage']);
+    assert.equal(context.state.codeExampleLibraryError, '');
+    await load.call(context);
+    assert.equal(imports, 2, 'the successful retry is reused without another request');
 });
 
 test('hosted pre-Circuit receipts reject speculative bundled examples', () => {

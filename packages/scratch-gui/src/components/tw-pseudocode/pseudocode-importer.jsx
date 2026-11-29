@@ -8192,6 +8192,7 @@ ${document.code}` : document.code;
                 this.loadCatalog()
             ]);
             if (this._unmounted) return;
+            if (!bundled) throw new Error(this.L.examplesRetry);
             const existing = GROUPS.flatMap(group => group.items).filter(([id]) => bundled?.[id]).map(([id, title]) => ({
                 id, key: `bundled:${id}`, title, language: 'pseudocode', origin: 'bundled',
                 ...(codeTargetFromSource('pseudocode', bundled[id]) ?
@@ -8434,7 +8435,9 @@ ${document.code}` : document.code;
                 maxHeight: full ? undefined : 370,
                 gridTemplateColumns: full ? 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' : '1fr',
                 gap: 6, alignContent: 'start'}}>
-                {codeExampleLibraryError ? this.L.catalogUnavailable(codeExampleLibraryError) :
+                {codeExampleLibraryError ? <button type="button" style={button}
+                    onClick={() => this.loadCodeExampleLibrary()} data-testid="bw-code-example-library-retry"
+                    title={this.L.catalogUnavailable(codeExampleLibraryError)}>{this.L.examplesRetry}</button> :
                     !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(example => {
                         const subtitle = full && [
                             ...getLanguages(example).map(languageLabel), ...getMachines(example).slice(0, 1).map(machineLabel),

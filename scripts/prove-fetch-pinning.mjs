@@ -35,6 +35,8 @@ const GATE = 'test/fetch-pinning.test.mjs';
 // A new mutation that pastes a whole URL in will turn the gate red and say so.
 const raw = (p) => `https://raw.${'githubusercontent'}.com/${p}`;
 const codeload = (p) => `codeload.${'github'}.com/${p}`;
+const LOCAL_CALLER = '.github/workflows/compiler-qualification.yml';
+const LOCAL_WORKFLOW = './.github/workflows/crispbasic.yml';
 
 /**
  * Each mutation: the file, an edit, and the SUBTEST it must turn red.
@@ -132,6 +134,58 @@ const MUTATIONS = [
         edit: (s) => s.replace(/        why: 'ANCESTRY, not content\.[\s\S]*?commits are the argument\.'/,
             "        why: 'waived.'"),
         expect: 'needs a stated reason'
+    },
+    {
+        name: 'a same-commit workflow call gains a movable ref',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(LOCAL_WORKFLOW, `${LOCAL_WORKFLOW}@main`),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'an invalid local call tries to qualify as a pinned external action',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(LOCAL_WORKFLOW, `${LOCAL_WORKFLOW}@${'0'.repeat(40)}`),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'a local workflow call traverses outside the workflow directory',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(LOCAL_WORKFLOW, './.github/workflows/../crispbasic.yml'),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'a local workflow call names an absent, untracked callee',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(LOCAL_WORKFLOW, './.github/workflows/fetch-pinning-missing-callee.yml'),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'a reusable workflow call moves from a job into a step',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(`    uses: ${LOCAL_WORKFLOW}`, `    steps:\n      - uses: ${LOCAL_WORKFLOW}`),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'a valid local reference is repeated in an invalid step location',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(`    uses: ${LOCAL_WORKFLOW}`,
+            `    uses: ${LOCAL_WORKFLOW}\n    steps:\n      - uses: ${LOCAL_WORKFLOW}`),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'a tracked local callee lacks workflow_call',
+        file: LOCAL_CALLER,
+        edit: (s) => s.replace(LOCAL_WORKFLOW, './.github/workflows/build.yml'),
+        expect: 'INVALID LOCAL WORKFLOW CALL'
+    },
+    {
+        name: 'workflow_call is removed as an event and survives only as scalar text',
+        file: '.github/workflows/crispbasic.yml',
+        edit: (s) => {
+            const changed = s.replace('  workflow_call:\n', '');
+            return changed === s ? s : `${changed}\nenv:\n  FETCH_PINNING_PROBE: |\n    workflow_call:\n`;
+        },
+        expect: 'INVALID LOCAL WORKFLOW CALL'
     }
 ];
 
