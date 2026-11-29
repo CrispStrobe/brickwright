@@ -749,6 +749,13 @@ const CENSUS = [
         class: 'sha-const',
         why: 'Tool downloads use commit-addressed Media Lab archives with per-file SHA-256 checks.'
     },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${spiMediaRevision}/projects/kim1-cpm65/spi-minimal.zip',
+        class: 'sha-const',
+        why: 'The hosted CP/M-65 SPI archive uses an immutable revision, verified size and verified SHA-256.'
+    },
     ...[720, 1200].map(size => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
         kind: 'raw',
@@ -969,6 +976,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const toolsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const freedosBootRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const spiMediaRevision = '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];

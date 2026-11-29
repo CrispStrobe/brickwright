@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {defaultImageFetcher} from './activate.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
+const spiMediaRevision = '7f326bb657f197dd05fc2b2494bafc8905521583';
+const spiMedia = {
+    url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${spiMediaRevision}/projects/kim1-cpm65/spi-minimal.zip`,
+    size: 40686,
+    sha256: 'fbc279a0898d48e7832227092519efaee66249467cb40733fdbf046ae45ff450'
+};
 export const kim1CpmProfiles = [
     {id: 'sdcard', label: kim1T('en', 'cpmSpi'), tape: 'bootsd.pap', disk: 'diskimage.raw', mount: 'mountSD',
-        size: 33556529, tapeSize: 952, diskSize: 33554432,
+        hosted: spiMedia, size: 33556529, tapeSize: 952, diskSize: 33554432,
         sha256: '156090198dfda6b4edd82320c80fa05a543f057f0f267c451e85bbcf041fad7d'},
     {id: 'sdshield', label: kim1T('en', 'cpmCorsham'), tape: 'bootsdshield.pap', disk: 'CPM-BOOT.DSK', mount: 'mountCorshamDisk',
         size: 514318, tapeSize: 748, diskSize: 512512,
@@ -23,6 +30,21 @@ export async function readKim1CpmArchive (id, file, locale = 'en') {
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     if (hash !== profile.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
+    return unpackKim1CpmArchive(profile, bytes, locale);
+}
+
+export async function loadKim1CpmMedia (id, file, locale = 'en', signal) {
+    signal?.throwIfAborted();
+    if (file) return readKim1CpmArchive(id, file, locale);
+    const profile = kim1CpmProfiles.find(entry => entry.id === id);
+    if (!profile?.hosted) throw new Error(kim1T(locale, 'cpmPinnedZip'));
+    const {bytes} = await defaultImageFetcher(profile.hosted, {signal});
+    signal?.throwIfAborted();
+    if (bytes.length !== profile.hosted.size) throw new Error(kim1T(locale, 'cpmMediaLengths'));
+    return unpackKim1CpmArchive(profile, bytes, locale);
+}
+
+async function unpackKim1CpmArchive (profile, bytes, locale) {
     const {default: JSZip} = await import('jszip');
     const archive = await JSZip.loadAsync(bytes);
     const [tape, disk] = await Promise.all([archive.file(profile.tape)?.async('uint8array'),

@@ -200,10 +200,12 @@ test('the tab decides the route through this module, and in one place', () => {
         'asmCredit', 'asmCreditTitle']) {
         assert.equal(src.split(`${key}:`).length - 1, 2, `${key} is not in both locales`);
     }
-    // The device the examples are for and the device the button assembles
-    // for must be ONE answer.
+    // The catalog follows the Code target. An unbound Blink starter asks for
+    // a machine, and execution honors that choice ahead of the usual fallback.
+    assert.match(src, /_asmExamples \(\) \{\s+const device = this\.codeDevice\(\);[\s\S]*?const examples = asmExamplesFor\(device\);/);
+    assert.match(src, /if \(family === 'any'\) \{\s+this\.chooseBlinkMachine\(family, original, example\);/);
+    assert.match(src, /if \(request\.example\) this\.applyAsmExample\(request\.example, blinkSource\(machine\.family\), machine\);/);
     assert.equal(src.split('_asmDevice ()').length - 1, 1, '_asmDevice is defined more than once');
-    assert.match(src, /asmExamplesFor\(this\._asmDevice\(\)\)/);
     assert.match(src, /const device = machine\?\.device \|\| this\._asmDevice\(\);/);
 });
 

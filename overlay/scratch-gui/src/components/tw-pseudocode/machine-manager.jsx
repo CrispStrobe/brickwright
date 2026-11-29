@@ -37,7 +37,7 @@ import {
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
-import {kim1CpmProfiles, readKim1CpmArchive, createKim1CpmTerminal} from '../../lib/bw-machines/kim1-cpm65.js';
+import {kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal} from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 
 const T = {
@@ -263,6 +263,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         .filter(item => matchesType(item.machine) && matchesTitle(item.title));
     const [circuits, setCircuits] = React.useState(null);
     const [cpmProfile, setCpmProfile] = React.useState(kim1CpmProfiles[0]);
+    const cpmCanDownload = mediaAllowed && Boolean(cpmProfile.hosted);
     const [cpmFile, setCpmFile] = React.useState(null);
     const [xkimRom, setXkimRom] = React.useState(null);
     const [xkimMedia, setXkimMedia] = React.useState([]);
@@ -868,8 +869,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     </div>}
                                     {group.cpm65 && <MachineEntry title={kim('cpmTitle')} infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}
-                                        info={<>{kim('cpmChooseArchive')} <a href={cpmProfile.url} target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>.
-                                            {' '}{kim('cpmArchiveInfo')}</>}
+                                        info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
+                                            target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}</>}
                                         actions={<>
                                             <select aria-label={kim('cpmDrive')} value={cpmProfile.id} disabled={launching !== null}
                                                 onChange={event => {
@@ -879,22 +880,33 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 }}>
                                                 {kim1CpmProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
                                             </select>
-                                            <input key={cpmProfile.id} type="file" accept=".zip" aria-label={kim('cpmZip')}
-                                                style={{maxWidth: 175}} disabled={launching !== null}
-                                                onChange={event => setCpmFile(event.target.files?.[0] || null)} />
-                                            <button type="button" style={btn} disabled={launching !== null || !cpmFile}
+                                            <label style={fieldsStyle}>
+                                                {cpmCanDownload && kim('cpmLocalZip')}
+                                                <input key={cpmProfile.id} type="file" accept=".zip" aria-label={kim('cpmZip')}
+                                                    style={{maxWidth: 175}} disabled={launching !== null}
+                                                    onChange={event => setCpmFile(event.target.files?.[0] || null)} />
+                                            </label>
+                                            <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
                                                 onClick={() => launch('kim1-cpm65', async () => {
-                                                    const request = {};
+                                                    const request = new AbortController();
                                                     controllerRequest.current = request;
-                                                    const media = await readKim1CpmArchive(cpmProfile.id, cpmFile, locale);
-                                                    if (controllerRequest.current !== request) return false;
-                                                    const session = await createKim1CpmTerminal(media, locale);
-                                                    if (controllerRequest.current !== request) {
-                                                        session.dispose();
-                                                        return false;
+                                                    mediaLaunch.current = request;
+                                                    try {
+                                                        const media = await loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, request.signal);
+                                                        if (controllerRequest.current !== request || request.signal.aborted) return false;
+                                                        const session = await createKim1CpmTerminal(media, locale);
+                                                        if (controllerRequest.current !== request || request.signal.aborted) {
+                                                            session.dispose();
+                                                            return false;
+                                                        }
+                                                        onRunKim1Tty(session);
+                                                        return true;
+                                                    } catch (error) {
+                                                        if (request.signal.aborted) return false;
+                                                        throw error;
+                                                    } finally {
+                                                        if (mediaLaunch.current === request) mediaLaunch.current = null;
                                                     }
-                                                    onRunKim1Tty(session);
-                                                    return true;
                                                 })}>{t('run')}</button>
                                         </>} />}
                                     {group.xkim && <MachineEntry title={kim('xkimTitle')} infoPrefix={infoPrefix}
