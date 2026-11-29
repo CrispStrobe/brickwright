@@ -8,7 +8,7 @@ import styles from './academy-panel.css';
 // Content is plain text from the admitted local pack. No Markdown HTML, remote
 // scripts or arbitrary source payloads enter the editor through this panel.
 const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId, running, owned,
-    saveStatus, saveError, notice, onLesson, onActivity, onChoice, onPrediction, onRun, onCheck, onStop,
+    saveStatus, saveError, notice, unsavedDrafts, onLesson, onActivity, onChoice, onPrediction, onRun, onCheck, onStop,
     onHint, onSolution, onClose, onResume, onReset, onExport, onCopy, onRecovery}) => {
     const text = academyUI(locale);
     const localized = value => academyText(value, locale);
@@ -145,6 +145,8 @@ const AcademyPanel = ({pack, lesson, activity, locale, record, result, choiceId,
                 {saveError ? text.storageError : text[saveStatus] || text.unsaved}
                 {saveError ? ` ${text[saveError] || ''}` : ''}
             </p>
+            {unsavedDrafts ? <p className={styles.error} role="status" data-testid="bw-academy-transient-drafts">
+                {text.draftLimit}</p> : null}
             {notice ? <p role="status">{text[notice] || notice}</p> : null}
             <details data-testid="bw-academy-sources">
                 <summary>{text.sources}</summary>
@@ -187,7 +189,8 @@ AcademyPanel.propTypes = {
     pack: PropTypes.shape({}).isRequired, lesson: PropTypes.shape({}).isRequired,
     activity: PropTypes.shape({}).isRequired, record: PropTypes.shape({}).isRequired,
     locale: PropTypes.string, result: PropTypes.shape({}), choiceId: PropTypes.string,
-    running: PropTypes.bool, owned: PropTypes.bool, saveStatus: PropTypes.string, saveError: PropTypes.string,
+    running: PropTypes.bool, owned: PropTypes.bool, unsavedDrafts: PropTypes.number,
+    saveStatus: PropTypes.string, saveError: PropTypes.string,
     notice: PropTypes.string, onLesson: PropTypes.func.isRequired, onActivity: PropTypes.func.isRequired,
     onChoice: PropTypes.func.isRequired, onPrediction: PropTypes.func.isRequired, onRun: PropTypes.func.isRequired,
     onCheck: PropTypes.func.isRequired, onStop: PropTypes.func.isRequired, onHint: PropTypes.func.isRequired,

@@ -43,7 +43,7 @@ export const academyUI = locale => ({
         detached: 'Another Code document or project is now open. Your Academy draft is retained.',
         resume: 'Return to this activity',
         reset: 'Reset this activity', resetConfirm: 'Reset this activity’s draft, hints and recorded checks? Other activities will be kept.',
-        reference: 'Optional source reference', licenseText: 'Full license text', draftLimit: 'This draft exceeds the local draft limit and has not been saved. Use Download code with notices before leaving.'
+        reference: 'Optional source reference', licenseText: 'Full license text', draftLimit: 'One or more drafts exceed the local draft limit and remain only in this session. Download progress recovery before leaving. Download code with notices saves the current source.'
     },
     de: {
         title: 'Academy · Python-Erprobung', close: 'Academy schließen', lesson: 'Lektion', activity: 'Aktivität',
@@ -85,6 +85,6 @@ export const academyUI = locale => ({
         detached: 'Ein anderes Code-Dokument oder Projekt ist jetzt geöffnet. Dein Academy-Entwurf bleibt erhalten.',
         resume: 'Zu dieser Aktivität zurückkehren',
         reset: 'Diese Aktivität zurücksetzen', resetConfirm: 'Entwurf, Hinweise und Prüfungen dieser Aktivität zurücksetzen? Andere Aktivitäten bleiben erhalten.',
-        reference: 'Optionale Quellenreferenz', licenseText: 'Vollständiger Lizenztext', draftLimit: 'Dieser Entwurf überschreitet das lokale Limit und wurde nicht gespeichert. Nutze vor dem Verlassen Code mit Lizenzhinweisen herunterladen.'
+        reference: 'Optionale Quellenreferenz', licenseText: 'Vollständiger Lizenztext', draftLimit: 'Mindestens ein Entwurf überschreitet das lokale Limit und bleibt nur in dieser Sitzung erhalten. Lade vor dem Verlassen den Fortschritt zur Wiederherstellung herunter. Code mit Lizenzhinweisen herunterladen sichert den aktuellen Quelltext.'
     }
 })[academyLocale(locale)];

@@ -1439,6 +1439,7 @@ class PseudocodeImporter extends React.Component {
         this.saveCodeFile = this.saveCodeFile.bind(this);
         this._autosaveTimer = null;
         this._academyRequestSerial = 0;
+        this._onAcademyBeforeUnload = event => this.onAcademyBeforeUnload(event);
     }
 
     onHardwareState = () => this.forceUpdate();
@@ -1548,6 +1549,7 @@ class PseudocodeImporter extends React.Component {
     };
 
     componentDidMount () {
+        window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
         window.addEventListener('bw-stop-all', this._onStopCodeRun);
         this.bindCodeStopRuntime();
         this._unmounted = false;
@@ -1926,6 +1928,15 @@ class PseudocodeImporter extends React.Component {
         return module.default || module;
     }
 
+    onAcademyBeforeUnload (event) {
+        // The platform cannot promise to finish asynchronous storage work while
+        // unloading. Warn only while this session has work that is not durable.
+        if (!this._academyRecord || !(this._academyDirty || this._academyDraftTimer || this._academySaveTask ||
+            this._academySaveError || Object.keys(this._academyTransientDrafts || {}).length)) return;
+        event.preventDefault();
+        event.returnValue = '';
+    }
+
     academyContext (state = this.state) {
         const academy = state.academy;
         const pack = this._academyPack;
@@ -2057,7 +2068,7 @@ class PseudocodeImporter extends React.Component {
         if (context.source.length > 65536) {
             this._academyTransientDrafts = {...this._academyTransientDrafts, [context.activity.id]: draft};
             if (!this._unmounted) this.setState(current => current.academy ? {
-                academy: {...current.academy, saveStatus: 'unsaved', notice: 'draftLimit'}} : null);
+                academy: {...current.academy, saveStatus: 'unsaved'}} : null);
             return;
         }
         if (this._academyTransientDrafts) delete this._academyTransientDrafts[context.activity.id];
@@ -2112,7 +2123,7 @@ class PseudocodeImporter extends React.Component {
                 this._academyDirty = changed;
                 this._academySaveError = null;
                 if (!this._unmounted) this.setState(state => state.academy ? {academy: {...state.academy,
-                    record: this._academyRecord, saveStatus: state.buffers.python?.length > 65536 ? 'unsaved' :
+                    record: this._academyRecord, saveStatus: Object.keys(this._academyTransientDrafts || {}).length ? 'unsaved' :
                         changed ? 'saving' : 'saved', saveError: null}} : null);
             }
             return true;
@@ -2272,6 +2283,7 @@ class PseudocodeImporter extends React.Component {
         const academy = this.state.academy;
         return <AcademyPanel {...context} record={academy.record} result={academy.result}
             choiceId={academy.choiceId} running={this.state.running} owned={this.academyOwnsDocument()}
+            unsavedDrafts={Object.keys(this._academyTransientDrafts || {}).length}
             saveStatus={academy.saveStatus} saveError={academy.saveError} notice={academy.notice}
             onLesson={lessonId => {
                 const lesson = context.pack.lessons.find(item => item.id === lessonId);
@@ -2892,6 +2904,7 @@ class PseudocodeImporter extends React.Component {
     // program but not a single comment — blocks carry no file-level text — so
     // a documented source can only survive as its own file.
     saveCodeFile () {
+        if (this.state.academy && this.academyOwnsDocument()) return this.exportAcademyCode();
         const code = this.activeCode() || '';
         if (!code.trim()) { this.setState({status: this.L.saveEmpty}); return; }
         const name = this.saveFileName();
@@ -3466,6 +3479,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     componentWillUnmount () {
+        window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         if (this.academyOwnsDocument()) {
             this.captureAcademyDraft();
             this.persistAcademyProgress();

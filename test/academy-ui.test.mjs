@@ -18,6 +18,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const pack = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/src/lib/academy/pack.json', import.meta.url)));
 const signatures = [
+    'onAcademyBeforeUnload (event) {',
     'academyContext (state = this.state) {', 'academyOwnsDocument (state = this.state) {',
     'async openAcademyRequest (request) {',
     'selectAcademyActivity (lessonId, activityId, {reset = false} = {}) {',
@@ -27,7 +28,7 @@ const signatures = [
     'chooseAcademyPrediction (choiceId) {', 'checkAcademyPrediction () {',
     'revealAcademyAssistance (hintId, solution = false) {', 'async resetAcademyActivity () {', 'closeAcademy () {',
     'async exportAcademyCode (copy = false) {', 'async exportAcademyRecovery () {',
-    'activeCode () {', 'setActiveCode (text) {', 'writeAutosave () {',
+    'activeCode () {', 'setActiveCode (text) {', 'writeAutosave () {', 'saveCodeFile () {',
     'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'
 ];
 const methods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -337,6 +338,9 @@ test('a blocked save preserves source and exports recovery with independently re
     await f.editor.exportAcademyCode();
     assert.ok(f.downloads.at(-1).text.startsWith('print("not lost")\n'));
     assert.match(f.downloads.at(-1).text, /BSD-3-Clause|Redistribution and use/);
+    await f.editor.saveCodeFile();
+    assert.match(f.downloads.at(-1).text, /Brickwright Academy source export/,
+        'the ordinary Code File/Save route retains the same independent notices');
     await f.editor.exportAcademyRecovery();
     const recovery = JSON.parse(f.downloads.at(-1).text);
     assert.equal(recovery.drafts[activity.id].source, 'print("not lost")\n');
@@ -355,6 +359,8 @@ test('an oversized live draft remains recoverable, never falsely saved, and surv
     await f.editor.exportAcademyCode();
     assert.ok(f.downloads.at(-1).text.startsWith(oversized));
     f.selectCode(1);
+    await f.editor._academySaveTask;
+    assert.equal(f.editor.state.academy.saveStatus, 'unsaved', 'another activity still has a memory-only draft');
     f.selectCode();
     assert.equal(f.editor.activeCode(), oversized);
     await f.editor.exportAcademyRecovery();
@@ -373,6 +379,33 @@ test('reset is scoped to the selected activity and requires awaited confirmation
     assert.equal(f.editor._academyRecord.drafts[first.id].source, 'print("keep")\n');
     assert.equal(f.editor._academyRecord.assistance[second.id], undefined);
     assert.equal(f.editor.activeCode(), pack.codeAssets.find(asset => asset.id === second.starterRef).source);
+});
+
+test('unload warns for actual unsaved work and stops warning after an acknowledged save', async context => {
+    const f = fixture(context);
+    const event = () => ({prevented: false, preventDefault () { this.prevented = true; }});
+    const untouched = event();
+    f.editor.onAcademyBeforeUnload(untouched);
+    assert.equal(untouched.prevented, false);
+    await f.open();
+    f.selectCode();
+    await f.editor._academySaveTask;
+    f.editor.setActiveCode('print("pending save")\n');
+    const dirty = event();
+    f.editor.onAcademyBeforeUnload(dirty);
+    assert.equal(dirty.prevented, true);
+    assert.equal(dirty.returnValue, '');
+    await f.editor.persistAcademyProgress();
+    const saved = event();
+    f.editor.onAcademyBeforeUnload(saved);
+    assert.equal(saved.prevented, false);
+    f.editor.storageFailure = true;
+    f.editor.setActiveCode('print("recovery needed")\n');
+    await f.editor.persistAcademyProgress();
+    f.editor.closeAcademy();
+    const closedWithRecovery = event();
+    f.editor.onAcademyBeforeUnload(closedWithRecovery);
+    assert.equal(closedWithRecovery.prevented, true, 'closing the panel does not pretend a failed save succeeded');
 });
 
 test('the real GUI handoff selects Code in either layout and carries only built-in selection metadata', () => {

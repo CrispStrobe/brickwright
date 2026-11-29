@@ -46,7 +46,9 @@ if (process.env.BW_CHROMIUM_RUNTIME_ROOT) {
     const requireChromium = createRequire(path.join(runtime, 'package.json'));
     const imported = requireChromium('@sparticuz/chromium');
     const distribution = imported.default || imported;
-    const excluded = argument => /disable-web-security|SharedArrayBuffer|sharedarraybuffer/.test(argument);
+    const excluded = argument => /disable-web-security|SharedArrayBuffer|sharedarraybuffer|allow-running-insecure-content|disable-site-isolation-trials/.test(argument) ||
+        (argument.startsWith('--disable-features=') && argument.slice('--disable-features='.length).split(',')
+            .some(feature => ['IsolateOrigins', 'site-per-process'].includes(feature)));
     launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || await distribution.executablePath();
     launchOptions.args = [...new Set([...distribution.args.filter(argument => !excluded(argument)), '--enable-automation'])];
     report.environment.chromiumDistribution = {package: '@sparticuz/chromium',
@@ -90,6 +92,7 @@ await page.addInitScript(() => {
 const panel = page.getByTestId('bw-academy-panel');
 const editor = page.getByTestId('bw-code-editor').locator('.cm-content');
 const editorText = () => editor.evaluate(element => element.cmTile.root.view.state.doc.toString());
+const editorReadOnly = () => editor.evaluate(element => element.cmTile.root.view.state.readOnly);
 const waitSource = expected => page.waitForFunction(source =>
     document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root?.view?.state.doc.toString() === source,
 expected);
@@ -194,7 +197,7 @@ try {
         await step(`${lesson.id}: prediction precedes real execution and remains separate evidence`, async () => {
             await selectActivity(lesson.id, prediction.id);
             await waitSource(assets.get(prediction.exampleRef));
-            assert.equal(await editor.getAttribute('contenteditable'), 'false');
+            assert.equal(await editorReadOnly(), true, 'the actual CodeMirror state is read-only for prediction');
             assert.equal(await page.getByTestId('bw-academy-run').isDisabled(), true);
             await openCodeActions(page);
             assert.equal(await page.getByTestId('bw-code-run-menu').isDisabled(), true,
@@ -225,7 +228,7 @@ try {
         await step(`${lesson.id}: modification reference and alternate pass while the wrong control fails`, async () => {
             await selectActivity(lesson.id, modify.id);
             await waitSource(assets.get(modify.starterRef));
-            assert.equal(await editor.getAttribute('contenteditable'), 'true');
+            assert.equal(await editorReadOnly(), false, 'the actual CodeMirror state permits code-task edits');
             await replaceSource(assets.get(modify.negativeControlRefs[0]));
             await checkCode('fail', undefined, modify.negativeControlRefs[0]);
             await replaceSource(assets.get(modify.solutionRef));
@@ -324,6 +327,11 @@ try {
         await page.getByText('Preferences', {exact: true}).click();
         await page.getByText('Language', {exact: true}).locator('..').locator('select').selectOption('de');
         await page.getByRole('tab', {name: 'Skripte', exact: true}).click();
+        await panel.waitFor({state: 'visible'});
+        assert.equal(await panel.getAttribute('data-academy-lesson'), finalLessonId,
+            'changing app locale retains the active canonical lesson');
+        assert.equal(await panel.getAttribute('data-academy-activity'), finalActivityId,
+            'changing app locale retains the active canonical activity');
         await waitSource(recoveredSource);
         await noCurrentPass();
         assert.equal(await page.getByTestId('bw-academy-check').innerText(), 'Ausgabe prüfen');
@@ -363,7 +371,7 @@ try {
         await reference.locator(':scope > summary').click();
         const referenceSource = await reference.getByTestId('bw-academy-reference-code').textContent();
         assert.match(referenceSource, /SPDX-License-Identifier: 0BSD/);
-        assert.match(referenceSource, /Python Software Foundation/);
+        assert.match(referenceSource, /Source: https:\/\/github\.com\/python\/cpython\/blob\/[a-f0-9]{40}\//);
         const attempts = (await stored()).attempts;
         await page.getByTestId('bw-academy-close').click();
         await panel.waitFor({state: 'hidden'});
@@ -405,6 +413,10 @@ try {
     console.error(report.failure);
     await screenshot('failure.png').catch(() => {});
     report.failureView = await page.evaluate(() => ({
+        url: location.href,
+        selectedTabs: [...document.querySelectorAll('[role="tab"][aria-selected="true"]')]
+            .map(tab => tab.textContent),
+        academyPanels: document.querySelectorAll('[data-testid="bw-academy-panel"]').length,
         academy: document.querySelector('[data-testid="bw-academy-panel"]')?.textContent || null,
         output: document.querySelector('[data-testid="bw-code-output"]')?.textContent || null,
         source: document.querySelector('[data-testid="bw-code-editor"] .cm-content')?.cmTile?.root?.view?.state.doc.toString() || null
