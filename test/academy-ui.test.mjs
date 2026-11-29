@@ -19,6 +19,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
 const pack = JSON.parse(readFileSync(new URL('../overlay/scratch-gui/src/lib/academy/pack.json', import.meta.url)));
 const signatures = [
     'onAcademyBeforeUnload (event) {',
+    'retainAcademyWorkspace () {', 'restoreAcademyWorkspace () {',
     'academyContext (state = this.state) {', 'academyOwnsDocument (state = this.state) {',
     'async openAcademyRequest (request) {',
     'selectAcademyActivity (lessonId, activityId, {reset = false} = {}) {',
@@ -40,7 +41,8 @@ const deferred = () => {
 };
 
 function fixture (context, {storage = new Map(), original = 'print("my project")\n', confirm = async () => true,
-    locks = {request: async (_key, callback) => callback()}} = {}) {
+    locks = {request: async (_key, callback) => callback()}, vm = {runtime: {targets: []}},
+    handoffs = new WeakMap()} = {}) {
     const sessions = [];
     const downloads = [];
     let editor;
@@ -69,6 +71,7 @@ function fixture (context, {storage = new Map(), original = 'print("my project")
     };
     const Editor = codeDocumentEditorClass(source, methods, {
         ...assessment, ...progress, academyLocale, academyUI, exportAcademySource,
+        academyWorkspaceHandoffs: handoffs,
         saveAcademyProgress: (store, record) => progress.saveAcademyProgress(store, record, {locks}),
         localStorage, BW_AUTOSAVE_KEY: 'bw-code-autosave', confirmAsync: confirm,
         createCodeExecutionSession: startSession,
@@ -79,7 +82,7 @@ function fixture (context, {storage = new Map(), original = 'print("my project")
     });
     editor = new Editor();
     Object.assign(editor, {
-        _academyRequestSerial: 0, _unmounted: false, props: {vm: {}, locale: 'en',
+        _academyRequestSerial: 0, _unmounted: false, props: {vm, locale: 'en',
             onAcademyRequestHandled: id => { editor.handled = id; }},
         state: {...editor.codeDocumentState(createCodeDocument({lang: 'python', code: original, target: null})),
             academy: null, running: false, libraryTarget: null, libraryProgram: null, basicWarnings: [],
@@ -407,6 +410,95 @@ test('unload warns for actual unsaved work and stops warning after an acknowledg
     f.editor.onAcademyBeforeUnload(closedWithRecovery);
     assert.equal(closedWithRecovery.prevented, true, 'closing the panel does not pretend a failed save succeeded');
 });
+
+test('a locale remount hands off the latest draft after the old pending save and clears its feedback', async context => {
+    const storage = new Map();
+    const handoffs = new WeakMap();
+    const vm = {runtime: {targets: []}};
+    const gate = deferred();
+    let block = false;
+    const locks = {request: async (_key, callback) => { if (block) await gate.promise; return callback(); }};
+    const old = fixture(context, {storage, vm, handoffs, locks});
+    await old.open();
+    const activity = old.selectCode(2, 'independent');
+    await old.editor._academySaveTask;
+    old.editor.revealAcademyAssistance(activity.hints[0].id);
+    await old.editor._academySaveTask;
+    old.editor.state.academy.result = {status: 'pass'};
+    block = true;
+    old.editor.setActiveCode('print("latest before language change")\n');
+    old.editor.persistAcademyProgress();
+    old.editor.setActiveCode('print("newest pending draft")\n');
+    old.editor._unmounted = true;
+    old.editor.retainAcademyWorkspace();
+    old.editor.disposeCodeRun();
+    const replacement = fixture(context, {storage, vm, handoffs, locks});
+    replacement.editor.props.locale = 'de';
+    const restore = replacement.editor.restoreAcademyWorkspace();
+    await turn();
+    assert.equal(replacement.editor.state.academy, null, 'new writes wait for the old acknowledged revision');
+    const pendingUnload = {prevented: false, preventDefault () { this.prevented = true; }};
+    replacement.editor.onAcademyBeforeUnload(pendingUnload);
+    assert.equal(pendingUnload.prevented, true, 'the replacement warns while the retained owner is still saving');
+    gate.resolve();
+    assert.equal(await restore, true);
+    await replacement.editor._academySaveTask;
+    assert.equal(replacement.editor.activeCode(), 'print("newest pending draft")\n');
+    assert.equal(replacement.editor.state.academy.result, null);
+    assert.equal(replacement.editor.state.academy.choiceId, '');
+    assert.equal(replacement.editor._academyCheckRequestId, null);
+    assert.equal(replacement.editor._academyWritable, true);
+    assert.deepEqual(replacement.editor._academyRecord.assistance[activity.id].hintIds, [activity.hints[0].id]);
+    const saved = JSON.parse(storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id));
+    assert.equal(saved.revision, replacement.editor._academyRecord.revision);
+    assert.equal(saved.drafts[activity.id].source, 'print("newest pending draft")\n');
+    assert.equal(saved.drafts[activity.id].locale, 'de');
+    replacement.editor.closeAcademy();
+    assert.equal(replacement.editor.activeCode(), 'print("my project")\n');
+    assert.equal(replacement.editor.state.buffers.asm, 'KEEP ASM');
+});
+
+test('locale handoff keeps oversized drafts without pretending they were saved', async context => {
+    const storage = new Map();
+    const handoffs = new WeakMap();
+    const vm = {runtime: {targets: []}};
+    const old = fixture(context, {storage, vm, handoffs});
+    await old.open();
+    const activity = old.selectCode();
+    const oversized = '# locale recovery\n' + 'x'.repeat(70000);
+    old.editor.setActiveCode(oversized);
+    old.editor._unmounted = true;
+    old.editor.retainAcademyWorkspace();
+    const replacement = fixture(context, {storage, vm, handoffs});
+    assert.equal(await replacement.editor.restoreAcademyWorkspace(), true);
+    await replacement.editor._academySaveTask;
+    assert.equal(replacement.editor.activeCode(), oversized);
+    assert.equal(replacement.editor.state.academy.saveStatus, 'unsaved');
+    await replacement.editor.exportAcademyRecovery();
+    assert.equal(JSON.parse(replacement.downloads.at(-1).text).drafts[activity.id].source, oversized);
+});
+
+for (const replacementKind of ['project', 'source', 'vm', 'reload']) {
+    test(`a ${replacementKind} replacement cannot auto-resume an old Academy handoff`, async context => {
+        const storage = new Map();
+        const handoffs = new WeakMap();
+        const vm = {runtime: {targets: []}};
+        const old = fixture(context, {storage, vm, handoffs});
+        await old.open();
+        old.selectCode();
+        old.editor.setActiveCode('print("academy")\n');
+        old.editor._unmounted = true;
+        old.editor.retainAcademyWorkspace();
+        if (replacementKind === 'project') vm.runtime.targets = [];
+        const replacement = fixture(context, {storage, vm: replacementKind === 'vm' ? {runtime: {targets: []}} : vm,
+            handoffs: replacementKind === 'reload' ? new WeakMap() : handoffs});
+        if (replacementKind === 'source') replacement.editor.setActiveCode('print("new ordinary owner")\n');
+        const ordinary = replacement.editor.activeCode();
+        assert.equal(await replacement.editor.restoreAcademyWorkspace(), false);
+        assert.equal(replacement.editor.state.academy, null);
+        assert.equal(replacement.editor.activeCode(), ordinary);
+    });
+}
 
 test('the real GUI handoff selects Code in either layout and carries only built-in selection metadata', () => {
     const gui = readFileSync(new URL('../overlay/scratch-gui/src/components/gui/gui.jsx', import.meta.url), 'utf8');

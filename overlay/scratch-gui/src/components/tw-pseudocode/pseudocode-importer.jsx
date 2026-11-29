@@ -124,6 +124,11 @@ import makeCodeOriginal from 'scratch-vm/src/serialization/bw-makecode-original.
 // handoff has to name a tab index and a wrong one silently switches to Sounds.
 const FPGA_TAB_INDEX = 5;
 
+// The upstream locale-keyed IntlProvider remounts the GUI when its language
+// changes. Keep only an owned in-memory Academy handoff for that same VM; a
+// page reload has no such handoff and uses the explicit saved-progress entry.
+const academyWorkspaceHandoffs = new WeakMap();
+
 const L10N = {
     en: {
         closeNotice: 'Close',
@@ -1769,6 +1774,7 @@ class PseudocodeImporter extends React.Component {
             this.props.onPendingBundleHandled();
         }
         this.props.onReady();
+        this.restoreAcademyWorkspace();
         if (this.props.academyRequest) this.openAcademyRequest(this.props.academyRequest);
     }
 
@@ -1931,10 +1937,74 @@ class PseudocodeImporter extends React.Component {
     onAcademyBeforeUnload (event) {
         // The platform cannot promise to finish asynchronous storage work while
         // unloading. Warn only while this session has work that is not durable.
-        if (!this._academyRecord || !(this._academyDirty || this._academyDraftTimer || this._academySaveTask ||
-            this._academySaveError || Object.keys(this._academyTransientDrafts || {}).length)) return;
+        if (!this._academyRestoring && (!this._academyRecord ||
+            !(this._academyDirty || this._academyDraftTimer || this._academySaveTask ||
+            this._academySaveError || Object.keys(this._academyTransientDrafts || {}).length))) return;
         event.preventDefault();
         event.returnValue = '';
+    }
+
+    retainAcademyWorkspace () {
+        if (!this.academyOwnsDocument() || !this._academyPrevious) return;
+        this.captureAcademyDraft();
+        const saved = this.persistAcademyProgress();
+        const handoff = {vm: this.props.vm, targets: this.props.vm.runtime?.targets,
+            previous: this._academyPrevious, pack: this._academyPack,
+            sourceState: this.codeDocumentState(this.codeDocumentSnapshot()),
+            lessonId: this.state.academy.lessonId, activityId: this.state.academy.activityId,
+            transientDrafts: this._academyTransientDrafts, storage: this._academyStorage,
+            requestSerial: this._academyRequestSerial};
+        // The old owner may still be writing the last draft. The replacement
+        // must receive its acknowledged revision before attempting another save.
+        handoff.ready = Promise.resolve(saved).then(() => ({record: this._academyRecord,
+            writable: this._academyWritable, error: this._academySaveError}));
+        academyWorkspaceHandoffs.set(this.props.vm, handoff);
+    }
+
+    restoreAcademyWorkspace () {
+        const handoff = academyWorkspaceHandoffs.get(this.props.vm);
+        if (!handoff) return Promise.resolve(false);
+        academyWorkspaceHandoffs.delete(this.props.vm);
+        const restoring = (async () => {
+            const saved = await handoff.ready;
+            if (this._unmounted || this.props.vm !== handoff.vm ||
+                this.props.vm.runtime?.targets !== handoff.targets || this.state.academy || this._academyOpening) return false;
+            // A project/bundle/source loaded during the remount takes priority.
+            // Reopen only over the exact retained ordinary Code document.
+            const previousDocument = handoff.previous.state.codeDocument;
+            try {
+                if (serializeCodeDocument(this.codeDocumentSnapshot()) !== serializeCodeDocument(previousDocument)) return false;
+            } catch { return false; }
+            this._academyPack = handoff.pack;
+            this._academyRecord = saved.record;
+            this._academyWritable = saved.writable;
+            this._academySaveError = saved.error;
+            this._academyStorage = handoff.storage;
+            this._academyTransientDrafts = handoff.transientDrafts;
+            this._academyPrevious = handoff.previous;
+            this._academyRequestSerial = handoff.requestSerial;
+            this._academyVm = this.props.vm;
+            this._academyOwnedDocument = handoff.sourceState.codeDocument;
+            this._academyCheckRequestId = null;
+            this._academyNextCheck = null;
+            this.setState({...handoff.sourceState,
+                academy: {lessonId: handoff.lessonId, activityId: handoff.activityId, record: saved.record,
+                    result: null, choiceId: '', detached: false, notice: '', saveError: saved.error,
+                    saveStatus: saved.error || Object.keys(handoff.transientDrafts || {}).length ? 'unsaved' : 'saved'},
+                libraryProgram: null, libraryTarget: null, cp1Active: false, cardiacActive: false,
+                kim1Active: false, microtronicActive: false, asmRunDevice: null, importedPython: true,
+                authoredSources: {python: handoff.sourceState.buffers.python}, output: null, status: '',
+                busy: false, running: false, codeSessionRunning: false, codeInput: null, codeInputValue: '',
+                codeRunLabel: '', conversionReport: null}, () => {
+                this.captureAcademyDraft();
+                this.persistAcademyProgress();
+            });
+            return true;
+        })();
+        this._academyRestoring = restoring;
+        return restoring.finally(() => {
+            if (this._academyRestoring === restoring) this._academyRestoring = null;
+        });
     }
 
     academyContext (state = this.state) {
@@ -1959,6 +2029,8 @@ class PseudocodeImporter extends React.Component {
 
     async openAcademyRequest (request) {
         if (!request || typeof request.lessonId !== 'string') return;
+        if (this._academyRestoring) await this._academyRestoring;
+        if (this._unmounted) return;
         const opening = {request, vm: this.props.vm, document: this.state.codeDocument,
             lang: this.state.lang, source: this.activeCode()};
         this._academyOpening = opening;
@@ -3480,10 +3552,8 @@ class PseudocodeImporter extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
-        if (this.academyOwnsDocument()) {
-            this.captureAcademyDraft();
-            this.persistAcademyProgress();
-        }
+        this._unmounted = true;
+        if (this.academyOwnsDocument()) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
         window.removeEventListener('bw-library-code', this.openLibraryCode);
