@@ -153,7 +153,11 @@ const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / U
     'Arduino Nano (classic ATmega328P)', 'ATmega168P (bare chip)']);
 const PROPER_NOUN_LABELS = {
     'lib/cowgol.js': COWGOL_TARGET_LABELS,
-    'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS
+    'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS,
+    // The ASM picker pairs exact architecture/device and assembler names.
+    // Admit only these label values; instructions and other fields stay visible.
+    'lib/bw-asm/editor-profiles.js': new Set(['RISC-V · RV32IM', 'Ben Eater 6502 · ca65',
+        'Z80 · sdasz80', 'ATmega328P · AVR8js', 'STC12C5A60S2 · sdas8051'])
 };
 
 // Software/release identities in the checked guest-package descriptors and
@@ -196,6 +200,12 @@ test('compiler target labels do not exempt new prose or other modules', () => {
             const changed = text + `\nconst instruction = {${field}: '${sentence}'};`;
             assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [sentence],
                 'a new ' + field + ' in the compiler module must remain visible');
+        }
+        const label = [...PROPER_NOUN_LABELS[file]][0];
+        for (const field of ['hint', 'title', 'placeholder', 'summary']) {
+            const changed = text + `\nconst instruction = {${field}: '${label}'};`;
+            assert.deepEqual(untranslatedFields(changed, file).map(match => match[1]), [label],
+                'a canonical label must not exempt another field');
         }
         assert.equal(untranslatedFields(text, 'lib/another-module.js').length, 5,
             'canonical labels must not exempt an unrelated module');
