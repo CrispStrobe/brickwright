@@ -29,6 +29,8 @@ import {requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-d
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
+import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
+    from '../../lib/bw-asm/editor-profiles.js';
 import {stcRunFor, stcAssemblyFirmware} from '../../lib/bw-asm/stc-image.js';
 import {STC_FIRMWARE_EXAMPLES, STC_FIRMWARE_ASSET_ROOT, loadStcFirmwareExample}
     from '../../lib/bw-asm/stc-firmware-examples.js';
@@ -1452,6 +1454,7 @@ class PseudocodeImporter extends React.Component {
             debugLevel: (() => { try { return localStorage.getItem('bw-microbit-debug-level') === 'line' ? 'line' : 'block'; } catch { return 'block'; } })(),
             // ASM tab mode: 'source' = editable author buffer, 'listing' = read-only disassembly
             asmMode: 'source',
+            asmProfileOverride: false,
             asmDialect: 'auto',
             // ASM listing line map from the compile service (addr/file/line triples).
             // Future current-PC highlight will drive setHighlightedLine via this.
@@ -2956,6 +2959,26 @@ class PseudocodeImporter extends React.Component {
         return this.state.asmRunDevice || this.currentDevice() ||
             (stc && stc.device) ||
             (rt && (rt.bwDeviceId || rt.bwDeviceCore)) || '';
+    }
+
+    selectAsmRunProfile (id) {
+        if (this.state.busy || this.state.running || this.state.libraryProgram?.language === 'asm') return;
+        if (id === '__all_profiles__') {
+            this.setState(state => ({asmProfileOverride: !state.asmProfileOverride}));
+            return;
+        }
+        if (id === 'machine') {
+            this.setState({asmRunDevice: null, asmDialect: 'auto', asmProfileOverride: false});
+            return;
+        }
+        const profile = asmEditorProfiles.find(option => option.id === id);
+        if (!profile || !asmProfileEnabled(profile, this._asmDevice(), {
+            override: this.state.asmProfileOverride, remote: remoteToolchainsAllowed()
+        })) return;
+        // Keep the authored source and projections. This choice targets only
+        // Assembly, and will not reinterpret a draft in another language.
+        this.setState({asmRunDevice: profile.device, asmMode: 'source', asmDialect: 'auto', asmProfileOverride: false,
+            output: null, status: ''});
     }
 
     /** Starter programs for the selected device, or none. */
@@ -4738,11 +4761,16 @@ ${pseudo}`;
         const target = asmTargetForDevice(device);
         const route = asmRouteFor(device);
         const routeName = route === 'local' ? this.L.asmRouteLocal : this.L.asmRouteHosted;
+        if (route === 'hosted' && !remoteToolchainsAllowed()) {
+            this.setState({status: this.L.asmTransportError(routeName,
+                pickLocale(this.props.locale) === 'de' ? 'Gehosteter Assembler ist deaktiviert.' : 'Hosted assembly is disabled.')});
+            return;
+        }
         const BENCHES = {eater6502: '6502', z80: 'Z80', i8086: '8086', riscv32: 'RISC-V'};
         this.setState({busy: true, status: this.L.asmAssembling(routeName)});
         let out;
         try {
-            out = await requestAssembly({source, device, dialect: machine ? 'auto' : this.state.asmDialect});
+            out = await requestAssembly({source, device, dialect: !machine && target === 'i8086' ? this.state.asmDialect : 'auto'});
         } catch (e) {
             // 'source' is the user's program and the message names the line;
             // 'transport' is the network or a missing module and is not
@@ -4756,6 +4784,11 @@ ${pseudo}`;
         // Every give the local assembler made (an expanded 80186 shift, a
         // synthesised segment override) is recorded rather than silent, so a
         // program that assembled DIFFERENTLY from what was written says so.
+        if (this._unmounted) return;
+        if (this.state.lang !== 'asm' || this.state.buffers.asm !== originalSource || (!machine && this._asmDevice() !== device)) {
+            this.setState({busy: false});
+            return;
+        }
         const warn = (out.dialect ? this.L.asmDialectUsed(out.dialect) : '') +
             (out.warnings.length ? this.L.asmWarnings(out.warnings) : '');
         const bench = BENCHES[out.target];
@@ -4816,6 +4849,13 @@ ${pseudo}`;
                 return;
             }
             this.deliverAssembly(detail, null, this.L.asmBuiltArm(out.bytes.length, routeName, out.target) + warn);
+        } else if (out.target === 'atmega328p') {
+            try {
+                this.deliverAssembly(asmAvrFirmware(out), null,
+                    this.L.asmBuiltBench(out.bytes.length, routeName, 'AVR8js') + warn);
+            } catch (error) {
+                this.setState({busy: false, status: this.L.asmTransportError(routeName, error.message)});
+            }
         } else if (armRunFor(out.target)) {
             // N4: the hosted ARM chain returns Intel HEX; the STM32F030 light
             // tier and rp2040js take a flash/SRAM image. Same firmware hand-off
@@ -5709,7 +5749,7 @@ ${pseudo}`;
     }
 
     codeDevice () {
-        return this.state.libraryTarget || (this.state.lang === 'asm' && this.state.asmRunDevice) || this.currentDevice();
+        return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget || this.currentDevice();
     }
 
     // Target belongs to the authored document, including while its Pseudo view
@@ -5744,7 +5784,9 @@ ${pseudo}`;
     // any hard blockers ("no ADC on this chip"). Code without pins just gets its
     // DEVICE line rewritten — there is nothing to refuse.
     async setDevice (deviceId) {
-        if (deviceId !== '__manage__' && this.state.asmRunDevice) this.setState({asmRunDevice: null});
+        if (deviceId !== '__manage__' && (this.state.asmRunDevice || this.state.asmProfileOverride)) {
+            this.setState({asmRunDevice: null, asmProfileOverride: false, asmDialect: 'auto'});
+        }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
             this._libraryBuild?.abort();
             this.setState(state => ({libraryProgram: null, ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'})}));
@@ -8999,7 +9041,7 @@ ${document.code}` : document.code;
             basicProfile: 'bbc', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
             basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
-            asmRunDevice: null, asmListing: '', asmMode: 'source', asmLineMap: null, importedPython: false,
+            asmRunDevice: null, asmProfileOverride: false, asmListing: '', asmMode: 'source', asmLineMap: null, importedPython: false,
             cp1Active: false, cardiacActive: false, kim1Active: false, microtronicActive: false,
             showCatalog: false, showCatalogFull: false, showInfo: false, showMatrix: false, showArt: false,
             running: false, busy: false, crispBasicActive: false, basicResetting: false,
@@ -9790,11 +9832,12 @@ ${document.code}` : document.code;
                         ) : null}
                         {menu && this.state.lang === 'asm' && this.state.asmMode === 'source' && <>
                             <button data-code-action="run" type="button" data-testid="bw-asm-assemble-menu"
-                                disabled={this.state.busy || !this.state.buffers.asm.trim()} onClick={() => this.assembleAndRun()}
+                                disabled={this.state.busy || !this.state.buffers.asm.trim() ||
+                                    (!guestAsm && !remoteToolchainsAllowed() && asmRouteFor(this._asmDevice()) !== 'local')}
+                                onClick={() => this.assembleAndRun()}
                                 title={guestAsm ? guestAsmHint : undefined}>
                                 <Icon name="run" />{guestAsm ? guestAsmLabel : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
-                            {!guestAsm && this.renderAsmExamplePicker(true)}
                         </>}
                         {isDosSourceLanguage(this.state.lang) && this.state.libraryProgram?.language === this.state.lang && (
                             <button data-code-action="run" type="button" onClick={this.runLibraryProgram} style={actionBtn}
@@ -10032,8 +10075,9 @@ ${document.code}` : document.code;
                     id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
         </>;
         const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile && !mikeosBasic;
-        const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : null;
-        const profileName = profileKind === 'basic' ? 'BASIC' : 'Python';
+        const hasAsmOptions = !machine && this.state.lang === 'asm';
+        const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' : null;
+        const profileName = hasBasicOptions ? 'BASIC' : hasAsmOptions ? 'ASM' : 'Python';
         const collapseKey = `${profileKind}OptionsCollapsed`;
         const renderProfileOptions = (menu, fields) => (
             <div data-testid={`bw-${profileKind}-options-${menu ? 'menu' : 'row'}`}
@@ -10133,9 +10177,92 @@ ${document.code}` : document.code;
                 {showDriverOptions && renderDriverOptions()}
             </>
         );
+        const renderAsmOptions = menu => {
+            const device = this._asmDevice();
+            const current = selectedAsmEditorProfile(device);
+            const inherit = !this.state.asmRunDevice;
+            return <>
+                <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                    {this.L.profile}
+                    <select value={guestAsm ? 'guest' : inherit ? 'machine' : current?.id || 'machine'}
+                        data-testid="bw-asm-profile" disabled={guestAsm || this.state.busy || this.state.running}
+                        onChange={event => this.selectAsmRunProfile(event.target.value)}>
+                        {guestAsm ? <option value="guest">{this.state.libraryProgram.title}</option> : <>
+                            <option value="machine">{german ? 'Aktuelle Maschine' : 'Current machine'}
+                                {inherit && current ? ` · ${current.label}` : ''}</option>
+                            {asmEditorProfiles.map(profile => <option key={profile.id} value={profile.id}
+                                disabled={!asmProfileEnabled(profile, device, {
+                                    override: this.state.asmProfileOverride, remote: remoteToolchainsAllowed()
+                                })}>{profile.label}</option>)}
+                            <option value="__all_profiles__">{this.state.asmProfileOverride ?
+                                (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
+                                (german ? 'Profile anderer Maschinen zulassen' : 'Allow profiles for other machines')}</option>
+                        </>}
+                    </select>
+                </label>
+                        {!guestAsm && <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                            {this.L.asmModeLabel}
+                            <select value={this.state.asmMode}
+                                onChange={e => {
+                                    const mode = e.target.value;
+                                    this.setState({asmMode: mode});
+                                    if (mode === 'listing') this.fetchAsmListing();
+                                }}
+                                style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
+                                <option value="source">{this.L.asmSource}</option>
+                                <option value="listing">{this.L.asmListing}</option>
+                            </select>
+                        </label>}
+                        {/* Dialect: an 8086 choice only. The other assemblers each read
+                            one syntax, so the selector does not appear for them. */}
+                        {!guestAsm && this.state.asmMode === 'source' && asmTargetForDevice(this._asmDevice()) === 'i8086' && (
+                            <label style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.asmDialectTitle}>
+                                {this.L.asmDialectLabel}
+                                <select value={this.state.asmDialect} data-testid="bw-asm-dialect"
+                                    onChange={e => this.setState({asmDialect: e.target.value})}
+                                    style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
+                                    {ASM_DIALECTS.map(d => <option key={d} value={d}>{this.L.asmDialectNames[d]}</option>)}
+                                </select>
+                            </label>
+                        )}
+                        {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(menu)}
+                        {!guestAsm && this.state.asmMode === 'source' && stcRunFor(asmTargetForDevice(this._asmDevice())) && (
+                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
+                                {this.L.stcFirmwareLabel}
+                                <select data-testid="bw-stc-firmware-examples" value=""
+                                    disabled={this.state.busy}
+                                    onChange={e => this.loadStcFirmwareCircuit(e.target.value)}>
+                                    <option value="">{this.L.asmExamplePick}</option>
+                                    {STC_FIRMWARE_EXAMPLES.map(ex => <option key={ex.id} value={ex.id}>
+                                        {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
+                                    </option>)}
+                                </select>
+                                <a href={`${STC_FIRMWARE_ASSET_ROOT}sources.tar.gz`} download>
+                                    {this.L.stcFirmwareSources}
+                                </a>
+                            </label>
+                        )}
+                        {/* The licence is the CONDITION these ship under, so it
+                            is visible where they are chosen rather than only in
+                            THIRD-PARTY-NOTICES.md. The programs also carry their
+                            own AUTHOR/REPOSITORY/LICENSE header into the editor,
+                            so a learner who copies the text out takes the notice
+                            with them. */}
+                        {!guestAsm && this.state.asmMode === 'source' && this._asmCredit() && (
+                            <a
+                                data-testid="bw-asm-example-credit"
+                                href={this._asmCredit().repo}
+                                target="_blank" rel="noopener noreferrer"
+                                title={this.L.asmCreditTitle(this._asmCredit())}
+                                style={{fontSize: 11, color: '#64748b', textDecoration: 'underline'}}>
+                                {this.L.asmCredit(this._asmCredit())}
+                            </a>
+                        )}
+            </>;
+        };
         const profileInMenu = compactCode || this.state[collapseKey];
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
-            hasBasicOptions ? renderBasicOptions() : renderPythonOptions());
+            hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) : renderPythonOptions());
         const profileOptionsInMenu = profileKind && profileInMenu ? {
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions
@@ -10227,79 +10354,6 @@ ${document.code}` : document.code;
                         {this.state.basicWarnings.map((warning, index) => <li key={index}>{warning}</li>)}
                     </ul>
                 ) : null}
-                {this.state.lang === 'asm' && !max && (
-                    <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}>
-                        {!guestAsm && <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
-                            {this.L.asmModeLabel}
-                            <select value={this.state.asmMode}
-                                onChange={e => {
-                                    const mode = e.target.value;
-                                    this.setState({asmMode: mode});
-                                    if (mode === 'listing') this.fetchAsmListing();
-                                }}
-                                style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                                <option value="source">{this.L.asmSource}</option>
-                                <option value="listing">{this.L.asmListing}</option>
-                            </select>
-                        </label>}
-                        {/* Dialect: an 8086 choice only. The other assemblers each read
-                            one syntax, so the selector does not appear for them. */}
-                        {!guestAsm && this.state.asmMode === 'source' && asmTargetForDevice(this._asmDevice()) === 'i8086' && (
-                            <label style={{display: 'flex', alignItems: 'center', gap: 4}} title={this.L.asmDialectTitle}>
-                                {this.L.asmDialectLabel}
-                                <select value={this.state.asmDialect} data-testid="bw-asm-dialect"
-                                    onChange={e => this.setState({asmDialect: e.target.value})}
-                                    style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                                    {ASM_DIALECTS.map(d => <option key={d} value={d}>{this.L.asmDialectNames[d]}</option>)}
-                                </select>
-                            </label>
-                        )}
-                        {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(false)}
-                        {!guestAsm && this.state.asmMode === 'source' && stcRunFor(asmTargetForDevice(this._asmDevice())) && (
-                            <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
-                                {this.L.stcFirmwareLabel}
-                                <select data-testid="bw-stc-firmware-examples" value=""
-                                    disabled={this.state.busy}
-                                    onChange={e => this.loadStcFirmwareCircuit(e.target.value)}>
-                                    <option value="">{this.L.asmExamplePick}</option>
-                                    {STC_FIRMWARE_EXAMPLES.map(ex => <option key={ex.id} value={ex.id}>
-                                        {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
-                                    </option>)}
-                                </select>
-                                <a href={`${STC_FIRMWARE_ASSET_ROOT}sources.tar.gz`} download>
-                                    {this.L.stcFirmwareSources}
-                                </a>
-                            </label>
-                        )}
-                        {/* The licence is the CONDITION these ship under, so it
-                            is visible where they are chosen rather than only in
-                            THIRD-PARTY-NOTICES.md. The programs also carry their
-                            own AUTHOR/REPOSITORY/LICENSE header into the editor,
-                            so a learner who copies the text out takes the notice
-                            with them. */}
-                        {!guestAsm && this.state.asmMode === 'source' && this._asmCredit() && (
-                            <a
-                                data-testid="bw-asm-example-credit"
-                                href={this._asmCredit().repo}
-                                target="_blank" rel="noopener noreferrer"
-                                title={this.L.asmCreditTitle(this._asmCredit())}
-                                style={{fontSize: 11, color: '#64748b', textDecoration: 'underline'}}>
-                                {this.L.asmCredit(this._asmCredit())}
-                            </a>
-                        )}
-                        {this.state.asmMode === 'source' && (
-                            <button type="button"
-                                onClick={() => this.assembleAndRun()}
-                                disabled={this.state.busy || !this.state.buffers.asm.trim()}
-                                style={{padding: '4px 12px', borderRadius: 6, border: 'none',
-                                    cursor: 'pointer', fontWeight: 600, fontSize: 12,
-                                    background: 'linear-gradient(135deg,#37b24d,#2f9e44)', color: '#fff'}}
-                                data-testid="bw-asm-assemble" title={guestAsm ? guestAsmHint : undefined}>
-                                {guestAsm ? guestAsmLabel : this.L.assembleAndRun}
-                            </button>
-                        )}
-                    </div>
-                )}
                 {this.state.lang === 'micropython' && !max && (
                     <div style={{display: 'flex', gap: 16, padding: '6px 12px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderTop: 'none', fontSize: 13, alignItems: 'center'}}
                         data-testid="bw-micropython-bar">
