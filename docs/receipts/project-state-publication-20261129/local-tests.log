@@ -1,0 +1,164 @@
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-project-load.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ autosave queued during replacement captures the new Scratch and sidecar together (35.999167ms)
+✔ replacement queued during serialization cannot change the pending autosave sidecar (8.378101ms)
+✔ negative control: bypassing only loader coordination produces a mixed autosave (13.355801ms)
+✔ VM rejection rolls back before a queued autosave and does not poison later operations (23.852326ms)
+✔ invalid preflight releases a queued autosave without invoking the VM (5.647656ms)
+✔ failed serialization releases a queued replacement and later autosave (5.698562ms)
+✔ failed sidecar releases a queued replacement and later autosave (8.110753ms)
+✔ completed snapshot releases replacement before slow version persistence finishes (7.861272ms)
+✔ later project replacement remains dirty during an earlier snapshot digest (8.478942ms)
+✔ later project edit remains dirty during an earlier snapshot digest (5.536372ms)
+✔ operation queues keep independent VMs moving and recover from synchronous failure (0.224724ms)
+✔ failed version persistence retains the pending autosave signal (5.045922ms)
+✔ a final sidecar commit failure blocks queued autosave, retains dirty work and recovers only after a successful load (10.679487ms)
+✔ storage access failure in its key method after VM acceptance blocks attachment until a successful commit (4.853155ms)
+✔ storage access failure in its global getter after VM acceptance blocks attachment until a successful commit (4.573528ms)
+✔ post-VM restorePicoFlashProject failure preserves its cause and blocks queued autosave until a successful retry (5.953071ms)
+✔ post-VM applyArtwork failure preserves its cause and blocks queued autosave until a successful retry (6.176875ms)
+✔ post-VM clearActiveLms failure preserves its cause and blocks queued autosave until a successful retry (11.356064ms)
+✔ post-VM setActiveLms failure preserves its cause and blocks queued autosave until a successful retry (16.702062ms)
+✔ autosave coordination sources remain exact overlay mirrors (0.261409ms)
+(node:14) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-autosave.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ autosave is on by default and its settings stay in safe bounds (1.911055ms)
+✔ a folder can be chosen only where the platform offers a picker (0.218586ms)
+✔ the Android app keeps in-app versions without offering an invisible native folder (0.689457ms)
+✔ the app on an iPad uses its own Files-app folder instead of a picker (0.73219ms)
+✔ an unsaved session is marked, and the next start offers its autosave (0.58394ms)
+(node:20) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-cad-project.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ CAD sidecar saves live content and preserves Scratch and existing archive entries (22.101109ms)
+✔ legacy SB3s with CAD load atomically, old projects clear CAD, and rollback restores its live cache (7.989894ms)
+✔ CAD survives save/load with the editor off, including future CAD documents (7.587454ms)
+✔ invalid CAD or tab state refuses the whole archive before touching current content (4.789039ms)
+✔ a preserved future Brickwright bundle carries its own CAD sidecar rather than the previous project design (3.541271ms)
+✔ quota-limited CAD recovery keeps exact sidecar live, saves it again and can roll back (6.944558ms)
+(node:21) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ accepted Scout import survives the old Circuit hide flush during the real project load (114.287042ms)
+✔ a synchronous hide while the replacement state is published cannot revive the retired model (67.401371ms)
+✔ accepted Scout import survives collection with empty retired widgets (90.900159ms)
+✔ accepted Scout import survives collection with populated retired widgets (70.978304ms)
+✔ after adopting a replacement, collection saves new live Circuit edits (98.433282ms)
+✔ after adopting a replacement, ordinary hide still flushes new unsaved circuit edits (88.93916ms)
+✔ a legacy project with no Circuit cannot regain the old circuit while its VM is loading (2.042911ms)
+✔ an accepted sidecar rejected by the actual Circuit parser never reauthorizes the old model (1.925176ms)
+✔ a lazy host with no old model adopts the accepted project and can save its mounted Circuit (84.937814ms)
+✔ a rejected VM load rolls back both the exact saved record and the old Circuit ownership (67.208824ms)
+✔ a rejected VM load restores ordinary Circuit collection ownership (57.931813ms)
+✔ invalid sidecar neither retires the existing Circuit nor calls the VM (2.53283ms)
+✔ future sidecar neither retires the existing Circuit nor calls the VM (1.693611ms)
+✔ a storage failure which rolls back does not retire the current Circuit (49.652059ms)
+✔ negative control: without final recommit, removing only the ownership guard reproduces the old displayed circuit (52.987985ms)
+✔ negative control: without final recommit, removing only collection ownership restores the stale Circuit overwrite (48.774163ms)
+✔ the Circuit ownership sources in the package remain exact overlay mirrors (0.96009ms)
+✔ the actual Designer timer during VM load cannot replace the accepted Scout project (65.676843ms)
+✔ negative control: bypassing only final recommit reproduces the actual Designer overwrite (63.182831ms)
+✔ the actual Designer timer before acceptance preserves ordinary edits and the subsequent load (59.31236ms)
+✔ a pending Designer timer after successful adoption saves the current Circuit and later edits (91.33774ms)
+✔ the actual Designer timer cannot revive a Circuit absent from a legacy project (2.710946ms)
+✔ the actual Designer timer cannot revive a Circuit absent from a compatible sidecar without a Circuit (2.485069ms)
+✔ VM rejection after the supplier timer fires restores the original project without a commit or announcement (104.049292ms)
+✔ final commit preserves session-CAD fallback and live sidecar generations (161.554952ms)
+✔ a final storage failure after VM acceptance is explicit when storage rollback succeeds (52.27214ms)
+✔ a final storage failure after VM acceptance is explicit when storage rollback also fails (58.66827ms)
+✔ a successful recommit retains the original rollback preimage and ownership metadata (71.558367ms)
+(node:27) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ both FPGA autosave keys are project content and round-trip through one section (3.592608ms)
+✔ a saved bundle with an fpga section loads; malformed ones are refused (0.565562ms)
+✔ the FPGA tab and gate builder flush on save and reload on project load (5.130076ms)
+(node:28) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/spike-arena/arena-sandbox.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real attach/extract is deterministic and preserves all typed project surfaces (29.660541ms)
+(node:34) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/controller-inputs.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[circuit] netlist rejected — the board is EMPTY until this clears: Invalid netlist:
+  - Netlist has VCC but no GND part and no MCU. A ground reference is required.
+[circuit] netlist rejected — the board is EMPTY until this clears: Invalid netlist:
+  - Netlist has VCC but no GND part and no MCU. A ground reference is required.
+[circuit] netlist rejected — the board is EMPTY until this clears: Invalid netlist:
+  - Netlist has VCC but no GND part and no MCU. A ground reference is required.
+▶ mounted project consumers obey replacement outcomes
+  ✔ the project loader announces legacy, invalid and future outcomes, not only found bundles (2.535774ms)
+  ✔ the project loader preflights compatibility and can roll back before reporting success (0.239356ms)
+  ✔ every project-file path loads through the one loader, never the VM directly (0.252827ms)
+  ✔ Code explicitly clears every authored buffer on loaded empty or legacy state (8.912536ms)
+  ✔ Circuit and Controller both clear when their incoming section is absent (1.54549ms)
+✔ mounted project consumers obey replacement outcomes (15.057444ms)
+✔ hidden Circuit replacement preserves the saved supply and live model identity (54.188683ms)
+(node:40) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▶ project bundle typed document census
+  ✔ all 11 contract fixtures have exact named outcomes (1.639401ms)
+  ✔ oversized bundle and known sections are refused before storage (58.861528ms)
+  ✔ v1 migrates and v2 decodes to the same exact storage state (1.610027ms)
+  ✔ an untrusted v1 bundle cannot write arbitrary storage keys (0.370922ms)
+✔ project bundle typed document census (63.708584ms)
+▶ project state is replacement, not merge
+  ✔ A to B(code only) removes circuit/widgets and preserves personal preferences (1.4439ms)
+  ✔ A to vanilla removes the complete project namespace (0.292074ms)
+  ✔ failure during replacement restores A byte-for-byte (0.320998ms)
+  ✔ a later Scratch VM failure rolls the auxiliary half back byte-for-byte (0.934671ms)
+✔ project state is replacement, not merge (3.479209ms)
+▶ real archive extraction applies the classified outcome
+  ✔ a vanilla archive clears A and reports legacy (14.606763ms)
+  ✔ invalid archive is classified before storage mutation (3.814228ms)
+  ✔ future archive is classified before storage mutation (2.031654ms)
+  ✔ unknown v2 data survives load to save but never becomes a storage key (9.707861ms)
+  ✔ a future document mutates no storage and survives the next save opaquely (2.795031ms)
+✔ real archive extraction applies the classified outcome (33.523251ms)
+✔ every refusal outcome the importer recognises can raise an alert (1.216501ms)
+✔ the dispatch sits where `refused` is actually in scope (0.256051ms)
+✔ every alert the importer dispatches is registered (0.857586ms)
+✔ the refusal outcomes match what bw-project-bundle can actually produce (0.448748ms)
+✔ a successful load retires every refusal notice (1.201969ms)
+▶ the project file carries every tab
+  ✔ a bundle round-trips through the zip (7.582456ms)
+  ✔ an existing reader sees an ordinary project — the entry is inert (5.239599ms)
+(node:84) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✔ a project with no bundle loads as legacy, not as an error (0.989463ms)
+  ✔ only project-content keys are carried, not UI preferences (0.352054ms)
+✔ the project file carries every tab (15.48507ms)
+▶ save-what-you-see and the widgets key (2026-08-25)
+  ✔ attach dispatches the collect event BEFORE reading state (31.404688ms)
+  ✔ a controller panel round-trips through the bw-ctl-widgets key (3.927837ms)
+  ✔ bw-ctl-widgets is on the bundle allowlist (0.400587ms)
+✔ save-what-you-see and the widgets key (2026-08-25) (36.187547ms)
+(node:94) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/7a1e03658cc1/brickwright-main-followup/overlay/scratch-gui/src/lib/bw-project-bundle.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/7a1e03658cc1/brickwright-main-followup/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ host flush writes exactly bw-circuit-ui's autosave record (1.881852ms)
+✔ future sidecar leaves every known project record byte-identical (8.975571ms)
+✔ invalid sidecar leaves every known project record byte-identical (6.518563ms)
+✔ packaged circuit tab and helper mirror the overlay (0.868693ms)
+ℹ tests 98
+ℹ suites 6
+ℹ pass 98
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2099.946112

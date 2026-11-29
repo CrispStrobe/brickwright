@@ -139,7 +139,8 @@ async function fixture(t) {
             f.current = JSON.parse(await zip.file('project.json').async('text'));
             installTargets();
         }};
-    applyBrickwrightInspection(parseBundleDocument(JSON.stringify(sidecar('old'))), storage);
+    const initial = applyBrickwrightInspection(parseBundleDocument(JSON.stringify(sidecar('old'))), storage);
+    assert.equal(bundle.commitBrickwrightInspection(initial, storage).outcome, 'loaded');
     autosave.startAutosave(f.vm, {getState: () => ({scratchGui: state}), subscribe: fn => subscribers.push(fn)});
     f.setChanged = changed => { state.projectChanged = changed; subscribers.forEach(fn => fn()); };
     f.load = async (bytes, title = 'new') => {
@@ -346,6 +347,180 @@ test('failed version persistence retains the pending autosave signal', async t =
     unsubscribe();
     assert.deepEqual(await f.saved(), [{scratch: 'old', circuit: 'old', title: 'old'}]);
 });
+
+test('a final sidecar commit failure blocks queued autosave, retains dirty work and recovers only after a successful load', async t => {
+    const f = await fixture(t);
+    const circuitKey = 'bw-circuit-autosave';
+    const retired = f.storage.getItem(circuitKey);
+    const originalSet = f.storage.setItem;
+    f.setChanged(true);
+    f.holdLoad = deferred();
+    let collections = 0;
+    let status;
+    window.addEventListener('bw-project-bundle-collect', () => { collections++; });
+    const unsubscribe = f.autosave.subscribeAutosave(next => { status = next; });
+    t.after(unsubscribe);
+    const loading = f.load(await archive('new'));
+    const rejected = assert.rejects(loading, error => error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED' &&
+        error.vmAccepted === true && error.storageRolledBack === true);
+    await f.loadEntered.promise;
+    assert.equal(JSON.parse(f.storage.getItem(circuitKey)).parts[0].id, 'new');
+    // The real Designer callback's independent old write is covered by the
+    // ownership suite. Here control its storage effect while exercising the
+    // actual autosave queue, serializer, attachment and persistence modules.
+    f.storage.setItem(circuitKey, retired);
+    let rejectCommit = true;
+    f.storage.setItem = (key, value) => {
+        if (key === circuitKey && rejectCommit) {
+            rejectCommit = false;
+            throw new Error('final sidecar write refused');
+        }
+        originalSet(key, value);
+    };
+    const saving = f.autosave.saveNow('manual');
+    assert.equal(f.saveCalls, 0, 'the queued save still waits for the whole load');
+    f.holdLoad.resolve();
+    await rejected;
+    assert.equal(f.current.targets[0].variables.marker[1], 'new', 'Scratch already accepted the replacement');
+    assert.equal(f.storage.getItem(circuitKey), retired, 'commit rollback can restore the retired sidecar');
+    assert.equal(await saving, false);
+    assert.equal(f.saveCalls, 1);
+    assert.deepEqual(f.disk.records(), [], 'the mixed project must never reach version persistence');
+    assert.equal(collections, 0, 'unsafe attachment must refuse before collecting live tabs');
+    assert.match(status.lastError, /tab state failed to commit after Scratch loaded/);
+
+    const refuseSave = async () => {
+        let mutated = false;
+        await assert.rejects(bundle.attachBrickwrightState(new Blob(['not a ZIP']), {
+            mutateZip: () => { mutated = true; }
+        }), error => error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED');
+        assert.equal(mutated, false, 'the archive fallback must not turn refusal into a Scratch-only save');
+    };
+    await refuseSave();
+    f.autosave.writeSettings({enabled: true});
+    let observedSaving = false;
+    const idle = deferred();
+    const stop = f.autosave.subscribeAutosave(next => {
+        if (next.saving) observedSaving = true;
+        else if (observedSaving) idle.resolve();
+    });
+    document.visibilityState = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await runProjectOperation(f.vm, () => {});
+    await idle.promise;
+    stop();
+    assert.equal(f.saveCalls, 2, 'failed attachment must retain the pending hidden-page save');
+    assert.deepEqual(f.disk.records(), []);
+    f.autosave.writeSettings({enabled: false});
+
+    f.holdLoad = null;
+    await assert.rejects(f.load(await archive('later', '{invalid')), /project state invalid/);
+    await refuseSave();
+    await assert.rejects(f.load(await archive('later', {version: 999, state: {}})), /project state future/);
+    await refuseSave();
+    rejectCommit = true;
+    const calls = f.loadCalls;
+    await assert.rejects(f.load(await archive('later')), /project state storage failed/);
+    assert.equal(f.loadCalls, calls, 'initial storage refusal must not invoke the VM');
+    await refuseSave();
+    f.loadError = new Error('later VM rejection');
+    await assert.rejects(f.load(await archive('later')), /later VM rejection/);
+    assert.equal(f.storage.getItem(circuitKey), retired);
+    await refuseSave();
+
+    f.storage.setItem = originalSet;
+    f.loadError = null;
+    await f.load(await archive('recovered'), 'recovered');
+    assert.equal(await f.autosave.saveNow('manual'), true);
+    assert.deepEqual(await f.saved(), [{scratch: 'recovered', circuit: 'recovered', title: 'recovered'}]);
+    assert.equal(status.lastError, '');
+    assert.equal(collections, 1);
+});
+
+for (const access of ['key method', 'global getter']) {
+    test(`storage access failure in its ${access} after VM acceptance blocks attachment until a successful commit`, async t => {
+        const f = await fixture(t);
+        f.holdLoad = deferred();
+        const loading = f.load(await archive('new'));
+        const rejected = assert.rejects(loading, error => error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED' &&
+            error.vmAccepted === true && error.storageRolledBack === false && /storage access revoked/.test(error.message));
+        await f.loadEntered.promise;
+        const originalKey = f.storage.key;
+        const originalStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+        const refused = () => { throw new Error('storage access revoked'); };
+        if (access === 'key method') f.storage.key = refused;
+        else Object.defineProperty(globalThis, 'localStorage', {configurable: true, get: refused});
+        try {
+            f.holdLoad.resolve();
+            await rejected;
+        } finally {
+            f.storage.key = originalKey;
+            Object.defineProperty(globalThis, 'localStorage', originalStorage);
+        }
+        assert.equal(f.current.targets[0].variables.marker[1], 'new');
+        await assert.rejects(bundle.attachBrickwrightState(new Blob()), error =>
+            error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED');
+        f.holdLoad = null;
+        await f.load(await archive('recovered'), 'recovered');
+        assert.equal(await f.autosave.saveNow('manual'), true);
+        assert.deepEqual(await f.saved(), [{scratch: 'recovered', circuit: 'recovered', title: 'recovered'}]);
+    });
+}
+
+for (const step of ['restorePicoFlashProject', 'applyArtwork', 'clearActiveLms', 'setActiveLms']) {
+    test(`post-VM ${step} failure preserves its cause and blocks queued autosave until a successful retry`, async t => {
+        const f = await fixture(t);
+        const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-project-load.js', import.meta.url), 'utf8');
+        const cause = new Error('underlying restoration failure');
+        const failure = new Error(`controlled ${step} failure`, {cause});
+        failure.code = 'RESTORATION_TEST_FAILURE';
+        const dependencies = {...bundle, inspectArtwork, applyArtwork, restorePicoFlashProject,
+            unpackLms, setActiveLms, clearActiveLms, runProjectOperation,
+            [step]: () => { throw failure; }};
+        // The wrapper bytes are irrelevant to this late failure: exercise the
+        // actual .lms branch with its Scratch archive and fail only restoration.
+        if (step === 'setActiveLms') dependencies.unpackLms = async bytes => ({scratch: bytes});
+        const load = new Function(...Object.keys(dependencies),
+            `const announce = detail => ${scopeAfter(source, 'const announce = detail => {')};
+             return async (vm, input, filename) => ${scopeAfter(source, 'const loadProjectFile = async (vm, input, filename) => {')};`)
+            (...Object.values(dependencies));
+        f.setChanged(true);
+        f.holdLoad = deferred();
+        const retired = f.storage.getItem('bw-circuit-autosave');
+        let announcements = 0;
+        let collections = 0;
+        window.addEventListener('bw-project-bundle-loaded', () => { announcements++; });
+        window.addEventListener('bw-project-bundle-collect', () => { collections++; });
+        const loading = load(f.vm, await archive('new'), step === 'setActiveLms' ? 'new.lms' : 'new.sb3');
+        const rejected = assert.rejects(loading, error => {
+            assert.equal(error, failure, 'the loader must preserve the original restoration error');
+            assert.equal(error.cause, cause);
+            assert.equal(error.code, 'RESTORATION_TEST_FAILURE');
+            assert.equal(error.vmAccepted, true);
+            return true;
+        });
+        await f.loadEntered.promise;
+        f.storage.setItem('bw-circuit-autosave', retired);
+        const saving = f.autosave.saveNow('manual');
+        assert.equal(f.saveCalls, 0);
+        f.holdLoad.resolve();
+        await rejected;
+        assert.equal(f.current.targets[0].variables.marker[1], 'new');
+        assert.equal(f.storage.getItem('bw-circuit-autosave'), retired);
+        assert.equal(await saving, false);
+        assert.equal(announcements, 0);
+        assert.equal(collections, 0);
+        assert.deepEqual(f.disk.records(), [], 'post-VM restoration failure must never persist a mixed archive');
+        await assert.rejects(bundle.attachBrickwrightState(new Blob()), error =>
+            error.code === 'BRICKWRIGHT_STATE_COMMIT_FAILED');
+        f.holdLoad = null;
+        await f.load(await archive('recovered'), 'recovered');
+        assert.equal(await f.autosave.saveNow('manual'), true);
+        assert.deepEqual(await f.saved(), [{scratch: 'recovered', circuit: 'recovered', title: 'recovered'}]);
+        assert.equal(announcements, 1);
+        assert.equal(collections, 1);
+    });
+}
 
 test('autosave coordination sources remain exact overlay mirrors', () => {
     for (const name of ['bw-project-operation.js', 'bw-project-load.js']) {

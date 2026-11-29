@@ -1,0 +1,144 @@
+{
+  "format": "brickwright-project-publication-composition",
+  "version": 1,
+  "reviewedAt": "2026-11-29T07:28:26.195Z",
+  "repository": "CrispStrobe/brickwright",
+  "localTestBase": {
+    "commit": "af27aee947ff7fd292c03e5e7d5dcd7ed951b30e",
+    "tree": "d0e703b76ec500d7a16549fe934473f3d24aceaf"
+  },
+  "publicationBase": {
+    "commit": "560cb3cfb771c8442d7edbc83aa9d502454b7538",
+    "tree": "a7b1d120af465fdc8aac25b8b04204bcbc56f222"
+  },
+  "concurrentDelta": {
+    "compareUrl": "https://github.com/CrispStrobe/brickwright/compare/af27aee947ff7fd292c03e5e7d5dcd7ed951b30e...560cb3cfb771c8442d7edbc83aa9d502454b7538",
+    "status": "ahead",
+    "aheadBy": 13,
+    "behindBy": 0,
+    "commits": [
+      {
+        "sha": "b9f4617159f21cdc8f2da5f30cd9405a17e98ea0",
+        "message": "docs: scope language-independent Academy infrastructure and delivery gates"
+      },
+      {
+        "sha": "10db457c0dc72272a7a9a40ed83f29b3af347131",
+        "message": "docs: define full Python syllabus, competency graph, scale and pilot"
+      },
+      {
+        "sha": "094af20c5005aae320cd646265974d9c6a74c831",
+        "message": "docs: record all Python source candidates, assessments and attribution policy"
+      },
+      {
+        "sha": "0ff86bc87e26cae423c7d8100156c92bfec5fc46",
+        "message": "docs: integrate Academy and Python course into improvement plan"
+      },
+      {
+        "sha": "6616ceb906dabcdc69c3fa40ae0077eee7a7f703",
+        "message": "docs: add EDU-0–13 course implementation roadmap and acceptance gates"
+      },
+      {
+        "sha": "d7cc0cb4537df5554f80c9d9bc489cf481a419ac",
+        "message": "docs: reconcile per-module exercise allocation with 550-task budget"
+      },
+      {
+        "sha": "ee2ba0e812f69e6d99eb20ef80a94c9048b06ab5",
+        "message": "Audit Academy plan and stage a smaller Python pilot\n\nReconcile the merged runtime baseline, introduce a three-lesson original trial,\nmap the full pilot to canonical lessons, correct stage totals, and make\nassessment, translation and licensing decisions explicit.\n\nDocumentation only. Preserve the existing PLAN and ROADMAP sections."
+      },
+      {
+        "sha": "82b7d9e30e0c6c7a0c9e7f252ada9b1da3aa6a46",
+        "message": "Propose claim for complete production lesson catalogue validation"
+      },
+      {
+        "sha": "bbb21280b9f6fc3fdea1a92bed5865deeb072c05",
+        "message": "Merge audited Python curriculum and Academy plan (#1872)\n\nPlan the complete Python course and reusable Brickwright Academy"
+      },
+      {
+        "sha": "8643ce9c0e26f047210b29b6108e410a6e2e8111",
+        "message": "Merge claim for complete lesson catalogue validation (#1873)\n\nClaim complete production lesson catalogue validation"
+      },
+      {
+        "sha": "c6a386d55c9df96ced5c7898ea8a73d76c79689c",
+        "message": "Claim the original three-lesson Academy trial and provenance pipeline"
+      },
+      {
+        "sha": "bf10ca3ba2d4565e4263333ade0eba46aa539d19",
+        "message": "Specify Academy browser proof wiring and exact excerpt notices"
+      },
+      {
+        "sha": "560cb3cfb771c8442d7edbc83aa9d502454b7538",
+        "message": "Merge claim for the original Academy trial (#1874)\n\nClaim the original Academy Python trial"
+      }
+    ],
+    "files": [
+      {
+        "path": "PLAN.md",
+        "status": "modified",
+        "gitBlob": "395a6c8f7ca308d4cc576be791194ec33822a60c",
+        "additions": 66,
+        "deletions": 0
+      },
+      {
+        "path": "ROADMAP.md",
+        "status": "modified",
+        "gitBlob": "c0c4ed2e8d021710313dac23789e7f2d931fdde7",
+        "additions": 54,
+        "deletions": 0
+      },
+      {
+        "path": "docs/ACADEMY-PLAN.md",
+        "status": "added",
+        "gitBlob": "485e44bfed09aaa37c37c1aef4ba0ff976645efe",
+        "additions": 506,
+        "deletions": 0
+      },
+      {
+        "path": "docs/CURRICULUM-LICENSING.md",
+        "status": "added",
+        "gitBlob": "d713077b57d7bcba36ef2fc64223fa30b30785a9",
+        "additions": 396,
+        "deletions": 0
+      },
+      {
+        "path": "docs/PYTHON-CURRICULUM.md",
+        "status": "added",
+        "gitBlob": "556ea9c2fe3e2d3300aa85014b32882976cef1d5",
+        "additions": 623,
+        "deletions": 0
+      },
+      {
+        "path": "lanes/2026-11-29-academy-original-trial.md",
+        "status": "added",
+        "gitBlob": "a9b01b9bed15ff6c1b39618a12746563f41ad3c8",
+        "additions": 76,
+        "deletions": 0
+      },
+      {
+        "path": "lanes/2026-11-29-lesson-catalog-validation.md",
+        "status": "added",
+        "gitBlob": "fdf2da26cf6d17deaf562ab74279e1d755f7c432",
+        "additions": 54,
+        "deletions": 0
+      }
+    ],
+    "assessment": "Seven Markdown-only paths from Academy/Python planning and lane-claim PRs #1872–#1874. No executable, test, workflow, dependency, supplier, or publication-path overlap. The new commit overlays the frozen correction on the current base tree and preserves all concurrent ancestry."
+  },
+  "frozenAuthorManifest": {
+    "path": ".build/vendor-autosave/publication-manifest.json",
+    "sha256": "ab8cd064b23982602c50525cb58f9e0baca1f501fe1673729bc9f75387e4e265",
+    "files": 9
+  },
+  "validation": {
+    "authorTests": 98,
+    "authorPass": 98,
+    "independentTests": 48,
+    "independentPass": 48,
+    "countsOverlap": true,
+    "fail": 0,
+    "skip": 0,
+    "cancelled": 0,
+    "independentReceipt": "independent-review.json",
+    "independentReceiptSha256": "6d11615e0fbd898787c3935a6cd0b41113ef0cb7216a71064f73bdd6022cb2a3",
+    "meaning": "Local and independent checks bind to the same six frozen executable/test blobs. Documentation composition does not relabel prior CI. Fresh hosted checks must name the published head and effective merge tree."
+  }
+}
