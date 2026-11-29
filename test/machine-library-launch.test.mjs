@@ -447,3 +447,17 @@ test('DOjS opens editable JavaScript for 386 DOS and requires both release archi
     await assert.rejects(program.rebuild(''), /nonempty/);
     await assert.rejects(createDojsMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
+
+test('SQLite uses the 386 DOS profile and makes the two runtime ZIPs required and the database optional', async () => {
+    const {createSqliteMachine, sqliteDatabaseName, sqliteDownload} = await import('../overlay/scratch-gui/src/lib/bw-machines/sqlite-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'sqlite-dos');
+    assert.equal(entry.machine, 'i80386');
+    assert.equal(entry.freedosGuest, createSqliteMachine);
+    assert.equal(entry.guestPackage.url, sqliteDownload);
+    assert.equal(entry.guestPackage.localOnly, true);
+    assert.deepEqual(entry.guestFiles.map(({testId, required}) => [testId, Boolean(required)]), [
+        ['bw-mm-sqlite-cwsdpmi', true], ['bw-mm-sqlite-djgpp', true], ['bw-mm-sqlite-db', false]
+    ]);
+    assert.equal(sqliteDatabaseName, 'LAB.DB');
+    await assert.rejects(createSqliteMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});

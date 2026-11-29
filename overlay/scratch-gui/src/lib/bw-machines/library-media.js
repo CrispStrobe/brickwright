@@ -1,8 +1,9 @@
+import {createSqliteMachine, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
 import {createDojsMachine, readDojsCode, dojsDownload, dojsLicense} from './dojs-dos.js';
-import {djgppDownload} from './freedos-djgpp.js';
+import {cwsdpmiDownload, djgppDownload} from './freedos-djgpp.js';
 import {createTpasmMachine, readTpasmCode, tpasmDownload, tpasmLicense} from './tpasm-dos.js';
 import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl, cuteMouseDownload} from './imgedit-dos.js';
-import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl, cwsdpmiDownload} from './gifsicle-dos.js';
+import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gifsicle-dos.js';
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
@@ -126,6 +127,14 @@ export const libraryMedia = [
         licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
+    {id: 'sqlite-dos', title: 'SQLite 3.46 (DOS)', machine: 'i80386', license: 'Public domain core · separate DOS runtime',
+        licenseFile: sqliteLicense, freedosGuest: createSqliteMachine, freedosHelp: 'sqliteHelp',
+        guestPackage: {url: sqliteDownload, title: 'FreeDOS SQLite 3.46.1r1 ZIP', localOnly: true},
+        guestFiles: [
+            {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-sqlite-cwsdpmi', required: true, url: cwsdpmiDownload},
+            {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-sqlite-djgpp', required: true, url: djgppDownload},
+            {label: 'sqliteDatabase', accept: '.db,.sqlite,.sqlite3', testId: 'bw-mm-sqlite-db'}
+        ]},
     {id: 'dojs-dos', title: 'DOjS 1.14 (DOS)', machine: 'i80386', license: 'MIT core · bundled notices',
         licenseFile: dojsLicense, freedosGuest: createDojsMachine, readGuestCode: readDojsCode, freedosHelp: 'dojsHelp',
         guestPackage: {url: dojsDownload, title: 'DOjS 1.14 DOS ZIP', localOnly: true},

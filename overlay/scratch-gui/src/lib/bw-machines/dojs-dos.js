@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {buildFat16} from 'bw-board/experimental/i80386-fat16.js';
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
 import {readDjgppCoprocessor} from './freedos-djgpp.js';
 
-const geometry = {cylinders: 306, heads: 4, sectors: 17};
 const release = {
     title: 'DOjS 1.14.0 for DOS', name: 'DOjS', size: 10006728,
     sha256: '0a61ec4f843d7ac0aa21364610999acea49a8ee500e7d9e16849f1175ab41e49',
@@ -52,16 +50,13 @@ async function coreBootScripts (bytes) {
     return boot.generateAsync({type: 'uint8array', compression: 'STORE'});
 }
 
-async function readDojsDisk (archive, runtime) {
+async function readDojsFiles (archive, runtime) {
     const files = await readFreedosGuestPackage(archive, release);
     const jsboot = files.find(file => file.name === 'JSBOOT.ZIP');
     jsboot.bytes = await coreBootScripts(jsboot.bytes);
     files.find(file => file.name === 'LICENSE').name = 'LICENSE.TXT';
     files.push(...await readDjgppCoprocessor(runtime));
-    return buildFat16({geometry, volLabel: 'DOJS LAB', files: files.map(({name, bytes}) => {
-        const [base, extension] = name.split('.');
-        return {name: base.padEnd(8) + (extension || '').padEnd(3), bytes};
-    })}).image;
+    return files;
 }
 
 export async function createDojsMachine (floppy, signal, archive, runtime, source = dojsSample) {
@@ -70,18 +65,16 @@ export async function createDojsMachine (floppy, signal, archive, runtime, sourc
     }
     const media = await createFreedosGuest(floppy, {
         title: 'DOjS (DOS)',
+        hardDiskLabel: 'DOJS LAB',
+        readHardDiskFiles: () => readDojsFiles(archive, runtime),
         readFiles: () => [{name: 'SKETCH.JS', bytes: dosText(source.trimEnd().split(/\r\n?|\n/))}],
         startup: ['C:', 'SET 387=N', 'SET EMU387=C:\\EMU387.DXE', 'CWSDPMI -p -s-', 'ECHO Starting DOjS...',
             'DOJS -r -w 320 -b 8 -s -f -t -j A:\\JSLOG.TXT A:\\SKETCH.JS',
             'IF EXIST A:\\JSLOG.TXT TYPE A:\\JSLOG.TXT']
     }, signal);
-    const hardDisk = await readDojsDisk(archive, runtime);
-    signal?.throwIfAborted();
-    media.config.slots.hdd = {url: 'local-media:hdd', geometry};
-    media.config.bootOrder.push('hdd');
     media.config.widgets[0].name = 'DOjS · VGA';
     media.config.widgets[0].config.floppyExportFile = 'FRAME.BMP';
-    return {...media, fetcher: ref => ref.url === 'local-media:hdd' ? {bytes: hardDisk} : media.fetcher(ref)};
+    return media;
 }
 
 export function readDojsCode (floppy, archive, runtime) {

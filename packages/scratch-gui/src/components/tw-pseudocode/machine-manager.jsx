@@ -49,6 +49,8 @@ const T = {
         microwebHelp: 'Select FreeDOS 1.4 or 120m/x86BOOT.img and the MicroWeb release ZIP. In Controller, Tab selects a link, Enter follows it and Esc returns to DOS. An optional ASCII HTML file replaces INDEX.HTM.',
         microwebPage: 'Start page (optional)',
         djgppRuntime: 'DJGPP 2.05 ZIP',
+        sqliteDatabase: 'Saved LAB.DB (optional)',
+        sqliteHelp: 'Run a single SQLite session in Controller. Type .quit after committing your changes, then download LAB.DB and select it here to open it again.',
         dojsHelp: 'Edit the sketch in Code. Click the Controller screen and press Space to move the square and save FRAME.BMP.',
         tpasmHelp: 'Edit the 6502 source in Code and assemble it in FreeDOS. Download PROG.HEX in Controller, then open it in the KIM-1 Code tab.',
         imgEditHelp: 'Draw on DOT.BMP with the Controller mouse. Choose File → Save in ImgEdit, then Save image in Controller.',
@@ -101,6 +103,8 @@ const T = {
         microwebHelp: 'Wähle FreeDOS 1.4 oder 120m/x86BOOT.img und das MicroWeb-Release-ZIP. Tab wählt im Controller einen Link, Enter öffnet ihn und Esc kehrt zu DOS zurück. Eine optionale ASCII-HTML-Datei ersetzt INDEX.HTM.',
         microwebPage: 'Startseite (optional)',
         djgppRuntime: 'DJGPP 2.05 ZIP',
+        sqliteDatabase: 'Gespeicherte LAB.DB (optional)',
+        sqliteHelp: 'Starte eine SQLite-Sitzung im Controller. Bestätige deine Änderungen und beende die Sitzung mit .quit. Lade LAB.DB herunter und wähle die Datei hier zum erneuten Öffnen aus.',
         dojsHelp: 'Bearbeite die Skizze im Code-Tab. Klicke auf den Controller-Bildschirm und drücke die Leertaste, um das Quadrat zu bewegen und FRAME.BMP zu speichern.',
         tpasmHelp: 'Bearbeite den 6502-Quelltext im Code-Tab und assembliere ihn in FreeDOS. Lade PROG.HEX im Controller herunter und öffne die Datei im KIM-1-Code-Tab.',
         imgEditHelp: 'Zeichne mit der Controller-Maus auf DOT.BMP. Wähle in ImgEdit File → Save und dann im Controller Abbild speichern.',
@@ -671,7 +675,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         </MachineEntry>
                                     ))}
                                     {group.media.length > 0 && <div data-testid="bw-mm-downloadable-media">
-                                        {group.media.map(item => <MachineEntry key={item.id} title={item.title} infoPrefix={infoPrefix}
+                                        {group.media.map(item => {
+                                            const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
+                                            const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
+                                            return <MachineEntry key={item.id} title={item.title} infoPrefix={infoPrefix}
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
@@ -684,6 +691,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {item.guestPackage && <div>
                                                     <a href={item.guestPackage.url} target="_blank" rel="noopener noreferrer">{item.guestPackage.title}</a>
                                                 </div>}
+                                                {inputs.filter(input => input.url).map(input => <div key={input.testId}>
+                                                    <a href={input.url} target="_blank" rel="noopener noreferrer">{t(input.label)}</a>
+                                                </div>)}
                                                 {item.supportSource && <div>
                                                     <a href={item.supportSource.url} target="_blank" rel="noopener noreferrer">{item.supportSource.title}</a>
                                                 </div>}
@@ -698,7 +708,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
                                                         item.kim1Tape ? !onOpenExample : !item.benchmark && !onRun) ||
                                                         ((item.freedosGuest || item.localFloppy) && !guestMedia[item.id]) || (item.guestPackage && !guestPackages[item.id]) ||
-                                                        (item.guestFile?.required && !guestFiles[item.id])} style={btn}
+                                                        inputs.some((input, index) => input.required && !selectedFiles[index])} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',
@@ -731,11 +741,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             if (item.freedosGuest) {
                                                                 const floppy = guestMedia[item.id];
                                                                 const archive = guestPackages[item.id];
-                                                                const file = guestFiles[item.id];
-                                                                const code = item.readGuestCode && await item.readGuestCode(floppy, archive, file);
+                                                                const code = item.readGuestCode && await item.readGuestCode(floppy, archive, ...selectedFiles);
                                                                 const {config, fetcher} = code
                                                                     ? await code.rebuild(code.text, build.signal)
-                                                                    : await item.freedosGuest(floppy, build.signal, archive, file);
+                                                                    : await item.freedosGuest(floppy, build.signal, archive, ...selectedFiles);
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
@@ -773,15 +782,16 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         setGuestPackages(current => ({...current, [item.id]: selected}));
                                                     }} />
                                             </label>}
-                                            {item.guestFile && <label style={fieldsStyle}>{t(item.guestFile.label)}{' '}
-                                                <input type="file" accept={item.guestFile.accept} data-testid={item.guestFile.testId}
+                                            {inputs.map(input => <label style={fieldsStyle} key={input.testId}>{t(input.label)}{' '}
+                                                <input type="file" accept={input.accept} data-testid={input.testId}
                                                     disabled={launching !== null}
                                                     onChange={event => {
                                                         const file = event.target.files?.[0] || null;
-                                                        setGuestFiles(current => ({...current, [item.id]: file}));
+                                                        setGuestFiles(current => ({...current, [`${item.id}/${input.testId}`]: file}));
                                                     }} />
-                                            </label>}
-                                        </MachineEntry>)}
+                                            </label>)}
+                                        </MachineEntry>;
+                                        })}
                                     </div>}
                                     {group.cpm65 && <MachineEntry title="CP/M-65 for KIM-1" infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}

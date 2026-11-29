@@ -8,3 +8,10 @@ export const readDjgppCoprocessor = archive => readFreedosGuestPackage(archive, 
     sha256: '4557dfb6c161d326680ae5fa71f0098ac49425a1b11b90a020b83162eb705dda',
     files: ['bin/emu387.dxe', 'copying.dj', 'copying']
 });
+
+export const cwsdpmiDownload = 'https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/tools/cwsdpmi.zip';
+export const readCwsdpmi = archive => readFreedosGuestPackage(archive, {
+    title: 'FreeDOS CWSDPMI 7a', name: 'CWSDPMI', size: 163241,
+    sha256: '6ae65336f780e54dee889b5ac865992cf72738717aff5565ef84ccba3459e141',
+    files: ['BIN/CWSDPR0.EXE', 'DOC/CWSDPMI/COPYING.CWS']
+});
