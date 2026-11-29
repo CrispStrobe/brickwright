@@ -1,11 +1,20 @@
 # Brickwright Academy — programming curriculum and learning infrastructure
 
-Status: **planned, unclaimed implementation**. Owner-requested scope recorded
-2026-11-29. "Academy" is a working product name, not a branding decision.
+Status: **full curriculum planned; original three-lesson technical trial locally
+qualified**. Owner-requested scope recorded 2026-11-29. "Academy" is a working
+product name, not a branding decision.
 This is the extension of [PLAN milestone 2](../PLAN.md#milestone-2--examples-become-guided-lessons),
 not a replacement for existing lessons, examples, the editor, or the runtime
-and simulator tracks. No runtime, content pack, license clearance, or deployed
-feature is claimed by this document.
+and simulator tracks. [Implementation PR #1875](https://github.com/CrispStrobe/brickwright/pull/1875)
+adds the bounded trial and complete legacy catalogue validation. The
+[qualification receipt](academy-trial/2026-11-29/qualification.json) and
+[content/usage notes](../curriculum/README.md) define exactly what was checked:
+190 focused checks, a production build and 22 desktop browser scenarios.
+Source admission covers original material and one exact 0BSD code excerpt.
+Novice learner review, proficient human localization review, native/offline
+qualification and broader CPython compatibility remain open; EDU-9a's complete
+learning gate and the full course are not declared complete. This document
+does not assert deployment or substitute for the final PR's hosted CI gate.
 
 Companion documents:
 - [Python curriculum: lesson map, competency graph, scale and pedagogy](PYTHON-CURRICULUM.md)

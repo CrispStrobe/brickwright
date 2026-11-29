@@ -1,0 +1,1182 @@
+{
+  "schemaVersion": 1,
+  "packId": "python.intro.trial",
+  "revision": 35,
+  "drafts": {
+    "python.intro.programs.output.modify": {
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint('Ada')\nprint('Lina')\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceRevision": 7,
+      "locale": "en",
+      "semanticRevision": 1,
+      "translationVersion": 1
+    },
+    "python.intro.programs.output.independent": {
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Nora\\nOmar\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceRevision": 7,
+      "locale": "en",
+      "semanticRevision": 1,
+      "translationVersion": 1
+    },
+    "python.intro.programs.expressions.modify": {
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint((9 - 4))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceRevision": 7,
+      "locale": "en",
+      "semanticRevision": 1,
+      "translationVersion": 1
+    },
+    "python.intro.programs.expressions.independent": {
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(3 * 6)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceRevision": 7,
+      "locale": "en",
+      "semanticRevision": 1,
+      "translationVersion": 1
+    },
+    "python.intro.variables.assignment.modify": {
+      "source": "# SPDX-License-Identifier: BSD-3-Clause\napples = 4\nsaved = apples\napples = 9\nsaved = 9\nprint(saved)\nprint(apples)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+      "sourceRevision": 7,
+      "locale": "en",
+      "semanticRevision": 1,
+      "translationVersion": 1
+    },
+    "python.intro.variables.assignment.independent": {
+      "source": "width = 5\nheight = 3\narea = width * height\nwidth = 8\nprint(area)\nprint(width)\n# Academy recovery marker: Ω\n",
+      "sourceRevision": 13,
+      "locale": "en",
+      "semanticRevision": 1,
+      "translationVersion": 1
+    }
+  },
+  "attempts": {
+    "python.intro.programs.output.predict": [
+      {
+        "kind": "prediction",
+        "status": "fail",
+        "choiceId": "reversed",
+        "correctChoiceId": "ordered",
+        "feedback": {
+          "de": "Die Anweisungen werden von oben nach unten ausgeführt. Schau nach, welcher Name im ersten Aufruf steht.",
+          "en": "The statements run from top to bottom. Look at which name occurs in the first call."
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        },
+        "packId": "python.intro.trial",
+        "packVersion": 1,
+        "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+        "lessonId": "python.intro.programs.output",
+        "activityId": "python.intro.programs.output.predict",
+        "semanticRevision": 1,
+        "locale": "en",
+        "translationVersion": 1,
+        "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Ada\")\nprint(\"Milo\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+        "sourceRevision": 1,
+        "graderVersion": "academy-prediction-v1",
+        "requestId": "prediction-1795938903553-1",
+        "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0"
+      },
+      {
+        "kind": "prediction",
+        "status": "pass",
+        "choiceId": "ordered",
+        "correctChoiceId": "ordered",
+        "feedback": {
+          "de": "Der erste Aufruf gibt Ada aus. Der zweite gibt Milo in der nächsten Zeile aus.",
+          "en": "The first call prints Ada. The second prints Milo on the next line."
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": true
+        },
+        "packId": "python.intro.trial",
+        "packVersion": 1,
+        "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+        "lessonId": "python.intro.programs.output",
+        "activityId": "python.intro.programs.output.predict",
+        "semanticRevision": 1,
+        "locale": "en",
+        "translationVersion": 1,
+        "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Ada\")\nprint(\"Milo\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+        "sourceRevision": 1,
+        "graderVersion": "academy-prediction-v1",
+        "requestId": "prediction-1795938903653-2",
+        "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0"
+      }
+    ],
+    "python.intro.programs.output.modify": [
+      {
+        "kind": "stdout",
+        "status": "fail",
+        "reason": "stdout-only",
+        "expected": "Ada\nLina\n",
+        "observed": "Ada Lina\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.output",
+          "activityId": "python.intro.programs.output.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Ada Lina\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 3,
+          "requestId": "academy-1795938903965-3",
+          "assessment": {
+            "expected": "Ada\nLina\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "Ada\nLina\n",
+        "observed": "Ada\nLina\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.output",
+          "activityId": "python.intro.programs.output.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Ada\")\nprint(\"Lina\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 5,
+          "requestId": "academy-1795938904277-4",
+          "assessment": {
+            "expected": "Ada\nLina\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "Ada\nLina\n",
+        "observed": "Ada\nLina\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.output",
+          "activityId": "python.intro.programs.output.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint('Ada')\nprint('Lina')\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 7,
+          "requestId": "academy-1795938904521-5",
+          "assessment": {
+            "expected": "Ada\nLina\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      }
+    ],
+    "python.intro.programs.output.independent": [
+      {
+        "kind": "stdout",
+        "status": "fail",
+        "reason": "stdout-only",
+        "expected": "Nora\nOmar\n",
+        "observed": "Omar\nNora\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.output",
+          "activityId": "python.intro.programs.output.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Omar\")\nprint(\"Nora\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 3,
+          "requestId": "academy-1795938904771-6",
+          "assessment": {
+            "expected": "Nora\nOmar\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "Nora\nOmar\n",
+        "observed": "Nora\nOmar\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.output",
+          "activityId": "python.intro.programs.output.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Nora\")\nprint(\"Omar\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 5,
+          "requestId": "academy-1795938904987-7",
+          "assessment": {
+            "expected": "Nora\nOmar\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "Nora\nOmar\n",
+        "observed": "Nora\nOmar\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.output",
+          "activityId": "python.intro.programs.output.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"Nora\\nOmar\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 7,
+          "requestId": "academy-1795938905236-8",
+          "assessment": {
+            "expected": "Nora\nOmar\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      }
+    ],
+    "python.intro.programs.expressions.predict": [
+      {
+        "kind": "prediction",
+        "status": "pass",
+        "choiceId": "script",
+        "correctChoiceId": "script",
+        "feedback": {
+          "de": "Der erste Aufruf gibt das Rechenergebnis aus. Der zweite gibt Text aus. Der letzte Ausdruck erzeugt keine Ausgabe.",
+          "en": "The first call prints the calculation's result. The second prints text. The final expression does not print anything."
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        },
+        "packId": "python.intro.trial",
+        "packVersion": 1,
+        "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+        "lessonId": "python.intro.programs.expressions",
+        "activityId": "python.intro.programs.expressions.predict",
+        "semanticRevision": 1,
+        "locale": "en",
+        "translationVersion": 1,
+        "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(6 + 2)\nprint(\"6 + 2\")\n6 + 2\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+        "sourceRevision": 1,
+        "graderVersion": "academy-prediction-v1",
+        "requestId": "prediction-1795938905535-9",
+        "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0"
+      }
+    ],
+    "python.intro.programs.expressions.modify": [
+      {
+        "kind": "stdout",
+        "status": "fail",
+        "reason": "stdout-only",
+        "expected": "5\n",
+        "observed": "9 - 4\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.expressions",
+          "activityId": "python.intro.programs.expressions.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(\"9 - 4\")\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 3,
+          "requestId": "academy-1795938905836-10",
+          "assessment": {
+            "expected": "5\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "5\n",
+        "observed": "5\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.expressions",
+          "activityId": "python.intro.programs.expressions.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(9 - 4)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 5,
+          "requestId": "academy-1795938906054-11",
+          "assessment": {
+            "expected": "5\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "5\n",
+        "observed": "5\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.expressions",
+          "activityId": "python.intro.programs.expressions.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint((9 - 4))\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 7,
+          "requestId": "academy-1795938906272-12",
+          "assessment": {
+            "expected": "5\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      }
+    ],
+    "python.intro.programs.expressions.independent": [
+      {
+        "kind": "stdout",
+        "status": "fail",
+        "reason": "stdout-only",
+        "expected": "18\n",
+        "observed": "9\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.expressions",
+          "activityId": "python.intro.programs.expressions.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(6 + 3)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 3,
+          "requestId": "academy-1795938906520-13",
+          "assessment": {
+            "expected": "18\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "18\n",
+        "observed": "18\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.expressions",
+          "activityId": "python.intro.programs.expressions.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(6 * 3)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 5,
+          "requestId": "academy-1795938906788-14",
+          "assessment": {
+            "expected": "18\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "18\n",
+        "observed": "18\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.programs.expressions",
+          "activityId": "python.intro.programs.expressions.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nprint(3 * 6)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 7,
+          "requestId": "academy-1795938907002-15",
+          "assessment": {
+            "expected": "18\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      }
+    ],
+    "python.intro.variables.assignment.predict": [
+      {
+        "kind": "prediction",
+        "status": "pass",
+        "choiceId": "separate-bindings",
+        "correctChoiceId": "separate-bindings",
+        "feedback": {
+          "de": "saved ist weiterhin an 4 gebunden. Die spätere Zuweisung bindet apples an 9.",
+          "en": "saved still refers to 4. The later assignment binds apples to 9."
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        },
+        "packId": "python.intro.trial",
+        "packVersion": 1,
+        "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+        "lessonId": "python.intro.variables.assignment",
+        "activityId": "python.intro.variables.assignment.predict",
+        "semanticRevision": 1,
+        "locale": "en",
+        "translationVersion": 1,
+        "source": "# SPDX-License-Identifier: BSD-3-Clause\napples = 4\nsaved = apples\napples = 9\nprint(saved)\nprint(apples)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+        "sourceRevision": 1,
+        "graderVersion": "academy-prediction-v1",
+        "requestId": "prediction-1795938907318-16",
+        "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0"
+      }
+    ],
+    "python.intro.variables.assignment.modify": [
+      {
+        "kind": "stdout",
+        "status": "fail",
+        "reason": "stdout-only",
+        "expected": "9\n9\n",
+        "observed": "4\n4\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\napples = 4\nsaved = apples\napples = 9\napples = saved\nprint(saved)\nprint(apples)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 3,
+          "requestId": "academy-1795938907636-17",
+          "assessment": {
+            "expected": "9\n9\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "9\n9\n",
+        "observed": "9\n9\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\napples = 4\nsaved = apples\napples = 9\nsaved = apples\nprint(saved)\nprint(apples)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 5,
+          "requestId": "academy-1795938907870-18",
+          "assessment": {
+            "expected": "9\n9\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "9\n9\n",
+        "observed": "9\n9\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.modify",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\napples = 4\nsaved = apples\napples = 9\nsaved = 9\nprint(saved)\nprint(apples)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 7,
+          "requestId": "academy-1795938908104-19",
+          "assessment": {
+            "expected": "9\n9\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      }
+    ],
+    "python.intro.variables.assignment.independent": [
+      {
+        "kind": "stdout",
+        "status": "fail",
+        "reason": "stdout-only",
+        "expected": "15\n8\n",
+        "observed": "24\n8\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nwidth = 5\nheight = 3\nwidth = 8\narea = width * height\nprint(area)\nprint(width)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 3,
+          "requestId": "academy-1795938908370-20",
+          "assessment": {
+            "expected": "15\n8\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "15\n8\n",
+        "observed": "15\n8\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nwidth = 5\nheight = 3\narea = width * height\nwidth = 8\nprint(area)\nprint(width)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 5,
+          "requestId": "academy-1795938908589-21",
+          "assessment": {
+            "expected": "15\n8\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "15\n8\n",
+        "observed": "15\n8\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nwidth = 5\nheight = 3\narea = height * width\nwidth = 8\nprint(area)\nprint(width)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 7,
+          "requestId": "academy-1795938908803-22",
+          "assessment": {
+            "expected": "15\n8\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "15\n8\n",
+        "observed": "15\n8\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "# SPDX-License-Identifier: BSD-3-Clause\nwidth = 5\nheight = 3\narea = height * width\nwidth = 8\nprint(area)\nprint(width)\n\n# BSD 3-Clause License\n#\n# Copyright (c) 2026, Christian Ströbele (CrispStrobe)\n#\n# Redistribution and use in source and binary forms, with or without\n# modification, are permitted provided that the following conditions are met:\n#\n# 1. Redistributions of source code must retain the above copyright notice,\n#    this list of conditions and the following disclaimer.\n#\n# 2. Redistributions in binary form must reproduce the above copyright notice,\n#    this list of conditions and the following disclaimer in the documentation\n#    and/or other materials provided with the distribution.\n#\n# 3. Neither the name of the copyright holder nor the names of its\n#    contributors may be used to endorse or promote products derived from\n#    this software without specific prior written permission.\n#\n# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\n# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\n# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\n# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\n# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\n# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\n# SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\n# INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\n# CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\n# ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\n# POSSIBILITY OF SUCH DAMAGE.\n",
+          "sourceRevision": 11,
+          "requestId": "academy-1795938909087-23",
+          "assessment": {
+            "expected": "15\n8\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [],
+            "solutionRevealed": false,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [],
+          "solutionRevealed": false,
+          "workedExampleRevealed": false
+        }
+      },
+      {
+        "kind": "stdout",
+        "status": "pass",
+        "reason": "stdout-only",
+        "expected": "15\n8\n",
+        "observed": "15\n8\n",
+        "attempt": {
+          "kind": "stdout",
+          "packId": "python.intro.trial",
+          "packVersion": 1,
+          "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+          "lessonId": "python.intro.variables.assignment",
+          "activityId": "python.intro.variables.assignment.independent",
+          "semanticRevision": 1,
+          "assessmentVersion": 1,
+          "locale": "en",
+          "translationVersion": 1,
+          "runtimeIdentity": "python3-light-skulpt/skulpt@1.2.0",
+          "graderVersion": "academy-stdout-v1",
+          "source": "width = 5\nheight = 3\narea = width * height\nwidth = 8\nprint(area)\nprint(width)\n# Academy recovery marker: Ω\n",
+          "sourceRevision": 13,
+          "requestId": "academy-1795938909368-24",
+          "assessment": {
+            "expected": "15\n8\n",
+            "kind": "stdout",
+            "newlinePolicy": "normalize-crlf",
+            "version": 1
+          },
+          "assistance": {
+            "hintIds": [
+              "order"
+            ],
+            "solutionRevealed": true,
+            "workedExampleRevealed": false
+          }
+        },
+        "assistance": {
+          "hintIds": [
+            "order"
+          ],
+          "solutionRevealed": true,
+          "workedExampleRevealed": false
+        }
+      }
+    ]
+  },
+  "assistance": {
+    "python.intro.programs.output.predict": {
+      "hintIds": [],
+      "solutionRevealed": false,
+      "workedExampleRevealed": true
+    },
+    "python.intro.programs.expressions.predict": {
+      "hintIds": [],
+      "solutionRevealed": false,
+      "workedExampleRevealed": true
+    },
+    "python.intro.variables.assignment.predict": {
+      "hintIds": [],
+      "solutionRevealed": false,
+      "workedExampleRevealed": true
+    },
+    "python.intro.variables.assignment.independent": {
+      "hintIds": [
+        "order"
+      ],
+      "solutionRevealed": true,
+      "workedExampleRevealed": false
+    }
+  },
+  "historyOmitted": {
+    "python.intro.programs.output.predict": 0,
+    "python.intro.programs.output.modify": 0,
+    "python.intro.programs.output.independent": 0,
+    "python.intro.programs.expressions.predict": 0,
+    "python.intro.programs.expressions.modify": 0,
+    "python.intro.programs.expressions.independent": 0,
+    "python.intro.variables.assignment.predict": 0,
+    "python.intro.variables.assignment.modify": 0,
+    "python.intro.variables.assignment.independent": 0
+  },
+  "selection": {
+    "lessonId": "python.intro.variables.assignment",
+    "activityId": "python.intro.variables.assignment.independent"
+  },
+  "provenance": {
+    "packId": "python.intro.trial",
+    "contentVersion": 1,
+    "packDigest": "4ba23bd2c1122b2c7b2a6d6e4fb2f0c448be7c97c5affb3cc52d069838aacbaf",
+    "sources": [
+      {
+        "allowedKinds": [
+          "code"
+        ],
+        "authors": [
+          "Christian Ströbele (CrispStrobe)",
+          "Brickwright contributors"
+        ],
+        "id": "brickwright.trial.code.v1",
+        "kind": "original",
+        "noticeIds": [
+          "brickwright-bsd-3-clause"
+        ],
+        "review": {
+          "by": "Brickwright Academy implementation",
+          "date": "2026-11-29",
+          "scope": "Original-content policy; runtime qualification is independent."
+        },
+        "scope": "Original trial examples, starters, solutions and negative controls; exact root BSD notice retained in every Python file.",
+        "selectedLicenseExpression": "BSD-3-Clause",
+        "sourceUrl": "https://github.com/CrispStrobe/brickwright",
+        "status": "approved",
+        "title": "Brickwright Academy original Python trial code",
+        "upstreamLicenseExpression": "BSD-3-Clause"
+      },
+      {
+        "allowedKinds": [
+          "prose"
+        ],
+        "authors": [
+          "Brickwright contributors"
+        ],
+        "id": "brickwright.trial.prose.v1",
+        "kind": "original",
+        "noticeIds": [
+          "cc-by-4.0"
+        ],
+        "review": {
+          "by": "Brickwright Academy implementation",
+          "date": "2026-11-29",
+          "scope": "Original-content license policy selected in the merged Academy claim; this is not a claim of independent pedagogical or translation review."
+        },
+        "scope": "Original English and German trial explanations, prompts, feedback and reference-card descriptions; excludes program files and third-party expression.",
+        "selectedLicenseExpression": "CC-BY-4.0",
+        "sourceUrl": "https://github.com/CrispStrobe/brickwright",
+        "status": "approved",
+        "title": "Brickwright Academy original trial prose",
+        "upstreamLicenseExpression": "CC-BY-4.0"
+      },
+      {
+        "allowedKinds": [
+          "code"
+        ],
+        "approvedAssets": [
+          {
+            "path": "references/python-docs-assignment.py",
+            "sha256": "b60b08470e5f0a215fd3243893b9f719f910b581e58051645525c530d142c6d6"
+          }
+        ],
+        "authors": [
+          "Python documentation contributors",
+          "Python Software Foundation"
+        ],
+        "evidence": [
+          {
+            "bytes": 13809,
+            "path": "sources/evidence/python-3.13.0-LICENSE.txt",
+            "role": "license",
+            "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb"
+          },
+          {
+            "bytes": 1254,
+            "path": "sources/evidence/python-docs-assignment.json",
+            "role": "scope",
+            "sha256": "26577a1873ee4fde0216388bb3b2a8ae645aee76d9681cbbc6d930acfee3addc"
+          }
+        ],
+        "id": "python.docs.3.13.0.assignment",
+        "kind": "external",
+        "noticeIds": [
+          "python-docs-0bsd"
+        ],
+        "review": {
+          "by": "Codex source-scope review",
+          "date": "2026-11-29",
+          "scope": "Pinned LICENSE explicitly grants PSF-2.0 OR 0BSD for documentation code; select 0BSD for this excerpt only. Retrieved source and license bytes reproduced Git blob identities. No runtime qualification implied."
+        },
+        "revision": "60403a5409ff2c3f3b07dd2ca91a7a3e096839c7",
+        "scope": "Only code lines 96–98 in the pinned tutorial; excludes surrounding prose, other examples, media and the runtime.",
+        "selectedLicenseExpression": "0BSD",
+        "sourceUrl": "https://github.com/python/cpython/blob/60403a5409ff2c3f3b07dd2ca91a7a3e096839c7/Doc/tutorial/introduction.rst#L96-L98",
+        "status": "approved",
+        "title": "Python 3.13.0 documentation: assignment code excerpt",
+        "upstream": {
+          "bytes": 18984,
+          "endLine": 98,
+          "path": "Doc/tutorial/introduction.rst",
+          "sha256": "63064d9dbec912a6d0e89089b16544e5488fbdc06293be4fa8df3c64d37739f0",
+          "startLine": 96
+        },
+        "upstreamLicenseExpression": "PSF-2.0 OR 0BSD"
+      }
+    ],
+    "notices": [
+      {
+        "authors": [
+          "Christian Ströbele (CrispStrobe)",
+          "Brickwright contributors"
+        ],
+        "noticeIds": [
+          "brickwright-bsd-3-clause"
+        ],
+        "scope": "Original trial examples, starters, solutions and negative controls; exact root BSD notice retained in every Python file.",
+        "selectedLicenseExpression": "BSD-3-Clause",
+        "sourceId": "brickwright.trial.code.v1",
+        "sourceUrl": "https://github.com/CrispStrobe/brickwright",
+        "title": "Brickwright Academy original Python trial code"
+      },
+      {
+        "authors": [
+          "Brickwright contributors"
+        ],
+        "noticeIds": [
+          "cc-by-4.0"
+        ],
+        "scope": "Original English and German trial explanations, prompts, feedback and reference-card descriptions; excludes program files and third-party expression.",
+        "selectedLicenseExpression": "CC-BY-4.0",
+        "sourceId": "brickwright.trial.prose.v1",
+        "sourceUrl": "https://github.com/CrispStrobe/brickwright",
+        "title": "Brickwright Academy original trial prose"
+      },
+      {
+        "authors": [
+          "Python documentation contributors",
+          "Python Software Foundation"
+        ],
+        "noticeIds": [
+          "python-docs-0bsd"
+        ],
+        "revision": "60403a5409ff2c3f3b07dd2ca91a7a3e096839c7",
+        "scope": "Only code lines 96–98 in the pinned tutorial; excludes surrounding prose, other examples, media and the runtime.",
+        "selectedLicenseExpression": "0BSD",
+        "sourceId": "python.docs.3.13.0.assignment",
+        "sourceUrl": "https://github.com/python/cpython/blob/60403a5409ff2c3f3b07dd2ca91a7a3e096839c7/Doc/tutorial/introduction.rst#L96-L98",
+        "title": "Python 3.13.0 documentation: assignment code excerpt"
+      }
+    ],
+    "licenseTexts": {
+      "brickwright-bsd-3-clause": "BSD 3-Clause License\n\nCopyright (c) 2026, Christian Ströbele (CrispStrobe)\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice,\n   this list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n3. Neither the name of the copyright holder nor the names of its\n   contributors may be used to endorse or promote products derived from\n   this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\nARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE\nLIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR\nCONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF\nSUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS\nINTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN\nCONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\nARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE\nPOSSIBILITY OF SUCH DAMAGE.\n",
+      "cc-by-4.0": "Creative Commons Attribution 4.0 International\n\n Creative Commons Corporation (“Creative Commons”) is not a law firm and does not provide legal services or legal advice. Distribution of Creative Commons public licenses does not create a lawyer-client or other relationship. Creative Commons makes its licenses and related information available on an “as-is” basis. Creative Commons gives no warranties regarding its licenses, any material licensed under their terms and conditions, or any related information. Creative Commons disclaims all liability for damages resulting from their use to the fullest extent possible.\n\nUsing Creative Commons Public Licenses\n\nCreative Commons public licenses provide a standard set of terms and conditions that creators and other rights holders may use to share original works of authorship and other material subject to copyright and certain other rights specified in the public license below. The following considerations are for informational purposes only, are not exhaustive, and do not form part of our licenses.\n\nConsiderations for licensors: Our public licenses are intended for use by those authorized to give the public permission to use material in ways otherwise restricted by copyright and certain other rights. Our licenses are irrevocable. Licensors should read and understand the terms and conditions of the license they choose before applying it. Licensors should also secure all rights necessary before applying our licenses so that the public can reuse the material as expected. Licensors should clearly mark any material not subject to the license. This includes other CC-licensed material, or material used under an exception or limitation to copyright. More considerations for licensors.\n\nConsiderations for the public: By using one of our public licenses, a licensor grants the public permission to use the licensed material under specified terms and conditions. If the licensor’s permission is not necessary for any reason–for example, because of any applicable exception or limitation to copyright–then that use is not regulated by the license. Our licenses grant only permissions under copyright and certain other rights that a licensor has authority to grant. Use of the licensed material may still be restricted for other reasons, including because others have copyright or other rights in the material. A licensor may make special requests, such as asking that all changes be marked or described. Although not required by our licenses, you are encouraged to respect those requests where reasonable. More considerations for the public.\n\nCreative Commons Attribution 4.0 International Public License\n\nBy exercising the Licensed Rights (defined below), You accept and agree to be bound by the terms and conditions of this Creative Commons Attribution 4.0 International Public License (\"Public License\"). To the extent this Public License may be interpreted as a contract, You are granted the Licensed Rights in consideration of Your acceptance of these terms and conditions, and the Licensor grants You such rights in consideration of benefits the Licensor receives from making the Licensed Material available under these terms and conditions.\n\nSection 1 – Definitions.\n\n     a.\tAdapted Material means material subject to Copyright and Similar Rights that is derived from or based upon the Licensed Material and in which the Licensed Material is translated, altered, arranged, transformed, or otherwise modified in a manner requiring permission under the Copyright and Similar Rights held by the Licensor. For purposes of this Public License, where the Licensed Material is a musical work, performance, or sound recording, Adapted Material is always produced where the Licensed Material is synched in timed relation with a moving image.\n\n     b.\tAdapter's License means the license You apply to Your Copyright and Similar Rights in Your contributions to Adapted Material in accordance with the terms and conditions of this Public License.\n\n     c.\tCopyright and Similar Rights means copyright and/or similar rights closely related to copyright including, without limitation, performance, broadcast, sound recording, and Sui Generis Database Rights, without regard to how the rights are labeled or categorized. For purposes of this Public License, the rights specified in Section 2(b)(1)-(2) are not Copyright and Similar Rights.\n\n     d.\tEffective Technological Measures means those measures that, in the absence of proper authority, may not be circumvented under laws fulfilling obligations under Article 11 of the WIPO Copyright Treaty adopted on December 20, 1996, and/or similar international agreements.\n\n     e.\tExceptions and Limitations means fair use, fair dealing, and/or any other exception or limitation to Copyright and Similar Rights that applies to Your use of the Licensed Material.\n\n     f.\tLicensed Material means the artistic or literary work, database, or other material to which the Licensor applied this Public License.\n\n     g.\tLicensed Rights means the rights granted to You subject to the terms and conditions of this Public License, which are limited to all Copyright and Similar Rights that apply to Your use of the Licensed Material and that the Licensor has authority to license.\n\n     h.\tLicensor means the individual(s) or entity(ies) granting rights under this Public License.\n\n     i.\tShare means to provide material to the public by any means or process that requires permission under the Licensed Rights, such as reproduction, public display, public performance, distribution, dissemination, communication, or importation, and to make material available to the public including in ways that members of the public may access the material from a place and at a time individually chosen by them.\n\n     j.\tSui Generis Database Rights means rights other than copyright resulting from Directive 96/9/EC of the European Parliament and of the Council of 11 March 1996 on the legal protection of databases, as amended and/or succeeded, as well as other essentially equivalent rights anywhere in the world.\n\n     k.\tYou means the individual or entity exercising the Licensed Rights under this Public License. Your has a corresponding meaning.\n\nSection 2 – Scope.\n\n     a.\tLicense grant.\n\n          1. Subject to the terms and conditions of this Public License, the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable license to exercise the Licensed Rights in the Licensed Material to:\n\n               A. reproduce and Share the Licensed Material, in whole or in part; and\n\n               B. produce, reproduce, and Share Adapted Material.\n\n          2. Exceptions and Limitations. For the avoidance of doubt, where Exceptions and Limitations apply to Your use, this Public License does not apply, and You do not need to comply with its terms and conditions.\n\n          3. Term. The term of this Public License is specified in Section 6(a).\n\n          4. Media and formats; technical modifications allowed. The Licensor authorizes You to exercise the Licensed Rights in all media and formats whether now known or hereafter created, and to make technical modifications necessary to do so. The Licensor waives and/or agrees not to assert any right or authority to forbid You from making technical modifications necessary to exercise the Licensed Rights, including technical modifications necessary to circumvent Effective Technological Measures. For purposes of this Public License, simply making modifications authorized by this Section 2(a)(4) never produces Adapted Material.\n\n          5. Downstream recipients.\n\n               A. Offer from the Licensor – Licensed Material. Every recipient of the Licensed Material automatically receives an offer from the Licensor to exercise the Licensed Rights under the terms and conditions of this Public License.\n\n               B. No downstream restrictions. You may not offer or impose any additional or different terms or conditions on, or apply any Effective Technological Measures to, the Licensed Material if doing so restricts exercise of the Licensed Rights by any recipient of the Licensed Material.\n\n          6.  No endorsement. Nothing in this Public License constitutes or may be construed as permission to assert or imply that You are, or that Your use of the Licensed Material is, connected with, or sponsored, endorsed, or granted official status by, the Licensor or others designated to receive attribution as provided in Section 3(a)(1)(A)(i).\n\nb. Other rights.\n\n          1. Moral rights, such as the right of integrity, are not licensed under this Public License, nor are publicity, privacy, and/or other similar personality rights; however, to the extent possible, the Licensor waives and/or agrees not to assert any such rights held by the Licensor to the limited extent necessary to allow You to exercise the Licensed Rights, but not otherwise.\n\n          2. Patent and trademark rights are not licensed under this Public License.\n\n          3. To the extent possible, the Licensor waives any right to collect royalties from You for the exercise of the Licensed Rights, whether directly or through a collecting society under any voluntary or waivable statutory or compulsory licensing scheme. In all other cases the Licensor expressly reserves any right to collect such royalties.\n\nSection 3 – License Conditions.\n\nYour exercise of the Licensed Rights is expressly made subject to the following conditions.\n\n     a.\tAttribution.\n\n          1. If You Share the Licensed Material (including in modified form), You must:\n\n               A. retain the following if it is supplied by the Licensor with the Licensed Material:\n\n                    i. identification of the creator(s) of the Licensed Material and any others designated to receive attribution, in any reasonable manner requested by the Licensor (including by pseudonym if designated);\n\n                    ii. a copyright notice;\n\n                    iii. a notice that refers to this Public License;\n\n                    iv.\ta notice that refers to the disclaimer of warranties;\n\n                    v. a URI or hyperlink to the Licensed Material to the extent reasonably practicable;\n\n               B. indicate if You modified the Licensed Material and retain an indication of any previous modifications; and\n\n               C. indicate the Licensed Material is licensed under this Public License, and include the text of, or the URI or hyperlink to, this Public License.\n\n          2. You may satisfy the conditions in Section 3(a)(1) in any reasonable manner based on the medium, means, and context in which You Share the Licensed Material. For example, it may be reasonable to satisfy the conditions by providing a URI or hyperlink to a resource that includes the required information.\n\n          3. If requested by the Licensor, You must remove any of the information required by Section 3(a)(1)(A) to the extent reasonably practicable.\n\n          4. If You Share Adapted Material You produce, the Adapter's License You apply must not prevent recipients of the Adapted Material from complying with this Public License.\n\nSection 4 – Sui Generis Database Rights.\n\nWhere the Licensed Rights include Sui Generis Database Rights that apply to Your use of the Licensed Material:\n\n     a.\tfor the avoidance of doubt, Section 2(a)(1) grants You the right to extract, reuse, reproduce, and Share all or a substantial portion of the contents of the database;\n\n     b.\tif You include all or a substantial portion of the database contents in a database in which You have Sui Generis Database Rights, then the database in which You have Sui Generis Database Rights (but not its individual contents) is Adapted Material; and\n\n     c.\tYou must comply with the conditions in Section 3(a) if You Share all or a substantial portion of the contents of the database.\nFor the avoidance of doubt, this Section 4 supplements and does not replace Your obligations under this Public License where the Licensed Rights include other Copyright and Similar Rights.\n\nSection 5 – Disclaimer of Warranties and Limitation of Liability.\n\n     a.\tUnless otherwise separately undertaken by the Licensor, to the extent possible, the Licensor offers the Licensed Material as-is and as-available, and makes no representations or warranties of any kind concerning the Licensed Material, whether express, implied, statutory, or other. This includes, without limitation, warranties of title, merchantability, fitness for a particular purpose, non-infringement, absence of latent or other defects, accuracy, or the presence or absence of errors, whether or not known or discoverable. Where disclaimers of warranties are not allowed in full or in part, this disclaimer may not apply to You.\n\n     b.\tTo the extent possible, in no event will the Licensor be liable to You on any legal theory (including, without limitation, negligence) or otherwise for any direct, special, indirect, incidental, consequential, punitive, exemplary, or other losses, costs, expenses, or damages arising out of this Public License or use of the Licensed Material, even if the Licensor has been advised of the possibility of such losses, costs, expenses, or damages. Where a limitation of liability is not allowed in full or in part, this limitation may not apply to You.\n\n     c.\tThe disclaimer of warranties and limitation of liability provided above shall be interpreted in a manner that, to the extent possible, most closely approximates an absolute disclaimer and waiver of all liability.\n\nSection 6 – Term and Termination.\n\n     a.\tThis Public License applies for the term of the Copyright and Similar Rights licensed here. However, if You fail to comply with this Public License, then Your rights under this Public License terminate automatically.\n\n     b.\tWhere Your right to use the Licensed Material has terminated under Section 6(a), it reinstates:\n\n          1. automatically as of the date the violation is cured, provided it is cured within 30 days of Your discovery of the violation; or\n\n          2. upon express reinstatement by the Licensor.\n\n     c.\tFor the avoidance of doubt, this Section 6(b) does not affect any right the Licensor may have to seek remedies for Your violations of this Public License.\n\n     d.\tFor the avoidance of doubt, the Licensor may also offer the Licensed Material under separate terms or conditions or stop distributing the Licensed Material at any time; however, doing so will not terminate this Public License.\n\n     e.\tSections 1, 5, 6, 7, and 8 survive termination of this Public License.\n\nSection 7 – Other Terms and Conditions.\n\n     a.\tThe Licensor shall not be bound by any additional or different terms or conditions communicated by You unless expressly agreed.\n\n     b.\tAny arrangements, understandings, or agreements regarding the Licensed Material not stated herein are separate from and independent of the terms and conditions of this Public License.\n\nSection 8 – Interpretation.\n\n     a.\tFor the avoidance of doubt, this Public License does not, and shall not be interpreted to, reduce, limit, restrict, or impose conditions on any use of the Licensed Material that could lawfully be made without permission under this Public License.\n\n     b.\tTo the extent possible, if any provision of this Public License is deemed unenforceable, it shall be automatically reformed to the minimum extent necessary to make it enforceable. If the provision cannot be reformed, it shall be severed from this Public License without affecting the enforceability of the remaining terms and conditions.\n\n     c.\tNo term or condition of this Public License will be waived and no failure to comply consented to unless expressly agreed to by the Licensor.\n\n     d.\tNothing in this Public License constitutes or may be interpreted as a limitation upon, or waiver of, any privileges and immunities that apply to the Licensor or You, including from the legal processes of any jurisdiction or authority.\n\nCreative Commons is not a party to its public licenses. Notwithstanding, Creative Commons may elect to apply one of its public licenses to material it publishes and in those instances will be considered the “Licensor.” Except for the limited purpose of indicating that material is shared under a Creative Commons public license or as otherwise permitted by the Creative Commons policies published at creativecommons.org/policies, Creative Commons does not authorize the use of the trademark “Creative Commons” or any other trademark or logo of Creative Commons without its prior written consent including, without limitation, in connection with any unauthorized modifications to any of its public licenses or any other arrangements, understandings, or agreements concerning use of licensed material. For the avoidance of doubt, this paragraph does not form part of the public licenses.\n\nCreative Commons may be contacted at creativecommons.org.\n",
+      "python-docs-0bsd": "ZERO-CLAUSE BSD LICENSE FOR CODE IN THE PYTHON DOCUMENTATION\n----------------------------------------------------------------------\n\nPermission to use, copy, modify, and/or distribute this software for any\npurpose with or without fee is hereby granted.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY\nAND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM\nLOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR\nOTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR\nPERFORMANCE OF THIS SOFTWARE.\n"
+    }
+  }
+}
