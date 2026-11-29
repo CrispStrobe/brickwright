@@ -53,7 +53,7 @@ function startWorker (smokeTimeout, behaviorTimeout) {
         });
     }
     return {
-        ready: waitFor('ready', 30_000),
+        ready: waitFor('ready', Math.max(30_000, smokeTimeout)),
         run (bench) {
             phase = 'smoke';
             const result = waitFor('result', smokeTimeout);
