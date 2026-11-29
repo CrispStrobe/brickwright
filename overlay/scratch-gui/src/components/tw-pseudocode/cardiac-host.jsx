@@ -83,6 +83,8 @@ export default function CardiacHost ({runner, locale, configuration, onReady}) {
         if (result.entry === null) throw new Error(/^de/i.test(locale || '') ? 'Füge einen Befehl oder ENTRY hinzu.' : 'Add an instruction or an ENTRY directive.');
         return result;
     };
+    const exportListing = () => request(() => downloadBlob('program.cardiac',
+        new Blob([exportCardiacListing(parsedSource())], {type: 'text/plain'})));
     const deckValues = () => {
         const deck = parseCardiacDeck(current.current.inputDeck);
         if (!deck.ok) throw new Error(diagnosticText(deck.diagnostics));
@@ -154,6 +156,7 @@ export default function CardiacHost ({runner, locale, configuration, onReady}) {
         };
         window.addEventListener('bw-cardiac-run-request', runRequest);
         window.addEventListener('bw-cardiac-stop-request', stopRequest);
+        window.addEventListener('bw-cardiac-export-request', exportListing);
         window.addEventListener('bw-cardiac-source-load', sourceLoad);
         window.addEventListener('bw-project-bundle-loaded', restore);
         window.addEventListener('storage', restore);
@@ -162,6 +165,7 @@ export default function CardiacHost ({runner, locale, configuration, onReady}) {
             generation.current++;
             window.removeEventListener('bw-cardiac-run-request', runRequest);
             window.removeEventListener('bw-cardiac-stop-request', stopRequest);
+            window.removeEventListener('bw-cardiac-export-request', exportListing);
             window.removeEventListener('bw-cardiac-source-load', sourceLoad);
             window.removeEventListener('bw-project-bundle-loaded', restore);
             window.removeEventListener('storage', restore);
@@ -219,8 +223,7 @@ export default function CardiacHost ({runner, locale, configuration, onReady}) {
             })}
             onSave={() => request(() => downloadBlob('cardiac.bwcardiac.json',
                 new Blob([serializeCardiacWorkspace(current.current)], {type: 'application/json'})))}
-            onListing={() => request(() => downloadBlob('program.cardiac',
-                new Blob([exportCardiacListing(parsedSource())], {type: 'text/plain'})))}
+            onListing={exportListing}
             onOpen={file => request(async valid => {
                 if (file.size > 256 * 1024) throw new Error('CARDIAC files must be at most 256 KB.');
                 const text = await file.text();

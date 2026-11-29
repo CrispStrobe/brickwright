@@ -1040,10 +1040,12 @@ const GUIComponent = props => {
                         window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
                         props.onActivateTab(CODE_TAB_INDEX);
                     } else if (started?.detail?.kind) {
-                        const selection = {kind: started.detail.kind, picoBasicConsole: started.detail.picoBasicConsole};
+                        const selection = {kind: started.detail.kind, picoBasicConsole: started.detail.picoBasicConsole,
+                            title: cfg.title, config: cfg};
                         delete vm.runtime.bwLibraryCode;
                         vm.runtime.bwLibraryMachineSelection = selection;
                         window.dispatchEvent(new CustomEvent('bw-code-machine-selected', {detail: selection}));
+                        if (selection.picoBasicConsole) props.onActivateTab(CODE_TAB_INDEX);
                     }
                     return started;
                 }}
