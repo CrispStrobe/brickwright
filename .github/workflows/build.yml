@@ -616,6 +616,7 @@ jobs:
             echo "$repo: $(git --git-dir="$RUNNER_TEMP/vendor-history/$repo.git" rev-list --all | wc -l) commits"
           done
           echo "BW_VENDOR_HISTORY_DIR=$RUNNER_TEMP/vendor-history" >> "$GITHUB_ENV"
+          echo "CRISPBASIC_DIR=$RUNNER_TEMP/vendor-history/crispbasic.git" >> "$GITHUB_ENV"
 
       # THE PIN-READER TESTS HAVE NEVER RUN IN CI, and that is how a stale
       # inventory shipped. Four tests need a bw-board tree AT THE PIN --
@@ -1206,6 +1207,7 @@ jobs:
             echo "$repo: $(git --git-dir="$RUNNER_TEMP/vendor-history/$repo.git" rev-list --all | wc -l) commits"
           done
           echo "BW_VENDOR_HISTORY_DIR=$RUNNER_TEMP/vendor-history" >> "$GITHUB_ENV"
+          echo "CRISPBASIC_DIR=$RUNNER_TEMP/vendor-history/crispbasic.git" >> "$GITHUB_ENV"
 
       # THE PIN-READER TESTS HAVE NEVER RUN IN CI, and that is how a stale
       # inventory shipped. Four tests need a bw-board tree AT THE PIN --
