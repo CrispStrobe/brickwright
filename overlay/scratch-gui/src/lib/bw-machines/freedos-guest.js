@@ -75,8 +75,10 @@ export async function createFreedosGuest (floppy, {title, machine = 'i80386',
     ]);
     signal?.throwIfAborted();
     const files83 = hardDiskFiles.map(({name, bytes: fileBytes}) => {
-        const [base, extension = ''] = name.split('.');
-        return {name: base.padEnd(8) + extension.padEnd(3), bytes: fileBytes};
+        const segments = name.toUpperCase().split('/');
+        const [base, extension = ''] = segments.pop().split('.');
+        return {name: base.padEnd(8) + extension.padEnd(3), bytes: fileBytes,
+            directory: segments.map(segment => segment.padEnd(11))};
     });
     const {image} = buildFat16({geometry, volLabel: hardDiskLabel, files: files83});
     const config = localFreedosVgaMachine({floppy: floppyMedia, hdd: {size: image.length}});
