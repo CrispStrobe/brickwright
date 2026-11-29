@@ -57,10 +57,10 @@
  *     pin" is only recognisable when the repo-history half runs (the three
  *     *_DIR checkouts or BW_VENDOR_HISTORY_DIR); without it such a sha is an
  *     unknown hex string, invisible here as it is in every other role.
- *     Two sealed supplier-source comparison receipts have a separate exact-
- *     field role below: they record upstream CI or generator work before pin
- *     adoption. Their immutable bytes and source fields remain checked; this
- *     evidence does not qualify the installed vendor pins.
+ *     Three sealed supplier-source receipts have a separate exact-
+ *     field role below: they record upstream CI, generator work, or a rejected
+ *     source used by the explicit pin-refusal test. Their immutable bytes and
+ *     source fields remain checked; this evidence does not qualify installed pins.
  *   - packages/** is not scanned: packages/scratch-gui/src is a byte-identical
  *     mirror of overlay/ (test/overlay-packages-pairs holds it) and the rest is
  *     upstream Scratch, whose CHANGELOGs carry thousands of shas of their own.
@@ -224,8 +224,8 @@ const SEALED_GALLERY_RUN_FILES = Object.freeze({
     'docs/receipts/brickwright-i8086-corpus-20261128/supplier-files-identity.json': '72c7f0f158f512215f61b83d68fec0587fb3ceda9c16fa846a7f27cb77b1578d'
 });
 
-// These two supplier-source captures compare upstream work before adoption;
-// their source identity is deliberately not an installed Brickwright pin.
+// These supplier-source captures record upstream work before adoption or an
+// explicitly rejected sync source; their source identity is not an installed pin.
 // Admit only the reviewed JSON fields in the exact original bytes. They do
 // not qualify a current pin, and no other receipt gains this role.
 const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
@@ -239,6 +239,11 @@ const SOURCE_COMPARISON_RECEIPTS = Object.freeze({
         sha256: '7fefc5441fae0dddf91ccb2177e99fe77e8ec01fe7c054f89d5a7601816ce971',
         repo: 'sb3-creator',
         fields: [/"generator":\s*\{\s*"repository":\s*"CrispStrobe\/sb3-creator",\s*"head":\s*"([0-9a-f]{40})"/g]
+    },
+    'docs/receipts/crispbasic-live-pin-source-20261129.json': {
+        sha256: 'e859d58bcd714d97ca68d7ff36ca459b9b52f3b7068ff196b8100e6a3ed80d7f',
+        repo: 'crispbasic',
+        fields: [/"qualification":\s*\{\s*"inputs":\s*\{[^}]*"supplierHead":\s*"([0-9a-f]{40})"/g]
     }
 });
 
@@ -894,6 +899,29 @@ test('supplier source comparisons preserve exact evidence without admitting arbi
         const wrongSupplier = {...sourceKnown, history: new Map(shas.map(sha => [sha, 'bw-circuit-ui']))};
         assert.throws(() => judgeFile(file, text, wrongSupplier), /wrong repository/);
     }
+});
+
+test('a rejected CrispBasic sync source does not exempt the receipt installed-pin declaration', () => {
+    const file = 'docs/receipts/crispbasic-live-pin-source-20261129.json';
+    const text = readFileSync(path.join(ROOT, file), 'utf8');
+    const receipt = JSON.parse(text), inputs = receipt.qualification.inputs;
+    const capturedPins = JSON.parse(gitReadingContent(ROOT, 'show', `${receipt.base}:vendor-pins.json`));
+    assert.notEqual(inputs.supplierHead, inputs.installedPin, 'the refused source differs from the installed pin');
+    assert.equal(inputs.installedPin, capturedPins.crispbasic, 'the capture names the pin installed at its actual base revision');
+    const sourceKnown = {
+        current: new Set([inputs.installedPin]), previous: new Map(),
+        history: new Map([[inputs.supplierHead, 'crispbasic'], [inputs.installedPin, 'crispbasic']])
+    };
+    const spans = historicalSupplierSourceSpans(file, text, sourceKnown);
+    assert.equal(spans.length, 1);
+    assert.equal(text.slice(spans[0], spans[0] + 40), inputs.supplierHead,
+        'only the rejected qualification source receives the historical role');
+    assert.deepEqual(judgeFile(file, text, sourceKnown), []);
+    const neverInstalled = {...sourceKnown, current: new Set()};
+    const findings = judgeFile(file, text, neverInstalled);
+    assert.equal(findings.length, 1, 'the separate installed pin declaration is still judged');
+    assert.equal(findings[0].sha, inputs.installedPin);
+    assert.match(findings[0].was, /never a pin/);
 });
 
 test('three exact historical CUI occurrences are previous-pin roles, not code-file exemptions', () => {
