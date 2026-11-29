@@ -1,3 +1,4 @@
+import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl, cuteMouseDownload} from './imgedit-dos.js';
 import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl, cwsdpmiDownload} from './gifsicle-dos.js';
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
@@ -122,6 +123,11 @@ export const libraryMedia = [
         licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
+    {id: 'imgedit-dos', title: 'ImgEdit (DOS)', machine: 'i80386', license: 'BSD-3-Clause',
+        licenseFile: imgEditLicenseUrl, freedosGuest: createImgEditMachine, freedosHelp: 'imgEditHelp',
+        guestPackage: {url: imgEditDownload, title: 'FreeDOS ImgEdit ZIP', localOnly: true},
+        guestFile: {label: 'cuteMousePackage', accept: '.zip', testId: 'bw-mm-cutemouse-package', required: true},
+        supportSource: {title: 'CuteMouse 2.1 beta 4 ZIP', url: cuteMouseDownload}},
     {id: 'gifsicle-dos', title: 'gifsicle 1.92a (DOS)', machine: 'i80386', license: 'GPL-2.0-only',
         licenseFile: gifsicleLicenseUrl, freedosGuest: createGifsicleMachine, freedosHelp: 'gifsicleHelp',
         guestPackage: {url: gifsicleDownload, title: 'FreeDOS gifsicle ZIP', localOnly: true},

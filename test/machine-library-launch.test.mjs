@@ -389,3 +389,24 @@ test('the DOS GIF lesson requires the two pinned, user-supplied ZIPs', async () 
     assert.match(gifsicleCommand, /--delay=8 ONE\.GIF --delay=24 TWO\.GIF.*--output=DEMO\.GIF$/);
     await assert.rejects(createGifsicleMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
+
+test('ImgEdit mounts its own 24x24 indexed sprite and requires the mouse driver ZIP', async () => {
+    const {createImgEditMachine, imgEditStarterBmp} = await import('../overlay/scratch-gui/src/lib/bw-machines/imgedit-dos.js');
+    const item = libraryMedia.find(entry => entry.id === 'imgedit-dos');
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'BSD-3-Clause');
+    assert.equal(item.freedosGuest, createImgEditMachine);
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    await assert.rejects(createImgEditMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
+
+    const bmp = imgEditStarterBmp();
+    const header = new DataView(bmp.buffer);
+    const pixels = bmp.subarray(header.getUint32(10, true));
+    assert.deepEqual([...bmp.subarray(0, 2)], [0x42, 0x4d]);
+    assert.deepEqual([header.getInt32(18, true), header.getInt32(22, true), header.getUint16(28, true)], [24, 24, 8]);
+    assert.equal(header.getUint32(2, true), bmp.length);
+    assert.equal(pixels.length, 24 * 24);
+    assert.equal(pixels.filter(index => index === 1).length, 13);
+    assert.equal(pixels.filter(index => index === 0).length, 24 * 24 - 13);
+});
