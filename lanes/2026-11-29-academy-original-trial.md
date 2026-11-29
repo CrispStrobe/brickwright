@@ -114,8 +114,12 @@ Local acceptance at source commit
 [Qualification metadata](../docs/academy-trial/2026-11-29/qualification.json),
 [raw browser receipt](../docs/academy-trial/2026-11-29/result.json) and
 [focused-test log](../docs/academy-trial/2026-11-29/focused-tests.log) preserve
-the source tree, hashes, browser/flags, results and limits. The final receipt
-commit adds documentation only to that qualified product source. Normal
+the source tree, hashes, browser/flags, results and limits. The initial receipt
+commit adds documentation only to that qualified product source. Hosted CI
+then found a missing production ownership helper in the generated BASIC
+browser shell. The narrow helper repair and its 87 passing consumer checks
+are recorded in [the CI repair receipt](../docs/academy-trial/2026-11-29/ci-harness-repair.json);
+all 66 previously qualified product file hashes remain unchanged. Normal
 automatic final-head GitHub qualification remains the landing gate; no
 duplicate workflow is manually dispatched.
 
