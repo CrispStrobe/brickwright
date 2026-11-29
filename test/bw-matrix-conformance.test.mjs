@@ -20,6 +20,7 @@ import {join} from 'node:path';
 
 import {REPO} from './helpers/bw-integrated.mjs';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {
     DEVICES, DEVICE_GROUPS, deviceGroupsFor, LANGUAGES, CELLS, STATUS, EVIDENCE, deviceById, isNativeNull, cell,
     DEVICE_GROUP_CORE} from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
@@ -259,10 +260,11 @@ const riscvLocalC = (() => {
 
 // ---- the C emitter ----------------------------------------------------------
 
-test('generateC emits exactly the cores whose families have a lowered-via-C path', () => {
-    const start = creator.indexOf('    generateC(project = this.project');
-    const head = creator.slice(start, start + 4000);
-    const cores = new Set([...head.matchAll(/part\.core === '([a-z0-9]+)'/g)].map(x => x[1]));
+const assertCEmitterMatrix = head => {
+    assert.ok(head.startsWith('generateC(project = this.project, opts = {}) {'), 'the actual generateC method is selected');
+    const selections = [...head.matchAll(/this\._core = ([\s\S]*?);/g)];
+    assert.equal(selections.length, 1, 'generateC has exactly one device-core selection');
+    const cores = new Set([...selections[0][1].matchAll(/part\.core === '([a-z0-9]+)'/g)].map(x => x[1]));
     // 8051 is the default branch, so it never appears as `=== '8051'`.
     assert.ok(cores.has('arduino') && cores.has('rp2040') && cores.has('w65c02') && cores.has('z80'), `generateC core set moved: ${[...cores]}`);
     const coreForFamily = {'8051': '8051', avr: 'arduino', rp2040: 'rp2040', w65c02: 'w65c02', z80: 'z80'};
@@ -271,11 +273,30 @@ test('generateC emits exactly the cores whose families have a lowered-via-C path
         assert.ok(viaC, `${fam}: generateC has a ${core} core but the matrix has no lowered-via-C path`);
     }
     // stm32 rides the arm core, which is selected by part.core === 'rp2040' → 'arm' plus stm32f030 handling
-    assert.ok(head.includes("'stm32f030'") || creator.includes("core === 'arm'"), 'the ARM/STM32 C path moved');
+    assert.ok(head.includes("'stm32f030'") || head.includes("core === 'arm'"), 'the ARM/STM32 C path moved');
     for (const fam of ['microbit', 'samd51']) {
         assert.ok(!CELLS[fam].pseudocode.lowered.some(l => l.via === 'c' && l.status === STATUS.SHIPPED), `${fam}: generateC refuses this core, the matrix claims C`);
     }
+};
+
+test('generateC emits exactly the cores whose families have a lowered-via-C path', () => {
+    // Native function source supplies the complete method boundary, including
+    // defaults, strings and regular expressions; new early routes cannot push
+    // the device selector out of an arbitrary character window.
+    const head = SB3Creator.prototype.generateC.toString();
+    assert.ok(creator.includes(head), 'the imported method is the tracked supplier source');
+    assertCEmitterMatrix(head);
 });
+
+for (const core of ['arduino', 'rp2040', 'w65c02', 'z80']) {
+    test(`the C-emitter matrix guard rejects a missing ${core} selection`, () => {
+        const head = SB3Creator.prototype.generateC.toString();
+        const needle = `part.core === '${core}'`;
+        assert.equal(head.split(needle).length, 2, 'the mutation targets exactly one real selector');
+        assert.throws(() => assertCEmitterMatrix(head.replace(needle, "part.core === 'unqualified'")),
+            /generateC core set moved/);
+    });
+}
 
 // ---- readers ----------------------------------------------------------------
 
