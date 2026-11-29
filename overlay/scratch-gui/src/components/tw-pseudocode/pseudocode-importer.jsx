@@ -4459,7 +4459,7 @@ ${pseudo}`;
             this.setState({lang: to, output: null, status: '', emptyTabOffer: null});
             return;
         }
-        if (existing || !src || !src.trim()) {
+        if (existing || !hasSource(src, sourceLang)) {
             this.setState({...this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage(document, to,
                 {runtime: this.codeRuntimeFor(to, document.target)})), this.state, to),
                 output: null, status: '', emptyTabOffer: null});
@@ -6341,8 +6341,9 @@ ${pseudo}`;
         }
         try {
             const current = this.activeCode();
-            const text = this._basicNumberingEdit?.result === current && this._basicNumberingEdit.enabled !== enabled ?
-                this._basicNumberingEdit.original : editBasicLineNumbers(current, enabled);
+            const previous = this._basicNumberingEdit;
+            const canUndo = previous?.result === current && previous.original !== current && previous.enabled !== enabled;
+            const text = canUndo ? previous.original : editBasicLineNumbers(current, enabled);
             this._basicNumberingEdit = {result: text, original: current, enabled};
             this.setActiveCode(text, () => this.setGenOpt(patch, {quiet: true}));
         } catch (error) {

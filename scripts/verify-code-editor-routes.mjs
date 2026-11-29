@@ -52,7 +52,9 @@ try {
     await profile.selectOption('crispbasic');
     await typeIntoEditor(page, 'PRINT "Hallo"');
     const row = page.getByTestId('bw-basic-options-row');
-    await row.getByTestId('bw-basic-line-numbers').check();
+    const lineNumbers = row.getByTestId('bw-basic-line-numbers');
+    if (await lineNumbers.isChecked()) await lineNumbers.uncheck();
+    await lineNumbers.check();
     await waitSource('1 PRINT "Hallo"');
     await row.getByTestId('bw-basic-line-numbers').uncheck();
     await waitSource('PRINT "Hallo"');
@@ -93,6 +95,8 @@ try {
     }
     for (const [id, device] of [['bbc', 'z80'], ['ms', 'eater6502'], ['i8086', 'i8086'],
         ['i8086-dos', 'i8086'], ['i8086-ubasic', 'i8086']]) {
+        const option = profile.locator(`option[value="${id}"]`);
+        if (await option.isDisabled()) await profile.selectOption('__all_profiles__');
         await profile.selectOption(id);
         assert.equal(await picker.inputValue(), device);
         assert.match(await source.innerText(), /PRINT "Hallo"/);

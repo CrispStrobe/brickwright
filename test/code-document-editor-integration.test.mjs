@@ -178,6 +178,22 @@ test('a Code target change releases the DOS runner and selects the Pico debugger
     assert.equal(releases, 1, 'a language change preserves independently opened media');
 });
 
+test('unchecking an already unnumbered BASIC draft still allows adding line numbers', () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'changeBasicLineNumbers (enabled) {'));
+    const editor = new Editor();
+    let code = 'PRINT "Hallo"';
+    editor.codeDocumentSnapshot = () => ({lang: 'basic'});
+    editor.activeCode = () => code;
+    editor.setGenOpt = () => {};
+    editor.setActiveCode = (text, callback) => { code = text; callback(); };
+    editor.changeBasicLineNumbers(false);
+    assert.equal(code, 'PRINT "Hallo"');
+    editor.changeBasicLineNumbers(true);
+    assert.equal(code, '1 PRINT "Hallo"');
+    editor.changeBasicLineNumbers(false);
+    assert.equal(code, 'PRINT "Hallo"');
+});
+
 test('Pico Python shows executable MicroPython and preserves active-low GPIO', async () => {
     const code = 'DEVICE PICO\nPIN led1 = GP25 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1\n';
     const {editor} = fixture({code, target: 'pico'});
