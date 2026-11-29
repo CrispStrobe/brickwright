@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {waitForBlocksLoaded} from '../scripts/lib-code-actions.mjs';
+import {waitForBlocksLoaded, dismissConversionReport} from '../scripts/lib-code-actions.mjs';
 
 function fixture ({status = 'Blocks loaded.', history = [], open = false,
     missingCurrent = false, blockedInfo = false, onStatusWait} = {}) {
@@ -157,5 +157,178 @@ for (const [name, deadlines] of drivers) {
             node.callee.type === 'MemberExpression' && node.callee.property.name === 'getByText' &&
             node.arguments[0]?.value === 'Blocks loaded.');
         assert.equal(hiddenStatusReads.length, 0, 'no remaining closed-popup status text query');
+    });
+}
+
+// Exercise the numeric driver's actual dismissal assertions. Importing the
+// whole driver would start its server and official compiler journey; this
+// balanced AST block retains the real helper call and every dismissal assertion.
+const numericSource = readFileSync(new URL('../scripts/verify-arcade-numeric-authoring-gui.mjs', import.meta.url), 'utf8');
+const numericAst = parse(numericSource, {ecmaVersion: 'latest', sourceType: 'module'});
+const dismissalBlock = nodes(numericAst).find(node => node.type === 'BlockStatement' && node.body.some(statement =>
+    statement.type === 'VariableDeclaration' && statement.declarations.some(declaration => declaration.id.name === 'dismissal')));
+assert.ok(dismissalBlock, 'the numeric journey must retain its dismissal proof');
+const runDriverDismissal = new Function('page', 'panel', 'dismissConversionReport', 'assert', 'report',
+    'return (async () => {' + numericSource.slice(dismissalBlock.start + 1, dismissalBlock.end - 1) +
+    '; return dismissal; })();');
+
+/** A controlled public DOM/locator boundary, including stable node identity.
+ * The real helper supplies every DOM read and click; this fixture only controls
+ * how the public dismissal commits. It is not a complete-editor browser pass.
+ */
+function dismissalFixture ({history = true, duplicateText = false, commit = 'selected', delayed = false} = {}) {
+    let root;
+    const element = (tagName, attributes = {}, text = '') => ({
+        tagName, attributes, text, children: [], parentElement: null,
+        get isConnected () { return this === root || Boolean(this.parentElement?.isConnected); },
+        get textContent () { return this.text + this.children.map(child => child.textContent).join(''); },
+        hasAttribute (name) { return Object.hasOwn(this.attributes, name); },
+        matches (selector) {
+            if (selector === 'details') return this.tagName === 'details';
+            if (selector === '[data-code-notice]') return this.hasAttribute('data-code-notice');
+            const testId = /^\[data-testid="([^"]+)"\]$/.exec(selector);
+            assert.ok(testId, 'the snapshot must use only the expected public selectors');
+            return this.attributes['data-testid'] === testId[1];
+        },
+        closest (selector) { return this.matches(selector) ? this : this.parentElement?.closest(selector) || null; },
+        querySelector (selector) {
+            for (const child of this.children) {
+                if (child.matches(selector)) return child;
+                const found = child.querySelector(selector);
+                if (found) return found;
+            }
+            return null;
+        }
+    });
+    const append = (parent, child) => { parent.children.push(child); child.parentElement = parent; return child; };
+    const remove = node => {
+        node.parentElement.children.splice(node.parentElement.children.indexOf(node), 1);
+        node.parentElement = null;
+    };
+    root = element('main');
+    const container = append(root, element('section'));
+    append(container, element('div', {}, 'Notices'));
+    const reportRow = text => {
+        const row = append(container, element('div', {'data-code-notice': ''}));
+        const report = append(row, element('details', {}, text));
+        const button = append(row, element('button', {}, '×'));
+        return {row, report, button};
+    };
+    const selected = reportRow('Conversion report: Blocks → Arcade export');
+    const retained = [];
+    if (history) {
+        retained.push(append(container, element('div', {'data-code-notice': ''}, 'Blocks loaded.')));
+        retained.push(reportRow(duplicateText ? selected.report.textContent : 'Conversion report: Pseudocode → Blocks').row);
+        retained.push(reportRow('Conversion report: Blocks → Code').row);
+    }
+    const promote = () => {
+        const reports = container.children.flatMap(row => row.children.filter(node => node.tagName === 'details'));
+        for (const report of reports) {
+            delete report.attributes['data-testid'];
+            delete report.parentElement.children.at(-1).attributes['data-testid'];
+        }
+        const current = commit === 'wrong-promotion' && !selected.report.isConnected ? reports.at(-1) : reports[0];
+        if (current) {
+            current.attributes['data-testid'] = 'bw-conversion-report';
+            current.parentElement.children.at(-1).attributes['data-testid'] = 'bw-dismiss-conversion-report';
+        }
+    };
+    promote();
+    const apply = () => {
+        if (commit === 'none') return;
+        if (commit === 'older') remove(retained[1]);
+        else if (commit === 'clear-all' || retained.length === 0) remove(container);
+        else {
+            remove(selected.row);
+            if (commit === 'lose-older') remove(retained[1]);
+            if (commit === 'rewrite-older') retained[1].children[0].text = 'Changed historical report';
+        }
+        if (container.isConnected) promote();
+    };
+    const events = [];
+    let snapshot, pending = false, disposed = 0;
+    const handle = {
+        async evaluate (read) { return read(snapshot); },
+        async dispose () { disposed++; }
+    };
+    const panel = {
+        async evaluateHandle (read) {
+            events.push('snapshot');
+            snapshot = read(container.querySelector('[data-testid="bw-conversion-report"]'));
+            return handle;
+        },
+        async count () {
+            return Number(container.isConnected && Boolean(container.querySelector('[data-testid="bw-conversion-report"]')));
+        }
+    };
+    const page = {
+        getByTestId (id) {
+            assert.equal(id, 'bw-dismiss-conversion-report');
+            return {async click () {
+                assert.equal(container.querySelector('[data-testid="bw-dismiss-conversion-report"]'), selected.button);
+                events.push('public-dismiss');
+                if (delayed) pending = true;
+                else apply();
+            }};
+        },
+        async waitForFunction (...args) {
+            assert.equal(args.length, 2, 'retain the existing Playwright default deadline without an override');
+            const [read, actualHandle] = args;
+            assert.equal(actualHandle, handle, 'the wait must retain the captured report identity');
+            const initial = read(snapshot);
+            events.push(initial ? 'detached' : 'attached');
+            if (pending) { pending = false; apply(); }
+            assert.equal(read(snapshot), true, 'the selected report must actually detach');
+        }
+    };
+    return {page, panel, selected, retained, events, disposed: () => disposed};
+}
+
+async function exerciseDismissal (fixture) {
+    const report = {refusalReporting: {}};
+    const result = await runDriverDismissal(fixture.page, fixture.panel, dismissConversionReport, assert, report);
+    assert.equal(report.refusalReporting.dismissal, result);
+    return result;
+}
+
+test('dismissing the inspected report preserves and promotes older notice nodes', async () => {
+    const f = dismissalFixture();
+    const result = await exerciseDismissal(f);
+    assert.equal(result.selectedReportCount, 0);
+    assert.equal(await f.panel.count(), 1, 'the latest-report locator now observes retained history');
+    assert.ok(f.retained.every(node => node.isConnected));
+    assert.deepEqual(f.events, ['snapshot', 'public-dismiss', 'detached']);
+    assert.equal(f.disposed(), 1);
+});
+
+test('a report with identical historical text is dismissed by element identity', async () => {
+    const f = dismissalFixture({duplicateText: true});
+    await exerciseDismissal(f);
+    assert.equal(await f.panel.count(), 1);
+    assert.equal(f.retained[1].children[0].textContent, f.selected.report.textContent);
+});
+
+test('a delayed render is awaited under the unchanged default deadline', async () => {
+    const f = dismissalFixture({delayed: true});
+    await exerciseDismissal(f);
+    assert.deepEqual(f.events, ['snapshot', 'public-dismiss', 'attached']);
+    assert.equal(f.disposed(), 1);
+});
+
+test('dismissing the sole report unmounts the empty notice history', async () => {
+    const f = dismissalFixture({history: false});
+    const result = await exerciseDismissal(f);
+    assert.equal(result.historyConnected, false);
+    assert.equal(result.remainingNoticeCount, 0);
+    assert.equal(await f.panel.count(), 0);
+    assert.equal(f.selected.row.parentElement.children.includes(f.selected.row), true,
+        'the detached section still owns its DOM descendants; they are not live notice rows');
+});
+
+for (const commit of ['none', 'older', 'clear-all', 'lose-older', 'rewrite-older', 'wrong-promotion']) {
+    test('the actual numeric dismissal proof refuses ' + commit, async () => {
+        const f = dismissalFixture({commit});
+        await assert.rejects(exerciseDismissal(f), {code: 'ERR_ASSERTION'});
+        assert.equal(f.disposed(), 1, 'the captured DOM handle is released on refusal');
     });
 }

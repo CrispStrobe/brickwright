@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-29T01:58:55.741524+00:00",
+  "phase": "Independently reviewed source checkpoint; fresh full hosted qualification is required",
+  "qualification": {
+    "base": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+    "baseTree": "b4a1b3c74413d711479f10d0dd3d31e2cfbe6d4c",
+    "diagnosis": "The current conversion-report test ID is assigned to the first retained report. Dismissing the selected export report correctly removes that node and promotes an older report; the old generic locator count therefore remains one.",
+    "source": {
+      "importerBlob": "da71f05132fa0cfc708e0dd9787ae1998626bbca",
+      "actualMethods": [
+        "dismissCodeNotice",
+        "renderCodeInfo"
+      ],
+      "react": "16.14.0",
+      "babel": "7.26.0",
+      "actualMethodReproduction": {
+        "selectedReportRemoved": true,
+        "genericLatestReportCountAfterDismissal": 1,
+        "olderNoticeIdsRetained": [
+          2,
+          1
+        ],
+        "conversionReportCleared": true,
+        "originalCountAssertionFails": true,
+        "boundary": "Actual source methods mounted with locked React/test-renderer; surrounding Popup was a section fixture. This is a method-level reproduction, not the complete production editor."
+      },
+      "actualRenderProof": {
+        "sourceBlob": "da71f05132fa0cfc708e0dd9787ae1998626bbca",
+        "react": "16.14.0",
+        "babel": "7.26.0",
+        "boundary": "Actual handler and renderer mounted with locked React; the surrounding Popup is a section fixture.",
+        "results": [
+          {
+            "history": true,
+            "selectedReportNodeCount": 0,
+            "genericCurrentReportCount": 1,
+            "historySectionCount": 1,
+            "retainedNoticeIds": [
+              2,
+              1
+            ],
+            "currentReportText": "Conversion report: Pseudocode \u2192 Blocks"
+          },
+          {
+            "history": false,
+            "selectedReportNodeCount": 0,
+            "genericCurrentReportCount": 0,
+            "historySectionCount": 0,
+            "retainedNoticeIds": [],
+            "currentReportText": null
+          }
+        ]
+      }
+    },
+    "failedHostedEvidence": [
+      {
+        "head": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+        "run": 46210625881,
+        "job": 141187502227,
+        "artifact": 15289974584,
+        "artifactSha256": "46478f8e94583892154f3d8c3ca4242b5653abf0d83c373c3e554a0fc2594e33"
+      },
+      {
+        "head": "6659d9eae662e75a1f05d9e4569bacd80b61135d",
+        "run": 46210637633,
+        "job": 141187169668,
+        "artifact": 15290415914,
+        "artifactSha256": "a3af4d77978d5ea1525c89131f2ac75a345520ced11679c8f15d62b80df10e77"
+      }
+    ],
+    "files": [
+      {
+        "path": "scripts/lib-code-actions.mjs",
+        "mode": "100644",
+        "gitBlob": "5863906c9dbe3efed260426245e0e748a0b95e3d",
+        "bytes": 5631
+      },
+      {
+        "path": "scripts/verify-arcade-numeric-authoring-gui.mjs",
+        "mode": "100644",
+        "gitBlob": "a641d13db0348c49cdb7c09e79f307aa189d35d9",
+        "bytes": 57404
+      },
+      {
+        "path": "test/arcade-code-status-ui.test.mjs",
+        "mode": "100644",
+        "gitBlob": "94b303c70a9a4bb698b7d2cb1c0003067991e3e6",
+        "bytes": 17355
+      }
+    ],
+    "assertionCorrection": "Replace the erroneous count of the generic latest-report alias with absence of the originally inspected DOM node and its notice row. Preserve every older notice node/text and verify promotion of the next report.",
+    "focusedTests": {
+      "passed": 42,
+      "failed": 0,
+      "skipped": 0,
+      "existingStatusCases": 12,
+      "newDismissalCases": 10,
+      "unchangedProvenanceCases": 20
+    },
+    "negativeCases": [
+      "no dismissal",
+      "older report dismissed instead",
+      "all notices cleared",
+      "older notice lost",
+      "older notice text rewritten",
+      "wrong older report promoted"
+    ],
+    "mechanicalProof": {
+      "otherFourDriversByteIdentical": true,
+      "numericReversesExactlyAfterImportAndDismissalBlockOnly": true,
+      "existingHelperBytesPreserved": true,
+      "originalStatusTestsPreservedExceptImport": true,
+      "existingDeadlineExpressionsPreserved": 30,
+      "newConditionalWait": "Uses the unchanged Playwright default; no timeout override, fixed sleep or application-state write."
+    },
+    "shapeFindings": {
+      "baseline": 0,
+      "candidate": 0
+    },
+    "hostedQualification": "The new complete five-driver official authoring job has not run on this local candidate. Prior failed jobs reached only numeric; no later-driver success is claimed.",
+    "emptyHistory": "The production conditional unmount is reproduced with the actual renderer. The helper counts only connected rows, observes no current report in a detached section, and expects section connectivity only while retained notices remain."
+  },
+  "independentReview": {
+    "blobs": {
+      "scripts/lib-code-actions.mjs": "5863906c9dbe3efed260426245e0e748a0b95e3d",
+      "scripts/verify-arcade-numeric-authoring-gui.mjs": "a641d13db0348c49cdb7c09e79f307aa189d35d9",
+      "test/arcade-code-status-ui.test.mjs": "94b303c70a9a4bb698b7d2cb1c0003067991e3e6"
+    },
+    "existingHelperPrefixUnchanged": true,
+    "reversingImportAndDismissalBlockRecoversEntireOriginalDriver": true,
+    "existingTestBodiesUnchanged": true,
+    "semanticExtraction": "entire explicit lexical AST block containing dismissal declaration",
+    "unrelatedDeadlinesUnchanged": true,
+    "independentSuite": {
+      "base": "5c3cd7b2782d4932052a3aa9c15ed1426edff634",
+      "blobs": {
+        "scripts/lib-code-actions.mjs": "5863906c9dbe3efed260426245e0e748a0b95e3d",
+        "scripts/verify-arcade-numeric-authoring-gui.mjs": "a641d13db0348c49cdb7c09e79f307aa189d35d9",
+        "test/arcade-code-status-ui.test.mjs": "94b303c70a9a4bb698b7d2cb1c0003067991e3e6"
+      },
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=tap",
+        "test/arcade-code-status-ui.test.mjs",
+        "test/arcade-numeric-provenance.test.mjs",
+        "test/arcade-official-authoring-provenance.test.mjs"
+      ],
+      "exit": 0,
+      "tap": "/workspace/scratch/26da84f743a7/common-corrections-independent-review/arcade-final-full-suite.tap",
+      "summary": [
+        "  duration_ms: 1.692618",
+        "  type: 'test'",
+        "  ...",
+        "1..42",
+        "# tests 42",
+        "# suites 0",
+        "# pass 42",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 332.925242"
+      ]
+    },
+    "actualRenderProof": {
+      "sourceBlob": "da71f05132fa0cfc708e0dd9787ae1998626bbca",
+      "react": "16.14.0",
+      "babel": "7.26.0",
+      "boundary": "Actual handler and renderer mounted with locked React; the surrounding Popup is a section fixture.",
+      "results": [
+        {
+          "history": true,
+          "selectedReportNodeCount": 0,
+          "genericCurrentReportCount": 1,
+          "historySectionCount": 1,
+          "retainedNoticeIds": [
+            2,
+            1
+          ],
+          "currentReportText": "Conversion report: Pseudocode \u2192 Blocks"
+        },
+        {
+          "history": false,
+          "selectedReportNodeCount": 0,
+          "genericCurrentReportCount": 0,
+          "historySectionCount": 0,
+          "retainedNoticeIds": [],
+          "currentReportText": null
+        }
+      ]
+    }
+  },
+  "candidateTap": "\u2714 closed Info is opened, the latest completion is observed, and the public Close control restores it (3.374133ms)\n\u2714 an already-open Info popup remains open until the exact completion is read (0.370579ms)\n\u2714 a later current notice is observed while Info is open (0.366844ms)\n\u2714 historical success cannot satisfy a pending, failed or merely similar current status (2.14642ms)\n\u2714 a missing current notice cannot be replaced by a retained historical success (0.316538ms)\n\u2714 a blocked public Info control refuses completion even when its hidden status is successful (0.298991ms)\n\u2714 the existing explicit 60-second or Playwright-default status deadline is passed through unchanged (0.354104ms)\n\u2714 verify-arcade-numeric-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline (40.796897ms)\n\u2714 verify-arcade-event-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline (12.597844ms)\n\u2714 verify-arcade-live-font-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline (6.718731ms)\n\u2714 verify-arcade-controller-repeat-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline (8.034718ms)\n\u2714 verify-arcade-owned-image-authoring-browser.mjs: every original status wait uses the public helper with its unchanged deadline (9.765249ms)\n\u2714 dismissing the inspected report preserves and promotes older notice nodes (1.326712ms)\n\u2714 a report with identical historical text is dismissed by element identity (0.249357ms)\n\u2714 a delayed render is awaited under the unchanged default deadline (0.256918ms)\n\u2714 dismissing the sole report unmounts the empty notice history (0.189927ms)\n\u2714 the actual numeric dismissal proof refuses none (0.566585ms)\n\u2714 the actual numeric dismissal proof refuses older (0.211499ms)\n\u2714 the actual numeric dismissal proof refuses clear-all (0.235336ms)\n\u2714 the actual numeric dismissal proof refuses lose-older (0.151849ms)\n\u2714 the actual numeric dismissal proof refuses rewrite-older (0.212771ms)\n\u2714 the actual numeric dismissal proof refuses wrong-promotion (0.24545ms)\n\u2714 the official numeric GUI verifier admits the exact current repository run URL (14.103316ms)\n\u2714 the official verifier rejects former, foreign and lookalike repository run URLs (20.411839ms)\n\u2714 the run URL remains bound to the exact numeric receipt run ID (22.293549ms)\n\u2714 source, producer, SDK and archive identities remain mandatory beside the repository check (24.189831ms)\n\u2714 all producer-URL fixtures are drivers of the mandatory official Arcade job (2.976242ms)\n\u2714 verify-arcade-numeric-authoring-gui.mjs: accepts the official producer URL observed in hosted Build (2.931946ms)\n\u2714 verify-arcade-numeric-authoring-gui.mjs: rejects a different repository, host or run identity (8.945783ms)\n\u2714 verify-arcade-numeric-authoring-gui.mjs: restoring the former repository reproduces the hosted failure (1.272611ms)\n\u2714 verify-arcade-event-authoring-gui.mjs: accepts the official producer URL observed in hosted Build (1.188684ms)\n\u2714 verify-arcade-event-authoring-gui.mjs: rejects a different repository, host or run identity (6.802317ms)\n\u2714 verify-arcade-event-authoring-gui.mjs: restoring the former repository reproduces the hosted failure (1.027972ms)\n\u2714 verify-arcade-live-font-authoring-gui.mjs: accepts the official producer URL observed in hosted Build (1.008843ms)\n\u2714 verify-arcade-live-font-authoring-gui.mjs: rejects a different repository, host or run identity (6.968648ms)\n\u2714 verify-arcade-live-font-authoring-gui.mjs: restoring the former repository reproduces the hosted failure (1.053329ms)\n\u2714 verify-arcade-owned-image-authoring-browser.mjs: accepts the official producer URL observed in hosted Build (1.026409ms)\n\u2714 verify-arcade-owned-image-authoring-browser.mjs: rejects a different repository, host or run identity (6.960826ms)\n\u2714 verify-arcade-owned-image-authoring-browser.mjs: restoring the former repository reproduces the hosted failure (0.98087ms)\n\u2714 verify-arcade-controller-repeat-authoring-gui.mjs: accepts the official producer URL observed in hosted Build (0.912538ms)\n\u2714 verify-arcade-controller-repeat-authoring-gui.mjs: rejects a different repository, host or run identity (8.2549ms)\n\u2714 verify-arcade-controller-repeat-authoring-gui.mjs: restoring the former repository reproduces the hosted failure (1.186421ms)\n\u2139 tests 42\n\u2139 suites 0\n\u2139 pass 42\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 316.167345\n",
+  "independentTap": "TAP version 13\n# Subtest: closed Info is opened, the latest completion is observed, and the public Close control restores it\nok 1 - closed Info is opened, the latest completion is observed, and the public Close control restores it\n  ---\n  duration_ms: 2.454339\n  type: 'test'\n  ...\n# Subtest: an already-open Info popup remains open until the exact completion is read\nok 2 - an already-open Info popup remains open until the exact completion is read\n  ---\n  duration_ms: 0.356439\n  type: 'test'\n  ...\n# Subtest: a later current notice is observed while Info is open\nok 3 - a later current notice is observed while Info is open\n  ---\n  duration_ms: 0.366945\n  type: 'test'\n  ...\n# Subtest: historical success cannot satisfy a pending, failed or merely similar current status\nok 4 - historical success cannot satisfy a pending, failed or merely similar current status\n  ---\n  duration_ms: 1.966451\n  type: 'test'\n  ...\n# Subtest: a missing current notice cannot be replaced by a retained historical success\nok 5 - a missing current notice cannot be replaced by a retained historical success\n  ---\n  duration_ms: 0.314956\n  type: 'test'\n  ...\n# Subtest: a blocked public Info control refuses completion even when its hidden status is successful\nok 6 - a blocked public Info control refuses completion even when its hidden status is successful\n  ---\n  duration_ms: 0.31781\n  type: 'test'\n  ...\n# Subtest: the existing explicit 60-second or Playwright-default status deadline is passed through unchanged\nok 7 - the existing explicit 60-second or Playwright-default status deadline is passed through unchanged\n  ---\n  duration_ms: 0.334205\n  type: 'test'\n  ...\n# Subtest: verify-arcade-numeric-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\nok 8 - verify-arcade-numeric-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\n  ---\n  duration_ms: 36.327937\n  type: 'test'\n  ...\n# Subtest: verify-arcade-event-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\nok 9 - verify-arcade-event-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\n  ---\n  duration_ms: 14.776529\n  type: 'test'\n  ...\n# Subtest: verify-arcade-live-font-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\nok 10 - verify-arcade-live-font-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\n  ---\n  duration_ms: 6.222864\n  type: 'test'\n  ...\n# Subtest: verify-arcade-controller-repeat-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\nok 11 - verify-arcade-controller-repeat-authoring-gui.mjs: every original status wait uses the public helper with its unchanged deadline\n  ---\n  duration_ms: 7.799015\n  type: 'test'\n  ...\n# Subtest: verify-arcade-owned-image-authoring-browser.mjs: every original status wait uses the public helper with its unchanged deadline\nok 12 - verify-arcade-owned-image-authoring-browser.mjs: every original status wait uses the public helper with its unchanged deadline\n  ---\n  duration_ms: 9.728412\n  type: 'test'\n  ...\n# Subtest: dismissing the inspected report preserves and promotes older notice nodes\nok 13 - dismissing the inspected report preserves and promotes older notice nodes\n  ---\n  duration_ms: 1.321387\n  type: 'test'\n  ...\n# Subtest: a report with identical historical text is dismissed by element identity\nok 14 - a report with identical historical text is dismissed by element identity\n  ---\n  duration_ms: 0.207934\n  type: 'test'\n  ...\n# Subtest: a delayed render is awaited under the unchanged default deadline\nok 15 - a delayed render is awaited under the unchanged default deadline\n  ---\n  duration_ms: 0.226162\n  type: 'test'\n  ...\n# Subtest: dismissing the sole report unmounts the empty notice history\nok 16 - dismissing the sole report unmounts the empty notice history\n  ---\n  duration_ms: 0.177148\n  type: 'test'\n  ...\n# Subtest: the actual numeric dismissal proof refuses none\nok 17 - the actual numeric dismissal proof refuses none\n  ---\n  duration_ms: 0.3042\n  type: 'test'\n  ...\n# Subtest: the actual numeric dismissal proof refuses older\nok 18 - the actual numeric dismissal proof refuses older\n  ---\n  duration_ms: 0.201374\n  type: 'test'\n  ...\n# Subtest: the actual numeric dismissal proof refuses clear-all\nok 19 - the actual numeric dismissal proof refuses clear-all\n  ---\n  duration_ms: 0.193983\n  type: 'test'\n  ...\n# Subtest: the actual numeric dismissal proof refuses lose-older\nok 20 - the actual numeric dismissal proof refuses lose-older\n  ---\n  duration_ms: 0.160723\n  type: 'test'\n  ...\n# Subtest: the actual numeric dismissal proof refuses rewrite-older\nok 21 - the actual numeric dismissal proof refuses rewrite-older\n  ---\n  duration_ms: 0.239872\n  type: 'test'\n  ...\n# Subtest: the actual numeric dismissal proof refuses wrong-promotion\nok 22 - the actual numeric dismissal proof refuses wrong-promotion\n  ---\n  duration_ms: 0.242596\n  type: 'test'\n  ...\n# Subtest: the official numeric GUI verifier admits the exact current repository run URL\nok 23 - the official numeric GUI verifier admits the exact current repository run URL\n  ---\n  duration_ms: 23.857842\n  type: 'test'\n  ...\n# Subtest: the official verifier rejects former, foreign and lookalike repository run URLs\nok 24 - the official verifier rejects former, foreign and lookalike repository run URLs\n  ---\n  duration_ms: 36.895589\n  type: 'test'\n  ...\n# Subtest: the run URL remains bound to the exact numeric receipt run ID\nok 25 - the run URL remains bound to the exact numeric receipt run ID\n  ---\n  duration_ms: 17.303448\n  type: 'test'\n  ...\n# Subtest: source, producer, SDK and archive identities remain mandatory beside the repository check\nok 26 - source, producer, SDK and archive identities remain mandatory beside the repository check\n  ---\n  duration_ms: 18.506046\n  type: 'test'\n  ...\n# Subtest: all producer-URL fixtures are drivers of the mandatory official Arcade job\nok 27 - all producer-URL fixtures are drivers of the mandatory official Arcade job\n  ---\n  duration_ms: 4.06948\n  type: 'test'\n  ...\n# Subtest: verify-arcade-numeric-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\nok 28 - verify-arcade-numeric-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\n  ---\n  duration_ms: 4.253798\n  type: 'test'\n  ...\n# Subtest: verify-arcade-numeric-authoring-gui.mjs: rejects a different repository, host or run identity\nok 29 - verify-arcade-numeric-authoring-gui.mjs: rejects a different repository, host or run identity\n  ---\n  duration_ms: 5.276453\n  type: 'test'\n  ...\n# Subtest: verify-arcade-numeric-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\nok 30 - verify-arcade-numeric-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\n  ---\n  duration_ms: 1.255958\n  type: 'test'\n  ...\n# Subtest: verify-arcade-event-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\nok 31 - verify-arcade-event-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\n  ---\n  duration_ms: 0.92624\n  type: 'test'\n  ...\n# Subtest: verify-arcade-event-authoring-gui.mjs: rejects a different repository, host or run identity\nok 32 - verify-arcade-event-authoring-gui.mjs: rejects a different repository, host or run identity\n  ---\n  duration_ms: 7.568577\n  type: 'test'\n  ...\n# Subtest: verify-arcade-event-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\nok 33 - verify-arcade-event-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\n  ---\n  duration_ms: 1.021464\n  type: 'test'\n  ...\n# Subtest: verify-arcade-live-font-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\nok 34 - verify-arcade-live-font-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\n  ---\n  duration_ms: 1.014934\n  type: 'test'\n  ...\n# Subtest: verify-arcade-live-font-authoring-gui.mjs: rejects a different repository, host or run identity\nok 35 - verify-arcade-live-font-authoring-gui.mjs: rejects a different repository, host or run identity\n  ---\n  duration_ms: 7.2991\n  type: 'test'\n  ...\n# Subtest: verify-arcade-live-font-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\nok 36 - verify-arcade-live-font-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\n  ---\n  duration_ms: 1.08574\n  type: 'test'\n  ...\n# Subtest: verify-arcade-owned-image-authoring-browser.mjs: accepts the official producer URL observed in hosted Build\nok 37 - verify-arcade-owned-image-authoring-browser.mjs: accepts the official producer URL observed in hosted Build\n  ---\n  duration_ms: 0.877336\n  type: 'test'\n  ...\n# Subtest: verify-arcade-owned-image-authoring-browser.mjs: rejects a different repository, host or run identity\nok 38 - verify-arcade-owned-image-authoring-browser.mjs: rejects a different repository, host or run identity\n  ---\n  duration_ms: 7.436597\n  type: 'test'\n  ...\n# Subtest: verify-arcade-owned-image-authoring-browser.mjs: restoring the former repository reproduces the hosted failure\nok 39 - verify-arcade-owned-image-authoring-browser.mjs: restoring the former repository reproduces the hosted failure\n  ---\n  duration_ms: 1.062575\n  type: 'test'\n  ...\n# Subtest: verify-arcade-controller-repeat-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\nok 40 - verify-arcade-controller-repeat-authoring-gui.mjs: accepts the official producer URL observed in hosted Build\n  ---\n  duration_ms: 0.882774\n  type: 'test'\n  ...\n# Subtest: verify-arcade-controller-repeat-authoring-gui.mjs: rejects a different repository, host or run identity\nok 41 - verify-arcade-controller-repeat-authoring-gui.mjs: rejects a different repository, host or run identity\n  ---\n  duration_ms: 9.48933\n  type: 'test'\n  ...\n# Subtest: verify-arcade-controller-repeat-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\nok 42 - verify-arcade-controller-repeat-authoring-gui.mjs: restoring the former repository reproduces the hosted failure\n  ---\n  duration_ms: 1.692618\n  type: 'test'\n  ...\n1..42\n# tests 42\n# suites 0\n# pass 42\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 332.925242\n",
+  "reproductionScript": "import assert from 'node:assert/strict';\nimport {readFileSync} from 'node:fs';\nimport {createRequire} from 'node:module';\nimport {createHash} from 'node:crypto';\nimport {scopeAfter} from '../board-composed-5c3-lanes-pin/test/helpers/js-scope.mjs';\n\nconst source = readFileSync(new URL('../board-composed-5c3-lanes-pin/overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');\nconst blob = createHash('sha1').update('blob ' + Buffer.byteLength(source) + '\\0').update(source).digest('hex');\nassert.equal(blob, 'da71f05132fa0cfc708e0dd9787ae1998626bbca');\nconst require = createRequire(new URL('../unit7-qualification-3f/packages/scratch-gui/package.json', import.meta.url));\nconst React = require('react');\nconst renderer = require('react-test-renderer');\nconst babel = require('@babel/core');\nconst methods = ['dismissCodeNotice (notice)', 'renderCodeInfo (machine)']\n    .map(signature => signature + ' ' + scopeAfter(source, signature)).join('\\n');\nconst code = babel.transformSync(`class NoticeView extends React.Component {\n    constructor(props) { super(props); this.state = props.initial;\n        this.L = {infoAria: 'Code help', dismissNotice: 'Dismiss', reference: 'Reference', h: {}}; }\n    currentDevice() { return null; }\n    standaloneBasicProfile() { return null; }\n    selectedBasicProfile() { return null; }\n    render() { return this.renderCodeInfo(null); }\n    ${methods}\n}`, {babelrc: false, configFile: false,\n    presets: [[require('@babel/preset-react'), {runtime: 'classic'}]]}).code;\n// The two production methods are unchanged. The surrounding popup boundary\n// renders its children in a section; no VM, compiler or runtime is substituted.\nconst bindings = {\n    React, Popup: props => React.createElement('section', {'data-testid': props.testId}, props.children),\n    Icon: () => null, pickLocale: locale => locale, toolStyles: () => ({button: {}}),\n    SUPPORTED: {}, SYNTAX: [], representationNotice: () => '', TWO_WAY: new Set()\n};\nconst NoticeView = new Function(...Object.keys(bindings), code + '; return NoticeView;')(...Object.values(bindings));\nconst old = {direction: 'Pseudocode \u2192 Blocks', preserved: true, changed: [], unsupported: []};\nconst fresh = {direction: 'Blocks \u2192 Arcade export', operation: 'export', outcome: 'source saved; not compiled or run',\n    preserved: true, changed: [], unsupported: ['Array reference requires an initialized producer']};\nconst results = [];\nfor (const history of [true, false]) {\n    const initial = {lang: 'pseudocode', asmMode: 'source', showInfo: true, emptyTabOffer: null,\n        conversionReport: fresh, codeNotices: [{id: 3, report: fresh},\n            ...(history ? [{id: 2, status: 'Blocks loaded.'}, {id: 1, report: old}] : [])]};\n    const view = renderer.create(React.createElement(NoticeView, {initial, locale: 'en', isVisible: true}));\n    const query = id => view.root.findAll(node => node.props['data-testid'] === id);\n    const selected = query('bw-conversion-report')[0];\n    renderer.act(() => query('bw-dismiss-conversion-report')[0].props.onClick());\n    assert.equal(view.root.findAll(node => node === selected).length, 0);\n    assert.equal(query('bw-conversion-report').length, Number(history));\n    assert.equal(query('bw-code-notices').length, Number(history));\n    assert.deepEqual(view.getInstance().state.codeNotices.map(notice => notice.id), history ? [2, 1] : []);\n    assert.equal(view.getInstance().state.conversionReport, null);\n    if (history) assert.throws(() => assert.equal(query('bw-conversion-report').length, 0), {code: 'ERR_ASSERTION'});\n    results.push({history, selectedReportNodeCount: 0, genericCurrentReportCount: query('bw-conversion-report').length,\n        historySectionCount: query('bw-code-notices').length,\n        retainedNoticeIds: view.getInstance().state.codeNotices.map(notice => notice.id),\n        currentReportText: query('bw-conversion-report')[0]?.findByType('summary').children.join('') || null});\n    view.unmount();\n}\nconsole.log(JSON.stringify({sourceBlob: blob, react: React.version, babel: babel.version,\n    boundary: 'Actual handler and renderer mounted with locked React; the surrounding Popup is a section fixture.', results}, null, 2));\n",
+  "assertionScope": "The one erroneous generic latest-report count is corrected to exact inspected-node removal and retained-history proof. All unrelated assertions, product code and existing deadlines remain unchanged."
+}
