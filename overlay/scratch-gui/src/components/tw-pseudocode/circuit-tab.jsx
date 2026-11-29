@@ -380,6 +380,9 @@ class CircuitTab extends React.Component {
         // Designer as fresh circuitData (it loads any new prop reference)
         // and rebuild the controller panel in place (listeners keep refs).
         this._onBundleCollect = () => {
+            // Autosave can collect while a replacement is awaiting the VM.
+            // The retired model must not overwrite that accepted sidecar.
+            if (this._circuitProjectGeneration !== getCircuitProjectGeneration()) return;
             try {
                 const rt = this.props.vm && this.props.vm.runtime;
                 const m = rt && rt.circuitModel;

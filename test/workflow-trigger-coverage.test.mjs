@@ -97,6 +97,8 @@ test('CP1 qualification runs for both committed UI copies, runner, persistence, 
         'packages/scratch-gui/src/lib/bw-project-bundle.js',
         'overlay/scratch-gui/src/lib/bw-project-load.js',
         'packages/scratch-gui/src/lib/bw-project-load.js',
+        'overlay/scratch-gui/src/lib/bw-project-operation.js',
+        'packages/scratch-gui/src/lib/bw-project-operation.js',
         'overlay/scratch-gui/src/components/gui/guided-lessons.*',
         'packages/scratch-gui/src/components/gui/guided-lessons.*',
         'overlay/scratch-gui/src/components/gui/lesson-waves/*.json',
@@ -122,4 +124,14 @@ test('CP1 qualification runs for both committed UI copies, runner, persistence, 
     assert.doesNotMatch(workflow, /--compile-only/);
     assert.match(workflow, /if: always\(\)/);
     assert.doesNotMatch(workflow, /continue-on-error|pull_request_target|\$\{\{\s*secrets\./);
+});
+
+test('CrispBASIC production import qualification follows both shared loader and coordinator copies', () => {
+    assertLane('crispbasic.yml', [
+        'overlay/scratch-gui/src/lib/bw-project-load.js',
+        'packages/scratch-gui/src/lib/bw-project-load.js',
+        'overlay/scratch-gui/src/lib/bw-project-operation.js',
+        'packages/scratch-gui/src/lib/bw-project-operation.js',
+        'test/workflow-trigger-coverage.test.mjs'
+    ]);
 });

@@ -18,6 +18,7 @@
 import {attachBrickwrightState} from './bw-project-bundle.js';
 import {writeArtworkToZip} from './bw-artwork-bundle.js';
 import {subscribeUndoState} from './global-undo.js';
+import {runProjectOperation} from './bw-project-operation.js';
 
 const SETTINGS_KEY = 'bw-autosave-settings';
 // Set while the project has unsaved changes, cleared when it is saved or
@@ -34,10 +35,16 @@ const MAX_KEEP = 200;
 const listeners = new Set();
 let status = {lastSavedAt: 0, lastError: '', saving: false, folder: null, folderError: ''};
 let dirty = false;
+let dirtyRevision = 0;
 let timer = null;
 let vmRef = null;
 let storeRef = null;
 let lastDigest = '';
+
+const markDirty = () => {
+    dirty = true;
+    dirtyRevision++;
+};
 
 const nativeInvoke = () => {
     const tauri = typeof window !== 'undefined' && window.__TAURI__;
@@ -244,9 +251,9 @@ const digestOf = async blob => {
     return String(buffer.byteLength);
 };
 
-const projectTitle = () => {
+const projectTitle = (store = storeRef) => {
     try {
-        return storeRef.getState().scratchGui.projectTitle || 'Project';
+        return store.getState().scratchGui.projectTitle || 'Project';
     } catch (e) {
         return 'Project';
     }
@@ -259,24 +266,33 @@ const projectTitle = () => {
  */
 export const saveNow = async (reason = 'manual') => {
     if (!vmRef || status.saving) return false;
-    const project = vmRef.runtime?.getTargetForStage?.();
+    const vm = vmRef;
+    const store = storeRef;
     const settings = readSettings();
     status = {...status, saving: true};
     emit();
     try {
-        let blob = await vmRef.saveProjectSb3();
-        blob = await attachBrickwrightState(blob, {project,
-            mutateZip: zip => writeArtworkToZip(zip, vmRef)});
+        const snapshot = await runProjectOperation(vm, async () => {
+            const project = vm.runtime?.getTargetForStage?.();
+            const revision = dirtyRevision;
+            let blob = await vm.saveProjectSb3();
+            blob = await attachBrickwrightState(blob, {project,
+                mutateZip: zip => writeArtworkToZip(zip, vm)});
+            return {blob, title: projectTitle(store), revision};
+        });
+        const {blob, title} = snapshot;
         const digest = await digestOf(blob);
-        dirty = false;
         if (digest === lastDigest && reason !== 'manual') {
+            if (snapshot.revision === dirtyRevision) dirty = false;
             status = {...status, saving: false, lastError: ''};
             emit();
             return false;
         }
-        const title = projectTitle();
         await tx('versions', 'readwrite', store => store.add({at: Date.now(), title, size: blob.size, reason, blob}));
         lastDigest = digest;
+        // A later edit or replacement may proceed while this finished snapshot
+        // is persisted. It must not lose its own pending autosave signal.
+        if (snapshot.revision === dirtyRevision) dirty = false;
         await prune(settings.keep);
         let folderError = '';
         try {
@@ -351,7 +367,7 @@ export const startAutosave = (vm, store) => {
     let lastProjectChanged = false;
     store.subscribe(() => {
         const changed = store.getState().scratchGui.projectChanged;
-        if (changed && !lastProjectChanged) dirty = true;
+        if (changed && !lastProjectChanged) markDirty();
         if (changed !== lastProjectChanged) {
             try {
                 if (changed) localStorage.setItem(UNCLEAN_KEY, String(Date.now()));
@@ -365,9 +381,14 @@ export const startAutosave = (vm, store) => {
     let last = null;
     subscribeUndoState(state => {
         const signature = `${state.undoDepth}:${state.redoDepth}:${state.project.past.length}`;
-        if (last && last.surface === state.surface && last.signature !== signature) dirty = true;
+        if (last && last.surface === state.surface && last.signature !== signature) markDirty();
         last = {surface: state.surface, signature};
     });
+    if (typeof window !== 'undefined') {
+        window.addEventListener('bw-project-bundle-loaded', event => {
+            if (['loaded', 'legacy'].includes(event.detail?.outcome)) markDirty();
+        });
+    }
     if (typeof document !== 'undefined') {
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden' && dirty && readSettings().enabled) saveNow('hidden');
