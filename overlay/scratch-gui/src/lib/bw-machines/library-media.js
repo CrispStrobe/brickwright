@@ -1,8 +1,10 @@
-import {createSqliteMachine, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
+import {createGrafx2Machine, grafx2Download, grafx2License} from './grafx2-dos.js';
+import {cuteMouseDownload} from './freedos-mouse.js';
+import {createSqliteMachine, readSqliteCode, sqliteDownload, sqliteLicense} from './sqlite-dos.js';
 import {createDojsMachine, readDojsCode, dojsDownload, dojsLicense} from './dojs-dos.js';
 import {cwsdpmiDownload, djgppDownload} from './freedos-djgpp.js';
 import {createTpasmMachine, readTpasmCode, tpasmDownload, tpasmLicense} from './tpasm-dos.js';
-import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl, cuteMouseDownload} from './imgedit-dos.js';
+import {createImgEditMachine, imgEditDownload, imgEditLicenseUrl} from './imgedit-dos.js';
 import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gifsicle-dos.js';
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
@@ -128,7 +130,7 @@ export const libraryMedia = [
         guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
         guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
     {id: 'sqlite-dos', title: 'SQLite 3.46 (DOS)', machine: 'i80386', license: 'Public domain core · separate DOS runtime',
-        licenseFile: sqliteLicense, freedosGuest: createSqliteMachine, freedosHelp: 'sqliteHelp',
+        licenseFile: sqliteLicense, freedosGuest: createSqliteMachine, readGuestCode: readSqliteCode, freedosHelp: 'sqliteHelp',
         guestPackage: {url: sqliteDownload, title: 'FreeDOS SQLite 3.46.1r1 ZIP', localOnly: true},
         guestFiles: [
             {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-sqlite-cwsdpmi', required: true, url: cwsdpmiDownload},
@@ -145,6 +147,15 @@ export const libraryMedia = [
         guestPackage: {url: tpasmDownload, title: 'TPASM 1.12 DOS ZIP', localOnly: true},
         guestFile: {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-tpasm-runtime', required: true},
         supportSource: {title: 'DJGPP 2.05 ZIP', url: djgppDownload}},
+    {id: 'grafx2-dos', title: 'GrafX2 2.2 (DOS)', machine: 'i80386', license: 'GPL-2.0-only core · separate runtime',
+        licenseFile: grafx2License, freedosGuest: createGrafx2Machine, freedosHelp: 'grafx2Help',
+        guestPackage: {url: grafx2Download, title: 'GrafX2 DOS ZIP', localOnly: true},
+        guestFiles: [
+            {label: 'cwsdpmiPackage', accept: '.zip', testId: 'bw-mm-grafx2-cwsdpmi', required: true, url: cwsdpmiDownload},
+            {label: 'djgppRuntime', accept: '.zip', testId: 'bw-mm-grafx2-djgpp', required: true, url: djgppDownload},
+            {label: 'cuteMousePackage', accept: '.zip', testId: 'bw-mm-grafx2-mouse', required: true, url: cuteMouseDownload},
+            {label: 'grafx2Tile', accept: '.bmp', testId: 'bw-mm-grafx2-tile'}
+        ]},
     {id: 'imgedit-dos', title: 'ImgEdit (DOS)', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: imgEditLicenseUrl, freedosGuest: createImgEditMachine, freedosHelp: 'imgEditHelp',
         guestPackage: {url: imgEditDownload, title: 'FreeDOS ImgEdit ZIP', localOnly: true},

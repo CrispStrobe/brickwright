@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {sqliteWorksheet} from '../overlay/scratch-gui/src/lib/bw-machines/sqlite-dos.js';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, floppy, sqlite, extender, coprocessor, output] = process.argv.slice(2);
@@ -17,6 +19,8 @@ page.on('crash', () => errors.push('Chromium page crashed.'));
 const dialog = page.getByTestId('bw-machine-manager');
 const controller = page.getByTestId('bw-machine-console');
 const canvas = controller.getByTestId('bw-machine-canvas');
+const code = page.locator('.cm-content').first();
+const editorText = () => code.evaluate(element => element.cmTile.root.view.state.doc.toString());
 
 const screenText = () => {
     const bytes = window.__benchTarget?.readMem('mem', 0xb8000, 4000);
@@ -68,7 +72,20 @@ try {
     await screenContains(/heat\|19\nlight\|54[\s\S]+SQLite version 3\.46\.1[\s\S]+sqlite>/);
     console.log('The DOS guest created, indexed and queried the starter database.');
 
-    await execute('UPDATE readings SET value=37 WHERE id=2;');
+    assert.equal(await editorText(), sqliteWorksheet);
+    const worksheet = 'UPDATE readings SET value=37 WHERE id=2;\n' + sqliteWorksheet;
+    await typeIntoEditor(page, worksheet);
+    await page.evaluate(() => { window.__sqlitePrior = window.__benchTarget; });
+    const runSql = page.getByTestId('bw-code-sql-run');
+    if (await runSql.isVisible()) {
+        await runSql.click();
+    } else {
+        await page.getByTestId('bw-code-actions-trigger').click();
+        await page.getByTestId('bw-code-sql-run-menu').click();
+    }
+    await page.waitForFunction(() => window.__benchTarget && window.__benchTarget !== window.__sqlitePrior);
+    await screenContains(/heat\|19\nlight\|61[\s\S]+sqlite>/);
+    console.log('Run SQL evaluated the edited worksheet inside the DOS guest.');
     await execute("SELECT value FROM readings WHERE id=2;");
     await screenContains(/^37\nsqlite>/m);
     await execute('.quit');
@@ -78,6 +95,8 @@ try {
     assert.equal(bytes.toString('ascii', 0, 16), 'SQLite format 3\0');
     const snapshot = readDosFloppyFiles(await download('Save image'));
     assert.deepEqual(Buffer.from(snapshot.find(file => file.name === 'LAB.DB').bytes), bytes);
+    assert.equal(Buffer.from(snapshot.find(file => file.name === 'QUERY.SQL').bytes).toString()
+        .replace(/\r\n/g, '\n').trimEnd(), worksheet);
     if (output) await writeFile(output, bytes);
     console.log('The direct download contains the same database as the saved floppy.');
 
@@ -94,6 +113,12 @@ try {
     await screenContains(/heat\|19\nlight\|61[\s\S]+sqlite>/);
     await execute('PRAGMA integrity_check;');
     await screenContains(/^ok\nsqlite>/m);
+    assert.equal(await editorText(), worksheet);
+    await typeIntoEditor(page, "SELECT 'RESTORED', sum(value) FROM readings WHERE sensor='light';");
+    await page.evaluate(() => { window.__sqlitePrior = window.__benchTarget; });
+    await page.getByTitle('Go', {exact: true}).click();
+    await page.waitForFunction(() => window.__benchTarget && window.__benchTarget !== window.__sqlitePrior);
+    await screenContains(/^RESTORED\|61$/m);
     assert.deepEqual(errors, []);
     console.log('A fresh 386 guest reopened the exported database, retained the edit and returned ok from integrity_check.');
 } catch (error) {

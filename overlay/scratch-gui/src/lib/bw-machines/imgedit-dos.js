@@ -1,19 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createFreedosGuest, readFreedosGuestPackage} from './freedos-guest.js';
+import {readCuteMouse} from './freedos-mouse.js';
 
 export const imgEditDownload = 'https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/apps/imgedit.zip';
 export const imgEditLicenseUrl = 'https://gitlab.com/DangerApps/imgedit/-/blob/main/LICENSE';
-export const cuteMouseDownload = 'https://cutemouse.sourceforge.net/download/cutemouse21b4.zip';
 
 const imgEdit = {
     title: 'FreeDOS ImgEdit 2024-08-06', name: 'ImgEdit', size: 192882,
     sha256: '5bde6fa30f2922f0b7a31c946839f502f5234815584e376f6b5af0c9c026f9a3',
     files: ['BIN/IMGEDIT.EXE']
-};
-const cuteMouse = {
-    title: 'CuteMouse 2.1 beta 4', name: 'CuteMouse', size: 277435,
-    sha256: '1d7f04687bafe20d9313db56d15c9df870c055dc63548aa91488e13dd741d50e',
-    files: ['bin/ctmouse.exe', 'source/ctmouse/copying']
 };
 
 export function imgEditStarterBmp () {
@@ -52,7 +47,7 @@ export function createImgEditMachine (floppy, signal, archive, driver) {
         async readFiles () {
             const [editor, mouse] = await Promise.all([
                 readFreedosGuestPackage(archive, imgEdit),
-                readFreedosGuestPackage(driver, cuteMouse)
+                readCuteMouse(driver)
             ]);
             return [...editor, ...mouse, {name: 'DOT.BMP', bytes: imgEditStarterBmp()}];
         },
