@@ -20,6 +20,7 @@ import {aliceLicenseUrl, createAlicePascalMachine} from './alice-pascal.js';
 import {createZmiyMachine, zmiyDownloadUrl, zmiyProjectUrl} from './zmiy.js';
 import {createSopwithMachine, sopwithDosUrl, sopwithSourceUrl} from './sopwith.js';
 import {createSudoku86Machine, sudoku86DownloadUrl, sudoku86ProjectUrl} from './sudoku86.js';
+import {createKim1Tty} from './kim1-tty.js';
 import {aceKimMedia} from './ace-kim-library.js';
 import {makeT} from '../bw-i18n.js';
 import {activateConfig, defaultImageFetcher} from './activate.js';
@@ -34,6 +35,7 @@ const mediaInfo = makeT({
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
+        kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
@@ -46,6 +48,7 @@ const mediaInfo = makeT({
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
+        kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
@@ -61,6 +64,7 @@ export function localizedMedia (item, locale) {
 }
 
 // Reviewed manifest references only. Program bytes stay in media-lab.
+const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
 const mediaDirectory = item => new URL(`https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision || MEDIA_REVISION}/projects/${item.project || item.id}/`);
 
@@ -200,6 +204,11 @@ export const libraryMedia = [
         guestPackage: {url: zmiyDownloadUrl, title: 'Zmiy 0.85.2 ZIP', localOnly: true}},
     ...ackSamples,
     aceKimMedia,
+    {id: 'kim1-tiny-basic', title: 'Tiny BASIC for KIM-1', machine: 'kim1', license: 'GPL-3.0-only',
+        infoKey: 'kim1TinyBasic', licenseFile: 'COPYING', revision: kim1TinyBasicRevision,
+        kim1Basic: {file: 'tinybasic.bin', size: 3002, sha256: '8e53ea85a2e5155918df2f2ed96495f36373efb5d12e8062e853c8ec534261d9'},
+        supportSource: {title: 'Source (ZIP)', url: new URL('tinybasic-source.zip',
+            mediaDirectory({id: 'kim1-tiny-basic', revision: kim1TinyBasicRevision})).href}},
     ...[
         ['ram-check', 'KIM-4 RAM Check', '8170c7f0a8af2b7988bd4d3b176efcca2decd020ace6d900d7d961b24239dfea'],
         ['video', 'K-1008 Checkerboard', 'bd193b042c262ef7379b5a99178d8b8575808b75baa0e17f001c85d6d3b79ddf'],
@@ -309,6 +318,30 @@ export async function loadLibraryFloppy (item, localFile, signal) {
     const {bytes} = await defaultImageFetcher({url, sha256: hostedSha256}, {signal});
     signal?.throwIfAborted();
     return readLibraryFloppy(new Blob([bytes]), item, signal);
+}
+
+export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
+    signal?.throwIfAborted();
+    const {file, sha256, size} = item.kim1Basic;
+    const url = new URL(file, mediaDirectory(item)).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    if (bytes.length !== size) throw new Error('Tiny BASIC image has an unexpected size.');
+    const {formatKim1Program} = await import(/* webpackChunkName: "bw-kim1-tty" */ 'bw-board/kim1-machine.js');
+    signal?.throwIfAborted();
+    const image = Object.fromEntries(Array.from(bytes, (byte, index) => [0x0200 + index, byte]));
+    const program = formatKim1Program({image, expanded: true});
+    return createKim1Tty({
+        locale,
+        setup: control => control('loadProgram', program),
+        boot: '0200 G',
+        bootPrompt: /Tiny BASIC[\s\S]*\r?\n>\s*$/,
+        commandPrompt: /(?:\r?\n|^)(?:[>?]|KIM>)\s*$/,
+        title: item.title,
+        inputLabel: 'BASIC',
+        maxInputLength: 79,
+        help: item.summary
+    });
 }
 
 export async function readKim1LibraryTape (item) {

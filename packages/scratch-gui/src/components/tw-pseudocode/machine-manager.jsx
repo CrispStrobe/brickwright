@@ -33,7 +33,7 @@ import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activat
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -787,7 +787,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             actions={<>
                                                 {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
-                                                        item.kim1Tape ? !onOpenExample : !item.benchmark && !onRun) ||
+                                                        item.kim1Tape ? !onOpenExample : item.kim1Basic ? !onRunKim1Tty : !item.benchmark && !onRun) ||
                                                         (needsFloppy && !guestMedia[item.id]) || (!autoGuest && ((item.guestPackage && !guestPackages[item.id]) ||
                                                             inputs.some((input, index) => input.required && !selectedFiles[index])))} style={btn}
                                                     onClick={() => launch(item.id, async () => {
@@ -808,10 +808,19 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             const kim1Tape = await readKim1LibraryTape(item);
                                                             return onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                         }
-                                                        const build = item.freedosGuest || item.localFloppy || item.code?.compilerTarget === 'i8086-smallc'
+                                                        const build = item.freedosGuest || item.localFloppy || item.kim1Basic || item.code?.compilerTarget === 'i8086-smallc'
                                                             ? new AbortController() : null;
                                                         if (build) mediaLaunch.current = build;
                                                         try {
+                                                            if (item.kim1Basic) {
+                                                                const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
+                                                                if (build.signal.aborted) {
+                                                                    session.dispose();
+                                                                    return false;
+                                                                }
+                                                                onRunKim1Tty(session);
+                                                                return true;
+                                                            }
                                                             if (item.localFloppy) {
                                                                 let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal);
                                                                 const code = item.codeFromFloppy?.(media);
@@ -853,7 +862,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             if (build?.signal.aborted) return false;
                                                             throw error;
                                                         } finally {
-                                                            if (build) mediaLaunch.current = null;
+                                                            if (build && mediaLaunch.current === build) mediaLaunch.current = null;
                                                         }
                                                     })}>
                                                     {t('run')}
