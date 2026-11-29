@@ -339,3 +339,21 @@ test('lDebug is a local 386 guest with the original TinyASM branch program', asy
     program[0] = 0;
     assert.equal(ldebugBranchProgram()[0], 0xb8);
 });
+
+test('MicroWeb uses a generated CGA pack with FUNSCII and admits only bounded ASCII start pages', async () => {
+    const {microWebCgaPack} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-cga.js');
+    const {readMicroWebIndex} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js');
+    const entry = libraryMedia.find(item => item.id === 'microweb-dos');
+    assert.equal(entry.machine, 'i8086');
+    assert.equal(entry.guestPackage.localOnly, true);
+    const pack = microWebCgaPack();
+    const header = new DataView(pack.buffer);
+    assert.equal(header.getUint16(0, true), 17);
+    assert.equal(header.getUint32(2 + 16 * 12 + 8, true), pack.length);
+    assert.equal(await sha256Hex(pack), 'b12138f7e0e8a6d0665bd6b65c1dee519e7060e85f859f7b5e851b1e147de7c9');
+    assert.equal(new TextDecoder().decode(await readMicroWebIndex(new Blob(['<p>My page</p>\n']))), '<p>My page</p>\r\n');
+    await assert.rejects(readMicroWebIndex(new Blob([''])), /nonempty/);
+    await assert.rejects(readMicroWebIndex(new Blob(['x'.repeat(12 * 1024 + 1)])), /12 KiB/);
+    await assert.rejects(readMicroWebIndex(new Blob(['<p>Grüße</p>'])), /ASCII HTML/);
+    await assert.rejects(entry.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
+});

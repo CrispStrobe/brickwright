@@ -1,3 +1,4 @@
+import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
@@ -115,6 +116,10 @@ export const libraryMedia = [
     {id: 'amb-reader', title: 'AMB Reader (DOS)', machine: 'i8086', license: 'MIT',
         licenseFile: ambProjectUrl, freedosGuest: createAmbMachine, freedosHelp: 'ambHelp',
         guestPackage: {url: ambReaderUrl, title: 'AMB Reader ZIP', localOnly: true}, guestFile: {label: 'ambBook', accept: '.amb', testId: 'bw-mm-freedos-guest-book'}},
+    {id: 'microweb-dos', title: 'MicroWeb 2.1 (offline)', machine: 'i8086', license: 'GPL-3.0-or-later',
+        licenseFile: microWebSourceUrl, freedosGuest: createMicroWebMachine, freedosHelp: 'microwebHelp',
+        guestPackage: {url: microWebDownload, title: 'Original MicroWeb 2.1 ZIP', localOnly: true},
+        guestFile: {label: 'microwebPage', accept: '.html,.htm', testId: 'bw-mm-microweb-page'}},
     {id: 'ldebug-dos', title: 'lDebug r10 (DOS)', machine: 'i80386', license: 'MIT',
         licenseFile: ldebugManual, freedosGuest: createLdebugMachine, freedosHelp: 'ldebugHelp',
         guestPackage: {url: ldebugDownload, title: 'Original lDebug r10 ZIP', localOnly: true},
