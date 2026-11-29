@@ -4,7 +4,7 @@
 # build receipt. Run on Linux with gcc-arm-none-eabi, cmake, make, python3,
 # git and a host C compiler (CI: .github/workflows/crispbasic-picobb.yml).
 #
-#   packages/crisp-basic/pico/build-firmware.sh OUTPUT_DIR
+#   scripts/picobb/build-firmware.sh OUTPUT_DIR
 #
 # Sources and toolchain come from picobb.lock.json. Nothing upstream is
 # patched: CrispBASIC's portable library is BASIC text typed into this

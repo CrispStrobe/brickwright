@@ -1,7 +1,7 @@
 // CrispBASIC on the emulated Raspberry Pi Pico: unmodified pinned PicoBB
 // firmware on bw-board's rp2040js RP2040, the CrispBASIC library typed in as
 // BASIC, and a wired Circuit. Expectations are the fixed anchors shared with
-// the WASM reference leg (packages/crisp-basic/pico/qualification-corpus.mjs).
+// the WASM reference leg (scripts/picobb/qualification-corpus.mjs).
 //
 // The firmware is a built Zlib artifact that is not vendored here. Set
 // PICOBB_UF2 to bbcbasic_console_pico_filesystem.uf2 (CI uses the image it
@@ -12,9 +12,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 import {runCrispBasicOnEmulatedPico, collapseTransitions} from '../scripts/lib/crispbasic-picobb-rp2040.mjs';
-import {PICOBB_CORPUS, PICOBB_CONSOLE_REFUSAL} from '../packages/crisp-basic/pico/qualification-corpus.mjs';
+import {PICOBB_CORPUS, PICOBB_CONSOLE_REFUSAL} from '../scripts/picobb/qualification-corpus.mjs';
 
-const lock = JSON.parse(readFileSync(new URL('../packages/crisp-basic/pico/picobb.lock.json', import.meta.url), 'utf8'));
+const lock = JSON.parse(readFileSync(new URL('../scripts/picobb/picobb.lock.json', import.meta.url), 'utf8'));
 const uf2Path = process.env.PICOBB_UF2;
 const required = process.env.CRISPBASIC_PICOBB_REQUIRED === '1';
 const present = Boolean(uf2Path && existsSync(uf2Path));

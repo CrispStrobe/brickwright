@@ -15,7 +15,7 @@ import {BoardImpl} from 'bw-board/board.js';
 import {registerBoardKinds} from 'bw-board/devices/board-kinds.js';
 import {GPIOPinState} from 'rp2040js';
 import {crispBasicPicoProgram, PICOBB_CRISPBASIC_PINS} from
-    '../../packages/crisp-basic/pico/picobb-library.mjs';
+    '../picobb/picobb-library.mjs';
 
 const CLOCK_HZ = 125_000_000;
 const TIMERAWL = 0x28;

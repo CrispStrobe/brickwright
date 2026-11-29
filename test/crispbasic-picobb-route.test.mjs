@@ -8,11 +8,11 @@ import {basicProfilesFor, standaloneBasicDrafts} from '../overlay/scratch-gui/sr
 import {picoBasicProfileCommands} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-source.js';
 import {newMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
-import {PICOBB_LIBRARY_LINES, crispBasicPicoCommands} from '../packages/crisp-basic/pico/picobb-library.mjs';
+import {PICOBB_LIBRARY_LINES, crispBasicPicoCommands} from '../scripts/picobb/picobb-library.mjs';
 
 test('the GUI library module is a byte-identical mirror of the package module', () => {
     assert.equal(readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-machines/crispbasic-picobb-library.js', import.meta.url), 'utf8'),
-        readFileSync(new URL('../packages/crisp-basic/pico/picobb-library.mjs', import.meta.url), 'utf8'));
+        readFileSync(new URL('../scripts/picobb/picobb-library.mjs', import.meta.url), 'utf8'));
 });
 
 test('CrispBASIC (PicoBB) is a standalone Pico profile on the reviewed PicoBB media', () => {
