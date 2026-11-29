@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "subject": "Compiler packaging real-Git fixture boundary",
+  "recordedAt": "2026-11-29T00:09:47.074633+00:00",
+  "repository": "https://github.com/CrispStrobe/brickwright",
+  "testedSource": {
+    "commit": "2691e05e3d7059b74fa6173eb299a2decce6af4c",
+    "tree": "9445978dd97399f887655ad6899f4d7f1cc939b1",
+    "parent": "98c74a57bb22d5a3d2415397ee832e5337387c9c",
+    "parentTree": "fb64b64f1cbb0e3034f1212bdaf9510d7e5c4db4",
+    "sourceChangedFiles": [
+      {
+        "path": "test/crispbasic-compiler-package.test.mjs",
+        "bytes": 6013,
+        "sha256": "9e51e06def4f5e04895cf301ad0c8f4d89501cb4c6329c97a3d198733b184850"
+      }
+    ],
+    "remoteReadbackMatchesLocal": true
+  },
+  "cause": {
+    "workflowRun": 46200423934,
+    "jobId": 141153154844,
+    "head": "5bdcbe3fe570daf8315e8263e40305d3c5a15da2",
+    "url": "https://github.com/CrispStrobe/brickwright/actions/runs/46200423934/job/141153154844",
+    "observedFailure": "The unchanged gate-shapes ratchet counted 11 AMBIENT-BINDING findings against its baseline of 10. The additional site invokes real Git to construct the immutable-source packaging fixture.",
+    "originalSite": {
+      "path": "test/crispbasic-compiler-package.test.mjs",
+      "line": 17,
+      "operation": "execFileSync('git', ['-C', source, ...args], {encoding: 'utf8'})"
+    },
+    "artifact": {
+      "id": 15286746584,
+      "zipBytes": 6045410,
+      "zipSHA256": "8f1bcf0b14d523ec7b77257585cea5e79ac3c90f00d94a2d6c090d5aa2ee38a8",
+      "tap": {
+        "member": "tmp/unit.tap",
+        "bytes": 36369538,
+        "sha256": "65e162d3b6b85b92308e77102051c45957cea4ccb56d0b1eab8736d93e653c3f",
+        "last20Lines": "ok 1973 - reload grouping restores the caller group and other listeners still see the events\n  ---\n  duration_ms: 0.513068\n  type: 'test'\n  ...\n# Subtest: the GUI workspace reload is tagged and the VM listens through the filter\nok 1974 - the GUI workspace reload is tagged and the VM listens through the filter\n  ---\n  duration_ms: 0.524145\n  type: 'test'\n  ...\n1..1974\n# tests 1993\n# suites 2\n# pass 1989\n# fail 1\n# cancelled 0\n# skipped 2\n# todo 1\n# duration_ms 800061.007576\n"
+      },
+      "failureExcerpt": {
+        "bytes": 2710,
+        "sha256": "0fdf78de133039231e016276b568275cc0e11fb21d7822706c4f4a304e0fd7d9",
+        "text": "not ok 917 - no new gate-shape suspects\n  ---\n  duration_ms: 672.311841\n  type: 'test'\n  location: '/home/runner/work/brickwright/brickwright/test/gate-shapes.test.mjs:295:1'\n  failureType: 'testCodeFailure'\n  error: 'AMBIENT-BINDING: 11 suspects, baseline 10. A gate whose capture can be truncated, whose scope is a fixed character window, whose membership test sees only the last path segment, or which proves a thing appears but never that it leaves, stops biting silently. Fix it, or state why it is safe and raise the baseline in the same commit.'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: '=='\n  stack: |-\n    TestContext.<anonymous> (file:///home/runner/work/brickwright/brickwright/test/gate-shapes.test.mjs:323:16)\n    Test.runInAsyncScope (node:async_hooks:214:14)\n    Test.run (node:internal/test_runner/test:1047:25)\n    Test.processPendingSubtests (node:internal/test_runner/test:744:18)\n    Test.postRun (node:internal/test_runner/test:1173:19)\n    Test.run (node:internal/test_runner/test:1101:12)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ...\nok 918 - machine reseating inspects complete part elements while rejecting absent or other targets\n  ---\n  duration_ms: 23.072093\n  type: 'test'\n  ...\nok 919 - 65C02 grayscale video uses the chip stride and reuses unchanged frames\n  ---\n  duration_ms: 1.505534\n  type: 'test'\n  ...\nok 920 - a framebuffer window must fit inside the 65C02 address space\n  ---\n  duration_ms: 0.439329\n  type: 'test'\n  ...\nok 921 - animation publishes only complete frames and follows the guest counter through wrap\n  ---\n  duration_ms: 0.414412\n  type: 'test'\n  ...\n# (node:11292) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/runner/work/brickwright/brickwright/overlay/scratch-gui/src/lib/bw-machines/gray-framebuffer.js is not specified and it doesn't parse as CommonJS.\n# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.\n# To eliminate this warning, add \"type\": \"module\" to /home/runner/work/brickwright/brickwright/package.json.\n# (Use `node --trace-warnings ...` to show where the warning was created)\nok 922 - the generator names ESP8266_TARGETS as the esp8266 compile family\n  ---\n  duration_ms: 0.734715\n  type: 'test'\n  ...\nok 923 - a checkout that lists ESP8266_TARGETS yields compile.esp8266 = its keys\n  ---\n  duration_ms: 57.764001\n  type: 'test'\n  ...\nok 924 - a checkout without ESP8266_TARGETS (the snapshot's source) adds no esp8266 family and is not refused\n  ---\n  duration_ms: 54.789852\n  type: 'test'\n  ...\nok 925 - an agreeing /health produces no drift rows (and 6502 is noted un-compared)\n"
+      }
+    },
+    "scope": "This job also encountered the separately corrected prompt importer declaration at its post-test scope check. This record addresses only the ordinary gate-shapes failure; the historical job remains failed."
+  },
+  "change": {
+    "siteTreatment": "Use the auditor's existing gate-shapes-allow marker directly above the actual Git fixture call, with a rationale that temporary Git history is the packaging test subject.",
+    "toolFailureControls": [
+      "A unique empty PATH makes the actual fixture Git process fail with ENOENT; fixture preparation must reject.",
+      "GIT_CONFIG_COUNT=not-an-integer makes the installed actual Git command exit nonzero; fixture preparation must reject with its GIT_CONFIG_COUNT diagnostic."
+    ],
+    "executionPreserved": "The fixture still creates real temporary repositories and commits and the original three tests still execute locked fetching, branch drift, offline reconstruction, content checks, and mutable-ref rejection.",
+    "noOptionalFailurePath": true,
+    "unchanged": [
+      {
+        "path": "scripts/audit-gate-shapes.mjs",
+        "bytes": 26423,
+        "sha256": "9156f060cb4d31f1d1a5390e1a6787025b6745d1e893a13e14f357f35b121587"
+      },
+      {
+        "path": "test/gate-shapes.test.mjs",
+        "bytes": 23694,
+        "sha256": "28c8a43d2f6233307341132cc2de751a5d6e02041d76d2df0ab9675d6baa4f15"
+      },
+      {
+        "path": "scripts/package-crispbasic-compiler.mjs",
+        "bytes": 8179,
+        "sha256": "95afae2bca211e87aa3928905d152d94d83d8e3cf6dcc7af5e13595345a07df4"
+      },
+      {
+        "path": "crispbasic-compiler.lock.json",
+        "bytes": 863,
+        "sha256": "9e8ec76f384f4432f079909727cc3439427fec92f4bcabd2c90fa9b8e042d367"
+      },
+      {
+        "path": ".github/workflows/crispbasic.yml",
+        "bytes": 17896,
+        "sha256": "ab8d5f5d153de7dd28658ffc7f5a4749926d61428cb3cdc23316ce7548cf35db"
+      }
+    ]
+  },
+  "validation": {
+    "distinctTests": 17,
+    "passing": 17,
+    "failed": 0,
+    "skipped": 0,
+    "countsNote": "Five packaging tests and twelve unchanged gate-shapes tests are distinct. The five packaging tests were also run in the owned worktree; that repeat is not counted as five additional tests.",
+    "environment": {
+      "node": "v24.22.3",
+      "git": "git version 2.56.1",
+      "platform": "Linux x86_64"
+    },
+    "lightweight": {
+      "command": "node --import ./forbid-external.mjs --test --test-reporter=tap test/crispbasic-compiler-package.test.mjs",
+      "exitCode": 0,
+      "tests": 5,
+      "pass": 5,
+      "skip": 0,
+      "isolation": "Only the test, production source packager, immutable lock, manifest, and builtin-only rejecting hook were copied to an isolated snapshot. It contains no node_modules; the hook rejects package imports so no GUI or Acorn/Webpack dependency can be used.",
+      "sourceManifest": {
+        "test/crispbasic-compiler-package.test.mjs": {
+          "bytes": 6013,
+          "sha256": "9e51e06def4f5e04895cf301ad0c8f4d89501cb4c6329c97a3d198733b184850"
+        },
+        "scripts/package-crispbasic-compiler.mjs": {
+          "bytes": 8179,
+          "sha256": "95afae2bca211e87aa3928905d152d94d83d8e3cf6dcc7af5e13595345a07df4"
+        },
+        "crispbasic-compiler.lock.json": {
+          "bytes": 863,
+          "sha256": "9e8ec76f384f4432f079909727cc3439427fec92f4bcabd2c90fa9b8e042d367"
+        }
+      },
+      "importGuard": {
+        "bytes": 410,
+        "sha256": "bb7b74f361f605b6f3ee1b18e3ebcaccc09fd387004204a83baa6d97eb5cf9ed",
+        "text": "import {registerHooks,isBuiltin} from 'node:module';\nimport {isAbsolute} from 'node:path';\nregisterHooks({resolve(specifier,context,nextResolve) {\n    if (isBuiltin(specifier) || specifier.startsWith('file:') || specifier.startsWith('.') || isAbsolute(specifier)) return nextResolve(specifier,context);\n    throw new Error('External package forbidden in lightweight compiler fixture replay: '+specifier);\n}});\n"
+      },
+      "tap": {
+        "bytes": 1237,
+        "sha256": "41e08a1c58effab28eefa185de3c21e870c48bed9aa65fc17e4fafe722ae92a2",
+        "text": "TAP version 13\n# Subtest: compiler packaging fixture fails closed when Git is absent\nok 1 - compiler packaging fixture fails closed when Git is absent\n  ---\n  duration_ms: 10.432604\n  type: 'test'\n  ...\n# Subtest: compiler packaging fixture fails closed on a real nonzero Git result\nok 2 - compiler packaging fixture fails closed on a real nonzero Git result\n  ---\n  duration_ms: 5.909167\n  type: 'test'\n  ...\n# Subtest: default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\nok 3 - default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\n  ---\n  duration_ms: 162.777858\n  type: 'test'\n  ...\n# Subtest: local source overrides and packaged assets must match locked hashes without replacing good assets\nok 4 - local source overrides and packaged assets must match locked hashes without replacing good assets\n  ---\n  duration_ms: 40.499296\n  type: 'test'\n  ...\n# Subtest: mutable revisions are refused before fetching or staging\nok 5 - mutable revisions are refused before fetching or staging\n  ---\n  duration_ms: 34.4248\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 381.841889\n"
+      }
+    },
+    "fullAudit": {
+      "reconstruction": "Read all 3,463 regular tracked .mjs/.js/.jsx blobs under test/ and scripts/ from parent 98c using git cat-file --batch, excluding node_modules and dot-prefixed path components exactly as the unchanged auditor does. Replace only the corrected test with the byte-verified source at 2691. No placeholders or shortened inventory were used.",
+      "scope": [
+        "test",
+        "scripts"
+      ],
+      "files": 3463,
+      "baseSourceBytes": 30745434,
+      "baseManifestSHA256": "7d8c9d1ca73d1f9ac6babe9c44b67992901da682097d9640963cff4f34ec1fab",
+      "command": "node scripts/audit-gate-shapes.mjs --json",
+      "summary": {
+        "base": "98c74a57bb22d5a3d2415397ee832e5337387c9c",
+        "roots": [
+          "test",
+          "scripts"
+        ],
+        "scanned": 3463,
+        "before": {
+          "AMBIENT-BINDING": 11
+        },
+        "after": {
+          "AMBIENT-BINDING": 10
+        },
+        "markerRemoved": {
+          "AMBIENT-BINDING": 11
+        },
+        "unchangedAuditSHA256": "9156f060cb4d31f1d1a5390e1a6787025b6745d1e893a13e14f357f35b121587",
+        "unchangedTestSHA256": "28c8a43d2f6233307341132cc2de751a5d6e02041d76d2df0ab9675d6baa4f15",
+        "originalFixtureSHA256": "307410358cb46fd0e48f5af3c70a98d3512e46d793a9222589c7c63b0a189d68",
+        "fixedFixtureSHA256": "9e51e06def4f5e04895cf301ad0c8f4d89501cb4c6329c97a3d198733b184850",
+        "allOtherFindingsIdentical": true,
+        "gateShapesExit": 0
+      },
+      "before": {
+        "total": 11,
+        "counts": {
+          "AMBIENT-BINDING": 11
+        },
+        "roots": [
+          "test",
+          "scripts"
+        ],
+        "scanned": 3463,
+        "findings": [
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 53,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 59,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 70,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/crispbasic-compiler-package.test.mjs",
+            "line": 17,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 27,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 57,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 59,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 46,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 47,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 51,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/x86-v10-cui-witness-pin.test.mjs",
+            "line": 41,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          }
+        ]
+      },
+      "after": {
+        "total": 10,
+        "counts": {
+          "AMBIENT-BINDING": 10
+        },
+        "roots": [
+          "test",
+          "scripts"
+        ],
+        "scanned": 3463,
+        "findings": [
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 53,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 59,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 70,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 27,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 57,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 59,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 46,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 47,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 51,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/x86-v10-cui-witness-pin.test.mjs",
+            "line": 41,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          }
+        ]
+      },
+      "markerRemoved": {
+        "total": 11,
+        "counts": {
+          "AMBIENT-BINDING": 11
+        },
+        "roots": [
+          "test",
+          "scripts"
+        ],
+        "scanned": 3463,
+        "findings": [
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 53,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 59,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/ci-serve-threaded.test.mjs",
+            "line": 70,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'python3' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/crispbasic-compiler-package.test.mjs",
+            "line": 20,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 27,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 57,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/no-tracked-package-examples.test.mjs",
+            "line": 59,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 46,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 47,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/vendor-source-guard.test.mjs",
+            "line": 51,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          },
+          {
+            "file": "test/x86-v10-cui-witness-pin.test.mjs",
+            "line": 41,
+            "kind": "AMBIENT-BINDING",
+            "detail": "'git' resolved from PATH \u2014 the gate may be exercising a tool the build does not ship"
+          }
+        ]
+      },
+      "negativeControl": "Replace only the one site allowance marker in an isolated snapshot. The exact Git fixture finding returns; the full source count and all other findings are identical. Restore the tested bytes before the unchanged twelve-test suite.",
+      "unchangedSuiteCommand": "node --test --test-reporter=tap test/gate-shapes.test.mjs",
+      "unchangedSuiteExit": 0,
+      "unchangedSuiteDependency": "Existing local Acorn 8.19.0 was reused for its independent machine-reseating predicate test. The audit script itself uses Node builtins only.",
+      "tap": {
+        "bytes": 2592,
+        "sha256": "e5182c28af45a85fe2989e81830385ec706b19b109ff1d980ac0333cda499106",
+        "text": "TAP version 13\n# Subtest: a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not\nok 1 - a guarded skip inside a file walk with no report beside it is caught; a reported one, a name-only one and a nested line loop are not\n  ---\n  duration_ms: 669.884128\n  type: 'test'\n  ...\n# Subtest: a window whose result reaches a predicate is still caught\nok 2 - a window whose result reaches a predicate is still caught\n  ---\n  duration_ms: 213.834339\n  type: 'test'\n  ...\n# Subtest: a window that only shortens a failure message is not a suspect\nok 3 - a window that only shortens a failure message is not a suspect\n  ---\n  duration_ms: 132.29819\n  type: 'test'\n  ...\n# Subtest: truncating a diff against an empty expectation cannot change a verdict\nok 4 - truncating a diff against an empty expectation cannot change a verdict\n  ---\n  duration_ms: 56.445689\n  type: 'test'\n  ...\n# Subtest: selecting a row of a structure is a domain, not a window\nok 5 - selecting a row of a structure is a domain, not a window\n  ---\n  duration_ms: 69.53252\n  type: 'test'\n  ...\n# Subtest: a deliberate demonstration may be marked, and the marker must be honoured\nok 6 - a deliberate demonstration may be marked, and the marker must be honoured\n  ---\n  duration_ms: 161.585605\n  type: 'test'\n  ...\n# Subtest: a discarded precondition failure is caught\nok 7 - a discarded precondition failure is caught\n  ---\n  duration_ms: 179.917125\n  type: 'test'\n  ...\n# Subtest: an appearance used to synchronise is not an appearance assertion\nok 8 - an appearance used to synchronise is not an appearance assertion\n  ---\n  duration_ms: 286.278048\n  type: 'test'\n  ...\n# Subtest: every rule still fires \u2014 all seven, from one fixture\nok 9 - every rule still fires \u2014 all seven, from one fixture\n  ---\n  duration_ms: 53.370193\n  type: 'test'\n  ...\n# Subtest: AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned\nok 10 - AMBIENT-BINDING fires on a path that is READ, not on one merely mentioned\n  ---\n  duration_ms: 160.918356\n  type: 'test'\n  ...\n# Subtest: no new gate-shape suspects\nok 11 - no new gate-shape suspects\n  ---\n  duration_ms: 439.470141\n  type: 'test'\n  ...\n# Subtest: machine reseating inspects complete part elements while rejecting absent or other targets\nok 12 - machine reseating inspects complete part elements while rejecting absent or other targets\n  ---\n  duration_ms: 21.611535\n  type: 'test'\n  ...\n1..12\n# tests 12\n# suites 0\n# pass 12\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 2537.446141\n"
+      }
+    },
+    "worktreeRepeat": {
+      "command": "node --test --test-reporter=tap test/crispbasic-compiler-package.test.mjs",
+      "exitCode": 0,
+      "tap": {
+        "bytes": 1238,
+        "sha256": "1123e6d170826bd1974acd00484d0880f2aa7daa52a48e7199858d05f7f94a6c",
+        "text": "TAP version 13\n# Subtest: compiler packaging fixture fails closed when Git is absent\nok 1 - compiler packaging fixture fails closed when Git is absent\n  ---\n  duration_ms: 16.343854\n  type: 'test'\n  ...\n# Subtest: compiler packaging fixture fails closed on a real nonzero Git result\nok 2 - compiler packaging fixture fails closed on a real nonzero Git result\n  ---\n  duration_ms: 6.053927\n  type: 'test'\n  ...\n# Subtest: default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\nok 3 - default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds\n  ---\n  duration_ms: 124.354917\n  type: 'test'\n  ...\n# Subtest: local source overrides and packaged assets must match locked hashes without replacing good assets\nok 4 - local source overrides and packaged assets must match locked hashes without replacing good assets\n  ---\n  duration_ms: 33.846989\n  type: 'test'\n  ...\n# Subtest: mutable revisions are refused before fetching or staging\nok 5 - mutable revisions are refused before fetching or staging\n  ---\n  duration_ms: 31.064286\n  type: 'test'\n  ...\n1..5\n# tests 5\n# suites 0\n# pass 5\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 342.36011\n"
+      }
+    }
+  },
+  "limits": [
+    "This correction changes only tests; it does not change the bundled interpreter, independent compiler source, locked 550 compiler asset set, production source packager, or runtime behavior.",
+    "The audit detector, baseline 10, and all twelve existing audit tests remain byte-identical.",
+    "No complete Build shard or hosted successor workflow is claimed by this local evidence. Exact final integrated feature heads require their own hosted qualification.",
+    "Other historical job failures are handled by separate reviewed corrections; this receipt does not reinterpret them as successful."
+  ]
+}

@@ -22,7 +22,7 @@ assert.ok(process.env.BW_GUI_BUILD_RECEIPT&&process.env.BW_GUI_BUILD_ARCHIVE,'Ac
 const receipt=JSON.parse(await fs.readFile(process.env.BW_GUI_BUILD_RECEIPT,'utf8'));
 const inspected=inspectGuiHarnessSource({root,executable:process.env.BW_GUI_GIT_EXECUTABLE});
 assert.equal(receipt.sourceSha,inspected.sourceSha);assert.equal(receipt.build.checkoutSha,inspected.sourceSha);assert.equal(receipt.build.conclusion,'success');
-for(const key of ['runId','jobId','artifactId'])assert.match(String(receipt.build[key]),/^\d+$/);assert.equal(receipt.build.runUrl,`https://github.com/CrispStrobe/brickwright-lite/actions/runs/${receipt.build.runId}`);
+for(const key of ['runId','jobId','artifactId'])assert.match(String(receipt.build[key]),/^\d+$/);assert.equal(receipt.build.runUrl,`https://github.com/CrispStrobe/brickwright/actions/runs/${receipt.build.runId}`);
 const pins=JSON.parse(await fs.readFile(path.join(root,'vendor-pins.json'),'utf8'));assert.equal(receipt.producerSha,pins['sb3-creator']);assert.equal(receipt.arraysValuesSha,pins['arrays-values']);
 assert.equal(sha(await fs.readFile(process.env.BW_GUI_BUILD_ARCHIVE)),receipt.build.archiveSha256);
 assert.ok(Object.keys(receipt.assets).length);for(const name of Object.keys(receipt.assets))assert.ok(Number.isSafeInteger(receipt.assetBytes[name]));

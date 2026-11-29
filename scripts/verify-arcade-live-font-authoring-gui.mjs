@@ -42,7 +42,7 @@ assert.equal(digest(await readFile(path.join(sdkRoot, 'pxtworker.js'))), receipt
 assert.equal(receipt.build.conclusion, 'success');
 assert.equal(receipt.build.checkoutSha, source);
 for (const key of ['runId', 'jobId', 'artifactId']) assert.match(String(receipt.build[key]), /^\d+$/);
-assert.equal(receipt.build.runUrl, `https://github.com/CrispStrobe/brickwright-lite/actions/runs/${receipt.build.runId}`);
+assert.equal(receipt.build.runUrl, `https://github.com/CrispStrobe/brickwright/actions/runs/${receipt.build.runId}`);
 assert.equal(digest(await readFile(process.env.BW_GUI_BUILD_ARCHIVE)), receipt.build.archiveSha256);
 assert.ok(Object.keys(receipt.assets).length, 'Receipt must inventory the actual extracted build assets');
 for (const name of Object.keys(receipt.assets)) assert.ok(Number.isSafeInteger(receipt.assetBytes?.[name]) && receipt.assetBytes[name] >= 0, `Receipt must inventory original extracted asset length ${name}`);

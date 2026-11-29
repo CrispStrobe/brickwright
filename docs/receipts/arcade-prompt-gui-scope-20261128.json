@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/brickwright",
+  "sourceCommit": "5930dfc3ee80bf4b3e90acd294715149272726f6",
+  "sourceTree": "4101341975990fd5bdce7cd27e6f10509a1d2bdf",
+  "parentCommit": "4871e1e1ab062b48e073c7c3c2fa9017297399c5",
+  "branch": "fix/arcade-example-gui-scope-20261128",
+  "purpose": "Complete the measured exact Arcade example importer set with the one prompt test found by hosted unit3.",
+  "sourceFiles": {
+    "scripts/lib/gui-scope-allowed.json": {
+      "bytes": 39858,
+      "sha256": "a899a1a45ef38b1bab60a6484f0c3e0c273606c6c453486e2ad78c5688370447"
+    },
+    "test/arcade-code-example-prompt.test.mjs": {
+      "bytes": 1787,
+      "sha256": "152375a6dedc1317f883adc4cb8fcde06a0cbe2a3d523dbe0b06c7c9e6a4a773"
+    },
+    "scripts/check-gui-scope.mjs": {
+      "bytes": 4588,
+      "sha256": "57f99b8dea79f98e83662b290949e5237b7f921ea76886e955f9b975f0e26613"
+    },
+    "test/gui-scope-resolution.test.mjs": {
+      "bytes": 14195,
+      "sha256": "e6313fe96378860984694e02330308f66d8e1ad927d09375494b1b891d84b46a"
+    }
+  },
+  "change": {
+    "specifier": "scratch-vm/src/util/bw-procedure-constraint-model.js",
+    "oneAddedImporter": "test/arcade-code-example-prompt.test.mjs",
+    "existingThreeAndAllOtherData": "Unchanged; removing the prompt name reproduces the complete parent registry exactly.",
+    "originalUnit6Receipt": {
+      "path": "docs/receipts/arcade-example-gui-scope-20261128.json",
+      "bytes": 54758,
+      "sha256": "0c58a65db2325ba0e5bcf10183977794b20a746b759d39cc0700bfc4370c9626",
+      "unchanged": true
+    }
+  },
+  "hostedEvidence": {
+    "file": "test/arcade-code-example-prompt.test.mjs",
+    "source": "88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea",
+    "run": 46199315544,
+    "job": 141149247430,
+    "artifact": 15286231911,
+    "sourceTests": 2,
+    "hostedPassed": [
+      {
+        "file": "test/arcade-code-example-prompt.test.mjs",
+        "title": "the Complete Game exports its question and text comparison",
+        "verdictLine": "ok 57 - the Complete Game exports its question and text comparison"
+      },
+      {
+        "file": "test/arcade-code-example-prompt.test.mjs",
+        "title": "Arcade delivers real typed input back to the waiting Scratch script",
+        "verdictLine": "ok 58 - Arcade delivers real typed input back to the waiting Scratch script"
+      }
+    ]
+  },
+  "hostedRunOutcome": {
+    "tests": 1986,
+    "passed": 1983,
+    "failed": 0,
+    "skipped": 2,
+    "todo": 1,
+    "jobConclusion": "failure",
+    "reason": "The original hook log contains exactly one undeclared importer after the three-entry unit6 repair: scratch-vm/src/util/bw-procedure-constraint-model.js <- test/arcade-code-example-prompt.test.mjs",
+    "qualification": "Both prompt test bodies passed in the original artifact, including actual typed input Ada delivered through the pinned PXT runtime. This receipt does not relabel the red hosted job."
+  },
+  "originalArtifact": {
+    "id": 15286231911,
+    "run": 46199315544,
+    "job": 141149247430,
+    "head": "88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea",
+    "url": "https://api.github.com/repos/CrispStrobe/brickwright/actions/artifacts/15286231911",
+    "zipBytes": 6045123,
+    "zipSHA256": "e6e91d1b484201d4fdfdf9e627caff1743dd1549bc6ff5e69a23be469b0338b0",
+    "digestVerifiedAgainstGitHubMetadata": true,
+    "selectedMembers": {
+      "tmp/unit.tap": {
+        "bytes": 36366648,
+        "sha256": "162aec994203dd2c49f794bf5bf2bd793cd1de7a6eac2bfcf589c56080602767"
+      },
+      "home/runner/work/brickwright/brickwright/test-results/fast.census.json": {
+        "bytes": 53305,
+        "sha256": "aa80c5847d54dd5fc2690bc8cbc3acfcbd01a559002b108dae38a758d47a2eb1"
+      },
+      "home/runner/work/brickwright/brickwright/test-results/fast.gui-scope.tsv": {
+        "bytes": 41257,
+        "sha256": "311a8cd8a5fd1d23162bdbc350b7269ef4b5eb85abbb7d56cece69f6c49b5092"
+      }
+    },
+    "retrievalNote": "The job-log connector returned Transport closed twice. The original ZIP was acquired through the artifact API and verified; its 36 MB TAP member was streamed without full extraction. No cause is asserted for the connector transport error."
+  },
+  "localChecks": {
+    "existingChecker": {
+      "command": "node --test --test-reporter=tap --test-name-pattern='^(the checker judges by name|the checker exits 0|both CI test steps)' test/gui-scope-resolution.test.mjs",
+      "exitCode": 0,
+      "log": {
+        "bytes": 840,
+        "sha256": "aeac31317c381f83de58cac6239cde3695ed5a72a1dc9352f4abb91e79a6a4fa",
+        "text": "TAP version 13\n# Subtest: the checker judges by name: undeclared specifier, undeclared test, unused entry\nok 1 - the checker judges by name: undeclared specifier, undeclared test, unused entry\n  ---\n  duration_ms: 1.591593\n  type: 'test'\n  ...\n# Subtest: the checker exits 0 on the declared boundary and on an empty log, 1 by name on anything undeclared\nok 2 - the checker exits 0 on the declared boundary and on an empty log, 1 by name on anything undeclared\n  ---\n  duration_ms: 204.363592\n  type: 'test'\n  ...\n# Subtest: both CI test steps run the checker right after printing the redirect summary\nok 3 - both CI test steps run the checker right after printing the redirect summary\n  ---\n  duration_ms: 2.126249\n  type: 'test'\n  ...\n1..3\n# tests 3\n# suites 0\n# pass 3\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 296.905874\n",
+        "summary": {
+          "tests": 3,
+          "pass": 3,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      }
+    },
+    "boundaryReplay": {
+      "command": "node --test --test-reporter=tap .build/arcade-prompt-scope-boundary.test.mjs",
+      "exitCode": 0,
+      "log": {
+        "bytes": 1769,
+        "sha256": "8752f2afeb907f7ccb74267396642c94e007a6e67befece27093431d4597d1dd",
+        "text": "TAP version 13\n# Subtest: the fourth declaration is the sole registry change from the published three-entry repair\nok 1 - the fourth declaration is the sole registry change from the published three-entry repair\n  ---\n  duration_ms: 1.723221\n  type: 'test'\n  ...\n# Subtest: both original hosted raw hook logs pass the final four-entry registry\nok 2 - both original hosted raw hook logs pass the final four-entry registry\n  ---\n  duration_ms: 0.596511\n  type: 'test'\n  ...\n# Subtest: omitting the prompt declaration restores its exact unit3 failure\nok 3 - omitting the prompt declaration restores its exact unit3 failure\n  ---\n  duration_ms: 0.528898\n  type: 'test'\n  ...\n# Subtest: the three earlier unit6 declarations remain individually binding\nok 4 - the three earlier unit6 declarations remain individually binding\n  ---\n  duration_ms: 1.374845\n  type: 'test'\n  ...\n# Subtest: an unrelated importer remains rejected\nok 5 - an unrelated importer remains rejected\n  ---\n  duration_ms: 0.254504\n  type: 'test'\n  ...\n# Subtest: an undeclared package remains rejected for the admitted prompt importer\nok 6 - an undeclared package remains rejected for the admitted prompt importer\n  ---\n  duration_ms: 0.200072\n  type: 'test'\n  ...\n# Subtest: a wildcard cannot replace the exact prompt importer\nok 7 - a wildcard cannot replace the exact prompt importer\n  ---\n  duration_ms: 0.500656\n  type: 'test'\n  ...\n# Subtest: the unchanged prompt source executed both hosted bodies including the actual typed-input journey\nok 8 - the unchanged prompt source executed both hosted bodies including the actual typed-input journey\n  ---\n  duration_ms: 20.57394\n  type: 'test'\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 183.498373\n",
+        "summary": {
+          "tests": 8,
+          "pass": 8,
+          "fail": 0,
+          "cancelled": 0,
+          "skipped": 0,
+          "todo": 0
+        }
+      },
+      "script": {
+        "bytes": 3820,
+        "sha256": "1b0815cce23e2ad07985274d7e7a49f5f7dd169dcc2e8f92e9eeb48bfb8768b4",
+        "text": "import assert from 'node:assert/strict';\nimport {readFileSync} from 'node:fs';\nimport {execFileSync} from 'node:child_process';\nimport test from 'node:test';\nimport {parseLog,judge} from '../scripts/check-gui-scope.mjs';\nconst base='4871e1e1ab062b48e073c7c3c2fa9017297399c5';\nconst hosted='88993f6c5f09070ac4fbeb1e3b7b8ace9a7bd8ea';\nconst spec='scratch-vm/src/util/bw-procedure-constraint-model.js';\nconst file='test/arcade-code-example-prompt.test.mjs';\nconst firstThree=['test/arcade-code-example-controls.test.mjs','test/arcade-code-example-effects.test.mjs','test/arcade-code-example-math-arrays.test.mjs'];\nconst before=JSON.parse(execFileSync('git',['show',`${base}:scripts/lib/gui-scope-allowed.json`],{encoding:'utf8'}));\nconst after=JSON.parse(readFileSync(new URL('../scripts/lib/gui-scope-allowed.json',import.meta.url)));\nconst unit3=parseLog(readFileSync(new URL('./unit3-failure/fast.gui-scope.tsv',import.meta.url),'utf8'));\nconst unit6=parseLog(readFileSync(new URL('./unit6-postcheck/fast.gui-scope.tsv',import.meta.url),'utf8'));\nconst clean=result=>{assert.deepEqual(result.undeclaredSpecifiers,[]);assert.deepEqual(result.undeclaredTests,[]);};\ntest('the fourth declaration is the sole registry change from the published three-entry repair',()=>{\n const old=structuredClone(after);old[spec].tests=old[spec].tests.filter(name=>name!==file);\n assert.deepEqual(old,before);assert.equal(after[spec].tests.filter(name=>name===file).length,1);\n assert.equal(after[spec].why,before[spec].why);\n});\ntest('both original hosted raw hook logs pass the final four-entry registry',()=>{\n assert.deepEqual(judge(unit3,before).undeclaredTests,[`${spec} <- ${file}`]);\n clean(judge(unit6,before));clean(judge(unit3,after));clean(judge(unit6,after));\n});\ntest('omitting the prompt declaration restores its exact unit3 failure',()=>{\n const missing=structuredClone(after);missing[spec].tests=missing[spec].tests.filter(name=>name!==file);\n assert.deepEqual(judge(unit3,missing).undeclaredTests,[`${spec} <- ${file}`]);\n});\ntest('the three earlier unit6 declarations remain individually binding',()=>{\n for(const name of firstThree){const missing=structuredClone(after);missing[spec].tests=missing[spec].tests.filter(item=>item!==name);\n assert.deepEqual(judge(unit6,missing).undeclaredTests,[`${spec} <- ${name}`]);}\n});\ntest('an unrelated importer remains rejected',()=>{\n const name='test/arcade-code-example-unreviewed.test.mjs';\n assert.deepEqual(judge(new Map([[spec,new Set([name])]]),after).undeclaredTests,[`${spec} <- ${name}`]);\n});\ntest('an undeclared package remains rejected for the admitted prompt importer',()=>{\n assert.equal(after.jszip,undefined);\n assert.deepEqual(judge(new Map([['jszip',new Set([file])]]),after).undeclaredSpecifiers,['jszip']);\n});\ntest('a wildcard cannot replace the exact prompt importer',()=>{\n const wildcard=structuredClone(before);wildcard[spec].tests.push('test/arcade-code-example-*.test.mjs');\n assert.deepEqual(judge(unit3,wildcard).undeclaredTests,[`${spec} <- ${file}`]);\n});\ntest('the unchanged prompt source executed both hosted bodies including the actual typed-input journey',()=>{\n const current=readFileSync(new URL(`../${file}`,import.meta.url),'utf8');\n assert.equal(current,execFileSync('git',['show',`${hosted}:${file}`],{encoding:'utf8'}));\n assert.equal(current,execFileSync('git',['show',`${base}:${file}`],{encoding:'utf8'}));\n assert.match(current,/return projectJsonToArcade\\(/);\n const proof=JSON.parse(readFileSync(new URL('./unit3-failure/prompt-proof.json',import.meta.url)));\n assert.equal(proof.sourceTests,2);assert.equal(proof.hostedPassed.length,2);\n for(const item of proof.hostedPassed){assert.match(item.verdictLine,/^ok \\d+ - /);assert.ok(item.verdictLine.endsWith(item.title));assert.doesNotMatch(item.verdictLine,/# SKIP|# TODO/);}\n});\n"
+      },
+      "negativeControls": [
+        "Omitting prompt restores its exact unit3 rejection.",
+        "Each original three-entry omission still restores its unit6 rejection.",
+        "An unrelated importer is refused.",
+        "An undeclared dependency is refused.",
+        "A wildcard cannot replace the exact prompt name."
+      ]
+    },
+    "actualRawHookLogs": {
+      "unit3": {
+        "command": "node scripts/check-gui-scope.mjs --log <original unit3 fast.gui-scope.tsv>",
+        "exitCode": 0,
+        "log": {
+          "bytes": 3850,
+          "sha256": "66a5608ae973a5356ff6e643ee8636ff3184249ac9e1a81cad687c66d1335aeb",
+          "text": "  scratch-vm/src/util/bw-procedure-constraint-model.js  <-  test/animation-resource-native-helper-analysis.test.mjs, test/arcade-array-getter-call-site.test.mjs, test/arcade-code-example-prompt.test.mjs, test/arcade-extendable-constructor-scalar-source.test.mjs, test/arcade-native-addition-readmitted-roundtrip.test.mjs, test/arcade-palette-hidden-aliases.test.mjs, test/arcade-scene-clock-number-native.test.mjs, test/arcade-startup-first-write-globals.test.mjs, test/array-source-start-reset-effects.test.mjs, test/makecode-arcade-accessor-pxt-staging.test.mjs, test/makecode-arcade-animation-lookup-pruning.test.mjs, test/makecode-arcade-array-coercion.test.mjs, test/makecode-arcade-array-copies.test.mjs, test/makecode-arcade-buffer-hash.test.mjs, test/makecode-arcade-camera.test.mjs, test/makecode-arcade-carnival-custom.test.mjs, test/makecode-arcade-class-visibility.test.mjs, test/makecode-arcade-font-source-authority.test.mjs, test/makecode-arcade-forever-registration.test.mjs, test/makecode-arcade-function-returns.test.mjs, test/makecode-arcade-image-bank-roundtrip.test.mjs, test/makecode-arcade-image-values.test.mjs, test/makecode-arcade-initial-values.test.mjs, test/makecode-arcade-instance-registration.test.mjs, test/makecode-arcade-music.test.mjs, test/makecode-arcade-ordinary-symbols.test.mjs, test/makecode-arcade-procedure-result-numbers.test.mjs, test/makecode-arcade-reference-array-alias-roundtrip.test.mjs, test/makecode-arcade-scenes.test.mjs, test/makecode-arcade-settings-string-array.test.mjs, test/makecode-arcade-song-values.test.mjs, test/makecode-arcade-source-reference-roundtrip.test.mjs, test/makecode-arcade-source-scalar-runtime.test.mjs, test/makecode-arcade-sprite-fixed-point.test.mjs, test/makecode-arcade-sprite-flags-producer.test.mjs, test/makecode-arcade-sprite-kind-roundtrip.test.mjs, test/makecode-arcade-static-sdk-calls.test.mjs, test/makecode-arcade-terrain-events-import.test.mjs, test/makecode-arcade-terrain.test.mjs, test/makecode-arcade-text-sprite-converter.test.mjs, test/makecode-arcade-throw-export.test.mjs, test/makecode-arcade-wait-any-button-import.test.mjs, test/makecode-arcade-writable-flags-roundtrip.test.mjs, test/makecode-array-local-reset-proof.test.mjs, test/makecode-callable-source-gate-native.test.mjs, test/makecode-class-callable-default-admission.test.mjs, test/makecode-class-literal-discard-boundaries.test.mjs, test/makecode-console-captured-proof.test.mjs, test/makecode-console-inspect-export.test.mjs, test/makecode-empty-array-staging.test.mjs, test/makecode-member-access.test.mjs, test/makecode-procedure-optional-any.test.mjs, test/makecode-sdk-image-fill-callables.test.mjs, test/native-array-export-original-pxt.test.mjs, test/project-array-publication-frontier.test.mjs\n  jolt-physics/wasm-simd-compat  <-  test/bw-sim-balance-engine.test.mjs, test/bw-sim-chain.test.mjs, test/bw-sim-ellipse-engine.test.mjs, test/bw-sim-cross-ratio.test.mjs, test/bw-sim-forklift.test.mjs, test/bw-sim-resonance-program.test.mjs, test/bw-sim-resting-creep-contact.test.mjs, test/bw-sim-resting-creep-fix.test.mjs, test/bw-sim-teaching-presets.test.mjs, test/bw-sim-tidal-trio.test.mjs, test/bw-sim-universal-joint.test.mjs, test/bw-sim-virtual-transports-nxt.test.mjs, test/lwp3-virtual-hub.test.mjs, test/model-api-sampling-origin.test.mjs\n  three  <-  test/bw-sim-chain.test.mjs, test/bw-sim-palette-ui.test.mjs, test/bw-sim-pen.test.mjs, test/bw-sim-surface-drawing.test.mjs, test/bw-sim-tube-layer.test.mjs\n  core-js/fn/promise/finally.js  <-  test/compatibility-bootstrap.test.mjs\n  react-tooltip  <-  test/compatibility-bootstrap.test.mjs\nnote: declared but not redirected this run: avr8js, jolt-physics/wasm-compat, rp2040js, three/addons/controls/OrbitControls.js (a parent node_modules may have answered first, or the importer is gone \u2014 prune when it is)\n"
+        }
+      },
+      "unit6": {
+        "command": "node scripts/check-gui-scope.mjs --log <original unit6 fast.gui-scope.tsv>",
+        "exitCode": 0,
+        "log": {
+          "bytes": 3649,
+          "sha256": "32d4729d9e1fa03bb992b15a7aa7623f01b43e3e26c69264c97bb2b41321923d",
+          "text": "  scratch-vm/src/util/bw-procedure-constraint-model.js  <-  test/animation-native-library-import.test.mjs, test/arcade-boolean-question.test.mjs, test/arcade-animation-lookup-id-literal.test.mjs, test/arcade-buffer-controller.test.mjs, test/arcade-code-example-controls.test.mjs, test/arcade-code-example-effects.test.mjs, test/arcade-code-example-math-arrays.test.mjs, test/arcade-controller-sprite-entry.test.mjs, test/arcade-direct-entry-reachability.test.mjs, test/arcade-dormant-sprite-declarations.test.mjs, test/arcade-import-truth-values.test.mjs, test/arcade-music-number-authoring.test.mjs, test/arcade-runtime-dispatch-addition.test.mjs, test/arcade-source-bitwise-export.test.mjs, test/arcade-whenused-staging.test.mjs, test/array-identity-constraint-prefix.test.mjs, test/makecode-arcade-animation-resources-export.test.mjs, test/makecode-arcade-array-search-order.test.mjs, test/makecode-arcade-buffer-base64.test.mjs, test/makecode-arcade-buffer-values.test.mjs, test/makecode-arcade-charat-order.test.mjs, test/makecode-arcade-class-primitive-valid-flow.test.mjs, test/makecode-arcade-fixed-dropdowns.test.mjs, test/makecode-arcade-generic-image-values.test.mjs, test/makecode-arcade-image-scroll.test.mjs, test/makecode-arcade-interval.test.mjs, test/makecode-arcade-kind-export.test.mjs, test/makecode-arcade-lazy-values.test.mjs, test/makecode-arcade-literal-images.test.mjs, test/makecode-arcade-loop-control.test.mjs, test/makecode-arcade-multiplayer-players.test.mjs, test/makecode-arcade-number-to-text.test.mjs, test/makecode-arcade-parallel-registration.test.mjs, test/makecode-arcade-particle-effects.test.mjs, test/makecode-arcade-reference-array-fallback.test.mjs, test/makecode-arcade-registration-forwarding.test.mjs, test/makecode-arcade-sdk-sprite-class.test.mjs, test/makecode-arcade-sdk-sprite-primitive-export.test.mjs, test/makecode-arcade-sign-number.test.mjs, test/makecode-arcade-sprite-collections.test.mjs, test/makecode-arcade-sprite-registration.test.mjs, test/makecode-arcade-tile-kind-import.test.mjs, test/makecode-arcade-tilemap-remaining-api.test.mjs, test/makecode-arcade-truncate-number.test.mjs, test/makecode-arcade-zero-image-sprite.test.mjs, test/makecode-callable-typeof-authoring.test.mjs, test/makecode-console-captured-cells.test.mjs, test/makecode-export-arcade.test.mjs, test/makecode-namespace-deferred-scope.test.mjs, test/makecode-owned-prompt-options-runtime.test.mjs, test/makecode-procedure-any-default.test.mjs, test/makecode-procedure-source-prefix-native.test.mjs, test/makecode-sdk-image-class-current-export.test.mjs, test/makecode-sdk-image-current-export-authority.test.mjs, test/project-conditional-array-entry.test.mjs\n  jolt-physics/wasm-simd-compat  <-  test/bw-sim-arm-lift.test.mjs, test/bw-sim-bit-keeper.test.mjs, test/bw-sim-cascade.test.mjs, test/bw-sim-echo-linger-crossline.test.mjs, test/bw-sim-integral.test.mjs, test/bw-sim-mats-b.test.mjs, test/bw-sim-model-real-robot.test.mjs, test/bw-sim-nxt-rxe-brick.test.mjs, test/bw-sim-paired-door-program.test.mjs, test/bw-sim-physics-worker.test.mjs, test/bw-sim-physics-workshops.test.mjs, test/bw-sim-program-clock.test.mjs, test/bw-sim-quickstroke.test.mjs, test/bw-sim-rack-frame.test.mjs, test/bw-sim-rotor-model.test.mjs, test/bw-sim-wall-stopper-program.test.mjs, test/lab-hubs-coverage.test.mjs, test/lab-ui-transport-routing.test.mjs\nnote: declared but not redirected this run: avr8js, core-js/fn/promise/finally.js, jolt-physics/wasm-compat, react-tooltip, rp2040js, three, three/addons/controls/OrbitControls.js (a parent node_modules may have answered first, or the importer is gone \u2014 prune when it is)\n"
+        }
+      }
+    },
+    "unit3RemainingPostAudits": {
+      "census": {
+        "command": "stream original ZIP tmp/unit.tap | node scripts/check-test-run.mjs --set fast --shard 3/8 --tap /dev/stdin --census <original unit3 fast.census.json> --max-stdout-bytes 0",
+        "exitCode": 0,
+        "log": {
+          "bytes": 1503,
+          "sha256": "2b1111c31b2c3d097dec5f59b9920dc6c92545c3dadf53e22ce2d441eeeca413",
+          "text": "ok   the runner printed a summary \u2014 tests 1986, pass 1983, fail 0, cancelled 0\nok   every known-open (TODO) test points at the doc entry that tracks it \u2014 1 TODO(s), each with its doc\nok   every `not ok` is counted by the summary \u2014 no failures\nok   # tests is at least the 270 files in set \"fast\" \u2014 1986 tests reported\nok   the census file parses \u2014 270 files, 1988 events\nok   every one of the 270 files in set \"fast\" reported tests \u2014 270 files, all with tests\nok   nothing ran that the set does not list \u2014 no strays\nok   no file wrote more than 0 raw byte(s) to the runner's stdout pipe \u2014 no raw stdout from any file\nok   the census records every skip the TAP printed \u2014 TAP # SKIP lines 2, census skips 2\nok   every skipped test (2) points at the place it executes (\"## Skips that execute elsewhere\", 30 pointer(s)) \u2014 rp2040-media-bundle-gui.test.mjs: the PicoBB uf2 boots from flash and runs a REPL on; vendor-sb3creator-deltas.test.mjs: the sync reports exactly the declared deltas, no m\nok   the census retains detailed TODO records, not numeric totals \u2014 name, reason, passed and type retained\nok   the census records every TODO the TAP printed \u2014 TAP # TODO lines 1, census TODOs 1\nok   pending leaf tests agree with the runner summary \u2014 census pending tests 1, summary TODO 1; pending suites are separate outcomes\nok   the census and the summary agree on whether anything failed \u2014 census failed 0, summary fail+cancelled 0\n\ncheck-test-run: the run accounts for its files\n"
+        }
+      },
+      "tap": {
+        "command": "stream original ZIP tmp/unit.tap | node scripts/check-tap-failures.mjs /dev/stdin",
+        "exitCode": 0,
+        "log": {
+          "bytes": 64,
+          "sha256": "6efa749ffb2b44ab3081d0881619eb5a227b03e1ccbe2860bdb8f6cd06ed7b4b",
+          "text": "TAP: no ordinary failed outcomes; 1 explicit pending outcome(s)\n"
+        }
+      },
+      "sourceSelection": "Unchanged auditors from hosted889 use the exact Git root filename inventory to reproduce list-tests selection. The inventory filenames are not executed: all outcomes come from original hosted TAP/census bytes. All 270 selected files are accounted for, no raw stdout was recorded, and both skips plus the one TODO retain their existing pointers.",
+      "streamScript": {
+        "bytes": 228,
+        "sha256": "0995d931d1b753c6584f325a3c90cd88778afe8d88e53823ca30662a7a650413",
+        "text": "import shutil,sys,zipfile\nfrom pathlib import Path\narchive=Path(__file__).parent/'board889-unit3.zip'\nwith zipfile.ZipFile(archive) as z:\n with z.open('tmp/unit.tap') as source:shutil.copyfileobj(source,sys.stdout.buffer,1<<20)\n"
+      }
+    },
+    "node": "v24.22.3"
+  },
+  "limits": [
+    "No full local unit shard or GUI journey was repeated for this single registry entry.",
+    "This closes the two observed registry failures with real artifact replays, but exact composed-head hosted Build qualification remains required."
+  ]
+}
