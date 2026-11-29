@@ -1637,6 +1637,7 @@ class PseudocodeImporter extends React.Component {
         window.addEventListener('bw-stop-all', this._onStopCodeRun);
         this.bindCodeStopRuntime();
         this._unmounted = false;
+        this.syncCodeRunRoute();
         window.addEventListener('bw-hardware-state', this.onHardwareState);
         window.addEventListener('bw-library-code', this.openLibraryCode);
         window.addEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
@@ -1910,8 +1911,33 @@ class PseudocodeImporter extends React.Component {
         return collectCodeNotices(state, props.isVisible !== false);
     }
 
+    syncCodeRunRoute () {
+        const {lang, basicProfile} = this.state;
+        const device = this.codeDevice();
+        const profile = lang === 'basic' ? basicProfile : null;
+        const vm = this.props.vm;
+        const before = this._codeRunRoute;
+        if (before && before.device === device && before.lang === lang && before.profile === profile && before.vm === vm) return;
+        this._codeRunRoute = {device, lang, profile, vm};
+        if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
+        if (!before) return;
+        this.disposeCodeRun();
+        this._libraryBuild?.abort();
+        if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
+        this.setState(state => state.output != null || state.basicRawOutput ? {output: null, basicRawOutput: ''} : null);
+        if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
+        if (this.props.isVisible === false || !vm?.runtime || typeof window === 'undefined') return;
+        const deviceChanged = before.device !== device || before.vm !== vm;
+        if (deviceChanged) {
+            vm.runtime.bwCodeDebuggerTarget = {device, core: DEVICE_BY_ID[device]?.core || null};
+        }
+        if (window.__bwPendingMedia?.detail?.codeRoute) delete window.__bwPendingMedia;
+        window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged}}));
+    }
+
     componentDidUpdate (prevProps, prevState) {
         this.updateAcademyOwnership(prevProps, prevState);
+        this.syncCodeRunRoute();
         if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
             this.openAcademyRequest(this.props.academyRequest);
         }
@@ -4823,6 +4849,7 @@ ${pseudo}`;
     }
 
     deliverAssembly (detail, blink, status) {
+        detail.codeRoute = this._codeRunRoute;
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -6567,10 +6594,30 @@ ${pseudo}`;
                 this.setState({running: false, status: this.L.picoSimNoFirmware});
                 return;
             }
+            const stc = this.currentStc();
+            const picoStc = normalizeDeviceId(stc?.device) === target ? stc : {device: target, pins: []};
+            let output = '';
+            const listeners = new Set();
+            if (typeof window !== 'undefined') {
+                this._picoSimUnmirror = window.bwMirrorMachineTerminal?.({
+                    title: 'Pico MicroPython',
+                    subscribe: listener => {
+                        listeners.add(listener);
+                        listener(output);
+                        return () => listeners.delete(listener);
+                    }
+                }, true);
+            }
             const handle = await startPicoSimRun({
                 image: fw.image,
                 vm,
-                stc: this.currentStc(),
+                stc: picoStc,
+                onOutput: text => {
+                    if (!ownsRequest()) return;
+                    output = (output + text).slice(-65536);
+                    for (const listen of listeners) listen(output);
+                    this.setState(() => ownsRequest() ? {output} : null);
+                },
                 py,
                 signal: controller.signal,
                 onStatus: s => { if (ownsRequest()) this.setState({status: s}); },
@@ -6583,6 +6630,8 @@ ${pseudo}`;
         } catch (e) {
             if (!ownsRequest()) return;
             this._picoSimStop = null;
+            this._picoSimUnmirror?.();
+            this._picoSimUnmirror = null;
             this.setState({running: false, picoSimRunning: false, status:
                 this.L.deployPicoFail(e && e.message ? e.message : String(e))});
         }
@@ -6592,6 +6641,8 @@ ${pseudo}`;
      *  down (the RUN board dies with it, the canvas rebinds to the designer). */
     stopPicoSim () {
         this._picoSimRequest = null;
+        this._picoSimUnmirror?.();
+        this._picoSimUnmirror = null;
         if (this._picoSimAbort) {
             this._picoSimAbort.abort();
             this._picoSimAbort = null;
@@ -9137,6 +9188,8 @@ ${document.code}` : document.code;
     }
 
     render () {
+        const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
+            /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
         const codeInput = this.state.codeInput;
         const academyReadOnly = this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code';
         const academyPredictionPending = this.academyOwnsDocument() &&
@@ -10438,7 +10491,7 @@ ${document.code}` : document.code;
                 ) : null}
 
                 {/* VDU terminal for BBC BASIC — renders DRAW/MOVE/PLOT graphics */}
-                {this.state.basicIsBbc && this.state.basicRawOutput ? (
+                {showBasicVdu ? (
                     <React.Suspense fallback={null}>
                         <VduTerminal output={this.state.basicRawOutput} resetKey={this.state.basicOutputRunId} />
                     </React.Suspense>
@@ -10467,7 +10520,7 @@ ${document.code}` : document.code;
                         {this.state.basicDiagnostic.message}
                     </div>
                 ) : null}
-                {this.state.output != null ? (
+                {this.state.output != null && !showBasicVdu ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
                         fontFamily: 'monospace', fontSize: 13, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap'}}>

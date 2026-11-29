@@ -788,10 +788,19 @@ test('browser and compiled BASIC do not expose the generic Pico MicroPython send
     const visible = new Function('picoBasicHardware', `return (${condition});`);
     for (const [lang, media, expected] of [
         ['basic', false, false], ['basic', true, false],
-        ['python', false, true], ['pseudocode', false, true], ['c', false, true]
+        ['python', false, true], ['pseudocode', false, true], ['c', false, false]
     ]) {
         assert.equal(visible.call({state: {lang}, currentDevice: () => 'pico'}, media), expected,
             `${lang}, native interpreter controls=${media}`);
     }
     assert.equal(visible.call({state: {lang: 'python'}, currentDevice: () => 'arduino-uno'}, false), false);
+});
+
+test('BASIC presents plain text or the VDU as a single output view', () => {
+    const condition = between(editorSource, 'const showBasicVdu =', ';').slice('const showBasicVdu ='.length).trim();
+    const useVdu = new Function(`return (${condition});`);
+    const uses = raw => useVdu.call({state: {lang: 'basic', basicIsBbc: true, basicRawOutput: raw}});
+    assert.equal(uses('5\r\n4\r\nGo!\r\n'), false);
+    assert.equal(uses('\x16\x07graphics'), true);
+    assert.match(editorSource, /this\.state\.output != null && !showBasicVdu/);
 });
