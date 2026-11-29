@@ -32,21 +32,31 @@ async function verifyBlink (machine, initialFlag) {
     const status = page.getByTestId('bw-code-status');
     try {
         await selectCodeLanguage(page, '🔩 ASM');
-        await page.getByTestId('bw-asm-examples').selectOption('blink0');
-        await (initialFlag ? flag : assemble).click();
+        assert.equal(await page.getByTestId('bw-stc-firmware-examples').count(), 0, 'Scratch stage has no fixed-chip firmware picker');
+        const examples = page.getByTestId('bw-asm-examples');
+        const draft = page.locator('.cm-content').first();
+        const beforeLoad = await draft.innerText();
+        await examples.selectOption('blink0');
         await picker.waitFor();
-        const choices = await picker.locator('option').evaluateAll(options => options.map(option => option.value));
+        const choice = picker.locator('select');
+        assert.equal(await choice.inputValue(), '');
+        assert.ok(await picker.getByRole('button', {name: 'Load example'}).isDisabled());
+        const choices = await choice.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean));
         assert.deepEqual(choices, blinkMachines.map(option => option.id));
         if (machine.id === 'stc60') {
             await picker.getByRole('button', {name: 'Cancel', exact: true}).click();
             await picker.waitFor({state: 'hidden'});
             assert.equal(await page.evaluate(() => Boolean(window.__bwPendingMedia)), false);
-            assert.match(await page.locator('.cm-content').innerText(), /Choose a machine/);
-            await assemble.click();
+            assert.equal(await draft.innerText(), beforeLoad);
+            await examples.selectOption('blink0');
         }
-        await picker.locator('select').selectOption(machine.id);
-        await picker.getByRole('button', {name: 'Create and run', exact: true}).click();
+        await choice.selectOption(machine.id);
+        await picker.getByRole('button', {name: 'Load example', exact: true}).click();
         await picker.waitFor({state: 'hidden'});
+        await page.waitForFunction(device => document.querySelector('[data-testid="bw-device-select"]')?.value === device, machine.device);
+        assert.match(await draft.innerText(), /BW-BLINK0/);
+        assert.equal(await page.evaluate(() => Boolean(window.__bwPendingMedia)), false);
+        await (initialFlag ? flag : assemble).click();
         const label = machine.label.split(' · ')[1];
         const widget = page.getByTestId(`bw-ctl-bargraph-Blink 0 · ${label}`);
         await widget.waitFor({timeout: 35000});
@@ -54,7 +64,21 @@ async function verifyBlink (machine, initialFlag) {
         for (const value of ['1', '0', '1']) {
             await widget.getByText(value, {exact: true}).waitFor({timeout: 12000});
         }
-        assert.match(await page.locator('.cm-content').innerText(), /BW-BLINK0/);
+        if (machine.id === 'z80-wired') {
+            await page.evaluate(() => { window.blinkBeforeViewChange = window.__bwPendingMedia.detail; });
+            const view = page.getByTestId('bw-right-pane-view');
+            if (await view.isVisible()) await view.selectOption({label: 'Circuit Designer'});
+            else await page.getByTitle('Circuit Designer', {exact: true}).click();
+            await page.locator('[data-wokwi-layer] wokwi-led:visible').first().waitFor();
+            for (const value of [true, false, true]) {
+                await page.waitForFunction(on => {
+                    const led = [...document.querySelectorAll('[data-wokwi-layer] wokwi-led')]
+                        .find(element => element.getBoundingClientRect().width > 0);
+                    return led?.value === on;
+                }, value);
+            }
+            assert.equal(await page.evaluate(() => window.blinkBeforeViewChange === window.__bwPendingMedia.detail), true);
+        }
         await page.evaluate(() => { window.blinkFirstRun = window.__bwPendingMedia?.detail; });
         const circuitBefore = machine.circuit && await page.evaluate(() => JSON.stringify(window.__circuit.toJSON()));
         await (initialFlag ? assemble : flag).click();
@@ -70,7 +94,7 @@ async function verifyBlink (machine, initialFlag) {
             await typeIntoEditor(page, blinkSource('6502'));
             await flag.click();
             await picker.waitFor();
-            assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value)),
+            assert.deepEqual(await picker.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean)),
                 ['6502-wired', '6502-virtual']);
             await page.keyboard.press('Escape');
             assert.equal(await page.evaluate(() => window.__bwPendingMedia.detail.asmBlink.id), before);

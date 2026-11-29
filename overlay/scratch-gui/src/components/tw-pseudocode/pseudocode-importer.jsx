@@ -400,7 +400,7 @@ const L10N = {
         asmModeLabel: 'Mode:', asmSource: 'Source (editable)', asmListing: 'Listing (from compiler)',
         asmBlinkRunning: (machine, route) => `Blink 0 is running on ${machine} · ${route}`,
         asmExampleLabel: 'Example:', asmExamplePick: 'choose…',
-        stcFirmwareLabel: 'Firmware circuit:',
+        stcFirmwareLabel: 'Prebuilt firmware circuit:',
         stcFirmwareReplace: name => `Open "${name}"? This replaces the current project, code and circuit. Save any work you want to keep first.`,
         stcFirmwareLoading: 'Loading firmware and circuit…',
         stcFirmwareSources: 'Sources, patches and licences',
@@ -805,7 +805,7 @@ const L10N = {
         asmModeLabel: 'Modus:', asmSource: 'Source (editierbar)', asmListing: 'Listing (vom Compiler)',
         asmBlinkRunning: (machine, route) => `LED 0 blinkt auf ${machine} · ${route}`,
         asmExampleLabel: 'Beispiel:', asmExamplePick: 'wählen…',
-        stcFirmwareLabel: 'Firmware-Schaltung:',
+        stcFirmwareLabel: 'Fertige Firmware-Schaltung:',
         stcFirmwareReplace: name => `„${name}“ öffnen? Dies ersetzt Projekt, Code und Schaltung. Speichere vorher alles, was du behalten möchtest.`,
         stcFirmwareLoading: 'Firmware und Schaltung werden geladen…',
         stcFirmwareSources: 'Quellen, Änderungen und Lizenzen',
@@ -3013,7 +3013,7 @@ class PseudocodeImporter extends React.Component {
         if (!example || this.state.busy) return;
         const german = pickLocale(this.props.locale) === 'de';
         const name = german ? example.labelDe : example.label;
-        if (!(await confirmAsync(this.L.stcFirmwareReplace(name)))) return;
+        if (!(await confirmAsync(this.L.stcFirmwareReplace(`${name} · ${example.device.toUpperCase()}`)))) return;
         this.setState({busy: true, status: this.L.stcFirmwareLoading});
         let conversionRequest = null;
         try {
@@ -3045,6 +3045,14 @@ class PseudocodeImporter extends React.Component {
             if (!applied.isCurrent()) {
                 throw new Error('The project changed while loading this firmware example');
             }
+            this._asmBlinkSelection = null;
+            await new Promise(resolve => this.setState(state => ({
+                buffers: {...state.buffers, asm: ''},
+                authoredSources: {...state.authoredSources, asm: ''},
+                asmRunDevice: stc.device, libraryTarget: null, libraryProgram: null,
+                asmListing: '', asmMode: 'source'
+            }), resolve));
+            this.props.dispatch(setProjectTitle(name));
             this.publishAppliedDevice(stc);
             try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
             window.dispatchEvent(new CustomEvent('bw-settings-change', {
@@ -3073,22 +3081,35 @@ class PseudocodeImporter extends React.Component {
         if (!id) return;
         const example = this._asmExamples().find(e => e.id === id);
         if (!example) return;
-        const current = (this.state.buffers.asm || '').trim();
-        if (current && !(await confirmAsync(this.L.asmExampleReplace))) return;
-        const family = example.source ? blinkFamily(example.source) : null;
-        const source = family && family !== 'any' ? blinkSource(family) : example.source;
+        const original = this.state.buffers.asm || '';
+        const family = blinkFamily(example.source || '');
+        if (family === 'any') {
+            this.chooseBlinkMachine(family, original, example);
+            return;
+        }
+        if (original.trim() && !(await confirmAsync(this.L.asmExampleReplace))) return;
+        if ((this.state.buffers.asm || '') !== original || this.state.lang !== 'asm') return;
+        this.applyAsmExample(example, family ? blinkSource(family) : example.source);
+    }
+
+    applyAsmExample (example, source, blinkMachine = null) {
+        const device = blinkMachine?.device;
+        const title = pickLocale(this.props.locale) === 'de' ? example.labelDe : example.label;
+        this._asmBlinkSelection = blinkMachine && {machine: blinkMachine, source,
+            board: this.props.vm?.runtime?.circuitBoard};
         // When ASM is the authored program, an example replaces that program (and
         // drops projections that described the old one). Beside a document in
         // another language, ASM is an independent draft and only the draft changes.
         const document = this.state.codeDocument;
         this.setState({
             ...(document && document.lang !== 'asm' ? {buffers: {...this.state.buffers, asm: source}} :
-                this.authoredCodeState('asm', source, this.currentDevice())),
+                this.authoredCodeState('asm', source, device || this.currentDevice())),
+            ...(device && {asmRunDevice: device}),
             libraryProgram: this.state.libraryProgram?.language === 'asm' ? null : this.state.libraryProgram,
             asmMode: 'source',
-            status: this.L.asmExampleLoaded(
-                pickLocale(this.props.locale) === 'de' ? example.labelDe : example.label)
+            status: this.L.asmExampleLoaded(title)
         });
+        this.props.dispatch(setProjectTitle(title));
     }
 
     makeCodeImportModule () {
@@ -4637,9 +4658,10 @@ ${pseudo}`;
      * and 8086 benches, and STC firmware; other targets assemble (errors surface here) and say
      * so rather than pretending to have run.
      */
-    chooseBlinkMachine (family, source) {
+    chooseBlinkMachine (family, source, example = null) {
         const choices = blinkChoices(family);
-        this.setState({actionsOpen: false, blinkChoice: {choices, source, id: (choices.find(choice => choice.device === this.codeDevice()) || choices[0]).id}});
+        const selected = choices.find(choice => choice.device === this.codeDevice());
+        this.setState({actionsOpen: false, blinkChoice: {choices, source, example, id: selected?.id || ''}});
     }
 
     renderBlinkMachinePicker () {
@@ -4657,24 +4679,32 @@ ${pseudo}`;
                 <form onSubmit={event => {
                     event.preventDefault();
                     const machine = request.choices.find(option => option.id === request.id);
+                    if (!machine) return;
                     this.setState({blinkChoice: null}, () => {
-                        if (this.state.buffers.asm === request.source) this.assembleAndRun(machine);
+                        if ((this.state.buffers.asm || '') !== request.source || this.state.lang !== 'asm') return;
+                        if (request.example) this.applyAsmExample(request.example, blinkSource(machine.family), machine);
+                        else this.assembleAndRun(machine);
                     });
                 }} style={{display: 'grid', gap: 10}}>
                     <label htmlFor="bw-blink-machine">{de ? 'Zielsystem für LED 0' : 'Machine for Blink 0'}</label>
                     <select id="bw-blink-machine" autoFocus value={request.id}
                         onChange={event => this.setState({blinkChoice: {...request, id: event.target.value}})}>
+                        <option value="" disabled>{de ? 'Maschine wählen…' : 'Choose a machine…'}</option>
                         {request.choices.map(machine => <option key={machine.id} value={machine.id}>
                             {blinkMachineLabel(machine, this.props.locale)}
                         </option>)}
                     </select>
+                    {request.example && request.source.trim() && <small>{this.L.asmExampleReplace}</small>}
                     {request.choices.find(option => option.id === request.id)?.circuit &&
                         this.props.vm?.runtime?.circuitBoard?.getParts?.().length > 0 &&
-                        <small>{de ? 'Die Beispielschaltung ersetzt die aktuelle Schaltung.' :
-                            'The example circuit replaces the current circuit.'}</small>}
+                        <small>{de ? 'Beim Start ersetzt die Beispielschaltung die aktuelle Schaltung.' :
+                            'Running the example replaces the current circuit.'}</small>}
                     <div style={{display: 'flex', justifyContent: 'flex-end', gap: 6}}>
                         <button type="button" onClick={close}>{de ? 'Abbrechen' : 'Cancel'}</button>
-                        <button type="submit">{de ? 'Erstellen und starten' : 'Create and run'}</button>
+                        <button type="submit" disabled={!request.id}>
+                            {request.example ? (de ? 'Beispiel laden' : 'Load example') :
+                                (de ? 'Erstellen und starten' : 'Create and run')}
+                        </button>
                     </div>
                 </form>
             </dialog>, document.body);
@@ -4740,7 +4770,18 @@ ${pseudo}`;
         if (this.state.libraryProgram?.language === 'asm') return this.runLibraryProgram();
         const originalSource = this.state.buffers.asm;
         const family = blinkFamily(originalSource || '');
+        const selection = this._asmBlinkSelection;
+        const deviceBeforeRun = this.codeDevice();
+        if (!chosenMachine && selection?.source === originalSource &&
+            selection.machine.device === deviceBeforeRun && selection.board === this.props.vm?.runtime?.circuitBoard) {
+            chosenMachine = selection.machine;
+        }
+        this._asmBlinkSelection = null;
         let active = null;
+        if (family === 'any' && !chosenMachine) {
+            this.chooseBlinkMachine(family, originalSource);
+            return;
+        }
         if (family && !chosenMachine) {
             this.setState({busy: true});
             try {
@@ -10260,7 +10301,7 @@ ${document.code}` : document.code;
                             </label>
                         )}
                         {!guestAsm && this.state.asmMode === 'source' && this.renderAsmExamplePicker(menu)}
-                        {!guestAsm && this.state.asmMode === 'source' && stcRunFor(asmTargetForDevice(this._asmDevice())) && (
+                        {!guestAsm && this.state.asmMode === 'source' && this.codeDevice() && stcRunFor(asmTargetForDevice(this.codeDevice())) && (
                             <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                                 {this.L.stcFirmwareLabel}
                                 <select data-testid="bw-stc-firmware-examples" value=""

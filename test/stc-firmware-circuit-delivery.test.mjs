@@ -182,10 +182,11 @@ function importerHost ({confirm = true, compileGate = null, compileError = null,
     const timers = new Map();
     let timerId = 0;
     const storage = new Map();
-    const component = {props: {locale: 'en', vm: {runtime,
-        stopAll: () => actions.push('stopAll')}}, state: {busy: false},
+    const component = {props: {locale: 'en', vm: {runtime, stopAll: () => actions.push('stopAll')},
+        dispatch: title => actions.push(`title:${title}`)},
+        state: {busy: false, buffers: {asm: '; previous ASM draft'}},
         L: {stcFirmwareReplace: name => `Replace with ${name}?`, stcFirmwareLoading: 'loading'},
-        setState (patch) { Object.assign(this.state, patch); },
+        setState (patch, done) { Object.assign(this.state, typeof patch === 'function' ? patch(this.state) : patch); done?.(); },
         async compile (options) {
             actions.push('compile:start');
             assert.deepEqual(options, {strict: true, pseudocode: 'DEVICE STC15W408AS\nCLOCK 11059200\n'});
@@ -202,14 +203,14 @@ function importerHost ({confirm = true, compileGate = null, compileError = null,
         return {ok: true, json: async () => structuredClone(data), text: async () => image};
     };
     const method = new Function('STC_FIRMWARE_EXAMPLES', 'pickLocale', 'confirmAsync',
-        'loadStcFirmwareExample', 'window', 'localStorage', 'CustomEvent', 'setTimeout', 'clearTimeout',
+        'loadStcFirmwareExample', 'window', 'localStorage', 'CustomEvent', 'setTimeout', 'clearTimeout', 'setProjectTitle',
         `return async function (id) ${scopeAfter(importerSource, 'async loadStcFirmwareCircuit (id) {')}`)(
         STC_FIRMWARE_EXAMPLES, locale => locale === 'de' ? 'de' : 'en',
-        async () => { actions.push('confirm'); return confirm; },
+        async message => { assert.match(message, /STC15W408AS/); actions.push('confirm'); return confirm; },
         id => loadStcFirmwareExample(id, fetchAsset), window,
         {setItem: (key, value) => storage.set(key, value)}, CustomEvent,
         (fn, ms) => { const id = ++timerId; timers.set(id, {fn, ms}); return id; },
-        id => timers.delete(id));
+        id => timers.delete(id), title => title);
     return {component, runtime, window, actions, timers, storage,
         run: () => method.call(component, 'hourglass-stage2')};
 }
@@ -283,7 +284,7 @@ test('real compile replaces the canonical source before a firmware example is de
     await h.run();
     assert.equal(h.actions.filter(action => action === 'actual-project-load').length, 1);
     assert.equal(h.component.state.buffers.pseudocode, 'DEVICE STC15W408AS\nCLOCK 11059200\n');
-    assert.equal(h.component.state.buffers.asm, '; previous assembly', 'independent ASM drafts are retained');
+    assert.equal(h.component.state.buffers.asm, '', 'the accepted replacement clears unrelated ASM source');
     assert.equal(h.component.state.codeDocument.lang, 'pseudocode');
     assert.equal(h.component.state.codeDocument.code, 'DEVICE STC15W408AS\nCLOCK 11059200\n');
     assert.equal(h.runtime.stc.device, 'stc15w408as');
@@ -493,7 +494,7 @@ test('the visible STC selector and the mounted circuit listener are wired to the
     assert.match(selector, /onChange=\{e => this\.loadStcFirmwareCircuit\(e\.target\.value\)\}/);
     assert.match(selector, /STC_FIRMWARE_EXAMPLES\.map/);
     assert.match(importerSource,
-        /this\.state\.asmMode === 'source' && stcRunFor\(asmTargetForDevice\(this\._asmDevice\(\)\)\)/);
+        /this\.state\.asmMode === 'source' && this\.codeDevice\(\) && stcRunFor\(asmTargetForDevice\(this\.codeDevice\(\)\)\)/);
     assert.match(importerSource, /href=\{`\$\{STC_FIRMWARE_ASSET_ROOT\}sources\.tar\.gz`\} download/);
     const mount = scopeAfter(tabSource, 'componentDidMount () {');
     assert.match(mount, /this\._loadFirmwareCircuit = event => this\.loadFirmwareCircuit\(event\.detail\)/);

@@ -17,7 +17,7 @@ const TEXT = {
 };
 
 export const STC_FIRMWARE_EXAMPLES = Object.freeze(Object.keys(TEXT.en).map(id => ({
-    id, label: TEXT.en[id].label, labelDe: TEXT.de[id].label,
+    id, device: 'stc15w408as', label: TEXT.en[id].label, labelDe: TEXT.de[id].label,
     description: TEXT.en[id].description, descriptionDe: TEXT.de[id].description
 })));
 
@@ -37,6 +37,7 @@ export async function loadStcFirmwareExample (id, fetchAsset = globalThis.fetch)
         throw new Error('Firmware example has no circuit');
     }
     const device = String(circuit.board?.device || '').toLowerCase();
+    if (device !== example.device) throw new Error('Firmware example has an unexpected chip');
     const detail = stcAssemblyFirmware({target: device, bytes: new TextEncoder().encode(hex)}, circuit.board?.fosc);
     detail.firmware.name = `${id}.hex`;
     return {example, circuit, detail};
