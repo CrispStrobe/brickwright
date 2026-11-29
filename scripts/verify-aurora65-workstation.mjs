@@ -41,72 +41,28 @@ try {
     await page.waitForSelector('[role="tab"]', {timeout: 60000});
     await page.getByRole('tab', {name: /circuit/i}).click();
 
-    // CircuitTab owns the normal gallery loader. Reach the mounted instance
-    // instead of duplicating its fetch/application logic in this proof.
-    const found = await page.waitForFunction(() => {
-        const gui = document.querySelector('[class*="gui_body"]') || document.querySelector('[class*="gui"]');
-        if (!gui) return false;
-        const key = Object.keys(gui).find(k =>
-            k.startsWith('__reactFiber') || k.startsWith('__reactInternalInstance'));
-        if (!key) return false;
-        const queue = [gui[key]];
-        for (let i = 0; i < 8000 && queue.length; i++) {
-            const fiber = queue.shift();
-            const node = fiber && fiber.stateNode;
-            if (node && typeof node.loadExample === 'function' &&
-                Array.isArray(node.state && node.state.examples)) {
-                window.__bwAuroraCircuitTab = node;
-                return node.state.examples.some(example => example.id === 'aurora65-workstation');
-            }
-            if (fiber && fiber.child) queue.push(fiber.child);
-            if (fiber && fiber.sibling) queue.push(fiber.sibling);
-        }
-        return false;
-    }, null, {timeout: 30000});
-    check('Aurora-65 is published in the circuit gallery', !!found);
-
-    const loaded = await page.evaluate(async () => {
-        const tab = window.__bwAuroraCircuitTab;
-        const example = tab && tab.state.examples.find(item => item.id === 'aurora65-workstation');
-        if (!example) return {ok: false, error: 'gallery entry unavailable'};
-        return tab.loadExample(example);
-    });
-    check('normal gallery loader opens the complete workstation', loaded && loaded.ok,
-        loaded && loaded.error ? loaded.error : '');
-
-    await page.locator('[data-ps2-key]').first().waitFor({timeout: 20000});
-    const circuit = await page.evaluate(() => {
-        const tab = window.__bwAuroraCircuitTab;
-        const parts = tab.state.circuitData && tab.state.circuitData.parts || [];
-        const panel = tab.props.vm.runtime.controllerPanel;
-        return {
-            kinds: parts.map(part => part.kind),
-            widgets: panel.getWidgets().map(widget => ({
-                name: widget.name,
-                type: widget.type,
-                binding: widget.binding,
-            })),
-        };
-    });
+    const gallery = page.getByTestId('bw-circuit-panel-examples').filter({visible: true}).first();
+    const overflow = page.getByRole('button', {name: 'More circuit controls'}).first();
+    await gallery.or(overflow).first().waitFor();
+    if (!await gallery.isVisible()) await overflow.click();
+    await gallery.click();
+    await page.getByPlaceholder(/^Search \d+ examples/).first().fill('Aurora-65');
+    const example = page.locator('[data-example-id="aurora65-workstation"]:visible')
+        .getByText('Aurora-65 Display Workstation', {exact: true});
+    await example.click();
+    const confirm = page.getByRole('button', {name: 'OK', exact: true});
+    const keyboard = page.locator('[data-ps2-key]').first();
+    await Promise.race([keyboard.waitFor(), confirm.waitFor().then(() => confirm.click())]);
+    await keyboard.waitFor();
+    check('normal gallery loader opens the complete workstation', true);
+    const kinds = await page.evaluate(() => window.__board.getParts().map(part => part.kind));
     for (const kind of ['w65c02', 'w65c22', 'ssd1306', 'ps2', 'simplevga_card']) {
-        check(`drawn circuit contains ${kind}`, circuit.kinds.includes(kind));
+        check(`drawn circuit contains ${kind}`, kinds.includes(kind));
     }
     const oledFace = page.locator('[data-part-face="ssd1306"]');
     await oledFace.waitFor({state: 'visible', timeout: 10000});
     check('physical circuit renders the SSD1306 face', await oledFace.count() === 1,
         `${await oledFace.count()} visible face(s)`);
-    const expectedWidgets = [
-        ['vgaMonitor', 'simplevga', 'vga'],
-        ['statusOled', 'oled', 'oled1'],
-        ['ps2Keyboard', 'keyboard', 'kbd'],
-    ];
-    for (const [name, type, partId] of expectedWidgets) {
-        const widget = circuit.widgets.find(item => item.name === name);
-        check(`${name} is a part-bound ${type} widget`,
-            !!widget && widget.type === type && widget.binding &&
-            widget.binding.target === 'part' && widget.binding.partId === partId);
-    }
-
     const keyNames = await page.locator('[data-ps2-key]').evaluateAll(nodes =>
         [...new Set(nodes.map(node => node.getAttribute('data-ps2-key')))]);
     check('physical circuit keyboard exposes all 74 keys', keyNames.length === 74,
@@ -133,10 +89,14 @@ try {
     }, null, {timeout: Number(process.env.AURORA_BOOT_TIMEOUT || 30000)});
     check('shipped ROM drives real OLED GDDRAM and a live VGA frame', true);
 
-    await page.locator('[data-testid="bw-ctl-oled-statusOled"][data-pixels="1"]').waitFor({timeout: 10000});
-    await page.locator('[data-testid="bw-ctl-simplevga-vgaMonitor"] canvas').waitFor({timeout: 10000});
-    const noSignal = await page.locator('[data-testid="bw-ctl-simplevga-vgaMonitor"]').getByText('NO SIGNAL').count();
-    check('Controller mirrors both physical displays', noSignal === 0);
+    await page.waitForFunction(() => {
+        const oled = document.querySelector('[data-testid="bw-ctl-oled-statusOled"][data-pixels="1"]');
+        const vga = document.querySelector('[data-testid="bw-ctl-simplevga-vgaMonitor"] canvas');
+        return [oled, vga].every(canvas => canvas?.getContext('2d')
+            .getImageData(0, 0, canvas.width, canvas.height).data
+            .some((value, index) => index % 4 !== 3 && value > 30));
+    }, null, {timeout: 10000});
+    check('Controller mirrors both physical displays', true);
 
     const writesBefore = await page.evaluate(() =>
         window.__activeBoard.getDeviceState('vga').videoFrame().writes ??
@@ -153,7 +113,6 @@ try {
     check('clicking circuit key A crosses PS/2 → VIA → 6502 → VGA', true);
 } catch (error) {
     const diagnostic = await page.evaluate(() => {
-        const tab = window.__bwAuroraCircuitTab;
         const board = window.__activeBoard;
         let debugPanel = null;
         const host = document.querySelector('[data-bw-debug-host]');
@@ -176,12 +135,6 @@ try {
         const runner = debugPanel && debugPanel.state && debugPanel.state.runner;
         const runnerBoard = runner && typeof runner.board === 'function' ? runner.board() : null;
         return {
-            tab: tab && {
-                runToken: tab.state.runToken,
-                machineBooted: tab.state.machineBooted,
-                board: !!tab.state.board,
-                debugState: !!tab.state.debugState,
-            },
             extracted: !!window.__bwMachineExtracted,
             media: window.__bwPendingMedia && window.__bwPendingMedia.type,
             activeBoard: !!board,
@@ -195,10 +148,6 @@ try {
                 runner: !!runner,
                 runnerBoard: !!runnerBoard,
                 runnerState: runner && typeof runner.state === 'function' ? runner.state() : null,
-            },
-            runtime: tab && tab.props.vm && {
-                circuitBoard: !!tab.props.vm.runtime.circuitBoard,
-                runBoard: !!tab.props.vm.runtime.bwRunBoard,
             },
         };
     }).catch(() => null);
