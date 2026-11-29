@@ -34,6 +34,8 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {
     requestCBuild, cRouteFor, asmTargetForDevice, LOCAL_C_TARGETS, AsmRouteError
 } from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {armRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/arm-image.js';
+import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 
 // ---- the real compiler, reached the way Node can reach it -----------------
 // The BROWSER calls `compile()`, which resolves the WASM against
@@ -167,7 +169,8 @@ function assertHostedCompileRoutes (src) {
         'async runSketchOnAvr ()',
         'async flashStm32ViaSwd ()',
         'async deployPicoUf2 ()',
-        'async flashToBoard ()'
+        'async flashToBoard ()',
+        'async runDirectC ()'
     ];
     assert.equal(src.split('await this.hostedCompileC(').length - 1, callers.length,
         'the hosted compile has a new or missing caller; the 8086 C route must not be one');
@@ -198,8 +201,8 @@ test('the C tab decides the route through this module, and in one place', async 
         'here is a second local path that no gate runs');
     assert.match(src, /cRouteFor\(this\.currentDevice\(\)\) === 'local'/,
         'the button must be gated by the route function, not by a device id compared in the JSX');
-    // All six hosted callers are accounted for by name, including edited
-    // CP/M library programs. The local 8086 handler is checked separately.
+    // All seven hosted callers are accounted for by name, including edited
+    // CP/M library programs and direct C. The local 8086 handler is checked separately.
     assert.equal(src.split('stc-compiler.vercel.app/compile').length - 1, 1,
         'the hosted /compile URL must appear exactly once, inside hostedCompileC()');
     assertHostedCompileRoutes(src);
@@ -220,7 +223,7 @@ test('the hosted route census rejects an 8086 fallback or a relaxed CP/M refusal
     const libraryCall = "const out = await this.hostedCompileC(source, program.compilerTarget, 'bin');";
     const localCall = 'out = await requestCBuild({source, device});';
     assert.ok(src.includes(libraryCall) && src.includes(localCall), 'route mutations still apply');
-    // Keep the total call count at six: method ownership, not just the count,
+    // Keep the total call count at seven: method ownership, not just the count,
     // must reject moving the library call into the local 8086 handler.
     const swapped = src.replace(libraryCall, 'const out = {};')
         .replace(localCall, "out = await this.hostedCompileC(source, device, 'bin');");
@@ -228,6 +231,57 @@ test('the hosted route census rejects an 8086 fallback or a relaxed CP/M refusal
     const guard = "program.compilerTarget !== 'z80-cpm' || !remoteToolchainsAllowed()";
     assert.ok(src.includes(guard), 'library refusal mutation still applies');
     assert.throws(() => assertHostedCompileRoutes(src.replace(guard, 'false')));
+});
+
+async function assertDirectCRefuses8086 (src) {
+    const methods = ['directCExecutionTarget ()', 'async runDirectC ()']
+        .map(signature => `${signature} ${scopeAfter(src, signature)}`).join('\n');
+    const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
+        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', `return class {${methods}}`)(
+        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => true, locale => locale, {});
+    for (const device of ['i8086', '8086', 'i8088', '8088', 'I8086']) {
+        const hosted = [], launched = [], stage = [];
+        const editor = new Editor();
+        Object.assign(editor, {
+            props: {locale: 'en', vm: {greenFlag: () => stage.push('start')}},
+            state: {lang: 'c', busy: false, buffers: {c: 'int main(void) { return 7; }'}},
+            L: {noChips: 'Scratch stage', stError: message => message},
+            setState: patch => Object.assign(editor.state, patch),
+            activeCode: () => editor.state.buffers.c,
+            codeDevice: () => device,
+            compile: async () => { stage.push('compile'); },
+            hostedCompileC: async (...args) => {
+                hosted.push(args);
+                return {base64: 'AQ==', filename: 'program.bin'};
+            },
+            deliverAssembly: detail => launched.push(detail)
+        });
+        await editor.runDirectC();
+        // The actual handler catches compiler errors, so a throwing spy alone
+        // would conceal an attempted fallback. Check recorded calls after it returns.
+        assert.equal(hosted.length, 0, `${device} escaped to the hosted compiler`);
+        assert.deepEqual(launched, [], `${device} launched through the direct C handler`);
+        assert.deepEqual(stage, [], `${device} was mistaken for stage C`);
+        assert.equal(editor.directCExecutionTarget(), null, `${device} has a direct hosted route`);
+    }
+}
+
+test('the actual direct C handler refuses every local 8086 alias before a hosted call', async () => {
+    const src = await readFileAsync(
+        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    await assertDirectCRefuses8086(src);
+});
+
+test('a direct C selector fallback to hosted 8086 is caught even with the same caller census', async () => {
+    const src = await readFileAsync(
+        join(REPO, 'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
+    const selector = scopeAfter(src, 'directCExecutionTarget ()');
+    assert.match(selector, /return null;(\s*})$/);
+    const changed = selector.replace(/return null;(\s*})$/,
+        "return {kind: 'rom', target: 'i8086', format: 'bin', label: '8086'};$1");
+    const mutant = src.replace(selector, changed);
+    assertHostedCompileRoutes(mutant);
+    await assert.rejects(() => assertDirectCRefuses8086(mutant), /i8086 escaped to the hosted compiler/);
 });
 
 test('the image reaches the bench by the SAME event a hand-written program does', async () => {
