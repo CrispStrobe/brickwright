@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
-import {dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createCrispBasicPackage, packageCrispBasic} from '../scripts/package-crispbasic.mjs';
 import {verifyCrispBasicProductionAssets} from '../scripts/verify-crispbasic-production-assets.mjs';
@@ -42,8 +42,13 @@ async function fixture(t) {
     await write(packageRoot, '.build/wasm/crispbasic.wasm', binary);
     await write(packageRoot, '.build/wasm/BBCSDL-LICENSE.txt',
         await readFile(join(root, 'packages/crisp-basic/native/BBCSDL-LICENSE.txt')));
+    // Laid out exactly as scripts/package-crispbasic.mjs reads them: one file per
+    // notice, named by the notice path's basename. Distinct notices must not share
+    // a basename, or one licence would silently overwrite another in the package.
+    const noticeNames = toolchain.notices.map(notice => basename(notice.path));
+    assert.equal(new Set(noticeNames).size, noticeNames.length, 'toolchain notice basenames collide');
     for (const notice of toolchain.notices) {
-        await write(packageRoot, `.build/wasm/licenses/${notice.path.split('/').at(-1)}`,
+        await write(packageRoot, `.build/wasm/licenses/${basename(notice.path)}`,
             await readFile(join(root, 'packages/crisp-basic', notice.path)));
     }
     const build = {schemaVersion: 1, backend: 'bbcsdl-wasm',

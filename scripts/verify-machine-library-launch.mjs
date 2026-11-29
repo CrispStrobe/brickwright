@@ -244,7 +244,10 @@ try {
     await night.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('DEVICE STM32F030'));
     await night.getByRole('tab', {name: 'Circuit', exact: true}).click();
     await night.waitForFunction(() => Boolean(document.querySelector('[data-part-id]') &&
-        [...document.querySelectorAll('[data-part-id]')].some(part => /stm32/i.test(part.outerHTML.slice(0, 450)))));
+        [...document.querySelectorAll('[data-part-id]')].some(part =>
+            // Scoped to the placed part itself: its own identifying attributes, then its own
+            // label text. A fixed outerHTML window could read into the next part's markup.
+            [...part.attributes].some(({value}) => /stm32/i.test(value)) || /stm32/i.test(part.textContent))));
     assert.equal(crashes, 0);
     assert.equal(reloads, 0);
     console.log('The Mac device picker reseats Automatic Night Light to STM32F030 without a reload.');
