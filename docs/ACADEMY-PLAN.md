@@ -1,7 +1,7 @@
 # Brickwright Academy — programming curriculum and learning infrastructure
 
-Status: **full curriculum planned; original three-lesson technical trial
-implemented with bounded execution evidence**. Owner-requested scope recorded 2026-11-29. "Academy" is a working
+Status: **full curriculum planned; bounded six-lesson trial authored with
+local execution evidence and a required hosted journey**. Owner-requested scope recorded 2026-11-29. "Academy" is a working
 product name, not a branding decision.
 This is the extension of [PLAN milestone 2](../PLAN.md#milestone-2--examples-become-guided-lessons),
 not a replacement for existing lessons, examples, the editor, or the runtime
@@ -11,8 +11,9 @@ adds the bounded trial and complete legacy catalogue validation. The
 [composed qualification record](academy-trial/2026-11-29/composed-qualification.json)
 and [content/usage notes](../curriculum/README.md) define exactly what was checked:
 the original production build and 22 desktop browser scenarios, followed by
-416 focused checks of the current composition. The ordinary PR build now
-repeats the actual Academy journey on its own assembled application.
+416 focused checks of that composition. The ordinary PR build repeats the
+actual Academy journey on its own assembled application through its dedicated
+Academy browser step. The broader browser matrix also retains this journey.
 Its first composed run exposed a locale-remount failure: CAD teardown calls
 ordinary VM Stop, which rebuilds the target array. The corrected ownership
 guard binds the original Stage object instead, preserving legitimate Stop
@@ -31,6 +32,29 @@ conservative assistance, transient-draft recovery and ownership/revision
 checks at the durable write boundary. It uses the existing production browser
 journey and does not expand the curriculum or qualify another runtime.
 See [recovery behavior and limits](../curriculum/README.md#drafts-and-recovery).
+
+On 2026-11-29, the owner explicitly requested more examples and lessons.
+The [bounded foundations continuation](../lanes/2026-11-29-academy-foundations-expansion.md)
+appends values/types, arithmetic precedence and string operations while
+preserving all three original lesson records and their source assets. The
+expanded pack contains six lessons and 27 activities: six predictions, nine
+worked-example activities and twelve code tasks. Its 54 Python assets include
+starters, solutions, controls and the separate optional reference, so this is
+not a claim of 54 exercises. The new material has six distinct demonstration
+programs and six code tasks with alternate solutions and incorrect controls.
+English/German review states remain draft.
+
+The local Node 22.23.5 and Node 24.22.3 Academy/Pico runs each pass 220 checks,
+including actual Skulpt 1.2.0 worker execution of all 54 files; CPython 3.12.14 independently
+matches the declared output of all 30 new files. The expanded production
+journey defines 43 scenarios and 45 distinct fixtures, retaining the recovery
+journey's original 25 scenarios and 21 fixtures; its hosted execution is still
+required. A sealed predecessor-pack snapshot preserves existing browser
+attempt history in current-format exports without treating historical checks
+as current passes. Older downloaded backup envelopes are not migrated.
+This owner-authorized authoring continuation does not stand in for novice
+observation or proficient human language review, and does not complete EDU-9b.
+
 Novice learner review, proficient human localization review, native/offline
 qualification and broader CPython compatibility remain open; EDU-9a's complete
 learning gate and the full course are not declared complete. This document
@@ -481,6 +505,9 @@ through reviewed pins, tests, exact-head qualification and landing.
 | EDU-13 | EDU-9b core contracts stable; coordinate J/LP/ACK tracks | A second-language pilot (propose JS, or C/BASIC if justified) using the same concepts, schema, UI, grading and provenance; demonstrate no Python-only engine assumptions. |
 
 EDU-9a/9b refine EDU-9; they do not add corpus quotas or another full phase.
+The owner-requested six-lesson continuation above is an intermediate authoring
+slice using reserved syllabus IDs. It does not change either lane's completed
+learner-review criteria or declare the twelve-lesson beta accepted.
 Deliver the minimum contracts together in a small vertical change rather
 than completing every service before meeting a learner. The canonical IDs
 and pilot mapping are in [the syllabus](PYTHON-CURRICULUM.md#7-staged-pilot-edu-9a-and-edu-9b).

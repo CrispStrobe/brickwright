@@ -48,22 +48,66 @@ if (process.argv[2] === '--built-app') {
     await fs.mkdir(out, {recursive: true});
     const manifestBytes = await fs.readFile(path.join(root, 'curriculum/python-intro/trial.json'));
     const manifest = JSON.parse(manifestBytes);
+    const assetRecords = new Map(manifest.codeAssets.map(asset => [asset.id, asset]));
     const assets = new Map(await Promise.all(manifest.codeAssets.map(async asset =>
         [asset.id, await fs.readFile(path.join(root, 'curriculum', asset.path), 'utf8')])));
+    const originalLessonIds = new Set(['python.intro.programs.output', 'python.intro.programs.expressions',
+        'python.intro.variables.assignment']);
+    // Keep the original denominator explicit. Deriving only a total from the
+    // current manifest would let a deleted original fixture disappear unnoticed.
+    const originalFixtureIds = [
+        'python.intro.code.output.predict',
+        'python.intro.code.output.modify.wrong',
+        'python.intro.code.output.modify.reference',
+        'python.intro.code.output.modify.alternate',
+        'python.intro.code.output.independent.wrong',
+        'python.intro.code.output.independent.reference',
+        'python.intro.code.output.independent.alternate',
+        'python.intro.code.expressions.predict',
+        'python.intro.code.expressions.modify.starter',
+        'python.intro.code.expressions.modify.reference',
+        'python.intro.code.expressions.modify.alternate',
+        'python.intro.code.expressions.independent.wrong',
+        'python.intro.code.expressions.independent.reference',
+        'python.intro.code.expressions.independent.alternate',
+        'python.intro.code.assignment.predict',
+        'python.intro.code.assignment.modify.wrong',
+        'python.intro.code.assignment.modify.reference',
+        'python.intro.code.assignment.modify.alternate',
+        'python.intro.code.assignment.independent.wrong',
+        'python.intro.code.assignment.independent.reference',
+        'python.intro.code.assignment.independent.alternate'
+    ];
+    const fixtureRefs = lesson => lesson.activities.flatMap(activity => activity.kind === 'code' ?
+        [...activity.negativeControlRefs, activity.solutionRef, ...activity.alternateSolutionRefs] : [activity.exampleRef]);
+    const expectedFixtureIds = [...new Set(manifest.lessons.flatMap(fixtureRefs))].sort();
+    assert.deepEqual([...new Set(manifest.lessons.filter(lesson => originalLessonIds.has(lesson.id))
+        .flatMap(fixtureRefs))].sort(), [...originalFixtureIds].sort(), 'all 21 original fixtures remain selected');
+    assert.equal(expectedFixtureIds.length, 45, 'six lessons select exactly 45 distinct execution fixtures');
+    const expectedWorkedExampleIds = manifest.lessons.filter(lesson => !originalLessonIds.has(lesson.id))
+        .flatMap(lesson => lesson.activities.filter(activity => activity.kind === 'workedExample').map(activity => activity.id))
+        .sort();
+    assert.equal(expectedWorkedExampleIds.length, 6, 'each added lesson has two worked-example activities');
     const sha = text => createHash('sha256').update(text).digest('hex');
     const storageKey = 'bw-academy-progress:v1:python.intro.trial';
     const priorSource = '# Prior Code document must survive Academy: Ω\nprint("prior-work")\n';
     const recoveredSource = 'width = 5\nheight = 3\narea = width * height\nwidth = 8\n' +
         'print(area)\nprint(width)\n# Academy recovery marker: Ω\n';
-    const finalLessonId = 'python.intro.variables.assignment';
-    const finalActivityId = finalLessonId + '.independent';
+    // Recovery and Stop retain the original assignment controls even when the
+    // curriculum appends more lessons after them.
+    const recoveryLessonId = 'python.intro.variables.assignment';
+    const recoveryActivityId = recoveryLessonId + '.independent';
+    const recoveryLesson = manifest.lessons.find(lesson => lesson.id === recoveryLessonId);
+    const recoveryActivity = recoveryLesson.activities.find(activity => activity.id === recoveryActivityId);
+    const stopActivity = recoveryLesson.activities.find(activity => activity.id === recoveryLessonId + '.modify');
     const report = {
         schema: 'bw.academy-browser-proof.v1', status: 'running', startedAt: new Date().toISOString(), url,
         scope: 'Rendered desktop Chromium app, actual CodeMirror and Skulpt worker, EN/DE lesson UI, ' +
             'local reload, source/progress downloads and reviewed recovery imports. ' +
             'No native, offline, sandbox-security or learning-outcome qualification.',
         manifestSha256: sha(manifestBytes), checks: [], workers: [], runtimeResponses: [], downloads: [],
-        confirmations: [], errors: [], screenshots: [], fixtures: [],
+        confirmations: [], errors: [], screenshots: [], fixtures: [], workedExamples: [],
+        fixtureCoverage: {originalFixtureIds, expectedFixtureIds, expectedWorkedExampleIds},
         environment: {node: process.version, platform: process.platform,
             playwright: createRequire(import.meta.url)('playwright/package.json').version}
     };
@@ -158,6 +202,16 @@ if (process.argv[2] === '--built-app') {
         await page.locator(`[data-testid="bw-academy-panel"][data-academy-lesson="${lessonId}"]` +
             `[data-academy-activity="${activityId}"]`).waitFor();
     };
+    const recordFixture = async (assetId, kind, expectedStatus, workersBefore) => {
+        assert(expectedFixtureIds.includes(assetId), `unexpected execution fixture: ${assetId}`);
+        assert(!report.fixtures.some(fixture => fixture.assetId === assetId), `duplicate execution fixture: ${assetId}`);
+        const source = await editorText();
+        assert.equal(source, assets.get(assetId), `the actual editor executed the complete fixture ${assetId}`);
+        const workerIndexes = report.workers.slice(workersBefore).map(worker => report.workers.indexOf(worker));
+        assert(workerIndexes.length > 0, `fixture ${assetId} has actual worker evidence`);
+        report.fixtures.push({assetId, kind, expectedStatus,
+            observed: await page.getByTestId('bw-code-output').textContent(), sourceSha256: sha(source), workerIndexes});
+    };
     const checkCode = async (status, expectedOutput, assetId) => {
         const workersBefore = report.workers.length;
         await page.getByTestId('bw-academy-check').click();
@@ -165,9 +219,7 @@ if (process.argv[2] === '--built-app') {
         if (expectedOutput !== undefined) await waitOutput(expectedOutput);
         assert(report.workers.length > workersBefore, 'the rendered check started an actual execution worker');
         await waitSaved();
-        if (assetId) report.fixtures.push({assetId, kind: 'stdout', expectedStatus: status,
-            observed: await page.getByTestId('bw-code-output').textContent(), sourceSha256: sha(await editorText()),
-            workerIndexes: report.workers.slice(workersBefore).map(worker => report.workers.indexOf(worker))});
+        if (assetId) await recordFixture(assetId, 'stdout', status, workersBefore);
     };
     const screenshot = async name => {
         await page.screenshot({path: path.join(out, name), fullPage: true});
@@ -210,20 +262,20 @@ if (process.argv[2] === '--built-app') {
         return content;
     };
     const resetForRecovery = async locale => {
-        assert.equal(await panel.getAttribute('data-academy-activity'), finalActivityId);
+        assert.equal(await panel.getAttribute('data-academy-activity'), recoveryActivityId);
         expectedResetConfirmation = locale === 'de' ?
             'Entwurf, Hinweise und Prüfungen dieser Aktivität zurücksetzen? Andere Aktivitäten bleiben erhalten.' :
             'Reset this activity’s draft, hints and recorded checks? Other activities will be kept.';
         await panel.getByRole('button', {name: locale === 'de' ?
             'Diese Aktivität zurücksetzen' : 'Reset this activity', exact: true}).click();
-        const activity = manifest.lessons.find(lesson => lesson.id === finalLessonId)
-            .activities.find(item => item.id === finalActivityId);
+        const activity = manifest.lessons.find(lesson => lesson.id === recoveryLessonId)
+            .activities.find(item => item.id === recoveryActivityId);
         await waitSource(assets.get(activity.starterRef));
         await waitSaved();
         assert.equal(expectedResetConfirmation, null, 'Reset used the exact expected native confirmation');
         const reset = await stored();
-        assert.deepEqual(reset.attempts[finalActivityId] || [], [], 'Reset really removed this activity history');
-        assert.equal(Boolean(reset.assistance[finalActivityId]?.solutionRevealed), false);
+        assert.deepEqual(reset.attempts[recoveryActivityId] || [], [], 'Reset really removed this activity history');
+        assert.equal(Boolean(reset.assistance[recoveryActivityId]?.solutionRevealed), false);
     };
 
     let legacyBefore;
@@ -264,8 +316,10 @@ if (process.argv[2] === '--built-app') {
                 assert.equal(await page.getByTestId('bw-code-run-menu').isDisabled(), true,
                     'the ordinary Code toolbar cannot bypass prediction-first');
                 await closeCodeActions(page);
-                if (lesson === manifest.lessons[0]) {
-                    const wrong = prediction.choices.find(choice => choice.id !== prediction.correctChoiceId);
+                const wrongChoices = prediction.choices.filter(choice => choice.id !== prediction.correctChoiceId);
+                const checkedWrongChoices = !originalLessonIds.has(lesson.id) ? wrongChoices :
+                    lesson === manifest.lessons[0] ? wrongChoices.slice(0, 1) : [];
+                for (const wrong of checkedWrongChoices) {
                     await panel.locator(`input[type="radio"][value="${wrong.id}"]`).check();
                     await page.getByTestId('bw-academy-predict').click();
                     await waitResult('fail');
@@ -279,45 +333,98 @@ if (process.argv[2] === '--built-app') {
                 await page.getByTestId('bw-academy-run').click();
                 await waitOutput(prediction.choices.find(choice => choice.id === prediction.correctChoiceId).stdout);
                 assert(report.workers.length > workersBefore, 'Run uses the real Python worker');
-                report.fixtures.push({assetId: prediction.exampleRef, kind: 'prediction-output', expectedStatus: 'pass',
-                    observed: await page.getByTestId('bw-code-output').textContent(), sourceSha256: sha(await editorText()),
-                    workerIndexes: report.workers.slice(workersBefore).map(worker => report.workers.indexOf(worker))});
+                await recordFixture(prediction.exampleRef, 'prediction-output', 'pass', workersBefore);
                 const evidence = (await stored()).attempts[prediction.id];
                 assert.equal(evidence.length, count, 'Run does not fabricate another assessment');
                 assert(evidence.every(attempt => attempt.kind === 'prediction'));
             });
+            if (!originalLessonIds.has(lesson.id)) {
+                for (const example of lesson.activities.filter(activity => activity.kind === 'workedExample')) {
+                    await step(`${example.id}: the worked example runs without awarding assessment credit`, async () => {
+                        await selectActivity(lesson.id, example.id);
+                        await waitSource(assets.get(example.exampleRef));
+                        await waitSaved();
+                        assert.equal(await editorReadOnly(), true, 'worked examples preserve their authored source');
+                        assert((await panel.innerText()).includes(example.explanation.en));
+                        assert.equal(await page.getByTestId('bw-academy-check').count(), 0,
+                            'the worked example offers Run, not a grading action');
+                        const expectedOutput = assetRecords.get(example.exampleRef)?.expectedStdout;
+                        assert.equal(typeof expectedOutput, 'string', 'each new worked example declares its output');
+                        if (example.exampleRef === prediction.exampleRef) {
+                            assert.equal(expectedOutput,
+                                prediction.choices.find(choice => choice.id === prediction.correctChoiceId).stdout);
+                        }
+                        const attemptsBefore = (await stored()).attempts;
+                        const workersBefore = report.workers.length;
+                        await page.getByTestId('bw-academy-run').click();
+                        await waitOutput(expectedOutput);
+                        await page.getByTestId('bw-academy-stop').waitFor({state: 'hidden'});
+                        assert.equal(await page.getByTestId('bw-code-output').textContent(), expectedOutput,
+                            'the completed worked-example run retains its exact expected output');
+                        assert(report.workers.length > workersBefore, 'the worked example started an actual Python worker');
+                        assert.deepEqual((await stored()).attempts, attemptsBefore,
+                            'running a worked example creates no prediction or output-check evidence');
+                        assert.equal(await page.getByTestId('bw-academy-result').count(), 0);
+                        report.workedExamples.push({activityId: example.id, assetId: example.exampleRef,
+                            observed: await page.getByTestId('bw-code-output').textContent(),
+                            sourceSha256: sha(await editorText()),
+                            workerIndexes: report.workers.slice(workersBefore).map(worker => report.workers.indexOf(worker))});
+                        // The predictor is intentionally reused as a worked example:
+                        // retain this second execution above without counting its
+                        // source twice in the distinct-fixture denominator.
+                        if (example.exampleRef !== prediction.exampleRef) {
+                            await recordFixture(example.exampleRef, 'worked-example-output', 'run-only', workersBefore);
+                        }
+                        return {assetId: example.exampleRef, expectedOutput};
+                    });
+                }
+            }
             await step(`${lesson.id}: modification reference and alternate pass while the wrong control fails`, async () => {
                 await selectActivity(lesson.id, modify.id);
                 await waitSource(assets.get(modify.starterRef));
                 assert.equal(await editorReadOnly(), false, 'the actual CodeMirror state permits code-task edits');
-                await replaceSource(assets.get(modify.negativeControlRefs[0]));
-                await checkCode('fail', undefined, modify.negativeControlRefs[0]);
+                for (const assetId of modify.negativeControlRefs) {
+                    await replaceSource(assets.get(assetId));
+                    await checkCode('fail', undefined, assetId);
+                }
                 await replaceSource(assets.get(modify.solutionRef));
                 await checkCode('pass', modify.assessment.expected, modify.solutionRef);
-                await replaceSource(assets.get(modify.alternateSolutionRefs[0]));
-                await checkCode('pass', modify.assessment.expected, modify.alternateSolutionRefs[0]);
+                for (const assetId of modify.alternateSolutionRefs) {
+                    await replaceSource(assets.get(assetId));
+                    await checkCode('pass', modify.assessment.expected, assetId);
+                }
             });
             await step(`${lesson.id}: independent reference and alternate pass while the wrong control fails`, async () => {
                 await selectActivity(lesson.id, independent.id);
-                await replaceSource(assets.get(independent.negativeControlRefs[0]));
-                await checkCode('fail', undefined, independent.negativeControlRefs[0]);
+                for (const assetId of independent.negativeControlRefs) {
+                    await replaceSource(assets.get(assetId));
+                    await checkCode('fail', undefined, assetId);
+                }
                 await replaceSource(assets.get(independent.solutionRef));
                 await checkCode('pass', independent.assessment.expected, independent.solutionRef);
-                await replaceSource(assets.get(independent.alternateSolutionRefs[0]));
-                await checkCode('pass', independent.assessment.expected, independent.alternateSolutionRefs[0]);
+                for (const assetId of independent.alternateSolutionRefs) {
+                    await replaceSource(assets.get(assetId));
+                    await checkCode('pass', independent.assessment.expected, assetId);
+                }
             });
         }
-        assert.equal(report.fixtures.length, 21, 'all three prediction programs and 18 code controls ran in actual workers');
-        assert.equal(new Set(report.fixtures.map(fixture => fixture.assetId)).size, 21);
+        assert.deepEqual(report.fixtures.map(fixture => fixture.assetId).sort(), expectedFixtureIds,
+            'every selected fixture ran exactly once, with no duplicate, missing or unexpected asset');
+        assert.equal(new Set(report.fixtures.map(fixture => fixture.assetId)).size, 45);
+        assert.deepEqual(report.workedExamples.map(example => example.activityId).sort(), expectedWorkedExampleIds,
+            'both worked examples from every added lesson ran through their rendered activity');
 
         await step('editing and reverting a passed source requires a fresh check', async () => {
+            await selectActivity(recoveryLessonId, recoveryActivityId);
+            await waitSource(assets.get(recoveryActivity.alternateSolutionRefs.at(-1)));
+            await checkCode('pass', recoveryActivity.assessment.expected);
             const before = await editorText();
             await replaceSource('print("changed output")\n');
             await noCurrentPass();
             await replaceSource(before);
             await noCurrentPass();
             await checkCode('pass', '15\n8\n');
-            const evidence = (await stored()).attempts[finalActivityId];
+            const evidence = (await stored()).attempts[recoveryActivityId];
             assert(evidence.at(-1).attempt.sourceRevision > evidence.at(-2).attempt.sourceRevision,
                 'returning to identical bytes still records the later source revision');
         });
@@ -330,7 +437,7 @@ if (process.argv[2] === '--built-app') {
             assert.equal(await editorText(), before, 'revealing a solution does not overwrite the draft');
             await replaceSource(recoveredSource);
             await checkCode('pass', '15\n8\n');
-            const attempt = (await stored()).attempts[finalActivityId].at(-1);
+            const attempt = (await stored()).attempts[recoveryActivityId].at(-1);
             assert(attempt.attempt.assistance.solutionRevealed);
             assert(attempt.attempt.assistance.hintIds.length > 0);
             assert.equal(await page.getByTestId('bw-academy-result-assistance').getAttribute('data-assisted'), 'true');
@@ -347,8 +454,8 @@ if (process.argv[2] === '--built-app') {
             recoveryBackupText = recoveryText;
             assert.equal(recovery.packId, manifest.id);
             assert.equal(recovery.schemaVersion, 1);
-            assert.equal(recovery.drafts[finalActivityId].source, recoveredSource);
-            assert(recovery.assistance[finalActivityId].solutionRevealed);
+            assert.equal(recovery.drafts[recoveryActivityId].source, recoveredSource);
+            assert(recovery.assistance[recoveryActivityId].solutionRevealed);
             assert(recoveryText.includes('BSD 3-Clause License'), 'recovery carries notices even when an edited draft removed them');
             const sources = page.getByTestId('bw-academy-sources');
             await sources.locator(':scope > summary').click();
@@ -390,18 +497,18 @@ if (process.argv[2] === '--built-app') {
             await noCurrentPass();
             assert.equal(await page.getByTestId('bw-academy-result').count(), 0, 'restoring creates no current result');
             const restored = await stored();
-            const imported = restored.attempts[finalActivityId];
+            const imported = restored.attempts[recoveryActivityId];
             assert(imported.length > 0);
             assert(imported.every(attempt => attempt.kind === 'imported' && attempt.status === 'unverified'));
             assert.deepEqual(imported.map(attempt => attempt.reportedEvidence),
-                JSON.parse(recoveryBackupText).attempts[finalActivityId], 'the real archived checks remain intact');
-            assert(restored.assistance[finalActivityId].solutionRevealed);
-            assert(restored.assistance[finalActivityId].hintIds.length > 0);
+                JSON.parse(recoveryBackupText).attempts[recoveryActivityId], 'the real archived checks remain intact');
+            assert(restored.assistance[recoveryActivityId].solutionRevealed);
+            assert(restored.assistance[recoveryActivityId].hintIds.length > 0);
             await page.getByTestId('bw-academy-revealed-solution').waitFor();
             assert.match(await page.getByTestId('bw-academy-imported-history').innerText(), /unverified/);
             assert.equal(report.workers.length, workersBefore, 'preview, Cancel, Reset and restore execute no code');
             await checkCode('pass', '15\n8\n');
-            const fresh = (await stored()).attempts[finalActivityId].at(-1);
+            const fresh = (await stored()).attempts[recoveryActivityId].at(-1);
             assert.equal(fresh.kind, 'stdout');
             assert.equal(fresh.status, 'pass');
             assert(fresh.attempt.assistance.solutionRevealed, 'a fresh check keeps the restored assistance visible');
@@ -433,8 +540,8 @@ if (process.argv[2] === '--built-app') {
             await panel.waitFor({state: 'hidden'});
             await waitSource(priorSource);
             await openAcademy('en');
-            assert.equal(await panel.getAttribute('data-academy-lesson'), finalLessonId);
-            assert.equal(await panel.getAttribute('data-academy-activity'), finalActivityId);
+            assert.equal(await panel.getAttribute('data-academy-lesson'), recoveryLessonId);
+            assert.equal(await panel.getAttribute('data-academy-activity'), recoveryActivityId);
             await waitSource(recoveredSource);
             await noCurrentPass();
             await waitSaved();
@@ -442,18 +549,18 @@ if (process.argv[2] === '--built-app') {
 
         await step('actual page reload recovers source, selection and assistance from local progress', async () => {
             const before = await stored();
-            assert.equal(before.drafts[finalActivityId].source, recoveredSource);
+            assert.equal(before.drafts[recoveryActivityId].source, recoveredSource);
             await page.reload({waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
             await waitSource(priorSource);
             await openAcademy('en');
-            assert.equal(await panel.getAttribute('data-academy-lesson'), finalLessonId);
-            assert.equal(await panel.getAttribute('data-academy-activity'), finalActivityId);
+            assert.equal(await panel.getAttribute('data-academy-lesson'), recoveryLessonId);
+            assert.equal(await panel.getAttribute('data-academy-activity'), recoveryActivityId);
             await waitSource(recoveredSource);
             await page.getByTestId('bw-academy-revealed-solution').waitFor();
             await noCurrentPass();
             await checkCode('pass', '15\n8\n');
-            assert((await stored()).attempts[finalActivityId].length > before.attempts[finalActivityId].length);
+            assert((await stored()).attempts[recoveryActivityId].length > before.attempts[recoveryActivityId].length);
         });
 
         await step('switching the actual app to German preserves source and invalidates prior locale feedback', async () => {
@@ -462,16 +569,16 @@ if (process.argv[2] === '--built-app') {
             await page.getByText('Language', {exact: true}).locator('..').locator('select').selectOption('de');
             await page.getByRole('tab', {name: 'Skripte', exact: true}).click();
             await panel.waitFor({state: 'visible'});
-            assert.equal(await panel.getAttribute('data-academy-lesson'), finalLessonId,
+            assert.equal(await panel.getAttribute('data-academy-lesson'), recoveryLessonId,
                 'changing app locale retains the active canonical lesson');
-            assert.equal(await panel.getAttribute('data-academy-activity'), finalActivityId,
+            assert.equal(await panel.getAttribute('data-academy-activity'), recoveryActivityId,
                 'changing app locale retains the active canonical activity');
             await waitSource(recoveredSource);
             await noCurrentPass();
             assert.equal(await page.getByTestId('bw-academy-check').innerText(), 'Ausgabe prüfen');
         });
         await step('German recovery controls restore the same downloaded backup after reload and locale remount', async () => {
-            assert((await stored()).attempts[finalActivityId].some(attempt =>
+            assert((await stored()).attempts[recoveryActivityId].some(attempt =>
                 attempt.kind === 'imported' && attempt.status === 'unverified'),
             'imported history survives the actual page reload and locale remount');
             assert.match(await page.getByTestId('bw-academy-imported-history').innerText(), /nicht erneut geprüft/);
@@ -492,15 +599,15 @@ if (process.argv[2] === '--built-app') {
             await noCurrentPass();
             assert.equal(await page.getByTestId('bw-academy-result').count(), 0);
             const restored = await stored();
-            assert.equal(restored.drafts[finalActivityId].locale, 'de');
-            assert(restored.assistance[finalActivityId].solutionRevealed);
-            assert(restored.attempts[finalActivityId].every(attempt => attempt.kind === 'imported' &&
+            assert.equal(restored.drafts[recoveryActivityId].locale, 'de');
+            assert(restored.assistance[recoveryActivityId].solutionRevealed);
+            assert(restored.attempts[recoveryActivityId].every(attempt => attempt.kind === 'imported' &&
                 attempt.status === 'unverified' && attempt.reportedEvidence.attempt.locale === 'en'),
             'the English archive keeps its historical locale instead of claiming a German check');
             assert.match(await page.getByTestId('bw-academy-imported-history').innerText(), /nicht erneut geprüft/);
             assert.equal(report.workers.length, workersBefore, 'restoring across locales executes no code');
             await checkCode('pass', '15\n8\n');
-            assert.equal((await stored()).attempts[finalActivityId].at(-1).attempt.locale, 'de');
+            assert.equal((await stored()).attempts[recoveryActivityId].at(-1).attempt.locale, 'de');
             return {backupSha256: sha(recoveryBackupText), restoredLocale: 'de'};
         });
         for (const lesson of manifest.lessons) {
@@ -515,9 +622,14 @@ if (process.argv[2] === '--built-app') {
                 assert.equal((await stored()).attempts[task.id].at(-1).attempt.locale, 'de');
             });
         }
+        await selectActivity(recoveryLessonId, stopActivity.id);
+        await waitSource(assets.get(stopActivity.alternateSolutionRefs[0]));
+        await checkCode('pass', stopActivity.assessment.expected);
         await screenshot('german-assignment-output.png');
 
         await step('Stop cancels a real busy worker and a subsequent check starts cleanly', async () => {
+            assert.equal(await panel.getAttribute('data-academy-activity'), stopActivity.id,
+                'the Stop regression remains on the original assignment task');
             await replaceSource('print("academy-stop-ready")\nwhile True:\n    pass\n');
             const workersBefore = report.workers.length;
             await page.getByTestId('bw-academy-check').click();
@@ -526,9 +638,8 @@ if (process.argv[2] === '--built-app') {
             await page.getByTestId('bw-academy-stop').click();
             await waitResult('cancelled');
             assert(report.workers.length > workersBefore, 'the cancelled check used a real worker');
-            const task = manifest.lessons.at(-1).activities.find(item => item.id.endsWith('.modify'));
-            await replaceSource(assets.get(task.solutionRef));
-            await checkCode('pass', task.assessment.expected);
+            await replaceSource(assets.get(stopActivity.solutionRef));
+            await checkCode('pass', stopActivity.assessment.expected);
         });
 
         await step('the optional 0BSD source reference runs through the editor without awarding lesson credit', async () => {

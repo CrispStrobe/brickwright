@@ -148,8 +148,8 @@
         "de": "Ein Beispiel aus der Python-Dokumentation"
       },
       "description": {
-        "en": "Explore this separately attributed code example after the three lessons. Change the width or height and predict the product. It does not add lesson completion credit.",
-        "de": "Erkunde dieses separat gekennzeichnete Codebeispiel nach den drei Lektionen. Ändere die Breite oder Höhe und sage das Produkt voraus. Es zählt nicht als zusätzliche abgeschlossene Lektion."
+        "en": "Explore this separately attributed code example after the assignment lesson. Change the width or height and predict the product. It does not add lesson completion credit.",
+        "de": "Erkunde dieses separat gekennzeichnete Codebeispiel nach der Lektion zu Zuweisungen. Ändere die Breite oder Höhe und sage das Produkt voraus. Es zählt nicht als zusätzliche abgeschlossene Lektion."
       },
       "codeAssetId": "python.docs.assignment",
       "codeAsset": {
