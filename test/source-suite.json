@@ -19,6 +19,7 @@
   "pseudocode-importer-activation.test.mjs",
   "pseudocode-importer-attribution.test.mjs",
   "retarget.test.mjs",
+  "reusable-compiler-concurrency.test.mjs",
   "rp2040-debug.test.mjs",
   "runtime-package-build-boundary.test.mjs",
   "runtime-package-inventory.test.mjs",
