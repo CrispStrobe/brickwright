@@ -451,16 +451,17 @@ class Cp1Panel extends React.Component {
         </button>;
     }
 
-    _renderProgram (view, ready, compact = false, Editor) {
-        const showEditor = compact || !this.context?.Editor;
-        const sourceLabel = this._t('source');
-        const fallback = <textarea value={this.state.source} aria-label={sourceLabel}
-            spellCheck={false} autoCapitalize="off" autoCorrect="off" data-cp1-source="true"
-            onChange={event => this._setSource(event.target.value)} />;
+    _renderProgramHelp () {
+        return <>
+            <p>{this._t('runHint')}</p>
+            <p>{this._t('sourceHint')}</p>
+        </>;
+    }
+
+    _renderProgramActions (ready, sharedCode = false) {
         const loadLabel = this._t('load');
         const canLoad = ready && !this.state.busy && !this.props.running && this.props.onLoad;
-        return <div className={styles.program}>
-            {showEditor && <div className={styles.compactActions}>
+        return <div className={styles.compactActions} data-cp1-program-tools>
                 {this.props.onRunProgram && <button type="button" className={styles.actionButton}
                     disabled={this.state.busy} title={this._t('runProgram')} aria-label={this._t('runProgram')}
                     onClick={this._runProgram}>
@@ -478,15 +479,27 @@ class Cp1Panel extends React.Component {
                     }}>{this._t('shortExport')}</button>
                 <button type="button" className={styles.actionButton} title={this._t('save')} aria-label={this._t('save')}
                     disabled={this.state.busy} onClick={() => this._saveProject()}>{this._t('shortSave')}</button>
+            {!sharedCode && <>
                 {this._iconButton(this._t('help'), 'ⓘ', {
                     'aria-haspopup': 'dialog', onClick: () => this._programHelp.current.showModal()
                 })}
                 <dialog ref={this._programHelp} className={styles.helpDialog} aria-label={this._t('help')}>
                     <form method="dialog"><button type="submit">{this._t('close')}</button></form>
-                    <p>{this._t('runHint')}</p>
-                    <p>{this._t('sourceHint')}</p>
+                    {this._renderProgramHelp()}
                 </dialog>
-            </div>}
+            </>}
+        </div>;
+    }
+
+    _renderProgram (view, ready, compact = false, Editor) {
+        const showEditor = compact || !this.context?.Editor;
+        const sourceLabel = this._t('source');
+        const fallback = <textarea value={this.state.source} aria-label={sourceLabel}
+            spellCheck={false} autoCapitalize="off" autoCorrect="off" data-cp1-source="true"
+            onChange={event => this._setSource(event.target.value)} />;
+        const sharedCode = compact && this.context?.sharedCode;
+        return <div className={styles.program}>
+            {showEditor && !(sharedCode && this.context.tools) && this._renderProgramActions(ready, sharedCode)}
             {!showEditor ? null : Editor ? <div className={styles.sharedEditor} role="group" aria-label={sourceLabel}
                 data-cp1-source-editor><React.Suspense fallback={fallback}>
                     <Editor value={this.state.source} lang="cp1" onChange={text => this._setSource(text)} isVisible />
@@ -639,6 +652,11 @@ class Cp1Panel extends React.Component {
     _renderSurfaceViews (snapshot, view, ready) {
         const slots = this.context;
         return <React.Fragment>
+            {slots?.tools && createPortal(this._renderProgramActions(ready, true), slots.tools)}
+            {slots?.help && createPortal(<section data-cp1-code-help>
+                <strong>{this._t('help')}</strong>
+                {this._renderProgramHelp()}
+            </section>, slots.help)}
             {slots?.code && createPortal(<section className={`${styles.root} ${styles.codeEditor}`} data-cp1-code-editor data-color-mode={this.props.colorMode}>
                 {this._renderProgram(view, ready, true, slots.Editor)}
                 {this._renderSourceStatus()}

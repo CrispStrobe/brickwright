@@ -160,20 +160,20 @@ try {
 
     const maximize = page.getByTestId('bw-editor-maximize');
     await maximize.click();
-    await page.getByTestId('bw-max-editor-tools').waitFor();
+    const codeOverflow = page.getByTestId('bw-code-actions-trigger');
+    await codeOverflow.waitFor();
     check(await page.locator('body.bw-compact-chrome').count() === 1, 'maximize collapses the top menu');
     check(!await langRow.isVisible(), 'maximize folds the language bar into its overflow menu');
-    await page.getByTestId('bw-max-editor-tools').click();
-    await page.getByTitle('Restore panels').waitFor({state: 'visible', timeout: 10000});
-    check(await page.getByTestId('bw-device-select').isVisible(),
-        'maximize retains the compact target selector');
-    const actions = page.getByTestId('bw-code-action-row');
-    check(await actions.getByRole('button', {name: '⇦ To blocks', exact: true}).isVisible() &&
-        await actions.getByRole('button', {name: 'From blocks ⇨', exact: true}).isVisible(),
+    await codeOverflow.click();
+    const codeMenu = page.getByTestId('bw-code-actions-menu');
+    await codeMenu.getByRole('button', {name: 'Restore panels'}).waitFor();
+    check(await codeMenu.getByTestId('bw-device-select-menu').isVisible(), 'maximize retains the target selector');
+    check(await codeMenu.getByRole('button', {name: /To blocks/}).isVisible() &&
+        await codeMenu.getByRole('button', {name: /From blocks/}).isVisible(),
     'maximize exposes both block-conversion controls');
     check(await page.getByRole('button', {name: /To blocks/}).count() === 1,
         'maximize shows exactly one To blocks control');
-    await page.getByTitle('Restore panels').click();
+    await codeMenu.getByRole('button', {name: 'Restore panels'}).click();
     await page.getByTitle('Maximize editor').waitFor({state: 'visible', timeout: 10000});
     check(await page.getByTestId('bw-device-select').isVisible(), 'restoring returns the normal editor chrome');
     // Main menus must reach the same live editor as its toolbar/shortcuts.

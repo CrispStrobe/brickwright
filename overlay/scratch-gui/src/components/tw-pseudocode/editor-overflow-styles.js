@@ -7,6 +7,10 @@ const rows = `:is([data-editor-overflow] :is(button, label)[data-overflow-action
     .circuit-menu-popup[data-toolbar-more-menu] .circuit-menu-row, .command-popup button):not([hidden])`;
 
 export const editorOverflowStyles = `
+[data-code-editor-maximized] [data-cp1-code-editor] [data-cp1-program-tools] {
+    display: none;
+}
+
 :is([data-editor-overflow], .circuit-menu-popup[data-toolbar-more-menu], .command-popup) {
     background: #fff;
     color: #1e293b;
@@ -60,7 +64,7 @@ ${rows}:disabled {
     background: #f1f5f9;
 }
 [data-code-overflow-controls], [data-code-overflow-controls] > div,
-[data-code-overflow-controls] > div > span, [data-cardiac-overflow-tools] > div {
+[data-code-overflow-controls] > div > span, [data-cardiac-overflow-tools] > div, [data-cp1-overflow-tools] > div {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
