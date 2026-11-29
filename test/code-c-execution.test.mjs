@@ -81,6 +81,19 @@ test('Direct C runs deliver the exact target artifact in the existing simulator 
     }
 });
 
+test('only generated ESP8266 C opts out of treating scheduler fallthrough as an error', async () => {
+    for (const generated of [false, true]) {
+        const source = (generated ? '/* @bw device esp8266 */\n' : '') + 'void setup(void) {}';
+        const f = fixture({device: 'esp8266', source, hostedCompileC: async (code, target, format, lang, options) => {
+            assert.deepEqual([code, target, format, lang], [source, 'esp8266', 'bin', 'c']);
+            assert.deepEqual(options, generated ? {options: ['-Wno-error=implicit-fallthrough']} : {});
+            return {base64: btoa('EX')};
+        }});
+        await f.editor.runDirectC();
+        assert.equal(f.launched.length, 1);
+    }
+});
+
 test('an unavailable compiler policy or stale source does not launch a hardware program', async () => {
     const disabled = fixture({device: 'pico', remote: false, source: 'int main(void) {}'});
     await disabled.editor.runDirectC();

@@ -5034,7 +5034,11 @@ ${pseudo}`;
             this.state.lang === 'c' && this.state.buffers === buffers && this.codeDevice() === device;
         this.setState({busy: true, output: null, status: german ? 'C wird kompiliert…' : 'Compiling C…'});
         try {
-            const built = await this.hostedCompileC(source, route.target, route.format);
+            // The generated ESP8266 scheduler intentionally falls through
+            // between states. The hosted ESP compiler promotes this to an error.
+            const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
+                {options: ['-Wno-error=implicit-fallthrough']} : {};
+            const built = await this.hostedCompileC(source, route.target, route.format, 'c', options);
             if (!current()) return;
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
             if (!bytes.length) throw new Error(german ? 'Der Compiler hat kein Programm geliefert.' :
