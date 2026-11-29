@@ -1,5 +1,42 @@
 # Brickwright roadmap
 
+## Bill Shen retrocomputers — independent compatibility — 2026-11-29
+
+**Planned, implementation unclaimed.** Owner scope: independently implement
+Z80ALL functionality first and an educational circuit where feasible; no exact
+reproduction or redistribution of original assets. See [PLAN](PLAN.md#bill-shen-standalone-retrocomputers--independent-implementation--2026-11-29)
+and the [engine roadmap](https://github.com/CrispStrobe/bw-board/blob/master/ROADMAP.md).
+Use [Rev3 public interface documentation](https://github.com/Plasmode/Z80ALL/blob/main/Z80ALL_rev3/Memory_and_IO_Map.md)
+as factual reference, not a license to import code/designs. Do not promote an
+unverified map, original firmware or disk image to a shipped artifact.
+
+| Phase | Scope | Acceptance / evidence |
+| --- | --- | --- |
+| SHEN-0 | Revision-specific behavior/provenance contract | Original implementation only; record source links, exact revisions, interface facts, ambiguities (especially fixed upper bank/reset alias) and model limits; no upstream asset intake. Resolve ambiguous behavior with independent tests or explicit refusal. |
+| SHEN-1 | Functional Z80ALL-compatible engine in bw-board | Native Z80 I/O reaches 16-bit video addresses; bank switches/reset/ROM disable, text and mutable glyphs, PS/2 register semantics and IRQ enable/ack tested with original positive and negative fixtures; no regression to existing Z80 machines. |
+| SHEN-2 | Original firmware + 8-bit CF/ATA + real CP/M | Cold boot through emulated storage, reproducible owned bootstrap/BIOS, licensed CP/M with provenance, DIR/TYPE/SAVE/COM and read/write/reopen persistence; absent/invalid media and errors explicit; no host BDOS shortcut represented as board execution. |
+| SHEN-3 | Brickwright Machine Manager / Widgets / Code / ASM | Exact qualified bw-board pin, real screen and input, run/step/reset, bank-aware debugger, disk and snapshot boundaries; original EN/DE examples, browser/native and offline receipts; no unsupported feature silently advertised. |
+| SHEN-4 | Circuits and reusable parts | bw-board device contracts and bw-circuit-ui rendering/extraction, then independent circuit example and lesson; wiring-derived execution, real changes on disconnected/rewired selects, meaningful refusal; functional and electrical/timing fidelity stated separately. |
+| SHEN-5 | Optional Z80ALL expansion | Separate serial/KIORC/RCBus device qualifications; investigate 512 KiB Z80ALL variant and separately licensed RomWBW compatibility without assuming ZRC512 equivalence. |
+| SHEN-6a | 65ALL-compatible | Standalone W65C02, its own memory-mapped CPLD/CF/VGA/PS/2 contract and independently authored reset/bootstrap/monitor; existing 6502 core and shared devices where compatible; prove native program, boot and circuit scope independently. |
+| SHEN-6b | VGA65-compatible | Minimal standalone 6502 bitmap/VGA machine; independently implement documented CPU-driven scanout and keyboard timing rather than substitute Z80ALL character VRAM; prove display generation, retrace workload and bounded timing. |
+| SHEN-6c | VGARC-compatible | Reusable RCBus VGA/PS/2 add-on, revision-specific register/scroll/IRQ behavior and host-bus adapter; prove host interaction independently, then integration with compatible Z80 SBCs. |
+| SHEN-6d | ZRC512-compatible | Independent 512 KiB banked Z80/RCBus, CF boot, serial, RTC and other documented peripherals in stages; qualify ROM-less RomWBW only against an audited, separately admissible build or lawful local media; eventually combine with VGARC. |
+
+Follow-on references: [Bill Shen's project index](https://retrobrewcomputers.org/doku.php?id=builderpages:plasmo:start),
+[65ALL Rev1](https://www.retrobrewcomputers.org/doku.php?id=builderpages:plasmo:65all:65all_r1),
+[VGA65 discussion](https://groups.google.com/g/retro-comp/c/NlLsPXgX550/m/FcOhpmznAgAJ),
+[VGARC](https://www.retrobrewcomputers.org/doku.php?id=builderpages:plasmo:vgarc),
+[ZRC512](https://www.retrobrewcomputers.org/doku.php?id=builderpages:plasmo:zrc512:zrc512home).
+The follow-on order is provisional; the shared video/storage/keyboard/bus
+contracts should reduce duplication, not erase differences. Each has its own
+revision, legal/provenance gate, tests, qualification and honest fidelity
+label. No original schematics, Gerbers, CPLD/ROM/monitor binaries or sources,
+disk images, fonts or artwork are admitted by this plan; no automated fetch or
+redistribution. Local user-supplied media is optional and non-bundled.
+No feature, asset, release or implementation lane is qualified by this
+documentation decision.
+
 ## Full Python course / Academy — 2026-11-29
 
 Status: **planned, implementation unclaimed**. Owner-requested extension of

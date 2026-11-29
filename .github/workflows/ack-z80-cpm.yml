@@ -1,6 +1,6 @@
-# Build ACK's z80/cpm platform on CI (this repo's box OOMs an ACK build) and
+# Build ACK's DOS + CP/M platforms on CI (this repo's box OOMs an ACK build) and
 # PROVE its output end-to-end: compile a small Pascal program with `ack -mcpm`
-# to a real Z80 CP/M `.COM`, then run that `.COM` through lite's CP/M-80 (Z80)
+# to a real 8080 CP/M `.COM`, then run that `.COM` through lite's CP/M-80 (Z80)
 # service layer (lib/bw-debug/cpm-z80.js) and assert the console output. The
 # produced `.COM` (and its Pascal source) are uploaded as an artifact so the
 # exact bytes can be embedded, base64, into test/cpm-z80.test.mjs — proving the
@@ -16,6 +16,10 @@
 name: ACK z80/cpm — build + prove a real CP/M .COM
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/ack-z80-cpm.yml'
+      - 'services/pascal-ack-compiler/**'
   push:
     branches: ['**']
     tags-ignore: ['bw-gui-hdd-actual-v8-*']
@@ -32,9 +36,6 @@ jobs:
   ack-cpm:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      # The SAME pinned ACK commit as services/pascal-ack-compiler (msdos86).
-      ACK_COMMIT: 7afa32a0a0f13e865fa2e8104e442689005cd627
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -50,22 +51,19 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential flex bison lua5.3 lua-posix python3 ca-certificates git
+            build-essential flex bison ninja-build lua5.3 lua-posix python3 ca-certificates git
 
-      - name: Build ACK's z80/cpm platform at the pinned commit
+      - name: Build both ACK platforms with the service's pinned recipe
         run: |
           set -euo pipefail
-          git clone --filter=blob:none https://github.com/davidgiven/ack.git "$RUNNER_TEMP/ack"
-          git -C "$RUNNER_TEMP/ack" fetch --depth 1 origin "$ACK_COMMIT"
-          git -C "$RUNNER_TEMP/ack" checkout -q "$ACK_COMMIT"
-          test "$(git -C "$RUNNER_TEMP/ack" rev-parse HEAD)" = "$ACK_COMMIT" \
-            || { echo "ACK checkout did not land on the pinned commit"; exit 1; }
-          # Build ONLY the cpm platform (ARCH i80). Same two edits the msdos86
-          # endpoint makes, aimed at cpm instead.
-          sed -i 's/^DEFAULT_PLATFORM ?= .*/DEFAULT_PLATFORM ?= cpm/' "$RUNNER_TEMP/ack/Makefile"
-          sed -i 's/^PLATS = all/PLATS = cpm/'                        "$RUNNER_TEMP/ack/Makefile"
-          ( cd "$RUNNER_TEMP/ack" && TMPDIR="$RUNNER_TEMP" make -j"$(nproc)" )
-          echo "ACKDIR=$RUNNER_TEMP/ack/.obj/staging" >> "$GITHUB_ENV"
+          ACK_WORK="$RUNNER_TEMP/ack-service" bash services/pascal-ack-compiler/build-ack.sh
+          echo "ACKDIR=$RUNNER_TEMP/ack-service/ack/.obj/staging" >> "$GITHUB_ENV"
+
+      - name: Test all real ACK compile profiles before the CP/M guest proof
+        working-directory: services/pascal-ack-compiler
+        env:
+          ACK_REQUIRE_REAL: '1'
+        run: node --test test/compile-real.test.mjs
 
       - name: Compile a small Pascal program to a Z80 CP/M .COM
         run: |
@@ -94,10 +92,6 @@ jobs:
           "$ACKDIR/bin/ack" -mcpm -O \
             -o artifacts/ack-z80-cpm/cpmdemo.com \
             artifacts/ack-z80-cpm/cpmdemo.pas
-          # Some ACK descrs write the platform default name; accept either.
-          if [ ! -s artifacts/ack-z80-cpm/cpmdemo.com ] && [ -s cpm.com ]; then
-            mv cpm.com artifacts/ack-z80-cpm/cpmdemo.com
-          fi
           test -s artifacts/ack-z80-cpm/cpmdemo.com \
             || { echo "ACK produced no .COM"; exit 1; }
           echo "=== .COM size ==="; wc -c artifacts/ack-z80-cpm/cpmdemo.com
@@ -118,10 +112,10 @@ jobs:
           import {readFileSync} from 'node:fs';
           import {runCpmProgram} from './overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
           const com = new Uint8Array(readFileSync(process.env.COM));
-          const {screen, terminated, exhausted, steps} = await runCpmProgram({bytes: com, maxSteps: 8_000_000});
+          const {screen, terminated, exhausted, steps, exitCode} = await runCpmProgram({bytes: com, maxSteps: 8_000_000});
           console.log(`steps=${steps} terminated=${terminated} exhausted=${exhausted}`);
           console.log('=== SCREEN ===\n' + screen + '\n=== END ===');
-          if (!terminated || exhausted) { console.error('program did not terminate cleanly'); process.exit(1); }
+          if (!terminated || exhausted || exitCode !== 0) { console.error('program did not terminate cleanly'); process.exit(1); }
           for (const needle of ['ACK on Z80/CP/M', 'primes: 10']) {
             if (!screen.includes(needle)) { console.error(`output missing: ${needle}`); process.exit(1); }
           }

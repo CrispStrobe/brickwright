@@ -12,6 +12,7 @@ import {createCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/
 import {createCodeExecutionSession} from '../overlay/scratch-gui/src/lib/code-execution-session.js';
 import * as assessment from '../overlay/scratch-gui/src/lib/academy-assessment.mjs';
 import * as progress from '../overlay/scratch-gui/src/lib/academy-progress.mjs';
+import * as recovery from '../overlay/scratch-gui/src/lib/academy-recovery.mjs';
 import {exportAcademySource} from '../overlay/scratch-gui/src/lib/academy-export.mjs';
 import {academyLocale, academyUI} from '../overlay/scratch-gui/src/lib/academy-ui-text.mjs';
 import loadProjectFile from '../overlay/scratch-gui/src/lib/bw-project-load.js';
@@ -32,6 +33,8 @@ const signatures = [
     'chooseAcademyPrediction (choiceId) {', 'checkAcademyPrediction () {',
     'revealAcademyAssistance (hintId, solution = false) {', 'async resetAcademyActivity () {', 'closeAcademy () {',
     'async exportAcademyCode (copy = false) {', 'async exportAcademyRecovery () {',
+    'academyRecoveryIsCurrent (request) {', 'async previewAcademyRecovery (file) {',
+    'cancelAcademyRecovery () {', 'applyAcademyRecovery () {',
     'activeCode () {', 'setActiveCode (text) {', 'writeAutosave () {', 'saveCodeFile () {',
     'async run () {', 'stopCodeRun () {', 'disposeCodeRun () {'
 ];
@@ -96,9 +99,9 @@ function fixture (context, {storage = new Map(), original = 'print("my project")
         return session;
     };
     const Editor = codeDocumentEditorClass(source, methods, {
-        ...assessment, ...progress, academyLocale, academyUI, exportAcademySource,
+        ...assessment, ...progress, ...recovery, academyLocale, academyUI, exportAcademySource,
         academyWorkspaceHandoffs: handoffs,
-        saveAcademyProgress: (store, record) => progress.saveAcademyProgress(store, record, {locks}),
+        saveAcademyProgress: (store, record, options = {}) => progress.saveAcademyProgress(store, record, {...options, locks}),
         localStorage, BW_AUTOSAVE_KEY: 'bw-code-autosave', confirmAsync: confirm,
         createCodeExecutionSession: startSession,
         createPythonWorkerSource: () => '/* separately browser-qualified Skulpt transport */',
@@ -751,4 +754,400 @@ test('the actual lazy host activates for a pending Academy request and retains i
     assert.equal(host.state.activated, true);
     assert.equal(host.props.academyRequest, request);
     assert.equal(new Host({...before, academyRequest: request}).state.activated, true);
+});
+
+const recoveryFile = text => new Blob([text], {type: 'application/json'});
+const recoveryText = async f => {
+    await f.editor.exportAcademyRecovery();
+    return f.downloads.at(-1).text;
+};
+const saveCurrentDraft = async f => {
+    f.editor.captureAcademyDraft();
+    await f.editor.persistAcademyProgress();
+};
+
+test('recovery preview, explicit restore and reload retain exact drafts and assistance without granting a pass', async context => {
+    const donor = fixture(context);
+    await donor.open();
+    const activity = donor.selectCode(2, 'independent');
+    donor.editor.setActiveCode('print(15)\nprint(8)\n');
+    donor.editor.revealAcademyAssistance(activity.hints[0].id);
+    donor.editor.revealAcademyAssistance(null, true);
+    await donor.complete(donor.editor.checkAcademyActivity(), '15\n8\n');
+    const text = await recoveryText(donor);
+    const f = fixture(context);
+    await f.open();
+    f.selectCode(2, 'independent');
+    f.editor.setActiveCode('print("current local draft")\n');
+    await saveCurrentDraft(f);
+    const beforeSource = f.editor.activeCode();
+    const beforeRevision = f.editor._academyRecord.revision;
+    const workers = f.sessions.length;
+    assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(text)), true);
+    assert.equal(f.editor.activeCode(), beforeSource, 'a preview cannot replace the editor');
+    assert.deepEqual(f.editor.state.academy.recoveryPreview.conflictActivityIds, [activity.id]);
+    assert.equal(f.editor.state.academy.recoveryPreview.importedHistoryCount, 1);
+    const previewRecord = f.editor._academyRecord;
+    await f.editor.exportAcademyRecovery();
+    assert.equal(f.editor._academyRecord, previewRecord, 'the optional current-work backup does not invalidate its preview');
+    assert.equal(await f.editor.applyAcademyRecovery(), true);
+    await f.editor._academySaveTask;
+    assert.equal(f.editor.activeCode(), 'print(15)\nprint(8)\n');
+    assert.equal(f.sessions.length, workers, 'restoration never executes the source');
+    assert.equal(f.editor.state.academy.result, null);
+    assert.equal(f.editor.state.academy.choiceId, '');
+    assert.equal(f.editor._academyCheckRequestId, null);
+    const imported = f.editor._academyRecord.attempts[activity.id][0];
+    assert.equal(imported.kind, 'imported');
+    assert.equal(imported.status, 'unverified');
+    assert.equal(imported.reportedEvidence.status, 'pass', 'the original claim remains inspectable');
+    assert.equal(f.editor._academyRecord.assistance[activity.id].solutionRevealed, true);
+    assert(f.editor._academyRecord.revision > beforeRevision);
+    const restored = fixture(context, {storage: f.storage});
+    await restored.open(pack.lessons[0], true);
+    assert.equal(restored.editor.activeCode(), 'print(15)\nprint(8)\n');
+    assert.equal(restored.editor.state.academy.result, null);
+    await restored.complete(restored.editor.checkAcademyActivity(), '15\n8\n');
+    assert.equal(restored.editor.state.academy.result.status, 'pass', 'only a fresh owned check supplies current feedback');
+    assert.equal(restored.editor.state.academy.result.attempt.assistance.solutionRevealed, true);
+    restored.editor.closeAcademy();
+    assert.equal(restored.editor.activeCode(), 'print("my project")\n');
+    assert.equal(restored.editor.state.buffers.asm, 'KEEP ASM');
+});
+
+test('cancelling recovery leaves acknowledged local work and history unchanged and permits the same file again', async context => {
+    const f = fixture(context);
+    await f.open();
+    f.selectCode();
+    f.editor.setActiveCode('print("backup")\n');
+    const file = recoveryFile(await recoveryText(f));
+    f.editor.setActiveCode('print("keep current")\n');
+    await saveCurrentDraft(f);
+    assert.equal(await f.editor.previewAcademyRecovery(file), true);
+    const record = f.editor._academyRecord;
+    const stored = f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id);
+    f.editor.cancelAcademyRecovery();
+    assert.equal(f.editor.activeCode(), 'print("keep current")\n');
+    assert.equal(f.editor._academyRecord, record);
+    assert.equal(f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id), stored);
+    assert.equal(f.editor.state.academy.recoveryPreview, null);
+    assert.equal(await f.editor.previewAcademyRecovery(file), true);
+});
+
+test('malformed, incompatible, overlarge and unreadable recovery files cannot mutate the current work', async context => {
+    const f = fixture(context);
+    await f.open();
+    f.selectCode();
+    await f.editor._academySaveTask;
+    const original = await recoveryText(f);
+    const wrong = JSON.parse(original);
+    wrong.packId = 'other.pack';
+    const future = JSON.parse(original);
+    future.schemaVersion = 2;
+    const cases = [
+        [recoveryFile('{'), 'recovery-invalid'],
+        [new Blob([new Uint8Array([123, 34, 255, 34, 125])]), 'recovery-invalid'],
+        [recoveryFile(JSON.stringify(wrong)), 'recovery-pack'],
+        [recoveryFile(JSON.stringify(future)), 'recovery-version'],
+        [{size: recovery.ACADEMY_RECOVERY_MAX_BYTES + 1, arrayBuffer () { assert.fail('oversized file must not be read'); }},
+            'recovery-too-large'],
+        [{size: 1, arrayBuffer: async () => { throw new Error('read denied'); }}, 'recovery-read-failed']
+    ];
+    const record = f.editor._academyRecord;
+    const document = f.editor.state.codeDocument;
+    const stored = f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id);
+    for (const [file, expected] of cases) {
+        assert.equal(await f.editor.previewAcademyRecovery(file), false);
+        assert.equal(f.editor.state.academy.notice, expected);
+        assert.equal(f.editor._academyRecord, record);
+        assert.equal(f.editor.state.codeDocument, document);
+        assert.equal(f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id), stored);
+    }
+});
+
+for (const boundary of ['edit', 'edit-revert', 'activity', 'locale', 'project', 'close-reopen', 'unmount']) {
+    test('recovery refuses a ' + boundary + ' change while file reading waits', async context => {
+        const f = fixture(context);
+        await f.open();
+        f.selectCode();
+        await f.editor._academySaveTask;
+        const text = await recoveryText(f);
+        const gate = deferred();
+        const before = f.editor.activeCode();
+        const reading = f.editor.previewAcademyRecovery({size: text.length, arrayBuffer: () => gate.promise});
+        if (boundary === 'edit' || boundary === 'edit-revert') {
+            f.editor.setActiveCode('print("newer edit")\n');
+            if (boundary === 'edit-revert') f.editor.setActiveCode(before);
+        } else if (boundary === 'activity') f.selectCode(1);
+        else if (boundary === 'locale') {
+            const previous = f.editor.props;
+            f.editor.props = {...previous, locale: 'de'};
+            f.editor.updateAcademyOwnership(previous, f.editor.state);
+        } else if (boundary === 'project') replaceStage(f.editor.props.vm);
+        else if (boundary === 'close-reopen') {
+            f.editor.closeAcademy();
+            await f.open();
+        } else f.editor._unmounted = true;
+        const newer = f.editor.state.codeDocument;
+        gate.resolve(new TextEncoder().encode(text).buffer);
+        assert.equal(await reading, false);
+        assert.equal(f.editor.state.codeDocument, newer);
+        assert.equal(f.editor._academyRecoveryRequest, null);
+    });
+}
+
+test('a newer recovery selection supersedes a delayed file read without losing its own preview', async context => {
+    const f = fixture(context);
+    await f.open();
+    f.selectCode();
+    await f.editor._academySaveTask;
+    const text = await recoveryText(f);
+    const gate = deferred();
+    const old = f.editor.previewAcademyRecovery({size: text.length, arrayBuffer: () => gate.promise});
+    assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(text)), true);
+    const current = f.editor._academyRecoveryRequest;
+    gate.resolve(new TextEncoder().encode(text).buffer);
+    assert.equal(await old, false);
+    assert.equal(f.editor._academyRecoveryRequest, current);
+    assert(f.editor.state.academy.recoveryPreview);
+});
+
+for (const boundary of ['edit-revert', 'activity', 'assistance', 'locale', 'project', 'close-reopen']) {
+    test('recovery preview cannot overwrite a subsequent ' + boundary + ' change', async context => {
+        const f = fixture(context);
+        await f.open();
+        const activity = f.selectCode();
+        await f.editor._academySaveTask;
+        const before = f.editor.activeCode();
+        assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(await recoveryText(f))), true);
+        if (boundary === 'edit-revert') {
+            f.editor.setActiveCode('print("intervening")\n');
+            f.editor.setActiveCode(before);
+        } else if (boundary === 'activity') f.selectCode(1);
+        else if (boundary === 'assistance') f.editor.revealAcademyAssistance(activity.hints[0].id);
+        else if (boundary === 'locale') {
+            const previous = f.editor.props;
+            f.editor.props = {...previous, locale: 'de'};
+            f.editor.updateAcademyOwnership(previous, f.editor.state);
+        } else if (boundary === 'project') replaceStage(f.editor.props.vm);
+        else {
+            f.editor.closeAcademy();
+            await f.open();
+        }
+        const newer = f.editor.state.codeDocument;
+        assert.equal(await f.editor.applyAcademyRecovery(), false);
+        assert.equal(f.editor.state.codeDocument, newer);
+        assert.equal(f.editor._academyRecoveryRequest, null);
+    });
+}
+
+test('recovery drains pending saves and uses the live local revision instead of the exported browser revision', async context => {
+    let gate = null;
+    const locks = {request: async (_key, callback) => { if (gate) await gate.promise; return callback(); }};
+    const f = fixture(context, {locks});
+    await f.open();
+    const activity = f.selectCode();
+    await f.editor._academySaveTask;
+    const archive = JSON.parse(await recoveryText(f));
+    archive.revision = 987654321;
+    archive.drafts[activity.id].source = 'print("restored")\n';
+    gate = deferred();
+    f.editor.setActiveCode('print("pending save")\n');
+    const saving = f.editor.persistAcademyProgress();
+    const reading = f.editor.previewAcademyRecovery(recoveryFile(JSON.stringify(archive)));
+    await turn();
+    const previewWhileSaving = f.editor.state.academy.recoveryPreview;
+    gate.resolve();
+    await saving;
+    assert.equal(previewWhileSaving, null);
+    assert.equal(await reading, true);
+    assert.equal(await f.editor.applyAcademyRecovery(), true);
+    await f.editor._academySaveTask;
+    assert.equal(f.editor.activeCode(), 'print("restored")\n');
+    assert(f.editor._academyRecord.revision < 100, 'the foreign revision never becomes the local CAS token');
+    const saved = JSON.parse(f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id));
+    assert.equal(saved.revision, f.editor._academyRecord.revision);
+    assert.equal(saved.drafts[activity.id].source, 'print("restored")\n');
+});
+
+test('an edit while recovery waits for the storage lock wins and is saved after the refused import', async context => {
+    let gate = null;
+    const locks = {request: async (_key, callback) => { if (gate) await gate.promise; return callback(); }};
+    const f = fixture(context, {locks});
+    await f.open();
+    const activity = f.selectCode();
+    await f.editor._academySaveTask;
+    const archive = JSON.parse(await recoveryText(f));
+    archive.drafts[activity.id].source = 'print("backup")\n';
+    assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(JSON.stringify(archive))), true);
+    gate = deferred();
+    const importing = f.editor.applyAcademyRecovery();
+    await turn();
+    f.editor.setActiveCode('print("newer during lock")\n');
+    const currentSave = f.editor.persistAcademyProgress();
+    gate.resolve();
+    assert.equal(await importing, false);
+    await currentSave;
+    await f.editor._academySaveTask;
+    assert.equal(f.editor.activeCode(), 'print("newer during lock")\n');
+    assert.equal(JSON.parse(f.storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id)).drafts[activity.id].source,
+        'print("newer during lock")\n');
+    assert.equal(f.editor.state.academy.notice, 'recovery-stale');
+});
+
+test('project replacement or unmount during the recovery write wait cannot install the restored document', async context => {
+    for (const boundary of ['project', 'unmount']) {
+        let gate = null;
+        const locks = {request: async (_key, callback) => { if (gate) await gate.promise; return callback(); }};
+        const f = fixture(context, {locks});
+        await f.open();
+        const activity = f.selectCode();
+        await f.editor._academySaveTask;
+        const archive = JSON.parse(await recoveryText(f));
+        archive.drafts[activity.id].source = 'print("archived source must not be published")\n';
+        assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(JSON.stringify(archive))), true);
+        const document = f.editor.state.codeDocument;
+        const key = progress.ACADEMY_PROGRESS_PREFIX + pack.id;
+        const stored = f.storage.get(key);
+        const before = JSON.parse(stored);
+        const writes = [];
+        const store = f.storage.set.bind(f.storage);
+        f.storage.set = (name, value) => {
+            if (name === key) writes.push(JSON.parse(value));
+            return store(name, value);
+        };
+        gate = deferred();
+        const importing = f.editor.applyAcademyRecovery();
+        await turn();
+        if (boundary === 'project') replaceStage(f.editor.props.vm);
+        else f.editor._unmounted = true;
+        gate.resolve();
+        assert.equal(await importing, false);
+        assert.equal(f.editor.state.codeDocument, document);
+        if (boundary === 'project') {
+            // Detachment independently preserves the current Academy draft.
+            // Its ordinary save may advance the local CAS revision, but no
+            // recovery candidate may be published, even temporarily.
+            assert.equal(f.editor.state.academy.detached, true);
+            assert(writes.length > 0, 'ownership loss preserves the current draft');
+            for (const written of writes) {
+                assert.deepEqual({...written, revision: before.revision}, before,
+                    'every write retains the complete current progress, never the archived draft');
+                assert(written.revision > before.revision);
+            }
+            const saved = JSON.parse(f.storage.get(key));
+            assert.deepEqual({...saved, revision: before.revision}, before);
+        } else {
+            assert.equal(writes.length, 0);
+            assert.equal(f.storage.get(key), stored);
+        }
+    }
+});
+
+test('another tab, denied storage and future or corrupt records retain current source and refuse recovery publication', async context => {
+    for (const boundary of ['other-tab', 'quota', 'future', 'corrupt']) {
+        const f = fixture(context);
+        await f.open();
+        f.selectCode();
+        await f.editor._academySaveTask;
+        assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(await recoveryText(f))), true);
+        const record = f.editor._academyRecord;
+        const document = f.editor.state.codeDocument;
+        const key = progress.ACADEMY_PROGRESS_PREFIX + pack.id;
+        if (boundary === 'other-tab') f.storage.set(key, JSON.stringify({...record, revision: record.revision + 1}));
+        else if (boundary === 'quota') f.editor.storageFailure = true;
+        else if (boundary === 'future') f.storage.set(key, '{"schemaVersion":99}');
+        else f.storage.set(key, '{broken');
+        const stored = f.storage.get(key);
+        assert.equal(await f.editor.applyAcademyRecovery(), false);
+        assert.equal(f.editor.state.codeDocument, document);
+        assert.equal(f.editor._academyRecord, record);
+        assert.equal(f.storage.get(key), stored);
+        assert.equal(f.editor.state.academy.saveStatus, 'unsaved');
+        assert.equal(f.editor.state.academy.notice, 'recovery-save-failed');
+    }
+});
+
+test('recovery-only sources restore exactly as transient drafts and remain downloadable after navigation', async context => {
+    const f = fixture(context);
+    await f.open();
+    const activity = f.selectCode();
+    await f.editor._academySaveTask;
+    const archive = JSON.parse(await recoveryText(f));
+    const oversized = '# recovered source\n' + 'x'.repeat(70000);
+    archive.drafts[activity.id].source = oversized;
+    assert.equal(await f.editor.previewAcademyRecovery(recoveryFile(JSON.stringify(archive))), true);
+    assert.equal(f.editor.state.academy.recoveryPreview.transientDraftCount, 1);
+    assert.equal(await f.editor.applyAcademyRecovery(), true);
+    await f.editor._academySaveTask;
+    assert.equal(f.editor.activeCode(), oversized);
+    assert.equal(f.editor.state.academy.saveStatus, 'unsaved');
+    assert.equal(f.editor._academyTransientDrafts[activity.id].source, oversized);
+    f.selectCode(1);
+    f.selectCode();
+    await f.editor._academySaveTask;
+    assert.equal(f.editor.activeCode(), oversized);
+    const exported = JSON.parse(await recoveryText(f));
+    assert.equal(exported.drafts[activity.id].source, oversized);
+    assert.equal(exported.provenance.packDigest, pack.packDigest);
+});
+
+test('an active worker refuses import and its eventual result cannot be supplied by a recovery file', async context => {
+    const f = fixture(context);
+    await f.open();
+    const activity = f.selectCode();
+    await f.editor._academySaveTask;
+    const file = recoveryFile(await recoveryText(f));
+    const checking = f.editor.checkAcademyActivity();
+    await turn();
+    assert.equal(await f.editor.previewAcademyRecovery(file), false);
+    assert.equal(f.editor.state.academy.notice, 'recovery-running');
+    await f.complete(checking, activity.assessment.expected);
+    assert.equal(f.editor.state.academy.result.status, 'pass');
+    assert.equal(f.editor._academyRecoveryRequest, undefined);
+});
+
+test('a locale remount drains a refused recovery write before handing off the latest local draft', async context => {
+    const storage = new Map();
+    const handoffs = new WeakMap();
+    const vm = projectVM();
+    const gate = deferred();
+    let block = false;
+    const locks = {request: async (_key, callback) => { if (block) await gate.promise; return callback(); }};
+    const old = fixture(context, {storage, vm, handoffs, locks});
+    await old.open();
+    const activity = old.selectCode(2, 'independent');
+    old.editor.setActiveCode('print("current local draft")\n');
+    await saveCurrentDraft(old);
+    const archive = JSON.parse(await recoveryText(old));
+    archive.drafts[activity.id].source = 'print("backup must not replace the newer owner")\n';
+    assert.equal(await old.editor.previewAcademyRecovery(recoveryFile(JSON.stringify(archive))), true);
+    block = true;
+    const importing = old.editor.applyAcademyRecovery();
+    await turn();
+    old.editor.setActiveCode('print("newest local draft before remount")\n');
+    old.editor._unmounted = true;
+    stopVM(vm);
+    old.editor.retainAcademyWorkspace();
+    old.editor.disposeCodeRun();
+    const replacement = fixture(context, {storage, vm, handoffs, locks});
+    replacement.editor.props.locale = 'de';
+    const restoring = replacement.editor.restoreAcademyWorkspace();
+    await turn();
+    const waitingAcademy = replacement.editor.state.academy;
+    gate.resolve();
+    assert.equal(await importing, false, 'the retired import is refused at its write boundary');
+    assert.equal(waitingAcademy, null, 'the new owner waits for the ordinary draft save behind the refused import');
+    assert.equal(await restoring, true);
+    await replacement.editor._academySaveTask;
+    assert.equal(replacement.editor.activeCode(), 'print("newest local draft before remount")\n');
+    assert.equal(replacement.editor.state.academy.result, null);
+    assert.equal(replacement.editor._academyWritable, true);
+    const saved = JSON.parse(storage.get(progress.ACADEMY_PROGRESS_PREFIX + pack.id));
+    assert.equal(saved.revision, replacement.editor._academyRecord.revision);
+    assert.equal(saved.drafts[activity.id].source, replacement.editor.activeCode());
+    assert.equal(saved.drafts[activity.id].locale, 'de');
+    replacement.editor.closeAcademy();
+    assert.equal(replacement.editor.activeCode(), 'print("my project")\n');
+    assert.equal(replacement.editor.state.buffers.asm, 'KEEP ASM');
 });

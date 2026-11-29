@@ -1,5 +1,69 @@
 # Brickwright improvement plan
 
+## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
+
+Status: **planned, unclaimed; documentation only**. Owner decision: do what we
+can independently now, starting with Z80ALL Rev2/Rev3 compatibility. Do not
+attempt exact reproduction of original schematics, PCB layouts, CPLD source or
+programming files, ROMs, monitors, disk images, fonts, artwork or other assets,
+and do not redistribute those assets. Publicly downloadable is not a license.
+Credit Bill Shen and link to his [Z80ALL project](https://github.com/Plasmode/Z80ALL)
+and [builder pages](https://retrobrewcomputers.org/doku.php?id=builderpages:plasmo:start)
+as references, not admitted content. Use documented interface facts and
+independently authored source, behavioral models, circuits, tests, lessons,
+firmware and artwork; preserve provenance and the project's permissive license
+boundary. No automated upstream asset download/cache, bundling or build-time
+fetch. Optional user-supplied media may be mounted locally only when lawfully
+obtained and supported, without republishing it through the example library,
+shared projects or distribution. Any later change to this boundary needs a
+separate owner decision and rights review; no permission request is a
+prerequisite to independently implementing the documented interfaces.
+
+Deliver **functional first, Circuits second**, sharing one authoritative
+machine, not a second GUI emulator. Engine ownership is in
+[bw-board PLAN](https://github.com/CrispStrobe/bw-board/blob/master/PLAN.md);
+circuit editing/rendering belongs to bw-circuit-ui, application integration to
+Brickwright. Land qualified upstream behavior first and adopt reviewed exact
+package SHAs through the established pin/lock/provenance gates. Do not change
+the existing Z80/CP/M or lesson behavior to accommodate a new profile.
+
+- Z80ALL-compatible standalone machine: reuse the Z80 and debugger; model
+  banked 128 KiB SRAM, 16-bit I/O, CPLD bootstrap and decode behavior, 4 KiB
+  dual-port video RAM (64×48 monochrome text plus 128 writable 8×8 glyphs),
+  PS/2 input and vertical-blank interrupt, 8-bit CF/ATA and local disk state.
+  The original board's nominal CPU clock is 25.175 MHz; distinguish functional
+  time from qualified bus or pixel timing.
+- Build an original bootstrap, monitor and board-specific BIOS from the
+  documented interfaces, reproducibly from source. Reuse only the separately
+  admitted CP/M 2.2 CCP/BDOS and licensed assets with their existing notices
+  and provenance. Real cold boot from CF, native I/O and persistent disk
+  behavior are acceptance targets; the existing BDOS trap/host RAM-disk
+  shortcut must not be presented as a Z80ALL-compatible cold boot.
+- Machine Manager preset, Widgets display and keyboard, Code/ASM/COM loader,
+  run/pause/step/reset, memory/bank/port/IRQ inspection, bounded snapshots and
+  disk import/export policy. Reuse the current workbench and local storage.
+  Author EN/DE examples for banking, writable fonts, keyboard, interrupts,
+  CF and CP/M; run offline and distinguish unavailable media or unsupported
+  operations from working features. Browser/native qualification is separate.
+- Independently drawn educational Circuits example, not a replica of the
+  author's schematic or PCB: CPU, memory, CPLD behavioral block, dual-port RAM,
+  CF, PS/2, VGA and expansion connections where modeled. Reusable components
+  and explicit connectivity must drive execution, not just annotate a hidden
+  preset. Inspect memory/I/O cycles and bank selects; rewire/disconnect
+  meaningful nets and prove changed behavior or an explicit refusal. Label
+  omitted signals, timing and electrical limits; no pin-perfect, analog or
+  physical compatibility claim. Later qualify deeper circuit fidelity only
+  where justified.
+
+The [roadmap](ROADMAP.md#bill-shen-retrocomputers--independent-compatibility--2026-11-29)
+carries phase gates and the follow-on family: **65ALL**, **VGA65**, **VGARC**
+and **ZRC512**. Treat each as a separate revision-specific interface contract
+under the same no-original-assets rule, rather than assuming that a working
+Z80ALL proves the other machines. KIORC/serial expansion and a 512 KiB
+Z80ALL variant are later candidates, not initial requirements or evidence.
+Existing priorities and lane ownership are unchanged; claim implementation
+separately before work starts.
+
 ## Full Python course and reusable Academy infrastructure — 2026-11-29
 
 Owner-requested extension of milestone 2: a full beginner-to-intermediate

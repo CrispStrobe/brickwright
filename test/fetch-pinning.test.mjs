@@ -374,22 +374,16 @@ const CENSUS = [
         why: 'Browser build loops over the two fixed package names, validates full PACKAGE_PIN, checks out that commit and asserts HEAD before verifying installed bytes.'
     },
     {
-        file: 'services/pascal-ack-compiler/Dockerfile', kind: 'git',
-        text: 'git clone https://github.com/davidgiven/ack.git ack \\',
-        class: 'shell-pin',
-        why: 'Server-side Pascal-ACK compile endpoint build (a separate deployable, NOT the browser bundle): clones ACK then checks out the pinned 40-hex commit ACK_COMMIT=7afa32a0a0f13e865fa2e8104e442689005cd627; the SHA checkout is the immutable reference.'
-    },
-    {
         file: 'services/pascal-ack-compiler/build-ack.sh', kind: 'git',
-        text: 'git clone --filter=blob:none "$ACK_REPO" "$work/ack"',
+        text: 'git clone --filter=blob:none --no-checkout "$ACK_REPO" "$work/ack"',
         class: 'shell-pin',
-        why: 'Server-side Pascal-ACK compile endpoint build (a separate deployable, NOT the browser bundle): clones ACK then checks out the pinned 40-hex ACK_COMMIT; the SHA checkout is the immutable reference.'
+        why: 'Shared host/Docker/CI ACK build: fetches CrispStrobe/ack at the fixed 40-hex ACK_COMMIT, asserts HEAD equality, and builds msdos86+cpm through a generated Makefile without changing tracked compiler source.'
     },
     {
-        file: '.github/workflows/ack-z80-cpm.yml', kind: 'git',
-        text: 'git clone --filter=blob:none https://github.com/davidgiven/ack.git "$RUNNER_TEMP/ack"',
-        class: 'shell-pin',
-        why: 'CI-only build of ACK\'s z80/cpm platform to PROVE a real Z80 CP/M .COM (NOT the browser bundle, NOT a deployable): clones ACK then fetches+checks out the pinned ACK_COMMIT=7afa32a0a0f13e865fa2e8104e442689005cd627 (the same 40-hex commit services/pascal-ack-compiler pins) and asserts HEAD equals it before building. The SHA checkout is the immutable reference; nothing fetched is written into the tree — the step only compiles a Pascal .COM and runs it through cpm-z80.js.'
+        file: 'test/helpers/reviewed-ack-service-workflows.mjs', kind: 'git',
+        text: "git clone --filter=blob:none https://github.com/davidgiven/ack.git \\\"$RUNNER_TEMP/ack\\\"\\n\",",
+        class: 'source-link',
+        why: 'Inert exact predecessor text for the reviewed ACK workflow projection. It preserves the historical upstream clone command under the unchanged HDD/tag-isolation digest; the helper never executes this string.'
     },
     {
         file: 'overlay/scratch-gui/src/lib/smallerc-wasm/build.sh',
