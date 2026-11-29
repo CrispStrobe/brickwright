@@ -5283,6 +5283,7 @@ class PseudocodeImporter extends React.Component {
         const {libraryProgram} = this.state;
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
         if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
+        if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
         return codeLanguageAvailable(lang, this.codeDevice(), {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
@@ -6053,6 +6054,7 @@ class PseudocodeImporter extends React.Component {
             if (academyCheck) this.finishAcademyCheck(academyCheck, {status: 'unavailable'});
             return;
         }
+        if (lang === 'javascript' && this.state.libraryProgram?.interpreter === 'dojs') return this.runLibraryProgram();
         // Pico + Python: run in the SIMULATOR — boot MicroPython in rp2040js and
         // run the program live over the same createPicoRepl the silicon deploy
         // uses (N3c), instead of the in-page Skulpt console below.
@@ -8272,6 +8274,7 @@ class PseudocodeImporter extends React.Component {
         const showSpikeAction = isSpikeExtensionLoaded(this.props.vm) || spikeCode;
         // The device this tab is writing for: the MakeCode project's target, else the DEVICE header.
         const guestAsm = this.state.libraryProgram?.language === 'asm';
+        const dojs = this.state.libraryProgram?.interpreter === 'dojs';
         const tpasm = this.state.libraryProgram?.assembler === 'tpasm';
         const guestAsmLabel = tpasm ? this.L.tpasmAssemble : this.L.tinyasmAssemble;
         const guestAsmHint = tpasm ? this.L.tpasmRunHint : this.L.tinyasmRunHint;
@@ -8600,10 +8603,10 @@ class PseudocodeImporter extends React.Component {
                             </span>
                         ) : null}
                         {(this.state.lang === 'python' || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button onClick={this.run} disabled={this.state.running || academyPredictionPending}
+                            <button onClick={this.run} disabled={this.state.running || academyPredictionPending || (dojs && this.state.busy)}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
-                                ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : 'JavaScript'}
+                                ▶ {this.L.run} {this.state.lang === 'python' ? 'Python' : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
                         {this.state.codeSessionRunning ? (
@@ -8780,7 +8783,7 @@ class PseudocodeImporter extends React.Component {
                             </button>
                             {!guestAsm && this.renderAsmExamplePicker(true)}
                         </>}
-                        {!guestAsm && !mikeosBasic && this.state.lang === this.state.libraryProgram?.language && (
+                        {!guestAsm && !mikeosBasic && !dojs && this.state.lang === this.state.libraryProgram?.language && (
                             <button type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
                                     ? this.L.smallCRunHint : this.L.cpmRunHint}

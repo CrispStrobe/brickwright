@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createFreedosGuest, dosText, readFreedosGuestPackage} from './freedos-guest.js';
+import {readDjgppCoprocessor} from './freedos-djgpp.js';
 
 export const tpasmDownload = 'https://github.com/SuperIlu/TPASM/releases/download/V1.12/tpasm-1.12-dos.zip';
 export const tpasmLicense = 'https://github.com/SuperIlu/TPASM/blob/35ff0711532c71f3657d4ca972488a1dfdf10884/LICENSE.TXT';
-export const djgppDownload = 'https://www.delorie.com/pub/djgpp/current/v2/djdev205.zip';
-const djgpp = {
-    title: 'DJGPP 2.05 development kit', name: 'DJGPP', size: 2509574,
-    sha256: '4557dfb6c161d326680ae5fa71f0098ac49425a1b11b90a020b83162eb705dda',
-    files: ['bin/emu387.dxe', 'copying.dj', 'copying']
-};
 const release = {
     title: 'TPASM V1.12 for DOS', name: 'TPASM', size: 209033,
     sha256: '09158e0b7b32b5b3e92e382e6bdc0c689de1da0085a77b04f334ab41cc5d5301',
@@ -38,7 +33,7 @@ export async function createTpasmMachine (floppy, signal, archive, runtime, sour
         title: 'TPASM (DOS)',
         readFiles: async () => [
             ...await readFreedosGuestPackage(archive, release),
-            ...await readFreedosGuestPackage(runtime, djgpp),
+            ...await readDjgppCoprocessor(runtime),
             {name: 'PROG.ASM', bytes: sourceBytes}
         ],
         startup: ['CWSDPMI -p -s-', 'SET 387=N', 'SET EMU387=A:\\EMU387.DXE', `IF EXIST ${tpasmOutput} DEL ${tpasmOutput}`,
