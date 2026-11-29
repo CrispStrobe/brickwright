@@ -1,5 +1,53 @@
 # Brickwright roadmap
 
+## Full Python course / Academy — 2026-11-29
+
+Status: **planned, implementation unclaimed**. Owner-requested extension of
+[PLAN milestone 2](PLAN.md#milestone-2--examples-become-guided-lessons).
+See [architecture and acceptance gates](docs/ACADEMY-PLAN.md),
+[18-module Python syllabus and competencies](docs/PYTHON-CURRICULUM.md),
+and [28-entry source inventory, licensing and didactic assessments](docs/CURRICULUM-LICENSING.md).
+No new course, imported asset, runtime or deployment is qualified by this plan.
+
+| Phase | Work | Required evidence |
+| --- | --- | --- |
+| EDU-0 | Agree architecture, license policy, corpus and ownership boundary | Decisions and open dependencies recorded; no duplicate editor/runtime track |
+| EDU-1 | Schemas, concept graph, source registry, compiler and generated index | Deterministic production catalogue; reject missing, cyclic, duplicate, incompatible or unlicensed records |
+| EDU-2 | Legacy lesson adapter | Existing IDs, bilingual content, checkpoints, project opening and progress preserved; readiness is not mastery |
+| EDU-3 | Course browser and learning workspace | Course/module navigation, search, responsive and accessible panes, real editor entry point, lazy assets |
+| EDU-4 | Course-aware source/runtime integration coordinated with R1/R2 and LP1/LP2 | Exact source, explicit engine/target, input, output, Stop/Reset, save/reopen, offline/runtime capability refusal; no required block conversion |
+| EDU-5 | Typed activities and assessment engine | Prediction, trace, Parsons, modify/debug/implement and behavior tests; valid alternate solutions, incorrect/timeout/stale negative controls |
+| EDU-6 | Local progress, attempts and review | Versioned migration and import/export, independent pass/completion evidence, resume without loss or false pass |
+| EDU-7 | Attribution UI, code copying and distribution exports | Per-asset source/notice/change preservation in lessons, tasks, code, print, offline packs and app/project exports; negative license gates |
+| EDU-8 | Reproducible content intake/authoring tooling | Pinned sources, scope/evidence and cell/file mapping, safe notebook/Markdown conversion, review queue; no bulk auto-admission |
+| EDU-9 | Bilingual end-to-end pilot | 12 lessons / 40 examples / 60 tasks, EN/DE, real assessed Python runs and persisted work, mixed-source attribution, browser/native/offline receipts and novice review |
+| EDU-10 | Full hardware-independent beginner course | Modules 1–14; 89 lessons / 313 examples / 440 tasks / 12 projects budget; validated objectives, alternate/incorrect tests, bilingual reviews |
+| EDU-11 | Intermediate and aggregate corpus | Modules 15–16; full target 100–120 lessons, 350–450 examples, 450–650 tasks, 12–18 projects including optional tracks; coverage evidence, not padding |
+| EDU-12 | Games/graphics and physical computing electives | Modules 17–18; separate qualified runtime/game/device routes, real simulation/physical evidence, no hardware requirement for core |
+| EDU-13 | Second-language pilot | Shared concepts/schema/assessment/provenance proven on another language (JS proposed; C/BASIC alternatives), no Python-specific fork |
+
+Concrete budget across all 18 modules: 114 lessons, 400 runnable examples,
+550 exercises and 16 projects; core may ship while elective runtime gates
+remain open. Distinguish unique IDs from translations and projections,
+candidate from admitted, and reviewed from deployed content.
+
+Order: EDU-1/2/3 first; EDU-4 depends on existing exact-source/owned-runtime
+work (R1/R2/J1 and LP1/LP2); EDU-5/6 use those contracts. EDU-7 licensing
+and export work can run alongside runtime qualification but must land
+before external educational content publication. EDU-8 imports only
+reviewed/pinned components. Complete EDU-9 before large-scale authoring;
+expand by independent module lanes. EDU-12 can proceed only with applicable
+game/device capability evidence; EDU-13 demonstrates generic engine
+reuse. Do not disturb current owners, upstream pins or review gates.
+
+The educational-content policy is stricter than separate software/runtime
+policies: no NC, ND or copyleft. Record exact source editions and per-asset
+licenses including code, text, prompts, tests, solutions, figures, datasets,
+translations and modifications. Preserve full applicable notices across
+distribution. In particular only the verified original 2024 OpenStax CC BY
+edition is a candidate; current online NC-SA is excluded. No source entry
+is admitted just by appearing in the inventory.
+
 ## ACK retro-language integration — 2026-11-29
 
 The [coordinated ACK plan](docs/ACK-LANGUAGE-PLAN.md) records current C,
