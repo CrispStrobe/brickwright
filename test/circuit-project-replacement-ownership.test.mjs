@@ -9,10 +9,11 @@ import {readFileSync} from 'node:fs';
 import JSZip from 'jszip';
 import {Circuit} from 'bw-circuit-ui/model/circuit.js';
 import {setEngine} from 'bw-circuit-ui/engine.js';
-import {BoardImpl, registerAllDevices, getDevice} from 'bw-board';
+import {BoardImpl, ControllerPanel, registerAllDevices, getDevice} from 'bw-board';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import * as bundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 import * as autosave from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
+import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {inspectArtwork, applyArtwork} from '../overlay/scratch-gui/src/lib/bw-artwork-bundle.js';
 import {restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
 import {unpackLms, setActiveLms, clearActiveLms} from '../overlay/scratch-gui/src/lib/mindstorms-lms.js';
@@ -26,6 +27,7 @@ const loader = read('overlay/scratch-gui/src/lib/bw-project-load.js');
 const scout = readFileSync(new URL('../overlay/scratch-gui/static/circuit-cad/scout-encoder.sb3', import.meta.url));
 const circuitKey = 'bw-circuit-autosave';
 const guard = 'this._circuitProjectGeneration === getCircuitProjectGeneration()';
+const collectGuard = 'if (this._circuitProjectGeneration !== getCircuitProjectGeneration()) return;';
 const adopt = 'this._circuitProjectGeneration = getCircuitProjectGeneration();';
 registerAllDevices();
 setEngine({BoardImpl, inferNetlist, checkWiring, getDevice});
@@ -41,6 +43,16 @@ const archive = async sidecar => {
     const zip = new JSZip();
     zip.file('project.json', '{"targets":[]}');
     if (sidecar !== undefined) zip.file('brickwright/state.json', sidecar);
+    return zip.generateAsync({type: 'arraybuffer'});
+};
+
+const scoutWithWidgets = async () => {
+    const zip = await JSZip.loadAsync(scout);
+    const sidecar = JSON.parse(await zip.file('brickwright/state.json').async('text'));
+    const panel = new ControllerPanel();
+    panel.addWidget('incoming-speed', 'slider', {value: 42});
+    sidecar.state.controller = serializeControllerPanel(panel);
+    zip.file('brickwright/state.json', JSON.stringify(sidecar));
     return zip.generateAsync({type: 'arraybuffer'});
 };
 
@@ -78,6 +90,10 @@ function fixture (t, candidate = source) {
     assert.ok(start >= 0 && end > start, 'the actual Circuit hide flush is identifiable');
     const flush = new Function('prevProps', 'localStorage', 'circuitAutosaveRecord',
         'readCircuitOwner', 'getCircuitProjectGeneration', candidate.slice(start, end));
+    const collect = new Function('localStorage', 'serializeControllerPanel', 'getCircuitProjectGeneration',
+        scopeAfter(candidate, 'this._onBundleCollect = () => {').slice(1, -1));
+    browser.addEventListener('bw-project-bundle-collect', () =>
+        collect.call(host, storage, serializeControllerPanel, autosave.getCircuitProjectGeneration));
     const dependencies = {...bundle, inspectArtwork, applyArtwork, restorePicoFlashProject,
         unpackLms, setActiveLms, clearActiveLms, window: browser, CustomEvent};
     const load = new Function(...Object.keys(dependencies),
@@ -86,6 +102,7 @@ function fixture (t, candidate = source) {
         (...Object.values(dependencies));
     const f = {storage, model, runtime, host, vm, browser, onVmLoad: async () => {},
         load: (bytes = scout) => load(vm, bytes, 'scout-encoder.sb3'),
+        collect: () => browser.dispatchEvent(new CustomEvent('bw-project-bundle-collect')),
         hide: () => flush.call(host, {isVisible: true}, storage, autosave.circuitAutosaveRecord,
             autosave.readCircuitOwner, autosave.getCircuitProjectGeneration)};
     return f;
@@ -125,6 +142,43 @@ test('a synchronous hide while the replacement state is published cannot revive 
     assert.ok(JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
 });
 
+for (const oldWidgets of [false, true]) {
+    test(`accepted Scout import survives collection with ${oldWidgets ? 'populated' : 'empty'} retired widgets`, async t => {
+        const f = fixture(t);
+        f.runtime.controllerPanel = new ControllerPanel();
+        if (oldWidgets) f.runtime.controllerPanel.addWidget('retired-button', 'button');
+        let incomingRecord;
+        f.onVmLoad = async () => {
+            incomingRecord = f.storage.getItem(circuitKey);
+            assert.ok(JSON.parse(incomingRecord).parts.some(part => part.id === 'uno'));
+            assert.ok(JSON.parse(f.storage.getItem('bw-ctl-widgets')).widgets.length > 0);
+            const accepted = f.storage.dump();
+            f.collect();
+            assert.deepEqual(f.storage.dump(), accepted,
+                'collection by a retired view must preserve every accepted storage record');
+        };
+        await f.load(await scoutWithWidgets());
+        acceptedScout(f);
+        assert.equal(f.storage.getItem(circuitKey), incomingRecord);
+    });
+}
+
+test('after adopting a replacement, collection saves new live Circuit edits', async t => {
+    const f = fixture(t);
+    await f.load();
+    acceptedScout(f);
+    const extra = f.model.addPart('resistor', {ohms: 2200}, 300, 300);
+    const panel = f.runtime.controllerPanel = new ControllerPanel();
+    panel.addWidget('speed', 'slider', {min: 0, max: 100});
+    panel.setSliderInput('speed', 73);
+    assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === extra.id));
+    f.collect();
+    assert.equal(f.storage.getItem(circuitKey), JSON.stringify(f.model.toJSON()));
+    assert.ok(JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === extra.id));
+    assert.equal(f.storage.getItem('bw-ctl-widgets'), JSON.stringify(serializeControllerPanel(panel)));
+    assert.equal(JSON.parse(f.storage.getItem('bw-ctl-widgets')).widgets[0].config.value, 73);
+});
+
 test('after adopting a replacement, ordinary hide still flushes new unsaved circuit edits', async t => {
     const f = fixture(t);
     f.onVmLoad = async () => f.hide();
@@ -144,6 +198,8 @@ test('a legacy project with no Circuit cannot regain the old circuit while its V
         assert.equal(f.storage.getItem(circuitKey), null);
         f.hide();
         assert.equal(f.storage.getItem(circuitKey), null);
+        f.collect();
+        assert.equal(f.storage.getItem(circuitKey), null, 'collection cannot revive the legacy project circuit');
     };
     await f.load(await archive());
     assert.deepEqual(f.model.parts, []);
@@ -169,6 +225,9 @@ test('an accepted sidecar rejected by the actual Circuit parser never reauthoriz
     f.hide();
     assert.deepEqual(JSON.parse(f.storage.getItem(circuitKey)), brokenCircuit,
         'a stale model cannot replace the accepted record after a parser refusal');
+    f.collect();
+    assert.deepEqual(JSON.parse(f.storage.getItem(circuitKey)), brokenCircuit,
+        'collection cannot replace the accepted record after a parser refusal');
 });
 
 test('a lazy host with no old model adopts the accepted project and can save its mounted Circuit', async t => {
@@ -201,6 +260,18 @@ test('a rejected VM load rolls back both the exact saved record and the old Circ
     const expected = autosave.circuitAutosaveRecord(f.model, autosave.readCircuitOwner(f.storage));
     f.hide();
     assert.equal(f.storage.getItem(circuitKey), expected, 'rollback returns ordinary edit ownership');
+});
+
+test('a rejected VM load restores ordinary Circuit collection ownership', async t => {
+    const f = fixture(t);
+    const before = f.storage.dump();
+    f.onVmLoad = async () => { f.collect(); throw new Error('VM rejected the project'); };
+    await assert.rejects(f.load(), /VM rejected the project/);
+    assert.deepEqual(f.storage.dump(), before);
+    const extra = f.model.addPart('resistor', {ohms: 3300}, 10, 10);
+    f.collect();
+    assert.equal(f.storage.getItem(circuitKey), JSON.stringify(f.model.toJSON()));
+    assert.ok(JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === extra.id));
 });
 
 for (const [outcome, sidecar] of [
@@ -248,6 +319,15 @@ test('negative control: removing only the ownership guard reproduces the old dis
     assert.equal(source.split(guard).length, 2);
     const f = fixture(t, source.replace(guard, 'true'));
     f.onVmLoad = async () => f.hide();
+    await f.load();
+    assert.throws(() => acceptedScout(f), /accepted Scout project must own the displayed board/);
+    assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
+});
+
+test('negative control: removing only collection ownership restores the stale Circuit overwrite', async t => {
+    assert.equal(source.split(collectGuard).length, 2);
+    const f = fixture(t, source.replace(collectGuard, ''));
+    f.onVmLoad = async () => f.collect();
     await f.load();
     assert.throws(() => acceptedScout(f), /accepted Scout project must own the displayed board/);
     assert.ok(!JSON.parse(f.storage.getItem(circuitKey)).parts.some(part => part.id === 'uno'));
