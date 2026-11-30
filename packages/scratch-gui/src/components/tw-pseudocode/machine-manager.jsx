@@ -485,12 +485,23 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
     };
     const runWiredLesson = lesson => launch(lesson.config.id, async () => {
-        const ref = lesson.config.slots.rom;
-        const {bytes} = await defaultImageFetcher(ref);
-        return onOpenExample(lesson.wiredExample, false, {circuitFirmware: {
-            slotId: 'rom', kind: lesson.config.machine, bytes,
-            name: ref.url.split('/').pop(), machineView: 'controller'
-        }});
+        const request = new AbortController();
+        mediaLaunch.current = request;
+        const {signal} = request;
+        try {
+            const ref = lesson.config.slots.rom;
+            const {bytes} = await defaultImageFetcher(ref, {signal});
+            signal.throwIfAborted();
+            return await onOpenExample(lesson.wiredExample, false, {circuitFirmware: {
+                slotId: 'rom', kind: lesson.config.machine, bytes,
+                name: ref.url.split('/').pop(), machineView: 'controller'
+            }});
+        } catch (error) {
+            if (signal.aborted) return false;
+            throw error;
+        } finally {
+            if (mediaLaunch.current === request) mediaLaunch.current = null;
+        }
     });
     const runWiredMedia = item => launch(item.id, async () => {
         const request = {};
