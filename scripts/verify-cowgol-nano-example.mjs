@@ -45,6 +45,15 @@ try {
     const output = page.locator('[data-bw-stage-dock="controller"]').getByText('below limit', {exact: false});
     await output.first().waitFor();
     assert.equal(await machine.inputValue(), 'arduino-nano');
+    const runs = await page.evaluate(() => window.__cowgolNanoRuns.length);
+    const [flagRequest] = await Promise.all([
+        page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/compile'),
+        page.locator('[data-right-pane] img[class*="green-flag_green-flag"]:visible').click()
+    ]);
+    assert.equal(flagRequest.postDataJSON().target, 'arduino-nano');
+    await page.waitForFunction(length => window.__cowgolNanoRuns.length > length, runs);
+    await output.first().waitFor();
+    assert.equal(await machine.inputValue(), 'arduino-nano');
     await page.getByTestId('bw-settings-menu-trigger').click();
     await page.getByText('Debug log…', {exact: true}).click();
     const log = await page.getByLabel('Diagnostic log entries').inputValue();
