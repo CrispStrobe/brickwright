@@ -72,6 +72,8 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
                     document.querySelector('[data-testid="bw-device-select"]')?.value === id, device);
                 const output = `Pascal selected ${device}`;
                 await typeIntoEditor(page, source(output));
+                const runOptions = page.getByTestId('bw-code-primary-run-options');
+                if (await runOptions.count()) await runOptions.selectOption('bw-ack-run');
                 await page.getByTestId('bw-ack-run').click();
                 await page.getByText(output, {exact: true}).first().waitFor();
             }
