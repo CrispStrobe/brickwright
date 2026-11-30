@@ -207,7 +207,11 @@ export function fromMediaManifest(manifest, opts = {}) {
     const mount = (dosProgram || cpmProgram) ? Object.fromEntries(Object.entries(manifest.mount || {}).map(([name, value]) => [
         name, typeof value === 'string' ? {url: resolveUrl(value)} : {...value, url: resolveUrl(value.url)}
     ])) : null;
+    let cpmLaunch;
     if (cpmProgram) {
+        const name = manifest.program.name;
+        const path = slots.com.url.split(/[?#]/, 1)[0];
+        cpmLaunch = typeof name === 'string' && /\.com$/i.test(name) ? name : path.split('/').at(-1);
         slots.cpmsys = slots.com;
         delete slots.com;
     }
@@ -246,7 +250,7 @@ export function fromMediaManifest(manifest, opts = {}) {
             // the manifest.
             program: manifest.program || null,
             ...(dosProgram && mount ? {dosMount: mount} : {}),
-            ...(cpmProgram ? {cpmMount: mount, cpmLaunch: slots.cpmsys.url.split('/').at(-1)} : {}),
+            ...(cpmProgram ? {cpmMount: mount, cpmLaunch} : {}),
             run: manifest.run || null,
             boot: manifest.boot === true
         }
