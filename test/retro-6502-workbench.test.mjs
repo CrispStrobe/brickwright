@@ -438,13 +438,30 @@ test('the CRTC demo programs 80×32 and renders the last cell from CPU RAM', () 
         frame.rgba.slice(((y + line) * frame.width + x) * 4, ((y + line) * frame.width + x + 8) * 4));
     assert.ok(pixels(632, 248).some(row => row.some((value, index) => index % 4 !== 3 && value > 0)));
     assert.deepEqual(pixels(632, 248), pixels(0, 0), 'the four corner glyphs match');
-    adapter.machine._write(0x4000, 1);
-    adapter.machine._write(0x4001, 40);
-    assert.equal(video.videoFrame().width, 320);
-    adapter.machine._write(0x4001, 20);
-    assert.equal(video.videoFrame().width, 160);
-    adapter.machine._write(0x4001, 255);
-    assert.equal(video.videoFrame().signal, false, 'oversized timing must not allocate a huge frame');
+    const panel = ControllerPanel.fromJSON(json(examples, files.controller));
+    const screen = panel.getWidget('CRTC Screen');
+    const binding = bindPanelToBoard(panel, board);
+    try {
+        binding.pumpDisplays();
+        assert.equal(screen.config.width, 640);
+        adapter.machine._write(0x4000, 1);
+        adapter.machine._write(0x4001, 40);
+        binding.pumpDisplays();
+        assert.equal(video.videoFrame().width, 320);
+        assert.equal(screen.config.width, 320);
+        adapter.machine._write(0x4001, 20);
+        binding.pumpDisplays();
+        assert.equal(video.videoFrame().width, 160);
+        assert.equal(screen.config.width, 160);
+        adapter.machine._write(0x4001, 255);
+        binding.pumpDisplays();
+        assert.equal(video.videoFrame().signal, false, 'oversized timing must not allocate a huge frame');
+        assert.equal(screen.state.signal, false, 'the Controller clears the old picture immediately');
+        assert.equal(screen.state.rgba, null);
+        assert.equal(video.videoFrame().frame, frame.frame, 'the CPU did not advance to the next frame');
+    } finally {
+        binding.dispose();
+    }
 });
 
 test('BASIC works through serial on the new display bench', () => {
