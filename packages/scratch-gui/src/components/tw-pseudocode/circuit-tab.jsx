@@ -1052,11 +1052,12 @@ class CircuitTab extends React.Component {
     }
 
     _ensureStageHost () {
-        if (this._stageHost && document.contains(this._stageHost)) return this._stageHost;
-        const wrap = document.querySelector('div[class*="stage-and-target-wrapper"]');
+        const slot = document.querySelector('[data-bw-circuit-stage-slot]');
+        const wrap = slot || document.querySelector('div[class*="stage-and-target-wrapper"]');
         if (!wrap) return null;
+        if (this._stageHost?.parentElement === wrap) return this._stageHost;
         if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
-        const host = document.createElement('div');
+        const host = this._stageHost || document.createElement('div');
         // Keep the stage header controls above the portal: the portal owns the
         // stage surface, but must never intercept the three view buttons.
         host.dataset.bwCircuitStageHost = 'true';
@@ -2761,7 +2762,8 @@ class CircuitTab extends React.Component {
                 // no-code warning) rendered flush against the tab strip and
                 // read as misplaced (owner report, 2026-08-17 — and 7 hours
                 // before that).
-                <div style={{...box, overflow: 'auto', paddingTop: 48}} data-debugger-solo-pane>
+                <div style={{...box, overflow: 'auto', paddingTop: this._stageHost.parentElement?.hasAttribute('data-bw-circuit-stage-slot') ? 8 : 48}}
+                    data-debugger-solo-pane>
                     <HostMount host={this._ensureDebugHost()} />
                 </div>
             );
@@ -2945,7 +2947,7 @@ class CircuitTab extends React.Component {
                 this._stageRightRendered = true;
                 stagePane = ReactDOM.createPortal(
                     <div style={{height: '100%', width: '100%', boxSizing: 'border-box',
-                        overflow: 'auto', padding: 8, paddingTop: 48,
+                        overflow: 'auto', padding: 8, paddingTop: host.parentElement?.hasAttribute('data-bw-circuit-stage-slot') ? 8 : 48,
                         display: 'flex', flexDirection: 'column'}} data-debugger-solo-pane>
                         <HostMount host={this._ensureDebugHost()} />
                     </div>, host);

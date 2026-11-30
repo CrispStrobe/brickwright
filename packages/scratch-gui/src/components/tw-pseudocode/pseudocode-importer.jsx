@@ -7406,24 +7406,6 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
-    async runCowgolAsBlocks () {
-        if (this.state.busy || this.state.running || this.state.lang !== 'cowgol') return;
-        if (this.codeDevice()) {
-            this.setState({status: this.L.cowgolNoNativeRunnerHint});
-            return;
-        }
-        const source = this.activeCode();
-        if (!source.trim()) return;
-        try {
-            const applied = await this.compile({strict: true, scratchExample: true});
-            if (applied?.isCurrent() && this.state.lang === 'cowgol' && this.activeCode() === source) {
-                this.props.vm.greenFlag();
-            }
-        } catch (error) {
-            // compile publishes the conversion diagnostics and preserves the project.
-        }
-    }
-
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
@@ -7469,7 +7451,7 @@ ${pseudo}`;
         this._libraryBuild = build;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === route &&
             this.state.lang === 'cowgol' && this.codeDevice() === device && this.activeCode() === source;
-        this.setState({busy: true, status: 'Compiling Cowgol…'});
+        this.setState({busy: true, status: 'Compiling Cowgol…', output: null});
         try {
             const compiler = await import('../../lib/bw-lang/cowgol-compile.js');
             if (!current()) return;
@@ -7477,6 +7459,17 @@ ${pseudo}`;
             if (!current()) return;
             if (download) {
                 await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: 'application/octet-stream'}));
+            } else if (!device && cowgolInAppAvailable(target)) {
+                const {runCpmProgram} = await import('../../lib/bw-debug/cpm-compile.js');
+                if (!current()) return;
+                const result = await runCpmProgram({bytes: artifact.bytes, maxSteps: 8_000_000});
+                if (!current()) return;
+                this.setState({output: result.screen || this.L.codeNoOutput});
+                if (!result.terminated || result.exitCode !== 0) {
+                    const de = pickLocale(this.props.locale) === 'de';
+                    throw new Error(result.exhausted ? (de ? 'Cowgol-Ausführungslimit erreicht.' : 'Cowgol execution limit reached.') :
+                        `Cowgol · CP/M: ${result.exitCode}`);
+                }
             } else if (target === 'dos') {
                 const variant = compiler.cowgolDosVariantForDevice(device);
                 const display = surface === 'display';
@@ -7507,7 +7500,10 @@ ${pseudo}`;
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
-            if (current()) this.setState({status: this.L.stError(error.message)});
+            if (current()) {
+                const diagnostics = error.log?.trim().slice(0, 1000);
+                this.setState({status: this.L.stError(diagnostics || error.message)});
+            }
         } finally {
             if (this._libraryBuild === build) {
                 this._libraryBuild = null;
@@ -10393,12 +10389,10 @@ ${document.code}` : document.code;
                                     </button>
                                 </React.Fragment>;
                             })}
-                        {this.state.lang === 'cowgol' && (!codeDevice || cowgolNative) && <React.Fragment>
-                            <button type="button" data-code-action="run"
-                                data-testid={cowgolNative ? 'bw-cowgol-native-run' : 'bw-cowgol-blocks-run-menu'}
-                                style={actionBtn} disabled={compilerActionDisabled}
-                                onClick={() => cowgolNative ? this.runNativeCowgol() : this.runCowgolAsBlocks()}>
-                                {cowgolNative ? '▶ Cowgol' : this.L.cowgolRunBlocks}
+                        {this.state.lang === 'cowgol' && cowgolNative && <React.Fragment>
+                            <button type="button" data-code-action="run" data-testid="bw-cowgol-native-run"
+                                style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runNativeCowgol()}>
+                                ▶ Cowgol
                             </button>
                             {cowgolNative && <button type="button" data-code-action="download"
                                 data-testid="bw-cowgol-native-download" style={actionBtn} disabled={compilerActionDisabled}

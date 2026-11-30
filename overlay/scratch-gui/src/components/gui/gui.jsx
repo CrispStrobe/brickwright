@@ -1543,6 +1543,9 @@ const GUIComponent = props => {
                                     vm={vm}
                                 /></EditorErrorBoundary>
                             </div>
+                            <div data-bw-circuit-stage-slot style={circuitOwnsStage ? {
+                                position: 'relative', flex: '1 1 0', minHeight: 0, minWidth: 0
+                            } : {display: 'none'}} />
                             {gameControlKey && dockMode !== 'microbit' && dockMode !== 'arcade' && dockMode !== 'controller' ? (
                                 <React.Suspense fallback={null}>
                                     <GameTouchControls gameKey={gameControlKey} vm={vm} />

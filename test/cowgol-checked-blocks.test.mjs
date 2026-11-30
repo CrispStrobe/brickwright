@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import readCowgol, {generateCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol.js';
 import examples from '../overlay/scratch-gui/src/lib/code-example-retro.js';
 import {createCodeDocument, restoreCodeDocumentState, serializeCodeDocument} from
     '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {importGuiDependency} from './helpers/bw-integrated.mjs';
 
 const expected = {
@@ -66,32 +64,24 @@ test('checked conversion preserves source and rejects unsupported Cowgol before 
     assert.match(readCowgol(converted.cowgol).pseudocode, /say "round trip"/);
 });
 
-test('Run as Blocks checks the editor receipt before starting the current Cowgol draft', async () => {
-    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
-        import.meta.url), 'utf8');
-    const method = codeEditorMethod(importer, 'async runCowgolAsBlocks () {');
-    const editor = new (new Function(`return class { ${method} }`)())();
-    editor.state = {lang: 'cowgol'};
-    editor.activeCode = () => 'bw_print_number(42);';
-    editor.codeDevice = () => null;
-    editor.L = {cowgolNoNativeRunnerHint: 'Choose Scratch stage'};
-    editor.setState = patch => Object.assign(editor.state, patch);
-    let runs = 0;
-    editor.props = {vm: {greenFlag() { runs++; }}};
-    editor.compile = async options => {
-        assert.deepEqual(options, {strict: true, scratchExample: true});
-        return {isCurrent: () => true};
-    };
-    await editor.runCowgolAsBlocks();
-    assert.equal(runs, 1);
-    editor.compile = async () => ({isCurrent: () => false});
-    await editor.runCowgolAsBlocks();
-    editor.compile = async () => { throw new Error('refused'); };
-    await editor.runCowgolAsBlocks();
-    assert.equal(runs, 1);
-    editor.codeDevice = () => 'z80';
-    editor.compile = () => assert.fail('hardware selection must not compile or run a Scratch program');
-    await editor.runCowgolAsBlocks();
-    assert.equal(editor.state.status, 'Choose Scratch stage');
-    assert.equal(runs, 1);
+test('every shipped in-app Cowgol example compiles and prints on both CP/M profiles', async () => {
+    const [{createCowgolWasmToolchain}, {compileCowgol}, {runCpmProgram}] = await Promise.all([
+        import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
+        import('../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js'),
+        import('../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js')
+    ]);
+    const bundledBase = new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url).href;
+    const local = createCowgolWasmToolchain({bundledBase});
+    for (const example of examples.filter(item => item.language === 'cowgol')) {
+        for (const target of ['z80-cpm', 'i8080-cpm']) {
+            const {bytes, route} = await compileCowgol(example.source, target, {
+                local, fetcher: () => assert.fail('expected the bundled Cowgol toolchain')
+            });
+            assert.equal(route, 'wasm');
+            const result = await runCpmProgram({bytes, maxSteps: 8_000_000});
+            assert.equal(result.terminated, true, example.id);
+            assert.equal(result.exitCode, 0, example.id);
+            assert.deepEqual(result.screen.trim().split(/\r?\n/), expected[example.id], `${example.id}/${target}`);
+        }
+    }
 });

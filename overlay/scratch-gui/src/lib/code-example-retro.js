@@ -278,7 +278,7 @@ const cowgol = [
     ['accumulate', 'Accumulate a total', 'Eine Summe berechnen', 'var next: int32 := 1;\nvar total: int32 := 0;\nwhile next < 6 loop\n    total := total + next;\n    next := next + 1;\nend loop;\nbw_print_number(total);'],
     ['use-two-values', 'Exchange two values', 'Zwei Werte austauschen', 'var first: int32 := 6;\nvar second: int32 := 9;\nvar saved: int32 := first;\nfirst := second;\nsecond := saved;\nbw_print_number(first);\nbw_print_number(second);']
 ].map(([id, en, de, source]) => example(
-    'cowgol', null, 'stage', ['cowgol-blocks']
-)([id, en, de, `include "brickwright.coh";\n\n${source}`]));
+    'cowgol', null, 'stage', ['cowgol-cpm']
+)([id, en, de, `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${source}`]));
 
 export default [...asm, ...portExamples, ...riscv, ...armExamples, ...stc, ...fe, ...tcl, ...forth, ...forthPins, ...cowgol, ...sql, ...logo];
