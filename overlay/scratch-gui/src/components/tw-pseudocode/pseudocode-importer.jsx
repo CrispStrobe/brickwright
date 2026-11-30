@@ -7516,8 +7516,17 @@ ${pseudo}`;
         if (this.state.busy || !this.activeCode().trim()) return;
         if (!await this.ensurePseudocodeMachine(this.codeDocumentSnapshot())) return;
         try {
-            await this.compile({strict: true, scratchExample: !this.currentDevice()});
-            if (!this._unmounted) this.props.vm.greenFlag();
+            const device = this.currentDevice();
+            const applied = await this.compile({strict: true, scratchExample: !device});
+            if (!applied?.isCurrent()) return;
+            if (!device && !applied.stc?.device) {
+                setCircuitView({fullWidth: false, dock: 'top'});
+                await new Promise(resolve => requestAnimationFrame(resolve));
+            }
+            if (applied.isCurrent()) {
+                this.props.vm.start();
+                this.props.vm.greenFlag();
+            }
         } catch (error) { this.setState({status: error.message}); }
     }
 

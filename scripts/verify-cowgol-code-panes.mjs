@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the assembled Brickwright URL');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    const page = await browser.newPage({viewport: {width: 1400, height: 1000}, locale: 'en-US', serviceWorkers: 'block'});
+    page.setDefaultTimeout(45000);
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-right-pane-hidden', '0');
+    });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => {
+        assert(!(request.method() === 'POST' && new URL(request.url()).pathname === '/compile'),
+            'Cowgol CP/M must compile in-app');
+    });
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await selectCodeLanguage(page, '🐄 Cowgol');
+    const machine = page.getByTestId('bw-device-select');
+    assert.equal(await machine.inputValue(), '');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Choose a response', exact: true}).click();
+    const run = page.getByTestId('bw-code-primary-run-options');
+    assert.equal(await run.locator('option').count(), 2);
+    const download = page.getByTestId('bw-code-primary-download-options');
+    for (const target of ['z80-cpm', 'i8080-cpm']) {
+        await run.selectOption(`bw-cowgol-in-app-${target}`);
+        await page.getByTestId(`bw-cowgol-in-app-${target}`).click();
+        await page.getByTestId('bw-code-output').getByText('below limit', {exact: false}).waitFor();
+        assert.equal(await machine.inputValue(), '');
+        await download.selectOption(`cowgol-in-app-${target}-download`);
+        const [saved] = await Promise.all([
+            page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+        ]);
+        assert.match(saved.suggestedFilename(), /\.com$/i);
+        const result = await runCpmProgram({bytes: new Uint8Array(await readFile(await saved.path())), maxSteps: 8_000_000});
+        assert.equal(result.terminated, true);
+        assert.equal(result.exitCode, 0);
+        assert.equal(result.screen.trim(), 'below limit');
+        console.log(`Cowgol ${target} ran in the editor and the download ran in CP/M.`);
+    }
+
+    const slot = page.locator('[data-bw-circuit-stage-slot]');
+    const verifyPane = async (button, body) => {
+        await page.getByTitle(button, {exact: true}).click();
+        await slot.locator(body).waitFor({state: 'visible'});
+        const bounds = await slot.boundingBox();
+        assert(bounds?.height > 150 && bounds?.width > 150, `usable ${button} pane: ${JSON.stringify(bounds)}`);
+        assert(await slot.locator(body).first().evaluate(element => {
+            const pos = element.getBoundingClientRect();
+            return element.contains(document.elementFromPoint(pos.left + Math.min(20, pos.width / 2),
+                pos.top + Math.min(15, pos.height / 2)));
+        }), `${button} is inside the viewport and receives clicks`);
+    };
+    await verifyPane('Circuit Designer', '[data-circuit-toolbar]');
+    await verifyPane('Debugger', '[data-bw-debug-host] > *');
+    await verifyPane('Circuit Designer', '[data-circuit-toolbar]');
+    console.log('Circuit Designer and Debugger are visible in the split Code workspace.');
+
+    await machine.selectOption('z80');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'z80');
+    await run.selectOption('bw-cowgol-native-run');
+    await page.getByTestId('bw-cowgol-native-run').click();
+    await page.getByText('below limit', {exact: true}).first().waitFor();
+    assert.equal(await machine.inputValue(), 'z80');
+    assert.deepEqual(errors, []);
+    console.log('The selected Z80 machine compiled and ran the same Cowgol example.');
+
+    const scratch = await browser.newPage({viewport: {width: 1300, height: 900}, locale: 'en-US', serviceWorkers: 'block'});
+    await scratch.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-right-pane-hidden', '1');
+        localStorage.setItem('bw-stage-circuit', '1');
+        localStorage.setItem('bw-debug-dock', 'right');
+        localStorage.setItem('bw-pane-layout', JSON.stringify({
+            left: {upper: 'blocks-palette', lower: null, size: 'xs'},
+            middle: {upper: 'code', lower: null, size: 'xl'},
+            right: {upper: 'stage', lower: 'sprites', size: 'xs'}, activePreset: 'code'
+        }));
+    });
+    await scratch.goto(url, {waitUntil: 'domcontentloaded'});
+    const codeTab = scratch.getByRole('tab', {name: 'Code', exact: true});
+    await codeTab.click();
+    await scratch.getByTestId('bw-code-editor').waitFor();
+    await scratch.evaluate(() => {
+        const {runtime} = window.__brickwrightStore.getState().scratchGui.vm;
+        window.__countdown = [];
+        runtime.on('SAY', (target, _kind, text) => {
+            const pane = document.querySelector('[data-right-pane]');
+            const canvas = pane?.querySelector('canvas');
+            window.__countdown.push({text: String(text), width: pane?.getBoundingClientRect().width,
+                height: canvas?.getBoundingClientRect().height,
+                bubble: target.getCustomState('Scratch.looks')?.text});
+        });
+    });
+    await typeIntoEditor(scratch, 'WHEN flag clicked:\n  set count to 5\n  REPEAT 5:\n' +
+        '    say count for 0.4 seconds\n    change count by -1\n  say "Go!" for 2 seconds\n');
+    await scratch.getByRole('button', {name: 'Run on Scratch stage', exact: true}).click();
+    await scratch.waitForFunction(() => window.__countdown?.some(item => item.text === 'Go!'));
+    const utterances = await scratch.evaluate(() => window.__countdown.slice(0, 6));
+    assert.deepEqual(utterances.map(item => item.text), ['5', '4', '3', '2', '1', 'Go!']);
+    assert(utterances.every(item => item.width > 150 && item.height > 150 && item.bubble === item.text),
+        JSON.stringify(utterances));
+    assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
+    console.log('Run reopens the collapsed Scratch stage and shows the countdown while Code stays active.');
+} finally {
+    await browser.close();
+}

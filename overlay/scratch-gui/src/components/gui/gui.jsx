@@ -510,6 +510,9 @@ const GUIComponent = props => {
             const detail = event.detail || {};
             if (detail.key === 'bw-right-pane-hidden') {
                 setStagePaneVisible(detail.value !== '1');
+                if (detail.value !== '1' && isCollapsed(props.paneLayout?.right?.size)) {
+                    props.onSetPaneSize?.('right', 'm');
+                }
             } else if (detail.key === 'bw-debug-dock') {
                 setDockMode(detail.value || 'top');
                 // A right-docked debugger is a request to use the optional
@@ -535,7 +538,7 @@ const GUIComponent = props => {
         };
         window.addEventListener('bw-settings-change', sync);
         return () => window.removeEventListener('bw-settings-change', sync);
-    }, []);
+    }, [props.paneLayout?.right?.size, props.onSetPaneSize]);
 
     // ── CAD and Robot Lab in the right pane ───────────────────────────
     // Each is ONE live instance (a WebGL view, a physics world, the shared hub):
