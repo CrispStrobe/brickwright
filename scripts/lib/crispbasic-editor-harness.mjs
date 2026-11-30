@@ -43,7 +43,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
-        "                        {ackRouteAvailable(this.state.lang, codeDevice) && <React.Fragment>");
+        "                        {isAckSourceLanguage(this.state.lang) &&");
     const circuitControls = extract(sourceText,
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
         '                {!this.standaloneBasicProfile() && <label');
@@ -54,7 +54,7 @@ export function createCrispBasicEditorHarness(sourceText) {
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable} from '/test-gui/lib/crispbasic-compiler.js';
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts}

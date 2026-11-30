@@ -154,7 +154,7 @@ const COWGOL_TARGET_LABELS = new Set(['CP/M 8080', 'Eater 6502', 'ATmega328P / U
 const PROPER_NOUN_LABELS = {
     'lib/cowgol.js': COWGOL_TARGET_LABELS,
     'lib/sb3-creator-cowgol.js': COWGOL_TARGET_LABELS,
-    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'CP/M (8080)']),
+    'lib/bw-lang/ack.js': new Set(['ACK BASIC', 'CP/M (8080)', 'Z80 bench ROM']),
     'lib/bw-lang/cowgol-compile.js': new Set(['Z80 bench', 'RISC-V console', 'Ben Eater 6502',
         'Arduino Uno', 'ATmega328P', 'Arduino Nano', 'ATmega168P']),
     'lib/bw-matrix/compiler-routes.js': new Set(['CrispBASIC', 'CrispBASIC → C89', 'CrispBASIC → C99']),
