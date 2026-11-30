@@ -143,10 +143,11 @@ for (const authored of [false, true]) {
     });
 }
 
-test('browser profile saves the portable preference even with an old Z80 engine preference', () => {
+test('restored browser profile uses CrispBASIC even with an old Z80 engine preference', () => {
     const f = fixture({engine: 'z80'});
+    assert.equal(f.editor.state.basicEngine, 'crispbasic', 'restoring the browser profile selects its engine');
     choosePortable(f.editor, true);
-    assert.equal(f.editor.state.basicEngine, 'z80', 'the unrelated preference remains untouched');
+    assert.equal(f.editor.state.basicEngine, 'crispbasic');
     assert.equal(f.editor.state.codeDocument.generationOptions.basicMode, 'crispbasic');
     assert.equal(f.editor.basicGenerationOptions().mode, 'crispbasic');
     assert.equal(f.editor.writeAutosave(), true);
