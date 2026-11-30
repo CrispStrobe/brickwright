@@ -42,6 +42,7 @@ export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-meissner-am') return checkMeissnerAm(circuit);
     if (bench.id === 'lab-lc-oscillator') return checkLcOscillator(circuit);
     if (bench.id === 'lab-rf-remote') return checkRfRemote(circuit);
+    if (bench.id === 'lab-dawn-radio') return checkDawnRadio(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -381,6 +382,24 @@ function checkRfRemote (circuit) {
         expected: 'under 0.2 mA idle and released, above 1.5 mA held',
         observed: {idle, held, released}, ok
     }]};
+}
+
+function checkDawnRadio (circuit) {
+    const {board} = circuit;
+    circuit.setControl('ldr_13', 0);
+    advanceMs(board, 19);
+    const dark = {tone: board.buzzerTone('earphone_11'),
+        collectorAmps: Math.abs(board.branchCurrent('npn_10', 'collector'))};
+    circuit.setControl('ldr_13', 1);
+    advanceMs(board, 25);
+    const lit = board.buzzerTone('earphone_11');
+    const checks = [
+        {check: 'the radio is silent in the dark and draws less than 1 µA at the receiver transistor',
+            observed: dark, ok: !dark.tone.on && dark.collectorAmps < 1e-6},
+        {check: 'light starts the audible 400 Hz station tone',
+            observed: lit, ok: lit.on && !lit.noise && Math.abs(lit.hz - 400) <= 8 && lit.amps > 0.0002}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
 }
 
 function checkMeissnerSquegg (circuit) {
