@@ -18,6 +18,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {scopeAfter} from './helpers/js-scope.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const TAB = join(ROOT, 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -236,4 +237,34 @@ test('the debugger can cancel a media launch with a legacy completion object', a
     const host = {_ownsCodeMedia: () => true};
     assert.equal(await boot.call(host, {detail: {bytes: Uint8Array.of(0), launchControl: {cancelled: true},
         bootCompletion: {resolve () {}, reject () {}}}}), false);
+});
+
+test('wired gallery boot errors are reported only for the circuit that is still open', () => {
+    const source = readFileSync(TAB, 'utf8');
+    const body = scopeAfter(source, 'handleWiredBootReady = (data, board, result) => {');
+    const events = [];
+    const window = {dispatchEvent: event => events.push(event)};
+    const handler = new Function('data', 'board', 'result', 'window', 'CustomEvent', body.slice(1, -1));
+    const host = {props: {vm: {runtime: {}}}, state: {},
+        setState(patch) { Object.assign(this.state, patch); }};
+    const board = {};
+    const stage = kind => {
+        const data = {};
+        host.state.circuitData = data;
+        host._wiredExample = {data, media: {kind}};
+        handler.call(host, data, board, {ok: true}, window, CustomEvent);
+        const event = events.at(-1);
+        assert.equal(event.type, 'bw-machine-media-load');
+        return event.detail.bootCompletion;
+    };
+    const stale = stage('eater6502');
+    const active = stage('z80');
+    stale.reject(new Error('previous ROM failed'));
+    assert.equal(host.state.examplesError, undefined);
+    active.reject(new Error('ROM does not fit the wired map'));
+    assert.match(host.state.examplesError, /ROM does not fit the wired map/);
+    const cancelled = stage('i8086');
+    cancelled.cancel();
+    cancelled.reject(new Error('late attachment failure'));
+    assert.doesNotMatch(host.state.examplesError, /late attachment failure/);
 });
