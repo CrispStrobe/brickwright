@@ -77,7 +77,7 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
     const {readFile} = await import('node:fs/promises');
     const {createHash} = await import('node:crypto');
     const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-    assert.equal(manifest.source.revision, '6e773e16b0cf911f7d51780c1ecf3e2b2f2ed335');
+    assert.equal(manifest.source.revision, 'bf7e6db1a4ebab67bbb30ba2effad095098b6c16');
     for (const file of manifest.files) {
         const bytes = await readFile(new URL(file.path, root));
         assert.equal(bytes.length, file.bytes);
@@ -88,7 +88,7 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
         ['c', '#include <stdio.h>\nint main(void) { puts("OFFLINE C"); return 0; }\n', 'OFFLINE C'],
         ['pascal', "program hello(output); begin writeln('OFFLINE PASCAL') end.", 'OFFLINE PASCAL'],
         ['modula2', "MODULE hello; FROM InOut IMPORT WriteString, WriteLn; BEGIN WriteString('OFFLINE MODULA'); WriteLn END hello.", 'OFFLINE MODULA'],
-        ['ack-basic', '10 PRINT "OFFLINE BASIC"\n20 END', 'OFFLINE BASIC']
+        ['ack-basic', '10 CLEAR 500\n20 GO SUB 50\n30 GO TO 70\n50 PRINT "OFFLINE BASIC"\n60 RETURN\n70 END', 'OFFLINE BASIC']
     ]) {
         await t.test(language, async () => {
             const route = ackRouteFor(language, 'z80', 'cpm');
