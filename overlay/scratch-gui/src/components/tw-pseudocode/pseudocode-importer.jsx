@@ -7667,11 +7667,12 @@ ${document.code}` : document.code;
                 this.deliverAssembly(detail, null, this.L.basicC99Ready);
                 return;
             }
-            // A C-authored document may have a BASIC projection. Do not replace
-            // that original C document when compiling its BASIC view.
-            if (document.lang === 'c') {
-                this.saveBlob(built.c, 'compiled-basic.c', 'text/x-c');
-                this.setState({status: this.L.basicC99Ready});
+            // The micro:bit SDK source needs an external firmware build. A C-authored
+            // document also downloads the result to keep its original C intact.
+            if (built.target === 'microbit-v2' || document.lang === 'c') {
+                const filename = built.target === 'microbit-v2' ? 'microbit-v2-basic.c' : 'compiled-basic.c';
+                await this.saveBlob(built.c, filename, 'text/x-c');
+                if (current()) this.setState({status: this.L.basicC99Ready});
                 return;
             }
             const next = addCodeProjection(document, {lang: 'c', code: built.c,
@@ -8126,7 +8127,11 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
-        if (this.usesCrispBasicInterpreter(selection)) return this.runCrispBasic(code);
+        if (this.usesCrispBasicInterpreter(selection)) {
+            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
+                execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
+            return this.runCrispBasic(code);
+        }
         let runSource = code;
         if (profile === 'bbc') {
             // The interpreter types the program into a CP/M console. Number a
@@ -10038,6 +10043,8 @@ ${document.code}` : document.code;
                         </select>)}
                         </div>
         );
+        const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();
+        const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
@@ -10385,7 +10392,9 @@ ${document.code}` : document.code;
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
-                                    guestBasic ? `▶ ${this.state.libraryProgram.title}` : this.L.runBasic}
+                                    guestBasic ? `▶ ${this.state.libraryProgram.title}` :
+                                        basicInBrowser ? (german ? '▶ BASIC im Browser ausführen' : '▶ Run BASIC in browser') :
+                                            this.L.runBasic}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
@@ -10402,7 +10411,8 @@ ${document.code}` : document.code;
                                 disabled={this.state.running || this.state.busy || this.state.basicResetting ||
                                     this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={actionBtn} data-testid={menu ? 'bw-basic-compile-menu' : 'bw-basic-compile'}>
-                                {this.L.basicC99Compile}
+                                {basicMicrobitSource ? (german ? 'C-Quellcode für micro:bit V2 herunterladen' :
+                                    'Download C source for micro:bit V2') : this.L.basicC99Compile}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
@@ -10856,7 +10866,9 @@ ${document.code}` : document.code;
                                 disabled={Boolean((profile.media || profile.guestLibrary) && !remoteMachineImagesAllowed()) ||
                                     (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
                                     !basicProfileCompatible(profile, codeDevice))}>
-                                {this.basicProfileLabel(profile.id)}
+                                {profile.browser && codeDevice ?
+                                    (german ? 'CrispBASIC (Browser · lokale Ausführung)' : 'CrispBASIC (browser · in-app execution)') :
+                                    this.basicProfileLabel(profile.id)}
                             </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>
