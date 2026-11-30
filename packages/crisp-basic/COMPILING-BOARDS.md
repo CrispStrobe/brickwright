@@ -108,8 +108,8 @@ node scripts/verify-compiler-boards.mjs \
 `--cc`, `--objcopy`, `--size`, and `--cmake` select explicit tool executables.
 `--build-directory` preserves a CMake build directory for incremental Pico
 builds. `--output-directory` changes the default
-`.build/compiler-board-proof` destination. The default runs all seven fixtures;
-`--fixture pins|console|decimal|overflow|formatted-data|input|arrays` selects one.
+`.build/compiler-board-proof` destination. The default runs all eight fixtures;
+`--fixture pins|console|decimal|overflow|formatted-data|input|arrays|array-queries` selects one.
 
 Use `--source /path/to/program.bas` to qualify a separate plain-text program
 through the same compiler, WASM reference and two MCU cold boots. This is
@@ -127,8 +127,9 @@ observation window and fit the selected board.
 | `formatted-data.bas` | Spaced DATA strings, typed READ, RESTORE, fixed numeric formatting, and LOCAL restoration of `@%` across a PROC call |
 | `input.bas` | UART reception after real prompts, CRLF handling, typed numeric/string INPUT, and INPUT LINE with embedded commas |
 | `arrays.bas` | Numeric scalar fill, partial numeric list initialization and string list initialization; every assigned value contributes to exact UART output |
+| `array-queries.bas` | Array rank and upper-bound queries, numeric and string `SUM`, and string-byte `SUMLEN`; every result contributes to exact UART output |
 
-The array fixture runs separately from decimal formatting so both behaviors fit
+The array fixtures run separately from decimal formatting so these behaviors fit
 the Uno's SRAM budget. Static flash/SRAM checks do not bound peak stack and heap
 usage; the two cold boots also check that the actual program can complete.
 

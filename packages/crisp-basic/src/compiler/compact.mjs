@@ -263,6 +263,31 @@ class CompactGenerator {
         if (node.kind === 'variable') value = `*(${this.pointer(node)})`;
         else if (node.kind === 'number') this.error('fractional or exponent literals require a real-number profile', node, 'target-precision');
         else if (node.kind === 'constant' && node.value === 'COUNT') value = '(cb_int)cb_column';
+        else if (node.kind === 'array-query' || node.kind === 'array-reduce') {
+            const array = this.arrays.get(node.variable.name);
+            if (!array) this.error(`array ${node.variable.name} needs a static DIM declaration`, node.variable);
+            if (node.name === 'SUMLEN') this.error('SUMLEN requires string arrays outside the compact integer subset', node);
+            if (this.parser.hasContinuations)
+                this.emit(`cb_line = ${node.variable.t.line}UL;`);
+            this.emit(`if (!${array.name}_d) cb_fail("array not dimensioned");`);
+            if (this.parser.hasContinuations)
+                this.emit(`cb_line = ${node.kind === 'array-query' ? node.variable.endLine : node.endLine}UL;`);
+            if (node.kind === 'array-query') {
+                if (node.axis) {
+                    const axis = this.expression(node.axis);
+                    this.emit(`if (${axis} < 1 || ${axis} > ${array.bounds.length}L) cb_fail("array dimension out of range");`);
+                    value = array.bounds.map((bound, dimension) =>
+                        `${dimension + 1 < array.bounds.length ? `${axis} == ${dimension + 1}L ? ` : ''}${literal(BigInt(bound))}`)
+                        .join(' : ');
+                } else value = literal(BigInt(array.bounds.length));
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${node.endLine}UL;`);
+            } else {
+                const index = this.fresh('sumindex', 'unsigned int');
+                this.emit(`${output} = 0;`);
+                this.emit(`for (${index} = 0; ${index} < ${array.count}u; ++${index}) ${output} = cb_add(${output}, ${array.name}[${index}]);`);
+                return output;
+            }
+        }
         else if (node.kind === 'unary') {
             const argument = this.expression(node.value);
             if (node.op === '+') value = argument;
