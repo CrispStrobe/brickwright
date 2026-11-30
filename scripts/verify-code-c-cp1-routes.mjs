@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
@@ -79,25 +80,34 @@ try {
     assert.equal(await output.count(), 0);
     assert.equal(await picker.inputValue(), 'kosmos-cp1');
     assert.equal(await page.locator('[data-cp1-language-pane] [data-cp1-program-tools]').count(), 0);
+    const [listing] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()
+    ]);
+    assert.equal(listing.suggestedFilename(), 'kosmos-cp1.cp1');
     const menuButton = page.getByTestId('bw-code-actions-trigger');
-    await menuButton.click();
+    const openMenu = async () => {
+        if (await menuButton.getAttribute('aria-expanded') === 'false') await menuButton.click();
+    };
+    await openMenu();
     await page.getByTestId('bw-cp1-load-cells').waitFor();
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('bw-cp1-open-source').click()]);
     await chooser.setFiles({name: 'sample.cp1', mimeType: 'text/plain', buffer: Buffer.from('AKO 7\nANZ\nHLT\n')});
     await cp1.getByText('AKO 7').waitFor();
-    await menuButton.click();
-    const [project] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-cp1-save-project').click()]);
-    assert.equal(project.suggestedFilename(), 'kosmos-cp1.cp1.json');
+    await openMenu();
+    const [download] = await Promise.all([
+        page.waitForEvent('download'), page.getByTestId('bw-cp1-save-project').click()
+    ]);
+    assert.equal(download.suggestedFilename(), 'kosmos-cp1.cp1.json');
+    const project = JSON.parse(await readFile(await download.path(), 'utf8'));
+    assert.equal(project.source, 'AKO 7\nANZ\nHLT\n');
+    assert.equal(project.target, 'kosmos-cp1');
     await page.getByTestId('bw-code-info').click();
     await page.getByTestId('bw-code-notices').getByText('CP1 project prepared.', {exact: true}).waitFor();
     assert.equal(await page.locator('[data-cp1-language-pane]').getByText('CP1 project prepared.', {exact: true}).count(), 0);
     await page.keyboard.press('Escape');
-    await menuButton.click();
+    await openMenu();
     await page.getByTestId('bw-reset-code').click();
-    const confirms = async () => {
-        if (await confirm.count()) await confirm.click();
-    };
-    await confirms();
+    if (await confirm.count()) await confirm.click();
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === '' &&
         !window.__circuit.toJSON().parts.some(part => part.kind === 'kosmos-cp1'));
     assert.equal(await page.evaluate(() => localStorage.getItem('bw-cp1-workspace')), null);

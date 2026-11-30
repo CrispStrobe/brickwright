@@ -96,7 +96,8 @@ function globalControlFixture (kind) {
         assert.ok(found, `production control ${name} exists`);
         return found[0];
     });
-    const controls = new Function('window', 'CustomEvent', `return {${methods.join(',\n')}};`)(window, CustomEvent);
+    const controls = new Function('window', 'CustomEvent', 'recordDiagnostic', `return {${methods.join(',\n')}};`)(
+        window, CustomEvent, () => {});
     controls.props = {isStarted: true, turbo: false, vm: {
         runtime: {bwDeviceId: 'arduino-uno'},
         greenFlag: () => calls.push(['scratch-green-flag']),

@@ -56,8 +56,8 @@ try {
     const cp1Tools = page.locator('[data-cp1-code-editor] [data-cp1-program-tools]');
     const help = page.getByTestId('bw-code-info-popover');
     const maximize = page.getByTestId('bw-editor-maximize');
-    await cp1Tools.getByRole('button', {name: 'Run CP1 program'}).waitFor();
-    assert.equal(await cp1Tools.getByRole('button', {name: 'CP1 editor help'}).count(), 0);
+    assert.equal(await cp1Tools.count(), 0);
+    await page.getByRole('button', {name: 'Run Kosmos CP1', exact: true}).waitFor();
     await page.getByTestId('bw-code-info').click();
     await help.getByText('CP1 editor help', {exact: true}).waitFor();
     await help.getByRole('button', {name: 'Close Code help'}).click();
@@ -72,9 +72,14 @@ try {
     assert.equal(await page.locator('[data-bw-code-compact-tools]').getByTestId('bw-code-actions-trigger').count(), 1);
     await maximize.getAttribute('aria-label').then(label => assert.equal(label, 'Restore panels'));
     await overflow.click();
-    for (const label of ['Run CP1 program', 'Load cells', 'Open source', 'Export listing', 'Save CP1 project']) {
+    for (const label of ['Load cells', 'Open source', 'Save CP1 project']) {
         await menu.getByRole('button', {name: label, exact: true}).waitFor();
     }
+    const compact = page.locator('[data-bw-code-compact-tools]');
+    await compact.getByRole('button', {name: 'Run Kosmos CP1', exact: true}).waitFor();
+    await compact.getByRole('button', {name: 'CP1 listing', exact: true}).waitFor();
+    assert.equal(await menu.getByRole('button', {name: 'Run CP1 program', exact: true}).count(), 0);
+    assert.equal(await menu.getByRole('button', {name: 'Export listing', exact: true}).count(), 0);
     await menu.getByRole('button', {name: 'About the Code tab'}).click();
     await help.getByText('CP1 editor help', {exact: true}).waitFor();
     await help.getByRole('button', {name: 'Close Code help'}).click();
@@ -111,7 +116,11 @@ try {
     await picker.locator('[data-device-option="z80"]').click();
     await picker.waitFor({state: 'hidden'});
     await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.includes('DEVICE Z80'));
-    console.log(`PASS ${engine.name()} CP1 selection, one collapsed menu, CP1 actions and shared help, and returning to Scratch`);
+    await trigger.click();
+    await picker.getByRole('menuitemradio', {name: 'CARDIAC', exact: true}).click();
+    await page.getByTestId('bw-code-cardiac-tab').waitFor();
+    assert.match(await trigger.innerText(), /^CARDIAC\s+▾$/);
+    console.log(`PASS ${engine.name()} CP1 and CARDIAC selection, shared trainer controls and help, and returning to Scratch`);
 } finally {
     await browser.close();
 }
