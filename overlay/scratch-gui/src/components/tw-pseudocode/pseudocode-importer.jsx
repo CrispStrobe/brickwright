@@ -7514,6 +7514,7 @@ ${pseudo}`;
                         compiler.cowgolAvrDetail(artifact.bytes, {target});
                 detail.codeRoute = route;
                 if (detail.kind === 'avr8js') {
+                    detail.firmware.focusController = true;
                     setCircuitView({fullWidth: false, dock: 'controller'});
                 } else {
                     try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }

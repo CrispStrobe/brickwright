@@ -1316,7 +1316,8 @@ class DebugPanel extends React.Component {
                 return () => sink.delete(listener);
             }
         };
-        const focus = preferController && (Boolean(raw) || ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
+        const focus = preferController && (Boolean(raw) || this._userFirmware?.focusController ||
+            ['eater6502', 'z80', 'riscv32'].includes(this.state.kind) ||
             pc && !runner.i8086MediaIo?.display || this.state.kind === 'rp2040js' && Boolean(this._bootMedia));
         this._guestTerminal?.close();
         let release = null;
