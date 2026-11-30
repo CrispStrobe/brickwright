@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-11-30",
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 26,
+  "implementationRevision": "db040c3da83426c88c6bce3a3c8499b1164b5c62",
+  "implementationTree": "71a2061512e07518921c205109049b7132d2a19c",
+  "precedingImplementationRevision": "67a5f0424d8d5bca0cab47ddc45970a4fda317cf",
+  "precedingImplementationTree": "41cdb511b8b3bb6b0b0eba79e390aba9a14e575f",
+  "soleChangeAfterBroadSuites": "Nine-line complete-fixture guard in scripts/test-compiled-wasm-browser.mjs; final application/Node/browser runs use the frozen revision.",
+  "applicationManifestSha256": "7f7e0cd01f61956974b7d60c1f7347c3a85e59301da2e49044f82052e54465f0",
+  "canonicalCompilerTargets": 34,
+  "logicalBoardProfiles": 18,
+  "localStatus": "passed-with-explicit-optional-toolchain-skips",
+  "hostedStatus": "pending-at-final-candidate",
+  "suites": [
+    {
+      "name": "source",
+      "passed": 297,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "compiler",
+      "passed": 260,
+      "failed": 0,
+      "skipped": 31,
+      "skipReason": "optional target toolchains absent locally; explicit hosted jobs still required"
+    },
+    {
+      "name": "compiled-host-worker-adversarial",
+      "passedPerNodeVersion": 39,
+      "nodeVersions": [
+        "24.22.3",
+        "22.16.0"
+      ],
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "generated-applications",
+      "programs": 28,
+      "executionsPerNodeVersion": 112,
+      "nodeVersions": [
+        "24.22.3",
+        "22.16.0"
+      ],
+      "freshBuildRevision": "db040c3da83426c88c6bce3a3c8499b1164b5c62",
+      "independentNodeWasiCases": 10
+    },
+    {
+      "name": "generated-applications-browser",
+      "testsPerEngine": 30,
+      "executionsPerEngine": 112,
+      "engines": [
+        {
+          "name": "chromium",
+          "version": "151.0.7922.34"
+        },
+        {
+          "name": "firefox",
+          "version": "153.0"
+        },
+        {
+          "name": "webkit",
+          "version": "26.5",
+          "platform": "Linux Playwright WebKit"
+        }
+      ]
+    },
+    {
+      "name": "interpreter-logical-boards",
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0,
+      "logicalProfiles": 18,
+      "representativeAliases": 2,
+      "reference": "reused byte-verified pinned Emscripten 3.1.64 artifact"
+    },
+    {
+      "name": "workflow-policy",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "vendor-export",
+      "verifiedFiles": 620,
+      "passed": 297,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "name": "additional-retained-host-probes",
+      "passed": 10,
+      "failed": 0,
+      "capture": "replayed retained binaries; not a new build claim"
+    }
+  ],
+  "countingRule": "Suites overlap; counts are not a unique-test total. Each Node/browser 112 count is 28 programs x two routes x two input representations.",
+  "localApplicationToolchain": {
+    "emscripten": "4.0.23",
+    "llvm": "22.0.0git",
+    "provenance": "provenance/toolchain-4.0.23/provenance.json"
+  },
+  "limits": [
+    "C generation in browsers does not supply cross-compilers or MCU SDKs in browsers.",
+    "Logical GPIO testing is not physical hardware validation or complete CPU/circuit simulation.",
+    "Local interpreter evidence reuses a byte-verified pinned 3.1.64 reference; hosted current-builder fresh builds remain required.",
+    "Linux WebKit is not macOS Safari or iOS qualification.",
+    "No fresh native Windows ARM64 C compiler claim is made.",
+    "Direct synchronous WASM calls cannot interrupt tight loops; parent-owned worker deadlines provide interruption.",
+    "Already-compiled WebAssembly.Module inputs are caller-validated; bytes receive pre-instantiation signature and memory validation."
+  ],
+  "historicalEvidence": "Initial WebKit startup failure and pre-freeze manifest are retained separately and are not counted as passes."
+}

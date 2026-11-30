@@ -1,0 +1,24 @@
+✔ offline full SDL: EVAL and raw memory (1954.919961ms)
+✔ offline full SDL: structured control and dynamic LOCAL (1093.47993ms)
+✔ offline full SDL: SDL graphics and point readback (1074.058046ms)
+✔ offline full SDL: upstream WebAssembly SYS wrapper (907.543278ms)
+✔ offline full SDL: queued keyboard INPUT (1110.35022ms)
+✔ offline full SDL: binary resources and virtual output files (774.870569ms)
+✔ offline full SDL: SOUND and ENVELOPE produce PCM samples (1608.657068ms)
+✔ offline full SDL: raw VDU byte capture (771.924167ms)
+✔ offline full SDL: optional Box2D is an explicit unknown SYS (832.583966ms)
+✔ offline full SDL: upstream WebAssembly assembler refusal (783.743033ms)
+✔ compiled VDU replay shares exact offline SDL pixels with source graphics (1480.468362ms)
+ℹ {"compiledVduBytes":144,"canvas":{"width":640,"height":512,"sha256":"b1113a1b0a01df2931e0653138c9669c25b2955153fed85306faa58006ab6b86","pixels":[[0,0,0,255],[255,0,0,255],[0,255,0,255],[0,0,255,255]]}}
+✔ SDL replay can hold for a key without echoing or appending output bytes (490.341911ms)
+✔ full SDL file-origin diagnostic and explicit Stop (515.265069ms)
+✔ full SDL capture is opt-in and ordinary execution is unbounded (454.251487ms)
+✔ source-loader failure resolves the completion promise with its diagnostic (317.191487ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14207.214164

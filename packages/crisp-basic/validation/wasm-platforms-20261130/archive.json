@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "file": "local-qualification.tar.xz",
+  "format": "tar.xz",
+  "implementationRevision": "db040c3da83426c88c6bce3a3c8499b1164b5c62",
+  "bytes": 380076,
+  "sha256": "aa021e28615f0e9bb5273dedb8d16ae5fb5e0c514b8cc56a2818113aa02ec23f",
+  "gitBlob": "4f3bbb42cb2992ca7d6337b548ef4cb712e613ad",
+  "fileCount": 328,
+  "uncompressedBytes": 7092054
+}

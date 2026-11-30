@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-30T18:41:18.768364+00:00",
+  "status": "local-qualification-passed-hosted-qualification-pending",
+  "reviewedCommit": "0057cc3b295d9903e0203cd524b2751ffa380fa9",
+  "reviewedTree": "a5a5b73d3f8276e4f4bb82c029a9c1bcd77258a5",
+  "executableImplementationCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+  "executableImplementationTree": "5b74073d4ae6f1fa212f75e338aaf282c9dddbce",
+  "reviewDelta": {
+    "paths": [
+      "GRAPHICS.md",
+      "tests/vdu-replay.test.mjs"
+    ],
+    "productionInputsUnchanged": true,
+    "details": "Add explicit web target to two option-validation assertions for Windows/macOS portability; clarify native versus emulated SDL CI hosts."
+  },
+  "host": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3",
+    "cCompiler": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "suites": [
+    {
+      "name": "source-vendor",
+      "command": "node .github/scripts/check-vendor-export.mjs",
+      "sourceCommit": "0057cc3b295d9903e0203cd524b2751ffa380fa9",
+      "exitCode": 0,
+      "tests": 237,
+      "pass": 237,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "source-vendor.log",
+      "logSha256": "a244ebf75eb3c4914a06892113b6afbe3733cdf2dccc43a3949e2812f7cbbae8"
+    },
+    {
+      "name": "compiler",
+      "command": "npm run test:compiler",
+      "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+      "exitCode": 0,
+      "tests": 259,
+      "pass": 225,
+      "fail": 0,
+      "skipped": 34,
+      "cancelled": 0,
+      "log": "compiler.log",
+      "logSha256": "2841521f7c7da1a8f83afd23ec644fa31fd5cb03a536925a6c32d0d1c3ccc43b"
+    },
+    {
+      "name": "native-parity",
+      "command": "npm run test:compiler:parity",
+      "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+      "exitCode": 0,
+      "tests": 562,
+      "pass": 562,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "native-parity.log",
+      "logSha256": "b5aef9fbb0a68162fa58dfd97b368cae2006c0d76c7bd506d29dea2858962e3d"
+    },
+    {
+      "name": "wasm-parity",
+      "command": "npm run test:compiler:wasm-parity",
+      "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+      "exitCode": 0,
+      "tests": 516,
+      "pass": 516,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "wasm-parity.log",
+      "logSha256": "8d9e05efba9ba392d2e4382ff2e8dfe8647c160fa488867a417a8ec3411cc4f7"
+    },
+    {
+      "name": "sdl-native",
+      "command": "CRISP_BASIC_SDL_RUNTIME_PACK=<verified-runtime> npm run test:bundle:sdl-native",
+      "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+      "exitCode": 0,
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "sdl-native.log",
+      "logSha256": "f7f302b7b118483a8627d5d0bff8ab72a74f623fc07a5a521461cbd010388326"
+    },
+    {
+      "name": "sdl-browser",
+      "command": "CRISP_BASIC_PLAYWRIGHT=<playwright-module> CRISP_BASIC_CHROMIUM=<chromium-headless-shell> node scripts/test-sdl-web-browser.mjs",
+      "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+      "exitCode": 0,
+      "tests": 15,
+      "pass": 15,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "sdl-browser.log",
+      "logSha256": "8a60b0142f2a3dc67f7acf8548defd1982771716eb6f371447f9247695e07784"
+    },
+    {
+      "name": "workflows",
+      "command": "node --test .github/tests/release-workflow.test.mjs",
+      "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+      "exitCode": 0,
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "workflows.log",
+      "logSha256": "5c0b6b0fa7c605eeb8838765c49873893a99aa9e023834c0cda5f4ed1c1880a0"
+    },
+    {
+      "name": "portable-packaging",
+      "command": "node --test tests/vdu-replay.test.mjs tests/compiler-windows.test.mjs tests/bundle-sdl-web.test.mjs",
+      "sourceCommit": "0057cc3b295d9903e0203cd524b2751ffa380fa9",
+      "exitCode": 0,
+      "tests": 17,
+      "pass": 17,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "log": "portable-packaging.log",
+      "logSha256": "9369a7e6b839ec3cea4e6f527700243230be55ed68b921a5dce44b62f7516cd3"
+    }
+  ],
+  "vendorExport": {
+    "sourceTree": "a5a5b73d3f8276e4f4bb82c029a9c1bcd77258a5",
+    "verifiedFiles": 572,
+    "excludedPrefixes": [
+      ".github/",
+      "tools/"
+    ]
+  },
+  "runtimeReuse": {
+    "nativeInterpreter": {
+      "receipt": "native-runtime-receipt.json",
+      "binarySha256": "6661abad219e1f6d13a927f37cf1c04454e4dd046f48205c615160c19d875187",
+      "standardLibrariesComplete": false,
+      "freshRuntimeBuild": false
+    },
+    "wasmInterpreter": {
+      "receipt": "wasm-runtime-receipt.json",
+      "verifiedLocalSourceInputs": 9,
+      "verifiedPinnedSourceInputs": 6,
+      "moduleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+      "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+      "freshRuntimeBuild": false
+    },
+    "nativeSDL": {
+      "receipt": "sdl-native-runtime-receipt.json",
+      "verifiedRuntimeFiles": 17,
+      "freshRuntimeBuild": false,
+      "setupCorrection": "The archived bbcsdl file had mode 0644. The first combined run failed EACCES; an isolated byte-identical copy was restored to 0755 as specified by its manifest and all 18 tests passed. Original archive was not modified."
+    },
+    "webSDL": {
+      "receipt": "sdl-web-reuse-provenance.json",
+      "verifiedRuntimeAndNoticeFiles": 19,
+      "verifiedLocalSourceInputs": 6,
+      "verifiedPinnedSourceInputs": 24,
+      "freshRuntimeBuild": false
+    }
+  },
+  "hostedGates": {
+    "requiredExecutedJobCount": 33,
+    "windowsNativeFixtureCount": 9,
+    "windowsNativeExecutions": 18,
+    "windowsExecutionStatus": "pending",
+    "sourceGate": "Required non-label run at final PR head; source is skipped on labeled events.",
+    "labelOrder": [
+      "ci:targets",
+      "ci:full"
+    ],
+    "physicalHardware": "not tested"
+  },
+  "notes": [
+    "Suite counts overlap; do not sum them as unique tests.",
+    "The 34 compiler skips are optional unavailable toolchains; hosted expanded target jobs must execute them.",
+    "Product and execution-test inputs are unchanged between the implementation checkpoint and reviewed checkpoint except the two portable option assertions, which were rerun with source/vendor and packaging suites.",
+    "No native Windows result, new physical-board result, or fresh local runtime build is claimed."
+  ]
+}

@@ -27,6 +27,7 @@ const HELP = `CrispBASIC ${VERSION} — BBC BASIC-compatible runtime
 
 Usage: crispbasic [options] program.bas
        crispbasic bundle program.bas [--target linux-x64|linux-arm64|linux-armv7|web]
+       crispbasic render capture.vdu [--target linux-x64|linux-arm64|linux-armv7|web]
        crispbasic compile program.bas [--target native|pico|arduino-uno] [--emit-c]
        crispbasic serve program.html [--port 8080]
        crispbasic --list-targets
@@ -82,6 +83,10 @@ async function main() {
     if (args[0] === 'bundle') {
         const {runBundleCli} = await import('../src/bundle-cli.mjs');
         return runBundleCli(args.slice(1), {writeOut, writeError});
+    }
+    if (args[0] === 'render') {
+        const {runVDUReplayCli} = await import('../src/vdu-replay-cli.mjs');
+        return runVDUReplayCli(args.slice(1), {writeOut, writeError});
     }
     if (args[0] === 'compile') {
         const {runCompileCli} = await import('../src/compile-cli.mjs');

@@ -6,3 +6,7 @@ export {WasmSession, createWasmSession} from './wasm-session.mjs';
 export {WASM_BACKEND, WASM_CAPABILITIES} from './wasm-capabilities.mjs';
 export {createSimulationHost, SimulationHost, SimulationError, SIMULATION_CAPABILITIES} from './simulation-host.mjs';
 export {listBoardTargets, resolveBoardTarget, createTargetSimulationHost, prepareTargetSimulation, BOARD_TARGET_PROVENANCE} from './board-targets.mjs';
+export {compileSource, CompileError} from './compiler/index.mjs';
+export {listCompilerTargets, resolveCompilerTarget} from './compiler-target-catalog.mjs';
+export {runCompiledWasm, CompiledWasmError} from './compiled-wasm.mjs';
+export {CompiledWasmSession, createCompiledWasmSession, runCompiledWasmInWorker} from './compiled-wasm-session.mjs';

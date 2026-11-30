@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "commit": "98da521bf0cc91a80fb38127bc12a806dde362df",
+  "platform": "linux",
+  "architecture": "x64",
+  "node": "v24.22.3",
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0\nCopyright (C) 2024 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+  "sourceSha256": "2ad75d95660563887d8d3f1d0ae1dcf18c2379cbd83a5c72f5ab276351ee6949",
+  "inputs": {
+    "src/compiler-native-artifacts.mjs": "3f178c3eff80bc18611a466ba91b0728e5f02f9d4e6669b2b61f76b8a3b941a0",
+    "src/compiler-targets.mjs": "33e72d683125d1933d1c60a35204794cf9f3817cf44f612c9de1ad9d6506de66",
+    "tests/compiler-native-artifacts.test.mjs": "09ccfecf8c09108a5b2ab4d8056de45fee840f7922afc41d246f2f2f7aa39c20"
+  },
+  "cases": 6,
+  "acceptedAndExecuted": 4,
+  "correctlyRefused": 2,
+  "records": [
+    {
+      "name": "pie",
+      "accepted": true,
+      "compiler": "gcc",
+      "args": [
+        "-std=c99",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/source.c",
+        "-o",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/pie"
+      ],
+      "bytes": 15832,
+      "sha256": "49e397c8ec55211b5bcef6cc73426eb32c8d2002445351546bb392f8ee5dacf8",
+      "abi": {
+        "format": "elf64",
+        "architecture": "x64",
+        "machine": 62,
+        "byteOrder": "LE",
+        "elfType": 3,
+        "entryPoint": "0x1040"
+      },
+      "execution": {
+        "exitCode": 0,
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "exec",
+      "accepted": true,
+      "compiler": "gcc",
+      "args": [
+        "-std=c99",
+        "-no-pie",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/source.c",
+        "-o",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/exec"
+      ],
+      "bytes": 15592,
+      "sha256": "d6b2fae028e96f6f6d0a882e2bf52c961a18062178446635b75688742b656afa",
+      "abi": {
+        "format": "elf64",
+        "architecture": "x64",
+        "machine": 62,
+        "byteOrder": "LE",
+        "elfType": 2,
+        "entryPoint": "0x401020"
+      },
+      "execution": {
+        "exitCode": 0,
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "static",
+      "accepted": true,
+      "compiler": "gcc",
+      "args": [
+        "-std=c99",
+        "-static",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/source.c",
+        "-o",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/static"
+      ],
+      "bytes": 754208,
+      "sha256": "5c7e04baed1242d029aa00631162c34a2190a420d1acf7af089f5d471f8d9ebc",
+      "abi": {
+        "format": "elf64",
+        "architecture": "x64",
+        "machine": 62,
+        "byteOrder": "LE",
+        "elfType": 2,
+        "entryPoint": "0x4015c0"
+      },
+      "execution": {
+        "exitCode": 0,
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "static-pie",
+      "accepted": true,
+      "compiler": "gcc",
+      "args": [
+        "-std=c99",
+        "-static-pie",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/source.c",
+        "-o",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/static-pie"
+      ],
+      "bytes": 795688,
+      "sha256": "a17f5b2069b90cf4a2f16f5e040a147e34342d3c3a009aaa7ad4ea176b465c89",
+      "abi": {
+        "format": "elf64",
+        "architecture": "x64",
+        "machine": 62,
+        "byteOrder": "LE",
+        "elfType": 3,
+        "entryPoint": "0x7680"
+      },
+      "execution": {
+        "exitCode": 0,
+        "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "name": "shared-library",
+      "accepted": false,
+      "compiler": "gcc",
+      "args": [
+        "-std=c99",
+        "-shared",
+        "-fPIC",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/source.c",
+        "-o",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/shared-library"
+      ],
+      "bytes": 15008,
+      "sha256": "847f6d09e34e11fe81ab08914a1610f8f049649d0780a31e68a7b6fac0095072",
+      "error": "invalid-artifact"
+    },
+    {
+      "name": "relocatable",
+      "accepted": false,
+      "compiler": "gcc",
+      "args": [
+        "-std=c99",
+        "-c",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/source.c",
+        "-o",
+        "/workspace/scratch/660f9394de76/crispbasic/.build/all-platforms-qualification/native-review/artifacts/relocatable"
+      ],
+      "bytes": 1096,
+      "sha256": "ba89092a99da1825d108ca27aacd2a0c7e057545f390fd4c33030003cad2183d",
+      "error": "invalid-artifact"
+    }
+  ]
+}

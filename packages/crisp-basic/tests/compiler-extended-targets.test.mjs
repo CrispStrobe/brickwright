@@ -7,12 +7,18 @@ import path from 'node:path';
 import test from 'node:test';
 import {compileSource} from '../src/compiler/index.mjs';
 import {compilerPlatform} from '../src/compiler/platform.mjs';
+import {resolveToolCommand} from '../src/toolchain-command.mjs';
 import {extendedCompilerPlatform} from '../src/compiler/extended-platforms.mjs';
 import {buildExtendedCompiledC, listExtendedCompilerTargets, resolveExtendedCompilerTarget, verifyCompiledWasm} from '../src/compiler-extended-targets.mjs';
 
 const wasmCompiler = process.env.WASI_CC || (process.env.WASI_SDK_PATH && path.join(process.env.WASI_SDK_PATH, 'bin', 'clang')) || process.env.EMCC || 'emcc';
 const avrCompiler = process.env.AVR_CC || 'avr-gcc';
-const wasmAvailable = spawnSync(wasmCompiler, ['--version'], {timeout: 10000}).status === 0;
+const wasmAvailable = (() => {
+    try {
+        const command = resolveToolCommand(wasmCompiler, ['--version']);
+        return spawnSync(command.executable, command.args, {timeout: 10000}).status === 0;
+    } catch { return false; }
+})();
 const avrAvailable = spawnSync(avrCompiler, ['-mdouble=64', '-mlong-double=64', '-x', 'c', '-fsyntax-only', '-'],
     {input: '#include <avr/io.h>\n', timeout: 10000}).status === 0;
 const wasmOptions = {skip: !wasmAvailable && process.env.CRISPBASIC_REQUIRE_WASM_TOOLCHAIN !== '1' && 'WASI compiler unavailable'};

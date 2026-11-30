@@ -72,7 +72,7 @@ test('full lexical pass diagnoses even unreachable unsupported features', () => 
 test('unsupported reserved words cannot silently become variable assignments', () => {
     for (const statement of [
         'CLS=2', 'CLS%=2', 'SOUNDx=2', 'OPENOUT=3', 'ERL=4', 'ERR=5',
-        'MODE=1', 'COLOURx=2', 'MOUSE=1', 'WAIT=1', 'PTR=1',
+        'MODE=1', 'COLOUR=2', 'COLOR=2', 'MOUSE=1', 'WAIT=1', 'PTR=1',
         'PRINT ADVAL(1)', 'PRINT POINT(0,0)', 'PRINT TAB(1)'
     ]) {
         assert.throws(

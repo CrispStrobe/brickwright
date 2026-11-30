@@ -14,6 +14,11 @@ an application target. CrispBASIC's existing JavaScript compiler modules run
 in browsers directly; no additional compiler-in-WASM process is needed to
 generate C there.
 
+This is compiler-route coverage, not a claim of identical interpreter, SDL,
+peripheral or physical-hardware support. The [platform support matrix](PLATFORM-SUPPORT.md)
+distinguishes those capabilities, including native macOS/Windows compilation
+and the separate [shared SDL VDU replay route](GRAPHICS.md).
+
 ```sh
 node bin/crispbasic.mjs compile --list-targets
 node bin/crispbasic.mjs compile --list-targets --json
@@ -37,7 +42,7 @@ a DOS, TOS, CP/M or bare-metal executable.
 
 | Canonical target | Machine / environment | Direct C toolchain | Produced application |
 | --- | --- | --- | --- |
-| `native` | Host OS; aliases `host`, `cgen-host`, `cgen-console` | Host GCC-compatible C99 compiler | Native executable |
+| `native` | Host OS; aliases `host`, `cgen-host`, `cgen-console` | Host GCC-compatible C99 compiler | Host-validated ELF, Mach-O or PE application |
 | `pico` | Raspberry Pi Pico, RP2040 flash boot | ARM GCC and pinned Pico SDK | `.uf2`, `.elf`, `.bin` |
 | `arduino-uno` | ATmega328P, 16 MHz | AVR GCC with binary64 / libf7 | `.hex`, `.elf` |
 | `arduino-nano` | Classic ATmega328P Nano, 16 MHz | AVR GCC with binary64 / libf7 | `.hex`, `.elf`; separate bootloader budget |
@@ -135,9 +140,17 @@ GPIO service. The image JSON records these contracts. See the
 WASM commands use fixed 16 MiB linear memory and a 64 KiB stack by default.
 `wasm32-wasi` is console-only. `wasm32-brickwright` additionally imports six
 functions from the **`crispbasic`** namespace: `pin_mode`, `digital_write`,
-`digital_read`, `digital_toggle`, `delay` and `millis`. The test runner in
-`tests/fixtures/compiler-wasm-runner.mjs` demonstrates that independent ABI.
-It does not import the reference language's host ABI.
+`digital_read`, `digital_toggle`, `delay` and `millis`. The production
+[portable application host](COMPILED-WASM.md) runs both command types in
+Node and browsers, with disposable workers, exact byte streams and logical
+board descriptors. `tests/fixtures/compiler-wasm-runner.mjs` retains Node's
+WASI as an independent execution reference. Neither path imports the
+reference language's host ABI.
+
+The shared browser catalog exposes all 34 compiler targets and aliases,
+and the browser `compileSource` API emits their C99/C89 source. Final
+target-specific C compilation and linking still use the real toolchains
+listed above.
 
 The DOS writer consumes ACK's linked sections, checks their bounds and emits
 an MZ header with the real PSP-relative code/stack segments and 64 KiB memory

@@ -12,6 +12,12 @@ These are separate capabilities. Running CrispBASIC on an ARM64 Linux computer
 does not install it on a Pico or micro:bit. Driving a controller's Circuit
 model does not execute BASIC on that controller's emulated CPU.
 
+For the current host/architecture matrix, native Windows and macOS compilation,
+all 34 compiler routes and remaining SDL ports, see [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md).
+The [shared SDL replay route](GRAPHICS.md) renders captured VDU output from
+compiled programs or restricted sessions; it does not replace this guide's
+separate Brickwright preview or logical-device adapters.
+
 ## Choose an execution route
 
 | Route | Current status | What executes and what it exposes |

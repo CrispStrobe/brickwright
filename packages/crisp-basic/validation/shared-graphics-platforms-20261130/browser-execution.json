@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "c6dd53b6408b7bd6821755894a86cdda241770e1",
+  "sourceTree": "5b74073d4ae6f1fa212f75e338aaf282c9dddbce",
+  "tests": 15,
+  "pass": 15,
+  "fail": 0,
+  "skipped": 0,
+  "browser": "Chromium 156.0.8078.79",
+  "playwright": "1.58.0",
+  "freshExecution": true,
+  "freshRuntimeBuild": false,
+  "runtimeProvenance": "sdl-web-reuse-provenance.json",
+  "proof": {
+    "compiledVduBytes": 144,
+    "canvas": {
+      "width": 640,
+      "height": 512,
+      "sha256": "b1113a1b0a01df2931e0653138c9669c25b2955153fed85306faa58006ab6b86",
+      "pixels": [
+        [
+          0,
+          0,
+          0,
+          255
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          255
+        ],
+        [
+          0,
+          0,
+          255,
+          255
+        ]
+      ]
+    }
+  },
+  "log": "sdl-browser.log",
+  "logSha256": "8a60b0142f2a3dc67f7acf8548defd1982771716eb6f371447f9247695e07784",
+  "limits": [
+    "This is finite output replay, not live input, graphics queries or original timing.",
+    "Full raster identity was observed in this browser; the hash is not a cross-browser conformance constant.",
+    "No physical graphics, audio or input devices were tested."
+  ]
+}

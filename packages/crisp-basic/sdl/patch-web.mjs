@@ -11,17 +11,45 @@ export function patchSDLWebSource(path, original) {
         replace('void oswrch (unsigned char vdu)\n{',
 `extern void crisp_sdl_capture(unsigned char);
 extern void crisp_sdl_input_ready(void);
+extern int crisp_sdl_stream_enabled(void);
+extern int crisp_sdl_stream_run(void);
 void oswrch (unsigned char vdu)
 {
     crisp_sdl_capture(vdu);`);
         replace('int crisp_result = basic(progRAM, userTOP,',
-            'crisp_sdl_input_ready();\n    int crisp_result = basic(progRAM, userTOP,');
+            'crisp_sdl_input_ready();\n    int crisp_result = crisp_sdl_stream_enabled() ? crisp_sdl_stream_run() : basic(progRAM, userTOP,');
     } else if (path === 'src/bbcsdl.c') {
         replace('int main(int argc, char* argv[])', 'int crisp_sdl_main(int argc, char* argv[])');
+        replace('static int BBC_PeepEvents(',
+`/* Explicit web disposal must join SDL-owned threads before the JS pool is
+ * terminated. Early startup failures may never have created the worker. */
+void crisp_sdl_shutdown(void)
+{
+    if (Thread) {
+        ShutDown();
+        Thread = NULL;
+    } else {
+        SDLNet_Quit();
+        TTF_Quit();
+        SDL_Quit();
+    }
+}
+
+static int BBC_PeepEvents(`);
         replace('static int exitcode = 0, running = 1 ;',
             'extern void crisp_sdl_complete(int);\nstatic int exitcode = 0, running = 1 ;');
         replace('exitcode = (size_t) ev.user.data2 ;',
-            'exitcode = (size_t) ev.user.data2 ;\n                crisp_sdl_complete(exitcode);');
+            'exitcode = (size_t) ev.user.data2 ;\n                if (reflag != 2) bChanged = 1; /* Include final caret-only movement. */');
+        replace('void mainloop (void)\n{\n\twhile (maintick()) ;\n}',
+`void mainloop (void)
+{
+    while (maintick()) ;
+    /* EVT_QUIT follows the final VDU event, but its changed bitmap may not
+     * have been presented yet. Completion must not stop that final frame.
+     * Explicitly disabled automatic refresh keeps upstream behavior. */
+    if (!running && (reflag == 2 || (!bChanged && bBackground == 0)))
+        crisp_sdl_complete(exitcode);
+}`);
     } else if (path === 'src/bbasmb_wasm32.c') {
         // The pinned source tree does not contain the optional Box2D object.
         // Remove its name/address pair so SYS reports an unknown call, rather

@@ -71,7 +71,7 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Expressions | Arithmetic, signed `DIV`/`MOD`, exponentiation, comparisons (`=`, `==`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`), `AND`/`OR`/`EOR`/`NOT`, and shifts (`<<`, `>>`, `>>>`). Comparisons and shifts share BBCSDL's non-chaining relational precedence level below `+`/`-`, and string expressions terminate before non-concatenation arithmetic operators (so `PRINT "a"-1` prints two items). Operands are evaluated in source order. True is `-1`; false is `0`. |
 | Assignment | `=`, `+=`, `-=`, `*=`, `/=`, `^=`, `AND=`, `DIV=`, `EOR=`, `MOD=`, `OR=` (for strings, `=` and `+=`) and optional `LET`. Scalar assignment targets are created initialized to zero/empty before RHS evaluation (`getput` semantics). Numeric conversion and overflow checks follow the target interpreter rather than relying on C signed overflow. |
 | Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, rank/upper-bound queries, numeric/string `SUM` and string-byte `SUMLEN` are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
-| Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar parameters and named whole-array reference parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
+| Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar value and `RETURN` parameters, and named whole-array reference parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
 | Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. A LOCAL array allocation belongs to the executing `DIM` frame, including when a nested function dimensions an inherited LOCAL name. |
 | Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
 | Loops | `FOR ... TO ... STEP ... NEXT`, `WHILE ... ENDWHILE`, `REPEAT ... UNTIL`, and `EXIT FOR [var]`/`WHILE`/`REPEAT`. A `NEXT` list can close matching nested loops. `FOR` captures typed bounds and step on entry, preserves post-test entry behavior, and compares the incremented value before storage conversion. |
@@ -85,12 +85,22 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 
 
 `WIDTH` controls logical line wrapping for text output; `WIDTH` and `COUNT`
-can be read as numeric values. Raw `VDU`, `MODE`, `CLS`, `CLG`, `OFF`, `GCOL`,
+can be read as numeric values. Raw `VDU`, `MODE`, `CLS`, `CLG`, `OFF`, `COLOUR`
+(`COLOR`), `GCOL`,
 `ORIGIN`, `MOVE [BY]`, `DRAW [BY]`, `FILL [BY]`, `PLOT [BY]`, `LINE`,
 `CIRCLE [FILL]`, `ELLIPSE [FILL]` and `RECTANGLE [FILL|SWAP] [... TO ...]` emit
 their BBCSDL byte sequences without text wrapping or advancing `COUNT`; `MODE`
 and `CLS` reset `COUNT`. These commands do not add an independent graphical
-renderer to generated programs. `GCOL` accepts one or two arguments. Empty `VDU`
+renderer to generated programs. The [shared SDL replay route](GRAPHICS.md)
+renders captured output through the same full SDL host used by interpreter
+bundles. It does not add live input or graphics queries to compiled programs.
+`GCOL` accepts one or two arguments. `COLOUR n` selects the text colour;
+`COLOUR n,p` maps a logical palette entry; `COLOUR n,r,g,b` defines an RGB
+palette entry. `COLOR` accepts the same three forms. Arguments are evaluated
+and converted once, in source order, before any command bytes are emitted;
+each byte retains its low eight bits. A failed later argument emits no partial
+colour command. The compact integer profile continues to refuse these graphics
+commands. Empty `VDU`
 is a source error; BBCSDL's optional commas and trailing comma, semicolon and
 vertical-bar forms remain accepted.
 
@@ -253,14 +263,64 @@ active. Returned scalar string values retain their own ownership and survive
 the array's release. Generated C uses checked references to shared storage
 for saved bindings and staged array arguments, so recursive aliases and
 argument-time allocation neither double-free storage nor lose its last owner.
-Programs without array parameters keep their existing array allocation layout.
+Programs without array or scalar RETURN parameters keep their existing array allocation layout.
 
 Array actuals must be plain named whole arrays. Array-valued expressions,
 slices, an extra parenthesized wrapper, scalar/element actuals for array
-formals, `RETURN` parameters, whole-array `SWAP` involving any formal-array
+formals, array `RETURN` parameters, whole-array `SWAP` involving any formal-array
 name, and duplicate formals in the same scalar/array namespace are explicitly
 outside this subset. Compact C89 retains its existing exclusion of all user
 `PROC`/`FN` definitions; it does not claim array-reference parameter support.
+
+### Scalar RETURN parameters
+
+C99 procedures and functions accept `RETURN` before a scalar formal name.
+The corresponding actual must be an unparenthesized scalar variable or a
+single array element. Numeric storage types may differ; string and numeric
+arguments must remain in their respective families.
+
+```basic
+n%=3
+s$="go"
+PROCupdate(n%,s$)
+PRINT ;n%;":";s$
+END
+DEF PROCupdate(RETURN number%,RETURN text$)
+number%+=5
+text$+="!"
+ENDPROC
+```
+
+This prints `8:go!`. Each argument's destination and input value are captured
+from left to right before binding the formal names. A previously undefined
+scalar actual is created with its usual zero or empty-string value. Array
+subscripts are evaluated once, with the usual early bounds checks; a later
+argument's `SWAP` does not redirect an already captured element destination.
+
+Changes to a formal are copied back on normal return. First, body `LOCAL`
+bindings are restored; then all returning values are retained before any
+destination is written. Destinations are updated in reverse parameter order.
+If two RETURN arguments name the same destination, the first parameter's
+value is therefore the final value. Same-name and crossed caller/formal names
+preserve copy-back instead of overwriting it with their saved bindings.
+Nested and recursive calls retain these dynamic-scope rules.
+
+Numeric conversion into the formal happens when binding the arguments, and
+conversion into the caller's storage happens at return. An overflow during
+copy-back reports the physical `ENDPROC` or FN-result line and stops later
+copy-back operations. A string/numeric argument mismatch stops during argument
+evaluation, before later side effects. FN result values and staged strings
+retain their ownership through local restoration and copy-back.
+
+Whole-array RETURN, expression or parenthesized actuals, `TIME` destinations,
+and duplicate formal names remain explicit refusals. Argument functions that
+write a scalar string formal's name are also refused for a call containing
+RETURN parameters: the reference's saved string descriptors have
+pointer-sensitive behavior that this increment does not qualify. Ordinary
+calls without RETURN retain their existing acceptance. Compact C89 continues
+to refuse user PROC/FN definitions.
+
+### String slice assignments
 
 In a one-argument assignment, `LEFT$(s$)` replaces at most one less than the
 target's complete length, and `RIGHT$(s$)` replaces at most one character.
@@ -392,7 +452,7 @@ bundler file routes retain their existing behavior.
 Other syntax outside the table also receives a source diagnostic. Current
 examples include `GOTO`/`GOSUB`, `ON ERROR`, file/graphics/
 sound operations, interpreter formatting-system variables, whole-array
-expressions and `RETURN` parameters. `STOP` is refused because its interpreter
+expressions and whole-array `RETURN` parameters. `STOP` is refused because its interpreter
 diagnostic behavior differs from plain program termination; use `END` where
 normal termination is intended. `INPUT` forms with multiple embedded prompt
 segments are outside the supported input grammar.

@@ -9,6 +9,7 @@ All standalone shell commands below and in the linked manuals are relative to th
 | I want to… | Read |
 | --- | --- |
 | Run a program or embed a native/worker session | [Getting started](../README.md#try-it), [CLI](../CLI.md), [native host](../native/README.md), [restricted WASM host](../wasm/README.md) |
+| Render captured graphics or compare architecture support | [Shared SDL graphics](../GRAPHICS.md), [platform support matrix](../PLATFORM-SUPPORT.md) |
 | Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
 | Package a graphical BASIC application | [Linux SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
 | Package a console application | [Headless bundles](../BUNDLING.md) |

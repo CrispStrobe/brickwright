@@ -1,0 +1,28 @@
+✔ release event policy: branch push (3.078499ms)
+✔ release event policy: release tag push (1.099258ms)
+✔ release event policy: pull request (1.088602ms)
+✔ release event policy: other event on a tag (1.420514ms)
+✔ release event policy: dispatch on branch, input omitted (1.253647ms)
+✔ release event policy: dispatch on branch, dry run false (1.037848ms)
+✔ release event policy: dispatch on branch, dry run true (1.267607ms)
+✔ release event policy: dispatch on tag, input omitted (2.395392ms)
+✔ release event policy: dispatch on tag, dry run false (1.21596ms)
+✔ release event policy: dispatch on tag, dry run true (1.027642ms)
+✔ qualification labels select every host job and its WASM prerequisite (107.261588ms)
+✔ one full label selects all direct and compact targets and persists across updates (130.18567ms)
+✔ ARM and SDL tiers follow compiler and full updates without running on drafts (52.309137ms)
+✔ every selected tier receives new commits and ready-for-review events (0.868306ms)
+✔ unrelated labels cannot cancel full, family, source or manual qualification (106.805633ms)
+✔ host qualification covers both macOS CPUs and both Windows CLI CPUs (0.7086ms)
+✔ Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images (0.622061ms)
+✔ Windows WASM follows every selected commit and ready transition (24.984764ms)
+✔ Windows WASM remains scoped for ordinary pushes, drafts and unrelated labels (6.77277ms)
+✔ Windows WASM cannot be cancelled by an unrelated label or a branch push (16.38397ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 556.870554

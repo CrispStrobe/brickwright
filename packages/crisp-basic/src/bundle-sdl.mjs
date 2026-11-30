@@ -4,6 +4,7 @@ import {basename, dirname, extname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {prepareSource, SourceError} from './source.mjs';
 import {hostNativeTarget, nativeTarget, verifyNativeBinary} from '../scripts/native-targets.mjs';
+import {isFileWithinDirectory} from './bundle-paths.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const magic = Buffer.alloc(16); magic.write('CRISPSDLBNDL1');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -74,7 +75,7 @@ export async function bundleSDL(source, {
     };
     for (const file of receipt.files) {
         const path = validateSDLAssetPath(file.path), input = join(pack, path);
-        if (!(await canonical(input)).startsWith((await canonical(pack)) + '/')) throw new Error('SDL runtime entry escapes runtime pack');
+        if (!isFileWithinDirectory(await canonical(pack), await canonical(input))) throw new Error('SDL runtime entry escapes runtime pack');
         if ((await stat(input)).size > maximum) throw new Error('SDL runtime file exceeds 512 MiB: ' + path);
         const bytes = await readFile(input); inputs.push(input);
         if (digest(bytes) !== file.sha256 || bytes.length !== file.bytes) throw new Error('SDL runtime SHA-256/size mismatch: ' + path);

@@ -40,15 +40,44 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
     const captureBox = document.getElementById('capture');
     const decode = text => Uint8Array.from(atob(text), character => character.charCodeAt(0));
     const urls = [], errors = [];
-    let module, starting, completion, finish, timer, state = 'idle', exitCode = null;
+    let module, releasedModule, starting, completion, finish, timer, audioContext, state = 'idle', exitCode = null;
+    let runtimeInitialized = false;
     let output = new Uint8Array(), stopped = false, captureEnabled = false;
     const setState = (next, message) => {
         state = next;
         status.textContent = message || next;
         status.className = next === 'failed' ? 'failed' : '';
     };
+    const resumeAudio = () => {
+        if (audioContext?.state === 'suspended') {
+            audioContext.resume().catch(error => errors.push('Audio: ' + error.message));
+        }
+    };
+    const closeAudio = () => {
+        const owned = audioContext;
+        audioContext = null;
+        if (owned && owned.state !== 'closed') {
+            try { Promise.resolve(owned.close()).catch(() => {}); } catch {}
+        }
+    };
+    const releaseRuntime = () => {
+        clearInterval(timer);
+        if (module && releasedModule !== module) {
+            releasedModule = module;
+            // preRun can fail before the C runtime has initialized. Its worker
+            // pool already exists then, but calling C exports is unsafe.
+            if (runtimeInitialized) {
+                try { module._crisp_sdl_stop(); } catch {}
+                // Older ABI 1 packs have no explicit SDL destructor. Current
+                // packs join SDL's own threads before the JS pool is stopped.
+                try { module._crisp_sdl_dispose?.(); } catch {}
+            }
+            try { module.PThread.terminateAllThreads(); } catch {}
+        }
+        closeAudio();
+    };
     const refresh = () => {
-        if (!module) return output;
+        if (!module || !runtimeInitialized || ['completed', 'cancelled', 'failed'].includes(state)) return output;
         const length = module._crisp_sdl_output_length();
         if (length !== output.length) {
             const address = module._crisp_sdl_output();
@@ -60,10 +89,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
     const settle = (next, code, error) => {
         if (['completed', 'cancelled', 'failed'].includes(state)) return;
         clearInterval(timer);
-        refresh();
+        try { refresh(); }
+        catch (failure) {
+            // Preserve the last committed output and the original abort or
+            // cancellation diagnostic if capture itself is no longer usable.
+            errors.push('Output capture: ' + failure.message);
+            if (next === 'completed') { next = 'failed'; code = null; error = failure.message; }
+        }
         exitCode = code;
         setState(next, error || (next === 'completed' ? 'Finished (exit ' + code + ')' : next));
         stopButton.disabled = true;
+        if (next === 'failed' || next === 'cancelled') releaseRuntime();
         if (finish) finish({status: next, exitCode: code, output: output.slice(), captured: captureEnabled, error: error || null});
     };
     async function startRuntime() {
@@ -81,8 +117,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
             script.onerror = () => reject(new Error('Unable to load the embedded SDL runtime'));
             document.head.appendChild(script);
         });
+        // Stop may run while the embedded script is loading. Do not start a
+        // fresh runtime after cancellation has already closed its audio owner.
+        if (stopped) return;
         module = await createCrispBasicSDL({
             canvas, wasmBinary: wasmBytes, mainScriptUrlOrBlob: runtimeURL,
+            ...(audioContext ? {SDL2: {audioContext}} : {}),
             arguments: ['/program.bas'],
             locateFile: name => {
                 if (name.endsWith('.wasm')) return wasmURL;
@@ -90,9 +130,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
             },
             print: text => errors.push(String(text)),
             printErr: text => errors.push(String(text)),
+            onRuntimeInitialized: () => { runtimeInitialized = true; },
             onAbort: message => settle('failed', null, String(message)),
             onExit: code => settle(code ? 'failed' : 'completed', code, code ? 'Runtime exited with code ' + code : null),
             preRun: [runtime => {
+                module = runtime;
+                if (stopped) {
+                    releaseRuntime();
+                    throw new Error('SDL startup cancelled');
+                }
                 runtime.FS.mkdirTree('/lib');
                 runtime.FS.writeFile('/program.bas', decode(payload.program));
                 for (const asset of payload.resources) {
@@ -106,26 +152,28 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
                 runtime.ENV.CRISP_BASIC_CAPTURE_VDU = captureEnabled ? '1' : '0';
             }]
         });
+        runtimeInitialized = true;
         if (module._crisp_sdl_startup_failed()) {
             settle('failed', module._crisp_sdl_exit_code(), errors.at(-1) || 'SDL initialization failed');
-            module.PThread.terminateAllThreads();
             return;
         }
         if (stopped) {
-            module._crisp_sdl_stop();
-            module.PThread.terminateAllThreads();
+            releaseRuntime();
             return;
         }
         setState('running', 'Running');
         canvas.focus({preventScroll: true});
         timer = setInterval(() => {
-            refresh();
-            if (module._crisp_sdl_output_overflow()) {
-                module._crisp_sdl_stop();
-                module.PThread.terminateAllThreads();
-                settle('failed', null, 'Optional VDU capture exceeded 16 MiB; restart with capture disabled for unbounded execution.');
-            } else if (module._crisp_sdl_finished()) {
-                settle('completed', module._crisp_sdl_exit_code());
+            try {
+                refresh();
+                if (module._crisp_sdl_output_overflow()) {
+                    settle('failed', null, 'Optional VDU capture exceeded 16 MiB; restart with capture disabled for unbounded execution.');
+                } else if (module._crisp_sdl_finished()) {
+                    settle('completed', module._crisp_sdl_exit_code());
+                }
+            } catch (error) {
+                errors.push(error.message);
+                settle('failed', null, error.message);
             }
         }, 16);
     }
@@ -157,6 +205,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
         startButton.disabled = true;
         stopButton.disabled = false;
         completion = new Promise(resolve => { finish = resolve; });
+        // The script/WASM load is asynchronous. Creating SDL's AudioContext
+        // after that load loses Firefox/WebKit's first-click user activation.
+        // Keep this creation synchronous with run(), then let the pinned SDL2
+        // driver reuse the context through its existing Module.SDL2 contract.
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (crossOriginIsolated && typeof Audio === 'function') {
+            try { audioContext = new Audio(); resumeAudio(); }
+            catch (error) { errors.push('Audio: ' + error.message); }
+        }
         starting = startRuntime().catch(error => {
             errors.push(error.message);
             settle('failed', null, error.message);
@@ -166,11 +223,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
     }
     function stop() {
         stopped = true;
-        if (module) {
-            module._crisp_sdl_stop();
-            module.PThread.terminateAllThreads();
-        }
         settle('cancelled', null);
+        releaseRuntime();
     }
     window.crispbasicSDL = {
         run, stop, writeInput, metadata: payload.metadata,
@@ -186,6 +240,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
     };
     startButton.addEventListener('click', () => run({capture: captureBox.checked}));
     stopButton.addEventListener('click', stop);
+    document.addEventListener('pointerdown', resumeAudio, {capture: true});
+    document.addEventListener('keydown', resumeAudio, {capture: true});
     document.getElementById('restart').addEventListener('click', () => location.reload());
     document.getElementById('download').addEventListener('click', () => {
         const url = URL.createObjectURL(new Blob([refresh()], {type: 'application/octet-stream'}));
@@ -198,7 +254,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem;line-height:1.5;
     document.getElementById('limits').textContent = (payload.metadata.limitations || []).join('\n\n');
     document.getElementById('notices').textContent = payload.metadata.notices.map(notice => notice.name + '\n\n' + notice.text).join('\n\n────────\n\n');
     addEventListener('pagehide', () => {
-        if (module) module.PThread.terminateAllThreads();
+        stop();
         for (const url of urls) URL.revokeObjectURL(url);
     });
 })();

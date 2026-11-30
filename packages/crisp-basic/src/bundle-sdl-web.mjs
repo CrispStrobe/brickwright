@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {prepareSource, SourceError} from './source.mjs';
 import {validateSDLAssetPath} from './bundle-sdl.mjs';
 import {renderSDLWebPage} from './bundle-sdl-web-page.mjs';
+import {isFileWithinDirectory} from './bundle-paths.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BYTES = 128 << 20;
@@ -73,7 +74,7 @@ export async function bundleSDLWeb(source, {
         const path = validateSDLAssetPath(file.path);
         if (contents.has(path)) throw new Error('Duplicate runtime file: ' + path);
         const input = await canonical(join(pack, path));
-        if (!input.startsWith(packRoot + '/')) throw new Error('Runtime file escapes the runtime pack: ' + path);
+        if (!isFileWithinDirectory(packRoot, input)) throw new Error('Runtime file escapes the runtime pack: ' + path);
         const bytes = await boundedRead(input);
         if (bytes.length !== file.bytes || digest(bytes) !== file.sha256) throw new Error('Runtime file SHA-256 or size mismatch: ' + path);
         total += bytes.length;

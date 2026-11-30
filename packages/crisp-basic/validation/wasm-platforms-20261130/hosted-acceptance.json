@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 26,
+  "statusAtEvidenceCapture": "hosted-qualification-pending",
+  "requiredJobCount": 37,
+  "workflows": {
+    "ci.yml": [
+      "source",
+      "imported-history",
+      "board-targets",
+      "Native x64",
+      "Native arm64",
+      "wasm",
+      "Portable CLI ubuntu-24.04-arm",
+      "Portable CLI macos-15",
+      "Portable CLI macos-15-intel",
+      "Portable CLI windows-2025",
+      "Portable CLI windows-11-arm",
+      "Native compiled C on macOS arm64",
+      "Native compiled C on macOS x64",
+      "Native compiled C on Windows x64",
+      "Compiled BASIC on arduino-uno",
+      "Compiled BASIC on pico"
+    ],
+    "cpu-emulation.yml": [
+      "linux-armv7 on cortex-a7",
+      "linux-arm64 on cortex-a53"
+    ],
+    "sdl-bundles.yml": [
+      "Full SDL linux-x64",
+      "Full SDL linux-arm64",
+      "Full SDL ARMv7 CPU execution",
+      "Full SDL single offline HTML page"
+    ],
+    "direct-targets.yml": [
+      "riscv32",
+      "wasm",
+      "sdk (microbit-v2)",
+      "sdk (esp8266)",
+      "sdk (stm32)",
+      "sdk (pybadge)",
+      "sdk (esp32)",
+      "sdk (esp32-c3)",
+      "sdk (esp32-s3)",
+      "linux (lx386, i686-linux-gnu, qemu-i386)",
+      "linux (lxthumb2, arm-linux-gnueabihf, qemu-arm)",
+      "linux (lxppc, powerpc-linux-gnu, qemu-ppc)",
+      "linux (lx68k, m68k-linux-gnu, qemu-m68k)"
+    ],
+    "compact-targets.yml": [
+      "compact"
+    ],
+    "windows-wasm.yml": [
+      "Windows x64 builds and executes WebAssembly"
+    ]
+  },
+  "requiredStepSuccess": [
+    {
+      "workflow": "ci.yml",
+      "job": "wasm",
+      "steps": [
+        "Build and verify portable compiled WASM applications for both targets and every logical board",
+        "Verify real browser workers and offline single-file bundles"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "jobPrefix": "Portable CLI ",
+      "steps": [
+        "Require compiled application host and worker contract tests on this host",
+        "Execute both compiled WASM targets and all eighteen logical profiles on this host"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "job": "Compiled BASIC on pico",
+      "steps": [
+        "Require actual RP2040 SRAM compilation and CPU execution"
+      ]
+    },
+    {
+      "workflow": "direct-targets.yml",
+      "job": "wasm",
+      "steps": [
+        "Require independent Clang WASI applications through production direct and worker hosts"
+      ]
+    },
+    {
+      "workflow": "windows-wasm.yml",
+      "job": "Windows x64 builds and executes WebAssembly",
+      "steps": [
+        "Require production compiled application host and worker contracts",
+        "Execute production compiled application hosts and every logical board profile"
+      ]
+    }
+  ],
+  "mergePolicy": {
+    "base": "main",
+    "predecessorPullRequest": 25,
+    "requireReady": true,
+    "requireCurrentHead": true,
+    "requireAllJobsCompletedSuccess": true,
+    "requireReviewRulesSatisfied": true,
+    "rejectConclusions": [
+      "failure",
+      "cancelled",
+      "skipped",
+      "neutral",
+      "timed_out",
+      "action_required",
+      "stale"
+    ],
+    "verifyMergeTree": true,
+    "expectedHeadGuard": true,
+    "forcePush": false,
+    "changeRepositorySettings": false,
+    "mergeIntoTemporaryBase": false
+  },
+  "notes": [
+    "The ci.yml wasm browser step must execute Chromium, Firefox and WebKit and retain all three passing 30-test/112-execution receipts.",
+    "An aggregate workflow success with skipped required jobs is insufficient. Paginate jobs/runs as necessary and use the latest full qualification attempt at the actual current PR head.",
+    "Retarget PR26 from work/all-platforms-20261130 to main only after PR25 integrates. Reconcile and requalify any source/base change before merging.",
+    "Private corpus PR7 remains under its separate existing integration task; no corpus content is included here."
+  ]
+}
