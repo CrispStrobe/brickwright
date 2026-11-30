@@ -247,9 +247,23 @@ test('the virtual 8086 Controller and Debugger drive and read the same PC0 switc
         machine.chips.ppi1.write(3, 0x89);
         host._updatePcController(runner);
         assert.equal(panel.getWidget('PC switch').config.inputDisabled, false);
+        panel.renameWidget('PC switch', 'Input 0');
+        panel.addWidget('PC switch', 'button', {toggle: true});
+        const before = pc0();
+        panel.setButtonInput('PC switch', true);
+        assert.equal(pc0(), before, 'a new widget reusing the old name cannot drive PC0');
+        assert.equal(controllerWrites.length, 2);
+
+        assert.equal(machine.setInput('ppi1', 'c', 0, 0), true);
+        host._updatePcController(runner);
+        assert.equal(panel.getWidget('Input 0').state.pressed, true, 'the renamed control still reflects PC0');
+        panel.setButtonInput('Input 0', true);
+        assert.equal(pc0(), 1, 'the renamed control still drives PC0');
     } finally {
         host._pcControllerCleanup();
     }
+    assert.equal(panel.getWidget('Input 0'), null, 'cleanup removes the renamed automatic control');
+    assert.ok(panel.getWidget('PC switch'), 'cleanup preserves the new user widget');
 });
 
 test('virtual 8086 GPIO lamps show only firmware-driven outputs', () => {

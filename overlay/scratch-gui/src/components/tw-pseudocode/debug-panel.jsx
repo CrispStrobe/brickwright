@@ -1395,32 +1395,36 @@ class DebugPanel extends React.Component {
             if (input && runner.setInput && !runner.board()) {
                 const name = 'PC switch';
                 add(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
-                if (created.has(name)) {
+                const widget = created.delete(name) ? panel.getWidget(name) : null;
+                if (widget) {
+                    const attached = () => panel.getWidget(widget.name) === widget;
                     const portState = () => runner.outputs().find(port => port.chip === input.chip && port.port === input.port);
                     let syncing = false;
                     syncPcSwitch = () => {
-                        const widget = panel.getWidget(name);
-                        if (widget?.type !== 'button' || !widget.config.toggle) return;
+                        if (!attached() || !widget.config.toggle) return;
                         const port = portState();
                         const disabled = !port || Boolean(port.dir & 1);
                         if (Boolean(widget.config.inputDisabled) !== disabled) {
-                            panel.setWidgetConfig(name, {inputDisabled: disabled});
+                            panel.setWidgetConfig(widget.name, {inputDisabled: disabled});
                         }
                         const closed = !disabled && !(port.pins & 1);
                         if (widget.state.pressed === closed) return;
                         syncing = true;
-                        try { panel.setButtonInput(name, true); }
+                        try { panel.setButtonInput(widget.name, true); }
                         finally { syncing = false; }
                     };
                     const onInput = (kind, event) => {
-                        if (syncing || kind !== 'input' || event.name !== name) return;
+                        if (syncing || kind !== 'input' || event.name !== widget.name || !attached()) return;
                         const port = portState();
                         if (port && !(port.dir & 1)) runner.setInput(input.chip, input.port, 0, event.pressed ? 0 : 1);
                         syncPcSwitch();
                         this.forceUpdate();
                     };
                     panel.addListener(onInput);
-                    this._removePcSwitch = () => panel.removeListener(onInput);
+                    this._removePcSwitch = () => {
+                        panel.removeListener(onInput);
+                        if (attached()) panel.removeWidget(widget.name);
+                    };
                 }
             }
         }
