@@ -841,17 +841,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 {detail: {run: item.benchmark}}));
                                                             return true;
                                                         }
-                                                        if (item.aceKim) {
-                                                            const request = {};
-                                                            controllerRequest.current = request;
-                                                            const machine = await createLibraryAceKim(locale);
-                                                            if (controllerRequest.current !== request) return false;
-                                                            onRunAceKim(machine);
-                                                            return true;
-                                                        }
                                                         const build = new AbortController();
                                                         mediaLaunch.current = build;
                                                         try {
+                                                            if (item.aceKim) {
+                                                                const machine = await createLibraryAceKim(locale, {signal: build.signal});
+                                                                build.signal.throwIfAborted();
+                                                                onRunAceKim(machine);
+                                                                return true;
+                                                            }
                                                             if (item.kim1Tape) {
                                                                 const kim1Tape = await readKim1LibraryTape(item, {signal: build.signal});
                                                                 build.signal.throwIfAborted();

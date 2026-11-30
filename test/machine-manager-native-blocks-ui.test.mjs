@@ -355,6 +355,39 @@ test('closing Machines cancels both KIM-1 tape and disk image requests', async t
     }
 });
 
+test('closing Machines cancels both ACE KIM firmware downloads', async t => {
+    const MachineManager = await loadManager();
+    const downloads = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => new Promise(resolve => {
+        downloads.push({url, signal: opts?.signal, finish: () => resolve(new Response(null, {status: 404}))});
+    }));
+    let runs = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'kim1', locale: 'en',
+            onRunAceKim: () => { runs++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'ace-kim'});
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        assert.deepEqual(downloads.map(({url}) => url.split('/').pop()), ['bios.rom', 'kc-monitor.rom']);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            downloads.forEach(download => download.finish());
+            await launch;
+        });
+        assert.ok(downloads.every(({signal}) => signal?.aborted));
+        assert.equal(runs, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
