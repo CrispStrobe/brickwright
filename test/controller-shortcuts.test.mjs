@@ -39,6 +39,20 @@ function runtimeFixture(board = undefined) {
  return {panel,runtime,ext,writes,connection};
 }
 
+test('a temporarily disabled button blocks pointer and shortcut input without saving the restriction', () => {
+ const f=fixture(true);try{
+  f.panel.setWidgetConfig('key1',{inputDisabled:true});
+  f.inputs.press('key1','pointer:1');
+  assert.equal(f.window.send('keydown',{key:'a'}).defaultPrevented,undefined);
+  assert.equal(f.panel.isPressed('key1'),false);
+  assert.deepEqual(f.writes,[]);
+  assert.equal('inputDisabled' in serializeControllerPanel(f.panel).widgets[0].config,false);
+  f.panel.setWidgetConfig('key1',{inputDisabled:false});
+  assert.equal(f.window.send('keydown',{key:'a'}).defaultPrevented,true);
+  assert.equal(f.panel.isPressed('key1'),true);
+ }finally{f.close();}
+});
+
 test('program controls and saved tuning drive the circuit without a Widgets view',()=>{
  const f=runtimeFixture();try{
   assert.deepEqual(f.writes,[['switch1',0],['pot1',.3]]);

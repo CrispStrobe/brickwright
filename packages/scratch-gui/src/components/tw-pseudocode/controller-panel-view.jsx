@@ -1157,9 +1157,10 @@ function SimpleVgaWidget({widget, route, interactive, locale}) {
 
 function WidgetButton({widget, mode, inputs}) {
     const name = widget.name;
+    const disabled = mode !== 'play' || !!widget.config.inputDisabled;
     React.useEffect(() => () => inputs?.release(name), [inputs, name]);
     const releasePointer = event => inputs?.release(name, `pointer:${event.pointerId}`);
-    return <button disabled={mode !== 'play'} data-testid={`bw-ctl-button-${name}`}
+    return <button disabled={disabled} data-testid={`bw-ctl-button-${name}`}
         aria-label={`${name}: ${widget.config.label || 'Button'}`}
         aria-pressed={!!widget.state.pressed}
         title={widget.config.key ? `${t('keyboardKey')}: ${widget.config.key}` : undefined}
@@ -1188,7 +1189,7 @@ function WidgetButton({widget, mode, inputs}) {
         style={{width: 56, height: 56, borderRadius: '50%', touchAction: 'none',
             border: '2px solid #4f46e5', background: widget.state.pressed ? '#7C3AED' : '#e2e8f0',
             color: widget.state.pressed ? '#fff' : '#334155', fontWeight: 700, fontSize: 14,
-            cursor: mode === 'play' ? 'pointer' : 'default'}}>
+            cursor: disabled ? 'default' : 'pointer'}}>
         {widget.config.label || (widget.config.toggle ? (widget.state.pressed ? 'ON' : 'OFF') : '●')}
     </button>;
 }

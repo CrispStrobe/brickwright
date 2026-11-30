@@ -239,10 +239,14 @@ test('the virtual 8086 Controller and Debugger drive and read the same PC0 switc
         assert.deepEqual(controllerWrites, [['ppi1', 'c', 0, 1], ['ppi1', 'c', 0, 0]]);
         machine.chips.ppi1.write(3, 0x80);
         host._updatePcController(runner);
+        assert.equal(panel.getWidget('PC switch').config.inputDisabled, true);
         assert.equal(pressed(), false, 'a firmware-driven output is not a closed switch');
         panel.setButtonInput('PC switch', true);
         assert.equal(pressed(), false);
         assert.equal(controllerWrites.length, 2, 'Controller does not write a firmware-driven output');
+        machine.chips.ppi1.write(3, 0x89);
+        host._updatePcController(runner);
+        assert.equal(panel.getWidget('PC switch').config.inputDisabled, false);
     } finally {
         host._pcControllerCleanup();
     }
