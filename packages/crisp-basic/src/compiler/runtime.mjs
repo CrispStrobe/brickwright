@@ -484,6 +484,14 @@ static cb_array cb_array_snapshot(const cb_array *array) {
     if(!array->dimensions)cb_fail("array not dimensioned");
     return *array;
 }
+static cb_value cb_array_dimension(const cb_array *array,cb_value value) {
+    /* DIM converts through the expression integer before retaining its low
+     * 32 bits. This intentionally differs from checked assignment to %. */
+    uint32_t dimension=(uint32_t)(uint64_t)cb_as_int64(value);
+    cb_release(value);
+    if(!dimension||dimension>array->dimensions)cb_fail("array dimension out of range");
+    return cb_integer_value((int64_t)(array->bounds[dimension-1]-1));
+}
 static cb_var *cb_array_initializers(const cb_array *array,uint64_t supplied) {
     size_t i,count=supplied<array->count?supplied:array->count;
     cb_var *values;
@@ -531,6 +539,9 @@ static void cb_local_array(cb_scope_record **scope,cb_array *array) {
     cb_scope_record *record=cb_allocate(sizeof *record);
     record->array=1;record->address=array;record->saved.vector=*array;record->next=*scope;*scope=record;
     memset(array,0,sizeof *array);
+    /* Mark a present but undimensioned LOCAL binding without another field.
+     * Globals stay all-zero BSS; DIM replaces this marker with the real kind. */
+    array->kind=-1;
 }
 static void cb_restore(cb_scope_record **scope) {
     while(*scope){cb_scope_record *r=*scope;*scope=r->next;
@@ -692,6 +703,44 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
     }
     else cb_fail("unknown generated operator");
     cb_release(a);cb_release(b);return cb_number_value(n);
+}
+static cb_value cb_array_sum(const cb_array *array,int lengths) {
+    cb_value result;size_t i;
+    if(array->kind==2) {
+        uint64_t length=0;size_t offset=0;cb_string *text;
+        /* BBC's string-reduction length is a signed32 quantity. Reject its
+         * overflow explicitly instead of reproducing undefined signed C
+         * overflow or allocating with a wrapped concatenation length. */
+        for(i=0;i<array->count;i++) {
+            text=cb_text(array->items[i].value);
+            if(text->length>INT32_MAX||length>(uint64_t)INT32_MAX-text->length)
+                cb_fail("array string reduction exceeds signed32 length");
+            length+=text->length;
+        }
+        if(lengths)return cb_integer_value((int64_t)length);
+        if(length>SIZE_MAX-sizeof(cb_string)-1)cb_fail("string too long");
+        result.string=1;result.number=0;result.integer=0;result.whole=0;
+        result.text=cb_allocate(sizeof(cb_string)+(size_t)length+1);
+        result.text->references=1;result.text->length=(size_t)length;
+        for(i=0;i<array->count;i++) {
+            text=cb_text(array->items[i].value);
+            if(text->length)memcpy(result.text->data+offset,text->data,text->length);
+            offset+=text->length;
+        }
+        result.text->data[offset]=0;return result;
+    }
+    if(lengths)cb_fail("type mismatch: SUMLEN requires a string array");
+    result=cb_integer_value(0);
+    for(i=0;i<array->count;i++) {
+        result=cb_binary("+",result,cb_get(&array->items[i]));
+#ifndef CB_REAL_BINARY64
+        /* Extended SUM flushes an exponent-zero floating accumulator after
+         * each addition, including negative zero. Binary64's separate real
+         * tag retains subnormals; scalar + has its own existing semantics. */
+        if(!result.integer&&fabsl(result.number)<LDBL_MIN)result=cb_integer_value(0);
+#endif
+    }
+    return result;
 }
 /* Raw VDU/graphics output bypasses PRINT's count and logical line width. */
 static void cb_raw(unsigned char ch){cb_platform_putchar(ch);}

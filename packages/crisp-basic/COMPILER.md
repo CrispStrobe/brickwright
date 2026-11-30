@@ -70,7 +70,7 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Variables | Default numeric variables, double variables ending in `#`, 32-bit integer variables ending in `%`, 8-bit unsigned byte variables ending in `&`, and strings ending in `$`. Identifiers may contain letters, digits, `_`, and `` ` `` (starting with a letter, `_`, or `` ` ``). Extended-profile native programs also accept `%%` integer variables. |
 | Expressions | Arithmetic, signed `DIV`/`MOD`, exponentiation, comparisons (`=`, `==`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`), `AND`/`OR`/`EOR`/`NOT`, and shifts (`<<`, `>>`, `>>>`). Comparisons and shifts share BBCSDL's non-chaining relational precedence level below `+`/`-`, and string expressions terminate before non-concatenation arithmetic operators (so `PRINT "a"-1` prints two items). Operands are evaluated in source order. True is `-1`; false is `0`. |
 | Assignment | `=`, `+=`, `-=`, `*=`, `/=`, `^=`, `AND=`, `DIV=`, `EOR=`, `MOD=`, `OR=` (for strings, `=` and `+=`) and optional `LET`. Scalar assignment targets are created initialized to zero/empty before RHS evaluation (`getput` semantics). Numeric conversion and overflow checks follow the target interpreter rather than relying on C signed overflow. |
-| Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills and comma-separated initializer lists are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
+| Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, rank/upper-bound queries, numeric/string `SUM` and string-byte `SUMLEN` are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
 | Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion and scalar parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
 | Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. |
 | Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
@@ -134,8 +134,8 @@ REM Each integer element is now 6.
 Unparenthesized array arithmetic is deliberately refused: in BBCSDL,
 `values%() = 2.5 * 2.5` has different conversion behavior from the
 parenthesized scalar expression. Whole-array copies, array-valued expressions,
-compound whole-array assignments, array parameters and array reductions remain
-outside this increment.
+compound whole-array assignments and array parameters remain outside the
+compiled subset.
 
 The target descriptor is captured before the RHS. Every fitting list value is
 evaluated and converted in order before any element is written, so aliases and
@@ -145,6 +145,58 @@ then reports the excess comma's physical line without evaluating that extra
 expression. C99 staging uses checked heap storage; compact C89 uses scalar
 temporaries and retains its no-heap contract. These temporaries contribute to
 a program's memory needs in addition to its declared array storage.
+
+### Array queries and reductions
+
+`DIM(array())` returns the number of dimensions. `DIM(array(), axis)` returns
+the declared inclusive upper bound of an axis, numbered from one. The comma
+must immediately follow the array's closing `()`; whitespace may follow the
+comma. An upper bound is not an element count: `DIM a%(2,3)` has two dimensions
+and twelve elements, with upper bounds two and three. Queries accept numeric,
+byte and string arrays, including arrays declared `LOCAL`.
+
+```basic
+DIM values%(2), words$(1)
+values%() = 3, 2, 1
+words$() = "BBC", " BASIC"
+PRINT ;DIM(values%());",";DIM(values%(),1)
+REM Prints 1,2: rank one, upper bound two.
+PRINT ;SUM values%()
+REM Prints 6.
+PRINT SUM words$()
+REM Prints BBC BASIC.
+PRINT ;SUMLEN words$()
+REM Prints 9 bytes.
+```
+
+An axis is evaluated once, after resolving and checking the array. It uses
+the target's existing integer-expression conversion followed by low-32-bit
+narrowing. After narrowing, zero and axes greater than the rank are runtime
+errors. A function used as the axis may change a global array binding with
+`SWAP`; the query still observes the originally resolved array's shape.
+Optional outer parentheses enclose the complete query, including its axis.
+
+`SUM array()` adds numeric elements in storage order, with the last subscript
+varying fastest. C99 uses the same integer tags, overflow promotion and
+floating-point profile as scalar addition, with the reference's additional
+reduction rule: native x87 underflow normalizes the running total to positive
+zero after each addition. Binary64 reductions preserve their subnormal values.
+The compact C89 profile retains its checked signed32 arithmetic: an overflowing
+intermediate sum is an error.
+
+For string arrays, `SUM` concatenates the elements in that same order and
+returns an independently owned string. `SUMLEN` (also written `SUM LEN`)
+returns the total byte length without constructing that string. Embedded NUL
+and Latin-1 bytes count normally. Numeric `SUMLEN` is a type error. String
+reductions require C99; the compact profile retains its existing exclusion of
+dynamic string arrays.
+
+All three operations require a whole, named array operand. Array-valued
+expressions, slices, array-reference parameters and copies remain outside
+this subset. String reduction totals above `INT32_MAX` receive an explicit
+runtime diagnostic; this avoids the reference implementation's unqualified
+signed-length overflow. String concatenation additionally checks the target's
+address-space and allocation limits before copying any bytes.
 
 In a one-argument assignment, `LEFT$(s$)` replaces at most one less than the
 target's complete length, and `RIGHT$(s$)` replaces at most one character.

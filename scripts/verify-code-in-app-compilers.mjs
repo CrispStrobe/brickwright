@@ -42,7 +42,10 @@ try {
     await verify('Modula-2', output => `MODULE hello;\nFROM InOut IMPORT WriteString, WriteLn;\nBEGIN\n  WriteString('${output}'); WriteLn\nEND hello.`,
         ackRuns('Modula-2'));
     await verify('ACK BAS', output => `10 PRINT "${output}"\n20 END`, ackRuns('BASIC'));
-    await verify('📺 BAS', output => `PRINT "${output}"`,
+    await verify('📺 BAS', output => [
+        'DIM numbers%(1)', 'numbers%()=3,4',
+        `IF DIM(numbers%(),1)=1 AND SUM(numbers%())=7 THEN PRINT "${output}"`, 'END'
+    ].join('\n'),
         [['bw-basic-run', 'CrispBASIC interpreter'], ['bw-basic-cpm-compiled-run', 'CrispBASIC compiled']],
         page => page.getByTestId('bw-basic-profile').selectOption('crispbasic'));
     console.log('Cowgol, ACK, and CrispBASIC executed with the Code machine selector left at None / In-app.');

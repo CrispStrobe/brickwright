@@ -94,7 +94,7 @@ floating point with integer arithmetic.
 | --- | --- |
 | Values | Exact signed 32-bit default and `%` variables, even when C `int` is 16 bits; checked integer literals |
 | Arithmetic | Checked `+`, `-`, `*`, signed `DIV`/`MOD`, comparisons, bitwise operators and shifts with counts 0..31 |
-| Arrays | Static `DIM`, inclusive constant bounds, multidimensional indexing, checked access, repeated-DIM preservation, scalar fills and staged comma-separated initialization |
+| Arrays | Static `DIM`, inclusive constant bounds, multidimensional indexing, checked access, repeated-DIM preservation, scalar fills, staged comma-separated initialization, rank/upper-bound queries and checked signed32 numeric `SUM` |
 | Control flow | Inline/block `IF`, `CASE`, `FOR`, `WHILE`, `REPEAT`, matching `EXIT`, `END`/`QUIT` |
 | Output | Literal strings including Latin-1 bytes, integer `PRINT`, field widths, separators, hex, BBC-style nine-significant-digit default formatting and exact CRLF |
 | Storage | Static variables/arrays; no heap allocation, dynamic strings or recursive calls |
@@ -190,6 +190,29 @@ Use `--cc` for one build. A selected compiler must still produce the requested
 architecture, numeric ABI and executable format. The
 [freestanding guide](compiler-platforms/README.md) explains separate libc
 specs and extracted installations.
+
+The generic RV32 route has a pinned Linux x64 installer for xPack GNU RISC-V
+Embedded GCC 15.2.0-1, including the matching newlib and binary64 maths
+libraries. It verifies the release archive's SHA-256 before extraction and
+records the compiler and library identities:
+
+```sh
+sh scripts/install-riscv32-toolchain.sh "$PWD/.build/toolchains/riscv32"
+export RISCV_CC="$PWD/.build/toolchains/riscv32/bin/riscv-none-elf-gcc"
+export BW_BOARD_ROOT="$PWD/.build/bw-board"
+CRISPBASIC_REQUIRE_RISCV=1 node --test --test-name-pattern=RV32 tests/compiler-freestanding.test.mjs
+node scripts/verify-riscv32.mjs \
+  --toolchain-provenance .build/toolchains/riscv32/toolchain-provenance.json \
+  --output .build/direct/riscv32
+```
+
+`BW_BOARD_ROOT` must point to the exact `bw-board` revision in `pins.json`.
+The verifier produces ELF, raw BIN and image metadata, then executes the array
+query/reduction fixture twice from fresh, nonzero-filled machine memory. It
+checks exact output and successful exit, the existing instruction budget,
+actual stack bounds, unchanged executable bytes and reserved low memory.
+This qualifies the documented console-machine contract; it is separate from
+the ESP32-C3 board route and from physical RISC-V hardware.
 
 ```sh
 npm run test:compiler:targets

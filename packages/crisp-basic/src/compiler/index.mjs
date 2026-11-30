@@ -80,7 +80,7 @@ const unsupportedKeywords = [
     'ADVAL', 'COLOUR', 'COLOR', 'CLEAR',
     'ENVELOPE', 'ERL', 'ERR',
     'MOUSE', 'PRIVATE', 'POINT', 'POS',
-    'REPORT', 'SPC', 'SOUND', 'SUM', 'TAB', 'TINT',
+    'REPORT', 'SPC', 'SOUND', 'TAB', 'TINT',
     'TRACE', 'VPOS', 'WAIT'
 ];
 const delimitedKeywords = new Set([
@@ -107,6 +107,7 @@ const keywords = [
         'INPUT',
         'LINE',
         'DIM',
+        'SUM',
         'LOCAL',
         'DEF',
         'ENDPROC',
@@ -368,7 +369,14 @@ function tokenize(prepared, {dataExpression = false} = {}) {
             if (exponent)
                 throw new CompileError('a decimal exponent must be complete before a continuation boundary',
                     exponent, prepared.filename, 'unsupported-continuation');
-            const control = group.find(t => t.kind === 'keyword' && controls.has(t.value));
+            const control = group.find((t, index) => {
+                if (t.kind !== 'keyword' || !controls.has(t.value)) return false;
+                if (t.value !== 'DIM') return true;
+                // DIM at a statement boundary retains the declaration
+                // restriction; its array metadata expression uses nxt().
+                const previous = group.slice(0, index).findLast(t => t.kind !== 'continuation');
+                return !previous || (previous.kind === 'operator' && previous.value === ':');
+            });
             if (control)
                 throw new CompileError(`${control.value} on a continued logical line is outside the compiled continuation subset`,
                     marker, prepared.filename, 'unsupported-continuation');
@@ -410,6 +418,9 @@ const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
 function expressionTypes(node, functionTypes = null) {
     if (node.kind === 'string') return STRING_RESULT;
     if (['number', 'constant'].includes(node.kind)) return NUMBER_RESULT;
+    if (node.kind === 'array-query') return NUMBER_RESULT;
+    if (node.kind === 'array-reduce')
+        return node.name === 'SUM' && node.variable.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
     if (['builtin', 'variable'].includes(node.kind))
         return node.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
     if (node.kind === 'call') {
@@ -526,6 +537,46 @@ class Parser {
         this.expect(end);
         return out;
     }
+    wholeArrayOperand() {
+        const t = this.token;
+        if (t.kind !== 'name' || /^(PROC|FN)/.test(t.value))
+            this.error('array queries and reductions require a static whole-array operand', t, 'unsupported-array-query');
+        this.i++;
+        const open = this.token;
+        if (!this.take('(') || open.line !== t.line || open.column !== t.column + t.value.length)
+            this.error('array queries and reductions require adjacent name()', t, 'unsupported-array-query');
+        if (!this.is(')'))
+            this.error('array queries and reductions require empty array parentheses', this.token, 'unsupported-array-query');
+        const close = this.expect(')');
+        return {kind: 'variable', name: t.value, indices: [], endLine: close.line, close, t};
+    }
+    arrayDimension(t) {
+        // DIM's parentheses enclose the complete metadata query, including
+        // its optional axis. They are not ordinary expression parentheses.
+        if (this.take('(')) {
+            const query = this.arrayDimension(t);
+            query.endLine = this.expect(')').line;
+            return query;
+        }
+        const variable = this.wholeArrayOperand();
+        let axis = null;
+        // The reference checks the raw character immediately following ().
+        // A separated comma instead belongs to the containing PRINT/list.
+        if (this.is(',') && this.token.line === variable.close.line &&
+            this.token.column === variable.close.column + 1) {
+            this.i++;
+            axis = this.expression();
+        }
+        return {kind: 'array-query', variable, axis, endLine: this.tokens[this.i - 1].line, t};
+    }
+    arrayReductionOperand() {
+        if (this.take('(')) {
+            const variable = this.arrayReductionOperand();
+            this.expect(')');
+            return variable;
+        }
+        return this.wholeArrayOperand();
+    }
     primary(arrayInitializer = false) {
         const t = this.token;
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
@@ -556,6 +607,12 @@ class Parser {
         if (this.take('WIDTH')) {
             if (this.is('(')) this.error('WIDTH(string$) requires graphics and is outside the compiled subset', t);
             return {kind: 'constant', value: 'WIDTH', t};
+        }
+        if (this.take('DIM')) return this.arrayDimension(t);
+        if (this.take('SUM')) {
+            const name = this.take('LEN') ? 'SUMLEN' : 'SUM';
+            const variable = this.arrayReductionOperand();
+            return {kind: 'array-reduce', name, variable, endLine: this.tokens[this.i - 1].line, t};
         }
         if (t.kind === 'keyword' && functions.has(t.value)) {
             this.i++;
@@ -1373,6 +1430,32 @@ class Generator {
                 );
             case 'variable':
                 return this.temp(`cb_get(${this.pointer(e)})`);
+            case 'array-query': {
+                const array = this.fresh('array'), name = this.name(e.variable);
+                if (this.parser.hasContinuations) {
+                    this.emit(`cb_line = ${e.variable.t.line};`);
+                    this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("array not dimensioned");`);
+                    this.emit(`cb_line = ${e.variable.endLine};`);
+                }
+                // Axis evaluation can SWAP global arrays or temporarily
+                // localize the binding. Query the originally resolved shape.
+                this.emit(`cb_array ${array} = cb_array_snapshot(&${name});`);
+                const axis = e.axis && this.expression(e.axis);
+                const result = this.temp(axis ? `cb_array_dimension(&${array}, ${axis})`
+                    : `cb_integer_value((int64_t)${array}.dimensions)`);
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+                return result;
+            }
+            case 'array-reduce': {
+                const array = this.fresh('array'), name = this.name(e.variable);
+                if (this.parser.hasContinuations) {
+                    this.emit(`cb_line = ${e.variable.t.line};`);
+                    this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("array not dimensioned");`);
+                    this.emit(`cb_line = ${e.endLine};`);
+                }
+                this.emit(`cb_array ${array} = cb_array_snapshot(&${name});`);
+                return this.temp(`cb_array_sum(&${array}, ${e.name === 'SUMLEN' ? 1 : 0})`);
+            }
             case 'unary': {
                 const v = this.expression(e.value);
                 return this.temp(`cb_unary(${cstring(e.op)}, ${v})`);
