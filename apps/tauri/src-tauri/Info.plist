@@ -22,6 +22,18 @@
        strings, so both must be present or the app is killed on first access. -->
   <key>NSCameraUsageDescription</key>
   <string>Brickwright uses the camera for Video Sensing, photo projects such as LEGO scanners, and photographing costumes.</string>
+  <!-- Local compiler services may be configured on this machine. -->
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSExceptionDomains</key>
+    <dict>
+      <key>127.0.0.1</key>
+      <dict>
+        <key>NSExceptionAllowsInsecureHTTPLoads</key>
+        <true/>
+      </dict>
+    </dict>
+  </dict>
   <key>NSLocalNetworkUsageDescription</key>
   <string>Brickwright connects to a Mac on your local network to control a USB LEGO hub and to share selected projects and files.</string>
   <key>NSMicrophoneUsageDescription</key>

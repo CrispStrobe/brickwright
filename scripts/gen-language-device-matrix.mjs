@@ -123,6 +123,16 @@ list of qualified \`platform:language\` pairs). Cowgol targets can use a package
 toolchain or \`BW_COWGOL_COMPILE_ENDPOINT\` with \`BW_COWGOL_HOSTED_TARGETS\` (a
 comma-separated list of qualified compiler targets).
 
+## Python profiles in Code
+
+| Machine | Profile | Execution |
+| --- | --- | --- |
+| None / In-app | Skulpt | Browser worker |
+| Raspberry Pi Pico | MicroPython (Pico simulator) | RP2040 simulator |
+| Raspberry Pi Pico | MicroPython (Pico USB) | Physical board with MicroPython and a USB transport |
+| micro:bit | MicroPython (micro:bit simulator) | Built-in MicroPython simulator |
+| Calliope mini | MicroPython (Calliope compatible simulator) | Built-in micro:bit-compatible simulator |
+
 ## Devices: simulator engines and silicon transports
 
 | device | group | family | simulator runs | silicon accepts | overrides |
