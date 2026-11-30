@@ -413,7 +413,10 @@ export const DEVICES = Object.freeze([
                 '(test/i8086-export.test.mjs); a second, INDEPENDENT emulator is declared, not measured.'
         })]
     }),
+    // The AT bench has guest-specific Code routes in compiler-routes.js.
+    // It has no family of direct Blocks conversions in the legacy table.
     dev('i80386', 'Intel 80386 (AT bench)', '80386', 'i80386', {
+        programmable: false,
         pickerEmulator: 'i80386',
         sim: [eng('i80386', ['exe', 'img'], {note: 'FreeDOS/VGA guest with DPMI for protected-mode executables'})],
         silicon: []
@@ -799,13 +802,6 @@ export const CELLS = Object.freeze({
             lowered: [via('asm')]
         },
         micropython: {native: no('no-port', 'no MicroPython for the 8086'), lowered: [via('asm'), via('c')]}
-    },
-    i80386: {
-        ...Object.fromEntries(LANGUAGES.map(({id}) => [id, {
-            native: id === 'pseudocode' ? AST : no('no-port', 'the 386 bench uses DOS guest-specific Code profiles'),
-            lowered: []
-        }])),
-        c: {native: shipped('exe', 'ACK C (WASM) · FreeDOS 386', 'local'), lowered: []}
     },
     // RISC-V: two local roads, both measured in bw-board (riscv-asm.test.mjs
     // runs assembled programs on the core; riscv-cc-wasm.test.mjs compiles C
