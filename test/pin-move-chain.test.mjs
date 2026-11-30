@@ -112,6 +112,7 @@ export const SEALED_STUDY_FILES = Object.freeze({
     // Completed compiler qualification and this adoption's historical measurements.
     'docs/validation/crispbasic-composed-compiler-20261128/qualification.json': 'e069e6a7a23cd0fc819a8bb14a1dc603a85a2d0aa51f8d9e39a8bb557a116e68',
     'docs/receipts/crispbasic-refresh-20261129/adoption-local.json': 'c6707f8752514b5f2da155dc3d0eac2ae93de52f7049cf3a29b188288049e910',
+    'docs/receipts/crispbasic-refresh-20261129/adoption-package.log': 'af43ba2bc16fa1346adb6fb96fc767adf3924178fe86f62aae2ee29ef12075bc',
     'docs/receipts/crispbasic-refresh-20261129/baseline-compiler-core.json': 'bc7eb107a58ce703d2a527fcfa39c5b3953da1ab2f02061bf77d31bea25c605d',
     'docs/receipts/crispbasic-refresh-20261129/consumer-audit.json': 'c09ba96326719f065ac192448ac7bf0c89ae37b7c94016314215f17baa75943f',
     'docs/receipts/crispbasic-refresh-20261129/runtime-payload-correction.json': '19adcba1d1fea49998dda2fa105d4edaadc6343be03ee21b8615335ec84c3db7',
