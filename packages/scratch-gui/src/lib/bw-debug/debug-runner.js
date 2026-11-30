@@ -3426,9 +3426,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 listener?.(byte & 0xff);
             };
             result.adapter.onSerial = callback => { listener = callback; };
-            delete result.adapter.sendSerial;
         }
         wireMachineBench(result, createDebugSession);
+        if (latch) delete runner.sendSerial;
         if (blink) {
             const port = targetOpts.config.ports.find(device => device.kind === 'latch' && device.at === 0);
             const latch = result.adapter.machine.chips[port.name];

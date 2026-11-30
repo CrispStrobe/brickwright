@@ -57,9 +57,10 @@ try {
     await page.getByTestId('bw-code-examples-picker')
         .getByRole('button', {name: 'Double a number by adding it to itself', exact: true}).click();
     await cp1.getByText(/LDA value/).waitFor();
+    assert.equal(await runOptions.inputValue(), 'cp1', await runOptions.locator('option').allTextContents());
     await page.getByTestId('bw-code-primary-run').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-cp1-widget-slot] [data-cp1-digit]'))
-        .some(digit => digit.getAttribute('data-segments') !== '0'));
+        .slice(-2).map(digit => digit.getAttribute('data-segments')).join(',') === '102,91');
     assert.equal(await cp1.isVisible(), true);
     assert.equal(await output.count(), 0);
     assert.equal(await picker.inputValue(), 'kosmos-cp1');

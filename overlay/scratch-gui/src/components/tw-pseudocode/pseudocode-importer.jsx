@@ -10736,7 +10736,7 @@ ${document.code}` : document.code;
                 <Icon name="from-blocks" />
             </button>
         </div>;
-        const controls = renderCodeControls(true);
+        const controls = machine ? null : renderCodeControls(true);
         const primary = collectCodeToolbarActions(controls);
         const runStage = () => this.runStagePseudocode();
         if (!machine && this.state.lang === 'pseudocode') {
