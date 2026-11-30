@@ -10,7 +10,7 @@ import {balancedFrom} from './helpers/js-scope.mjs';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
-import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryLicenseUrl, libraryMedia, loadLibraryFloppy, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {localAtBiosMachine} from '../overlay/scratch-gui/src/lib/bw-machines/local-freedos-vga.js';
 
 test('the night-light browser gate inspects the complete bounded part element', () => {
@@ -554,4 +554,31 @@ test('GrafX2 boots on the 386 with required DOS and mouse packages and an option
     assert.equal(header.getUint32(10, true), 54 + 16 * 4);
     assert.deepEqual([...bmp.subarray(header.getUint32(10, true))].filter(index => index === 1).length, 13);
     await assert.rejects(createGrafx2Machine(new Blob()), /Choose 120m\/x86BOOT.img/);
+});
+
+test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', async t => {
+    const item = libraryMedia.find(entry => entry.id === 'gwbasic-dos');
+    assert.equal(item.machine, 'i8086');
+    assert.match(item.revision, /^[a-f0-9]{40}$/);
+    const manifestUrl = new URL('brickwright-media.json', libraryLicenseUrl(item));
+    const bytes = new Uint8Array(720 * 1024);
+    const image = {url: 'gwbasic-720.img', sha256: await sha256Hex(bytes)};
+    const geometry = {cylinders: 80, heads: 2, sectors: 9, bytesPerSector: 512};
+    t.mock.method(globalThis, 'fetch', async url => {
+        if (String(url) === manifestUrl.href) return Response.json({
+            title: item.title, machine: item.machine, license: item.license, boot: true,
+            machineConfig: 'PCXT8086', slots: {floppy: image}, floppy: {geometry},
+            widgets: [{name: 'screen', type: 'simplevga', source: 'video'}]
+        });
+        assert.equal(String(url), new URL(image.url, manifestUrl).href);
+        return new Response(bytes);
+    });
+    const config = await openLibraryMedia(item);
+    const {detail} = await runMachineConfig(config, {dispatch () {}});
+    assert.equal(detail.kind, 'i8086');
+    assert.equal(detail.slotId, 'floppy');
+    assert.deepEqual(detail.geometry, geometry);
+    assert.equal(detail.widgets[0].source, 'video');
+    bytes[100] = 1;
+    await assert.rejects(runMachineConfig(config, {dispatch () { assert.fail('Tampered disk was dispatched'); }}), /sha256 mismatch/);
 });
