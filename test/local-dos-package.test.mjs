@@ -172,10 +172,12 @@ function crossChooser (phase = 'file') {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
+    const launchStart=manager.indexOf('    const launch = async'),launchEnd=manager.indexOf('    const [lessonBusy',launchStart);
+    assert.ok(launchStart>=0&&launchEnd>launchStart);
     const lessonStart=manager.indexOf('    const runLesson = async'),lessonEnd=manager.indexOf('\n    };',lessonStart)+7;
-    const rawExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
-    const savedExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\} data-testid="bw-mm-run"/)?.[1];
-    const freeExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*\n\s*data-testid="bw-mm-free386-run"/)?.[1];
+    const rawExpression=manager.match(/onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
+    const savedExpression=manager.match(/onClick=\{(.+)\} style=\{primary\} data-testid="bw-mm-run"/)?.[1];
+    const freeExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*(?:disabled=\{[^}]+\}\s*)?data-testid="bw-mm-free386-run"/)?.[1];
     const lessonExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*\n\s*disabled=\{lessonBusy/)?.[1];
     const closeExpression=manager.match(/<button onClick=\{(.+)\} style=\{btn\} data-testid="bw-mm-close"/)?.[1];
     assert.ok(rawExpression&&savedExpression&&freeExpression&&lessonExpression&&closeExpression);
@@ -183,10 +185,13 @@ function crossChooser (phase = 'file') {
     // rewriting it. In V1 neither exists and actual close callback is direct.
     const prefixStart=manager.indexOf('    const invalidateDosPackage =');
     const prefix=prefixStart>=0?manager.slice(prefixStart,first):'';
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
-        dosPackageOwner:owner,controllerRequest,setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+        dosPackageOwner:owner,controllerRequest,mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
-        onRun:async cfg=>calls.push(cfg),onClose:()=>closes.push(true),
+        onRun:async (cfg,options)=>{
+            if(cfg.kind==='raw') await options.fetcher({url:'local-media:disk'});
+            calls.push(cfg);
+        },onClose:()=>closes.push(true),
         localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,text:'',
         freeMedia:{floppy:{arrayBuffer:()=>otherGate.promise}},freeNativeBlocks:false,localFreedosVgaMachine:()=>({kind:'free'}),defaultImageFetcher:()=>{throw Error('no fallback');},
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}}

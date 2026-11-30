@@ -320,15 +320,28 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
+        const request = new AbortController();
+        mediaLaunch.current = request;
+        const {signal} = request;
+        setLaunching(cfg.id);
         try {
-            const result = await onRun?.(cfg, opts);
+            const result = await onRun?.(cfg, {...opts, signal});
+            if (signal.aborted || result === false || result?.mode === 'cancelled') return;
             if (result?.mode === 'wired') {
                 if (!onOpenExample) throw new Error('Circuit editor unavailable');
                 const id = result.activated.circuit.ref.replace(/^circuits\//, '');
-                if (await onOpenExample(id, false) === false) return;
+                if (await onOpenExample(id, false) === false || signal.aborted) return;
             }
-            if (onClose) onClose();
-        } catch (e) { setStatus(e.message); }
+        } catch (error) {
+            if (!signal.aborted) setStatus(error.message);
+            return;
+        } finally {
+            if (mediaLaunch.current === request) {
+                mediaLaunch.current = null;
+                setLaunching(null);
+            }
+        }
+        onClose?.();
     };
     const runLocal = async () => {
         try {
@@ -337,9 +350,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const cfg = localDosboxMachine({confText,
                 fileName: localDisk.name, byteLength: localDisk.size,
                 nativeBlocks: localNativeBlocks});
-            const bytes = new Uint8Array(await localDisk.arrayBuffer());
-            await run(cfg, {fetcher: ref => ref.url === 'local-media:disk'
-                ? Promise.resolve({bytes}) : defaultImageFetcher(ref)});
+            await run(cfg, {fetcher: async (ref, options) => ref.url === 'local-media:disk'
+                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)});
         } catch (e) { setStatus(e.message); }
     };
     const selectDosPackage = file => {
@@ -380,10 +392,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runBios = async () => {
         try {
             const cfg = localAtBiosMachine(freeMedia);
-            await run(cfg, {fetcher: async ref => {
+            await run(cfg, {fetcher: async (ref, options) => {
                 const file = ref.url === 'local-media:bios' ? freeMedia.bios :
                     ref.url === 'local-media:vga-rom' ? freeMedia.vgaRom : null;
-                return file ? {bytes: new Uint8Array(await file.arrayBuffer())} : defaultImageFetcher(ref);
+                return file ? {bytes: new Uint8Array(await file.arrayBuffer())} : defaultImageFetcher(ref, options);
             }});
         } catch (error) { setStatus(error.message); }
     };
@@ -678,15 +690,18 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     {group.bios && <MachineEntry title="386 AT BIOS" infoPrefix={infoPrefix}
                                         info="Start the virtual 386 with the bundled BIOS and no boot disk."
                                         actions={<button type="button" style={primary} data-testid="bw-mm-at-bios-run"
+                                            disabled={launching !== null || lessonBusy !== null}
                                             onClick={runBios}>Start 386</button>} />}
                                     {group.graphics && <MachineEntry
                                         title={/^de/i.test(locale) ? 'Grafiktest' : 'Graphics test'} actions={
                                             <button type="button" style={primary} data-testid={`bw-mm-8086-${group.graphics[1]}`}
+                                                disabled={launching !== null || lessonBusy !== null}
                                                 onClick={() => runVirtual8086(...group.graphics)}>{t('run')}</button>
                                         } />}
                                     {group.virtual.map(([label, name, profile]) =>
                                         <MachineEntry key={name} title={label} actions={
                                             <button type="button" style={primary} data-testid={`bw-mm-8086-${name}`}
+                                                disabled={launching !== null || lessonBusy !== null}
                                                 onClick={() => runVirtual8086(label, name, profile)}>{t('run')}</button>
                                         } />)}
                                     {group.presets.length > 0 && <section aria-label={t('wiredFirmware')} data-testid="bw-mm-wired-presets">
@@ -746,7 +761,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {title} · {modeBadge(m.executionMode)}
                                                 {m.cpu?.variant ? ` · ${m.cpu.variant}` : ''}
                                             </>} actions={<>
-                                                <button onClick={() => {invalidateDosPackage(); return run(m);}} style={primary} data-testid="bw-mm-run">{t('run')}</button>
+                                                <button disabled={launching !== null || lessonBusy !== null}
+                                                    onClick={() => {invalidateDosPackage(); return run(m);}} style={primary} data-testid="bw-mm-run">{t('run')}</button>
                                                 <button onClick={() => dup(m.id)} style={btn}>{t('dup')}</button>
                                                 <button onClick={() => del(m.id)} style={{...btn, color: '#b91c1c'}}>{t('del')}</button>
                                             </>}>
@@ -1052,7 +1068,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     {group.local && <div data-testid="bw-mm-local-386" aria-label={t('local386')}>
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             info={t('localDosInfo')}
-                                            actions={<button onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
+                                            actions={<button disabled={launching !== null || lessonBusy !== null}
+                                                onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
                                                 data-testid="bw-mm-local-run">{t('bootDisk')}</button>}>
                                             <div style={fieldsStyle}>
                                                 <label>{t('diskImage')}{' '}
@@ -1092,6 +1109,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     disabled={launching !== null || (!mediaAllowed && !freeMedia.hdd && !freeMedia.floppy)}
                                                     data-testid="bw-mm-free386-run">{t('bootFreeDos')}</button>
                                                 {(freeMedia.bios || freeMedia.vgaRom) && <button type="button" style={btn}
+                                                    disabled={launching !== null || lessonBusy !== null}
                                                     onClick={runBios}>{t('bootBios')}</button>}
                                             </>}>
                                             <div style={fieldsStyle}>
