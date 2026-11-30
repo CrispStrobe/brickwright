@@ -164,10 +164,10 @@ test('new proof families remain selected when a PR also changes another browser 
     const bindings = [...body(tier).matchAll(/^          (NEED_[A-Z0-9_]+): \$\{\{ steps\.files\.outputs\.scope_([a-z0-9]+) \}\}$/gm)];
     const ctx = loadContext(ROOT);
     const cwd = scratch('bw-proof-scope-');
-    const execute = (text, needed) => {
+    const execute = (text, needed, {full = false} = {}) => {
         const output = path.join(cwd, 'github-output');
         writeFileSync(output, '');
-        const env = {...process.env, EVENT: 'pull_request', ACTION: 'synchronize', LABEL: '', HAS_FULL: 'true', DOCS_ONLY: 'false', GITHUB_OUTPUT: output};
+        const env = {...process.env, EVENT: 'pull_request', ACTION: 'synchronize', LABEL: '', HAS_FULL: String(full), HAS_BUILD: 'false', HAS_BROWSER: String(!full), DOCS_ONLY: 'false', GITHUB_OUTPUT: output};
         for (const [, key, shard] of bindings) env[key] = String(needed.includes(shard));
         const result = spawnSync('/bin/bash', ['-c', text], {cwd, env, encoding: 'utf8', timeout: 5000});
         assert.equal(result.status, 0, result.stderr);
@@ -183,6 +183,12 @@ test('new proof families remain selected when a PR also changes another browser 
             const selected = execute(shell, [shard, other]);
             assert.equal(selected[family], 'true', `${shard}: mixed change must retain its family`);
             assert.equal(selected[other], 'true');
+            assert.equal(selected.fast, 'false', 'scoped browser selection does not add the build tier');
+            const expanded = execute(shell, [shard], {full: true});
+            for (const requested of ['heavy', 'light', 'robotlab', 'fpga']) {
+                assert.equal(expanded[requested], 'true', `${shard}: explicit full selection retains ${requested}`);
+            }
+            assert.equal(expanded.fast, 'true', 'full selection also retains the integrated build tier');
             const clause = family === 'light' ? 'NEED_LIGHTCAD1' : 'NEED_ROBOTVIEW';
             const missingAggregation = shell.split('\n').filter(line => !line.startsWith('if ') || !line.includes(clause)).join('\n');
             assert.notEqual(missingAggregation, shell, 'mutation removes actual tier aggregation');

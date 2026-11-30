@@ -114,7 +114,9 @@ function referenceFixture (src) {
     )();
     const supported = readConstant('SUPPORTED', '{', '}');
     const syntax = readConstant('SYNTAX', '[', ']');
-    const method = 'renderCodeInfo (machine) ' + scopeAfter(src, 'renderCodeInfo (machine)');
+    const interpreter = 'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state)';
+    const method = interpreter + ' ' + scopeAfter(src, interpreter) + '\n' +
+        'renderCodeInfo (machine) ' + scopeAfter(src, 'renderCodeInfo (machine)');
     const code = babel.transformSync('class ReferenceView {' + method + '}', {
         babelrc: false, configFile: false,
         presets: [[require('@babel/preset-react'), {runtime: 'classic'}]]

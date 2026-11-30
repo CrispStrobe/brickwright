@@ -5,17 +5,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const method = name => {
-    const begin = source.indexOf(`\n    ${name} (`);
-    assert.ok(begin >= 0, name);
-    const end = source.indexOf('\n    }\n', begin);
-    return source.slice(begin + 1, end + 6).trim();
-};
 const hasOpen = source.includes('\n    openEmptyTab (');
-const body = [method('switchTab'), ...(hasOpen ? [method('openEmptyTab')] : [])].join('\n');
+const body = ['async switchTab (to) {', ...(hasOpen ? ['openEmptyTab (to) {'] : [])]
+    .map(signature => codeEditorMethod(source, signature)).join('\n');
 const Pane = codeDocumentEditorClass(source, body);
 const pane = (deriveResult) => {
     const p = new Pane();

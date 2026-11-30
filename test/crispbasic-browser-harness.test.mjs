@@ -74,6 +74,64 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     return new Editor({source: 'PRINT "before"\n'});
 }
 
+function initialRenderBindings (editor, source = generated) {
+    const start = source.indexOf('    render() {');
+    const body = start + '    render() {'.length;
+    const end = source.indexOf('        return <main>', body);
+    assert.ok(start >= 0 && end > body, 'the actual generated render initializer must be present');
+    assert.match(source.slice(end), /mikeosBasic \? '▶ MikeOS BASIC' : this\.L\.runBasic/,
+        'the extracted BASIC Run control must still read the guest-profile binding');
+    assert.match(source.slice(end), /\{showBasicVdu \? \(/,
+        'the extracted output must still read the actual VDU visibility binding');
+    // Execute the generated render locals, without replacing the production
+    // profile expression or requiring a JSX compiler in this Node-only gate.
+    return new Function(source.slice(body, end) + '\nreturn {mikeosBasic, showBasicVdu};').call(editor);
+}
+
+test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
+    const editor = shell();
+    for (const program of [undefined, {}, {basicProfile: 'mikeos'}, {basicProfile: 'pico-bbcbasic'}]) {
+        editor.state.libraryProgram = program;
+        assert.equal(initialRenderBindings(editor).mikeosBasic, program?.basicProfile);
+    }
+});
+
+test('the browser render control rejects a missing guest-profile binding or production declaration', () => {
+    const binding = '        const mikeosBasic = this.state.libraryProgram?.basicProfile;';
+    assert.equal(generated.split(binding).length, 2, 'the shell must include the one actual declaration');
+    assert.equal(editorSource.split(binding).length, 2, 'the declaration must be unique in the production editor');
+    const missingBinding = generated.replace(binding, '');
+    assert.throws(() => initialRenderBindings(shell(missingBinding), missingBinding),
+        error => error instanceof ReferenceError && error.message === 'mikeosBasic is not defined');
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
+        /CrispBASIC editor harness boundary changed: const mikeosBasic =/);
+});
+
+test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {
+    const editor = shell();
+    for (const [lang, basicIsBbc, basicRawOutput, expected] of [
+        ['basic', true, '', false], ['basic', true, 'plain text\r\n\t', false],
+        ['basic', true, '\x0c', true], ['basic', false, '\x0c', false],
+        ['python', true, '\x0c', false]
+    ]) {
+        Object.assign(editor.state, {lang, basicIsBbc, basicRawOutput});
+        assert.equal(initialRenderBindings(editor).showBasicVdu, expected);
+    }
+});
+
+test('the browser render control rejects a missing VDU binding or production declaration', () => {
+    const first = editorSource.indexOf('        const showBasicVdu = ');
+    const last = editorSource.indexOf('        const codeInput = ', first);
+    assert.ok(first >= 0 && last > first);
+    const binding = editorSource.slice(first, last);
+    assert.equal(generated.split(binding).length, 2, 'the complete production VDU predicate must be included once');
+    const missingBinding = generated.replace(binding, '');
+    assert.throws(() => initialRenderBindings(shell(missingBinding), missingBinding),
+        error => error instanceof ReferenceError && error.message === 'showBasicVdu is not defined');
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
+        /CrispBASIC editor harness boundary changed: const showBasicVdu =/);
+});
+
 test('the browser shell edits BASIC through the actual authored document', () => {
     const editor = shell();
     editor.setActiveCode('PRINT "after"\n');

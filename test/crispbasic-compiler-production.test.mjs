@@ -35,7 +35,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     const events = [], responses = [], omittedModules = [], record = {};
     const evidence = {requests: [], otherEngines: [], workers: []};
     let authored = '', lang = 'pseudocode', device = '', profile = 'bbc', generated = '', status = '';
-    let fileMenu = false, codeMenu = false, pendingDownload;
+    let fileMenu = false, codeActionsMenu = false, pendingDownload;
     const window = {__brickwrightStore: {getState: () => ({scratchGui: {vm: {toJSON: () => project}}})}};
     const page = {
         on(name, callback) { assert.equal(name, 'response'); responses.push(callback); },
@@ -50,12 +50,13 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
             };
             if (id === 'bw-code-actions-trigger') return {async click() {
                 assert.equal(lang, 'basic');
-                codeMenu = true;
-                events.push('open:Code actions');
+                codeActionsMenu = !codeActionsMenu;
+                events.push(`menu:${codeActionsMenu ? 'open' : 'close'}`);
             }};
             if (id === 'bw-basic-compile-menu') return {async click() {
-                assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99'); assert.equal(codeMenu, true);
-                codeMenu = false;
+                assert.equal(codeActionsMenu, true, 'the Code actions menu must open before Compile BASIC');
+                assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99');
+                codeActionsMenu = false;
                 events.push('click:Compile BASIC');
                 // The driver's simulated control boundary still executes the
                 // real adapter and exact locked compiler package.
@@ -120,7 +121,8 @@ test('Compile BASIC is the mandatory fifteenth complete-editor production scenar
 test('the public compiler proof checks all loaded locked bytes, complete C download and retained BASIC', async t => {
     const f = await fixture(t);
     await f.run();
-    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'open:Code actions', 'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
+    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'menu:open',
+        'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
     assert.equal(f.record.compiler.commit, f.manifest.source.commit);
     assert.deepEqual(f.record.compiler.modules.map(entry => entry.path),
         Object.keys(f.manifest.files).filter(name => name.endsWith('.mjs')));
@@ -134,6 +136,19 @@ test('the production proof refuses an omitted public compiler click', async t =>
     const f = await fixture(t, {script: method.replace(needle, '')});
     await assert.rejects(f.run(), /public Compile BASIC click must complete first/);
 });
+
+for (const name of ['omitted', 'late']) {
+    test(`the production proof refuses an ${name === 'omitted' ? 'omitted' : 'out-of-order'} Code actions menu click`, async t => {
+        const open = "    await page.getByTestId('bw-code-actions-trigger').click();\n";
+        const compile = "    await page.getByTestId('bw-basic-compile-menu').click();\n";
+        assert.equal(method.split(open + compile).length, 2);
+        const f = await fixture(t, {script: method.replace(open + compile,
+            name === 'omitted' ? compile : compile + open)});
+        await assert.rejects(f.run(), /Code actions menu must open before Compile BASIC/);
+        assert.equal(f.events.includes('click:Compile BASIC'), false,
+            'a closed menu must refuse before executing the real compiler');
+    });
+}
 
 test('the production proof cannot silently select the browser interpreter instead of C99', async t => {
     const needle = "await profile.selectOption('bbc-c99');";

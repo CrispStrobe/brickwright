@@ -14,18 +14,44 @@ import {judge, floorMajor} from '../scripts/check-node.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const PREFLIGHT = path.join(ROOT, 'scripts', 'check-node.mjs');
+const workflow = readFileSync(path.join(ROOT, '.github', 'workflows', 'build.yml'), 'utf8');
+const runtimeJobs = new Map([['basic', 24], ['build', 24], ['unit', 22]]);
+const workflowJobs = yml => new Map([...yml.matchAll(/^  ([a-z][\w-]*):\n([\s\S]*?)(?=^  [a-z][\w-]*:\n|(?![\s\S]))/gm)]
+    .map(m => [m[1], m[2]]));
+const assertWorkflowRuntimes = yml => {
+    const jobs = workflowJobs(yml);
+    for (const name of runtimeJobs.keys()) assert.ok(jobs.has(name), `${name} runtime contract must be checked`);
+    for (const [name, job] of jobs) {
+        // Source checks and Pages builds use Node 24; unit tests retain the supported Node 22 floor.
+        const versions = [...job.matchAll(/node-version:\s*(\d+)/g)].map(m => Number(m[1]));
+        if (runtimeJobs.has(name)) assert.equal(versions.length, 1, `${name} must select one Node runtime`);
+        for (const version of versions) assert.equal(version, runtimeJobs.get(name) ?? 22, `${name} Node runtime`);
+    }
+};
 
 test('package.json declares the Node floor CI runs on, and .nvmrc agrees', () => {
     assert.equal(floorMajor(pkg.engines.node), 22, `engines.node is "${pkg.engines.node}"`);
     assert.equal(readFileSync(path.join(ROOT, '.nvmrc'), 'utf8').trim(), '22');
-    const yml = readFileSync(path.join(ROOT, '.github', 'workflows', 'build.yml'), 'utf8');
-    const jobs = new Map([...yml.matchAll(/^  ([a-z][\w-]*):\n([\s\S]*?)(?=^  [a-z][\w-]*:\n|(?![\s\S]))/gm)].map(m => [m[1], m[2]]));
-    assert.ok(jobs.has('build') && jobs.has('unit'), 'both runtime contracts must be checked');
-    for (const [name, job] of jobs) {
-        // Pages builds use Node 24; unit tests still exercise the supported Node 22 floor.
-        const versions = [...job.matchAll(/node-version:\s*(\d+)/g)].map(m => Number(m[1]));
-        if (name === 'build' || name === 'unit') assert.equal(versions.length, 1, `${name} must select one Node runtime`);
-        for (const version of versions) assert.equal(version, name === 'build' ? 24 : 22, `${name} Node runtime`);
+    assertWorkflowRuntimes(workflow);
+});
+
+test('actual workflow runtime contracts reject wrong, absent and duplicate selections', () => {
+    const jobs = workflowJobs(workflow);
+    for (const [name, version] of runtimeJobs) {
+        const job = jobs.get(name);
+        assert.equal(workflow.split(job).length, 2, `${name}: unique actual job`);
+        const setups = [...job.matchAll(/^      - uses: actions\/setup-node@[^\n]+\n        with: \{\s*node-version: \d+\s*\}/gm)];
+        assert.equal(setups.length, 1, `${name}: unique actual runtime setup`);
+        const setup = setups[0][0];
+        for (const [reason, mutant] of [
+            ['wrong version', workflow.replace(job, job.replace(`node-version: ${version}`, `node-version: ${version === 24 ? 22 : 24}`))],
+            ['absent selection', workflow.replace(job, job.replace(setup, ''))],
+            ['duplicate selection', workflow.replace(job, job.replace(setup, `${setup}\n${setup}`))],
+            ['absent job', workflow.replace(`\n  ${name}:\n`, `\n  missing-${name}:\n`)]
+        ]) {
+            assert.notEqual(mutant, workflow, `${name}: ${reason} must change the actual workflow`);
+            assert.throws(() => assertWorkflowRuntimes(mutant), {name: 'AssertionError'}, `${name}: ${reason}`);
+        }
     }
 });
 
