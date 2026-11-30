@@ -257,6 +257,12 @@ export async function compileCowgol (code, target, {fetcher = globalThis.fetch, 
         (endpoint !== COWGOL_COMPILE_ENDPOINT || hostedCowgolAvailable(target));
     if (!useLocal && !hosted) throw new Error('Hosted Cowgol compilation is unavailable in this build.');
     if (typeof code !== 'string' || !code.trim()) throw new Error('Write a Cowgol program first.');
+    // Earlier Brickwright examples opened with brickwright.coh alone. Supply
+    // the standard prelude on that line so saved drafts retain diagnostic line numbers.
+    if (!/^[ \t]*include[ \t]+"cowgol\.coh"[ \t]*;/m.test(code)) {
+        code = code.replace(/^([ \t]*)(include[ \t]+"brickwright\.coh"[ \t]*;)/m,
+            '$1include "cowgol.coh"; $2');
+    }
     if (new TextEncoder().encode(code).byteLength > 256 * 1024) throw new Error('Cowgol source exceeds 256 KiB.');
     const request = {language: 'cowgol', code, target, format: spec.format};
     let out;

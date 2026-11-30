@@ -74,7 +74,9 @@ test('every shipped in-app Cowgol example compiles and prints on both CP/M profi
     const local = createCowgolWasmToolchain({bundledBase});
     for (const example of examples.filter(item => item.language === 'cowgol')) {
         for (const target of ['z80-cpm', 'i8080-cpm']) {
-            const {bytes, route} = await compileCowgol(example.source, target, {
+            const source = target === 'z80-cpm' ?
+                example.source.replace('include "cowgol.coh";\n', '') : example.source;
+            const {bytes, route} = await compileCowgol(source, target, {
                 local, fetcher: () => assert.fail('expected the bundled Cowgol toolchain')
             });
             assert.equal(route, 'wasm');
