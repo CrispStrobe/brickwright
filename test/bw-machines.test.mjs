@@ -779,8 +779,50 @@ test('the steerer drains a real keyboard widget FIFO into keyIn', () => {
     // FIFO now empty → a further drain sends nothing.
     sched.flush();
     assert.equal(steer.keysSent, expected.length);
+    panel.renameWidget('kbd', 'Renamed keyboard');
+    panel.pushKeyboardKey('Renamed keyboard', 97);
+    sched.flush();
+    assert.deepEqual(sent, [...expected, 0x1e, 0x9e]);
     steer.stop();
     assert.equal(steer.running, false);
+});
+
+test('the machine keyboard survives a rename and ignores another keyboard with the old name', () => {
+    const panel = new ControllerPanel();
+    const sent = [];
+    const steer = createKeyboardSteer({
+        panel, widget: {name: 'PC keyboard', type: 'keyboard'}, transient: true, keyIn: sc => sent.push(sc)
+    });
+
+    panel.renameWidget('PC keyboard', 'Guest keys');
+    panel.addWidget('PC keyboard', 'keyboard');
+    panel.pushKeyboardKey('Guest keys', 65);
+    panel.pushKeyboardKey('PC keyboard', 66);
+
+    assert.equal(steer.tick(), 4);
+    assert.deepEqual(sent, [0x2a, 0x1e, 0x9e, 0xaa]);
+    assert.equal(panel.hasKeyboardInput('PC keyboard'), true);
+    steer.stop();
+    assert.equal(panel.getWidget('Guest keys'), null);
+    assert.equal(panel.readKeyboardKey('PC keyboard'), 66);
+});
+
+test('a declared or pre-existing machine keyboard stays on the Controller after stop', () => {
+    const panel = new ControllerPanel();
+    panel.addWidget('PC keyboard', 'keyboard');
+    const makeSteer = (name, transient) => createKeyboardSteer({
+        panel, widget: {name, type: 'keyboard'}, transient, keyIn () {}
+    });
+    const preExisting = makeSteer('PC keyboard', true);
+    const declared = makeSteer('Declared keyboard', false);
+    panel.pushKeyboardKey('PC keyboard', 65);
+    panel.pushKeyboardKey('Declared keyboard', 66);
+    assert.equal(preExisting.tick(), 4);
+    assert.equal(declared.tick(), 4);
+    preExisting.stop();
+    declared.stop();
+    assert.ok(panel.getWidget('PC keyboard'));
+    assert.ok(panel.getWidget('Declared keyboard'));
 });
 
 test('a declared 65C02 gray framebuffer reaches Controller through the machine handoff', async () => {

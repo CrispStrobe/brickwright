@@ -804,17 +804,8 @@ const GUIComponent = props => {
                 ? p.widget
                 : (typeof p.name === 'string' ? {name: p.name, type: 'keyboard'} : null);
             if (!keyIn || !widget) return;
-            // Ensure the input widget exists before draining it.
-            if (typeof controllerPanel.getWidget === 'function' &&
-                !controllerPanel.getWidget(widget.name) &&
-                typeof controllerPanel.addWidget === 'function') {
-                try {
-                    controllerPanel.addWidget(widget.name, widget.type || 'keyboard',
-                        widget.config || {}, widget.layout || {});
-                } catch (err) { /* already there */ }
-            }
             stopKbd();
-            steer = createKeyboardSteer({panel: controllerPanel, widgetName: widget.name, keyIn});
+            steer = createKeyboardSteer({panel: controllerPanel, widget, keyIn, transient: p.transient});
             steer.start();
         };
         const start = payload => {

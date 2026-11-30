@@ -577,9 +577,7 @@ class DebugPanel extends React.Component {
         }
         if (io) this._installPcController(runner, {displayName: screen?.name,
             blinkLed: e.detail.wiredExample === true,
-            generatedDisplay: Boolean(displayName && screen?.name === displayName),
-            keyboardName: runner.keyIn && !(Array.isArray(widgets) && widgets.some(w => w && w.source === 'keyIn'))
-                ? 'PC keyboard' : null});
+            generatedDisplay: Boolean(displayName && screen?.name === displayName)});
         const hasBbcKeyboard = machineConfig6502?.chips?.some(chip => chip.kind === 'bbcvideo');
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
@@ -599,14 +597,13 @@ class DebugPanel extends React.Component {
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
-        const kbd = (Array.isArray(widgets)
-            ? widgets.find(w => w && w.source === 'keyIn') : null) ||
-            (io && runner.keyIn ? {name: 'PC keyboard', type: 'keyboard',
-                layout: {x: 8, y: 8, w: 266}} : null);
+        const declaredKeyboard = Array.isArray(widgets) ? widgets.find(w => w && w.source === 'keyIn') : null;
+        const kbd = declaredKeyboard || (io && runner.keyIn ? {name: 'PC keyboard', type: 'keyboard',
+            layout: {x: 8, y: 8, w: 266}} : null);
         if (kbd && typeof runner.keyIn === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwSteerMachineKeyboard === 'function') {
-            window.bwSteerMachineKeyboard({keyInFn: sc => runner.keyIn(sc), widget: kbd});
+            window.bwSteerMachineKeyboard({keyInFn: sc => runner.keyIn(sc), widget: kbd, transient: !declaredKeyboard});
         }
         // A machine with a sound chip plays through the browser speakers: its
         // audio() (an array of {hz,on} voices) drives Web Audio (design §4.5).
@@ -1371,7 +1368,7 @@ class DebugPanel extends React.Component {
         setCircuitView({fullWidth: false, dock: 'controller'});
     }
 
-    _installPcController (runner, {displayName, generatedDisplay, keyboardName, blinkLed}) {
+    _installPcController (runner, {displayName, generatedDisplay, blinkLed}) {
         const runtime = this.props.vm?.runtime;
         const panel = runtime?.controllerPanel;
         if (!panel) return;
@@ -1381,9 +1378,7 @@ class DebugPanel extends React.Component {
         let syncPcSwitch;
         let gpioWidget;
         let ownedGpio;
-        const created = new Set();
-        if (generatedDisplay && !panel.getWidget(displayName)) created.add(displayName);
-        if (keyboardName && !panel.getWidget(keyboardName)) created.add(keyboardName);
+        const ownsDisplay = generatedDisplay && !panel.getWidget(displayName);
         if (gpio && runner.outputs) {
             gpioWidget = panel.getWidget('PC GPIO');
             if (!gpioWidget) {
@@ -1454,7 +1449,7 @@ class DebugPanel extends React.Component {
             this._removePcSwitch?.();
             this._removePcSwitch = null;
             if (ownedGpio && panel.getWidget(ownedGpio.name) === ownedGpio) panel.removeWidget(ownedGpio.name);
-            for (const name of created) if (panel.getWidget(name)) panel.removeWidget(name);
+            if (ownsDisplay && panel.getWidget(displayName)) panel.removeWidget(displayName);
         };
         if (!displayName && gpio) this._showPcController();
     }
