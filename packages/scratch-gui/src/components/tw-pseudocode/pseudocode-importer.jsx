@@ -51,9 +51,9 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {compilerMatrix} from '../../lib/bw-matrix/compiler-routes.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, compileAck, ackMachineConfig,
     isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
-import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../../lib/bw-lang/cowgol-compile.js';
+import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
 import {forthProgramToC} from '../../lib/bw-lang/forth-target-c.js';
@@ -1657,8 +1657,10 @@ class PseudocodeImporter extends React.Component {
                         : target === 'i8086' ? () => this.runCOn8086()
                             : sketchBoardFor(this.currentDevice()) ? () => this.runSketchOnAvr() : null
         };
-        if (isAckSourceLanguage(lang) && ackRouteAvailable(lang, this.codeDevice())) {
-            actions[lang] = () => this.runAck();
+        if (isAckSourceLanguage(lang)) {
+            const targetDevice = this.codeDevice();
+            const route = targetDevice ? ackRouteFor(lang, targetDevice) : ackInAppRoutes(lang)[0];
+            if (route && ackRouteAvailable(lang, route.device)) actions[lang] = () => this.runAck(false, route.device);
         }
         if (!actions[lang]) return;
         event.preventDefault();
@@ -7387,12 +7389,13 @@ ${pseudo}`;
         }
     }
 
-    async runAck (download = false) {
+    async runAck (download = false, compilerDevice = this.codeDevice()) {
         const {lang} = this.state;
         const device = this.codeDevice();
         const source = this.activeCode();
-        if (!ackRouteAvailable(lang, device) || this.state.busy || this.state.running || !source.trim()) return;
-        const route = ackRouteFor(lang, device);
+        if ((device && device !== compilerDevice) || !ackRouteAvailable(lang, compilerDevice) ||
+            this.state.busy || this.state.running || !source.trim()) return;
+        const route = ackRouteFor(lang, compilerDevice);
         const selection = this._codeRunRoute;
         const build = new AbortController();
         this._libraryBuild = build;
@@ -7422,7 +7425,8 @@ ${pseudo}`;
     async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {
         const source = this.activeCode();
         const device = this.codeDevice();
-        const target = cowgolTargetForDevice(device, compilerTarget);
+        const target = !device && cowgolInAppAvailable(compilerTarget) ? compilerTarget :
+            cowgolTargetForDevice(device, compilerTarget);
         if (this.state.lang !== 'cowgol' || this.state.busy || this.state.running || !source.trim() ||
             !cowgolCompilerAvailable(target)) return;
         const route = this._codeRunRoute;
@@ -7541,7 +7545,7 @@ ${document.code}` : document.code;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
         const programDevice = this.codeDevice();
-        let device = programDevice;
+        let device = runOnBoard && !programDevice && crispBasicCpmAvailable(programDevice) ? 'cpm8080' : programDevice;
         let defaultTarget;
         try { defaultTarget = basicCompilerTarget(device); }
         catch { defaultTarget = null; }
@@ -7568,7 +7572,7 @@ ${document.code}` : document.code;
             const built = await prepareCompiledBasic({source, device, filename: this.state.basicFilename || 'editor.bas'});
             if (!current()) return;
             if (runOnBoard && built.target === 'cpm8080') {
-                const route = ackRouteFor('c', programDevice);
+                const route = ackRouteFor('c', 'z80');
                 const bytes = await compileAck(built.c, route);
                 if (current()) await runMachineConfig({...ackMachineConfig(route),
                     id: 'crispbasic-cpm8080', title: 'CrispBASIC · CP/M (8080)',
@@ -10255,6 +10259,34 @@ ${document.code}` : document.code;
                                 ACK .COM
                             </button>
                         </React.Fragment>}
+                        {!codeDevice && ackInAppRoutes(this.state.lang).map(route => <React.Fragment key={route.platform}>
+                            <button type="button" data-code-action="run" data-testid={`bw-ack-in-app-${route.platform}-run`}
+                                style={actionBtn} disabled={compilerActionDisabled}
+                                onClick={() => this.runAck(false, route.device)}>
+                                ▶ ACK · {route.label}
+                            </button>
+                            <button type="button" data-code-action="download" data-code-action-id={`ack-in-app-${route.platform}-download`}
+                                style={actionBtn} disabled={compilerActionDisabled}
+                                onClick={() => this.runAck(true, route.device)}>
+                                ACK .COM · {route.label}
+                            </button>
+                        </React.Fragment>)}
+                        {this.state.lang === 'cowgol' && !codeDevice && COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable)
+                            .map(compilerTarget => {
+                                const cpu = compilerTarget === 'z80-cpm' ? 'Z80' : '8080';
+                                return <React.Fragment key={compilerTarget}>
+                                    <button type="button" data-code-action="run" data-testid={`bw-cowgol-in-app-${compilerTarget}`}
+                                        style={actionBtn} disabled={compilerActionDisabled}
+                                        onClick={() => this.runNativeCowgol({compilerTarget})}>
+                                        ▶ Cowgol · CP/M ({cpu})
+                                    </button>
+                                    <button type="button" data-code-action="download" data-code-action-id={`cowgol-in-app-${compilerTarget}-download`}
+                                        style={actionBtn} disabled={compilerActionDisabled}
+                                        onClick={() => this.runNativeCowgol({compilerTarget, download: true})}>
+                                        .COM · CP/M ({cpu})
+                                    </button>
+                                </React.Fragment>;
+                            })}
                         {this.state.lang === 'cowgol' && (!codeDevice || cowgolNative) && <React.Fragment>
                             <button type="button" data-code-action="run"
                                 data-testid={cowgolNative ? 'bw-cowgol-native-run' : 'bw-cowgol-blocks-run-menu'}

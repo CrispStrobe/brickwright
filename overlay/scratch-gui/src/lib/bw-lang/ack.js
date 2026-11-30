@@ -35,6 +35,9 @@ export const ackRouteAvailable = (lang, device) => {
     return Boolean(route && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
 };
 
+export const ackInAppRoutes = lang => Object.values(ACK_PLATFORMS)
+    .filter(({device}) => ackRouteAvailable(lang, device)).map(({device}) => ackRouteFor(lang, device));
+
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 export async function compileAck (source, route, {fetcher = globalThis.fetch, url = endpoint, signal} = {}) {

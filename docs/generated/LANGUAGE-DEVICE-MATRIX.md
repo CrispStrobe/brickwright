@@ -29,6 +29,8 @@ question from whether the row agrees with the code.
 | Language / compiler | Machine | Execution or output | Requirement |
 | --- | --- | --- | --- |
 | Cowgol | Scratch stage | Checked Blocks subset | Built in |
+| Cowgol | None / In-app | Z80 CP/M console | Packaged WASM compiler |
+| Cowgol | None / In-app | 8080 CP/M console | Packaged WASM compiler |
 | Cowgol | Z80 bench | Z80 CP/M / 8080 CP/M | Packaged WASM or configured Cowgol compiler |
 | Cowgol | 8086 | DOS MZ | Packaged WASM or configured Cowgol compiler |
 | Cowgol | 80386 AT | DOS MZ | Packaged WASM or configured Cowgol compiler |
@@ -39,13 +41,21 @@ question from whether the row agrees with the code.
 | Cowgol | Arduino Nano | AVR HEX | Packaged WASM or configured Cowgol compiler |
 | Cowgol | ATmega168P | AVR HEX | Packaged WASM or configured Cowgol compiler |
 | ACK C | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:c |
+| ACK C | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:c |
 | ACK Pascal | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:pascal |
+| ACK Pascal | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:pascal |
 | ACK Modula-2 | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:modula2 |
+| ACK Modula-2 | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:modula2 |
 | ACK BASIC | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:basic |
+| ACK BASIC | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:basic |
 | ACK C | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:c |
+| ACK C | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:c |
 | ACK Pascal | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:pascal |
+| ACK Pascal | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:pascal |
 | ACK Modula-2 | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:modula2 |
+| ACK Modula-2 | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:modula2 |
 | ACK BASIC | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:basic |
+| ACK BASIC | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:basic |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC → C99 | Native computer | Generate C for a native build | Built-in source compiler · crispbasic compile --target native |
@@ -83,6 +93,7 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
 | CrispBASIC → C89 | CP/M (8080) | Run native .COM | Qualified ACK CP/M C endpoint |
+| CrispBASIC → C89 | None / In-app | 8080 CP/M console | Qualified ACK CP/M C endpoint |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
 
 The Code matrix reports availability for the running build. Hosted ACK profiles

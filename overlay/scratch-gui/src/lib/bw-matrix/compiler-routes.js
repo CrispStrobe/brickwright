@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackRouteAvailable, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
-import {cowgolCompilerAvailable, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
+import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
@@ -15,17 +15,27 @@ const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) 
 }));
 
 const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
-    ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].map(lang => ({
-        label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
-        machine: machine.label, device: machine.device, execution: 'Native .COM',
-        available: () => ackRouteAvailable(lang, machine.device),
-        requirement: `Qualified ACK endpoint · ${platform}:${lang === 'ack-basic' ? 'basic' : lang}`
-    }))
+    ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
+        const info = {
+            label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
+            available: () => ackRouteAvailable(lang, machine.device),
+            requirement: `Qualified ACK endpoint · ${platform}:${lang === 'ack-basic' ? 'basic' : lang}`
+        };
+        return [
+            {...info, machine: machine.label, device: machine.device, execution: 'Native .COM'},
+            {...info, machine: 'None / In-app', execution: `${machine.label} console`}
+        ];
+    })
 );
 
 export const compilerMatrix = Object.freeze([
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
         requirement: 'Built in'},
+    ...COWGOL_IN_APP_TARGETS.map(target => ({
+        label: 'Cowgol', machine: 'None / In-app',
+        execution: target === 'z80-cpm' ? 'Z80 CP/M console' : '8080 CP/M console',
+        available: () => cowgolInAppAvailable(target), requirement: 'Packaged WASM compiler'
+    })),
     ...cowgol, ...ack,
     {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
@@ -38,6 +48,8 @@ export const compilerMatrix = Object.freeze([
     })),
     {label: 'CrispBASIC → C89', machine: 'CP/M (8080)', device: 'z80', execution: 'Run native .COM',
         available: () => crispBasicCpmAvailable('z80'), requirement: 'Qualified ACK CP/M C endpoint'},
+    {label: 'CrispBASIC → C89', machine: 'None / In-app', execution: '8080 CP/M console',
+        available: () => crispBasicCpmAvailable(null), requirement: 'Qualified ACK CP/M C endpoint'},
     {label: 'CrispBASIC → C99', machine: 'Arduino Uno / ATmega328P', device: 'arduino-uno', execution: 'Run AVR firmware',
         available: () => crispBasicAvrAvailable('arduino-uno'), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}
 ]);
