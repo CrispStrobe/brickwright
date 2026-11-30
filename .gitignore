@@ -22,6 +22,9 @@ dist/
 # the decision anywhere a reader would look. This says it out loud instead.
 !overlay/scratch-gui/src/lib/nqc-wasm/dist/
 !overlay/scratch-gui/src/lib/nqc-wasm/dist/**
+# Cowgol's permissive CP/M compiler and verified runtime assets ship offline.
+!overlay/scratch-gui/src/lib/cowgol-wasm/dist/
+!overlay/scratch-gui/src/lib/cowgol-wasm/dist/**
 /tmp/
 *.tgz
 .vercel

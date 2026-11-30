@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the service's two ACK platforms without editing the pinned source.
 #
-# This retains the historical upstream compiler pin, fetched through our fork,
+# This pins the repaired compiler on our fork and retains its upstream provenance,
 # and stops after building msdos86 + cpm. It produces the staging tree at
 # $ACK_WORK/ack/.obj/staging and prints the ACKDIR/ACK_BIN to export. The
 # endpoint (lib/compile-pascal.js) reads ACKDIR + ACK_BIN from the environment.
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 ACK_REPO="https://github.com/CrispStrobe/ack.git"
-ACK_COMMIT="7afa32a0a0f13e865fa2e8104e442689005cd627"
+ACK_COMMIT="548c9645ede2731e98f6ea5642288b446d9e0454"
 work="${ACK_WORK:-$(cd "$(dirname "$0")" && pwd)/.ack-build}"
 jobs="${ACK_JOBS:-$(nproc)}"
 ack_lua="${ACK_LUA:-lua5.3}"

@@ -11,6 +11,12 @@
 // older steps that name the old target follow `successor` to the new one.
 
 import {recordProjectEdit, clearProjectHistory} from './bw-undo-coordinator.js';
+
+const historyLoads = new WeakMap();
+export const loadProjectPreservingHistory = (vm, data) => {
+    const load = historyLoads.get(vm);
+    return load ? load([data], true) : vm.loadProject(data);
+};
 import {syncAnimationResources} from './bw-artwork-bundle.js';
 
 const instrumented = new WeakSet();
@@ -181,12 +187,14 @@ export const instrumentProjectHistory = vm => {
     let projectGeneration = 0;
     let sharing = Promise.resolve();
     const load = vm.loadProject.bind(vm);
-    vm.loadProject = (...args) => load(...args).then(result => {
+    const loadProject = (args, preserveHistory) => load(...args).then(result => {
         projectGeneration++;
         sharing = Promise.resolve();
-        clearProjectHistory();
+        if (!preserveHistory) clearProjectHistory();
         return result;
     });
+    historyLoads.set(vm, loadProject);
+    vm.loadProject = (...args) => loadProject(args, false);
 
     // Serialize copies so two simultaneous drags into the same sprite are two
     // independent steps, rather than both snapshots claiming the same blocks.

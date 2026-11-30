@@ -310,6 +310,11 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         // Optional GPL Cowgol assembler payload (djlink, 64tass) for offline DOS
         // and Eater 6502. Null: those targets use the hosted compiler. Used only
         // after explicit opt-in and when remote toolchains are allowed.
+        'process.env.BW_COWGOL_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_COWGOL_COMPILE_ENDPOINT || null),
+        'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS || ''),
+        'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
+        'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
+        'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
         'process.env.BW_COWGOL_GPL_ORIGIN': JSON.stringify(process.env.BW_COWGOL_GPL_ORIGIN || null),
         'process.env.BW_RISCV_CC_ENDPOINT':
             JSON.stringify(process.env.BW_RISCV_CC_ENDPOINT || 'https://stc-compiler.vercel.app'),

@@ -9,8 +9,8 @@ import {scopeAfter} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection, selectCodeDocumentLanguage} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {',
-    'publishAppliedDevice (stc) {', 'async setDevice (deviceId) {']
+const methods = ['async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {',
+    'publishAppliedDevice (stc) {', 'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false} = {}) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');
 const devices = {arcade: {core: 'arcade'}, microbit: {core: 'microbit'}, calliopemini: {core: 'microbit'}, uno: {core: 'avr'}};
 const Event = class { constructor (type, options) { this.type = type; this.detail = options.detail; } };
@@ -122,7 +122,7 @@ for (const pins of ['', '\nPIN led = P0 OUTPUT']) {
         test(`retarget from ${lang} applies canonical pseudocode (${pins ? 'pins' : 'no pins'})`, async () => {
             const {component, runtime, events, finishLoad} = setup({
                 program: `DEVICE MICROBIT${pins}`, lang, deferred: true});
-            const retargeting = component.setDevice('calliopemini');
+            const retargeting = component.applyDeviceSelection('calliopemini');
             await new Promise(resolve => setImmediate(resolve));
             assert.equal(runtime.bwDeviceId, 'microbit', 'old device remains while loading');
             assert.deepEqual(events, []);
@@ -162,7 +162,7 @@ test('file import cannot clear authored state during a pending device replacemen
     component.openArtefactFile = file => opened.push(file.name);
     component.openCodeFile = new Function('isImportableArtefact',
         `return function (e) ${scopeAfter(source, 'openCodeFile (e) {')}`)(() => true);
-    const retargeting = component.setDevice('calliopemini');
+    const retargeting = component.applyDeviceSelection('calliopemini');
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(component.state.busy, true);
     const file = {name: 'game.mkcd'};

@@ -9,7 +9,7 @@ import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['async compileCrispBasic () {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
+const methods = ['async compileCrispBasic ({runOnBoard = false} = {}) {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');
 const c = '/* CrispBASIC C99 target: arduino-uno */\nint main(void) { return 0; }\n';
 

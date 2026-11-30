@@ -6,8 +6,10 @@ to compile **ANSI C, Pascal, Modula-2 or ACK BASIC** into a **DOS86 or CP/M
 The [coordinated plan](../../docs/ACK-LANGUAGE-PLAN.md) tracks guest execution,
 editor adoption and later platforms separately.
 
-The source build uses the owner's `CrispStrobe/ack` fork at the retained
-upstream revision `7afa32a0a0f13e865fa2e8104e442689005cd627`. This service is a
+The source build uses the owner's `CrispStrobe/ack` fork at the repaired
+revision `548c9645ede2731e98f6ea5642288b446d9e0454`. All eight integer smoke
+fixtures built through the HTTP service and ran on the matching DOS and CP/M
+runners with bw-board `bc951049f`. This service is a
 host cross-compiler; the returned program executes on the selected guest.
 A successful compilation is not an execution or live-endpoint qualification.
 

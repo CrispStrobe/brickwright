@@ -24,6 +24,39 @@ question from whether the row agrees with the code.
 | **ASM** (reader: 8086 only: lifts what the ▶ button lowered, refuses hand-written assembly by name; L1) | **N** sdas8051 (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** avr-gcc (as) (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** arm-none-eabi-as (hosted) · sim · tier 2c<br>**L** via C · sim + silicon | **N** arm-none-eabi-as (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon |  | **N** ca65 + ld65 (hosted) · sim + silicon · tier 2c<br>**L** via C · sim + silicon | **N** sdasz80 + sdldz80 (hosted) · sim + silicon · tier 2c<br>open: N1 | **N** riscv-asm.js (RV32IM, local) (local) · sim · tier 2c | **N** i8086-asm.js (MASM and NASM dialects) (local) · sim + silicon · tier 2a · needs nasm (standing), retro-corpus-8086 (absent)<br>**L** via ASM · sim + silicon | **N** arm-none-eabi-as (hosted) · silicon · tier 2c |  |
 | **MicroPython** | **L** via C · sim + silicon<br>native — (ram: STC12C5A60S2: 1,280 B RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **L** via C · sim + silicon<br>native — (ram: ATmega328P: 2 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **N** MicroPython (none) · sim + silicon · tier 2a<br>**L** via MicroPython · sim + silicon | **L** via C · sim + silicon<br>native — (flash: STM32F030: 16–32 KB flash, 4 KB RAM; MicroPython needs roughly 256 KB flash and 16 KB RAM (its smallest official ports)) | **L** via C · sim<br>native — (licence: the MicroPython and NodeMCU ESP8266 ports link Espressif's closed SDK, which this simulator does not run) | **L** via C, BASIC · sim + silicon<br>native — (no-port: no MicroPython for the 6502) | **L** via BASIC, C · sim + silicon<br>native — (no-port: no MicroPython for the Z80) | native — (no-port: no MicroPython port wired for this RV32IMA SoC)<br>open: N12 | **L** via ASM, C · sim + silicon<br>native — (no-port: no MicroPython for the 8086) | **N** MicroPython (none) · sim + silicon · tier 2a<br>**L** via MicroPython · sim + silicon | **N** CircuitPython (none) · no reach · tier 3<br>**L** via ts · sim<br>_declared_ |
 
+## Compiler and BASIC profile routes
+
+| Language / compiler | Machine | Execution or output | Requirement |
+| --- | --- | --- | --- |
+| Cowgol | Scratch stage | Checked Blocks subset | Built in |
+| Cowgol | Z80 bench | Z80 CP/M / 8080 CP/M | Packaged WASM or configured Cowgol compiler |
+| Cowgol | 8086 | DOS MZ | Packaged WASM or configured Cowgol compiler |
+| Cowgol | 80386 AT | DOS MZ | Packaged WASM or configured Cowgol compiler |
+| Cowgol | RISC-V console | RV32 ELF | Packaged WASM or configured Cowgol compiler |
+| Cowgol | Ben Eater 6502 | 65C02 ROM | Packaged WASM or configured Cowgol compiler |
+| Cowgol | Arduino Uno | AVR HEX | Packaged WASM or configured Cowgol compiler |
+| Cowgol | ATmega328P | AVR HEX | Packaged WASM or configured Cowgol compiler |
+| Cowgol | Arduino Nano | AVR HEX | Packaged WASM or configured Cowgol compiler |
+| Cowgol | ATmega168P | AVR HEX | Packaged WASM or configured Cowgol compiler |
+| ACK C | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:c |
+| ACK Pascal | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:pascal |
+| ACK Modula-2 | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:modula2 |
+| ACK BASIC | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:basic |
+| ACK C | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:c |
+| ACK Pascal | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:pascal |
+| ACK Modula-2 | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:modula2 |
+| ACK BASIC | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:basic |
+| CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
+| CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
+| CrispBASIC → C99 | Native computer / Pico / Arduino Uno | Generate C for a native build | Compiler built in. Building firmware requires its target toolchain |
+| CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
+
+The Code matrix reports availability for the running build. Hosted ACK profiles
+require `BW_ACK_COMPILE_ENDPOINT` and `BW_ACK_COMPILE_PROFILES` (a comma-separated
+list of qualified `platform:language` pairs). Cowgol targets can use a packaged
+toolchain or `BW_COWGOL_COMPILE_ENDPOINT` with `BW_COWGOL_HOSTED_TARGETS` (a
+comma-separated list of qualified compiler targets).
+
 ## Devices: simulator engines and silicon transports
 
 | device | group | family | simulator runs | silicon accepts | overrides |

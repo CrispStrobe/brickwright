@@ -428,6 +428,10 @@ class CircuitTab extends React.Component {
                     model.parts = parsed.parts;
                     model.wires = parsed.wires;
                     model.breadboards = parsed.breadboards;
+                    model.analysisBlockers = parsed.analysisBlockers;
+                    model.sourceDocuments = parsed.sourceDocuments;
+                    model.sourceAnalysis = parsed.sourceAnalysis;
+                    model.pcb = parsed.pcb;
                 } else {
                     // No chunk yet means no Designer has ever run, so nothing has
                     // published a model to be stale — leave it to seed on mount.
@@ -1290,7 +1294,7 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError} = detail || {};
+        const {data, onLoaded, onError, machineSwitch} = detail || {};
         try {
             if (!data || !Array.isArray(data.parts) || !Array.isArray(data.wires)) {
                 throw new Error('Firmware circuit needs parts and persistent wires');
@@ -1316,6 +1320,15 @@ class CircuitTab extends React.Component {
             }
             await new Promise(resolve => this.setState({circuitData: {...data, fileOnly: true},
                 examplesError: null, machineBooted: true}, resolve));
+            if (machineSwitch) {
+                this._circuitProjectGeneration = getCircuitProjectGeneration();
+                try {
+                    const record = circuitAutosaveRecord(runtime.circuitModel, readCircuitOwner(localStorage));
+                    if (record !== null) localStorage.setItem('bw-circuit-autosave', record);
+                    localStorage.setItem('bw-circuit-file-loaded', '1');
+                } catch { /* storage unavailable */ }
+                this.activateCp1Circuit(data);
+            }
             if (typeof onLoaded === 'function') onLoaded();
         } catch (error) {
             this.setState({examplesError: error.message});

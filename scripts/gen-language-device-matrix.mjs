@@ -15,6 +15,8 @@ import {
     cell, overall, isNativeNull
 } from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
 
+import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
+
 const root = path.resolve(import.meta.dirname, '..');
 const output = path.join(root, 'docs/generated/LANGUAGE-DEVICE-MATRIX.md');
 const rel = p => path.relative(root, p).replaceAll(path.sep, '/');
@@ -108,6 +110,18 @@ question from whether the row agrees with the code.
 ${head}
 ${sep}
 ${body.join('\n')}
+
+## Compiler and BASIC profile routes
+
+| Language / compiler | Machine | Execution or output | Requirement |
+| --- | --- | --- | --- |
+${compilerMatrix.map(route => `| ${route.label} | ${route.machine} | ${route.execution} | ${route.requirement} |`).join('\n')}
+
+The Code matrix reports availability for the running build. Hosted ACK profiles
+require \`BW_ACK_COMPILE_ENDPOINT\` and \`BW_ACK_COMPILE_PROFILES\` (a comma-separated
+list of qualified \`platform:language\` pairs). Cowgol targets can use a packaged
+toolchain or \`BW_COWGOL_COMPILE_ENDPOINT\` with \`BW_COWGOL_HOSTED_TARGETS\` (a
+comma-separated list of qualified compiler targets).
 
 ## Devices: simulator engines and silicon transports
 

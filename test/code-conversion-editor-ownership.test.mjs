@@ -15,7 +15,7 @@ const extract = (start, end) => {
     assert.ok(a >= 0 && b > a, `Actual method boundaries: ${start}`);
     return original.slice(a, b);
 };
-const methods = extract('    async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {',
+const methods = extract('    async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {',
     '    // Read the running project into all languages at once.') +
     extract('    async loadAsmExample (id) {', '    openArtefactFile (file) {') +
     extract('    publishAppliedDevice (stc) {',
@@ -24,7 +24,7 @@ const Editor = codeDocumentEditorClass(original, methods, {
     TWO_WAY: new Set(['pseudocode']), DOS_LANG: {}, codeArtworkMatches: () => false, captureCodeArtwork: () => null,
     classifyConversionWarnings: () => ({changed: [], unsupported: []}),
     conversionFailure: error => ({message: error.message, issues: []}), pickLocale: () => 'en',
-    confirmAsync: async () => true,
+    confirmAsync: async () => true, setProjectTitle: title => ({title}),
     DEVICE_BY_ID: {pico: {core: 'rp2040', label: 'Pico'}, i8086: {core: 'i8086', label: '8086'}}
 });
 const deferred = () => {
@@ -91,7 +91,7 @@ function fixture (hold = null, failure = null) {
         state: {lang: 'pseudocode', buffers: {pseudocode: 'DEVICE i8086', asm: 'old ASM'},
             uploads: [], basicProfile: 'i8086', basicLineNumbers: false, importedPython: true,
             driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic'},
-        props: {locale: 'en', vm},
+        props: {locale: 'en', vm, dispatch () {}},
         L: {stCompiling: 'compiling', stLoaded: 'Blocks loaded.', stCOneWay: 'one-way language',
             stError: message => `error: ${message}`, stWarn: message => message,
             asmExampleLoaded: () => 'example loaded'},
@@ -340,12 +340,12 @@ test('overlapping To blocks and Pico retarget retain the applied project device 
     const compile = f.editor.compile; const pending = [];
     f.editor.compile = function (...args) { const result = compile.apply(this, args); pending.push(result); return result; };
     const old = f.editor.compile(); await f.entered.promise;
-    await f.editor.setDevice('pico'); await preparing.promise;
+    const switching = f.editor.applyDeviceSelection('pico'); await preparing.promise;
     const currentBuffers = f.editor.state.buffers;
     f.release.resolve(); await old;
     const appliedDevice = f.editor.props.vm.runtime.bwDeviceId;
     const busyWhilePreparing = f.editor.state.busy;
-    continuePreparation.resolve(); await Promise.all(pending);
+    continuePreparation.resolve(); await Promise.all([switching, ...pending]);
     assert.equal(appliedDevice, 'pico', 'The applied load still owns its project metadata');
     assert.equal(f.editor.props.vm.runtime.bwDeviceId, 'pico');
     assert.equal(f.editor.state.buffers, currentBuffers);

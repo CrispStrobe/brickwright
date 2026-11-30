@@ -13,7 +13,7 @@ function extract(source, start, end) {
 // production methods, including the profile/draft and unmount dependencies.
 export function extractCrispBasicEditorMethods(sourceText) {
     return [
-        ['    async compileCrispBasic () {', '    async runCrispBasic (code) {'],
+        ['    async compileCrispBasic ({runOnBoard = false} = {}) {', '    async runCrispBasic (code) {'],
         ['    async runCrispBasic (code) {', '    // Fetch examples/index.json once'],
         ['    componentWillUnmount () {', '    // Current-locale string table'],
         ['    activeCode () {', '    // Lazily import the compiler'],
@@ -43,16 +43,19 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
-        "                        {this.state.lang === 'fe' && this.activeCode().trim() ? (");
+        "                        {ackRouteAvailable(this.state.lang, codeDevice) && <React.Fragment>");
     const circuitControls = extract(sourceText,
-        '                        {this.usesCrispBasicInterpreter(basicProfile) && <>',
-        '                        {!this.standaloneBasicProfile() && <label');
+        '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
+        '                {!this.standaloneBasicProfile() && <label');
     const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
+    const guestBasicProfile = extract(sourceText, '        const mikeosBasic = ', '\n');
+    const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget} from '/test-gui/lib/crispbasic-compiler.js';
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable} from '/test-gui/lib/crispbasic-compiler.js';
+import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
@@ -95,7 +98,11 @@ ${methods}
         const actionBtn = {padding: '6px 10px', margin: 4};
         const menu = false;
         const picoBasicMachine = null, german = false;
+        ${guestBasicProfile}
+${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
+        const codeDevice = this.codeDevice();
+        const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>
             <textarea data-testid="bw-crispbasic-source" aria-label="BASIC source"

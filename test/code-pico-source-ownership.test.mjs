@@ -18,7 +18,7 @@ const signatures = [
     'async deployToPico (pythonSource = null) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
-    'async setDevice (deviceId) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
+    'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false} = {}) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
     'componentWillUnmount () {'
 ];
 const actualMethods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -222,7 +222,7 @@ for (const action of ['Stop', 'unmount', 'target replacement', 'VM replacement']
         assert.equal(f.publications.length, 0);
         if (action === 'Stop') editor.stopCodeRun();
         else if (action === 'unmount') editor.componentWillUnmount();
-        else if (action === 'target replacement') await editor.setDevice('microbit');
+        else if (action === 'target replacement') await editor.applyDeviceSelection('microbit');
         else {
             const props = editor.props;
             const state = editor.state;

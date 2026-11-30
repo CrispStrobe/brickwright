@@ -1,4 +1,6 @@
 import {cell, deviceById} from './capabilities.js';
+import {ackRouteAvailable, ACK_PLATFORMS, isAckSourceLanguage} from '../bw-lang/ack.js';
+import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../bw-lang/cowgol-compile.js';
 
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
 
@@ -54,11 +56,16 @@ export function standaloneBasicDrafts (buffers) {
 }
 
 // This is an editor conversion path to the existing Stage and Circuit VM.
+const inAppLanguages = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'cowgol']);
+export const codeRunsInApp = lang => inAppLanguages.has(lang);
+
 const canUseCheckedCowgol = device => device !== 'i80386' && deviceById(device)?.programmable !== false;
 
 export function codeLanguageAvailable (lang, device, {remoteImages = true, riscvHosted = true} = {}) {
+    if (isAckSourceLanguage(lang)) return device ? ackRouteAvailable(lang, device) :
+        Object.values(ACK_PLATFORMS).some(platform => ackRouteAvailable(lang, platform.device));
     if (!device || lang === 'pseudocode') return true;
-    if (lang === 'cowgol') return canUseCheckedCowgol(device);
+    if (lang === 'cowgol') return cowgolCompilerAvailable(cowgolTargetForDevice(device)) || canUseCheckedCowgol(device);
     if (lang === 'basic') return basicProfilesFor(device).some(profile => !profile.media || remoteImages);
     if (['fe', 'forth', 'tcl'].includes(lang)) return device === 'i8086' || (device === 'riscv32' && riscvHosted);
     if (device === 'spike') return lang === 'python';

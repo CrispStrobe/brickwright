@@ -35,3 +35,6 @@ test/fixtures/model-files/*-source/** -text whitespace=cr-at-eol
 
 # The official LDraw lock records original bytes, including CRLF.
 overlay/scratch-gui/static/ldraw/** -text whitespace=cr-at-eol
+
+# These payload bytes are SHA-256 verified before compiling with Cowgol.
+overlay/scratch-gui/src/lib/cowgol-wasm/dist/** -text -whitespace

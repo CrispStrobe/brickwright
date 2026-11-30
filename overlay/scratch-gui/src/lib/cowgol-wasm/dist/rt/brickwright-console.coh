@@ -1,0 +1,22 @@
+# Portable console subset of Brickwright's host API. Include cowgol.coh first.
+# No graphics, GPIO or timing substitutes: unsupported calls must fail to build.
+
+sub bw_print_text(text: [uint8]) is
+    print(text);
+    print_nl();
+end sub;
+
+sub bw_print_number(value: int32) is
+    var buffer: uint8[12];
+    var magnitude: uint32;
+    if value < 0 then
+        print_char('-');
+        # Unsigned subtraction handles -2147483648 without signed negation.
+        magnitude := (0 as uint32) - (value as uint32);
+    else
+        magnitude := value as uint32;
+    end if;
+    var endptr := UIToA(magnitude, 10, &buffer[0]);
+    print(&buffer[0]);
+    print_nl();
+end sub;

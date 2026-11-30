@@ -14,9 +14,9 @@ const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'async deriveBuffer (src, from, to) {',
-    'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {', 'async setDevice (deviceId) {',
+    'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {', 'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false} = {}) {',
     'readAutosave () {', 'writeAutosave () {', 'async fromBlocks () {',
-    'async compile ({strict = false, pseudocode = null, scratchExample = false} = {}) {'
+    'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const deferred = () => {
@@ -377,7 +377,7 @@ test('authored Python keeps explicit target and runtime through editing, saving 
     assert.equal(reopen.editor.currentDevice(), 'pico');
     assert.equal(reopen.editor.state.codeDocument.runtime, 'pico-micropython');
 
-    await reopen.editor.setDevice('');
+    await reopen.editor.applyDeviceSelection('');
     assert.equal(reopen.editor.currentDevice(), null);
     assert.equal(reopen.editor.state.codeDocument.runtime, 'skulpt');
     assert.equal(reopen.editor.activeCode(), '# authored Python\nprint(2)\n');
@@ -391,14 +391,14 @@ test('retargeting Pseudocode while a generated tab is selected changes source an
     f.editor.switchTab('javascript'); await turn();
     const compiled = [];
     f.editor.compile = async options => { compiled.push(options); };
-    await f.editor.setDevice('i8086');
+    await f.editor.applyDeviceSelection('i8086');
     assert.equal(f.editor.state.codeDocument.lang, 'pseudocode');
     assert.equal(f.editor.state.codeDocument.target, 'i8086');
     assert.equal(f.editor.state.codeDocument.selectedLang, 'javascript');
     assert.equal(f.editor.state.buffers.javascript, '', 'A generated view for the old device is invalidated');
     assert.equal(f.editor.state.codeDocument.code, defaultSource.replace('DEVICE pico', 'DEVICE I8086'));
     assert.deepEqual(compiled, [{pseudocode: f.editor.state.codeDocument.code}]);
-    await f.editor.setDevice('');
+    await f.editor.applyDeviceSelection('');
     assert.equal(f.editor.currentDevice(), null);
     assert.equal(f.editor.state.codeDocument.runtime, null);
     assert.equal(f.editor.state.codeDocument.code, defaultSource.replace('DEVICE pico\n', ''));

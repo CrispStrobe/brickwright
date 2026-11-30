@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+const controllers = {
+    stc12c5a60s2: {kind: 'mcu', volts: 5, pins: ['vcc', 'gnd']},
+    stc12c5a16s2: {kind: 'mcu', volts: 5, pins: ['vcc', 'gnd']},
+    stc15f2k60s2: {kind: 'stc15f2k60s2', volts: 5, pins: ['vcc', 'gnd']},
+    stc15w408as: {kind: 'stc15w408as', volts: 5, pins: ['vcc', 'gnd']},
+    stc89c52rc: {kind: 'mcu', volts: 5, pins: ['vcc', 'gnd']},
+    'arduino-uno': {kind: 'arduino_uno', volts: 5, pins: ['5v', 'gnd']},
+    'arduino-nano': {kind: 'arduino_nano', volts: 5, pins: ['5v', 'gnd']},
+    'arduino-mega': {kind: 'arduino_mega', volts: 5, pins: ['5v', 'gnd']},
+    atmega328p: {kind: 'atmega328p', volts: 5, pins: ['vcc', 'gnd']},
+    atmega168p: {kind: 'atmega168p', volts: 5, pins: ['vcc', 'gnd']},
+    pico: {kind: 'pi_pico', volts: 3.3, pins: ['3v3', 'gnd']},
+    stm32f030: {kind: 'stm32f030', volts: 3.3, pins: ['vdd', 'vss']},
+    'kosmos-cp1': {kind: 'kosmos-cp1'},
+    cardiac: {kind: 'cardiac'},
+    kim1: {kind: 'kim1'},
+    microtronic: {kind: 'busch-microtronic'}
+};
+const managedKinds = new Set(Object.values(controllers).map(entry => entry.kind));
+const partDevice = part => {
+    if (part.kind === 'mcu') return String(part.params?.device || 'stc12c5a60s2').toLowerCase();
+    return Object.keys(controllers).find(key => controllers[key].kind === part.kind);
+};
+const normalized = pin => String(pin || '').toLowerCase();
+const endpoint = (wire, side) => typeof wire[side] === 'string' ?
+    {part: wire[side], terminal: wire[`${side}Terminal`]} : wire[side];
+const copy = data => structuredClone(data);
+
+function canRewire (circuit, chip, destination, pinMap, nets) {
+    const old = controllers[partDevice(chip)];
+    const next = controllers[destination];
+    if (!old?.pins || !next?.pins || circuit.pcb || old.volts !== next.volts ||
+        Number(circuit.vcc) !== next.volts || !pinMap.length) return null;
+    const aliases = new Map(pinMap.map(({from, to}) => [normalized(from), normalized(to)]));
+    // Power may be wired to a regular terminal or to a breadboard strip.
+    for (const terminal of ['vcc', '5v', '3v3', 'vdd']) aliases.set(terminal, next.pins[0]);
+    for (const terminal of ['gnd', 'vss']) aliases.set(terminal, next.pins[1]);
+    const usedPins = new Set();
+    const visited = new Set();
+    for (const net of nets) {
+        if (net.terminals.length < 2) continue;
+        for (const end of net.terminals.filter(item => item.part === chip.id)) {
+            const pin = normalized(end.terminal);
+            const mapped = aliases.get(pin);
+            if (!mapped || (usedPins.has(mapped) && !visited.has(pin))) return null;
+            visited.add(pin);
+            usedPins.add(mapped);
+        }
+    }
+    for (const wire of circuit.wires) {
+        for (const side of ['from', 'to']) {
+            const end = endpoint(wire, side);
+            if (end?.part !== chip.id) continue;
+            const mapped = aliases.get(normalized(end.terminal));
+            if (!mapped) return null;
+            usedPins.add(mapped);
+        }
+    }
+    return {aliases, pins: usedPins, connected: visited};
+}
+
+export function planCircuitMachineSwitch (circuit, {from, to, pinMap = [], nets = []} = {}) {
+    if (!circuit?.parts?.length) return null;
+    const managed = circuit.parts.filter(part => managedKinds.has(part.kind));
+    const stale = managed.filter(part => partDevice(part) !== to &&
+        (partDevice(part) === from || (!from && managed.length === 1) || part.kind === 'kosmos-cp1'));
+    if (!stale.length) return null;
+    const staleIds = new Set(stale.map(part => part.id));
+    const removed = copy(circuit);
+    removed.parts = removed.parts.filter(part => !staleIds.has(part.id));
+    removed.wires = removed.wires.filter(wire =>
+        !['from', 'to'].some(side => staleIds.has(endpoint(wire, side)?.part)));
+    if (stale.length !== 1 || managed.some(part => partDevice(part) === to)) return {removed};
+
+    const [chip] = stale;
+    const mapping = canRewire(circuit, chip, to, pinMap, nets);
+    if (!mapping) return {removed};
+    const spec = controllers[to];
+    const rewired = copy(circuit);
+    const replacement = rewired.parts.find(part => part.id === chip.id);
+    const oldSeat = replacement.seat;
+    const keepSeat = spec.kind === chip.kind && [...mapping.connected].every(pin => mapping.aliases.get(pin) === pin);
+    replacement.kind = spec.kind;
+    replacement.params = spec.kind === 'mcu' ? {device: to} : {};
+    replacement.terminals = [...new Set([...mapping.pins, ...spec.pins])];
+    for (const wire of rewired.wires) {
+        for (const side of ['from', 'to']) {
+            const end = endpoint(wire, side);
+            if (end?.part !== chip.id) continue;
+            const terminal = mapping.aliases.get(normalized(end.terminal));
+            if (terminal) {
+                wire[side] = {part: chip.id, terminal};
+                delete wire[`${side}Terminal`];
+            }
+        }
+    }
+    if (oldSeat && !keepSeat) {
+        delete replacement.seat;
+        const board = rewired.parts.find(part => part.id === oldSeat.boardId);
+        if (board) replacement.y = board.y - 170;
+        for (const [terminal, hole] of Object.entries(oldSeat.leadMap)) {
+            const pin = normalized(terminal);
+            if (!mapping.connected.has(pin)) continue;
+            rewired.wires.push({
+                from: {part: chip.id, terminal: mapping.aliases.get(pin)},
+                to: {board: oldSeat.boardId, hole}
+            });
+        }
+    }
+    return {removed, rewired};
+}

@@ -2,6 +2,13 @@
 // C99 compilation is supplied by the independent crispbasic package. This
 // adapter owns only editor target selection and existing C-route handoff.
 import {hexImageBytes} from './bw-debug/arduino-sketch.js';
+import {remoteToolchainsAllowed} from './distribution-policy.js';
+
+let avrEndpoint = null;
+try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }
+export const crispBasicAvrEndpoint = avrEndpoint;
+export const crispBasicAvrAvailable = device => ['arduino-uno', 'atmega328p'].includes(device) &&
+    Boolean(crispBasicAvrEndpoint && remoteToolchainsAllowed());
 
 const marker = /^\/\* CrispBASIC C99 target: (native|pico|arduino-uno) \*\//;
 const importCompiler = url => import(/* webpackIgnore: true */ url);
