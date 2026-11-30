@@ -1428,7 +1428,7 @@ class DebugPanel extends React.Component {
                     mask = Number(blinkBoard.isPowered() && blinkBoard.ledBrightnessNow('led0') > 0.01);
                 } else {
                     const port = runner.outputs?.().find(item => String(item.port).toUpperCase() === (gpio === 'A' ? 'A' : 'B'));
-                    mask = (port?.value ?? 0) & (blinkLed ? 1 : 255);
+                    mask = (port?.value ?? 0) & (port?.dir ?? 0) & (blinkLed ? 1 : 255);
                 }
                 if (panel.getWidget('PC GPIO').state.value !== mask) panel.setBargraphValue('PC GPIO', mask);
             }
