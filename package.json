@@ -165,7 +165,7 @@
     "devDependencies": {
         "@xterm/xterm": "6.0.0",
         "acorn": "8.14.0",
-        "bw-board": "github:CrispStrobe/bw-board#8431b311e4409712b8735ec408c401ab5ee1f41e",
+        "bw-board": "github:CrispStrobe/bw-board#e5f8cea251b781b18c4efd4107bb1140927f8f8d",
         "bw-circuit-ui": "github:CrispStrobe/bw-circuit-ui#3a21d13f3df0c70e369880a80e15d1ae97eae5b6",
         "digitaljs": "^0.14.2",
         "jszip": "3.10.1",

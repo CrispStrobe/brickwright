@@ -579,11 +579,12 @@ function checkAmDetector (circuit) {
 function checkMorseTouch (circuit) {
     const {board} = circuit;
     const reset = outputNet(board, 'timer_555_3', 'reset');
+    const atPitch = tone => tone.on && Math.abs(tone.hz - 679) <= 15;
     const read = (check, sounding, ms) => {
         advanceLiveMs(circuit, ms);
         const observed = {resetVolts: board.nodeVoltage(reset), tone: board.buzzerTone('piezo_8')};
         const {resetVolts, tone} = observed;
-        const ok = sounding ? resetVolts > 8 && tone.on && Math.abs(tone.hz - 679) <= 15 :
+        const ok = sounding ? resetVolts > 8 && atPitch(tone) :
             resetVolts < 0.1 && !tone.on;
         return {check, expected: sounding ? 'reset above 8 V and a 679 Hz tone' : 'reset below 0.1 V and silence',
             observed, ok};
@@ -593,6 +594,20 @@ function checkMorseTouch (circuit) {
     checks.push(read('holding KEY plays the tone', true, 12));
     circuit.setControl('button_10', 0);
     checks.push(read('releasing KEY silences the piezo within 8 ms', false, 8));
+    advanceLiveMs(circuit, 22);
+    circuit.setControl('button_10', 1);
+    const restarted = Array.from({length: 4}, () => {
+        advanceLiveMs(circuit, 1);
+        return board.buzzerTone('piezo_8');
+    });
+    checks.push({
+        check: 'KEY resumes at the correct pitch after a pause',
+        expected: '679 Hz within 4 ms, with every audible sample within 15 Hz',
+        observed: restarted,
+        ok: restarted.every(tone => !tone.on || atPitch(tone)) && atPitch(restarted.at(-1))
+    });
+    circuit.setControl('button_10', 0);
+    advanceLiveMs(circuit, 8);
     circuit.setControl('button_11', 1);
     checks.push(read('moist touch enables the tone', true, 12));
     circuit.setControl('slide_switch_12', 1);
