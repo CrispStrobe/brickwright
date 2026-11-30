@@ -17,9 +17,8 @@ test('KIM-1 lesson tapes and licence are pinned to the same Media Lab revision',
     const fetcher = context.mock.method(globalThis, 'fetch', async () => new Response('changed tape'));
     const item = entries[1];
     await assert.rejects(readKim1LibraryTape(item), /sha256 mismatch/);
-    assert.deepEqual(fetcher.mock.calls[0].arguments, [
-        new URL('video.ptp', libraryLicenseUrl(item)).href
-    ]);
+    assert.equal(fetcher.mock.callCount(), 1);
+    assert.equal(fetcher.mock.calls[0].arguments[0], new URL('video.ptp', libraryLicenseUrl(item)).href);
 });
 
 test('a valid tape with a corrupt disk image cannot produce a launch', async context => {
