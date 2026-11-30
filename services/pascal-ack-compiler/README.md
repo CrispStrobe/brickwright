@@ -7,7 +7,7 @@ The [coordinated plan](../../docs/ACK-LANGUAGE-PLAN.md) tracks guest execution,
 editor adoption and later platforms separately.
 
 The source build uses the owner's `CrispStrobe/ack` fork at the repaired
-revision `f25f6c2f7171e4fe2becc9d88440aa340a919edf`. All eight integer smoke
+revision `eb8c7e6686d8a16eb1bac75a5ed7ca06765d16cf`. All eight integer smoke
 fixtures built through the HTTP service and ran on the matching DOS and CP/M
 runners with bw-board `bc951049f`. This service is a
 host cross-compiler; the returned program executes on the selected guest.
