@@ -8,7 +8,7 @@ import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, readCodeDocument, serializeCodeDocument}
     from '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {basicProfileFor, basicProfilesFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfilesFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {isImportableArtefact} from '../overlay/scratch-gui/src/lib/bw-makecode/accept.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import basicToPseudocode from '../overlay/scratch-gui/src/lib/sb3-creator-basic.js';
@@ -136,21 +136,24 @@ for (const target of ['pico', 'eater6502', 'z80', null]) {
     });
 }
 
-test('ordinary source keeps target defaults and saved explicit BASIC profiles unchanged', () => {
+test('ordinary source defaults to CrispBASIC and honors saved explicit BASIC profiles', () => {
     const f = fixture();
     const ordinary = marked.replace(/^# @crispbasic-portable 1\n/m, '');
     f.open(ordinary);
-    assert.equal(f.editor.state.basicProfile, 'bbc');
-    assert.equal(f.editor.selectedBasicProfile().id, basicProfileFor('arduino-uno').id);
+    assert.equal(f.editor.state.basicProfile, 'crispbasic');
+    assert.equal(f.editor.selectedBasicProfile().id, 'crispbasic');
     assert.equal(f.editor.state.basicPortableLibrary, false);
-    assert.equal(f.editor.state.basicEngine, 'z80');
-    for (const profile of basicProfilesFor('arduino-uno')) {
-        const document = createCodeDocument({lang: 'basic', code: basic, target: 'arduino-uno',
-            generationOptions: {basicProfile: profile.id}});
-        const restored = f.editor.codeDocumentState(document);
-        assert.equal(restored.basicProfile, profile.id);
-        assert.deepEqual(restored.codeDocument, document);
-        assert.equal(restored.codeDocument.code, basic);
+    assert.equal(f.editor.state.basicEngine, 'crispbasic');
+    for (const target of ['arduino-uno', 'z80']) {
+        for (const profile of basicProfilesFor(target)) {
+            const document = createCodeDocument({lang: 'basic', code: basic, target,
+                generationOptions: {basicProfile: profile.id}});
+            const restored = f.editor.codeDocumentState(document);
+            assert.equal(restored.basicProfile, profile.id);
+            assert.equal(restored.basicEngine, profile.id === 'bbc' ? 'z80' : 'crispbasic');
+            assert.deepEqual(restored.codeDocument, document);
+            assert.equal(restored.codeDocument.code, basic);
+        }
     }
 });
 
