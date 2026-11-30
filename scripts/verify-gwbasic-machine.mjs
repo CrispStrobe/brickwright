@@ -85,7 +85,14 @@ try {
     if (!manifest) {
         const profilePage = await browser.newPage({viewport: {width: 1500, height: 990}, serviceWorkers: 'block'});
         profilePage.on('pageerror', error => errors.push(error.message));
-        await profilePage.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+        await profilePage.addInitScript(() => {
+            localStorage.setItem('bw-starter-v1-complete', '1');
+            window.gwBasicBoot = [];
+            window.addEventListener('bw-machine-media-load', event => {
+                const {kind, slotId} = event.detail;
+                window.gwBasicBoot.push({kind, slotId});
+            });
+        });
         await profilePage.goto(url, {waitUntil: 'domcontentloaded'});
         await profilePage.getByRole('tab', {name: 'Code', exact: true}).click();
         const languageRow = profilePage.getByTestId('bw-lang-row');
@@ -111,7 +118,19 @@ try {
         await closeCodeActions(profilePage);
         await typeIntoEditor(profilePage, '10 PRINT "GW BASIC PROFILE";6*7\n20 END');
         await runBasic(profilePage);
-        await waitForScreen(/GW BASIC PROFILE +42/, 90000, profilePage);
+        try {
+            await profilePage.getByTestId('bw-machine-console').getByTestId('bw-machine-canvas').waitFor();
+            await waitForScreen(/GW BASIC PROFILE +42/, 90000, profilePage);
+        } catch (error) {
+            const diagnostics = await profilePage.evaluate(() => ({
+                status: document.querySelector('[data-testid="bw-code-editor"]')?.dataset.codeOperationStatus,
+                notices: [...document.querySelectorAll('[data-code-notice]')].map(notice => notice.textContent),
+                profile: document.querySelector('[data-testid="bw-basic-profile"]')?.value,
+                boot: window.gwBasicBoot
+            }));
+            console.error({diagnostics, screen: await profilePage.evaluate(text), errors});
+            throw error;
+        }
     }
     assert.deepEqual(errors, []);
     console.log(manifest ? 'GW-BASIC accepted the Controller keyboard edit and exported RESULT.TXT containing 140.' :

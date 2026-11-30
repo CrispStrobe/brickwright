@@ -618,6 +618,7 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
             assert.equal(signal.aborted, false);
             return new Promise(resolve => { finishDownload = () => resolve(disk); });
         },
+        setCircuitView: view => calls.push(view.dock),
         runMachineConfig: async (machine, {isCurrent, signal}) => {
             assert.equal(machine, config);
             assert.equal(isCurrent(), true);
@@ -634,12 +635,12 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
     assert.equal(editor.state.busy, true);
     finishDownload();
     await run;
-    assert.deepEqual(calls, [listing]);
+    assert.deepEqual(calls, [listing, 'controller']);
     assert.equal(editor.state.busy, false);
     const obsolete = editor.runBasic();
     listing = '10 PRINT 42';
     finishDownload();
     await obsolete;
-    assert.deepEqual(calls, ['10 PRINT 140']);
+    assert.deepEqual(calls, ['10 PRINT 140', 'controller']);
     assert.equal(editor.state.busy, false);
 });

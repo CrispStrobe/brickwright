@@ -8059,6 +8059,7 @@ ${document.code}` : document.code;
             if (!isCurrent()) return;
             const program = item.codeFromFloppy(media);
             const {config, fetcher} = program.rebuild(source, build.signal);
+            setCircuitView({fullWidth: false, dock: 'controller'});
             await runMachineConfig(config, {fetcher, isCurrent, signal: build.signal});
             if (isCurrent()) this.setState({status: ''});
         } catch (error) {
