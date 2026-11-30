@@ -27,7 +27,7 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
         };
         if (machine.languages && !machine.languages.includes(language)) return [];
         return [
-            {...info, machine: machine.label, device: machine.device, execution: machine.execution},
+            ...(machine.device ? [{...info, machine: machine.label, device: machine.device, execution: machine.execution}] : []),
             {...info, machine: 'None / In-app', execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label}
         ];
     })

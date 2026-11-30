@@ -2920,3 +2920,15 @@ Python documentation contributors and the Python Software Foundation are
 the upstream authors. The original three-lesson Academy prose and programs
 are separately declared in `curriculum/README.md`; their licenses do not
 replace this excerpt's notice or license.
+
+### Musashi 68K WebAssembly
+
+The in-app ACK Linux 68K console uses the integer-only Musashi build from
+[CrispStrobe/Musashi](https://github.com/CrispStrobe/Musashi/tree/af6805cddc4a32a4afc8bb9cc443584e811c3418/dist/web).
+The bundle manifest identifies the exact core source and hashes the shipped
+files. The Musashi copyright and MIT terms, plus the Emscripten terms and
+authors list, are in `overlay/scratch-gui/static/musashi/`. This build
+excludes the legacy SoftFloat implementation and the PMMU. It runs static
+console ELF applications with a bounded set of Linux guest calls. Full OS
+boot, floating-point instructions and host filesystem access are outside
+the supported execution contract.

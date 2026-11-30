@@ -17,6 +17,7 @@ export const ACK_PLATFORMS = Object.freeze({
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
+    linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe', execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
@@ -52,7 +53,8 @@ const ackRoutesFor = (lang, device = null) => {
 };
 
 export const ackRouteFor = (lang, device, platform) => device ?
-    (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
+    (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) :
+    (platform ? ackRoutesFor(lang).find(route => route.device === null && route.platform === platform) || null : null);
 
 export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&
     metaFor(route.lang)?.language === route.language;
@@ -70,7 +72,7 @@ const enabledRoute = route => (!route.guest || remoteMachineImagesAllowed()) && 
 export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
 
 export const ackRouteAvailable = (lang, device, platform) =>
-    Boolean(device && ackAvailableRoutes(lang, device).some(route => !platform || route.platform === platform));
+    ackAvailableRoutes(lang, device).some(route => route.device === device && (!platform || route.platform === platform));
 
 export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
     .sort((left, right) => Number(ackUsesPackagedCompiler(right)) - Number(ackUsesPackagedCompiler(left)));
@@ -90,14 +92,14 @@ export async function compileAck (source, route, options = {}) {
     const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const format = ackArtifactFormat(expected);
-    const limit = {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
+    const limit = {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, elf: 1024 * 1024, ihx: 256 * 1024}[format];
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
         const compiler = createCompiler();
         try {
             const entry = `main.${metaFor(expected.lang).suffix}`;
-            const output = `program.${format}`;
+            const output = `program.${expected.compilerSuffix || format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
                 output, optimize: 1, ...(ackWasmSupportsTargets && {target: platform})}, {signal});
             const {artifact} = result;
@@ -111,6 +113,10 @@ export async function compileAck (source, route, options = {}) {
             }
             if (format === 'exe' && (artifact.length < 64 || artifact[0] !== 0x4d || artifact[1] !== 0x5a)) {
                 throw new Error('ACK returned an invalid DOS executable.');
+            }
+            if (format === 'elf' && (artifact.length < 52 || artifact[0] !== 0x7f ||
+                artifact[1] !== 0x45 || artifact[2] !== 0x4c || artifact[3] !== 0x46)) {
+                throw new Error('ACK returned an invalid Linux ELF executable.');
             }
             if (format === 'ihx') ackFirmware(expected, artifact);
             return artifact;

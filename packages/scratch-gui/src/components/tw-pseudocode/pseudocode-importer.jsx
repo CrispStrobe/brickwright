@@ -7418,6 +7418,13 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
+            } else if (route.platform === 'linux68k') {
+                const {runLinux68kWorker} = await import('../../lib/bw-lang/musashi.js');
+                if (!current()) return;
+                const result = await runLinux68kWorker(image, {signal: build.signal});
+                if (!current()) return;
+                this.setState({output: result.stdout + result.stderr || this.L.codeNoOutput});
+                if (result.exitCode !== 0) throw new Error(`Linux 68K exited with status ${result.exitCode}.`);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
                 const {downloadAckFreedosGuest} = await import('../../lib/bw-lang/ack-freedos.js');
