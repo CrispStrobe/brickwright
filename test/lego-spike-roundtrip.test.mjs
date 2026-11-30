@@ -381,10 +381,10 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // (#268); the SPIKE emitter is unchanged. Re-run every artifact assertion.
     // -> 256ae33c (2026-11-28): canonical CARDIAC standalone metadata (#269);
     // every generator source and SPIKE artifact is unchanged. Re-run these assertions.
-    // The gallery updates through 556f9799 leave upstream src/ byte-identical.
+    // The gallery updates through 1fa28765 leave upstream src/ byte-identical.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '556f979952977d081b30679e9e79f59606a44e7e');
+        '1fa28765ddbcef1acb765cc379c3d0541ce8300c');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
