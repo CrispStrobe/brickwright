@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {prepareElksBasic} from '../overlay/scratch-gui/src/lib/bw-machines/elks-basic.js';
 import {gwBasicCode} from '../overlay/scratch-gui/src/lib/bw-machines/gwbasic-dos.js';
 import {pcXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
@@ -224,4 +225,39 @@ test('GW-BASIC opens its original listing, then replaces only PROG.BAS in a fres
     assert.throws(() => program.rebuild('END '.repeat(4097)), /16 KiB/);
     assert.throws(() => program.rebuild('10 PRINT "Grüße"'), /plain ASCII/);
     assert.throws(() => program.rebuild(program.text, AbortSignal.abort()), {name: 'AbortError'});
+});
+
+test('ELKS BASIC prepares and reopens a lesson floppy while preserving guest files', async () => {
+    const {bytes} = makeFat(12);
+    bytes.set(encoder.encode('ELKSFAT1'), 3);
+    const stock = writeDosFloppyFiles(bytes, [{name: 'BOOTOPTS', bytes: encoder.encode('dmesg=1\n')}]);
+    const config = {title: 'ELKS BASIC', quirks: ['at-floppy-drive-type'], slots: {floppy: {
+        url: 'https://example.test/elks.img', sha256: 'a'.repeat(64),
+        geometry: {cylinders: 1, heads: 1, sectors: stock.length / 512, bytesPerSector: 512}
+    }}};
+    const fetchDisk = async ref => {
+        assert.equal(ref, config.slots.floppy);
+        return {bytes: stock};
+    };
+    const disk = media => media.fetcher(media.config.slots.floppy).bytes;
+    const root = media => new Map(readDosFloppyFiles(disk(media)).map(file => [file.name, new TextDecoder().decode(file.bytes)]));
+    const lesson = await prepareElksBasic(config, null, null, fetchDisk);
+    assert.equal(lesson.code.basicProfile.id, 'elks-basic');
+    assert.equal(lesson.config.quirks, config.quirks);
+    assert.equal(lesson.config.slots.floppy.url, 'local-media:floppy');
+    assert.equal(root(lesson).get('BOOTOPTS'), 'dmesg=1\ninit=/bin/sh /bwstart\n');
+    assert.equal(root(lesson).get('BWRUN.BAS'), 'LOAD "/lesson.bas"\nRUN\n');
+    assert.equal(root(lesson).get('LESSON.BAS'), lesson.code.text);
+    assert.ok(!readDosFloppyFiles(stock).some(file => file.name === 'LESSON.BAS'));
+    const edited = lesson.code.rebuild('10 PRINT 42\r\n');
+    const saved = writeDosFloppyFiles(disk(edited), [{name: 'NOTES.TXT', bytes: encoder.encode('saved in ELKS')}]);
+    const reopened = await prepareElksBasic(config, new Blob([saved]), null, () => assert.fail('Reopen must use the chosen file'));
+    assert.equal(reopened.code.text, '10 PRINT 42\n');
+    assert.equal(root(reopened.code.rebuild('10 PRINT 49')).get('NOTES.TXT'), 'saved in ELKS');
+    assert.throws(() => lesson.code.rebuild('RUN'), /numbered ASCII/);
+    assert.throws(() => lesson.code.rebuild('10 ' + 'x'.repeat(253)), /255 characters/);
+    assert.throws(() => lesson.code.rebuild('10 PRINT "Grüße"'), /ASCII/);
+    assert.throws(() => lesson.code.rebuild(lesson.code.text, AbortSignal.abort()), {name: 'AbortError'});
+    await assert.rejects(prepareElksBasic(config, new Blob([stock])), /saved from the ELKS BASIC lesson/);
+    await assert.rejects(prepareElksBasic(config, new Blob(['wrong size'])), /ELKS BASIC lesson floppy/);
 });

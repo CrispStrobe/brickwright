@@ -2,6 +2,7 @@ import {cell, deviceById} from './capabilities.js';
 import {ackRouteAvailable, ackRouteFor, isAckSourceLanguage} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../bw-lang/cowgol-compile.js';
 
+export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
 
 export const gwBasicProfile = {
@@ -57,7 +58,7 @@ export const basicProfileCompatible = (profile, device) =>
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
 export function standaloneBasicDrafts (buffers) {
-    return Object.fromEntries([...basicProfiles, mikeosBasicProfile].filter(profile => profile.standalone && buffers[profile.id] != null)
+    return Object.fromEntries([...basicProfiles, mikeosBasicProfile, elksBasicProfile].filter(profile => profile.standalone && buffers[profile.id] != null)
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 
