@@ -3346,8 +3346,6 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                     ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]};
             }
             const files = {...bootMedia.cpmFiles};
-            const bbc = await fetchRom('static/roms/bbcbasic.com').catch(() => null);
-            if (bbc) files['BBCBASIC.COM'] = bbc;
             if (bootMedia.bytes || bootMedia.url) {
                 // 8.3, uppercase, no path — CP/M's own name shape. The
                 // derivation lives in cpm-z80.js beside the FCB reader that has
@@ -3355,6 +3353,10 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 // from the title "CP/M 2.2 live" — two dots, rejected by the
                 // boot, and the machine never started.
                 files[cpmFileName(bootMedia.name)] = (await resolveMediaImage(bootMedia)).bytes;
+            }
+            if (!Object.hasOwn(files, 'BBCBASIC.COM')) {
+                const bbc = await fetchRom('static/roms/bbcbasic.com').catch(() => null);
+                if (bbc) files['BBCBASIC.COM'] = bbc;
             }
             targetOpts.cpmSystem = { ccpBdos, bios, files };
             cpmAutoRun = bootMedia.cpmLaunch || null;

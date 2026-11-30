@@ -140,6 +140,33 @@ for (const vdp of [false, true]) {
 }
 
 
+test('the CP/M disk preserves supplied BBC BASIC and fetches the built-in only as a fallback', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
+    const start = source.indexOf('            const files = {...bootMedia.cpmFiles};');
+    const end = source.indexOf('            targetOpts.cpmSystem =', start);
+    assert.ok(start >= 0 && end > start);
+    const install = new Function('bootMedia', 'fetchRom', 'resolveMediaImage', 'cpmFileName',
+        `return (async () => { ${source.slice(start, end)} return files; })();`);
+    const program = Uint8Array.of(0xc3, 0, 0);
+    const builtIn = Uint8Array.of(0xc9);
+    const calls = [];
+    const build = media => install(media, async path => {
+        calls.push(path);
+        assert.equal(path, 'static/roms/bbcbasic.com');
+        return builtIn;
+    }, async media => ({bytes: media.bytes}), cpmFileName);
+
+    const mounts = {'BBCBASIC.COM': program, 'NOTES.TXT': Uint8Array.of(0x41)};
+    assert.deepEqual(await build({cpmFiles: mounts, name: 'START.COM', bytes: program}),
+        {...mounts, 'START.COM': program});
+    assert.deepEqual(calls, [], 'an explicit mount prevents the fallback download');
+    assert.deepEqual(await build({name: 'BBCBASIC.COM', bytes: program}), {'BBCBASIC.COM': program});
+    assert.deepEqual(calls, [], 'the primary slot already supplies BBC BASIC');
+    assert.deepEqual(await build({name: 'START.COM', bytes: program}),
+        {'BBCBASIC.COM': builtIn, 'START.COM': program});
+    assert.equal(calls.length, 1);
+});
+
 for (const [url, declaredName] of [
     ['lab-demo.com', undefined],
     ['lab_demo.com?version=2#program', undefined],
