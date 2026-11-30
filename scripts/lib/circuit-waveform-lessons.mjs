@@ -50,6 +50,8 @@ export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-charge-pump') return checkChargePump(circuit);
     if (bench.id === 'lab-hartley-oscillator') return checkHartley(circuit);
     if (bench.id === 'lab-am-detector') return checkAmDetector(circuit);
+    if (bench.id === 'lab-555-morse-touch') return checkMorseTouch(circuit);
+    if (bench.id === 'lab-nand-pips') return checkNandPips(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -572,6 +574,60 @@ function checkAmDetector (circuit) {
         expected: '500 ± 10 Hz after 12 ms',
         observed: {tone, processedTimeNs: receipt.processedTimeNs}, ok
     }]};
+}
+
+function checkMorseTouch (circuit) {
+    const {board} = circuit;
+    const reset = outputNet(board, 'timer_555_3', 'reset');
+    const read = (check, sounding, ms) => {
+        advanceLiveMs(circuit, ms);
+        const observed = {resetVolts: board.nodeVoltage(reset), tone: board.buzzerTone('piezo_8')};
+        const {resetVolts, tone} = observed;
+        const ok = sounding ? resetVolts > 8 && tone.on && Math.abs(tone.hz - 679) <= 15 :
+            resetVolts < 0.1 && !tone.on;
+        return {check, expected: sounding ? 'reset above 8 V and a 679 Hz tone' : 'reset below 0.1 V and silence',
+            observed, ok};
+    };
+    const checks = [read('the 555 is silent before input', false, 1)];
+    circuit.setControl('button_10', 1);
+    checks.push(read('holding KEY plays the tone', true, 12));
+    circuit.setControl('button_10', 0);
+    checks.push(read('releasing KEY silences the piezo within 8 ms', false, 8));
+    circuit.setControl('button_11', 1);
+    checks.push(read('moist touch enables the tone', true, 12));
+    circuit.setControl('slide_switch_12', 1);
+    checks.push(read('dry touch silences the piezo within 8 ms', false, 8));
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function advanceLiveMs (circuit, ms) {
+    const target = circuit.board.getTime() + BigInt(ms) * 1_000_000n;
+    if (!circuit.advanceToLive(target, {maxSteps: 128}).completed) {
+        throw new Error(`The ${ms} ms live advance did not complete`);
+    }
+}
+
+function checkNandPips (circuit) {
+    const {board} = circuit;
+    const gate = outputNet(board, '74hc132_3', '1y');
+    const read = () => ({gateVolts: board.nodeVoltage(gate), tone: board.buzzerTone('piezo_12')});
+    const audible = ({tone}) => tone.on && Math.abs(tone.hz - 567) <= 15;
+    advanceLiveMs(circuit, 19);
+    const pip = read();
+    for (let i = 0; i < 100 && board.nodeVoltage(gate) > 2.5; i++) advanceLiveMs(circuit, 8);
+    advanceLiveMs(circuit, 8);
+    const gap = read();
+    circuit.setControl('slide_switch_8', 1);
+    advanceLiveMs(circuit, 50);
+    const continuous = read();
+    const checks = [
+        {check: 'the enabled NAND oscillator plays a pip', observed: pip, ok: pip.gateVolts > 4 && audible(pip)},
+        {check: 'the pip falls silent within 8 ms of observing the gate low', observed: gap,
+            ok: gap.gateVolts < 0.1 && !gap.tone.on},
+        {check: 'the continuous setting plays while the slow gate is low', observed: continuous,
+            ok: continuous.gateVolts < 0.1 && audible(continuous)}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
 }
 
 function checkMeissnerComparatorQuench (circuit) {
