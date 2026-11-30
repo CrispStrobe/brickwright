@@ -5,6 +5,9 @@ import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {normalizeDeviceId} from './example-bench.js';
 
+export const codeExampleBasicProfile = example => example.language === 'basic' ?
+    (example.profile === 'bbc' && example.engine === 'crispbasic' ? 'crispbasic' : example.profile) : undefined;
+
 export const codeExampleMachines = example => [...new Set([
     ...(example.machines || []), ...(example.devices || []), example.machine, example.device, example.authored
 ].filter(Boolean).map(normalizeDeviceId))];

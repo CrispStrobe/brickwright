@@ -12,6 +12,10 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
     page.setDefaultTimeout(25000);
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     page.on('dialog', dialog => dialog.accept());
+    const compilerRequests = [];
+    page.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/compile') compilerRequests.push(request);
+    });
     try {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -39,9 +43,13 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
         for (const [route, output] of runs) {
             assert.equal(await machine.inputValue(), '');
             await typeIntoEditor(page, source(output));
+            const requestsBefore = compilerRequests.length;
             await page.getByTestId('bw-code-primary-run-options').selectOption(route);
             await page.getByTestId(route).click();
             await page.getByText(output, {exact: true}).first().waitFor();
+            if ((language === '🔧 C' && route === 'bw-ack-in-app-cpm-run') || route === 'bw-basic-cpm-compiled-run') {
+                assert.equal(compilerRequests.length, requestsBefore, 'CP/M build must use packaged ACK WASM');
+            }
             assert.equal(await machine.inputValue(), '');
         }
         if (verifyMachines && process.env.BW_VERIFY_ACK_Z80BENCH === '1') {

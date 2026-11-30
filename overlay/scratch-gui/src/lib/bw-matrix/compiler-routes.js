@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackRouteAvailable, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
@@ -19,7 +19,8 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
             available: () => ackRouteAvailable(lang, machine.device, platform),
-            requirement: `Qualified ACK endpoint · ${platform}:${lang === 'ack-basic' ? 'basic' : lang}`
+            requirement: ackUsesPackagedCompiler({language: lang, platform}) ? 'Packaged ACK WASM compiler' :
+                `Qualified ACK endpoint · ${platform}:${lang === 'ack-basic' ? 'basic' : lang}`
         };
         const rom = platform === 'z80bench';
         return [
@@ -48,9 +49,9 @@ export const compilerMatrix = Object.freeze([
         requirement: `Built-in source compiler · crispbasic compile --target ${route.id}`
     })),
     {label: 'CrispBASIC → C89', machine: 'CP/M (8080)', device: 'z80', execution: 'Run native .COM',
-        available: () => crispBasicCpmAvailable('z80'), requirement: 'Qualified ACK CP/M C endpoint'},
+        available: () => crispBasicCpmAvailable('z80'), requirement: 'Packaged ACK WASM compiler'},
     {label: 'CrispBASIC → C89', machine: 'None / In-app', execution: '8080 CP/M console',
-        available: () => crispBasicCpmAvailable(null), requirement: 'Qualified ACK CP/M C endpoint'},
+        available: () => crispBasicCpmAvailable(null), requirement: 'Packaged ACK WASM compiler'},
     {label: 'CrispBASIC → C99', machine: 'Arduino Uno / ATmega328P', device: 'arduino-uno', execution: 'Run AVR firmware',
         available: () => crispBasicAvrAvailable('arduino-uno'), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}
 ]);

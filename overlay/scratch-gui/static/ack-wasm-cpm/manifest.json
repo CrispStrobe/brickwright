@@ -1,0 +1,458 @@
+{
+  "capabilities": {
+    "languages": [
+      "c"
+    ],
+    "optimization": [
+      0,
+      1
+    ],
+    "targets": [
+      "cpm"
+    ]
+  },
+  "driver": {
+    "module": "ack-driver.mjs",
+    "wasm": "ack-driver.wasm"
+  },
+  "files": [
+    {
+      "bytes": 1649,
+      "path": "ACK-Copyright.txt",
+      "sha256": "9cd72a06dabcb75ce3a80d255ba37c507d43fa781e84780467e5c0b7d57eab02"
+    },
+    {
+      "bytes": 5093,
+      "path": "Emscripten-LICENSE.txt",
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    {
+      "bytes": 67207,
+      "path": "ack-driver.mjs",
+      "sha256": "8f5d357600e185a1d4cdb414ae337ab067349799ee8dff9156a4f8f1d2ea24cb"
+    },
+    {
+      "bytes": 44962,
+      "path": "ack-driver.wasm",
+      "sha256": "1dfd662079139d00a40a77ae81236f50f98f7125a1f9b433c7c354336a3b2ea6"
+    },
+    {
+      "bytes": 8397,
+      "path": "ack.mjs",
+      "sha256": "b780566085dec6947a7a99dc7ec4093272953e6a784ad9706933bc00aa015b5d"
+    },
+    {
+      "bytes": 16708,
+      "path": "compiler-rt-LICENSE.txt",
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    {
+      "bytes": 731439,
+      "path": "filesystem.json",
+      "sha256": "b0a6993afc275759f910bac13bf548960708c20205b877f7f547a5ca6a76e1cb"
+    },
+    {
+      "bytes": 16706,
+      "path": "libcxxabi-LICENSE.txt",
+      "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+    },
+    {
+      "bytes": 16706,
+      "path": "libunwind-LICENSE.txt",
+      "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+    },
+    {
+      "bytes": 6204,
+      "path": "musl-COPYRIGHT.txt",
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "bytes": 9025,
+      "path": "runtime.mjs",
+      "sha256": "95c92ec180b7efa4330abff8c98e1e41cc75f1ca9f20ae7279b1d421bc996c47"
+    },
+    {
+      "bytes": 66168,
+      "path": "stage-as.mjs",
+      "sha256": "0bcbf259be3dead0a951e7fce9a272a2914ce7e868eeaac3aa5fa54f787f77b3"
+    },
+    {
+      "bytes": 59950,
+      "path": "stage-as.wasm",
+      "sha256": "61f07013baf3d7dabba37b3c01271675fd874f28d39728af1f450b6af372cc86"
+    },
+    {
+      "bytes": 64585,
+      "path": "stage-aslod.mjs",
+      "sha256": "165af578028b954451815f532d7204b0ec4e2d3f44be7a1d81f124175672f6f9"
+    },
+    {
+      "bytes": 21424,
+      "path": "stage-aslod.wasm",
+      "sha256": "63ccfa22861c3493368ecfacd67b8121bad8d77315ed6fcb40909e72f3db245e"
+    },
+    {
+      "bytes": 65353,
+      "path": "stage-cem.mjs",
+      "sha256": "b71e663acabbe2a576cef440c1f777cf976e63e59d6bec4f11879baa04e21bd0"
+    },
+    {
+      "bytes": 137740,
+      "path": "stage-cem.wasm",
+      "sha256": "2d56b191c95d7426d5aa52a20378f2a6e637cc45ac4cbd21c1f59493c0605de9"
+    },
+    {
+      "bytes": 66575,
+      "path": "stage-cpp.mjs",
+      "sha256": "ca3dae0a02a6c81c3b89fc97c3fc7d8488580776454e136e41784f0d6e83bd6c"
+    },
+    {
+      "bytes": 59967,
+      "path": "stage-cpp.wasm",
+      "sha256": "e1c3e3cf2268fe941f2c390632b6b5219c406d370746f982baf8ecd5ead3d24a"
+    },
+    {
+      "bytes": 64812,
+      "path": "stage-led.mjs",
+      "sha256": "35422ab127c27b30af1ac4070e6606c5835127e08736928d8afbdb954b3a931c"
+    },
+    {
+      "bytes": 48056,
+      "path": "stage-led.wasm",
+      "sha256": "55f45f0dcd37754b46fe4a22e2a94b28c919e4aebfef842ac14d2d35541a546d"
+    },
+    {
+      "bytes": 65146,
+      "path": "stage-ncg.mjs",
+      "sha256": "140c0d160b447208f11c7c568dd52986dde52498b0461d6123e53dec65b8712d"
+    },
+    {
+      "bytes": 88088,
+      "path": "stage-ncg.wasm",
+      "sha256": "dd1c14bf43131248acced89e8197d1fd139af3fbca14307f20ad609944bd741e"
+    },
+    {
+      "bytes": 66793,
+      "path": "stage-opt.mjs",
+      "sha256": "f263d9eba6a0e71afdf50e8a5ea5207ccdad5ce14fa5b6d09a57b6fce1f2c205"
+    },
+    {
+      "bytes": 59826,
+      "path": "stage-opt.wasm",
+      "sha256": "58944a9b16c96d44e6b84cf2883bd0124423ee608b0b063808b83a4f8a116ff6"
+    },
+    {
+      "bytes": 61053,
+      "path": "stage-top.mjs",
+      "sha256": "6b313767b250823ccf7f8dbf500bec038233e333c835af374a3e485f1ee1dcd2"
+    },
+    {
+      "bytes": 28241,
+      "path": "stage-top.wasm",
+      "sha256": "6ed102d07fbb4bdae431fd973042b98e771a2e6cef4d0297c6c1a986e095b69d"
+    },
+    {
+      "bytes": 1176,
+      "path": "worker.mjs",
+      "sha256": "10f8fa57876df1a3bfed2ea0ca906dcc8c12b4a48042e96e48e1c56715f78366"
+    }
+  ],
+  "filesystem": "filesystem.json",
+  "filesystemFileCount": 38,
+  "filesystemInventory": [
+    {
+      "bytes": 1515,
+      "nativeSha256": "d54cf40734234a0491f2c83d0d80c5b80d90b29dc525ed33de4cf22e7949d224",
+      "path": "/ack/share/ack/cpm/boot.o",
+      "sha256": "d54cf40734234a0491f2c83d0d80c5b80d90b29dc525ed33de4cf22e7949d224"
+    },
+    {
+      "bytes": 462,
+      "nativeSha256": "3011d0f2ba2fec8382b5c838dca01265ecb09e3e3605ee0744be3f0a4f86d458",
+      "path": "/ack/share/ack/cpm/c-ansi.o",
+      "sha256": "3011d0f2ba2fec8382b5c838dca01265ecb09e3e3605ee0744be3f0a4f86d458"
+    },
+    {
+      "bytes": 978,
+      "nativeSha256": "9ce27f9f261ef7fd0bd74842e16a878bbd35c6d6ce6d54231b22afff7509a68b",
+      "path": "/ack/share/ack/cpm/include/ack/file.h",
+      "sha256": "9ce27f9f261ef7fd0bd74842e16a878bbd35c6d6ce6d54231b22afff7509a68b"
+    },
+    {
+      "bytes": 510,
+      "nativeSha256": "03b3e369c7bdeb215cf3d09546189028cbbba302e79264e5e6de8a950b202179",
+      "path": "/ack/share/ack/cpm/include/ack/plat.h",
+      "sha256": "03b3e369c7bdeb215cf3d09546189028cbbba302e79264e5e6de8a950b202179"
+    },
+    {
+      "bytes": 5396,
+      "nativeSha256": "92df8beb4de5683ea588533e2751e2d538a80261d606f64d6660f80ce5c202e0",
+      "path": "/ack/share/ack/cpm/include/cpm.h",
+      "sha256": "92df8beb4de5683ea588533e2751e2d538a80261d606f64d6660f80ce5c202e0"
+    },
+    {
+      "bytes": 137,
+      "nativeSha256": "8343235eefb2c030d6dba9846155898f81b9948d1da1f653e20233d62dbf2aff",
+      "path": "/ack/share/ack/cpm/include/sys/types.h",
+      "sha256": "8343235eefb2c030d6dba9846155898f81b9948d1da1f653e20233d62dbf2aff"
+    },
+    {
+      "bytes": 243217,
+      "nativeSha256": "48f1beb3f88ee21c34f8b4cdf14b87f7bf82e2cee013ce2bf93a02b4ef9dc62d",
+      "path": "/ack/share/ack/cpm/libc.a",
+      "sha256": "039ce3184815b0f5d4e7eda1647c7c7b49fa408c689ed196d404ca0286b9a1b9"
+    },
+    {
+      "bytes": 205659,
+      "nativeSha256": "53d7c8d4768d19e5efb0d75c679f3843d1507165adb9348fb5bcbf43ffe23adb",
+      "path": "/ack/share/ack/cpm/libem.a",
+      "sha256": "80faa79c865bb7851ce09f8777e8929caa8ccc417de849fa63679967e11ad3fc"
+    },
+    {
+      "bytes": 1167,
+      "nativeSha256": "310243ee35255ab2b67713db14317a84b574bc7366edfc8faf875f36d59c5c5a",
+      "path": "/ack/share/ack/cpm/libend.a",
+      "sha256": "2fa34f4c7f0620db540dc5dd9ddec63ca64f641c9190d45b61d51f6270a9c4c6"
+    },
+    {
+      "bytes": 39183,
+      "nativeSha256": "4ba0b1217c92ca88742c1c0f05df38287d307e66ec326c42676a1d783512635e",
+      "path": "/ack/share/ack/cpm/libsys.a",
+      "sha256": "08f3936d6fb42d5ab14c1f20bde7a4a2f172de4b2a1c265eae360e1a39a3618e"
+    },
+    {
+      "bytes": 1890,
+      "nativeSha256": "a26a17cd64f1c1d4b8ed657ae09d3a0c98f50a4a5981b8711567b11e5e90b4e6",
+      "path": "/ack/share/ack/descr/cpm",
+      "sha256": "a26a17cd64f1c1d4b8ed657ae09d3a0c98f50a4a5981b8711567b11e5e90b4e6"
+    },
+    {
+      "bytes": 5011,
+      "nativeSha256": "e02c9dd4031398edc29bf0653108a4aad32b50c14f94ff2d4375e4090fb2e6c7",
+      "path": "/ack/share/ack/descr/fe",
+      "sha256": "e02c9dd4031398edc29bf0653108a4aad32b50c14f94ff2d4375e4090fb2e6c7"
+    },
+    {
+      "bytes": 1883,
+      "nativeSha256": "29eb5ba8b275ae3d25b62c27d01b6dbf0bcd79cce144425d72b601997fb40612",
+      "path": "/ack/share/ack/include/ansi/ack/config.h",
+      "sha256": "29eb5ba8b275ae3d25b62c27d01b6dbf0bcd79cce144425d72b601997fb40612"
+    },
+    {
+      "bytes": 1530,
+      "nativeSha256": "1d5b1a0bdeb88f9ec92032f90b68714932ee91e63424df63098b026fa3f10a01",
+      "path": "/ack/share/ack/include/ansi/ack/emufile.h",
+      "sha256": "1d5b1a0bdeb88f9ec92032f90b68714932ee91e63424df63098b026fa3f10a01"
+    },
+    {
+      "bytes": 615,
+      "nativeSha256": "10b9316cde3765befc9e222545ea7ae1d6401310d62ce7bf7666709b04905afa",
+      "path": "/ack/share/ack/include/ansi/assert.h",
+      "sha256": "10b9316cde3765befc9e222545ea7ae1d6401310d62ce7bf7666709b04905afa"
+    },
+    {
+      "bytes": 1889,
+      "nativeSha256": "41e2639c6ed560e4e0660f6c88c52d2c42951aeb4c80991ee3a3a0dc46595e59",
+      "path": "/ack/share/ack/include/ansi/ctype.h",
+      "sha256": "41e2639c6ed560e4e0660f6c88c52d2c42951aeb4c80991ee3a3a0dc46595e59"
+    },
+    {
+      "bytes": 393,
+      "nativeSha256": "4bc8d0cbbc9ccca3e5005545f1cea58ff04441c905887b02fda8b52f599136c5",
+      "path": "/ack/share/ack/include/ansi/err.h",
+      "sha256": "4bc8d0cbbc9ccca3e5005545f1cea58ff04441c905887b02fda8b52f599136c5"
+    },
+    {
+      "bytes": 1713,
+      "nativeSha256": "644900a1fead6b9e99a350ff1f0b54a824ba0c0a52b139c92c59dba2361cb73d",
+      "path": "/ack/share/ack/include/ansi/errno.h",
+      "sha256": "644900a1fead6b9e99a350ff1f0b54a824ba0c0a52b139c92c59dba2361cb73d"
+    },
+    {
+      "bytes": 115,
+      "nativeSha256": "14997aef478116f83c552bca35ef94d9f1fdfd4b526cdf87bb149c64ff06d3a7",
+      "path": "/ack/share/ack/include/ansi/fcntl.h",
+      "sha256": "14997aef478116f83c552bca35ef94d9f1fdfd4b526cdf87bb149c64ff06d3a7"
+    },
+    {
+      "bytes": 1985,
+      "nativeSha256": "ffbfe528dc9e09edf00a42a89e33d18f4331004d5399e2483cdf31c614a93a18",
+      "path": "/ack/share/ack/include/ansi/float.h",
+      "sha256": "ffbfe528dc9e09edf00a42a89e33d18f4331004d5399e2483cdf31c614a93a18"
+    },
+    {
+      "bytes": 5631,
+      "nativeSha256": "5cb374ac5ebe75208fd61b1508a890cc4897fa40f1a0569bb3f4c652edaa05f7",
+      "path": "/ack/share/ack/include/ansi/inttypes.h",
+      "sha256": "5cb374ac5ebe75208fd61b1508a890cc4897fa40f1a0569bb3f4c652edaa05f7"
+    },
+    {
+      "bytes": 288,
+      "nativeSha256": "5e76920e2d0eef7dcdbedc2fdc0616470f193ebf2033847e121034b1954f0cca",
+      "path": "/ack/share/ack/include/ansi/iso646.h",
+      "sha256": "5e76920e2d0eef7dcdbedc2fdc0616470f193ebf2033847e121034b1954f0cca"
+    },
+    {
+      "bytes": 998,
+      "nativeSha256": "aeaf7dd8b18884cc5e6f95d8cd0b59f7019d0ddf1010aa02bc359573b4d5c9c2",
+      "path": "/ack/share/ack/include/ansi/limits.h",
+      "sha256": "aeaf7dd8b18884cc5e6f95d8cd0b59f7019d0ddf1010aa02bc359573b4d5c9c2"
+    },
+    {
+      "bytes": 1020,
+      "nativeSha256": "00ccc304a334e765e5a2307f9519d39a232e863d5825ce0163063f8e4b8b50d0",
+      "path": "/ack/share/ack/include/ansi/locale.h",
+      "sha256": "00ccc304a334e765e5a2307f9519d39a232e863d5825ce0163063f8e4b8b50d0"
+    },
+    {
+      "bytes": 2441,
+      "nativeSha256": "f0508dbd8cd877745adae4cbba2a2566aea6bc25e2e1a6191f4f4f99503a8b72",
+      "path": "/ack/share/ack/include/ansi/math.h",
+      "sha256": "f0508dbd8cd877745adae4cbba2a2566aea6bc25e2e1a6191f4f4f99503a8b72"
+    },
+    {
+      "bytes": 934,
+      "nativeSha256": "548f3832ee54305fccaae7453d243de6c0951d68b05f58c0eadb7588fa2f5e58",
+      "path": "/ack/share/ack/include/ansi/setjmp.h",
+      "sha256": "548f3832ee54305fccaae7453d243de6c0951d68b05f58c0eadb7588fa2f5e58"
+    },
+    {
+      "bytes": 274,
+      "nativeSha256": "29691b2ad1e3c72fc74c3ef7b91826e72daca35102c39de22bc8e832a6f6dd55",
+      "path": "/ack/share/ack/include/ansi/signal.h",
+      "sha256": "29691b2ad1e3c72fc74c3ef7b91826e72daca35102c39de22bc8e832a6f6dd55"
+    },
+    {
+      "bytes": 519,
+      "nativeSha256": "e7453fae50af36dcd922315b81bed8d7795ef786929e09630641bf7e127f9a7b",
+      "path": "/ack/share/ack/include/ansi/stdarg.h",
+      "sha256": "e7453fae50af36dcd922315b81bed8d7795ef786929e09630641bf7e127f9a7b"
+    },
+    {
+      "bytes": 334,
+      "nativeSha256": "4ca00790189ee8059ee76cb65f82dd346a8901e8c04ef945aa961b013b21136d",
+      "path": "/ack/share/ack/include/ansi/stdbool.h",
+      "sha256": "4ca00790189ee8059ee76cb65f82dd346a8901e8c04ef945aa961b013b21136d"
+    },
+    {
+      "bytes": 501,
+      "nativeSha256": "1d21925863a9c4e1f5af71b4bd9fd801b89e5307aeaf08db11fcb208e65e3171",
+      "path": "/ack/share/ack/include/ansi/stddef.h",
+      "sha256": "1d21925863a9c4e1f5af71b4bd9fd801b89e5307aeaf08db11fcb208e65e3171"
+    },
+    {
+      "bytes": 5308,
+      "nativeSha256": "0a60324f1b73ea811958c8123686cf6a50d1b0a4ca35814df656a761f4469b54",
+      "path": "/ack/share/ack/include/ansi/stdint.h",
+      "sha256": "0a60324f1b73ea811958c8123686cf6a50d1b0a4ca35814df656a761f4469b54"
+    },
+    {
+      "bytes": 3033,
+      "nativeSha256": "26c7e584aafedc8e20491a30b6f7ad50f9722ad8fefa1e3ef4b0ad6755baef22",
+      "path": "/ack/share/ack/include/ansi/stdio.h",
+      "sha256": "26c7e584aafedc8e20491a30b6f7ad50f9722ad8fefa1e3ef4b0ad6755baef22"
+    },
+    {
+      "bytes": 2668,
+      "nativeSha256": "cd1f91257c1d4c1406cfa804a1a259be7ce9f05f8a183aacf167472ee647543e",
+      "path": "/ack/share/ack/include/ansi/stdlib.h",
+      "sha256": "cd1f91257c1d4c1406cfa804a1a259be7ce9f05f8a183aacf167472ee647543e"
+    },
+    {
+      "bytes": 1536,
+      "nativeSha256": "a4dbe9b938c45b805b93d67f13146e86a69251a9d5b177bd924a623bda4c3a1e",
+      "path": "/ack/share/ack/include/ansi/string.h",
+      "sha256": "a4dbe9b938c45b805b93d67f13146e86a69251a9d5b177bd924a623bda4c3a1e"
+    },
+    {
+      "bytes": 129,
+      "nativeSha256": "b02752225a50f463526e0e7fd1cb9ea190dab655c34297f64f3a02ade416e184",
+      "path": "/ack/share/ack/include/ansi/sys/time.h",
+      "sha256": "b02752225a50f463526e0e7fd1cb9ea190dab655c34297f64f3a02ade416e184"
+    },
+    {
+      "bytes": 314,
+      "nativeSha256": "9f3afd00595f2b4f0816e23c973a4afe85d0206e0d2ec1602b6e3594705e289a",
+      "path": "/ack/share/ack/include/ansi/sys/times.h",
+      "sha256": "9f3afd00595f2b4f0816e23c973a4afe85d0206e0d2ec1602b6e3594705e289a"
+    },
+    {
+      "bytes": 1482,
+      "nativeSha256": "dd56e47dac38641055eccaccd18904abb0f87e82eb5d87d5dd5a32e94f37eb8d",
+      "path": "/ack/share/ack/include/ansi/time.h",
+      "sha256": "dd56e47dac38641055eccaccd18904abb0f87e82eb5d87d5dd5a32e94f37eb8d"
+    },
+    {
+      "bytes": 3531,
+      "nativeSha256": "ea33f7ebe19a44f2c19a897984e2cadd1ccb82de3e29e3c5ff1ee08f0ada5493",
+      "path": "/ack/share/ack/include/ansi/unistd.h",
+      "sha256": "ea33f7ebe19a44f2c19a897984e2cadd1ccb82de3e29e3c5ff1ee08f0ada5493"
+    }
+  ],
+  "limits": {
+    "initialMemoryBytes": 16777216,
+    "maximumMemoryBytes": 134217728,
+    "stackBytes": 4194304
+  },
+  "native": {
+    "ackSha256": "05722a586ca21581a5cc85e971a65a31725c172be57eb93bb3132cbf38b04828",
+    "emuSha256": "847302fabd230d79c9cfdb9a227fcf3cab724014aef2a62a8f4134d6cbf33c45",
+    "toolchainFileCount": 118,
+    "toolchainSha256": "ac12d096cbb410d433dcd4a99cd46a42a48b61e6f1902a1f35376648b0a8000a"
+  },
+  "schemaVersion": 1,
+  "source": {
+    "changedPaths": [],
+    "dirty": false,
+    "repository": "https://github.com/CrispStrobe/ack",
+    "revision": "939e81fc945380d034af8df15cf14ca0ce4239bd",
+    "sourceFileCount": 7579,
+    "sourceTreeSha256": "d4a9296a62eb289c8b5e5b070640c7b2b36f3db5e523861f174dd7419390936c"
+  },
+  "sourceExcludedPaths": [
+    ".obj",
+    ".ninja_log",
+    "compile_commands.json",
+    "bdos.img"
+  ],
+  "stages": {
+    "/ack/bin/aslod": {
+      "module": "stage-aslod.mjs",
+      "wasm": "stage-aslod.wasm"
+    },
+    "/ack/lib/ack/cpm/as": {
+      "module": "stage-as.mjs",
+      "wasm": "stage-as.wasm"
+    },
+    "/ack/lib/ack/cpm/ncg": {
+      "module": "stage-ncg.mjs",
+      "wasm": "stage-ncg.wasm"
+    },
+    "/ack/lib/ack/cpm/top": {
+      "module": "stage-top.mjs",
+      "wasm": "stage-top.wasm"
+    },
+    "/ack/lib/ack/cpp.ansi": {
+      "module": "stage-cpp.mjs",
+      "wasm": "stage-cpp.wasm"
+    },
+    "/ack/lib/ack/em_cemcom.ansi": {
+      "module": "stage-cem.mjs",
+      "wasm": "stage-cem.wasm"
+    },
+    "/ack/lib/ack/em_led": {
+      "module": "stage-led.mjs",
+      "wasm": "stage-led.wasm"
+    },
+    "/ack/lib/ack/em_opt": {
+      "module": "stage-opt.mjs",
+      "wasm": "stage-opt.wasm"
+    }
+  },
+  "toolchain": {
+    "compilerSourceRevision": "7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed",
+    "emcc": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 4.0.23-git (7a5d93b50f6a3a35e85a0d2fc9e667b8498e6aed)",
+    "emscriptenVersion": "4.0.23",
+    "expectedReleaseArchiveId": "aaa43392544d695232b70eda706d751f18980c2a"
+  }
+}
