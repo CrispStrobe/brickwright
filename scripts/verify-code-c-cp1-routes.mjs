@@ -57,7 +57,7 @@ try {
     await page.getByTestId('bw-code-examples-picker')
         .getByRole('button', {name: 'Double a number by adding it to itself', exact: true}).click();
     await cp1.getByText(/LDA value/).waitFor();
-    assert.equal(await runOptions.inputValue(), 'cp1', await runOptions.locator('option').allTextContents());
+    assert.equal(await runOptions.inputValue(), 'cp1', (await runOptions.locator('option').allTextContents()).join(', '));
     await page.getByTestId('bw-code-primary-run').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-cp1-widget-slot] [data-cp1-digit]'))
         .slice(-2).map(digit => digit.getAttribute('data-segments')).join(',') === '102,91');
