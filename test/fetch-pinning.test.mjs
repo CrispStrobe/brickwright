@@ -345,6 +345,11 @@ const CENSUS = [
     nativeBenchmarkFetchPin(ROOT, new Set(trackedFiles()), DETECTORS),
     ...cadSdkFetchPins(ROOT, new Set(trackedFiles()), DETECTORS),
     {
+        file: 'scripts/build-cowgol-cpm-wasm.sh', kind: 'raw',
+        text: 'raw.githubusercontent.com/emscripten-core/emscripten/${emscripten_commit}/$notice', class: 'sha-const',
+        why: 'Fallback for LICENSE and AUTHORS when the installed Emscripten SDK omits them. The full commit names the same 6.0.2 release required by the build.'
+    },
+    {
         file: 'scripts/i80386-native-font-selection/run.py', kind: 'raw',
         text: 'raw.githubusercontent.com/google/fonts/', class: 'sha-const',
         why: 'The selected Roboto Mono font and Apache notice URLs contain the fixed full 40-hex Google Fonts commit in this file. The URL guard rejects movable and unsafe paths before the bounded input GET; the separately pinned byte lengths and SHA-256 values must match before staging.'
@@ -1036,6 +1041,7 @@ const CENSUS = [
 // sha inside one repo at one moment and nothing else will.
 const SHA_CONSTANTS = [
     ['test/fixtures/model-files/axis-plotter-source/README.txt', /git -C brickwright-lite checkout ([0-9a-zA-Z]+)/],
+    ['scripts/build-cowgol-cpm-wasm.sh', /^emscripten_commit=(\S+)/m],
     ['scripts/vendor.mjs', /const GUI_COMMIT = '([0-9a-zA-Z]+)'/],
     ['scripts/sync-emu8051-wasm.mjs', /const PIN = '([0-9a-zA-Z]+)'/],
     ['scripts/sync-labwired-wasm.mjs', /const PIN = '([0-9a-zA-Z]+)'/],

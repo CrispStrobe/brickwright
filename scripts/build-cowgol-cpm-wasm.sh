@@ -17,6 +17,7 @@ trap 'rm -rf "$work"' EXIT
 
 cowgol_commit=79fae512b5c81133bad9243e3e72d100e1135bbf
 service_commit=b6eb7a33298c79c550a5ac50fefcd632e0bf7144
+emscripten_commit=7a2d97d627ff4945eae28847ce0387ac52b92c09 # 6.0.2
 [[ $(git -C "$cow" rev-parse HEAD) == "$cowgol_commit" ]]
 [[ -z $(git -C "$cow" status --porcelain --untracked-files=no) ]]
 [[ $(emcc --version | sed -n '1p') == *' 6.0.2'* ]]
@@ -66,7 +67,7 @@ for notice in LICENSE AUTHORS; do
     if [[ -f "$emroot/$notice" ]]; then
         cp "$emroot/$notice" "$out/licenses/EMSCRIPTEN-$notice.txt"
     else
-        curl -fsSL "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.2/$notice" -o "$out/licenses/EMSCRIPTEN-$notice.txt"
+        curl -fsSL "https://raw.githubusercontent.com/emscripten-core/emscripten/${emscripten_commit}/$notice" -o "$out/licenses/EMSCRIPTEN-$notice.txt"
     fi
 done
 
