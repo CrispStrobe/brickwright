@@ -849,13 +849,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             onRunAceKim(machine);
                                                             return true;
                                                         }
-                                                        if (item.kim1Tape) {
-                                                            const kim1Tape = await readKim1LibraryTape(item);
-                                                            return onOpenExample('kim1-wired-io', false, {kim1Tape});
-                                                        }
                                                         const build = new AbortController();
                                                         mediaLaunch.current = build;
                                                         try {
+                                                            if (item.kim1Tape) {
+                                                                const kim1Tape = await readKim1LibraryTape(item, {signal: build.signal});
+                                                                build.signal.throwIfAborted();
+                                                                return await onOpenExample('kim1-wired-io', false, {kim1Tape});
+                                                            }
                                                             if (item.kim1Basic) {
                                                                 const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
                                                                 if (build.signal.aborted) {

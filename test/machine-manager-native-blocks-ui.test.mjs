@@ -316,6 +316,45 @@ test('closing Machines cancels both stages of a wired library download', async t
     }
 });
 
+test('closing Machines cancels both KIM-1 tape and disk image requests', async t => {
+    const MachineManager = await loadManager();
+    const pending = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        if (url === 'examples/index.json') return Promise.resolve(Response.json({examples: []}));
+        return new Promise(resolve => {
+            pending.push({url, signal: opts?.signal, finish: () => resolve(new Response(null, {status: 404}))});
+        });
+    });
+    let opens = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'kim1', locale: 'en',
+            onOpenExample: () => { opens++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'kim1-expansion-demos/sd-read'});
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        assert.equal(pending.length, 2);
+        assert.match(pending[0].url, /\/sd-read\.ptp$/);
+        assert.match(pending[1].url, /\.img$/);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            pending.forEach(request => request.finish());
+            await launch;
+        });
+        assert.equal(pending[0].signal, pending[1].signal);
+        assert.equal(pending[0].signal?.aborted, true);
+        assert.equal(opens, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];

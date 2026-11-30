@@ -356,10 +356,10 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
     });
 }
 
-export async function readKim1LibraryTape (item) {
+export async function readKim1LibraryTape (item, {signal} = {}) {
     const {preset, file, sha256, image} = item.kim1Tape;
     const directory = mediaDirectory(item);
-    const load = asset => defaultImageFetcher({url: new URL(asset.file, directory).href, sha256: asset.sha256});
+    const load = asset => defaultImageFetcher({url: new URL(asset.file, directory).href, sha256: asset.sha256}, {signal});
     const [tape, mounted] = await Promise.all([load({file, sha256}), image && load(image)]);
     return {preset, title: item.title, program: new TextDecoder('utf-8', {fatal: true}).decode(tape.bytes),
         image: mounted?.bytes};
