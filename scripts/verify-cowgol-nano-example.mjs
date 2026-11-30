@@ -16,7 +16,13 @@ try {
             window.__cowgolNanoRuns.push({target: detail?.target, kind: detail?.kind, chip: detail?.firmware?.device});
         });
     });
-    page.on('dialog', dialog => dialog.accept());
+    let declineSwitch = false;
+    let switchPrompt;
+    page.on('dialog', dialog => {
+        if (!declineSwitch) return dialog.accept();
+        switchPrompt = dialog.message();
+        return dialog.dismiss();
+    });
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const machine = page.getByTestId('bw-device-select');
@@ -59,6 +65,16 @@ try {
     const log = await page.getByLabel('Diagnostic log entries').inputValue();
     assert.match(log, /\[examples\] editor route resolved .*"machine":"arduino-nano"/);
     assert.match(log, /\[cowgol\] starting simulator .*"engine":"avr8js","compilerTarget":"arduino-nano"/);
+    await page.getByTestId('bw-debug-log').getByRole('button', {name: 'Close'}).click();
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-open-full-example-library').click();
+    const gallery = page.getByRole('dialog', {name: 'Examples library'});
+    await gallery.getByTestId('bw-catalog-machine-filter').selectOption('stage');
+    await gallery.getByTestId('bw-catalog-language-filter').selectOption('cowgol');
+    declineSwitch = true;
+    await gallery.getByTestId('bw-catalog-item').filter({hasText: 'Choose a response'}).click();
+    assert.match(switchPrompt, /Scratch stage.*Arduino Nano/);
+    assert.equal(await machine.inputValue(), 'arduino-nano');
     console.log('Choose a response retained Arduino Nano, compiled native firmware, and printed below limit.');
 } finally {
     await browser.close();

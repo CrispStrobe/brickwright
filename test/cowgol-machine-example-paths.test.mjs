@@ -6,6 +6,13 @@ import {codeExampleMachines, examplesForCode, matchesCodeExampleScope, resolveCo
     from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {createAvr8jsAdapter} from 'bw-board/avr8js-adapter.js';
 import {parseIntelHex} from 'bw-board/intel-hex.js';
+import {createCowgolWasmToolchain} from '../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js';
+import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
+
+const outputs = {
+    message: 'Hello from Cowgol', sum: '42', counter: '8', difference: '18', multiply: '16',
+    negative: '-15', branch: 'below limit', loop: '3\n2\n1', accumulate: '15', 'use-two-values': '9\n6'
+};
 
 const stageResponse = {id: 'cowgol-branch', language: 'cowgol', kind: 'stage'};
 const nanoResponse = {...stageResponse, id: 'cowgol-arduino-nano-branch', machine: 'arduino-nano', kind: 'simulator'};
@@ -23,10 +30,6 @@ test('the example scope and loader resolve the same target', () => {
 test('every offered AVR Cowgol example compiles and writes the expected serial output', {
     skip: !process.env.BW_VERIFY_COWGOL_AVR
 }, async t => {
-    const outputs = {
-        message: 'Hello from Cowgol', sum: '42', counter: '8', difference: '18', multiply: '16',
-        negative: '-15', branch: 'below limit', loop: '3\n2\n1', accumulate: '15', 'use-two-values': '9\n6'
-    };
     for (const machine of ['arduino-uno', 'arduino-nano', 'atmega328p', 'atmega168p']) {
         await t.test(machine, async () => {
             const rows = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language: 'cowgol'}));
@@ -43,6 +46,28 @@ test('every offered AVR Cowgol example compiles and writes the expected serial o
                 adapter.advanceNs(100_000_000);
                 const suffix = example.id.slice(`cowgol-${machine}-`.length);
                 assert.equal(output.replace(/\r/g, '').trim(), outputs[suffix], example.id);
+            }
+        });
+    }
+});
+
+test('the ten Scratch-stage Cowgol lessons run with both packaged CP/M compilers', {
+    skip: !process.env.BW_VERIFY_COWGOL_CPM
+}, async t => {
+    const local = createCowgolWasmToolchain({
+        bundledBase: new URL('../overlay/scratch-gui/src/lib/cowgol-wasm/dist/', import.meta.url).href
+    });
+    const rows = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'cowgol'}));
+    assert.equal(rows.length, 10);
+    for (const target of ['z80-cpm', 'i8080-cpm']) {
+        await t.test(target, async () => {
+            for (const example of rows) {
+                const artifact = await compileCowgol(example.source, target, {local, endpoint: null});
+                const result = await runCpmProgram({bytes: artifact.bytes, maxSteps: 8_000_000});
+                assert.equal(result.terminated, true, example.id);
+                assert.equal(result.exitCode, 0, example.id);
+                assert.equal(result.screen.trim().split(/\r?\n/).map(line => line.trim()).join('\n'),
+                    outputs[example.id.slice('cowgol-'.length)], example.id);
             }
         });
     }
