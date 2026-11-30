@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium, webkit} from 'playwright';
-import {openCodeActions, openCodeInfo} from './lib-code-actions.mjs';
+import {openCodeActions, openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -28,23 +28,19 @@ const stageSignature = page => page.evaluate(() =>
     window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
 
 try {
-    for (const [name, source, opcode, optional] of [
+    for (const [name, source, opcode] of [
         ['🧩 Pseudo', 'WHEN flag clicked:\n  say "hello"\n', 'looks_say'],
         ['🐍 Py', 'print ("hello")', 'looks_say'],
         ['🟨 JS', 'console.log("hello");', 'looks_say'],
         ['🔧 C', '#include <8052.h>\n#define LED1 P1_0\nvoid main(void) { LED1 = 1; }', 'stc12_setpin'],
         ['📺 BAS', '10 PRINT "hello"\n20 END', 'stc12_print'],
-        ['λ fe', '(print "hello")', 'looks_say', true],
-        ['○ Tcl', 'puts "hello"', 'looks_say', true],
-        ['🔺 Forth', '." hello" cr', 'looks_say', true]
+        ['λ fe', '(print "hello")', 'looks_say'],
+        ['○ Tcl', 'puts "hello"', 'looks_say'],
+        ['🔺 Forth', '." hello" cr', 'looks_say']
     ]) {
         const page = await app();
         const before = await stageSignature(page);
-        const tab = page.getByRole('button', {name, exact: true});
-        if (optional && !(await tab.count())) {
-            await page.getByTestId('bw-lang-more').click();
-            await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: new RegExp(name)}).click();
-        } else if (await tab.getAttribute('aria-pressed') !== 'true') await tab.click();
+        await selectCodeLanguage(page, name);
         await typeIntoEditor(page, source);
         await toBlocks(page);
 
