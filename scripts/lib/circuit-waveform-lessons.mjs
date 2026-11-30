@@ -43,6 +43,8 @@ export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-lc-oscillator') return checkLcOscillator(circuit);
     if (bench.id === 'lab-rf-remote') return checkRfRemote(circuit);
     if (bench.id === 'lab-dawn-radio') return checkDawnRadio(circuit);
+    if (bench.id === 'lab-cb-button') return checkCommonBase(circuit);
+    if (bench.id === 'lab-hum-counter') return checkHumCounter(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -398,6 +400,76 @@ function checkDawnRadio (circuit) {
             observed: dark, ok: !dark.tone.on && dark.collectorAmps < 1e-6},
         {check: 'light starts the audible 400 Hz station tone',
             observed: lit, ok: lit.on && !lit.noise && Math.abs(lit.hz - 400) <= 8 && lit.amps > 0.0002}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function checkCommonBase (circuit) {
+    const {board} = circuit;
+    const emitter = outputNet(board, 'npn_6', 'emitter');
+    const collector = outputNet(board, 'npn_6', 'collector');
+    const generator = outputNet(board, 'function_gen_13', 'out');
+    const read = () => ({
+        emitter: board.nodeVoltage(emitter),
+        collector: board.nodeVoltage(collector),
+        ledMa: current(board, 'led_12')
+    });
+    // The startup check accounted for the first millisecond.
+    advanceMs(board, 399);
+    const idle = read();
+    let outputCos = 0;
+    let outputSin = 0;
+    let inputCos = 0;
+    let inputSin = 0;
+    // Twenty samples per period over five periods isolate the 1 kHz signal.
+    for (let sample = 1; sample <= 100; sample++) {
+        advanceMs(board, 0.05);
+        const angle = 2 * Math.PI * sample / 20;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        outputCos += board.nodeVoltage(collector) * cos;
+        outputSin += board.nodeVoltage(collector) * sin;
+        inputCos += board.nodeVoltage(generator) * cos;
+        inputSin += board.nodeVoltage(generator) * sin;
+    }
+    const gain = Math.hypot(outputCos, outputSin) / Math.hypot(inputCos, inputSin);
+    const phase = Math.atan2(outputSin * inputCos - outputCos * inputSin,
+        outputCos * inputCos + outputSin * inputSin) * 180 / Math.PI;
+    circuit.setControl('button_8', 1);
+    advanceMs(board, 100);
+    const held = read();
+    const checks = [
+        {check: 'the common-base stage amplifies the 1 kHz signal without inversion',
+            expected: '8.9 ± 1 gain, within 15 degrees', observed: {gain, phase},
+            ok: Math.abs(gain - 8.9) <= 1 && Math.abs(phase) <= 15},
+        {check: 'pressing the input button drops both voltages and brightens the LED',
+            observed: {idle, held}, ok: idle.emitter - held.emitter > 0.05 &&
+                idle.collector - held.collector > 0.4 && held.ledMa > 0.5 && held.ledMa > 3 * idle.ledMa}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function checkHumCounter (circuit) {
+    const {board} = circuit;
+    const count = () => board.getDeviceState('74hc93_5').count;
+    advanceMs(board, 9);
+    const initial = count();
+    advanceMs(board, 200);
+    const ticks = (count() - initial + 16) % 16;
+    circuit.setControl('button_6', 1);
+    advanceMs(board, 5);
+    const reset = count();
+    circuit.setControl('button_6', 0);
+    circuit.setControl('field_probe_3', 0);
+    advanceMs(board, 300);
+    const far = count();
+    advanceMs(board, 100);
+    const farTicks = (count() - far + 16) % 16;
+    const checks = [
+        {check: 'the nearby mains field clocks the counter at 50 Hz',
+            expected: '10 ± 1 ticks in 200 ms', observed: ticks, ok: Math.abs(ticks - 10) <= 1},
+        {check: 'the reset button clears the counter', expected: 0, observed: reset, ok: reset === 0},
+        {check: 'moving the probe away stops the counter', expected: 0, observed: farTicks, ok: farTicks === 0}
     ];
     return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
 }
