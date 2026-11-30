@@ -33,8 +33,15 @@ const verify = async (language, source, runs, setup) => {
 try {
     await verify('🐄 Cowgol', output => `include "cowgol.coh";\ninclude "brickwright.coh";\nbw_print_number(${output} as int32);`,
         [['bw-cowgol-in-app-z80-cpm', '3141'], ['bw-cowgol-in-app-i8080-cpm', '3142']]);
-    await verify('Pascal', output => `program hello(output);\nbegin\n  writeln('${output}')\nend.`,
-        [['bw-ack-in-app-msdos86-run', 'ACK DOS console'], ['bw-ack-in-app-cpm-run', 'ACK CPM console']]);
+    const ackRuns = language => [
+        ['bw-ack-in-app-msdos86-run', `ACK ${language} DOS`],
+        ['bw-ack-in-app-cpm-run', `ACK ${language} CPM`]
+    ];
+    await verify('🔧 C', output => `#include <stdio.h>\nint main(void) { puts("${output}"); return 0; }`, ackRuns('C'));
+    await verify('Pascal', output => `program hello(output);\nbegin\n  writeln('${output}')\nend.`, ackRuns('Pascal'));
+    await verify('Modula-2', output => `MODULE hello;\nFROM InOut IMPORT WriteString, WriteLn;\nBEGIN\n  WriteString('${output}'); WriteLn\nEND hello.`,
+        ackRuns('Modula-2'));
+    await verify('ACK BAS', output => `10 PRINT "${output}"\n20 END`, ackRuns('BASIC'));
     await verify('📺 BAS', output => `PRINT "${output}"`,
         [['bw-basic-run', 'CrispBASIC interpreter'], ['bw-basic-cpm-compiled-run', 'CrispBASIC compiled']],
         page => page.getByTestId('bw-basic-profile').selectOption('crispbasic'));

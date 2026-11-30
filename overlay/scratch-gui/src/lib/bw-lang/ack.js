@@ -44,11 +44,13 @@ export async function compileAck (source, route, {fetcher = globalThis.fetch, ur
     const expected = route && ackRouteFor(route.lang, route.device);
     if (!url || !remoteToolchainsAllowed() || !expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
-    if (new TextEncoder().encode(source).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const {language, platform, cpu, abi} = expected;
+    // The BASIC scanner needs an end-of-line token even on the final editor line.
+    const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
+    if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const response = await fetcher(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
-        body: JSON.stringify({source, language, platform})
+        body: JSON.stringify({source: text, language, platform})
     });
     let result;
     try {

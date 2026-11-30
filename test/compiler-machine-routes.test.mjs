@@ -30,6 +30,18 @@ test('ACK requests identify language and ABI and run exact bytes in their matchi
     }
 });
 
+test('ACK BASIC terminates the final source line for the compiler without editing the document', async () => {
+    const route = ackRouteFor('ack-basic', 'i8086');
+    const source = '10 PRINT "Hello"\n20 END';
+    for (const input of [source, source + '\n']) {
+        await compileAck(input, route, {url: 'http://127.0.0.1/compile', fetcher: async (_url, options) => {
+            assert.deepEqual(JSON.parse(options.body), {source: source + '\n', language: 'basic', platform: 'msdos86'});
+            return {ok: true, json: async () => ({success: true, language: 'basic', platform: 'msdos86',
+                cpu: 'i8086', abi: 'dos', stage: 'compile', format: 'com', bytes: 1, base64: 'yQ=='})};
+        }});
+    }
+});
+
 test('ACK source is retained by the Code document without changing the normal BASIC dialect', () => {
     for (const lang of ['pascal', 'modula2', 'ack-basic']) {
         assert.equal(JSON.parse(serializeCodeDocument(createCodeDocument({lang, code: 'source', target: 'z80'}))).lang, lang);
