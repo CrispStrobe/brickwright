@@ -463,10 +463,7 @@ class CircuitTab extends React.Component {
             const outcome = event?.detail?.outcome;
             if (['future', 'invalid', 'storage-failed'].includes(outcome)) return;
             if (this._galleryExampleRequest && (outcome === 'loaded' || outcome === 'legacy')) {
-                this._galleryExampleRequest = null;
-                const pending = this._wiredExample;
-                this._wiredExample = null;
-                pending?.media?.bootCompletion?.cancel?.();
+                this._cancelPendingExamples();
                 this.setState({loadingExample: null, examplesError: null});
             }
             try {
@@ -1858,6 +1855,20 @@ class CircuitTab extends React.Component {
         window.dispatchEvent(new CustomEvent('bw-kim1-selection', {detail: {partId: part.id}}));
     }
 
+    _cancelPendingExamples = () => {
+        this._galleryExampleRequest = null;
+        const pending = this._wiredExample;
+        this._wiredExample = null;
+        pending?.media?.bootCompletion?.cancel?.();
+    };
+
+    handleCircuitFileLoaded = () => {
+        this._cancelPendingExamples();
+        // The Designer has already applied the file. Drop the old declarative
+        // input so a remount restores the file instead of replaying the gallery.
+        this.setState({circuitData: null, loadingExample: null, examplesError: null});
+    };
+
     handleWiredBootReady = (data, board, result) => {
         const pending = this._wiredExample;
         if (!pending || pending.data !== data) return;
@@ -2934,6 +2945,7 @@ class CircuitTab extends React.Component {
                     microtronicInstruments={false}
                     kim1Instruments={window.__bwMachineExtracted?.kind !== 'kim1'}
                     onWiredBootReady={this.handleWiredBootReady}
+                    onCircuitFileLoaded={this.handleCircuitFileLoaded}
                     onBoardReady={(board) => {
                         // Same diagnosis hook the standalone harness exposes —
                         // production incidents get measured, not guessed at.
