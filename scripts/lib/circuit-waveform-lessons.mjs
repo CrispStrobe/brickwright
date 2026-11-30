@@ -12,7 +12,7 @@ const oscillators = {
 
 const outputNet = (board, id, terminal = 'output') => {
     const found = board.nets.find(net => net.terminals.some(end => end.part === id && end.terminal === terminal));
-    if (!found) throw new Error(`Missing timer output net for ${id}`);
+    if (!found) throw new Error(`Missing circuit net for ${id}.${terminal}`);
     return found.id;
 };
 
@@ -39,6 +39,7 @@ function frequencyCheck (board, part, expected, input, terminal = 'output', thre
 
 export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-meissner-squegg') return checkMeissnerSquegg(circuit);
+    if (bench.id === 'lab-meissner-am') return checkMeissnerAm(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -310,6 +311,34 @@ function checkAudio (bench, circuit) {
     default:
         return null;
     }
+}
+
+function checkMeissnerAm ({board}) {
+    const carrier = outputNet(board, 'npn_9', 'collector');
+    let previous = board.nodeVoltage(carrier);
+    let low = previous;
+    let high = previous;
+    const rising = [];
+
+    // After the startup check, 1 ms at 100 kHz covers ten carrier cycles.
+    for (let sample = 1; sample <= 100; sample++) {
+        advanceMs(board, 0.01);
+        const present = board.nodeVoltage(carrier);
+        if (previous < 9 && present >= 9) {
+            rising.push(sample - 1 + (9 - previous) / (present - previous));
+        }
+        previous = present;
+        low = Math.min(low, present);
+        high = Math.max(high, present);
+    }
+
+    const hz = rising.length < 3 ? null : 100000 * (rising.length - 1) / (rising.at(-1) - rising[0]);
+    const swing = high - low;
+    const ok = hz !== null && Math.abs(hz - 10660) <= 300 && swing > 12;
+    return {status: ok ? 'pass' : 'fail', checks: [{
+        check: 'the collector generates the tank carrier',
+        expected: '10.66 ± 0.30 kHz, above 12 V peak to peak', observed: {hz, swing}, ok
+    }]};
 }
 
 function checkMeissnerSquegg (circuit) {
