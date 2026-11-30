@@ -7,6 +7,9 @@
 // scripts/verify-cpm-system.mjs (the Machine Manager gate).
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCpmSystem} from 'bw-board/cpm-system.js';
+import {CPM64K, Z80Machine} from 'bw-board/z80-machine.js';
 
 import {
     lessonMachines, lessonT, LESSON_STRINGS
@@ -102,3 +105,34 @@ test('the CP/M VDP lesson has its own BIOS preset and routes the real boot to Co
         }
     });
 });
+
+
+const shippedRom = name => readFileSync(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
+
+for (const vdp of [false, true]) {
+    const biosName = vdp ? 'cpm-bios-vdp.bin' : 'cpm-bios.bin';
+    test(`${biosName} leaves a working public BIOS vector after cold and warm boots`, () => {
+        const bios = shippedRom(biosName);
+        const config = vdp ? {...CPM64K, ports: [...CPM64K.ports, {kind: 'vdp', name: 'vdp1', at: 0x98}]} : CPM64K;
+        const system = createCpmSystem({ccpBdos: shippedRom('cpm22-64k.bin'), bios,
+            files: {'REBOOT.COM': Uint8Array.of(0xc3, 0x00, 0x00)}, Z80Machine, CPM64K: config});
+        const word = (bytes, offset) => bytes[offset] | (bytes[offset + 1] << 8);
+        const conin = word(bios, 10);
+        const idle = () => system.cpu.pc === conin && system.consoleIdle();
+        const until = (condition, message) => {
+            for (let step = 0; step < 1_000_000; step++) {
+                if (condition()) return;
+                system.step();
+            }
+            assert.fail(message);
+        };
+
+        until(idle, 'cold boot must reach the console');
+        assert.equal(word(system.machine.mem, 1), 0xfa03);
+        system.sendText('REBOOT\r');
+        until(() => system.cpu.pc === 0x0100, 'CP/M must load REBOOT.COM');
+        until(() => system.cpu.pc === 0xfa03, 'JP 0 must reach the WBOOT jump-table entry');
+        until(idle, 'warm boot must return to the console');
+        assert.equal(word(system.machine.mem, 1), 0xfa03);
+    });
+}
