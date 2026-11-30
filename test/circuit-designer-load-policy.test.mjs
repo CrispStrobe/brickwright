@@ -37,9 +37,11 @@ test('CircuitTab keeps broad circuit imports behind the guarded load boundary', 
         assert.ok(!beforeClass.includes(specifier), `${specifier} returned to the initial import graph`);
     }
 
-    const load = source.slice(source.indexOf('async load ('), source.indexOf('handleCircuitReady ('));
+    const load = source.slice(source.indexOf('    load ('), source.indexOf('handleCircuitReady ('));
     assert.match(load, /shouldLoadCircuitDesigner\(\{/,
         'load itself must defend against incidental callers, not only one lifecycle path');
+    assert.ok(load.indexOf('shouldLoadCircuitDesigner(') < load.indexOf('this.loading = pending'),
+        'an incidental call made before the new dock commits must not acquire the designer load slot');
     for (const specifier of [
         `bw-board`,
         `bw-board/m6502-extract.js`,

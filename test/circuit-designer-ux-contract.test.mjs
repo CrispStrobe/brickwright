@@ -163,8 +163,11 @@ test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding",
     // Execute the actual pane predicate, including CAD's temporary need for
     // the Designer. Do not infer scope from a former controller-helper name.
     const render = classMethod(source, 'CircuitTab', 'render');
+    const soloPredicate = render.body.body.flatMap(node => node.declarations || [])
+        .find(node => node.id.name === 'debuggerDock')?.init;
+    assert.ok(soloPredicate, 'the debugger-only pane has a shared predicate');
     const soloBranches = render.body.body.filter(node => node.type === 'IfStatement' &&
-        [...nodes(node.test)].some(child => child.type === 'StringLiteral' && child.value === 'solo') &&
+        node.test.type === 'Identifier' && node.test.name === 'debuggerDock' &&
         [...nodes(node.consequent)].some(child => child.type === 'JSXAttribute' && child.name.name === 'data-debugger-solo-pane'));
     assert.equal(soloBranches.length, 1, 'one actual render branch owns the debugger-only pane');
     const [solo] = soloBranches;
@@ -175,10 +178,12 @@ test("debugger-only pane: dock 'solo' portals just the DebugPanel while coding",
         node.callee.object?.type === 'ThisExpression' && node.callee.property.name === 'renderDebugPanel'),
     'the pane renders the actual debugger');
     assert.equal([...nodes(solo.consequent)].some(node => node.type === 'JSXOpeningElement' && node.name.name === 'Designer'), false);
-    const chooseSolo = new Function(`return function () { return ${source.slice(solo.test.start, solo.test.end)}; };`)();
+    const chooseSolo = new Function(`return function (portalOn) {
+        return ${source.slice(soloPredicate.start, soloPredicate.end)};
+    };`)();
     for (const debugDock of ['solo', 'right', 'top', 'controller', 'off']) {
         for (const portal of [false, true]) for (const cadCircuitRequested of [false, true]) {
-            const actual = chooseSolo.call({state: {debugDock, cadCircuitRequested}, _stagePortalOn: () => portal});
+            const actual = chooseSolo.call({state: {debugDock, cadCircuitRequested}}, portal);
             assert.equal(actual, ['solo', 'right'].includes(debugDock) && portal && !cadCircuitRequested,
                 `${debugDock}, portal=${portal}, CAD=${cadCircuitRequested}`);
         }

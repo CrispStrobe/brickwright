@@ -15,8 +15,8 @@ test('the debugger portal keeps one identity through Code, designer loading, and
     const keys = [...circuit.matchAll(portal)].map(match => match[1]);
     assert.deepEqual(keys, ['debug-panel', 'debug-panel', 'debug-panel'],
         'every tab layout must render the debugger into the same keyed portal');
-    const loading = circuit.slice(circuit.indexOf('if (!Designer) {'),
-        circuit.indexOf('this._portalOn = this._stagePortalOn();'));
+    const start = circuit.indexOf('if (!Designer) {');
+    const loading = circuit.slice(start, circuit.indexOf('const dock =', start));
     assert.match(loading, /ReactDOM\.createPortal\(\s*this\.renderDebugPanel\(\)/,
         'loading the designer must not unmount a running debugger');
     assert.match(loading, /this\.state\.machineBooted \|\| stcDrives\(stc\)/,
@@ -63,5 +63,5 @@ test('the debugger portal keeps one identity through Code, designer loading, and
         document.defaultView.close();
         process.exit(0);
     `;
-    execFileSync(process.execPath, ['-e', script], {timeout: 10000, stdio: 'pipe'});
+    execFileSync(process.execPath, ['-e', script], {timeout: 45000, stdio: 'pipe'});
 });

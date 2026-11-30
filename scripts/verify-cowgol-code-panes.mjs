@@ -83,9 +83,9 @@ try {
         localStorage.setItem('bw-stage-circuit', '1');
         localStorage.setItem('bw-debug-dock', 'right');
         localStorage.setItem('bw-pane-layout', JSON.stringify({
-            left: {upper: 'blocks-palette', lower: null, size: 'xs'},
-            middle: {upper: 'code', lower: null, size: 'xl'},
-            right: {upper: 'stage', lower: 'sprites', size: 'xs'}, activePreset: 'code'
+            left: {upper: 'blocks-palette', lower: null, size: 'm'},
+            middle: {upper: 'blocks-canvas', lower: null, size: 'l'},
+            right: {upper: 'stage', lower: 'sprites', size: 'xs'}, activePreset: 'blocks'
         }));
     });
     await scratch.goto(url, {waitUntil: 'domcontentloaded'});
