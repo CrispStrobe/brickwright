@@ -10,13 +10,25 @@
       "bytes": 5093,
       "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
     },
+    "MUSL-COPYRIGHT.txt": {
+      "bytes": 6196,
+      "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+    },
     "NOTICE.txt": {
       "bytes": 1061,
       "sha256": "397e09a3319dafc094c36a8626fd2b2ce761c6de3e3458d93cc5fd0a486600d5"
     },
+    "compiler-rt-LICENSE.txt": {
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
     "linux68k.mjs": {
       "bytes": 5476,
       "sha256": "340be2b90ab7f085b405c24a978477eb2be5ac5c816b0781555e39d3a2aafc4e"
+    },
+    "llvm-libc-LICENSE.txt": {
+      "bytes": 15140,
+      "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
     },
     "musashi.mjs": {
       "bytes": 10322,

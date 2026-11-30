@@ -2924,10 +2924,9 @@ replace this excerpt's notice or license.
 ### Musashi 68K WebAssembly
 
 The in-app ACK Linux 68K console uses the integer-only Musashi build from
-[CrispStrobe/Musashi](https://github.com/CrispStrobe/Musashi/tree/af6805cddc4a32a4afc8bb9cc443584e811c3418/dist/web).
+[CrispStrobe/Musashi](https://github.com/CrispStrobe/Musashi/tree/5b1d4f099c73dd0153561b9db31db03403bf92f9/dist/web).
 The bundle manifest identifies the exact core source and hashes the shipped
-files. The Musashi copyright and MIT terms, plus the Emscripten terms and
-authors list, are in `overlay/scratch-gui/static/musashi/`. This build
+files. The Musashi and toolchain notices are in `overlay/scratch-gui/static/musashi/`. This build
 excludes the legacy SoftFloat implementation and the PMMU. It runs static
 console ELF applications with a bounded set of Linux guest calls. Full OS
 boot, floating-point instructions and host filesystem access are outside
