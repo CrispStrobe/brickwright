@@ -22,6 +22,7 @@ import {getIsAnyCreatingNewState} from '../../reducers/project-state';
 import {activateUndoSurface, getUndoState, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {confirmAsync} from '../../lib/native-dialog.js';
+import {runProjectOperation} from '../../lib/bw-project-operation.js';
 import {circuitExamplesWithArtwork, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
 import {watchRfFailure} from '../../lib/circuit-rf-status.js';
 import {applyBenchTemperature, clampBenchTemperature, loadBenchTemperature, saveBenchTemperature} from
@@ -459,7 +460,15 @@ class CircuitTab extends React.Component {
         this._onBundleLoaded = event => {
             // A refused future or invalid sidecar leaves the current project
             // untouched. Its announcement is for the refusal notice only.
-            if (['future', 'invalid', 'storage-failed'].includes(event?.detail?.outcome)) return;
+            const outcome = event?.detail?.outcome;
+            if (['future', 'invalid', 'storage-failed'].includes(outcome)) return;
+            if (this._galleryExampleRequest && (outcome === 'loaded' || outcome === 'legacy')) {
+                this._galleryExampleRequest = null;
+                const pending = this._wiredExample;
+                this._wiredExample = null;
+                pending?.media?.bootCompletion?.cancel?.();
+                this.setState({loadingExample: null, examplesError: null});
+            }
             try {
                 const raw = localStorage.getItem('bw-circuit-autosave');
                 if (raw) {
@@ -477,7 +486,7 @@ class CircuitTab extends React.Component {
                     } else if (cardiacPart) this.activateCardiac(cardiacPart.id);
                     else if (readCardiacWorkspaceActive(localStorage)) this.activateCardiac();
                     else this._onCardiacCodeSelection({detail: {active: false}});
-                } else if (event?.detail?.outcome === 'legacy' || event?.detail?.outcome === 'loaded') {
+                } else if (outcome === 'legacy' || outcome === 'loaded') {
                     try { localStorage.setItem('bw-circuit-file-loaded', '1'); } catch (e) { /* full */ }
                     const emptied = {version: 1, parts: [], wires: []};
                     this._markReactUpdate('host:circuit-data');
@@ -2060,7 +2069,7 @@ class CircuitTab extends React.Component {
         const blob = await creator.generateSB3();
         const project = await blob.arrayBuffer();
         if (!isCurrent()) return false;
-        const loading = vm.loadProject(project);
+        const loading = runProjectOperation(vm, () => isCurrent() ? vm.loadProject(project) : undefined);
         this._exampleProjectLoad = loading;
         try {
             await loading;
