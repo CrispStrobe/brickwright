@@ -108,10 +108,8 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
-    if (bm.cpmLaunch) {
-        detail.cpmLaunch = bm.cpmLaunch;
-        detail.cpmFiles = bm.cpmFiles;
-    }
+    if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
+    if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
     if (bm.spectrum) detail.spectrum = bm.spectrum;
     if (bm.picoWakeOnPrompt) detail.picoWakeOnPrompt = true;
     if (bm.picoBasicConsole) detail.picoBasicConsole = bm.picoBasicConsole;

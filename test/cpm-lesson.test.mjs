@@ -167,6 +167,30 @@ test('the CP/M disk preserves supplied BBC BASIC and fetches the built-in only a
     assert.equal(calls.length, 1);
 });
 
+test('an explicit CP/M system mounts companion files and opens at the command prompt', async () => {
+    const configWith = mount => fromMediaManifest({title: 'CP/M disk', machine: 'z80',
+        slots: {cpmsys: 'bbcbasic.com', com: 'other.com'}, program: {kind: 'cpm', name: 'BBCBASIC.COM'},
+        mount}, {baseUrl: 'static/programs'});
+    const basic = Uint8Array.of(0xc9);
+    const notes = Uint8Array.of(0x41);
+    const fetched = [];
+    const fetcher = async ref => {
+        fetched.push(ref.url);
+        return {bytes: ref.url.endsWith('/bbcbasic.com') ? basic : notes};
+    };
+    const {detail} = await runMachineConfig(configWith({'notes.txt': 'readme.txt?version=2'}), {
+        dispatch () {}, fetcher
+    });
+    assert.deepEqual(fetched, ['static/programs/bbcbasic.com', 'static/programs/readme.txt?version=2']);
+    assert.equal(detail.profile, 'cpm-system');
+    assert.equal(detail.cpmLaunch, undefined);
+    assert.deepEqual(detail.cpmFiles, {'NOTES.TXT': notes});
+
+    await assert.rejects(runMachineConfig(configWith({'bbcbasic.com': 'other.com'}), {
+        fetcher, dispatch: () => assert.fail('an ambiguous disk must never reach the debugger')
+    }), /Conflicting CP\/M disk files named BBCBASIC\.COM/);
+});
+
 test('CP/M refuses conflicting files that resolve to the same disk name before dispatch', async () => {
     const configWith = mount => fromMediaManifest({title: 'CP/M disk', machine: 'z80',
         slots: {com: 'lab-demo.com'}, program: {kind: 'cpm'}, mount}, {baseUrl: 'static/programs'});
