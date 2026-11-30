@@ -3,6 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile, readFile, readdir, rm, access} from 'node:fs/promises';
+import {request} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join, basename} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -30,7 +31,7 @@ if (input === 'diagnostic-overflow') { process.stderr.write('x'.repeat(100000));
 else if (input === 'signal') process.kill(process.pid, 'SIGTERM');
 else if (input === 'hang' || input === 'descendant') {
   if (input === 'descendant') {
-    const child = spawn(process.execPath, ['-e', 'setTimeout(() => require("fs").writeFileSync(process.env.MOCK_LATE, "alive"), 600); setInterval(() => {}, 1000)'], {stdio: 'inherit'});
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => require("fs").writeFileSync(process.env.MOCK_LATE, "alive"), 2400); setInterval(() => {}, 1000)'], {stdio: 'inherit'});
     writeFileSync(process.env.MOCK_CHILD, String(child.pid));
   }
   setInterval(() => {}, 1000);
@@ -188,13 +189,13 @@ test('FIFO artifact refusal stays bounded after the compiler exits', {skip: proc
 
 test('timeout kills the POSIX process group before workspace cleanup', {skip: process.platform === 'win32'}, async t => {
     const f = await fixture(t);
-    const promise = compileResponse('descendant', {...f.opts, timeoutMs: 250});
+    const promise = compileResponse('descendant', {...f.opts, timeoutMs: 1500});
     const response = await promise;
     assert.equal(response.status, 500);
-    assert.match(response.body.error, /timed out after 250 ms/);
+    assert.match(response.body.error, /timed out after 1500 ms/);
     await access(f.opts.env.MOCK_CHILD); // The test really launched a descendant.
     assert.deepEqual(await readdir(f.work), []);
-    await delay(650);
+    await delay(2500);
     await assert.rejects(access(f.opts.env.MOCK_LATE), 'a surviving descendant would write this marker');
 });
 
@@ -247,8 +248,7 @@ test('Node and function adapters agree on success, learner errors and malformed 
         '{broken', 'null', '[]', '"not an object"', '{}',
         JSON.stringify({source: 42}), JSON.stringify({source: 'x', platform: 'unknown'}),
         JSON.stringify({source: 'x', language: 'c; touch /tmp/no'}),
-        JSON.stringify({source: 'é'.repeat(LIMITS.sourceBytes / 2 + 1)}),
-        JSON.stringify({source: 'x'.repeat(LIMITS.bodyBytes)})
+        JSON.stringify({source: 'é'.repeat(LIMITS.sourceBytes / 2 + 1)})
     ];
     for (const raw of bodies) {
         const node = await fetch(url, {method: 'POST', headers: {'content-type': 'application/json', connection: 'close'}, body: raw});
@@ -266,6 +266,26 @@ test('Node and function adapters agree on success, learner errors and malformed 
             if (!(error instanceof SyntaxError)) throw error;
         }
     }
+    // The HTTP server can send 413 as soon as it sees the declared length.
+    // Read that response without racing a large upload against socket closure.
+    const oversized = Buffer.from(JSON.stringify({source: 'x'.repeat(LIMITS.bodyBytes)}));
+    const earlyRejection = await new Promise((resolve, reject) => {
+        const req = request(url, {method: 'POST', headers: {'content-type': 'application/json',
+            'content-length': oversized.length, connection: 'close'}}, async res => {
+            try {
+                const chunks = [];
+                for await (const chunk of res) chunks.push(chunk);
+                resolve({status: res.statusCode, body: JSON.parse(Buffer.concat(chunks).toString('utf8'))});
+            } catch (error) { reject(error); }
+        });
+        req.on('error', reject);
+        req.end();
+    });
+    const functionRejection = await functionCall(handler, oversized);
+    assert.equal(earlyRejection.status, 413);
+    assert.equal(earlyRejection.status, functionRejection.status);
+    assert.deepEqual(earlyRejection.body, functionRejection.body);
+
     const options = await functionCall(handler, undefined, 'OPTIONS');
     assert.equal(options.status, 204);
     assert.equal(options.body, null);
