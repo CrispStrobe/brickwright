@@ -1002,20 +1002,28 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </select>
                                             <button type="button" style={btn} disabled={launching !== null || !xkimRom}
                                                 onClick={() => launch('kim1-xkim', async () => {
-                                                    const request = {};
-                                                    controllerRequest.current = request;
                                                     if (xkimMediaKind === 'fat' && !xkimMedia[0]) throw new Error(kim('xkimChooseImage'));
-                                                    const media = await readXkimMedia(
-                                                        xkimRom, xkimMediaKind === 'files' ? xkimMedia : [], xkimMediaKind === 'fat' ? xkimMedia[0] : null, locale
-                                                    );
-                                                    if (controllerRequest.current !== request) return false;
-                                                    const session = await createXkimTerminal({...media, timerLine: xkimTimerLine, locale});
-                                                    if (controllerRequest.current !== request) {
-                                                        session.dispose();
-                                                        return false;
+                                                    const request = new AbortController();
+                                                    mediaLaunch.current = request;
+                                                    const {signal} = request;
+                                                    try {
+                                                        const files = xkimMediaKind === 'files' ? xkimMedia : [];
+                                                        const image = xkimMediaKind === 'fat' ? xkimMedia[0] : null;
+                                                        const media = await readXkimMedia(xkimRom, files, image, locale, {signal});
+                                                        signal.throwIfAborted();
+                                                        const session = await createXkimTerminal({...media, timerLine: xkimTimerLine, locale});
+                                                        if (signal.aborted) {
+                                                            session.dispose();
+                                                            return false;
+                                                        }
+                                                        onRunKim1Tty(session);
+                                                        return true;
+                                                    } catch (error) {
+                                                        if (signal.aborted) return false;
+                                                        throw error;
+                                                    } finally {
+                                                        if (mediaLaunch.current === request) mediaLaunch.current = null;
                                                     }
-                                                    onRunKim1Tty(session);
-                                                    return true;
                                                 })}>{t('run')}</button>
                                         </>} />}
                                     {group.examples.length > 0 && <div data-testid="bw-mm-circuit-programs">

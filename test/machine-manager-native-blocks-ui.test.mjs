@@ -388,6 +388,44 @@ test('closing Machines cancels both ACE KIM firmware downloads', async t => {
     }
 });
 
+test('closing Machines during the xKIM ROM read skips the remaining local files', async () => {
+    const MachineManager = await loadManager();
+    let finishRom;
+    let fileReads = 0;
+    let runs = 0;
+    const rom = {size: 8192, arrayBuffer: () => new Promise(resolve => {
+        finishRom = () => resolve(new ArrayBuffer(8192));
+    })};
+    const file = {name: 'HELLO.TXT', size: 1, arrayBuffer: async () => {
+        fileReads++;
+        return Uint8Array.of(65).buffer;
+    }};
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'kim1', locale: 'en',
+            onRunKim1Tty: () => { runs++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-testid': 'bw-mm-xkim'});
+        act(() => {
+            row.findByProps({'aria-label': 'xKIM ROM'}).props.onChange({target: {files: [rom]}});
+            row.findByProps({'aria-label': 'xKIM Corsham files'}).props.onChange({target: {files: [file]}});
+        });
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishRom(); await launch; });
+        assert.equal(fileReads, 0);
+        assert.equal(runs, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /aborted/i);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
