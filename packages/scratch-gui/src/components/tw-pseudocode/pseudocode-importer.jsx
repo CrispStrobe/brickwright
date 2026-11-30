@@ -8983,12 +8983,26 @@ ${document.code}` : document.code;
         return true;
     }
 
+    codeActionPreference (key) {
+        if (this.state[key]) return this.state[key];
+        try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
+    }
+
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
+        const exampleMachine = example.machine || selectedMachine || null;
+        if (example.runProfile && this.state.lang === example.language && this.codeDevice() === exampleMachine) {
+            const choice = this.codeActionPreference(`run:${example.language}:${exampleMachine || ''}`);
+            if (choice && choice !== example.runProfile) {
+                const prompt = locale === 'de' ? `„${title}“ verwendet ein anderes Ausführungsprofil. Profil wechseln und Beispiel laden?` :
+                    `“${title}” uses a different run profile. Switch profiles and load the example?`;
+                if (!await confirmAsync(prompt) || this._unmounted) return;
+            }
+        }
         if (exampleProfile && selectedProfile && exampleProfile !== selectedProfile.id) {
             const profile = this.basicProfileLabel(exampleProfile);
             const prompt = locale === 'de' ? `„${title}“ benötigt das Profil ${profile}. Profil wechseln und Beispiel laden?` :
@@ -9068,6 +9082,7 @@ ${document.code}` : document.code;
             this.setState({
                 ...editor, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
+                ...(example.runProfile && {[`run:${language}:${machine || ''}`]: example.runProfile}),
                 basicProfileDevice: language === 'basic' && (exampleProfile || activeProfile) ? machine : null,
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
@@ -9089,7 +9104,7 @@ ${document.code}` : document.code;
             label={label} testId="bw-code-examples-picker" onClose={() => this.setState({quickExamplesOpen: false})}
             onToggle={() => {
                 this.loadCodeExampleLibrary();
-                this.setState(state => ({quickExamplesOpen: !state.quickExamplesOpen, actionsOpen: false, exampleFilter: ''}));
+                this.setState(state => ({quickExamplesOpen: !state.quickExamplesOpen, actionsOpen: false, exampleFilter: '', catalogVariantKey: null}));
             }}
             button={<button type="button" style={toolStyles(false).button} disabled={this.state.busy}
                 data-testid="bw-code-examples-trigger" aria-label={label} title={this.state.codeExampleTitle || label}>
@@ -9122,8 +9137,7 @@ ${document.code}` : document.code;
             example.title?.[locale] || example.title?.en || example.id;
         const getMachines = example => library.codeExampleMachines(example);
         const getProfile = example => library.codeExampleBasicProfile(example);
-        const getLanguages = example => example.language ? [example.language] :
-            example.files?.program ? ['pseudocode'] : [];
+        const getLanguages = example => library.codeExampleLanguages(example);
         const available = library ? [
             ...library.examplesForCode.filter(example => Object.hasOwn(LANG_LABEL, example.language) ||
                 ['blocks', 'cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)), ...library.existing,
@@ -9135,18 +9149,16 @@ ${document.code}` : document.code;
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
         const matches = ({requireMachine = true} = {}) => available.filter(example => {
             const targets = getMachines(example);
-            const surfaces = library.codeExampleSurfaces(example);
-            const stage = !targets.length && (surfaces.includes('stage') || example.source && !surfaces.length);
-            return (!requireMachine || !machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
-                (!language || getLanguages(example).includes(language)) &&
-                tags.every(tag => surfaces.includes(tag)) &&
-                (!quickProfile || !getProfile(example) || getProfile(example) === quickProfile) &&
+            return library.matchesCodeExampleScope(example, {
+                machine: requireMachine ? machine : null, language, tags, basicProfile: quickProfile
+            }) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
                     ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));
         });
         const scopedRows = matches();
-        const rows = full || scopedRows.length ? scopedRows : matches({requireMachine: false});
+        const candidates = full || scopedRows.length ? scopedRows : matches({requireMachine: false});
+        const rows = library ? library.groupCodeExamples(candidates, title) : [];
         const visibleRows = rows.slice(0, full ? catalogLimit || 48 : 12);
         const close = () => this.setState({showCatalogFull: false});
         const button = {...toolStyles(false).button, justifyContent: 'flex-start'};
@@ -9162,14 +9174,14 @@ ${document.code}` : document.code;
                 {local('Examples for', 'Beispiele für')} {this.basicProfileLabel(quickProfile)}
             </small>}
             <input type="search" autoFocus={full} value={exampleFilter || ''}
-                onChange={event => this.setState({exampleFilter: event.target.value, catalogLimit: 48})}
+                onChange={event => this.setState({exampleFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}
                 placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
                 style={field} data-testid="bw-catalog-search" />
             {full && <>
                 <div style={{display: 'flex', flexWrap: 'wrap', gap: 12}}>
                     <label>{local('Machine', 'Maschine')}{' '}
                         <select value={machine} data-testid="bw-catalog-machine-filter" style={field}
-                            onChange={event => this.setState({catalogMachineFilter: event.target.value, catalogLimit: 48})}>
+                            onChange={event => this.setState({catalogMachineFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}>
                             <option value="">{local('All machines', 'Alle Maschinen')}</option>
                             <option value="stage">{this.L.noChips}</option>
                             {machines.map(id => <option key={id} value={id}>{machineLabel(id)}</option>)}
@@ -9177,7 +9189,7 @@ ${document.code}` : document.code;
                     </label>
                     <label>{local('Language', 'Sprache')}{' '}
                         <select value={language || ''} data-testid="bw-catalog-language-filter" style={field}
-                            onChange={event => this.setState({catalogLanguageFilter: event.target.value, catalogLimit: 48})}>
+                            onChange={event => this.setState({catalogLanguageFilter: event.target.value, catalogLimit: 48, catalogVariantKey: null})}>
                             <option value="">{local('All languages', 'Alle Sprachen')}</option>
                             {languages.map(id => <option key={id} value={id}>{languageLabel(id)}</option>)}
                         </select>
@@ -9187,7 +9199,7 @@ ${document.code}` : document.code;
                     <legend>{local('Targets', 'Bereiche')}</legend>
                     {Object.entries(surfaceNames).map(([id, name]) => <label key={id}>
                         <input type="checkbox" checked={tags.includes(id)} onChange={event => {
-                            this.setState({catalogLimit: 48, catalogSurfaceFilters: event.target.checked ?
+                            this.setState({catalogLimit: 48, catalogVariantKey: null, catalogSurfaceFilters: event.target.checked ?
                                 [...tags, id] : tags.filter(tag => tag !== id)});
                         }} />{' '}{name}
                     </label>)}
@@ -9200,21 +9212,47 @@ ${document.code}` : document.code;
                 {codeExampleLibraryError ? <button type="button" style={button}
                     onClick={() => this.loadCodeExampleLibrary()} data-testid="bw-code-example-library-retry"
                     title={this.L.catalogUnavailable(codeExampleLibraryError)}>{this.L.examplesRetry}</button> :
-                    !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(example => {
-                        const subtitle = full && [
-                            ...getLanguages(example).map(languageLabel), getProfile(example) && this.basicProfileLabel(getProfile(example)),
-                            ...getMachines(example).slice(0, 1).map(machineLabel),
-                            ...library.codeExampleSurfaces(example).map(id => surfaceNames[id])
+                    !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(group => {
+                        const {key, variants} = group;
+                        const example = variants[0];
+                        const multiple = variants.length > 1;
+                        const expanded = this.state.catalogVariantKey === key;
+                        const selectedMachine = machine === 'stage' ? null : machine;
+                        const load = variant => this.chooseCodeExample(variant, selectedMachine);
+                        const describe = variant => [
+                            ...getLanguages(variant).map(languageLabel),
+                            getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
+                            ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
+                                library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
+                            ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])
                         ].filter(Boolean).join(' · ');
-                        return <button key={example.key || `${example.language || 'catalog'}:${example.id}`} type="button"
-                            onClick={() => this.chooseCodeExample(example, machine === 'stage' ? null : machine)}
-                            style={{...button, flexDirection: full ? 'column' : 'row', alignItems: full ? 'flex-start' : 'center',
-                                height: 'auto', minHeight: 32, padding: '6px 8px', textAlign: 'left',
-                                whiteSpace: 'normal', border: full ? '1px solid #cbd5e1' : undefined}}
-                            data-overflow-action={!full || undefined} title={example.id} data-testid="bw-catalog-item">
-                            <span>{title(example)}</span>
-                            {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
-                        </button>;
+                        const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
+                            .map(languageLabel).join(' · ') : '') :
+                            (full || !scopedRows.length ? describe(example) : '');
+                        return <div key={key} style={{minWidth: 0}}>
+                            <button type="button" data-keep-open={multiple || undefined}
+                                aria-expanded={multiple ? expanded : undefined}
+                                onClick={() => multiple ? this.setState({catalogVariantKey: expanded ? null : key}) : load(example)}
+                                style={{...button, width: '100%', flexDirection: subtitle ? 'column' : 'row',
+                                    alignItems: subtitle ? 'flex-start' : 'center', height: 'auto', minHeight: 32,
+                                    padding: '6px 8px', textAlign: 'left', whiteSpace: 'normal',
+                                    border: full ? '1px solid #cbd5e1' : undefined}}
+                                data-overflow-action={!full || undefined} title={multiple ? undefined : example.id}
+                                data-testid="bw-catalog-item">
+                                <span>{group.title}{multiple && <Icon name={expanded ? 'caret' : 'chevronRight'} size={12} />}</span>
+                                {subtitle && <small style={{color: '#475569'}}>{subtitle}</small>}
+                            </button>
+                            {multiple && expanded && <div style={{paddingInlineStart: 12, display: 'grid', gap: 4, marginBlock: 4}}>
+                                {variants.map(variant => <button type="button" key={variant.key || `${variant.language || 'catalog'}:${variant.id}`}
+                                    style={{...button, height: 'auto', whiteSpace: 'normal', textAlign: 'left'}}
+                                    title={variant.id} data-testid="bw-catalog-variant" data-overflow-action={!full || undefined}
+                                    onClick={() => load(variant)}>
+                                    {describe(variant) || variant.id}
+                                    {variants.some(other => other !== variant && describe(other) === describe(variant)) &&
+                                        <small>{variant.id}</small>}
+                                </button>)}
+                            </div>}
+                        </div>;
                     }) : this.L.catalogNoMatch}
                 {full && rows.length > visibleRows.length && <button type="button" style={button}
                     onClick={() => this.setState({catalogLimit: visibleRows.length + 48})}>
@@ -9241,7 +9279,7 @@ ${document.code}` : document.code;
     openFullCatalog () {
         this.loadCodeExampleLibrary();
         this.setState({showCatalogFull: true, catalogMachineFilter: '', catalogLanguageFilter: '',
-            catalogSurfaceFilters: [], catalogLimit: 48, exampleFilter: '', actionsOpen: false, quickExamplesOpen: false});
+            catalogSurfaceFilters: [], catalogLimit: 48, exampleFilter: '', catalogVariantKey: null, actionsOpen: false, quickExamplesOpen: false});
     }
 
     renderMacDevicePicker (current, picoBasicMachine) {
@@ -9936,21 +9974,21 @@ ${document.code}` : document.code;
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
+        const actionChoice = (stateKey, options) =>
+            options.find(option => option.id === this.codeActionPreference(stateKey)) || options[0];
+        const chooseAction = (stateKey, selected) => {
+            this.setState({[stateKey]: selected});
+            try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
+        };
         const renderSplitAction = (stateKey, id, symbol, label, options) => {
-            if (!options.length) return null;
-            let saved;
-            try { saved = localStorage.getItem(`bw-${stateKey}`); } catch { /* no storage */ }
-            const choice = options.find(option => option.id === (this.state[stateKey] || saved)) || options[0];
+            const choice = actionChoice(stateKey, options);
+            if (!choice) return null;
             return <span data-code-split-action style={{position: 'relative', display: 'inline-flex', flexShrink: 0}}>
                 <button type="button" style={{...actionBtn, borderRadius: '6px 0 0 6px'}} disabled={choice.disabled}
                     data-testid={choice.testId || id} onClick={choice.action} aria-label={choice.label} title={choice.label}>{symbol}</button>
                 <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
-                    onChange={event => {
-                        const selected = event.target.value;
-                        this.setState({[stateKey]: selected});
-                        try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
-                    }}
+                    onChange={event => chooseAction(stateKey, event.target.value)}
                     style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
                     {options.map(option => <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>)}
                 </select>
@@ -10089,7 +10127,8 @@ ${document.code}` : document.code;
                         {directC && <button data-code-action="run" type="button" data-testid="bw-run-direct-c-menu"
                             disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
                             onClick={() => this.runDirectC()} style={actionBtn}>
-                            {german ? `Auf ${directC.label} ausführen` : `Run on ${directC.label}`}
+                            {directC.kind === 'stage' ? (german ? 'Brickwright-C · Scratch-Bühne' : 'Brickwright C · Scratch stage') :
+                                        (german ? `Auf ${directC.label} ausführen` : `Run on ${directC.label}`)}
                         </button>}
                         {menu && this.state.lang === 'c' && codeDevice === 'pico' && remoteToolchainsAllowed() &&
                             <button data-code-action="download" type="button" data-testid="bw-c-pico-uf2-menu"
@@ -10131,17 +10170,6 @@ ${document.code}` : document.code;
                                                     {pickLocale(this.props.locale) === 'de' ? ex.labelDe : ex.label}
                                                 </option>
                                             ))}
-                                        </select>
-                                    </label>
-                                    <label title={this.L.runCRiscvRouteTitle}
-                                        style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4}}>
-                                        <select value={this.state.riscvCRoute}
-                                            data-testid={menu ? "bw-riscv-c-route-menu" : "bw-riscv-c-route"}
-                                            onChange={e => this.setState({riscvCRoute: e.target.value})}
-                                            disabled={this.state.busy}
-                                            style={{padding: '5px 8px', borderRadius: 6, border: '1px solid #cbd5e1', font: 'inherit'}}>
-                                            <option value="browser">{this.L.runCRiscvRouteBrowser}</option>
-                                            <option value="server" disabled={!RISCV_CC_ENDPOINT}>{this.L.runCRiscvRouteServer}</option>
                                         </select>
                                     </label>
                                     <button data-code-action="run" onClick={() => this.runCOnRiscv()} disabled={this.state.busy}
@@ -10213,26 +10241,6 @@ ${document.code}` : document.code;
                                 {this.L.flashSwd}
                             </button>
                         ) : null}
-                        {menu && this.state.lang === 'javascript' && (
-                            <details data-keep-open data-testid="bw-code-language-settings">
-                                <summary data-overflow-action>
-                                    <Icon name="properties" />
-                                    {german ? `${LANG_LABEL[this.state.lang]}-Einstellungen` : `${LANG_LABEL[this.state.lang]} settings`}
-                                    <Icon name="chevronRight" size={12} />
-                                </summary>
-                                <div data-code-menu-options>
-                                    {this.state.lang === 'javascript' && <label title={this.L.jsGenerationHint}>
-                                        {this.L.jsProgram}
-                                        <select data-testid="bw-js-execution-target" value={this.state.jsExecution} disabled={this.state.busy}
-                                            onChange={e => this.setGenOpt({jsExecution: e.target.value})}>
-                                            <option value="classic">{this.L.jsClassic}</option>
-                                            <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
-                                        </select>
-                                    </label>}
-                                    {showDriverOptions && renderDriverOptions()}
-                                </div>
-                            </details>
-                        )}
                         {(pythonProfile || this.state.lang === 'javascript') && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={this.run}
                                 disabled={this.state.running || academyPredictionPending || ((pythonProfile || dojs) && this.state.busy)}
@@ -10699,11 +10707,14 @@ ${document.code}` : document.code;
                 }))});
         }
         const nativeRiscv = codeDevice === 'riscv32' ? `bw-${this.state.lang}-run-riscv` : null;
-        const defaultRun = [nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
+        const defaultC = !codeDevice && this.state.lang === 'c' && !this.state.libraryProgram &&
+            !/^\/\* @bw-program\b/m.test(this.activeCode()) ? 'bw-ack-in-app-cpm-run' : null;
+        const defaultRun = [defaultC, nativeRiscv, 'bw-basic-run', 'bw-run-8086', 'bw-code-run', 'bw-library-code-run']
             .find(id => primary.run.some(option => option.id === id));
         if (defaultRun) primary.run.sort((left, right) => Number(right.id === defaultRun) - Number(left.id === defaultRun));
+        const runChoiceKey = 'run:' + (machine || this.state.lang) + ':' + (codeDevice || '');
         const toolbarActions = <>
-            {renderSplitAction('run:' + (machine || this.state.lang) + ':' + (codeDevice || ''), 'bw-code-primary-run', '▶',
+            {renderSplitAction(runChoiceKey, 'bw-code-primary-run', '▶',
                 german ? 'Ausführen mit' : 'Run using', primary.run)}
             {primary.stop.map(option => <button key={option.id} type="button" style={actionBtn} disabled={option.disabled}
                 data-testid={option.testId} onClick={option.action} title={option.label} aria-label={option.label}>■</button>)}
@@ -10715,8 +10726,14 @@ ${document.code}` : document.code;
         </>;
         const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile && !guestBasic;
         const hasAsmOptions = !machine && this.state.lang === 'asm';
-        const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' : null;
-        const profileName = hasBasicOptions ? 'BASIC' : hasAsmOptions ? 'ASM' : 'Python';
+        const language = this.state.lang;
+        const genericProfiles = primary.run.length > 0 ? primary.run :
+            primary.download.filter(option => option.id !== 'source');
+        const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
+            !machine && (language === 'c' || language === 'javascript' ||
+                (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ? language : null;
+        const profileName = {basic: 'BASIC', asm: 'ASM', python: 'Python', c: 'C', javascript: 'JavaScript'}[profileKind] ||
+            LANG_LABEL[profileKind];
         const collapseKey = `${profileKind}OptionsCollapsed`;
         const renderProfileOptions = (menu, fields) => (
             <div data-testid={`bw-${profileKind}-options-${menu ? 'menu' : 'row'}`}
@@ -10898,9 +10915,64 @@ ${document.code}` : document.code;
                         )}
             </>;
         };
+        const renderRuntimeOptions = menu => language === 'javascript' ? <>
+            <label title={this.L.jsGenerationHint}>
+                {this.L.profile}{' '}
+                <select data-testid="bw-js-execution-target" value={this.state.jsExecution} disabled={this.state.busy}
+                    onChange={e => this.setGenOpt({jsExecution: e.target.value})}>
+                    <option value="classic">{this.L.jsClassic}</option>
+                    <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
+                </select>
+            </label>
+            {showDriverOptions && renderDriverOptions()}
+        </> : (() => {
+            const key = primary.run.length ? runChoiceKey : 'download:' + language + ':' + (codeDevice || '');
+            const choice = actionChoice(key, genericProfiles);
+            const otherMachines = language === 'c' ? [
+                {id: '', label: this.L.noChips}, ...DEVICE_GROUPS.flatMap(group => group.devices)
+            ].filter(device => device.id !== (codeDevice || '') && this.machinePermitsEditorMode(device.id)) : [];
+            return <>
+                <label>{this.L.profile}{' '}
+                    <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
+                        disabled={this.state.busy || this.state.running || (!choice && !otherMachines.length)}
+                        onChange={event => {
+                            const selected = event.target.value;
+                            if (selected === '__all_profiles__') {
+                                this.setState(state => ({cProfileOverride: !state.cProfileOverride}));
+                            } else if (selected.startsWith('machine:')) {
+                                this.setState({cProfileOverride: false});
+                                this.setDevice(selected.slice('machine:'.length) || null);
+                            } else {
+                                chooseAction(key, selected);
+                            }
+                        }}>
+                        {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
+                        {renderProfileChoices([
+                            ...genericProfiles, ...otherMachines.map(device => ({
+                                id: `machine:${device.id}`, label: device.label, otherMachine: true
+                            }))
+                        ], option => !option.otherMachine, option => <option key={option.id} value={option.id}
+                            disabled={option.otherMachine && !this.state.cProfileOverride}>{option.label}</option>,
+                        this.state.cProfileOverride)}
+                    </select>
+                </label>
+                {language === 'c' && codeDevice === 'riscv32' && <label title={this.L.runCRiscvRouteTitle}>
+                    Compiler{' '}
+                    <select value={this.state.riscvCRoute}
+                        data-testid={menu ? "bw-riscv-c-route-menu" : "bw-riscv-c-route"}
+                        onChange={e => this.setState({riscvCRoute: e.target.value})} disabled={this.state.busy}>
+                        <option value="browser">{this.L.runCRiscvRouteBrowser}</option>
+                        <option value="server" disabled={!RISCV_CC_ENDPOINT || !remoteToolchainsAllowed()}>
+                            {this.L.runCRiscvRouteServer}
+                        </option>
+                    </select>
+                </label>}
+            </>;
+        })();
         const profileInMenu = compactCode || this.state[collapseKey];
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
-            hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) : renderPythonOptions());
+            hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
+                profileKind === 'python' ? renderPythonOptions() : renderRuntimeOptions(profileInMenu));
         const profileOptionsInMenu = profileKind && profileInMenu ? {
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions

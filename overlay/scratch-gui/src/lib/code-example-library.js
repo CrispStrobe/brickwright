@@ -20,6 +20,31 @@ export const codeExampleSurfaces = example => [...new Set([
     ...(example.language === 'nqc' ? ['robots'] : [])
 ])];
 
+export const codeExampleLanguages = example => example.language ? [example.language] :
+    example.files?.program ? ['pseudocode'] : [];
+
+export function matchesCodeExampleScope (example, {machine, language, tags = [], basicProfile}) {
+    const targets = codeExampleMachines(example);
+    const surfaces = codeExampleSurfaces(example);
+    const stage = !targets.length && (surfaces.includes('stage') || example.source && !surfaces.length);
+    const profile = codeExampleBasicProfile(example);
+    return (!machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
+        (!language || codeExampleLanguages(example).includes(language)) &&
+        tags.every(tag => surfaces.includes(tag)) &&
+        (!basicProfile || !profile || profile === basicProfile);
+}
+
+export function groupCodeExamples (examples, getTitle) {
+    const groups = new Map();
+    for (const example of examples) {
+        const title = getTitle(example);
+        const key = title.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (!groups.has(key)) groups.set(key, {key, title, variants: []});
+        groups.get(key).variants.push(example);
+    }
+    return [...groups.values()];
+}
+
 export const examplesForCode = [
     ...stage, ...retro, ...hardware,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({

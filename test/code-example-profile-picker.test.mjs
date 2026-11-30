@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {codeExampleBasicProfile, codeExampleLanguages, codeExampleMachines, codeExampleSurfaces,
+    examplesForCode, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
+
+const title = example => typeof example.title === 'string' ? example.title : example.title.en;
+
+test('every catalog machine and language scope has one row per title and keeps its variants', () => {
+    const machines = ['', 'stage', ...new Set(examplesForCode.flatMap(codeExampleMachines))];
+    const languages = ['', ...new Set(examplesForCode.flatMap(codeExampleLanguages))];
+    const tags = ['', ...new Set(examplesForCode.flatMap(codeExampleSurfaces))];
+    const results = new Set();
+    for (const machine of machines) {
+        for (const language of languages) {
+            for (const tag of tags) {
+                const matches = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+                    machine, language, tags: tag ? [tag] : []
+                }));
+                const groups = groupCodeExamples(matches, title);
+                assert.equal(new Set(groups.map(group => group.key)).size, groups.length);
+                assert.equal(groups.flatMap(group => group.variants).length, matches.length);
+                for (const example of groups.flatMap(group => group.variants)) {
+                    if (language) assert.ok(codeExampleLanguages(example).includes(language));
+                    if (machine && machine !== 'stage') assert.ok(codeExampleMachines(example).includes(machine));
+                    if (machine === 'stage') assert.deepEqual(codeExampleMachines(example), []);
+                    if (tag) assert.ok(codeExampleSurfaces(example).includes(tag));
+                    results.add(example.id);
+                }
+            }
+        }
+    }
+    assert.equal(results.size, new Set(examplesForCode.map(example => example.id)).size);
+    const greetings = groupCodeExamples(examplesForCode, title).filter(group => group.title === 'A first message');
+    assert.equal(greetings.length, 1);
+    assert.ok(greetings[0].variants.some(example => example.id === 'c-i8086-greeting'));
+    assert.ok(greetings[0].variants.some(example => example.id === 'c-riscv32-greeting'));
+    assert.ok(greetings[0].variants.some(example => example.id === 'c-greeting'));
+});
+
+test('Pico BASIC profiles keep separate source variants without duplicating the lesson', () => {
+    const profiles = ['pico-bbcbasic', 'pico-stefan', 'pico-piccolo', 'pico-crispbasic'];
+    for (const basicProfile of profiles) {
+        const matches = examplesForCode.filter(example => matchesCodeExampleScope(example, {
+            machine: 'pico', language: 'basic', basicProfile
+        }));
+        const greeting = groupCodeExamples(matches, title).find(group => group.title === 'A first message');
+        assert.equal(greeting.variants.length, 1, basicProfile);
+        assert.equal(codeExampleBasicProfile(greeting.variants[0]), basicProfile);
+    }
+});
+
+test('all ten Scratch-stage C examples compile through packaged ACK and execute in CP/M', async () => {
+    const expected = {
+        greeting: ['Hello, Brickwright!'],
+        'rectangle-area': ['42'],
+        'count-up': ['1', '2', '3', '4', '5'],
+        'count-down': ['5', '4', '3', '2', '1', 'Go!'],
+        'choose-message': ['Level complete'],
+        sum: ['15'],
+        squares: ['1', '4', '9', '16', '25'],
+        coordinates: ['11', '12', '13', '21', '22', '23'],
+        'powers-of-two': ['1', '2', '4', '8', '16', '32'],
+        swap: ['25', '14']
+    };
+    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}));
+    assert.equal(examples.length, Object.keys(expected).length);
+    const route = ackRouteFor('c', 'z80', 'cpm');
+    const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+    for (const example of examples) {
+        assert.equal(example.runProfile, 'bw-ack-in-app-cpm-run', example.id);
+        const bytes = await compileAck(example.source, route, {loadCompiler, fetcher: () => assert.fail('expected packaged ACK')});
+        const result = await runCpmProgram({bytes, maxSteps: 8_000_000});
+        assert.equal(result.terminated, true, example.id);
+        assert.equal(result.exitCode, 0, example.id);
+        const start = result.screen.trim().split(/\r?\n/).map(line => line.trim());
+        const list = expected[example.id.slice(2)];
+        assert.deepEqual(start.filter(line => list.includes(line)), list, example.id);
+    }
+});
