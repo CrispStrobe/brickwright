@@ -34,6 +34,41 @@ test('ACK requests identify language and ABI and run exact bytes in their matchi
     }
 });
 
+test('ACK Z80 Run boots the functional ROM with no circuit and publishes repeated latch writes', async () => {
+    const {createDebugRunner} = await import('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js');
+    const config = ackMachineConfig(ackRouteFor('c', 'z80', 'z80bench'));
+    // LD A,'L'; OUT (0),A twice; HALT.
+    const bytes = Uint8Array.of(0x3e, 0x4c, 0xd3, 0, 0xd3, 0, 0x76);
+    const route = {};
+    const {detail} = await runMachineConfig(config, {fetcher: () => ({bytes}), dispatch: () => {}, codeRoute: route});
+    assert.equal(detail.codeRoute, route);
+    const runner = createDebugRunner({targetKind: detail.kind, bootMedia: {
+        slot: detail.slotId, bytes: detail.bytes, machineConfigZ80: detail.machineConfigZ80
+    }});
+    const oldRequest = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame');
+    const oldCancel = Object.getOwnPropertyDescriptor(globalThis, 'cancelAnimationFrame');
+    let stepFrame;
+    globalThis.requestAnimationFrame = callback => { stepFrame = callback; return 1; };
+    globalThis.cancelAnimationFrame = () => { stepFrame = null; };
+    try {
+        await runner.start({paused: true});
+        assert.equal(runner.state().phase, 'paused', runner.state().message);
+        for (let instruction = 0; instruction < 4; instruction++) {
+            runner.step('insn');
+            stepFrame();
+        }
+        assert.equal(runner.state().serialOutput.join(''), 'LL');
+        assert.equal(runner.terminalName, 'Z80 port 0');
+        assert.equal(runner.sendSerial, undefined);
+    } finally {
+        runner.destroy();
+        if (oldRequest) Object.defineProperty(globalThis, 'requestAnimationFrame', oldRequest);
+        else delete globalThis.requestAnimationFrame;
+        if (oldCancel) Object.defineProperty(globalThis, 'cancelAnimationFrame', oldCancel);
+        else delete globalThis.cancelAnimationFrame;
+    }
+});
+
 test('the Z80 bench route boots ACK ROMs and preserves all four languages on the port-0 latch', {
     skip: process.env.BW_VERIFY_ACK_Z80BENCH !== '1'
 }, async t => {

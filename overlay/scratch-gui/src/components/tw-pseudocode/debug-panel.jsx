@@ -342,6 +342,9 @@ class DebugPanel extends React.Component {
         // run an all-zero image. Keep the media and recreate the runner so the
         // newly extracted machine and the already loaded image boot together.
         if (detail.kind === 'cp1' && (this.state.kind !== 'cp1' || detail.useDefaultMonitor)) {
+            this._lastMediaDetail = null;
+            this._userFirmware = null;
+            this._codeFirmware = false;
             this._bootMedia = detail.resumeCp1 ? this._suspendedCp1Media : null;
             this._suspendedCp1Media = null;
         }
@@ -875,7 +878,7 @@ class DebugPanel extends React.Component {
     // does not start with "Simulated (emu8051)" selected.
     _onCodeRunRouteChange = ({detail}) => {
         if (detail?.vm !== this.props.vm) return;
-        const {deviceChanged} = detail;
+        const {deviceChanged, trainer} = detail;
         const codeMedia = this._bootMedia?.codeRoute || this._codeFirmware || this._lastMediaDetail?.codeRoute;
         if (!deviceChanged && !codeMedia) return;
         // Machines publishes its selected target to Code after the guest starts.
@@ -891,8 +894,10 @@ class DebugPanel extends React.Component {
         this._lastMediaDetail = null;
         this._lastAsmDetail = null;
         this._lastCore = null;
+        const extracted = window.__bwMachineExtracted;
         this.setState({runner: null, firmwareName: '', ui: {phase: 'idle', message: ''},
-            ...(deviceChanged ? {machineConfig: null} : {})}, () => this.syncDeviceKind());
+            ...(deviceChanged ? {machineConfig: trainer ? extracted?.config ?? null : null} : {})},
+        () => this.syncDeviceKind());
     };
 
     syncDeviceKind () {
@@ -1290,7 +1295,7 @@ class DebugPanel extends React.Component {
     }
 
     _mountGuestTerminal (runner, ui, preferController = true) {
-        if (runner.blinkOutputOnly) return;
+        if (runner.blinkOutputOnly || ['cp1', 'cardiac'].includes(this.state.kind)) return;
         if ((this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
             typeof window.bwMirrorMachineTerminal !== 'function' ||
             !['ready', 'running', 'paused', 'stepping'].includes(ui.phase)) return;
@@ -1308,7 +1313,7 @@ class DebugPanel extends React.Component {
         const session = {
             raw,
             title: raw ? `Terminal ${raw.cols}×${raw.rows}`
-                : runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
+                : runner.terminalName || runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
             help: this.tx(raw?.kind === 'pico' ? 'picoTerminalHint' : raw ? 'terminalHint' : 'serialHint'),
             inputLabel: this.tx('serialSend'),
             send: writable ? line => sendConsoleLine(runner, line) : null,

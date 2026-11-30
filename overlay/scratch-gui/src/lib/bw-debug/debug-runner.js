@@ -3403,7 +3403,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         readyMsg += ` — ${db.why}`;
         // The latch emits pin edges even with no external circuit. Its value
         // is read directly by the virtual indicator.
-        if (blink && !targetOpts.board) targetOpts.board = {advanceTo () {}, setPin () {}};
+        if (!targetOpts.board) targetOpts.board = {advanceTo () {}, setPin () {}};
         const result = await createDebugTarget('z80', targetOpts);
         if (!checkMediaLaunch()) {
             result.target?.destroy?.();
@@ -3413,6 +3413,20 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             const {applyMedia} = await import('bw-board/machine-media.js');
             const {errors} = applyMedia(result, spectrum.entries, {kind: spectrum.kind});
             if (errors.length) throw new Error(errors.map(({slot, error}) => `${slot}: ${error}`).join(', '));
+        }
+        const latch = declaredMachine?.latchConsole && result.adapter.machine.chips[declaredMachine.latchConsole];
+        if (latch) {
+            runner.terminalName = 'Z80 port 0';
+            // ACK stdout is a write to port zero. Tap every write, including
+            // consecutive equal bytes that produce no Q-pin transition.
+            const write = latch.write.bind(latch);
+            let listener;
+            latch.write = (register, byte) => {
+                write(register, byte);
+                listener?.(byte & 0xff);
+            };
+            result.adapter.onSerial = callback => { listener = callback; };
+            delete result.adapter.sendSerial;
         }
         wireMachineBench(result, createDebugSession);
         if (blink) {

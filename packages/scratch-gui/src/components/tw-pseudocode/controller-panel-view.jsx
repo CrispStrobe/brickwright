@@ -1898,7 +1898,7 @@ class ControllerPanelView extends React.Component {
         const screen = mode === 'play' && this.props.machineConsole
             ? widgets.find(w => w.name === this.props.machineConsole.name && w.type === 'simplevga')
             : null;
-        const session = mode === 'play' ? this.props.machineTerminal : null;
+        const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot ? this.props.machineTerminal : null;
         const showTerminal = session && (screen ? this.state.machineSurface === 'terminal' :
             this.state.machineSurface !== 'widgets' || !widgets.length);
         const terminal = showTerminal ? session : null;

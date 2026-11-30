@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {readStdioC} from '../overlay/scratch-gui/src/lib/sb3-creator-c-stdio.js';
+import {directCProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {armRunFor} from '../overlay/scratch-gui/src/lib/bw-asm/arm-image.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
@@ -15,13 +17,13 @@ const methods = ['directCExecutionTarget () {', 'async runDirectC () {']
 const fixture = ({source, device = null, remote = true, compile = () => assert.fail('unexpected stage build'),
     hostedCompileC = () => assert.fail('unexpected native build')}) => {
     const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
-        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', `return class {${methods}}`)(
-        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {});
+        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', `return class {${methods}}`)(
+        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile);
     const editor = new Editor();
     let starts = 0;
     const launched = [];
     Object.assign(editor, {
-        props: {locale: 'en', vm: {greenFlag: () => { starts++; }}},
+        props: {locale: 'en', vm: {start () {}, greenFlag: () => { starts++; }}},
         state: {lang: 'c', busy: false, buffers: {c: source}},
         L: {noChips: 'Scratch stage', stError: message => message},
         setState: patch => Object.assign(editor.state, patch),
@@ -45,10 +47,25 @@ test('Brickwright stage C starts the Scratch flag only when the checked conversi
         await f.editor.runDirectC();
         assert.equal(f.starts(), expected);
     }
-    const authored = fixture({source: 'int main(void) { return 42; }'});
+    const authored = fixture({source: 'int main(void) { return 42; }',
+        compile: async () => { throw new Error('Unsupported C statement'); }});
     await authored.editor.runDirectC();
-    assert.match(authored.editor.state.status, /Scratch stage runs C programs in Brickwright’s format/);
+    assert.match(authored.editor.state.status, /Unsupported C statement/);
     assert.equal(authored.starts(), 0);
+});
+
+test('handwritten C stdio converts literal output and rejects partial conversions', () => {
+    const source = String.raw`#include <stdio.h>
+int main(void) {
+    printf("%s\n", "Hello, Brickwright!");
+    return 0;
+}`;
+    assert.equal(readStdioC(source).pseudocode, 'SPRITE Main:\n  WHEN flag clicked:\n    say "Hello, Brickwright!"\n');
+    assert.match(readStdioC(source.replace('return 0;', 'puts("another line"); return 0;')).pseudocode,
+        /Hello, Brickwright!\\nanother line/);
+    assert.equal(readStdioC(source.replace('return 0;', 'unrecognised(); return 0;')), null);
+    assert.equal(readStdioC(source.replace('%s', '%f')), null);
+    assert.equal(readStdioC(source.replace('%s', '%%s')), null);
 });
 
 test('Direct C runs deliver the exact target artifact in the existing simulator event format', async () => {

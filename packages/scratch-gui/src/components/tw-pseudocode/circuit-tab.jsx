@@ -609,6 +609,14 @@ class CircuitTab extends React.Component {
             this.setState({machineBooted: true});
         };
         window.addEventListener('bw-machine-media-load', this._mediaStashHandler);
+        this._codeRouteChanged = ({detail}) => {
+            if (detail?.vm !== this.props.vm || !detail.deviceChanged) return;
+            const pending = window.__bwPendingMedia?.detail;
+            const target = this.props.vm.runtime?.bwCodeDebuggerTarget?.device;
+            if (pending && (pending.kind === target || (target === 'pico' && pending.kind === 'rp2040js'))) return;
+            delete window.__bwPendingMedia;
+        };
+        window.addEventListener('bw-code-run-route-change', this._codeRouteChanged);
         this._asmStashHandler = e => {
             window.__bwPendingMedia = {type: 'asm', detail: e && e.detail};
             this._markReactUpdate('host:machine-booted');
@@ -844,6 +852,7 @@ class CircuitTab extends React.Component {
         window.removeEventListener('bw-cardiac-program-loaded', this._onCardiacProgramLoaded);
         window.removeEventListener('bw-cp1-circuit-detached', this._restoreCp1Dock);
         window.removeEventListener('bw-machine-media-load', this._mediaStashHandler);
+        window.removeEventListener('bw-code-run-route-change', this._codeRouteChanged);
         window.removeEventListener('bw-asm-rom-ready', this._asmStashHandler);
         window.removeEventListener('bw-example-bench', this._benchHandler);
         window.removeEventListener('bw-open-wired-machine-example', this._openMachineExample);

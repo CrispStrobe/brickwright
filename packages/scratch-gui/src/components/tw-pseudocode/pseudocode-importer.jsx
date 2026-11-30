@@ -1938,12 +1938,15 @@ class PseudocodeImporter extends React.Component {
     syncCodeRunRoute () {
         const {lang, basicProfile, pythonRunProfile} = this.state;
         const device = this.codeDevice();
+        const trainer = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
+            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : null;
+        const machine = trainer || device;
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
-        if (before && before.device === device && before.lang === lang && before.profile === profile && before.vm === vm) return;
-        this._codeRunRoute = {device, lang, profile, vm};
-        recordDiagnostic('code', 'route selected', {machine: device || 'scratch-stage', language: lang, profile});
+        if (before && before.machine === machine && before.lang === lang && before.profile === profile && before.vm === vm) return;
+        this._codeRunRoute = {device, machine, lang, profile, vm};
+        recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
         this.disposeCodeRun();
@@ -1952,12 +1955,12 @@ class PseudocodeImporter extends React.Component {
         this.setState(state => state.output != null || state.basicRawOutput ? {output: null, basicRawOutput: ''} : null);
         if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
         if (this.props.isVisible === false || !vm?.runtime || typeof window === 'undefined') return;
-        const deviceChanged = before.device !== device || before.vm !== vm;
+        const deviceChanged = before.machine !== machine || before.vm !== vm;
         if (deviceChanged) {
-            vm.runtime.bwCodeDebuggerTarget = {device, core: DEVICE_BY_ID[device]?.core || null};
+            vm.runtime.bwCodeDebuggerTarget = {device: machine, core: DEVICE_BY_ID[machine]?.core || null};
         }
         if (window.__bwPendingMedia?.detail?.codeRoute) delete window.__bwPendingMedia;
-        window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged}}));
+        window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged, trainer}}));
     }
 
     componentDidUpdate (prevProps, prevState) {
@@ -5185,16 +5188,15 @@ ${pseudo}`;
         if (!route || !source.trim()) return;
         const german = pickLocale(this.props.locale) === 'de';
         if (route.kind === 'stage') {
-            if (!/^\/\* @bw-program\b/m.test(source)) {
-                this.setState({status: german ?
-                    'Die Scratch-Bühne führt C-Programme im Brickwright-Format aus. Wähle für C-Firmware eine Maschine.' :
-                    'Scratch stage runs C programs in Brickwright’s format. Select a machine to run C firmware.'});
-                return;
-            }
             try {
                 const applied = await this.compile({strict: true, scratchExample: true});
-                if (applied?.isCurrent() && !applied.stc?.device) this.props.vm.greenFlag({scratchStage: true});
-            } catch { /* compile publishes the refusal with its line information. */ }
+                if (applied?.isCurrent() && !applied.stc?.device) {
+                    this.props.vm.start();
+                    this.props.vm.greenFlag({scratchStage: true});
+                }
+            } catch (error) {
+                this.setState({status: this.L.stError(error.message)});
+            }
             return;
         }
 
@@ -7397,7 +7399,7 @@ ${pseudo}`;
                 await downloadBlob(`ack-${route.platform}.${ackArtifactFormat(route)}`, new Blob([bytes], {type: 'application/octet-stream'}));
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes}), isCurrent: current,
-                    signal: build.signal});
+                    signal: build.signal, codeRoute: selection});
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
@@ -7455,14 +7457,15 @@ ${pseudo}`;
                 const bytes = surface === 'system' ?
                     await compiler.prepareCowgolDosDisk(artifact.bytes, {signal: build.signal}) : artifact.bytes;
                 if (!current()) return;
-                await runMachineConfig(config, {fetcher: () => ({bytes}), isCurrent: current, signal: build.signal});
+                await runMachineConfig(config, {fetcher: () => ({bytes}), isCurrent: current,
+                    signal: build.signal, codeRoute: route});
             } else if (target.endsWith('-cpm')) {
                 const config = surface === 'bench' ? {
                     ...compiler.cowgolCpmConfig({target}),
                     slots: {com: {url: 'local-media:cowgol.com'}}
                 } : compiler.cowgolCpmSystemConfig({target, display: surface === 'display'});
                 await runMachineConfig(config, {fetcher: () => ({bytes: artifact.bytes}), isCurrent: current,
-                    signal: build.signal});
+                    signal: build.signal, codeRoute: route});
             } else {
                 const detail = target === 'riscv32' ? compiler.cowgolRiscvDetail(artifact.image) :
                     target === 'eater6502' ? compiler.cowgolEaterDetail(artifact.bytes) :
@@ -7609,7 +7612,8 @@ ${document.code}` : document.code;
                 if (current()) await runMachineConfig({...ackMachineConfig(route),
                     id: 'crispbasic-cpm8080', title: 'CrispBASIC · CP/M (8080)',
                     provenance: {language: 'basic', compilerTarget: built.target}},
-                    {fetcher: () => ({bytes}), isCurrent: () => this._basicNativeLaunch === request && editorCurrent()});
+                    {fetcher: () => ({bytes}), codeRoute: this._codeRunRoute,
+                        isCurrent: () => this._basicNativeLaunch === request && editorCurrent()});
                 if (current()) this.setState({status: ''});
                 return;
             }
@@ -8030,7 +8034,7 @@ ${document.code}` : document.code;
                 this.activeCode() === source && this.selectedPicoBasicMachine() === selected &&
                 this.selectedBasicProfile()?.id === profile.id;
             if (!isCurrent()) return;
-            await runMachineConfig(config, {picoBasicSource: source, isCurrent,
+            await runMachineConfig(config, {picoBasicSource: source, isCurrent, codeRoute: this._codeRunRoute,
                 ...(profile.library ? {picoBasicLibrary: profile.library} : {})});
             if (!this._unmounted) this.setState({status: ''});
         } catch (error) {
@@ -8053,7 +8057,7 @@ ${document.code}` : document.code;
             const program = item.codeFromFloppy(media);
             const {config, fetcher} = program.rebuild(source, build.signal);
             setCircuitView({fullWidth: false, dock: 'controller'});
-            await runMachineConfig(config, {fetcher, isCurrent, signal: build.signal});
+            await runMachineConfig(config, {fetcher, isCurrent, signal: build.signal, codeRoute: this._codeRunRoute});
             if (isCurrent()) this.setState({status: ''});
         } catch (error) {
             if (isCurrent()) this.setState({status: error.message});
@@ -8538,8 +8542,11 @@ ${document.code}` : document.code;
                     if (t.ok) { text = t.code; parseWarnings.push('Keil C51 normalised to SDCC via stc-compiler'); }
                     else parseWarnings.push(`could not reach the Keil translator (${t.error}) — parsing the original`);
                 }
-                const res = await this.readC(text);
-                if (strict && scratchExample && /@bw-program/.test(text)) {
+                const hostC = /@bw-program/.test(text);
+                const res = !hostC && !authoredDocument.target ?
+                    (await import('../../lib/sb3-creator-c-stdio.js')).readStdioC(text) || await this.readC(text) :
+                    await this.readC(text);
+                if (strict && scratchExample && hostC) {
                     // The host reader places its diagnostics before the script
                     // headers. Refuse them instead of running a partial program.
                     const diagnostics = /^(?:# [^\n]*\n)+/.exec(res.pseudocode)?.[0];

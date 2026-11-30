@@ -841,6 +841,14 @@ const GUIComponent = props => {
         };
         const onStart = e => start(e && e.detail);
         const onStop = () => stop();
+        const onTrainerSelected = ({detail}) => {
+            if (!['cp1', 'cardiac', 'kim1'].includes(detail?.kind)) return;
+            setMachineTerminal(null);
+            stop();
+            stopKbd();
+            stopAudio();
+        };
+        window.addEventListener('bw-machine-extracted', onTrainerSelected);
         window.addEventListener('bw-machine-video', onStart);
         window.addEventListener('bw-machine-video-stop', onStop);
         // Imperative API so a run path need not know the event names.
@@ -865,6 +873,7 @@ const GUIComponent = props => {
         window.bwPlayMachineAudio = payload => startAudio(payload);
         window.bwStopMachineAudio = () => stopAudio();
         return () => {
+            window.removeEventListener('bw-machine-extracted', onTrainerSelected);
             window.removeEventListener('bw-machine-video', onStart);
             window.removeEventListener('bw-machine-video-stop', onStop);
             if (window.bwMirrorMachineVideo) delete window.bwMirrorMachineVideo;

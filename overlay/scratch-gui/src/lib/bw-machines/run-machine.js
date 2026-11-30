@@ -107,6 +107,7 @@ export async function runMachineConfig(config, opts = {}) {
         widgets: Array.isArray(activated.widgets) ? activated.widgets : []
     };
     if (launchControl) detail.launchControl = launchControl;
+    if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
     if (bm.cpmLaunch) {
         detail.cpmLaunch = bm.cpmLaunch;
         detail.cpmFiles = bm.cpmFiles;

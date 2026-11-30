@@ -130,6 +130,7 @@ export const ackMachineConfig = route => {
         slots: {[slot]: {url: `local-media:ack.${format}`}}, bootOrder: [slot], widgets: [],
         ...(slot === 'rom' && {machineConfig: {
             clockHz: 4_000_000,
+            latchConsole: 'latch1',
             regions: [{kind: 'rom', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}],
             ports: [{kind: 'latch', name: 'latch1', at: 0}, {kind: 'buffer', name: 'buf1', at: 0}]
         }}),
