@@ -2700,7 +2700,7 @@ class CircuitTab extends React.Component {
     }
 
     render () {
-        const {Designer, error, reloading, stc} = this.state;
+        const {Designer, error, reloading, stc, panel, panels, examplesError} = this.state;
         // overflow:clip prevents deep sidebar scrolls from shifting the page.
         // But clip on its own cuts off anything taller than the tab with no way
         // to reach it — the parts palette ended below the fold at "09 Shift Reg"
@@ -2841,6 +2841,10 @@ class CircuitTab extends React.Component {
                     The guidance they carried lives in the Examples/docs, not a persistent banner. */}
                 <div style={{display: 'flex', flex: '1 1 auto', minHeight: 0, gap: 8}}>
                 <div style={{flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column'}}>
+                {panel === 'designer' && examplesError && panels?.ExampleNotice ? (
+                    <panels.ExampleNotice message={examplesError} locale={this.props.locale}
+                        onDismiss={() => this.setState({examplesError: null})} />
+                ) : null}
                 {/* The tab container is `overflow: clip` so a deep sidebar scroll cannot
                     shift the page. That is right for the designer, whose palette and panels
                     scroll internally — but these panels do not. A 53-row parts list or a

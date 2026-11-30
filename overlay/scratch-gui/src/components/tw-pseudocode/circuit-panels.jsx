@@ -200,6 +200,16 @@ const BomBody = ({ui, circuit, locale, onSelect}) => {
 };
 BomBody.propTypes = {circuit: PropTypes.object, locale: PropTypes.string, onSelect: PropTypes.func.isRequired, ui: PropTypes.object};
 
+export const ExampleNotice = ({message, locale, onDismiss}) => message ? (
+    <div role="status" style={{display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', fontSize: 12,
+        background: 'rgba(230, 126, 34, 0.12)', borderBottom: '1px solid rgba(230, 126, 34, 0.4)', flexShrink: 0}}>
+        <span style={{flex: 1}}>{message}</span>
+        <button type="button" onClick={onDismiss} aria-label={circuitPanelText(locale, 'a11y.dismiss')}
+            style={{border: 'none', background: 'none', cursor: 'pointer', fontSize: 14, lineHeight: 1}}>{'×'}</button>
+    </div>
+) : null;
+ExampleNotice.propTypes = {message: PropTypes.string, locale: PropTypes.string, onDismiss: PropTypes.func.isRequired};
+
 const ExamplesBody = ({ui, examples, examplesError, currentDevice, locale, onLoadExample, onDismissError}) => {
     if (!ui || !ui.ExamplesBrowser) {
         return <EmptyState view={{tone: 'info', message: circuitPanelText(locale, 'examples.noBrowser')}} locale={locale} onSelect={() => {}} />;
@@ -213,14 +223,7 @@ const ExamplesBody = ({ui, examples, examplesError, currentDevice, locale, onLoa
     // so one sticky message rendered where the examples list should have been.
     return (
         <div style={{display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0}}>
-            {examplesError ? (
-                <div role="status" style={{display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', fontSize: 12,
-                    background: 'rgba(230, 126, 34, 0.12)', borderBottom: '1px solid rgba(230, 126, 34, 0.4)', flexShrink: 0}}>
-                    <span style={{flex: 1}}>{examplesError}</span>
-                    <button type="button" onClick={onDismissError} aria-label={circuitPanelText(locale, 'a11y.dismiss')}
-                        style={{border: 'none', background: 'none', cursor: 'pointer', fontSize: 14, lineHeight: 1}}>{'×'}</button>
-                </div>
-            ) : null}
+            <ExampleNotice message={examplesError} locale={locale} onDismiss={onDismissError} />
             <div style={{flex: 1, minHeight: 0, overflow: 'auto'}}>
                 <ui.ExamplesBrowser examples={examples} onLoadExample={onLoadExample} currentDevice={currentDevice}
                     lang={designerLang(locale)} />

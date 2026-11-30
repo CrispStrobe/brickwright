@@ -5,6 +5,7 @@ import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {normalizeDeviceId} from '../overlay/scratch-gui/src/lib/example-bench.js';
+import {recordDiagnostic} from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 
 const root = resolve(new URL('..', import.meta.url).pathname);
 const read = file => readFileSync(resolve(root, file), 'utf8');
@@ -31,6 +32,30 @@ function* nodes (node) {
     for (const child of Object.values(node)) yield* nodes(child);
 }
 const {t: designerText} = await import(new URL('../node_modules/bw-circuit-ui/src/i18n/strings.js', import.meta.url));
+
+test('a gallery error is visible and dismissible while the Circuit Designer is open', () => {
+    const source = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
+    const render = classMethod(source, 'CircuitTab', 'render');
+    const branch = [...nodes(render.body)].find(node => node.type === 'ConditionalExpression' &&
+        node.consequent.type === 'JSXElement' && node.consequent.openingElement.name.property?.name === 'ExampleNotice');
+    assert.ok(branch, 'the Designer render includes the example notice');
+    const {transformSync} = requireGui('@babel/core');
+    const code = transformSync(`return (${source.slice(branch.start, branch.end)});`, {babelrc: false,
+        configFile: false, parserOpts: {allowReturnOutsideFunction: true},
+        presets: [[requireGui.resolve('@babel/preset-react'), {runtime: 'classic'}]]}).code;
+    const renderNotice = new Function('React', 'panels', 'panel', 'examplesError', code);
+    const React = {createElement: (type, props) => ({type, props})};
+    const panels = {ExampleNotice () {}};
+    const host = {props: {locale: 'en'}, setState (state) { this.state = state; }};
+    const message = 'Could not attach the example firmware.';
+    assert.equal(renderNotice.call(host, React, panels, 'warnings', message), null);
+    assert.equal(renderNotice.call(host, React, panels, 'designer', null), null);
+    const notice = renderNotice.call(host, React, panels, 'designer', message);
+    assert.equal(notice.type, panels.ExampleNotice);
+    assert.equal(notice.props.message, message);
+    notice.props.onDismiss();
+    assert.deepEqual(host.state, {examplesError: null});
+});
 
 test('Circuit Designer has a view toggle (realistic / schematic) and a mode attribute', () => {
     const source = read('node_modules/bw-circuit-ui/src/components/CircuitDesigner.jsx');
@@ -220,8 +245,8 @@ test('Green Flag and Red Flag reach Circuit Designer even without MCU code', () 
         const host = {props: {activeTabIndex, isStarted, vm: {runtime: {},
             start: () => calls.push('vm-start'), greenFlag: () => calls.push('vm-green-flag'),
             stopAll: () => calls.push('vm-stop')}}};
-        const green = executableMethod(controls, 'Controls', 'handleGreenFlagClick', {window, CustomEvent});
-        const red = executableMethod(controls, 'Controls', 'handleStopAllClick', {window, CustomEvent});
+        const green = executableMethod(controls, 'Controls', 'handleGreenFlagClick', {window, CustomEvent, recordDiagnostic});
+        const red = executableMethod(controls, 'Controls', 'handleStopAllClick', {window, CustomEvent, recordDiagnostic});
         const click = {shiftKey: false, preventDefault () {}};
         green.call(host, click);
         assert.deepEqual(calls, ['bw-run-active-code', ...(!isStarted ? ['vm-start'] : []), 'bw-green-flag', 'vm-green-flag']);
