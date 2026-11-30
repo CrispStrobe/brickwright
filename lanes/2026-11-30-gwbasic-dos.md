@@ -12,3 +12,6 @@ The app uses the immutable manifest at Media Lab revision
 The exact publisher EXE rebuilt byte-for-byte, the hosted XT proof passed,
 and the Brickwright launcher resolved and dispatched the verified image.
 All 34 machine-library launch tests passed.
+Chromium also imported the manifest in the full application, edited and ran
+the sample in Controller, and exported the disk containing the result 140.
+The checked-in browser probe supports both manifest import and the named row.
