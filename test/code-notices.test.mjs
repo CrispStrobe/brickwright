@@ -100,8 +100,7 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
         import.meta.url), 'utf8');
     const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
     const order = [];
-    const Editor = new Function('setCircuitView', 'requestAnimationFrame', `return class { ${method} }`)(
-        view => order.push(view), callback => { order.push('frame'); callback(); });
+    const Editor = new Function('setCircuitView', `return class { ${method} }`)(view => order.push(view));
     const editor = new Editor();
     editor.state = {};
     editor.activeCode = () => 'WHEN flag clicked:';
@@ -118,11 +117,11 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
         return {isCurrent: () => true};
     };
     await editor.runStagePseudocode();
-    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}, 'frame', 'start', 'green-flag']);
+    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}, 'start', 'green-flag']);
 
     order.length = 0;
     let checks = 0;
     editor.compile = async () => ({isCurrent: () => ++checks === 1});
     await editor.runStagePseudocode();
-    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}, 'frame']);
+    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}]);
 });

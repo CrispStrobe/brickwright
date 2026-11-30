@@ -14,7 +14,9 @@ const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const methods = [
     'activeCode () {', 'setActiveCode (text, onChange) {', 'async deriveBuffer (src, from, to) {',
-    'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {', 'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false} = {}) {',
+    'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {',
+    'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
+        '        keepPythonDraft = false} = {}) {',
     'readAutosave () {', 'writeAutosave () {', 'async fromBlocks () {',
     'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -118,7 +120,10 @@ test('loading a Code example replaces the old project title with the localized e
     const editor = new Editor();
     let title = 'micro:bit Pin I/O';
     editor.props = {locale: 'de', dispatch: action => { title = action.title; }};
-    editor.state = {buffers: {}, codeExampleLibrary: {codeExampleMachines: () => ['i8086']}};
+    editor.state = {buffers: {}, codeExampleLibrary: {
+        codeExampleMachines: () => ['i8086'],
+        codeExampleBasicProfile: () => null
+    }};
     editor.publishGameControls = () => {};
     editor.L = {stError: message => `Error: ${message}`};
     editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
