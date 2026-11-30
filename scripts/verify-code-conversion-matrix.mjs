@@ -91,6 +91,10 @@ try {
 
     for (const [name, pattern] of languages) {
         await selectLanguage(name);
+        const previousNotices = await openCodeInfo(page);
+        const clearNotices = previousNotices.getByTestId('bw-clear-code-notices');
+        if (await clearNotices.count()) await clearNotices.click();
+        await previousNotices.getByRole('button', {name: 'Close Code help'}).click();
         await action(/^From blocks/i);
         const help = await openCodeInfo(page);
         await help.getByTestId('bw-conversion-report').filter({hasText: 'Blocks → Code'}).waitFor();
