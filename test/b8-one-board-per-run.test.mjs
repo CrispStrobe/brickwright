@@ -134,29 +134,37 @@ test('the circuit tab shows a runner\'s board only while its run lives', () => {
     const handle = new Function('advanceDebugPhase', 'shouldRefreshDesignerDebugState', 'DEBUG_LIVE_REFRESH_MS',
         'applyBenchTemperature', `return function (runner, ui) {${body}};`)(
         () => ({next: null, dispatch: false}), () => true, 250, applyBenchTemperature);
+    // eslint-disable-next-line no-new-func
+    const clearDesignerRunner = new Function(method(tab, 'clearDesignerRunner ()'));
     const runnerBoard = {id: 'runner'};
     const host = (state) => {
         const self = {state: {...state}, _markReactUpdate () {}, labelForBlock: () => 'x',
+            clearDesignerRunner,
             releaseEsp32S040Input () {}, // This fixture owns an ordinary board with no touch input.
             setState (patch) { Object.assign(self.state, typeof patch === 'function' ? patch(self.state) : patch); }};
         return self;
     };
     const runner = {board: () => runnerBoard};
-    const shown = host({board: null, debugState: null});
+    const shown = host({board: null, debugState: null, designerRunToken: 0});
     handle.call(shown, runner, {phase: 'running', session: {halted: false, tasks: []}});
     assert.equal(shown.state.board, runnerBoard, 'a live run lends its board to the display');
+    assert.equal(shown.state.designerExternalRun, true);
+    assert.equal(shown.state.designerRunToken, 1);
     for (const phase of ['idle', 'error']) {
-        const self = host({board: runnerBoard, debugState: {halted: false}});
+        const self = host({...shown.state, designerStopToken: 0});
         handle.call(self, runner, {phase});
         assert.equal(self.state.board, null, `${phase}: the display is handed back`);
         assert.equal(self.state.debugState, null);
+        assert.equal(self.state.designerExternalRun, false);
+        assert.equal(self.state.designerStopToken, 1);
     }
     // A runner torn down without a stop (new program, reboot, unmount).
     const gone = method(tab, 'handleRunnerGone ()');
-    const self = host({board: runnerBoard, debugState: {halted: true}});
+    const self = host(shown.state);
     // eslint-disable-next-line no-new-func
     new Function(gone).call(self);
     assert.equal(self.state.board, null);
+    assert.equal(self.state.designerStopToken, 1);
     const panel = read('components/tw-pseudocode/debug-panel.jsx');
     assert.match(method(panel, '_teardownRunner ()'), /this\.props\.onRunnerGone\(\)/);
     assert.match(tab, /onRunnerGone=\{this\.handleRunnerGone\}/);
