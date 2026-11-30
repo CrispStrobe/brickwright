@@ -50,6 +50,10 @@ try {
     } else {
         await run('bw-ack-in-app-cpm-run');
         await output.first().waitFor();
+        if (process.env.BW_TEST_CP1_ONLY === 'stc') {
+            await picker.selectOption('stc89c52rc');
+            await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'stc89c52rc');
+        }
     }
     await picker.selectOption('__all_machines__');
     await picker.selectOption('kosmos-cp1');
