@@ -36,6 +36,8 @@ async function run (bench) {
     parentPort.postMessage({type: 'behavior'});
     try {
         result.behavior = await checkBehavior(bench, circuit, examples);
+        const rfFailure = readRfFailure(circuit.board);
+        if (rfFailure) throw new Error(rfFailure);
     } catch (error) {
         result.behavior = {status: 'fail', reason: error.message};
     }
