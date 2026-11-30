@@ -1,0 +1,8 @@
+--- a/aout.c
++++ b/aout.c
+@@ -708,3 +708,5 @@
+         aposn[i] = posn;
+     }
++    /* PDP-11 word accesses and the Unix process stack require even alignment. */
++    posn &= ~1;
+     posn -= 2;

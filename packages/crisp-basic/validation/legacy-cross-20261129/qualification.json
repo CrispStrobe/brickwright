@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "qualifiedAt": "2026-11-29T21:41:44.339Z",
+  "scope": "Original public compact and legacy regression tests; private corpus receipts are retained only in CrispStrobe/bbcbasic",
+  "compiler": {
+    "gitHead": "f23e781e68f060971dade8aa56e439ed2d00b13b",
+    "sourceSha256": {
+      "src/compiler/compact.mjs": "b469b91b727077f3b197c90e42befeb6b52faa84a51d24f45ece1b15ca081b77",
+      "src/compiler/compact-platforms.mjs": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9",
+      "src/compiler-legacy-targets.mjs": "f07372ac4be32f99427777a005361446cd716ba7817672211862e96adb2e7ca5",
+      "src/compiler-compact-targets.mjs": "ec99f5d194386d469199a733a50b0dc803cff800e2f75575cfd1edbf508e1fb0",
+      "compiler-platforms/legacy/bk10dx-start.s": "816e651da6b37bc14a90efe549c756fc471f19d938f33fa848f6c5b690a19225",
+      "compiler-platforms/legacy/ataritos-start.S": "b05b8ef70ee10eb0affec1782bbdebb7b7142d04b62e7984a2452c4a4f785ed7",
+      "compiler-platforms/legacy/cpm68k-start.S": "d9d9bbf4af84ff0b30c9fdab7730151f2fc9862492a918ecc2abc7ed30a108d5"
+    }
+  },
+  "oracles": {
+    "schemaVersion": 1,
+    "purpose": "independent test CPU oracles; never linked into target programs",
+    "apout": {
+      "repository": "https://github.com/DoctorWkt/Apout",
+      "commit": "e88a446ace064f5a41e1a47d9ae8278b83b27a20",
+      "patches": {
+        "apout-align-stack.patch": "f84bf7337751af85d7781f33aeaf64f0400432810609a02b53fcde590334d4f0",
+        "apout-fixed-width.patch": "cb6c2720fb27ce5cc7840df20f7a32184dafa2ca4b2c14303df3ee9dace9a52c"
+      }
+    },
+    "musashi": {
+      "repository": "https://github.com/kstenerud/Musashi",
+      "commit": "313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd"
+    },
+    "binaries": {
+      "apout-v7": "d34597ad72586782b0598b82fbc503c2404550dd3034c463193cbc40c9bf1b13",
+      "bk-oracle": "5491ca647d6100f3c911619c064eb2682f13f0fdf14544e75acea6cf50ae255a",
+      "m68000-oracle": "66f47ae168ba48c1485ecf83859132a018784e828e993dd901fa289a5c2f32d4"
+    }
+  },
+  "tests": {
+    "command": "node --test tests/compiler-legacy-targets.test.mjs tests/compiler-compact.test.mjs",
+    "passed": 47,
+    "failed": 0,
+    "skipped": 0
+  },
+  "log": "compact-legacy.tap",
+  "targets": [
+    "amigacpm",
+    "ataritos",
+    "bk10dx",
+    "unixv7"
+  ],
+  "coverage": [
+    "Original door-toggle algorithm",
+    "Native BBC differential arithmetic, signed extrema, large products, division, remainders and shifts",
+    "Target execution errors, malformed artifact rejection and source alias protection",
+    "Atari TOS relocation at three independent load addresses",
+    "BK ROM signature, trap vector and SMK selection, with explicit missing-ROM error",
+    "PDP11 argument-stack odd/even pathname regression"
+  ],
+  "qualificationLimits": [
+    "No physical machine execution.",
+    "BK uses a PDP11/EIS CPU model plus DX console ABI; vendor EIS ROM and physical peripherals are not executed.",
+    "Compilation and CPU execution are separate evidence stages."
+  ]
+}

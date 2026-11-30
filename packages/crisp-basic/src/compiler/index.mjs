@@ -4,6 +4,8 @@
 import {prepareSource, SourceError} from '../source.mjs';
 import {compilerPlatform} from './platform.mjs';
 import runtime from './runtime.mjs';
+import {generateCompactC} from './compact.mjs';
+import {isCompactTarget} from './compact-platforms.mjs';
 
 export class CompileError extends SourceError {
     constructor(message, token, filename, code = 'unsupported-syntax') {
@@ -180,10 +182,21 @@ const keywords = [
 
 function tokenize(prepared, {dataExpression = false} = {}) {
     const result = [];
-    for (const record of prepared.lines) {
+    let pendingContinuation = null;
+    for (let recordIndex = 0; recordIndex < prepared.lines.length; recordIndex++) {
+        const record = prepared.lines[recordIndex];
         const {text, line, basicLine} = record;
         let i = 0;
         const add = (kind, value, column) => result.push({kind, value, line, basicLine, column: column + 1});
+        const continued = pendingContinuation !== null;
+        if (continued) {
+            const prefix = /^[ \t]*\\/.exec(text);
+            if (!prefix)
+                throw new CompileError('a continued line must begin with a matching backslash',
+                    pendingContinuation, prepared.filename, 'unsupported-continuation');
+            i = prefix[0].length;
+            pendingContinuation = null;
+        }
         while (i < text.length) {
             if (/\s/.test(text[i])) {
                 i++;
@@ -191,9 +204,21 @@ function tokenize(prepared, {dataExpression = false} = {}) {
             }
             const start = i,
                 ch = text[i];
-            if (ch === '\\' && !dataExpression)
-                throw new CompileError('backslash line continuation is outside the compiled subset',
-                    {line, basicLine, column: start + 1}, prepared.filename);
+            if (ch === '\\' && !dataExpression) {
+                const t = {line, basicLine, column: start + 1};
+                if (!text.slice(0, start).trim() && !continued)
+                    throw new CompileError('a leading backslash requires a preceding paired continuation',
+                        t, prepared.filename, 'unsupported-continuation');
+                if (start + 1 !== text.length)
+                    throw new CompileError('a continuation backslash must be the final character; trailing text and spaces have control-flow-dependent behavior',
+                        t, prepared.filename, 'unsupported-continuation');
+                if (!/^[ \t]*\\/.test(prepared.lines[recordIndex + 1]?.text ?? ''))
+                    throw new CompileError('a continued line must begin with a matching backslash',
+                        t, prepared.filename, 'unsupported-continuation');
+                add('continuation', '\\', start);
+                pendingContinuation = t;
+                break;
+            }
             if (ch === '"') {
                 let value = '';
                 i++;
@@ -229,6 +254,7 @@ function tokenize(prepared, {dataExpression = false} = {}) {
             if (number) {
                 i += number[0].length;
                 add('number', number[0], start);
+                if (!dataExpression && text[i] === 'E') result.at(-1).incompleteExponent = true;
                 continue;
             }
             if (ch === '&' || (ch === '%' && /[01]/.test(text[i + 1] ?? ''))) {
@@ -272,6 +298,9 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 });
                 if (kw) {
                     if (kw === 'REM') {
+                        if (continued)
+                            throw new CompileError('REM on a continued line has physical-line semantics outside the compiled continuation subset',
+                                {line, basicLine, column: start + 1}, prepared.filename, 'unsupported-continuation');
                         i = text.length;
                         break;
                     }
@@ -314,7 +343,7 @@ function tokenize(prepared, {dataExpression = false} = {}) {
             add('operator', op[0], start);
             i += op[0].length;
         }
-        add('eol', '\n', text.length);
+        if (!pendingContinuation) add('eol', '\n', text.length);
     }
     result.push({
         kind: 'eof',
@@ -323,7 +352,54 @@ function tokenize(prepared, {dataExpression = false} = {}) {
         basicLine: prepared.lines.at(-1)?.basicLine ?? 1,
         column: 1
     });
-    return result;
+    if (dataExpression) return result;
+    // Keep each token's original physical position. Only conventional paired
+    // continuations are joined, and never the structural forms whose skipped
+    // branches BBC BASIC scans by physical record rather than with nxt().
+    const tokens = [], group = [];
+    const controls = new Set(['IF', 'THEN', 'ELSE', 'ENDIF', 'CASE', 'OF', 'WHEN',
+        'OTHERWISE', 'ENDCASE', 'FOR', 'TO', 'STEP', 'NEXT', 'WHILE', 'ENDWHILE',
+        'REPEAT', 'UNTIL', 'EXIT', 'DEF', 'ENDPROC', 'RETURN', 'END', 'QUIT',
+        'ERROR', 'LOCAL', 'DATA', 'READ', 'RESTORE', 'DIM', 'INPUT', 'ON', 'GOTO', 'GOSUB']);
+    const flush = () => {
+        const marker = group.find(t => t.kind === 'continuation');
+        if (marker) {
+            const exponent = group.find(t => t.incompleteExponent);
+            if (exponent)
+                throw new CompileError('a decimal exponent must be complete before a continuation boundary',
+                    exponent, prepared.filename, 'unsupported-continuation');
+            const control = group.find(t => t.kind === 'keyword' && controls.has(t.value));
+            if (control)
+                throw new CompileError(`${control.value} on a continued logical line is outside the compiled continuation subset`,
+                    marker, prepared.filename, 'unsupported-continuation');
+            for (let index = 0; index < group.length; index++) {
+                const t = group[index];
+                t.continued = true;
+                if (t.kind !== 'continuation') continue;
+                const before = group.slice(0, index).findLast(t => t.kind !== 'continuation');
+                const after = group.slice(index + 1).find(t => t.kind !== 'continuation');
+                if (before?.kind === 'keyword' && before.value === 'LET')
+                    throw new CompileError('LET and its assignment target must begin on the same physical line',
+                        t, prepared.filename, 'unsupported-continuation');
+                if (before?.kind === 'name' && after?.kind === 'operator' && after.value === '(')
+                    throw new CompileError('a name and its opening parenthesis must be on the same physical line',
+                        t, prepared.filename, 'unsupported-continuation');
+                if ((before?.kind === 'operator' || (before?.kind === 'keyword' && ['AND', 'DIV', 'EOR', 'MOD', 'OR'].includes(before.value))) &&
+                    after?.kind === 'operator' &&
+                    /^(?:>>>|>>|<<|<=|=<|>=|=>|<>|><|==|\+=|-=|\*=|\/=|\^=|AND=|DIV=|EOR=|MOD=|OR=)$/.test(before.value + after.value))
+                    throw new CompileError('the parts of a compound operator must be on the same physical line',
+                        t, prepared.filename, 'unsupported-continuation');
+                if (after) after.continuedBefore = true;
+            }
+        }
+        for (const t of group) if (t.kind !== 'continuation') tokens.push(t);
+        group.length = 0;
+    };
+    for (const t of result) {
+        group.push(t);
+        if (t.kind === 'eol' || t.kind === 'eof') flush();
+    }
+    return tokens;
 }
 
 const NUMBER_RESULT = 1, STRING_RESULT = 2;
@@ -400,6 +476,7 @@ const relops = {
 class Parser {
     constructor(prepared, {dataExpression = false, functionTypes = null} = {}) {
         this.tokens = tokenize(prepared, {dataExpression});
+        this.hasContinuations = this.tokens.some(t => t.continued);
         this.dataExpression = dataExpression;
         this.functionTypes = functionTypes;
         this.prepared = prepared;
@@ -413,6 +490,7 @@ class Parser {
         this.statementLevel = 0;
         this.inInlineIf = false;
         this.inInlineElse = false;
+        this.blockIfDepth = 0;
     }
     get token() {
         return this.tokens[this.i];
@@ -448,7 +526,7 @@ class Parser {
         this.expect(end);
         return out;
     }
-    primary() {
+    primary(arrayInitializer = false) {
         const t = this.token;
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
@@ -461,7 +539,7 @@ class Parser {
                 'forbidden-feature'
             );
         if (this.take('+') || this.take('-') || this.take('NOT'))
-            return {kind: 'unary', op: t.value, value: this.primary(), t};
+            return {kind: 'unary', op: t.value, value: this.primary(arrayInitializer), t};
         if (this.take('(')) {
             const inner = this.expression();
             this.expect(')');
@@ -486,14 +564,17 @@ class Parser {
             if (t.value === 'STR$') hex = !!this.take('~');
             if (this.take('(')) args = this.list(')', () => this.expression());
             else if (t.value !== 'RND') args = [this.primary()];
-            return {kind: 'builtin', name: t.value, args, hex, t};
+            return {kind: 'builtin', name: t.value, args, hex, endLine: this.tokens[this.i - 1].line, t};
         }
         if (t.kind === 'name') {
             this.i++;
             if (!this.dataExpression && t.value.startsWith('PROC')) this.error('a PROC call is not an expression', t, 'syntax');
+            if (arrayInitializer && t.value.startsWith('FN'))
+                this.error('the first array initializer requires parentheses around a user function call', t, 'unsupported-array-initializer');
             const hasArgs = !!this.take('('),
                 args = hasArgs ? this.list(')', () => this.expression()) : [];
-            if (!this.dataExpression && t.value.startsWith('FN')) return {kind: 'call', name: t.value, args, t};
+            if (!this.dataExpression && t.value.startsWith('FN'))
+                return {kind: 'call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
             return {kind: 'variable', name: t.value, indices: hasArgs ? args : null, t};
         }
         this.error(`unsupported expression ${t.value}`, t);
@@ -505,11 +586,16 @@ class Parser {
     }
     expr5() {
         let left = this.primary();
+        // BBC BASIC advances across a continuation when looking for ^, after
+        // the primary has evaluated. A failing primary keeps its old line;
+        // a later DIV or assignment conversion sees the advanced cursor.
+        if (this.token.continuedBefore) left = {...left, afterLine: this.token.line};
         if (isStringExpr(left, this.functionTypes)) return left;
         while (this.is('^')) {
             this.checkExpressionBoundary(left);
             const t = this.tokens[this.i++];
             left = {kind: 'binary', op: '^', left, right: this.primary(), t};
+            if (this.token.continuedBefore) left = {...left, afterLine: this.token.line};
         }
         return left;
     }
@@ -653,6 +739,8 @@ class Parser {
     }
     parseStatement() {
         const t = this.token;
+        if (t.continued && !(t.kind === 'name' || (t.kind === 'keyword' && ['PRINT', 'LET', 'TIME'].includes(t.value))))
+            this.error('continued statements are limited to assignments, PRINT and PROC calls', t, 'unsupported-continuation');
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
         if (forbidden.has(t.value)) this.error(forbidden.get(t.value), t, 'forbidden-feature');
@@ -846,8 +934,7 @@ class Parser {
             if (this.token.kind === 'string') {
                 prompt = this.primary();
                 question = false;
-                if (this.take(',')) question = true;
-                else this.take(';');
+                if (this.take(',') || this.take(';')) question = true;
             }
             const variables = [];
             do {
@@ -889,15 +976,26 @@ class Parser {
             if (hasThen && this.token.kind === 'eol') {
                 if (this.inInlineElse)
                     this.error('multiline IF ... THEN after single-line ELSE is outside the compiled subset', t);
+                const record = this.prepared.lines.find(line => line.line === hasThen.line);
+                const physicalEmptyThen = record.text.length > hasThen.column - 1 + hasThen.value.length;
+                if (physicalEmptyThen && (this.blockIfDepth || this.inInlineIf))
+                    this.error('THEN with trailing whitespace inside another IF has physical branch-scanning semantics outside the compiled subset', hasThen, 'unsupported-physical-if');
                 const prevInline = this.inInlineIf;
                 this.inInlineIf = false;
+                this.blockIfDepth++;
                 try {
                     const yes = this.sequence(['ELSE', 'ENDIF']);
                     const no = this.take('ELSE') ? this.sequence(['ENDIF']) : [];
                     this.expect('ENDIF');
-                    return {kind: 'if', condition, yes, no, t};
+                    // A literal space or tab after THEN means an empty
+                    // single-line clause in BBCSDL. The next record executes
+                    // regardless of the condition; an eventual ELSE skips to
+                    // the paired ENDIF. Retain our structural pairing while
+                    // preserving this physical-record distinction.
+                    return {kind: 'if', condition, yes, no, physicalEmptyThen, t};
                 } finally {
                     this.inInlineIf = prevInline;
+                    this.blockIfDepth--;
                 }
             }
             if (!hasThen && this.token.kind === 'eol') this.expect('THEN');
@@ -1005,11 +1103,11 @@ class Parser {
         if (t.kind === 'name' && t.value.startsWith('PROC')) {
             this.i++;
             const args = this.take('(') ? this.list(')', () => this.expression()) : [];
-            return {kind: 'procedure', name: t.value, args, t};
+            return {kind: 'procedure', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
         }
         this.take('LET');
         if (this.token.kind === 'name' || this.is('TIME')) {
-            const variable = this.variable(true);
+            const variable = this.variable(true, true);
             let op = null;
             if (variable.kind === 'time') {
                 if (!this.take('=')) this.error('expected an assignment operator', this.token, 'syntax');
@@ -1024,6 +1122,26 @@ class Parser {
             }
             if (variable.name?.endsWith('$') && op !== '=' && op !== '+=')
                 this.error('only = and += are valid for string assignment', t, 'type');
+            if (variable.indices?.length === 0) {
+                if (op !== '=')
+                    this.error('whole-array compound assignment is outside the compiled subset', t, 'unsupported-array-initializer');
+                // BBC's first item has array-expression grammar: evaluating
+                // it as a normal scalar expression changes integer rounding
+                // and bare FN lookup. Accept one primary, with full scalar
+                // expressions available inside parentheses. Later comma
+                // items have ordinary scalar expression grammar.
+                let first = this.primary(true);
+                if (this.token.continuedBefore) first = {...first, afterLine: this.token.line};
+                if (!this.endStatement() && !this.is(','))
+                    this.error('parenthesize the first scalar array initializer expression; array arithmetic is outside the compiled subset', this.token, 'unsupported-array-initializer');
+                const values = [first], commas = [];
+                let comma;
+                while ((comma = this.take(','))) {
+                    commas.push(comma);
+                    values.push(this.expression());
+                }
+                return {kind: 'array-assign', variable, values, commas, t};
+            }
             return {kind: 'assign', variable, op, value: this.expression(), t};
         }
         this.error(`statement ${this.token.value} is outside the compiled subset`, t);
@@ -1176,7 +1294,7 @@ class Generator {
     mayWriteString(node, seen = new Set()) {
         if (!node || typeof node !== 'object') return false;
         if (Array.isArray(node)) return node.some(value => this.mayWriteString(value, seen));
-        const writes = node.kind === 'assign' ? [node.variable]
+        const writes = ['assign', 'array-assign'].includes(node.kind) ? [node.variable]
             : node.kind === 'slice-assign' ? [node.target]
             : node.kind === 'swap' ? [node.left, node.right]
             : ['local', 'dim', 'read', 'input'].includes(node.kind) ? node.variables : [];
@@ -1204,14 +1322,29 @@ class Generator {
         const name = this.name(variable);
         if (variable.indices === null) return `&${name}`;
         if (!variable.indices.length) this.error('whole-array value is unsupported', variable.t);
-        const indices = variable.indices.map((v) => this.numeric(v));
-        const arr = this.fresh('indices');
-        this.emit(`long double ${arr}[] = {${indices.join(', ')}};`);
+        // Resolve the array before evaluating subscripts. An index FN may
+        // SWAP global arrays; its caller still addresses the original storage.
+        const arr = this.fresh('array'), index = this.fresh('index');
+        this.emit(`cb_array ${arr} = cb_array_snapshot(&${name});`);
+        this.emit(`size_t ${index} = 0;`);
+        variable.indices.forEach((expression, dimension) => {
+            // The interpreter stops before evaluating an extra dimension or
+            // any later expression following a bad earlier subscript.
+            this.emit(`cb_index_dimension(&${arr}, ${dimension});`);
+            const value = this.expression(expression);
+            this.emit(`${index} = cb_index(&${arr}, ${dimension}, ${index}, ${value});`);
+        });
         const p = this.fresh('element');
-        this.emit(`cb_var *${p} = cb_element(&${name}, ${indices.length}, ${arr});`);
+        this.emit(`cb_var *${p} = cb_element(&${arr}, ${variable.indices.length}, ${index});`);
         return p;
     }
     expression(e) {
+        if (this.parser.hasContinuations) this.emit(`cb_line = ${e.t.line};`);
+        const value = this.expressionValue(e);
+        if (e.afterLine !== undefined) this.emit(`cb_line = ${e.afterLine};`);
+        return value;
+    }
+    expressionValue(e) {
         switch (e.kind) {
             case 'number': {
                 if (/[.Ee]/.test(e.value)) return this.temp(`cb_numeric_text(${cstring(e.value)})`);
@@ -1276,6 +1409,7 @@ class Generator {
                     if (check && index + 1 < e.args.length) this.emit(`(void)${check}(${value});`);
                     return value;
                 });
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
                 return this.temp(
                     `cb_builtin(${cstring(e.name)}, ${e.args.length}, ${values[0] ?? 'cb_number_value(0)'}, ${values[1] ?? 'cb_number_value(0)'}, ${values[2] ?? 'cb_number_value(0)'}, ${e.hex ? 1 : 0})`
                 );
@@ -1311,7 +1445,7 @@ class Generator {
             return null;
         }
         const result = this.temp(call);
-        this.emit(`cb_line = ${e.t.line};`);
+        this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
         return result;
     }
     block(body) {
@@ -1339,6 +1473,28 @@ class Generator {
                     value = this.temp(`cb_binary(${cstring(s.op.slice(0, -1))}, ${old}, ${value})`);
                 }
                 this.emit(time ? `cb_time_set(${value});` : `cb_set(${p}, ${value});`);
+                break;
+            }
+            case 'array-assign': {
+                const array = this.fresh('array'), values = this.fresh('initializers');
+                this.emit(`cb_array ${array} = cb_array_snapshot(&${this.name(s.variable)});`);
+                this.emit(`cb_var *${values} = cb_array_initializers(&${array}, ${s.values.length}u);`);
+                s.values.forEach((value, index) => {
+                    this.emit(`if (${index}u < ${array}.count) {`);
+                    this.indent++;
+                    this.emit(`cb_set(&${values}[${index}], ${this.expression(value)});`);
+                    this.indent--;
+                    this.emit('}');
+                });
+                this.emit(`cb_initialize_array(&${array}, ${values}, ${s.values.length}u);`);
+                if (s.commas.length) {
+                    this.emit(`if (${array}.count < ${s.values.length}u) {`);
+                    this.indent++;
+                    s.commas.forEach((comma, index) => this.emit(`if (${array}.count == ${index + 1}u) cb_line = ${comma.line};`));
+                    this.emit('cb_fail("too many array initializers");');
+                    this.indent--;
+                    this.emit('}');
+                }
                 break;
             }
             case 'read': {
@@ -1499,9 +1655,13 @@ class Generator {
             case 'dim':
                 for (const v of s.variables) {
                     const name = this.name(v),
-                        dims = v.indices.map((x) => this.numeric(x));
+                        dims = v.indices.map(x => {
+                            const value = this.expression(x), bound = this.fresh('bound');
+                            this.emit(`int32_t ${bound} = cb_dimension_bound(${value});`);
+                            return bound;
+                        });
                     const b = this.fresh('bounds');
-                    this.emit(`long double ${b}[] = {${dims.join(', ')}};`);
+                    this.emit(`int32_t ${b}[] = {${dims.join(', ')}};`);
                     this.emit(`cb_dimension(&${name}, ${variableKind(v.name)}, ${dims.length}, ${b});`);
                 }
                 break;
@@ -1557,7 +1717,8 @@ class Generator {
             }
             case 'if': {
                 const v = this.expression(s.condition);
-                this.emit(`if (cb_truth(${v})) {`);
+                if (s.physicalEmptyThen) this.emit(`(void)cb_truth(${v});`);
+                this.emit(`if (${s.physicalEmptyThen ? '1' : `cb_truth(${v})`}) {`);
                 this.indent++;
                 this.block(s.yes);
                 this.indent--;
@@ -1613,8 +1774,11 @@ class Generator {
                 const p = this.pointer(s.variable),
                     start = this.expression(s.start);
                 this.emit(`cb_set(${p}, ${start});`);
-                const end = this.expression(s.end),
-                    step = this.expression(s.step),
+                const end = this.expression(s.end);
+                // BBCSDL checks TO before it parses/evaluates STEP. A STEP
+                // function must not run after a TO type failure.
+                this.emit(`(void)cb_number(${end});`);
+                const step = this.expression(s.step),
                     label = this.fresh('exit_for');
                 this.emit(`cb_for_validate(${end}, ${step});`);
                 this.emit('{');
@@ -1714,13 +1878,27 @@ class Generator {
                 this.emit('exit(0);');
                 break;
             case 'quit': {
-                const v = this.numeric(s.value);
-                this.emit(`exit((int)cb_int32(${v}) & 255);`);
+                const constant = literalInteger(s.value);
+                if (constant !== null && constant >= -9223372036854775808n &&
+                    constant <= 9223372036854775807n && BigInt.asIntN(32, constant) < -257n)
+                    this.error('QUIT statuses below -257 after signed-32 conversion use interpreter internals and are outside the compiled subset',
+                        s.value.t, 'unsupported-quit-code');
+                const v = this.expression(s.value);
+                this.emit(`cb_quit(${v});`);
                 break;
             }
             case 'error': {
-                const code = this.numeric(s.code),
-                    value = this.expression(s.value);
+                const constant = literalInteger(s.code);
+                if (constant !== null && constant >= -9223372036854775808n &&
+                    constant <= 9223372036854775807n && BigInt.asIntN(32, constant) > 256n)
+                    this.error('positive ERROR codes above 256 use interpreter internals and are outside the compiled subset',
+                        s.code.t, 'unsupported-error-code');
+                const code = this.fresh('error_code');
+                // Keep integer values exact on binary64 targets, and perform
+                // the checked conversion before any message FN side effects.
+                this.emit(`int32_t ${code} = cb_as_int32(${this.expression(s.code)});`);
+                this.emit(`if (${code} > 256) cb_fail("positive ERROR codes above 256 are outside the compiled subset");`);
+                const value = this.expression(s.value);
                 this.emit(`cb_basic_error(${code}, ${value});`);
                 break;
             }
@@ -1829,22 +2007,8 @@ class Generator {
     }
 }
 
-/** Compile without invoking a C toolchain. The returned C99 translation unit
- * contains generated statements and a small independent support runtime. */
-export function compileSource(
-    source,
-    {
-        filename = 'main.bas',
-        target = 'native',
-        numericProfile = target === 'native' ? 'native-bbcsdl' : 'binary64'
-    } = {}
-) {
-    if (!['native', 'pico', 'arduino-uno'].includes(target))
-        throw new TypeError(`unknown compiler target ${target}`);
-    if (!['native-bbcsdl', 'binary64', 'extended'].includes(numericProfile))
-        throw new TypeError(`unknown numeric profile ${numericProfile}`);
-    if (target !== 'native' && numericProfile !== 'binary64')
-        throw new TypeError('board targets require the binary64 numeric profile');
+/** Parse once for CrispBASIC's independent target code generators. */
+export function parseCompilerSource(source, {filename = 'main.bas'} = {}) {
     const prepared = prepareSource(source, {filename});
     const discovery = new Parser(prepared);
     discovery.sequence();
@@ -1863,10 +2027,32 @@ export function compileSource(
         if (checkedTypes.get(def.name) !== functionTypes.get(def.name))
             parser.error('FN return type changes with expression boundaries; use an explicitly typed variable or the interpreter',
                 def.t, 'ambiguous-function-boundary');
+    return {prepared, parser, main};
+}
+
+/** Compile without invoking a C toolchain. The returned C99 translation unit
+ * contains generated statements and a small independent support runtime. */
+export function compileSource(
+    source,
+    {
+        filename = 'main.bas',
+        target = 'native',
+        numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64'
+    } = {}
+) {
+    if (numericProfile === 'portable-integer') return generateCompactC({...parseCompilerSource(source, {filename}), target, numericProfile});
+    if (isCompactTarget(target)) throw new TypeError(`${target} requires the explicitly bounded portable-integer numeric profile`);
+    const platform = compilerPlatform(target);
+    if (!['native-bbcsdl', 'binary64', 'extended'].includes(numericProfile))
+        throw new TypeError(`unknown numeric profile ${numericProfile}`);
+    if (target !== 'native' && numericProfile !== 'binary64')
+        throw new TypeError('board targets require the binary64 numeric profile');
+    const {prepared, parser, main} = parseCompilerSource(source, {filename});
     const generator = new Generator(prepared, parser, target, numericProfile),
         body = generator.build(main);
     const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\nstatic unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
+    const numeric = `\n#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
 #error "CrispBASIC binary64 profile requires IEEE binary64 double; AVR builds need -mdouble=64 -mlong-double=64 and matching avr-libc"
@@ -1881,7 +2067,7 @@ typedef long double cb_real;
         c:
             prelude +
             numeric +
-            compilerPlatform(target) +
+            platform +
             '\n' +
             runtime.replace(/\blong double\b/g, 'cb_real') +
             '\n' +

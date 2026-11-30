@@ -1,3 +1,4 @@
+import {compilerWorkflowBeforeReusableGroup} from './helpers/reviewed-reusable-compiler.mjs';
 import {ackWorkflowBeforeServiceProfiles} from './helpers/reviewed-ack-service-workflows.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,6 +50,7 @@ const concurrencyPredecessors = new Map([
     ['rust-notices', "concurrency:\n  group: rust-notices-${{ github.head_ref || github.ref_name }}\n  cancel-in-progress: true\n\n"],
 ]);
 const heldBeforeConcurrencyPolicy = (name, workflow) => {
+    workflow = compilerWorkflowBeforeReusableGroup(name, workflow);
     assert.ok(concurrencyPredecessors.has(name), `${name}: explicitly reviewed policy scope`);
     const labelGroup = name === 'i80386-hdd-gui-actual' ?
         "-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}" : '';

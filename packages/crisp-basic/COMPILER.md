@@ -1,10 +1,16 @@
-# Compiling BBC BASIC to C99
+# Compiling BBC BASIC with CrispBASIC
 
 `crispbasic compile` translates a defined, structured BBC BASIC subset into a
-self-contained C translation unit and invokes a real C toolchain. Generated
+C translation unit and invokes a real C toolchain. Generated
 programs contain C statements, C functions, and a small support runtime. They do
 not contain the BBCSDL interpreter, tokenized BASIC, an evaluator, or a bytecode
 dispatch loop.
+
+The established C99 profile is described below. Small systems also have an
+explicit checked-integer C89 profile. The [compilation target guide](COMPILATION-TARGETS.md)
+lists all 34 targets, toolchains, formats, numeric profiles and boundaries.
+Both code generators belong to CrispBASIC and share its parser; compilation
+does not pass through another language compiler.
 
 Use [`bundle`](BUNDLING.md) when the program needs the interpreter's broader
 language surface. Compilation and interpreter bundling are separate routes.
@@ -64,7 +70,7 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Variables | Default numeric variables, double variables ending in `#`, 32-bit integer variables ending in `%`, 8-bit unsigned byte variables ending in `&`, and strings ending in `$`. Identifiers may contain letters, digits, `_`, and `` ` `` (starting with a letter, `_`, or `` ` ``). Extended-profile native programs also accept `%%` integer variables. |
 | Expressions | Arithmetic, signed `DIV`/`MOD`, exponentiation, comparisons (`=`, `==`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`), `AND`/`OR`/`EOR`/`NOT`, and shifts (`<<`, `>>`, `>>>`). Comparisons and shifts share BBCSDL's non-chaining relational precedence level below `+`/`-`, and string expressions terminate before non-concatenation arithmetic operators (so `PRINT "a"-1` prints two items). Operands are evaluated in source order. True is `-1`; false is `0`. |
 | Assignment | `=`, `+=`, `-=`, `*=`, `/=`, `^=`, `AND=`, `DIV=`, `EOR=`, `MOD=`, `OR=` (for strings, `=` and `+=`) and optional `LET`. Scalar assignment targets are created initialized to zero/empty before RHS evaluation (`getput` semantics). Numeric conversion and overflow checks follow the target interpreter rather than relying on C signed overflow. |
-| Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. |
+| Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills and comma-separated initializer lists are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
 | Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion and scalar parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
 | Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. |
 | Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
@@ -105,6 +111,41 @@ the source are explicitly refused: BBCSDL's local-array allocation lifetime
 cannot be reproduced by exchanging the compiler's owned array descriptors.
 Scalar and individual-element swaps inside procedures retain their support.
 
+Whole-array initialization uses `array() = value` to fill every element with
+one evaluated scalar, or `array() = first, second, ...` to replace a prefix.
+Unspecified elements in a list retain their values. This includes numeric,
+integer, byte, string and multidimensional arrays, and arrays declared `LOCAL`.
+The compact C89 profile supports the same forms for its static signed32 arrays.
+
+The first initializer is one scalar primary: a literal, variable, built-in,
+unary primary, or parenthesized expression. Parentheses are required around a
+user FN call or arithmetic/string expression in this first position. Later
+comma-separated values use ordinary scalar expressions. For example:
+
+```basic
+DIM values%(2)
+values%() = 9
+values%() = 1, values%(0) + 1, values%(1) + 1
+REM The elements are now 1, 10, 10.
+values%() = (2.5 * 2.5)
+REM Each integer element is now 6.
+```
+
+Unparenthesized array arithmetic is deliberately refused: in BBCSDL,
+`values%() = 2.5 * 2.5` has different conversion behavior from the
+parenthesized scalar expression. Whole-array copies, array-valued expressions,
+compound whole-array assignments, array parameters and array reductions remain
+outside this increment.
+
+The target descriptor is captured before the RHS. Every fitting list value is
+evaluated and converted in order before any element is written, so aliases and
+functions observe the old array until the list is complete. A conversion error
+stops before later expressions. An overlong list commits the fitting prefix,
+then reports the excess comma's physical line without evaluating that extra
+expression. C99 staging uses checked heap storage; compact C89 uses scalar
+temporaries and retains its no-heap contract. These temporaries contribute to
+a program's memory needs in addition to its declared array storage.
+
 In a one-argument assignment, `LEFT$(s$)` replaces at most one less than the
 target's complete length, and `RIGHT$(s$)` replaces at most one character.
 `LEFT$`, `RIGHT$` and `MID$` assignments convert their position and length
@@ -143,6 +184,17 @@ Definitions must follow an unconditional top-level `END` or `QUIT`. This avoids
 silently changing a program that actually executes into a definition in the
 interpreter. An `END` inside a conditional is not taken as proof of termination.
 
+For block `IF`, `THEN` must be the final characters of its physical record.
+A space or tab after `THEN` instead creates an empty single-line clause in
+BBCSDL. Within the compiler's structurally paired `ENDIF` grammar, the
+condition is still evaluated and checked, but the following body executes
+regardless of its truth value and an eventual `ELSE` body is skipped. Both
+generators preserve that physical-line behavior.
+Trailing-whitespace `THEN` nested inside another block or inline `IF` is
+explicitly refused: a skipped outer branch scans physical records without
+counting that inner clause as a block, which can choose a different `ELSE`.
+The compiler does not substitute ordinary nested-block behavior for that case.
+
 `DATA` retains BBCSDL's un-tokenized contents: spellings such as `SIN` are
 variable names there, rather than tokens for built-in functions. The compiler
 builds the possible typed read positions and numeric expressions ahead of time;
@@ -159,6 +211,25 @@ string reads. If a possible numeric read would interpret a backslash as line
 continuation, quote the literal string field instead.
 Numeric DATA indirection remains forbidden. These unsupported forms receive a
 source-line diagnostic before C is emitted.
+
+`QUIT`, `TIME` assignment and `ERROR` codes retain exact integer values before
+narrowing. `ERROR` evaluates and type-checks its message for ordinary errors and
+termination codes. Negative codes terminate with `(-code-1)` modulo 256; code
+256 terminates with zero. Code zero reports the reference host fatal code:
+512 for native/extended and 255 for binary64/WASM/board profiles. Positive codes
+above 256, after signed-32 narrowing, address interpreter-internal facilities
+and are excluded: known integer literals receive `unsupported-error-code`
+before C generation, while dynamic values receive a source-line runtime
+diagnostic before message evaluation.
+
+`QUIT` first narrows its checked integer argument to signed 32 bits. Nonnegative
+values terminate with their low eight bits. Negative values are interpreter
+error controls: -257 terminates with zero, while -256 through -1 report a
+source-mapped runtime error (including the reference host fatal error for -1).
+Values below -257 invoke interpreter internals and receive
+`unsupported-quit-code` for known integer literals, or a runtime source-line
+diagnostic for computed values. Wrapped integers and the native ARM targets'
+integer-conversion rules feed this same signed-32 mapping.
 
 ## Refusals and current boundaries
 
@@ -210,10 +281,41 @@ diagnostic behavior differs from plain program termination; use `END` where
 normal termination is intended. `INPUT` forms with multiple embedded prompt
 segments are outside the supported input grammar.
 
-Backslash line continuation is refused with a source position, including paired
-and leading-only forms. Backslashes in quoted strings, comments and literal DATA
-remain data. This compiler boundary does not restrict interpreter execution or
-bundled programs.
+Conventional paired backslash continuations are supported in assignments,
+`PRINT` and `PROC` calls. The outgoing backslash must be the final character of
+its physical line, and the next source record must begin with a backslash
+(indentation before that marker is allowed). Operands, parenthesized
+expressions, array indices and call arguments can span these records:
+
+```basic
+message$ = "first part " + \
+  \ "second part"
+PRINT message$; \
+  \ "!"
+END
+```
+
+The shared parser retains the original token positions and never merges names,
+numbers or operators across a join. Both C99 and compact C89 emission support
+this syntax within their existing language profiles. Runtime error positions
+also follow expression evaluation: a failing variable or built-in keeps its
+original line, while an arithmetic operation whose lookahead has crossed a join
+uses the continuation line. Function calls restore the caller's physical line
+after their arguments.
+
+Continuation support remains deliberately bounded. Control statements and
+definitions (`IF`/`ELSE`, loops, `CASE`, `DEF`, and related forms), `INPUT`,
+`DIM`, `LOCAL`, `READ`, `RESTORE`, `DATA` and `REM` cannot share a continued
+logical line. Ordinary continued assignments and output are allowed inside
+otherwise uncontinued loop, conditional and procedure bodies. Trailing spaces
+or text after an active backslash, unpaired markers, split compound operators,
+incomplete decimal exponents, a name separated from its opening parenthesis,
+and `LET` separated from its target receive source-position
+diagnostics. These forms can have different physical-record behavior in the
+interpreter; in particular, a skipped IF branch does not see an ELSE on a
+continuation record. Backslashes inside strings, comments and literal DATA
+retain their existing meaning. These compiler boundaries do not restrict
+interpreter execution or bundled programs.
 
 An `INPUT` target subscript may call an ordinary function. If that function (or
 a function/procedure it calls) can itself execute `INPUT`, compilation refuses
@@ -339,8 +441,10 @@ try {
 }
 ```
 
-`target` is `native`, `pico` or `arduino-uno`. Omit `numericProfile` to use the
-target default. `numericProfile: 'binary64'` with the native platform also lets
+`target` is a canonical name from `compile --list-targets --json`. Omit
+`numericProfile` to use that target's default. Small C89 targets require
+`portable-integer`; the frontend reports unsupported features explicitly.
+`numericProfile: 'binary64'` with the native platform also lets
 the host test runner execute the board arithmetic profile without pretending
 to execute firmware.
 

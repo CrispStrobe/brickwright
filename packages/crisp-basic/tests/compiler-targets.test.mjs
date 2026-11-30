@@ -17,8 +17,9 @@ test('compiler target names are distinct from host-driven interpreter targets', 
     assert.equal(resolveCompilerTarget('rp2040').id, 'pico');
     assert.equal(resolveCompilerTarget('uno').id, 'arduino-uno');
     assert.equal(resolveCompilerTarget('native').id, 'native');
-    assert.throws(() => resolveCompilerTarget('stm32'), /Unknown compiler target/);
-    assert.throws(() => compilerPlatform('stm32'), /Unknown compiler platform/);
+    assert.equal(resolveCompilerTarget('stm32').toolchain, 'platformio-arduino');
+    assert.throws(() => resolveCompilerTarget('unknown-board'), /Unknown compiler target/);
+    assert.throws(() => compilerPlatform('unknown-board'), /Unknown compiler platform/);
 });
 
 test('native generated platform trace agrees with the independent logical host', {skip: !gcc && 'gcc unavailable'}, async () => {

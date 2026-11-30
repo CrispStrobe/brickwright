@@ -237,6 +237,17 @@ END
 `,
         input: 'one,two,three\n'
     },
+    {
+        name: 'INPUT prompt punctuation preserves question marks',
+        source: `INPUT "bare"a%
+INPUT "semicolon";b%
+INPUT "comma",c%
+INPUT LINE "line";s$
+PRINT a%;b%;c%;s$
+END
+`,
+        input: '1\n2\n3\nfour,five\n'
+    },
     {name: 'numbered compact source', source: '10PRINT "compact"\n20a%=7\n30PRINT STR$(a%)\n40END\n'},
     {
         name: 'embedded NUL string comparison',

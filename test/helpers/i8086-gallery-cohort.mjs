@@ -1,7 +1,10 @@
 // Exact program-name delta from Brickwright 9cf06d9b98ba7fd26a55ae870a2f7571250b3c48
 // (699 programs, 336 lab programs) to 3f1f9a41d6d986027b41bcec9eb29e55ac1d8331.
-// All original program names remain. These 29 additions are analog-only benches;
-// they must remain named retarget refusals in each i8086 census.
+// All original program names remain. Those 29 additions are analog-only benches.
+// Main 5183862e5faccb0a64a8172650a9513db569f53b restored another 13 from the
+// pinned supplier gallery: all 728 prior program paths/bytes remain unchanged,
+// and each new program is only "# Pure circuit — no MCU". Both named cohorts
+// must remain retarget refusals in each i8086 census.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -35,7 +38,21 @@ export const addedAnalogPrograms = Object.freeze([
     "lab-torch-toggle",
     "lab-transistor-and-or",
     "lab-vhf-superhet",
-    "lab-voice-motor"
+    "lab-voice-motor",
+    // The exact 13 restored at 5183862e; no generated i8086 program was added.
+    "lab-amp-timbre",
+    "lab-coil-audio-link",
+    "lab-depletion-touch",
+    "lab-dual-gate-pinch",
+    "lab-magnet-monostable",
+    "lab-magnet-speed",
+    "lab-mic-preamp",
+    "lab-preamp-howl",
+    "lab-pulse-flipflop",
+    "lab-rod-pickup",
+    "lab-speaker-click",
+    "lab-threshold-tester",
+    "lab-vhf-tracking-superhet"
 ]);
 
 export function assertAddedAnalogPrograms (examples, retargetRefused) {

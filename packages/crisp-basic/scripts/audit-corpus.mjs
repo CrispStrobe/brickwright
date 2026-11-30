@@ -34,13 +34,19 @@ export const compilerProfiles = [
 // A newly rejected fixture, or a newly accepted boundary, requires review.
 const compilerRefusals = new Map([
     ['interpreter:fixed line input and byte input', {code: 'unsupported-syntax', line: 3, token: 'GET'}],
-    ['interpreter:handled BASIC errors', {code: 'unsupported-syntax', line: 1, token: 'ON'}]
+    ['interpreter:handled BASIC errors', {code: 'unsupported-syntax', line: 1, token: 'ON'}],
+    ['file:pico/examples/errors.bas', {code: 'unsupported-syntax', line: 8, token: 'ON'}]
 ]);
 const pinFiles = new Set([
     ...['8051', 'esp8266', 'microbit-breakout', 'microbit', 'nano', 'pico', 'stc15', 'stm32']
         .map(name => `examples/board-targets/${name}.bas`),
     'examples/cad-robot/source.bas', 'examples/circuit-blink.bas', 'examples/compiler/pins.bas',
-    'examples/procedure-pulses.bas', 'examples/robot-motor/source.bas', 'examples/simulation.bas'
+    'examples/procedure-pulses.bas', 'examples/robot-motor/source.bas', 'examples/simulation.bas',
+    'pico/examples/errors.bas', 'pico/examples/latch.bas'
+]);
+const fileInputs = new Map([
+    ['examples/compiler/input.bas', 'Ada\r\n7,1.25\r\none,two,three\r\n'],
+    ['examples/compiler/targets/numeric.bas', '2\r\n']
 ]);
 
 export async function trackedFiles(directory = root) {
@@ -56,7 +62,8 @@ export async function discoverCorpus(directory = root) {
         const bytes = await readFile(path.join(directory, filename));
         fixtures.push({id: `file:${filename}`, filename, sourcePath: filename,
             source: /\.bbc$/i.test(filename) ? bytes : bytes.toString('utf8'),
-            fileSha256: digest(bytes), logicalPins: pinFiles.has(filename)});
+            fileSha256: digest(bytes), logicalPins: pinFiles.has(filename),
+            ...(fileInputs.has(filename) ? {input: fileInputs.get(filename)} : {})});
     }
     for (const [group, sourcePath, entries] of [
         ['compiler', 'tests/compiler-corpus.mjs', compilerCorpus],
@@ -97,6 +104,10 @@ function expectedOutcome(fixture, backend) {
         return {status: 'error', code: 20, line: 3};
     if (fixture.id === 'file:examples/cad-robot/source.bas')
         return {status: 'error', simulationCode: 'floating-input', line: 21};
+    // The generic audit leaves inputs undriven. The PicoBB reference suite separately
+    // supplies the timed button input and verifies the complete latch program.
+    if (fixture.id === 'file:pico/examples/latch.bas')
+        return {status: 'error', simulationCode: 'floating-input', line: 16};
     return {status: 'completed', exitCode: fixture.exitCode ?? 0};
 }
 

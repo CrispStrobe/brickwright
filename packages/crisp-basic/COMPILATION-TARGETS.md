@@ -1,0 +1,214 @@
+# Independent compilation targets
+
+CrispBASIC's own parser and code generators compile BASIC directly to C and
+then to each machine's normal executable or firmware format. The compiler
+does not invoke Cowgol, translate BASIC into Cowgol, or link a Cowgol runtime.
+The [pinned target reference](compiler-platforms/target-reference.json) records
+the application targets used to compare coverage.
+
+There are **34 canonical CrispBASIC targets**. They cover all 34 application
+routes in that reference: `cgen-host` and `cgen-console` both resolve to
+`native`, and CrispBASIC also retains its separate `pico` flash/UF2 route.
+`wasm-tools` in the reference is a distribution of compiler tools, rather than
+an application target. CrispBASIC's existing JavaScript compiler modules run
+in browsers directly; no additional compiler-in-WASM process is needed to
+generate C there.
+
+```sh
+node bin/crispbasic.mjs compile --list-targets
+node bin/crispbasic.mjs compile --list-targets --json
+node bin/crispbasic.mjs compile program.bas --target cpmz80 -o program.com
+node bin/crispbasic.mjs compile program.bas --target esp32-c3 -o program.zip
+node bin/crispbasic.mjs compile program.bas --target wasm32-wasi -o program.wasm
+```
+
+The JSON catalog identifies each target's compiler, output format, extension,
+numeric profile and companion artifacts. `--json` on a build returns real
+artifact hashes and compiler commands. `--emit-c` stops after C generation;
+`--emit-project` on an SDK target exports a buildable project archive. Neither
+is reported as a completed firmware build.
+
+## Target map
+
+`C99` below uses the established compiler and its full documented subset.
+`C89` uses the compact profile described in the next section. CPU and OS
+requirements are part of the target: an ELF for Linux cannot substitute for
+a DOS, TOS, CP/M or bare-metal executable.
+
+| Canonical target | Machine / environment | Direct C toolchain | Produced application |
+| --- | --- | --- | --- |
+| `native` | Host OS; aliases `host`, `cgen-host`, `cgen-console` | Host GCC-compatible C99 compiler | Native executable |
+| `pico` | Raspberry Pi Pico, RP2040 flash boot | ARM GCC and pinned Pico SDK | `.uf2`, `.elf`, `.bin` |
+| `arduino-uno` | ATmega328P, 16 MHz | AVR GCC with binary64 / libf7 | `.hex`, `.elf` |
+| `arduino-nano` | Classic ATmega328P Nano, 16 MHz | AVR GCC with binary64 / libf7 | `.hex`, `.elf`; separate bootloader budget |
+| `arduino-mega` | ATmega2560, 16 MHz | AVR GCC with binary64 / libf7 | `.hex`, `.elf`; 68 usable digital pins |
+| `atmega168p` | Bare ATmega168P, 16 MHz | AVR GCC with binary64 / libf7 | `.hex`, `.elf`; 16 KiB flash / 1 KiB SRAM |
+| `microbit-v2` | nRF52833 | PlatformIO Nordic nRF52 / Arduino C99 | Firmware ZIP, ELF, project ZIP, board JSON |
+| `esp8266` | NodeMCU ESP8266 | PlatformIO Espressif8266 / Arduino C99 | Firmware ZIP, ELF, project ZIP, board JSON |
+| `stm32` | Blue Pill STM32F103C8 | PlatformIO ST STM32 / Arduino C99 | Firmware ZIP, ELF, project ZIP, board JSON |
+| `pybadge` | Adafruit PyBadge M4 | PlatformIO Atmel SAM / Arduino C99 | Firmware ZIP, ELF, project ZIP, board JSON |
+| `esp32` | ESP32 DevKit | PlatformIO Espressif32 / Arduino C99 | Firmware ZIP with flash map and all required images |
+| `esp32-c3` | ESP32-C3 DevKitM-1 | PlatformIO Espressif32 / Arduino C99 | Firmware ZIP with flash map and all required images |
+| `esp32-s3` | ESP32-S3 DevKitC-1 | PlatformIO Espressif32 / Arduino C99 | Firmware ZIP with flash map and all required images |
+| `rp2040-sram` | RP2040 SRAM loader, Cortex-M0+ | ARM GCC plus newlib/picolibc C99 | `.elf`, raw `.bin`, `.image.json` |
+| `riscv32` | RV32IMAC / ILP32 console machine | RISC-V GCC plus newlib/picolibc C99 | `.elf`, raw `.bin`, `.image.json` |
+| `wasm32-wasi` | WASI preview1 console | Clang/WASI SDK or Emscripten C99 | `.wasm` command |
+| `wasm32-brickwright` | WASI plus CrispBASIC digital/timing imports | Clang/WASI SDK or Emscripten C99 | `.wasm` command |
+| `lx386` | Linux x86, 32-bit | `i686-linux-gnu-gcc`, C99 | Static Linux `.elf`, image JSON |
+| `lxthumb2` | Linux ARMv7-A Thumb-2, hard-float | `arm-linux-gnueabihf-gcc`, C99 | Static Linux `.elf`, image JSON |
+| `lxppc` | Linux PowerPC, big-endian 32-bit | `powerpc-linux-gnu-gcc`, C99 | Static Linux `.elf`, image JSON |
+| `lx68k` | Linux m68k, 68020/68881 ABI | `m68k-linux-gnu-gcc`, C99 | Static Linux `.elf`, image JSON |
+| `cpm8080` | CP/M 8080 | ACK C89, `cpm` platform | `.com`, loaded at `0100h` |
+| `cpmz80` | CP/M Z80 | SDCC C89 | `.com`, loaded at `0100h` |
+| `msdos` | 8086 MS-DOS 2+ | ACK C89 plus CrispBASIC MZ writer | Genuine `.exe` with DOS PSP and stack allocation |
+| `unixv7` | PDP-11 UNIX V7 | ACK C89, `pdpv7` platform | V7 `a.out` in `.exe` file |
+| `bbct` | BBC MOS / Tube 65C02 | cc65 C89 | `.bin`, load/entry `0x0e00` |
+| `bbctiny` | BBC MOS / Tube 65C02 | Same checked cc65 compact runtime | `.bin`, load/entry `0x0e00` |
+| `bbct6502` | BBC MOS / Tube NMOS 6502 | cc65 C89 with 6502 instructions | `.bin`, load/entry `0x0e00` |
+| `eater6502` | W65C02, 1 MHz, ACIA at `0x5000` | cc65 C89 | 32 KiB `.bin` ROM with reset vector |
+| `stc89c52rc` | 8052-compatible STC, 11.0592 MHz, 12T | SDCC C89, large model | Intel HEX `.ihx`, 8 KiB flash limit |
+| `fuzix6303` | FUZIX on 6303 | FCC C89 | FUZIX `.exe`, fixed load at `0x0100` |
+| `bk10dx` | BK DX-DOS console ABI | ACK PDP-11 C89 plus own startup | Load-address/length `.bin`, debug `.ack` |
+| `ataritos` | Original 68000 Atari TOS / GEMDOS | GCC `-m68000`, C89, own runtime | Relocatable `.tos`, debug `.elf` |
+| `amigacpm` | Original 68000 CP/M-68K | GCC `-m68000`, C89, own runtime | Absolute CP/M `.68k`, debug `.elf` |
+
+`lx386` selects i386 instructions for generated C, but the selected Linux libc
+also determines the minimum usable CPU. The qualified Debian i686 libc and
+QEMU result do not establish execution on a physical original 80386. Likewise,
+Linux m68k uses its libc's 68020/68881 ABI; the Atari and CP/M-68K routes use
+68000-only startup and arithmetic and do not borrow that Linux libc.
+
+## Language and numeric profiles
+
+The `native` default remains `native-bbcsdl`. Other C99 targets default to
+`binary64`. These profiles retain the compiler's existing arrays, strings,
+procedures/functions, input, DATA/READ, maths and supported I/O; see
+[COMPILER.md](COMPILER.md). Resource limits still apply to every application.
+
+The 13 C89 targets default to **`portable-integer`**. This is an explicit,
+bounded subset implemented in `src/compiler/compact.mjs` over the same
+CrispBASIC parser. It does not package an interpreter or silently replace
+floating point with integer arithmetic.
+
+| Area | Compact profile contract |
+| --- | --- |
+| Values | Exact signed 32-bit default and `%` variables, even when C `int` is 16 bits; checked integer literals |
+| Arithmetic | Checked `+`, `-`, `*`, signed `DIV`/`MOD`, comparisons, bitwise operators and shifts with counts 0..31 |
+| Arrays | Static `DIM`, inclusive constant bounds, multidimensional indexing, checked access, repeated-DIM preservation, scalar fills and staged comma-separated initialization |
+| Control flow | Inline/block `IF`, `CASE`, `FOR`, `WHILE`, `REPEAT`, matching `EXIT`, `END`/`QUIT` |
+| Output | Literal strings including Latin-1 bytes, integer `PRINT`, field widths, separators, hex, BBC-style nine-significant-digit default formatting and exact CRLF |
+| Storage | Static variables/arrays; no heap allocation, dynamic strings or recursive calls |
+| Diagnostics | Unsupported syntax is rejected with the BASIC source position; integer overflow, division by zero and bounds errors terminate explicitly |
+
+Real-number literals, `/`, exponentiation, dynamic string expressions,
+user-defined PROC/FN, `INPUT`, `DATA`/`READ`, `@%` changes, byte/wide-integer
+variables and portable GPIO/timing calls are outside this compact profile.
+These limitations are observable compile errors, not untested successful
+translations. Integer overflow is a profile limit: full BBC BASIC can promote
+some expressions beyond signed 32-bit. Choose a C99 target when that behavior
+is required. Small target memory limits can be tighter than the frontend's
+32 KiB static-storage ceiling.
+
+## Machine contracts and packaging
+
+SDK platforms are pinned in
+[`src/compiler/sdk-boards.json`](src/compiler/sdk-boards.json). Install
+`platformio==6.1.18`; `--platformio /path/to/pio` selects its executable.
+Each exported project includes CrispBASIC's own C/C++ console and pin adapter,
+the generated program, a board profile and the pinned PlatformIO configuration.
+Invalid or reserved pins are rejected before the SDK hardware call.
+
+ESP32 ZIPs contain the SDK's complete flash-image set and offsets, including
+boot images outside PlatformIO's build directory. Package validation refuses
+missing or overlapping images. ESP8266 static RAM is measured from its actual
+DRAM address region; a writable section in mapped flash is not counted as RAM.
+The SDK build checks CPU identity, loadable ELF sections and target capacities.
+Successful packaging does not establish physical flash/boot success.
+
+RP2040 SRAM uses 264 KiB RAM, an original vector table/startup, a 16 KiB stack,
+UART0 at 9600 baud and an explicit completion mailbox. RV32 uses the reference
+machine's **4 MiB** address space, entry `0x1000`, a 32 KiB stack, output ECALL
+64 and exit ECALL 93. Its delays advance a logical clock; it has no input or
+GPIO service. The image JSON records these contracts. See the
+[freestanding platform guide](compiler-platforms/README.md).
+
+WASM commands use fixed 16 MiB linear memory and a 64 KiB stack by default.
+`wasm32-wasi` is console-only. `wasm32-brickwright` additionally imports six
+functions from the **`crispbasic`** namespace: `pin_mode`, `digital_write`,
+`digital_read`, `digital_toggle`, `delay` and `millis`. The test runner in
+`tests/fixtures/compiler-wasm-runner.mjs` demonstrates that independent ABI.
+It does not import the reference language's host ABI.
+
+The DOS writer consumes ACK's linked sections, checks their bounds and emits
+an MZ header with the real PSP-relative code/stack segments and 64 KiB memory
+allocation. It does not rename a COM file. The Atari writer retains and
+validates ELF relocations, then encodes the real GEMDOS relocation stream.
+Tests load that image at several addresses. CP/M-68K uses its own absolute
+header and BDOS startup. ELF companions are debug artifacts, not substitute
+OS executables.
+
+BK DX-DOS requires the system's EIS emulator ROM, because the original 1801VM1
+CPU lacks instructions used by ACK's PDP-11 backend. Startup checks the ROM
+signature, installs its trap vector and selects the SMK ROM page where needed.
+It prints an explicit diagnostic before running BASIC if the ROM is absent.
+Tests cover those startup paths and execute the program's instructions in a
+separate PDP-11 CPU model; vendor ROM and physical BK peripherals have not
+been executed. See the [legacy runtime contract](compiler-platforms/legacy/README.md).
+
+## Install and reproduce
+
+Typical Linux host dependencies are a C/C++ compiler, Python 3, GNU make,
+Ninja, bison, flex, gawk, NASM and the relevant cross compilers. For compact
+targets, install cc65, SDCC and uCsim.
+
+ACK's host build also needs `m4`, Lua 5.4, `pkg-config` and `libconfig-dev`.
+The emulator builders need `patch`. On Debian/Ubuntu, install
+`gcc-m68k-linux-gnu` and `libc6-dev-m68k-cross` together: the latter supplies
+the standard C headers even though CP/M-68K and Atari binaries do not link
+glibc. The [compact CI workflow](.github/workflows/compact-targets.yml)
+contains the complete tested package-install command.
+
+The pinned installers build the remaining small C toolchains into a chosen
+prefix:
+
+```sh
+sh scripts/install-ack-c.sh "$PWD/.build/toolchains/ack"
+sh scripts/install-fcc6303.sh "$PWD/.build/toolchains/fcc"
+export ACK="$PWD/.build/toolchains/ack/bin/ack"
+export ACK_ROOT="$PWD/.build/toolchains/ack"
+export FUZIX_CC="$PWD/.build/toolchains/fcc/bin/fcc"
+```
+
+ACK and FCC are used as **C compilers**. Their BASIC frontends are not part of
+the pipeline. FCC's pinned 6303 support archive is augmented with its upstream
+generic 6800 long-add helper, which that upstream archive's Makefile omits.
+The installer records that adjustment and the exact source revisions.
+
+`SDCC`, `CL65`, `M68K_CC`, `AVR_CC`, `ARM_CC`, `RISCV_CC`, `CROSS_CC`,
+`WASI_CC`, `WASI_SYSROOT` and `WASM_LD` select the corresponding tools.
+Use `--cc` for one build. A selected compiler must still produce the requested
+architecture, numeric ABI and executable format. The
+[freestanding guide](compiler-platforms/README.md) explains separate libc
+specs and extracted installations.
+
+```sh
+npm run test:compiler:targets
+node --test tests/compiler-target-coverage.test.mjs
+node --test tests/compiler-compact.test.mjs
+node --test tests/compiler-compact-cross.test.mjs
+node --test tests/compiler-legacy-targets.test.mjs
+node --test tests/compiler-dos.test.mjs
+```
+
+CPU execution suites use independent emulators and their documented console
+or OS-call harnesses. Required-mode environment switches convert missing
+toolchains/emulators into failures; optional local skips do not count as
+qualification. The test-only emulator builders preserve their upstream
+licenses and have no role in generated applications.
+
+The source corpus remains in the separate private `CrispStrobe/bbcbasic`
+repository. Its target harness binds unmodified original Git blobs and source
+hashes, then records C emission, actual artifact builds and execution as
+separate stages. The full corpus census and explicit unsupported-program
+diagnostics remain separate from the two-original all-target smoke set.
+Private source text and derived artifacts are not copied into this repository.

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "description": "CrispBASIC on PicoBB: the unmodified pinned PicoBB firmware plus the BASIC library in picobb-library.mjs. No upstream source is patched.",
+  "picobb": {
+    "repository": "https://github.com/Memotech-Bill/PicoBB.git",
+    "commit": "8172cc81c6bf58791dbad77ede047977afaf5f81",
+    "license": "Zlib",
+    "modified": false
+  },
+  "submodules": {
+    "BBCSDL": {
+      "repository": "https://github.com/rtrussell/BBCSDL.git",
+      "commit": "483d7489af3b2d173db7231b5fbc546763321dd6",
+      "license": "Zlib",
+      "note": "PicoBB's own BBCSDL submodule pin. CrispBASIC's native/WASM hosts pin BBCSDL 6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f; the two cores are different revisions of the same interpreter lineage."
+    },
+    "littlefs": {
+      "repository": "https://github.com/littlefs-project/littlefs.git",
+      "commit": "4dd30c1b8f1b416633fe63a338ede8934b6449a9",
+      "license": "BSD-3-Clause"
+    }
+  },
+  "picoSdk": {
+    "repository": "https://github.com/raspberrypi/pico-sdk.git",
+    "tag": "2.1.1",
+    "commit": "bddd20f928ce76142793bef434d4f75f4af6e433",
+    "submodules": ["lib/tinyusb"],
+    "license": "BSD-3-Clause"
+  },
+  "toolchain": {
+    "compiler": "arm-none-eabi-gcc 13.2.1 (Ubuntu 24.04 gcc-arm-none-eabi 15:13.2.rel1-2)",
+    "runner": "ubuntu-24.04",
+    "build": "make BOARD=pico STDIO=UART SERIAL_DEV=0 SOUND=NONE",
+    "sourceDateEpoch": 1783865948,
+    "filePrefixMap": ["PicoBB", "pico-sdk"]
+  },
+  "firmware": {
+    "uf2": {
+      "file": "bbcbasic_console_pico.uf2",
+      "sha256": "de03a5272a7b57d48e156cdffd149412b3d5be15a40b21e303396a7c0a97989d"
+    },
+    "flash": {
+      "file": "bbcbasic_console_pico_filesystem.uf2",
+      "sha256": "f0acd59bfd93182c2dcde4af65d36f3d20cf2e8eecc6c6ec760c1ac9654264d8",
+      "note": "The UF2 plus an empty 128 KiB LittleFS image made by PicoBB's own utilities (prepare-filesystem.sh). Brickwright's picobb-rp2040 media entry serves exactly this image."
+    },
+    "media": {
+      "repository": "https://github.com/CrispStrobe/brickwright-media-lab",
+      "commit": "d6f09f79a6c73a2fcdf7f53b75624aa01f096baf",
+      "project": "projects/picobb-rp2040"
+    }
+  },
+  "library": {
+    "module": "picobb-library.mjs",
+    "contract": 2,
+    "lines": 57,
+    "firstLine": 65280,
+    "sha256": "f1a29021ffe29132d5585afc21ff77b0fbd49f6202a8d254e49a7e85711bb9b9"
+  }
+}

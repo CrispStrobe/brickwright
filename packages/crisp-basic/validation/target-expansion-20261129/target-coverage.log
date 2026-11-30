@@ -1,0 +1,10 @@
+✔ every pinned reference application target resolves to an independent CrispBASIC compiler route (2.599173ms)
+✔ all 34 canonical routes compile the same BASIC source through the existing parser and own C generators (22.716246ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.916366

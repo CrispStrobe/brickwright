@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {prepareCompiledBasic, basicCompilerTarget, compiledBasicTarget,
-    assertCompiledBasicRoute, requestCompiledBasicBuild}
+    assertCompiledBasicRoute, requestCompiledBasicBuild, crispBasicSourceTargets}
     from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {listCompilerTargets} from '../packages/crisp-basic/src/compiler-targets.mjs';
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['async compileCrispBasic ({runOnBoard = false} = {}) {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
+const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');
 const c = '/* CrispBASIC C99 target: arduino-uno */\nint main(void) { return 0; }\n';
 
@@ -73,11 +74,18 @@ test('an asynchronous compiler load cannot overwrite an edited or replaced docum
     assert.equal(editor.state.busy, false);
 });
 
+test('Code offers every exact supplier source target with the correct C standard', () => {
+    const listed = Object.fromEntries(crispBasicSourceTargets.map(route => [route.id, route.compact ? 'crispbasic-c89' : 'crispbasic-c99']));
+    assert.deepEqual(listed, Object.fromEntries(listCompilerTargets().map(route => [route.id, route.backend])));
+});
+
 test('compiler adapter maps only exact supported targets and preserves compiler diagnostics', async () => {
     assert.equal(basicCompilerTarget(null), 'native');
     assert.equal(basicCompilerTarget('pico'), 'pico');
     assert.equal(basicCompilerTarget('arduino-uno'), 'arduino-uno');
-    assert.throws(() => basicCompilerTarget('arduino-mega'), /no C99 platform adapter/);
+    assert.equal(basicCompilerTarget('arduino-mega'), 'arduino-mega');
+    assert.equal(basicCompilerTarget('z80'), 'cpm8080');
+    assert.throws(() => basicCompilerTarget('stm32f030'), /no platform adapter/);
     let received;
     const result = await prepareCompiledBasic({source: 'PRINT "ok"', device: 'pico', filename: 'board.bas',
         baseURL: 'https://example.invalid/prefix/compiler/',

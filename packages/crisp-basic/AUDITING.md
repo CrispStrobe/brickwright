@@ -1,114 +1,169 @@
-# Repository language audit
+# Auditing an external BASIC corpus
 
-`npm run audit:corpus` inventories every tracked `.bas` and `.bbc` file, then
-runs source preparation, the independent compiler and the actual pinned
-BBCSDL interpreters. It also includes the shared compiler, interpreter and
-numeric-formatting fixture modules. The starting census is 22 BASIC files and
-50 reusable fixtures; new tracked BASIC files are discovered automatically.
-
-Build the two interpreter backends first:
+`scripts/audit-external-corpus.mjs` measures a separate Git checkout against
+CrispBASIC's independent compiler. It does not copy that corpus into this
+repository. Use it to distinguish source-format exclusions, language refusals,
+C generation, real native builds, and selected interpreter comparisons.
 
 ```sh
-npm run build:native
-npm run build:wasm
-npm run audit:corpus
+# Classify every tracked .bas/.bbc file through all four compiler profiles.
+node scripts/audit-external-corpus.mjs --root /path/to/corpus
+
+# Build every accepted native and binary64 translation unit with real GCC.
+node scripts/audit-external-corpus.mjs --root /path/to/corpus --build-native
 ```
 
-The native compiler must be available as `gcc`, or selected through
-`CRISP_BASIC_C99_CC` / `--cc`. The audit requires both real interpreter artifacts
-and returns a failure if either is missing. Existing builds can be selected
-explicitly:
+Both the corpus and this compiler must be complete Git checkouts. The report
+records their commit and tree IDs, tracked changes, actual compiler-source
+hashes, the audit script's hash, and every selected input's hash and byte count.
+Dirty checkouts are recorded explicitly; their results must not be attributed
+to the clean commit alone. The compiler source hash map binds the loaded files
+even when local compiler edits have not yet been committed.
+
+The default report is `<corpus>/.build/crispbasic-external-audit.json`.
+Generated native C and executables go to
+`<corpus>/.build/crispbasic-external-audit/`. Override these with `--output` and
+`--work-dir`. A report cannot replace a tracked source file or its selection
+manifest, and a work directory cannot overlap tracked corpus or compiler inputs.
+The preflight resolves directory aliases and checks every planned output for
+symlink or hardlink aliases of protected inputs. Generated C and reports use
+atomic writes with exclusive temporary files. Keep reports, generated C and
+executables with the corpus: diagnostics, filenames and observed output can
+contain private material or code with separate redistribution terms.
+
+## Selection manifest
+
+The default census comes from `git ls-files`, with case-insensitive `.bas` and
+`.bbc` extensions. Other extensions are not guessed from their names or opened
+indiscriminately. Supply an explicit manifest to include known source files:
+
+```json
+{
+  "schemaVersion": 1,
+  "additionalPaths": ["examples/numbered-program.txt"],
+  "execution": [
+    {
+      "path": "examples/hello.bas",
+      "input": "",
+      "expectedText": "Hello\r\n"
+    }
+  ]
+}
+```
+
+Paths use repository-relative forward slashes and must exactly name tracked
+files. No glob expansion or parent-directory traversal is accepted. Execution
+entries must name selected candidates; duplicates, unknown fields and missing
+paths are configuration failures. `input` and `expectedText` are optional
+Latin-1 strings. In particular, `\r\n` is distinct from `\n`; NUL and other raw
+VDU bytes can be represented with JSON escapes. Input is limited to 1 MiB.
+The manifest itself is identified by its SHA-256 digest in the receipt.
+
+An empty or absent `execution` array requests no program execution. A nonempty
+array makes execution mandatory for those exact sources and requires all of
+the following:
 
 ```sh
-node scripts/audit-corpus.mjs \
-  --native-executable /path/to/crispbasic-native \
-  --wasm-module /path/to/wasm/crispbasic.mjs \
-  --output .build/repository-corpus-audit.json
+node scripts/audit-external-corpus.mjs \
+  --root /path/to/corpus \
+  --manifest /path/to/corpus-selection.json \
+  --build-native \
+  --native-executable /path/to/crispbasic/.build/crispbasic-native \
+  --wasm-module /path/to/crispbasic/.build/wasm/crispbasic.mjs
 ```
 
-## What the audit establishes
+The WASM module requires its sibling `crispbasic.wasm`. The report hashes both
+files and the native interpreter executable; build or authenticate those
+interpreters using their own normal qualification before running the audit.
+Missing prerequisites fail the audit. A required execution source that cannot
+be compiled in either native profile also fails; it is not a passing skip.
 
-Each program retains a source digest, original filename, source map and a
-separate outcome for each path:
+Select deterministic, standalone programs with understood host requirements.
+Definition-only fragments need an explicitly reviewed runnable fixture; this
+tool does not prepend `END`, rewrite source, supply missing libraries or remove
+OS commands. Native reference and compiled execution are for trusted inputs.
+Process limits do not provide a filesystem or OS sandbox.
 
-| Path | Check |
-| --- | --- |
-| Source preparation | Latin-1 input validation, numbered-source loading and physical-line mapping |
-| Native BBCSDL | Actual execution with a bounded lifetime and fixed input, where the native host provides the needed features |
-| BBCSDL WASM | Actual execution using the pinned binary64 interpreter; portable pin programs receive an explicit logical host |
-| Native C99 | Independent parsing, C generation, GCC compilation and execution using the native BBCSDL numeric profile |
-| Binary64 C99 | Independent parsing, C generation, GCC compilation and execution against the actual WASM reference |
-| Pico / Uno | Independent parsing and C generation for each platform adapter; this step does not build or execute firmware |
+## Source formats and language classifications
 
-Compiled programs must match their corresponding reference's complete stdout
-bytes and exit status. Deliberate runtime failures must match the stdout prefix
-and physical source line; interpreter and compiler diagnostic wording remains
-separate. Portable pin comparisons also require exact logical traces. The two
-reviewed unsupported corpus constructs, `GET` and `ON ERROR`, must produce
-mapped compiler refusals. Any other refusal fails the audit, and a previously
-refused construct becoming accepted requires an explicit review of that gate.
+The tool applies the public `sourceFromFileBytes` policy. Valid UTF-8 text
+takes precedence, including a text file named `.bbc` and a CR-only numbered
+file whose bytes also happen to match binary framing. Source preparation then
+checks the normal Latin-1 and control-byte restrictions without changing the
+dialect. Preparation is a loading check; it is not reported as a BASIC parse.
 
-The JSON receipt records source and tool hashes, every program's result,
-generated-C hashes, output bytes, diagnostics, comparison mode and totals. It
-is replaced atomically after each program so partial results survive an
-interruption. Final `status: "passed"` is written only after all records have
-been evaluated without unexpected failures. Generated native C and executables
-remain under `.build/repository-corpus/` for inspection.
+Russell/Z80/x86/SDL tokenized files and Acorn/RISC OS tokenized files have
+different record framing. The audit recognizes both and records them as
+explicit compiler exclusions: this compiler accepts plain-text source. It does
+not detokenize either format before compiling or claim binary compatibility
+from a successful framing check. Invalid UTF-8 outside those formats is a
+separate source-encoding exclusion. Valid UTF-8 with invalid source controls
+retains its normal source-preparation and compiler diagnostics.
 
-For a quick front-end check without either interpreter or GCC:
+Every selected text source is offered to these four profiles:
 
-```sh
-node scripts/audit-corpus.mjs --static --output .build/repository-corpus-static.json
-```
+| Profile | Compiler target | Numeric profile | Optional build/execution |
+| --- | --- | --- | --- |
+| `native` | Native | `native-bbcsdl` | GCC build; selected native-interpreter comparison |
+| `binary64` | Native | `binary64` | GCC build; selected WASM-interpreter comparison |
+| `pico` | Pico | `binary64` | C emission only |
+| `arduino-uno` | Arduino Uno | `binary64` | C emission only |
 
-That mode records `mode: "preparation-and-C-generation"` and zero interpreter,
-compiled-executable and differential execution counts. Source preparation by
-itself is not a BBC BASIC syntax parser.
+A normal source or compiler refusal records its diagnostic code, physical line,
+column and BASIC line where available. These are classifications, not compiler
+successes. The census can finish successfully while much of a broad archive is
+outside the documented subset. Its totals must be read with the classifications.
+Unexpected JavaScript errors, failed C builds and failed required comparisons
+make the audit fail.
 
-## Host boundaries
+## Real builds and comparisons
 
-The native headless interpreter does not expose the portable pin bridge. Those
-native reference entries are explicitly `unavailable-host-feature`; they are
-not differential passes. Their binary64 comparison uses the real WASM
-interpreter and identical static logical inputs on both sides.
+`--build-native` invokes `gcc -std=c99 -O2 … -lm` for every emitted native and
+binary64 source. `--cc` selects an explicit GCC-compatible executable, without
+shell interpolation. A previous executable is removed before each build so it
+cannot qualify a changed source. Build commands, exit status, diagnostics and
+executable hashes are retained. Successful C emission is not a successful build.
 
-The named-board examples are also exercised with their scheduled input fixtures
-by `npm run test:wasm`. This corpus audit uses the common static logical-host
-contract, because the generated native C adapter has no external input
-scheduler. It does not claim that these runs exercise electrical circuits,
-MCU CPUs or CAD physics. In that host the CAD robot example correctly reaches
-a floating-input diagnostic when it asks for an unconnected encoder; the
-receipt records that failure rather than a completed robot simulation.
+Only manifest execution entries are run. Each selected source executes in the
+native BBCSDL interpreter for the native profile and the real WASM interpreter
+for binary64. The matching compiled executables must have byte-identical
+standard output, the same exit code, no unexpected stderr, and no signal
+termination. References must complete; a timeout, host error or BASIC error is
+a failed required comparison. `expectedText`, when supplied, also checks an
+independently anchored result instead of relying only on two implementations
+agreeing. Output bytes and their hashes remain in the report.
 
-Deliberate division-by-zero and binary64 decimal-overflow examples are retained
-as expected runtime failures. Numeric-profile differences are compared against
-the appropriate backend rather than against one universal output.
+The default execution deadline is 5 seconds per program and the default build
+deadline is 30 seconds per compiler process. Change them with `--timeout-ms` and
+`--build-timeout-ms`. `--max-output-bytes` bounds combined child stdout/stderr
+and each interpreter's output; the default is 1 MiB. Unix tool subprocesses
+share a process group that is terminated on a deadline or output limit.
+These limits bound an individual invocation, not the total sweep duration.
 
-## Complete test coverage
+Pico and Uno entries remain `emit-only` in this audit even when native builds
+and comparisons pass. Actual firmware compilation and MCU execution use the
+separate [board verifier](COMPILING-BOARDS.md). This tool makes no claim about
+physical boards, graphics renderers, UART input coverage, stack/heap bounds or
+every possible BBC BASIC behavior.
 
-`npm run test:all` runs the existing headless/native/WASM and compiler suites,
-then this corpus audit. The source-only `npm test` includes the automatic
-corpus census and the full-SDL web packaging boundary tests. Other embedded
-test programs remain in their owning suites; the receipt does not describe
-those programs as members of this reusable corpus.
+## Receipts and failure behavior
 
-Full SDL native execution, headless browser execution, full SDL browser
-execution and real MCU firmware are separate qualification routes with
-additional dependencies. The CI workflows retain those gates. For the AVR
-stack-storage check alone, `npm run test:compiler:avr` requires an actual
-binary64-capable AVR compiler and fails when it is unavailable.
+The report is written atomically before program processing, after each selected
+program, and at completion. An interrupted sweep therefore retains its last
+completed program with `status: "running"`; it cannot be mistaken for a full
+pass. The final report records totals, failures, finish time and `passed` or
+`failed` status. A failed command exits nonzero. If repository or output-path
+validation itself fails, the tool refuses to write a potentially unsafe report
+destination and returns a `receipt: {status: "not-written", …}` explanation.
 
-The ARM CPU workflow also runs the independent compiler differential suite on
-both ARMv7 and AArch64. `scripts/run-compiler-cpu-tests.py --target linux-armv7`
-(or `linux-arm64`) uses the installed cross GCC and QEMU, verifies each linked
-ELF's architecture, and executes both the interpreter and generated C as guest
-instructions. Its receipt retains tool identities, interpreter and generated
-ELF hashes, complete logs and test counts. Missing tools, the wrong ELF
-architecture, failed comparisons or skipped tests fail that gate. The wrapper's
-local unit tests use real host GCC and a transparent process stub to check
-stream/argument/exit handling; those unit tests are not ARM execution evidence.
+The synthetic tests in `tests/external-corpus-audit.test.mjs` create their own
+Git repositories. They verify census completeness, format distinctions,
+incremental receipts, exact-output comparison, missing prerequisites, genuine
+GCC builds, failed compiler processes and bounded execution. They contain no
+external archive's names, source or output.
 
-The WASM CI job runs the complete corpus after building both interpreter
-backends and uploads its JSON receipt, including a failed or interrupted
-receipt when available. Passing these tests establishes the recorded cases;
-it does not prove equivalence for every possible BBC BASIC program.
+After building the two interpreters, opt into the additional real execution
+test with `CRISPBASIC_TEST_EXTERNAL_ORACLES=1 node --test
+tests/external-corpus-audit.test.mjs`. This mode requires both artifacts and
+compares native and binary64 executables with independently anchored text,
+NUL and Latin-1 output. It does not skip a missing interpreter.

@@ -518,6 +518,7 @@ scenario('production portable source round trip survives reopening and preserves
     async (page, evidence, record) => {
         await openCircuit(page);
         await codeTab(page);
+        await page.getByTestId('bw-code-info').click();
         const controllers = page.getByTestId('bw-crispbasic-controller-list');
         await controllers.locator('summary').click();
         assert.equal(await controllers.locator('li').count(), 18);
@@ -528,6 +529,7 @@ scenario('production portable source round trip survives reopening and preserves
         assert.ok(record.controllers.some(label => /PyBadge/.test(label)));
         assert.ok(record.controllers.some(label => /STC15/.test(label)));
         await controllers.locator('summary').click();
+        await page.getByRole('button', {name: 'Close Code help', exact: true}).click();
         await page.getByTestId('bw-basic-portable-library').check();
         await page.getByTestId('bw-crispbasic-connect-circuit').check();
         const original = `REM @bw device arduino-uno
@@ -1063,7 +1065,7 @@ async function compileBasicInEditor (page, evidence, record) {
     await waitForCodeStatus(page, /^C99 source is ready\./);
     assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
     const lock = JSON.parse(await readFile(resolve(root, 'crispbasic-compiler.lock.json'), 'utf8'));
-    const modules = Object.keys(lock.files).filter(name => name.endsWith('.mjs'));
+    const modules = Object.keys(lock.files).filter(name => /\.(mjs|json)$/.test(name));
     assert.equal(responses.length, modules.length, 'the browser must load every compiler module exactly once');
     record.compiler = {repository: lock.repository, commit: lock.commit, modules: []};
     for (const name of modules) {

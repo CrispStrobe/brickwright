@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "archive": "evidence.tar.xz",
+  "bytes": 4053900,
+  "sha256": "f4d759da7ca166b5c34c80d7c8be48faeebf547deb253eb8f224a34feacb635f",
+  "gitBlobSha1": "cf7b25c649247c9b588aafcfb5d6ea577a6b0d00",
+  "files": 303,
+  "uncompressedFileBytes": 12665719,
+  "manifestSha256": "7775c80e8cf137e39fd2504708591eaa3368d14b913b955fceca7da997ed7527",
+  "sourceHead": "39c727fef05f12e9497b38795a425fc0e914400a",
+  "testedMerge": "cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+  "verification": "Extract into an empty directory and run python3 verify-all.py; requires only Python standard library.",
+  "verifier": "verify-all.py",
+  "summary": "summary.json",
+  "scope": "Public CrispBASIC compiler project only; no private corpus data"
+}

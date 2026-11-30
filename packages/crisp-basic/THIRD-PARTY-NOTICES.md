@@ -60,12 +60,24 @@ esbuild 0.25.12 (MIT) is a locked development dependency used to transform the
 actual Brickwright JSX renderer and parse the editor during integration tests.
 It is not imported or shipped by the runtime API.
 
-## Other build tools and proposed backends
+## Other build tools and separate distribution routes
 
 GCC, NASM, Git and Node.js are build/runtime tools obtained separately and are
 not vendored into this package. No Matrix Brandy, PicoBB, SDL or Box2D runtime
-is linked by either backend. Additional backends need their own pinned dependency
-records and notices when implemented.
+is linked by the headless native or restricted WASM session backend. Full SDL
+bundles have a distinct dependency and notice contract; see
+[SDL-BUNDLING.md](SDL-BUNDLING.md) and [SDL-WEB.md](SDL-WEB.md).
+
+The separate RP2040 interpreter route uses unmodified [PicoBB](https://github.com/Memotech-Bill/PicoBB)
+console firmware (zlib). Its own BBCSDL submodule (zlib), LittleFS (BSD-3-Clause),
+Pico SDK (BSD-3-Clause), and other SDK dependency identities must be taken from
+[pico/picobb.lock.json](pico/picobb.lock.json) and the locked upstream trees.
+The [rebuild script](pico/build-firmware.sh) records source and tool identities
+and checks firmware hashes. Preserve all relevant upstream component notices
+when redistributing these firmware artifacts; this summary is not a replacement
+for those notices. CrispBASIC's [portable library](pico/picobb-library.mjs) is
+ordinary BASIC in an original BSD-3-Clause module, not a patch to PicoBB.
+See [docs/picobb.md](docs/picobb.md).
 
 ## bw-board GPIO profile catalog
 

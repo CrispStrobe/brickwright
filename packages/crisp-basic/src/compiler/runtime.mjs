@@ -452,14 +452,26 @@ static void cb_free_array(cb_array *array) {
     free(array->items);free(array->bounds);
     array->items=NULL;array->bounds=NULL;array->count=array->dimensions=0;
 }
-static void cb_dimension(cb_array *array,int kind,size_t dimensions,const long double *bounds) {
+static int32_t cb_dimension_bound(cb_value value) {
+    int32_t bound=cb_as_int32(value);cb_release(value);
+    if(bound<0)cb_fail("bad array bound");
+    return bound;
+}
+static void cb_dimension(cb_array *array,int kind,size_t dimensions,const int32_t *bounds) {
     size_t i,count=1;
-    if(array->dimensions)cb_fail("array already dimensioned");
     if(!dimensions||dimensions>32)cb_fail("bad array dimensions");
+    /* Repeating exactly the same DIM retains the original values. BBCSDL
+     * evaluates every bound before checking an existing array's shape. */
+    if(array->dimensions) {
+        if(dimensions!=array->dimensions||kind!=array->kind)cb_fail("array already dimensioned with a different shape");
+        for(i=0;i<dimensions;i++)
+            if(bounds[i]<0||(uint64_t)bounds[i]+1!=array->bounds[i])cb_fail("array already dimensioned with a different shape");
+        return;
+    }
     array->bounds=cb_allocate(dimensions*sizeof(size_t));
     for(i=0;i<dimensions;i++) {
-        long double b=truncl(bounds[i]);size_t extent;
-        if(b<0||b>2147483646.0L||b>(long double)(SIZE_MAX-1))cb_fail("bad array bound");
+        int32_t b=bounds[i];size_t extent;
+        if(b<0||b>INT32_MAX-1||(uint64_t)b>SIZE_MAX-1)cb_fail("bad array bound");
         extent=(size_t)b+1;
         if(extent>SIZE_MAX/count)cb_fail("array too large");
         array->bounds[i]=extent;count*=extent;
@@ -468,15 +480,41 @@ static void cb_dimension(cb_array *array,int kind,size_t dimensions,const long d
     array->items=cb_allocate(count*sizeof(cb_var));array->count=count;array->dimensions=dimensions;array->kind=kind;
     for(i=0;i<count;i++){array->items[i].kind=kind;array->items[i].defined=1;array->items[i].value=cb_zero(kind);}
 }
-static cb_var *cb_element(cb_array *array,size_t dimensions,const long double *indices) {
-    size_t i,index=0;
+static cb_array cb_array_snapshot(const cb_array *array) {
     if(!array->dimensions)cb_fail("array not dimensioned");
-    if(dimensions!=array->dimensions)cb_fail("wrong number of array subscripts");
-    for(i=0;i<dimensions;i++) {
-        long double n=truncl(indices[i]);
-        if(n<0||n>=(long double)array->bounds[i])cb_fail("array subscript out of range");
-        index=index*array->bounds[i]+(size_t)n;
+    return *array;
+}
+static cb_var *cb_array_initializers(const cb_array *array,uint64_t supplied) {
+    size_t i,count=supplied<array->count?supplied:array->count;
+    cb_var *values;
+    if(count>SIZE_MAX/sizeof(cb_var))cb_fail("array initializer too large");
+    values=cb_allocate(count*sizeof(cb_var));
+    for(i=0;i<count;i++) {
+        values[i].kind=array->kind;values[i].defined=0;
+        values[i].value=cb_integer_value(0);
     }
+    return values;
+}
+static void cb_initialize_array(cb_array *array,cb_var *values,uint64_t supplied) {
+    size_t i,count=supplied<array->count?supplied:array->count;
+    /* All in-capacity expressions and conversions finish before any writes.
+     * A single scalar is evaluated once and copied to every element. */
+    for(i=0;i<(supplied==1?array->count:count);i++)
+        cb_set(&array->items[i],cb_get(&values[supplied==1?0:i]));
+    for(i=0;i<count;i++)if(values[i].defined)cb_release(values[i].value);
+    free(values);
+}
+static void cb_index_dimension(const cb_array *array,size_t dimension) {
+    if(dimension>=array->dimensions)cb_fail("wrong number of array subscripts");
+}
+static size_t cb_index(const cb_array *array,size_t dimension,size_t index,cb_value value) {
+    int32_t n=cb_as_int32(value);cb_release(value);
+    cb_index_dimension(array,dimension);
+    if(n<0||(uint64_t)n>=array->bounds[dimension])cb_fail("array subscript out of range");
+    return index*array->bounds[dimension]+(size_t)n;
+}
+static cb_var *cb_element(const cb_array *array,size_t dimensions,size_t index) {
+    if(dimensions!=array->dimensions)cb_fail("wrong number of array subscripts");
     return &array->items[index];
 }
 static void cb_local(cb_scope_record **scope,cb_var *variable) {
@@ -562,7 +600,9 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
     cb_value result;long double x,y,n=0;int comparison;
     if(!strcmp(operation,"+")&&a.string&&b.string) {
         size_t length=a.text->length+b.text->length;
-        if(length<a.text->length)cb_fail("string too long");
+        /* The character sum may fit size_t while the allocation header and
+         * trailing NUL do not, particularly with AVR's 16-bit size_t. */
+        if(length<a.text->length||length>SIZE_MAX-sizeof(cb_string)-1)cb_fail("string too long");
         result=cb_string_value((const unsigned char *)"",0);
         free(result.text);result.text=cb_allocate(sizeof(cb_string)+length+1);
         result.text->references=1;result.text->length=length;
@@ -845,7 +885,7 @@ static int cb_for_next(cb_var *variable,cb_value end,cb_value step){
     return cb_number(step)<0?comparison>=0:comparison<=0;
 }
 static cb_value cb_time_get(void){return cb_integer_value(cb_int32((long double)(uint32_t)(cb_platform_time_cs()+cb_time_offset)));}
-static void cb_time_set(cb_value value){cb_time_offset=(uint32_t)cb_int32(cb_number(value))-cb_platform_time_cs();cb_release(value);}
+static void cb_time_set(cb_value value){cb_time_offset=(uint32_t)cb_as_int32(value)-cb_platform_time_cs();cb_release(value);}
 static int32_t cb_pin_argument(cb_value value){long double n=cb_number(value);int32_t i;if(n<0||n>INT32_MAX||n!=truncl(n))cb_fail("portable pin arguments must be nonnegative integers");i=(int32_t)n;cb_release(value);return i;}
 static void cb_pin_mode(cb_value pin,cb_value mode){int32_t p=cb_pin_argument(pin),m;cb_string*s=cb_text(mode);if(s->length==5&&!memcmp(s->data,"input",5))m=0;else if(s->length==6&&!memcmp(s->data,"output",6))m=1;else if(s->length==12&&!memcmp(s->data,"input-pullup",12))m=2;else{cb_fail("invalid pin mode");m=0;}cb_release(mode);cb_platform_pin_mode(p,m);}
 static void cb_pin_write(cb_value pin,cb_value value){int32_t p=cb_pin_argument(pin),v=cb_pin_argument(value);cb_platform_write(p,v);}
@@ -886,5 +926,24 @@ static cb_value cb_input(int kind) {
     return value;
 }
 static void cb_input_end(void){free(cb_input_buffer);cb_input_buffer=NULL;cb_input_length=cb_input_position=0;}
-static void cb_basic_error(long double code,cb_value message){cb_string *s=cb_text(message);fprintf(stderr,"BASIC line %lu: error %ld: ",cb_line,(long)cb_int32(code));fwrite(s->data,1,s->length,stderr);fputc('\n',stderr);exit(1);}
+static void cb_basic_error(int32_t code,cb_value message){
+    cb_string *s=cb_text(message);
+    /* BBCSDL uses negative codes and 256 for normal process termination.
+     * The message expression is still evaluated and type-checked first. */
+    if(code<0||code==256){unsigned int status=code<0?(unsigned int)((-(int64_t)code-1)&255):0;cb_release(message);exit((int)status);}
+    fprintf(stderr,"BASIC line %lu: error %ld: ",cb_line,(long)(code?code:CB_FATAL_ERROR_CODE));fwrite(s->data,1,s->length,stderr);fputc('\n',stderr);exit(1);
+}
+static void cb_quit(cb_value value){
+    int32_t status=cb_as_int32(value),code;cb_release(value);
+    /* QUIT narrows to signed 32 bits before inverting the status into the
+     * interpreter's error-control domain. Negative statuses are therefore
+     * observable errors or control codes, not ordinary modulo-256 exits. */
+    if(status>=0)exit((int)((uint32_t)status&255u));
+    if(status==-257)exit(0);
+    if(status < -257)cb_fail("QUIT statuses below -257 after signed-32 conversion are outside the compiled subset");
+    code=(int32_t)(-(int64_t)status-1);
+    fprintf(stderr,"BASIC line %lu: error %ld: %s\n",cb_line,
+        (long)(code?code:CB_FATAL_ERROR_CODE),code?"QUIT requested an interpreter error":"No room");
+    exit(1);
+}
 `;

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "qualifiedAt": "2026-11-29T21:47:54.974Z",
+  "scope": "Public original CrispBASIC DOS fixtures only",
+  "tests": {
+    "command": "CRISPBASIC_REQUIRE_DOS=1 DOS_EMULATOR=.build/dos-emulator/bin/emu2 node --test tests/compiler-dos.test.mjs",
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sourceSha256": {
+    "scripts/build-dos-emulator.sh": "bc2bae1664c0414bacd0217a4723401feed96737bcb4fae5612d85cddc130de8",
+    "src/compiler-mz.mjs": "db0a24e5484a9ebdc7a3ecffdc5d752de0986fc31c72ff80c46974daf8175ecd",
+    "src/compiler-compact-targets.mjs": "ec99f5d194386d469199a733a50b0dc803cff800e2f75575cfd1edbf508e1fb0",
+    "src/compiler/compact.mjs": "b469b91b727077f3b197c90e42befeb6b52faa84a51d24f45ece1b15ca081b77",
+    "tests/compiler-dos.test.mjs": "562da36f444744184379f32dc8a6e204c4bdce0ec5f158fa5b5b088bb4af4915"
+  },
+  "emulator": {
+    "schemaVersion": 1,
+    "purpose": "independent test-only 8086/DOS CPU oracle; never linked into target programs",
+    "repository": "https://github.com/dmsc/emu2.git",
+    "commit": "9d8698d06e67359bc8b230c2d19d5b1503e60819",
+    "patches": [],
+    "sourceDateEpoch": 1777221194,
+    "license": {
+      "name": "GNU General Public License, Version 2 (upstream LICENSE)",
+      "file": "LICENSE.emu2",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    "compiler": {
+      "executable": "cc",
+      "cflags": "-O2 -Wall -Werror=implicit-function-declaration",
+      "version": "cc (Debian 14.2.0-19) 14.2.0"
+    },
+    "binary": {
+      "path": "bin/emu2",
+      "bytes": 196920,
+      "sha256": "415a1147a2c1148db960d19cf4de36e758158273678af0a35203474c1e9dd709"
+    }
+  },
+  "compiler": {
+    "name": "ACK",
+    "repository": "https://github.com/davidgiven/ack",
+    "commit": "e1fe53f9305e1bdd5b7a6c5c3191d2b2ce469712",
+    "platform": "msdos86"
+  },
+  "qualification": {
+    "artifact": "MZ EXE",
+    "status": "compiled-and-emulated",
+    "hardware": "not-run",
+    "checks": [
+      "Real PSP load segment and independent stack reservation",
+      "Malformed/unresolved/overlapping/truncated/oversized images rejected",
+      "Real8086 execution of signed arithmetic and static arrays",
+      "Exact CRLF and signed32 extrema formatting"
+    ]
+  }
+}

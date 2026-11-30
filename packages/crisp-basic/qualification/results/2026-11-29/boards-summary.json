@@ -1,0 +1,468 @@
+{
+  "schemaVersion": 1,
+  "status": "verified",
+  "scope": "Public CrispBASIC project only",
+  "repository": "CrispStrobe/crispbasic",
+  "runId": 46304329898,
+  "runUrl": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329898",
+  "event": "pull_request",
+  "runAttempt": 1,
+  "pullRequest": 14,
+  "headCommit": "39c727fef05f12e9497b38795a425fc0e914400a",
+  "headBranch": "fix/corpus-target-qualification-20261129",
+  "pullRequestBaseInRunMetadata": "3cf0ec841028534ba0a7aafc3cb7bd2719879eb8",
+  "testedMergeCommit": "cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+  "testedMergeTree": "de0fcf10ac3ac6ca3414266fa96bb890e8e58d4e",
+  "testedMergeParents": [
+    "8172f6e5e75582db857024d6f4e0d70b13affa92",
+    "39c727fef05f12e9497b38795a425fc0e914400a"
+  ],
+  "headToTestedMergeChangedFiles": [
+    "README.md"
+  ],
+  "sources": {
+    "run": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/runs/46304329898",
+    "merge": "https://github.com/CrispStrobe/crispbasic/commit/cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+    "comparison": "https://github.com/CrispStrobe/crispbasic/compare/39c727fef05f12e9497b38795a425fc0e914400a...cbe5d0aaa86f6967d174daecc9836676e8545ae9"
+  },
+  "artifacts": [
+    {
+      "id": 15327811367,
+      "name": "crispbasic-wasm-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 123056,
+      "sha256": "ed93c2f9b15696392248cd465499e75aa9311acebfb4c094336d0a200aad713d",
+      "zip": "wasm.zip",
+      "metadataDigestMatched": true,
+      "createdAt": "2026-11-29T20:13:13Z",
+      "expiresAt": "2026-12-29T20:13:12Z",
+      "source": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/artifacts/15327811367",
+      "entries": 9
+    },
+    {
+      "id": 15327458937,
+      "name": "crispbasic-repository-corpus-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 51197,
+      "sha256": "fc1285206164a63f806b44c61d00d857d1b2183b5efe6359787cef26ed5978b9",
+      "zip": "corpus.zip",
+      "metadataDigestMatched": true,
+      "createdAt": "2026-11-29T20:14:52Z",
+      "expiresAt": "2026-12-29T20:14:52Z",
+      "source": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/artifacts/15327458937",
+      "entries": 1
+    },
+    {
+      "id": 15326779619,
+      "name": "crispbasic-compiled-arduino-uno-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 361172,
+      "sha256": "16444e995f8e037995be00edfde4e4dff75319a9856d5d673fe050a051b89d5a",
+      "zip": "uno.zip",
+      "metadataDigestMatched": true,
+      "createdAt": "2026-11-29T20:16:49Z",
+      "expiresAt": "2026-12-29T20:16:47Z",
+      "source": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/artifacts/15326779619",
+      "entries": 25
+    },
+    {
+      "id": 15327708488,
+      "name": "crispbasic-compiled-pico-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 2134701,
+      "sha256": "c024b9a1cdd27e52e4071fdc0285ec469d77a1b74d038e974bd13267295062ba",
+      "zip": "pico.zip",
+      "metadataDigestMatched": true,
+      "createdAt": "2026-11-29T20:20:15Z",
+      "expiresAt": "2026-12-29T20:20:14Z",
+      "source": "https://api.github.com/repos/CrispStrobe/crispbasic/actions/artifacts/15327708488",
+      "entries": 31
+    }
+  ],
+  "boards": [
+    {
+      "target": "arduino-uno",
+      "jobId": 141479591665,
+      "jobConclusion": "success",
+      "compilerIdentityFromJobLog": "avr-gcc (GCC) 14.2.0",
+      "fixtures": [
+        {
+          "fixture": "examples/compiler/pins.bas",
+          "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+          "generatedCSha256": "5b21a24bf1feb56a36274199ff02f041c09d3ce56f05d211186302ef888038da",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            0,
+            0
+          ],
+          "simulatedMsPerBoot": [
+            100.000313,
+            100.000313
+          ],
+          "resources": {
+            "flashBytes": 7472,
+            "staticRamBytes": 396,
+            "flashLimitBytes": 32256,
+            "staticRamLimitBytes": 1536,
+            "reservedStackBytes": 512,
+            "numericFormat": "binary64"
+          }
+        },
+        {
+          "fixture": "examples/compiler/console.bas",
+          "sourceSha256": "5352a70d796ff9785ac51293bdfc4e77c39b49305cf077a1f0e3bf5f712820a7",
+          "generatedCSha256": "aee8d9671e20b12ee02785d50d23a6664f79de41bae84f44232ebf1f8241923a",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            64,
+            64
+          ],
+          "simulatedMsPerBoot": [
+            100.002438,
+            100.002438
+          ],
+          "resources": {
+            "flashBytes": 25082,
+            "staticRamBytes": 610,
+            "flashLimitBytes": 32256,
+            "staticRamLimitBytes": 1536,
+            "reservedStackBytes": 512,
+            "numericFormat": "binary64"
+          }
+        },
+        {
+          "fixture": "examples/compiler/decimal.bas",
+          "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+          "generatedCSha256": "ef6d0cf179984503dff122813ecc77f15bb7f2c5158aae3fce45d1e4ba0f58bb",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            165,
+            165
+          ],
+          "simulatedMsPerBoot": [
+            575.01675,
+            575.01675
+          ],
+          "resources": {
+            "flashBytes": 18942,
+            "staticRamBytes": 566,
+            "flashLimitBytes": 32256,
+            "staticRamLimitBytes": 1536,
+            "reservedStackBytes": 512,
+            "numericFormat": "binary64"
+          }
+        },
+        {
+          "fixture": "examples/compiler/overflow.bas",
+          "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+          "generatedCSha256": "42aa28f1777f6e8690500ba6fcabd45c0b077a57e80d0cb2faac4fe505ac6da1",
+          "coldBoots": 2,
+          "uartComparison": "exact-prefix-and-runtime-error",
+          "outputBytesPerBoot": [
+            64,
+            64
+          ],
+          "simulatedMsPerBoot": [
+            100.003688,
+            100.003688
+          ],
+          "resources": {
+            "flashBytes": 15554,
+            "staticRamBytes": 372,
+            "flashLimitBytes": 32256,
+            "staticRamLimitBytes": 1536,
+            "reservedStackBytes": 512,
+            "numericFormat": "binary64"
+          }
+        },
+        {
+          "fixture": "examples/compiler/formatted-data.bas",
+          "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+          "generatedCSha256": "a7f07e7cfde2e1f0e41133c398ef6c970ab07f25fc291766c8ade96fadf97811",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            54,
+            54
+          ],
+          "simulatedMsPerBoot": [
+            100.00225,
+            100.00225
+          ],
+          "resources": {
+            "flashBytes": 18990,
+            "staticRamBytes": 710,
+            "flashLimitBytes": 32256,
+            "staticRamLimitBytes": 1536,
+            "reservedStackBytes": 512,
+            "numericFormat": "binary64"
+          }
+        },
+        {
+          "fixture": "examples/compiler/input.bas",
+          "sourceSha256": "dda985403fea46eb21df4e587b9423b0d42c9672f72713f6a9fed8f407965249",
+          "generatedCSha256": "410accaad6ff00fe77c76e3ce56a1752edb779c96aba925b0f59a62915af03a6",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            64,
+            64
+          ],
+          "simulatedMsPerBoot": [
+            111.00375,
+            111.00375
+          ],
+          "uartInputBytesPerBoot": 28,
+          "uartInputResponsesPerBoot": 3,
+          "resources": {
+            "flashBytes": 18430,
+            "staticRamBytes": 656,
+            "flashLimitBytes": 32256,
+            "staticRamLimitBytes": 1536,
+            "reservedStackBytes": 512,
+            "numericFormat": "binary64"
+          }
+        }
+      ],
+      "programs": 6,
+      "coldBoots": 12,
+      "simulatorCommit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+      "simulatorSourceHashes": {
+        "avr8js-adapter.js": "16f15a2a0111ccad27ff34dc213c21d59a70c6be93dc53430609c998ed0e3589",
+        "intel-hex.js": "625efa84278ae2e3ba629ec22939d051de223313eeb5605c1f1639fcc0ea3fa5"
+      },
+      "decodedJobLog": {
+        "path": "logs/arduino-uno.log",
+        "bytes": 42701,
+        "sha256": "cc66c5930c6ed0cea3ef03e3e65861f154c022a1710146f0dc9d96afc3ae89ba"
+      }
+    },
+    {
+      "target": "pico",
+      "jobId": 141479591686,
+      "jobConclusion": "success",
+      "compilerIdentityFromJobLog": "gcc-arm-none-eabi package 15:13.2.rel1-2",
+      "fixtures": [
+        {
+          "fixture": "examples/compiler/pins.bas",
+          "sourceSha256": "0262019990d4d3010d1ba4b7f3626b0b53a43fa8439fe4df9f580fa99e2f9c50",
+          "generatedCSha256": "fa3a9a23b17f3b11e72c9715f0f56a28dbf81c2b54fec37659e6d358d72a7aa1",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            0,
+            0
+          ],
+          "simulatedMsPerBoot": [
+            100.00068,
+            100.00068
+          ]
+        },
+        {
+          "fixture": "examples/compiler/console.bas",
+          "sourceSha256": "5352a70d796ff9785ac51293bdfc4e77c39b49305cf077a1f0e3bf5f712820a7",
+          "generatedCSha256": "6e34e5f4cd3aaa7a4e366d4cb80489caf1e66728a866916cd9d6b6b5f0b3adba",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            64,
+            64
+          ],
+          "simulatedMsPerBoot": [
+            100.000784,
+            100.000784
+          ]
+        },
+        {
+          "fixture": "examples/compiler/decimal.bas",
+          "sourceSha256": "75bcfacd631e40302ae9de71ad467df68ac3367166413a44b424b985f8e6c4cf",
+          "generatedCSha256": "5cfe46287028d8b85e130b0af57b6e35067310b21500cb0ff974a459ef66b49b",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            165,
+            165
+          ],
+          "simulatedMsPerBoot": [
+            100.000784,
+            100.000784
+          ]
+        },
+        {
+          "fixture": "examples/compiler/overflow.bas",
+          "sourceSha256": "4535d9f30fd47c00179bb7b291b47f0defe4db597dc2be092f612705178a9e32",
+          "generatedCSha256": "fe9e2f9475e2b68e1ae5829ce861c9567d2a71e9a01fc30f939a1a038306523d",
+          "coldBoots": 2,
+          "uartComparison": "exact-prefix-and-runtime-error",
+          "outputBytesPerBoot": [
+            65,
+            65
+          ],
+          "simulatedMsPerBoot": [
+            100.000792,
+            100.000792
+          ]
+        },
+        {
+          "fixture": "examples/compiler/formatted-data.bas",
+          "sourceSha256": "0cb8de3e45d58024f0e2c3442b1de9e632d075276b20d074a4eaddbd963e9bf6",
+          "generatedCSha256": "f357a17d465e7b9075ce69c6d65909f4f735d6b5b75a2a09f4006cd2924b930b",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            54,
+            54
+          ],
+          "simulatedMsPerBoot": [
+            100.0008,
+            100.0008
+          ]
+        },
+        {
+          "fixture": "examples/compiler/input.bas",
+          "sourceSha256": "dda985403fea46eb21df4e587b9423b0d42c9672f72713f6a9fed8f407965249",
+          "generatedCSha256": "79880857b7d050afd8136147d3ed14ef791e0c9f24d71ca11a4e8ae21a477295",
+          "coldBoots": 2,
+          "uartComparison": "exact-bytes",
+          "outputBytesPerBoot": [
+            64,
+            64
+          ],
+          "simulatedMsPerBoot": [
+            100.000776,
+            100.000776
+          ],
+          "uartInputBytesPerBoot": 28,
+          "uartInputResponsesPerBoot": 3
+        }
+      ],
+      "programs": 6,
+      "coldBoots": 12,
+      "simulatorCommit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+      "simulatorSourceHashes": {
+        "rp2040js-adapter.js": "78e0321b04421dd544209311d229a4e9a06369b1f681c0b0ebbfa4d49a59b7d2",
+        "uf2.js": "9743cf378e7ff1163ba69b5f90566a191f490b1028372ac8807f73c828551fc4"
+      },
+      "decodedJobLog": {
+        "path": "logs/pico.log",
+        "bytes": 54102,
+        "sha256": "eb7fabf083af72ef25dcebe56c4cd68b875f6f1534dc475e80e05806bcd6a54a"
+      }
+    }
+  ],
+  "totals": {
+    "boardPrograms": 12,
+    "boardColdBoots": 24,
+    "generatedCFilesVerified": 12,
+    "firmwareArtifactHashesVerified": 30,
+    "uartInputColdBoots": 4,
+    "uartInputBytesPerBoot": 28,
+    "uartInputResponsesPerBoot": 3
+  },
+  "repositoryCorpus": {
+    "status": "passed",
+    "census": {
+      "trackedBasicFiles": 25,
+      "reusableFixtures": 50,
+      "programs": 75,
+      "profiles": [
+        "native",
+        "binary64",
+        "pico",
+        "arduino-uno"
+      ]
+    },
+    "totals": {
+      "prepared": 75,
+      "emitted": 288,
+      "expectedRefusals": 12,
+      "interpreterExecutions": 134,
+      "unavailableNativePinReferences": 16,
+      "compiledExecutions": 144,
+      "exactComparisons": 129,
+      "failures": 0
+    },
+    "sourceFilesCheckedAgainstRequestedHead": 148,
+    "receipt": "corpus/repository-corpus-audit.json",
+    "receiptSha256": "89e10b48efa4365ce8d9b1331a997236efff6ad6507051cf586af0c1502c9c1a",
+    "tools": {
+      "node": "v22.23.5",
+      "platform": "linux",
+      "architecture": "x64",
+      "nativeInterpreter": {
+        "path": "/home/runner/work/crispbasic/crispbasic/.build/crispbasic-native",
+        "sha256": "48357e9b048490bc4a5c56c5369a8571dae3c7403c592c96eb0edbc26cba16ad"
+      },
+      "wasmModule": {
+        "path": "/home/runner/work/crispbasic/crispbasic/.build/wasm/crispbasic.mjs",
+        "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+      },
+      "wasmInterpreter": {
+        "path": "/home/runner/work/crispbasic/crispbasic/.build/wasm/crispbasic.wasm",
+        "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+      },
+      "cCompiler": {
+        "command": "gcc",
+        "version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+      }
+    }
+  },
+  "wasmReference": {
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "toolchain": {
+      "version": "3.1.64",
+      "commit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
+      "repository": "https://github.com/emscripten-core/emscripten",
+      "installerRepository": "https://github.com/emscripten-core/emsdk",
+      "installerCommit": "a7c808831a666cc903fedb906c171a718cd97341",
+      "notices": [
+        {
+          "source": "LICENSE",
+          "path": "wasm/licenses/EMSCRIPTEN-LICENSE.txt",
+          "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+        },
+        {
+          "source": "AUTHORS",
+          "path": "wasm/licenses/EMSCRIPTEN-AUTHORS.txt",
+          "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+        },
+        {
+          "source": "system/lib/libc/musl/COPYRIGHT",
+          "path": "wasm/licenses/MUSL-COPYRIGHT.txt",
+          "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+        },
+        {
+          "source": "system/lib/compiler-rt/LICENSE.TXT",
+          "path": "wasm/licenses/COMPILER-RT-LICENSE.txt",
+          "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+        },
+        {
+          "source": "license comments from system/lib/libc/musl/src/math and system/lib/dlmalloc.c",
+          "path": "wasm/licenses/LIBC-SOURCE-NOTICES.txt",
+          "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+        }
+      ]
+    },
+    "moduleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+    "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+    "localSourceInputsChecked": 9
+  },
+  "toolchainSources": {
+    "picoSdkRepository": "https://github.com/raspberrypi/pico-sdk",
+    "picoSdkCommit": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+    "simulatorRepository": "https://github.com/CrispStrobe/bw-board",
+    "simulatorCommit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d",
+    "workflow": "source/.github/workflows/ci.yml",
+    "avrPackageSha256": {
+      "gcc-avr_14.2.0-2_amd64.deb": "e1c9985199b9329bcb3efd7a720e9f0b82b8705e80efc883945e0f4be6a915fd",
+      "binutils-avr_2.43.50.20250108-1_amd64.deb": "d1b81c9a828371037a22a6daa75d1c88ac22941df2f9d729b2305b57cc940854",
+      "avr-libc_2.2.1-1_all.deb": "7a5574cd3dad522d72de1304c4e9c15b730b217a7d6a5182c2d7e296ba6b528f"
+    }
+  },
+  "limits": [
+    "Physical hardware was not run.",
+    "MCU validation compares output/edges during bounded observation; it does not prove CPU termination.",
+    "Static Uno flash/SRAM gates are not bounds on arbitrary dynamic allocations or recursion.",
+    "Repository corpus board profile emission is separate from the actual six-fixture MCU execution matrix.",
+    "ZIP hashes were checked against GitHub metadata; payload hashes were checked against their receipts."
+  ]
+}

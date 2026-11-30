@@ -25,7 +25,7 @@ import {readFileSync} from 'node:fs';
 import {SOURCE, REPO} from './helpers/bw-integrated.mjs';
 import {DOS_LANG_CORPUS} from './helpers/dos-lang-corpus.mjs';
 import {codeDocumentEditorClass, codeDocumentLabels, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedAfter, scopeAfter} from './helpers/js-scope.mjs';
 import tclToPseudocode, {generateTcl} from '../overlay/scratch-gui/src/lib/bw-lang/tcl.js';
 import feToPseudocode, {generateFe} from '../overlay/scratch-gui/src/lib/bw-lang/fe.js';
 
@@ -401,14 +401,21 @@ const importer = readFileSync(
 test('the importer treats fe and Tcl as two-way languages everywhere one must be registered', () => {
     // Two-way is also what makes the editor writable for them: a tab neither
     // TWO_WAY nor EDITABLE_ONE_WAY is read-only.
-    assert.match(importer, /const TWO_WAY = new Set\(\[[^\]]*'fe', 'tcl', 'forth'\]\)/);
-    assert.match(importer, /nqc: 'NQC', fe: 'fe \(Lisp\)', tcl: 'Tcl', forth: 'Forth'\}/, 'LANG_LABEL');
+    // Read the actual registrations: newer languages may follow these entries.
+    // Their position in the set/object does not decide whether they are wired.
+    const twoWay = new Set(new Function(`return ${balancedAfter(importer, 'const TWO_WAY = new Set(')};`)());
+    const labels = new Function(`return (${scopeAfter(importer, 'const LANG_LABEL =')});`)();
+    assert.equal(labels.nqc, 'NQC', 'nqc must retain its LANG_LABEL');
+    for (const [lang, label] of Object.entries({fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'})) {
+        assert.equal(twoWay.has(lang), true, `${lang} must be registered in TWO_WAY`);
+        assert.equal(labels[lang], label, `${lang} must retain its LANG_LABEL`);
+    }
     // Source replacement and edits now share the document adapter. Exercise
     // that boundary, so a missing tab buffer still fails even though the old
     // five inline reset expressions no longer exist.
     assert.match(scopeAfter(importer, 'codeDocumentState (document)'),
         /restoreCodeDocumentState\(document, Object\.keys\(LANG_LABEL\)\)/);
-    const Editor = codeDocumentEditorClass(importer, codeEditorMethod(importer, 'setActiveCode (text) {'));
+    const Editor = codeDocumentEditorClass(importer, codeEditorMethod(importer, 'setActiveCode (text, onChange) {'));
     const editor = Object.assign(new Editor(), {
         state: {}, invalidateArcadeReport () {},
         setState (update) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); }
@@ -427,7 +434,14 @@ test('the importer treats fe and Tcl as two-way languages everywhere one must be
     assert.match(importer, /return this\.state\.buffers\[this\.state\.lang\] \?\? '';/);
     // fe and Tcl are offered from the "+" menu at the end of the tab row
     // (#786), remembered per browser, and stay visible while open or holding text.
-    assert.match(importer, /const BW_OPTIONAL_LANGS = \[\['fe', 'λ fe', [^\]]*\], \['tcl', '○ Tcl', [^\]]*\], \['forth', '🔺 Forth', [^\]]*\]\];/);
+    const optional = new Function(`return ${balancedAfter(importer, 'const BW_OPTIONAL_LANGS =')};`)();
+    assert.deepEqual(optional.slice(0, 3).map(([lang, label]) => [lang, label]),
+        [['fe', 'λ fe'], ['tcl', '○ Tcl'], ['forth', '🔺 Forth']]);
+    for (const entry of optional.slice(0, 3)) {
+        assert.equal(entry.length, 3);
+        assert.equal(typeof entry[2], 'string');
+        assert.ok(entry[2].trim(), `${entry[0]} must retain its optional-tab description`);
+    }
     assert.match(importer, /\.\.\.this\.visibleOptionalLangs\(\)/);
     assert.match(importer, /data-testid="bw-lang-more"/);
     // compile() reads them, and both regenerate paths write them.
@@ -446,7 +460,7 @@ test('the importer treats fe and Tcl as two-way languages everywhere one must be
     // switching INTO fe or Tcl fell through to generateJavaScript.
     const derive = scopeAfter(importer, 'async deriveBuffer (src, from, to)');
     assert.match(derive, /else if \(DOS_LANG\[from\]\) read = \(await DOS_LANG\[from\]\.load\(\)\)\.default\(src\);/);
-    assert.match(derive, /const pseudo = read \? this\.convertedSource\(read\) : src;/);
+    assert.match(derive, /let pseudo = read \? this\.convertedSource\(read\) : src;/);
     assert.match(importer, /\} else if \(DOS_LANG\[to\]\) \{\n\s+code = DOS_LANG\[to\]\.generate/);
     // The reference panel says what each subset is.
     assert.match(importer, /\n {4}tcl: \[\n {8}\['Overview', \['Jim Tcl/);

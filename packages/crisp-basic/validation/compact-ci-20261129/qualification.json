@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "scope": "Clean standalone C toolchain builds and mandatory independent CPU execution for every compact CrispBASIC platform",
+  "repository": "https://github.com/CrispStrobe/crispbasic",
+  "sourceCommit": "d4910ff3da8e4af99416038998e89d08674d5f89",
+  "testedMergeCommit": "e66ac18f7f3efd931a8f10afa5fedea125f143a0",
+  "workflow": ".github/workflows/compact-targets.yml",
+  "run": {
+    "id": 46315582073,
+    "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46315582073",
+    "createdAt": "2026-11-29T22:03:28Z",
+    "completedAt": "2026-11-29T22:12:50Z",
+    "conclusion": "success",
+    "attempt": 1
+  },
+  "job": {
+    "id": 141511597889,
+    "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46315582073/job/141511597889",
+    "conclusion": "success"
+  },
+  "tests": {
+    "tests": 61,
+    "pass": 61,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "targetCount": 13,
+  "compiler": "CrispBASIC independent C89 emitter and runtime",
+  "numericProfile": "portable-integer",
+  "compiledThroughCowgol": false,
+  "hardware": "not-run",
+  "targetExecutions": [
+    {
+      "target": "cpm8080",
+      "status": "passed",
+      "cpu": "8080 code executed by a Z80-compatible CPU",
+      "compiler": "ACK cpm",
+      "oracle": "FCC libz80 plus CP/M console ABI",
+      "passingTest": "direct compact cpm8080: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.com",
+        "format": "com",
+        "bytes": 8037,
+        "sha256": "3e2e87cf8463025efd5d71ea181e99a63a19474e4a0643d58e84669c837cd582",
+        "loadAddress": 256
+      }
+    },
+    {
+      "target": "cpmz80",
+      "status": "passed",
+      "cpu": "Z80",
+      "compiler": "SDCC z80",
+      "oracle": "FCC libz80 plus CP/M console ABI",
+      "passingTest": "direct compact cpmz80: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.com",
+        "format": "com",
+        "bytes": 4236,
+        "sha256": "ee50dee57a2066cbb610b2c79c3ab5ca91e1de82ac1c9c86465a5caadf72616f",
+        "loadAddress": 256
+      }
+    },
+    {
+      "target": "bbct",
+      "status": "passed",
+      "cpu": "6502",
+      "compiler": "cc65",
+      "oracle": "lib6502 plus BBC MOS console ABI",
+      "passingTest": "direct compact bbct: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.bin",
+        "format": "bbc-tube",
+        "bytes": 5578,
+        "sha256": "17e498a8ce4ffbab6fbd47c640719503b1fe1e41c3f6ec76e9bbe68a362b405a",
+        "loadAddress": 3584,
+        "executionAddress": 3584,
+        "stackBytes": 2048
+      }
+    },
+    {
+      "target": "bbctiny",
+      "status": "passed",
+      "cpu": "6502",
+      "compiler": "cc65",
+      "oracle": "lib6502 plus BBC MOS console ABI",
+      "passingTest": "direct compact bbctiny: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.bin",
+        "format": "bbc-tube",
+        "bytes": 5578,
+        "sha256": "17e498a8ce4ffbab6fbd47c640719503b1fe1e41c3f6ec76e9bbe68a362b405a",
+        "loadAddress": 3584,
+        "executionAddress": 3584,
+        "stackBytes": 2048
+      }
+    },
+    {
+      "target": "bbct6502",
+      "status": "passed",
+      "cpu": "6502",
+      "compiler": "cc65",
+      "oracle": "lib6502 plus BBC MOS console ABI",
+      "passingTest": "direct compact bbct6502: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.bin",
+        "format": "bbc-tube",
+        "bytes": 5652,
+        "sha256": "721ca7a399c00fd15c9b94e5a8c15451a3ef7a07f0628f0fce8510ed902aae74",
+        "loadAddress": 3584,
+        "executionAddress": 3584,
+        "stackBytes": 2048
+      }
+    },
+    {
+      "target": "eater6502",
+      "status": "passed",
+      "cpu": "6502",
+      "compiler": "cc65",
+      "oracle": "lib6502 plus ACIA console adapter",
+      "passingTest": "direct compact eater6502: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.bin",
+        "format": "rom",
+        "bytes": 32768,
+        "sha256": "f4ea0f21d3186482d260d8a6d698db39bd9c2b2539a77ee6fdbe58be3bf10a0d",
+        "loadAddress": 32768,
+        "resetVector": 32768,
+        "stackBytes": 1024
+      }
+    },
+    {
+      "target": "fuzix6303",
+      "status": "passed",
+      "cpu": "6303",
+      "compiler": "FCC 6303",
+      "oracle": "FCC CPU_6303 plus FUZIX syscall adapter",
+      "passingTest": "direct compact fuzix6303: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.exe",
+        "format": "fuzix",
+        "bytes": 5703,
+        "sha256": "0784fcabfc80b56b165296efa2b2eaf16e9a6de6490aa1dc0c44b3edec9491c9",
+        "loadAddress": 256,
+        "executionAddress": 274,
+        "textBytes": 5703,
+        "dataBytes": 0,
+        "bssBytes": 42
+      }
+    },
+    {
+      "target": "stc89c52rc",
+      "status": "passed",
+      "cpu": "8052/C52",
+      "compiler": "SDCC mcs51",
+      "oracle": "uCsim C52 UART",
+      "passingTest": "direct compact stc89c52rc: exact arithmetic, static arrays, bit shifts and console bytes",
+      "artifact": {
+        "path": "program.ihx",
+        "format": "ihex",
+        "bytes": 15346,
+        "sha256": "d1f756bda0e00409fdbd193cc435d88f5818f9342bfdb341d0ae8224ece80c60",
+        "flashBytes": 6413,
+        "flashLimitBytes": 8192
+      },
+      "instructions": 3000000
+    },
+    {
+      "target": "msdos",
+      "status": "passed",
+      "cpu": "8086",
+      "compiler": "ACK msdos86",
+      "oracle": "dmsc/emu2 DOS",
+      "passingTest": "real direct 8086 MZ executes signed arithmetic, arrays, formatting and exact CRLF bytes"
+    },
+    {
+      "target": "amigacpm",
+      "status": "passed",
+      "cpu": "68000",
+      "compiler": "m68k-linux-gnu-gcc -m68000",
+      "oracle": "Musashi plus CP/M-68K BDOS adapter",
+      "passingTest": "amigacpm directly compiles and executes array/control flow on its CPU"
+    },
+    {
+      "target": "ataritos",
+      "status": "passed",
+      "cpu": "68000",
+      "compiler": "m68k-linux-gnu-gcc -m68000",
+      "oracle": "Musashi plus GEMDOS adapter",
+      "passingTest": "ataritos directly compiles and executes array/control flow on its CPU",
+      "testedLoadBases": [
+        "0x900",
+        "0x25100",
+        "0xbfe00"
+      ]
+    },
+    {
+      "target": "bk10dx",
+      "status": "passed",
+      "cpu": "PDP-11 with EIS",
+      "compiler": "ACK pdpv7",
+      "oracle": "Apout CPU plus DX-DOS adapter and EIS ROM setup checks",
+      "passingTest": "bk10dx directly compiles and executes array/control flow on its CPU",
+      "hardwarePrerequisite": "System EIS emulator ROM; startup setup and absence diagnostics tested, vendor ROM code not executed"
+    },
+    {
+      "target": "unixv7",
+      "status": "passed",
+      "cpu": "PDP-11",
+      "compiler": "ACK pdpv7",
+      "oracle": "Apout Unix V7",
+      "passingTest": "unixv7 directly compiles and executes array/control flow on its CPU"
+    }
+  ],
+  "toolchainProvenance": {
+    "toolchains/ack/toolchain-provenance.json": {
+      "repository": "CrispStrobe/ack",
+      "commit": "e1fe53f9305e1bdd5b7a6c5c3191d2b2ce469712",
+      "platforms": [
+        "cpm",
+        "msdos86",
+        "pdpv7"
+      ],
+      "sourceAdjustment": "Makefile PLATS selects the three C platforms"
+    },
+    "toolchains/fcc/toolchain-provenance.json": {
+      "fcc": "7b2a72edea6967e7df0b32e1e898fdea1754cc67",
+      "bintools": "791db957f9fb451dfb0b7faf8a77aa435a75ed7b",
+      "target": "6303",
+      "runtimeAdjustment": "include upstream generic6800 __plusl helper"
+    },
+    "legacy-emulators/manifest.json": {
+      "schemaVersion": 1,
+      "purpose": "independent test CPU oracles; never linked into target programs",
+      "apout": {
+        "repository": "https://github.com/DoctorWkt/Apout",
+        "commit": "e88a446ace064f5a41e1a47d9ae8278b83b27a20",
+        "patches": {
+          "apout-align-stack.patch": "f84bf7337751af85d7781f33aeaf64f0400432810609a02b53fcde590334d4f0",
+          "apout-fixed-width.patch": "cb6c2720fb27ce5cc7840df20f7a32184dafa2ca4b2c14303df3ee9dace9a52c"
+        }
+      },
+      "musashi": {
+        "repository": "https://github.com/kstenerud/Musashi",
+        "commit": "313ebf1bd9f4d0d93341eb5ce21fd8a119e9dbdd"
+      },
+      "binaries": {
+        "apout-v7": "660659dd1b1dfec8b13e038166b6477d38fbdb0a7d81adac2d9b35b984bb511c",
+        "bk-oracle": "cbdc1966a600a06e228c38a90141bffdd7ecd1aad862fc0c4b543e96c233cd3a",
+        "m68000-oracle": "86e69c083506ef80929d06fa45c75b375abb989843b13412fe02abc3b0f81bab"
+      }
+    },
+    "dos-emulator/manifest.json": {
+      "schemaVersion": 1,
+      "purpose": "independent test-only 8086/DOS CPU oracle; never linked into target programs",
+      "repository": "https://github.com/dmsc/emu2.git",
+      "commit": "9d8698d06e67359bc8b230c2d19d5b1503e60819",
+      "patches": [],
+      "sourceDateEpoch": 1777221194,
+      "license": {
+        "name": "GNU General Public License, Version 2 (upstream LICENSE)",
+        "file": "LICENSE.emu2",
+        "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+      },
+      "compiler": {
+        "executable": "cc",
+        "cflags": "-O2 -Wall -Werror=implicit-function-declaration",
+        "version": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+      },
+      "binary": {
+        "path": "bin/emu2",
+        "bytes": 204888,
+        "sha256": "5b5931537b6f78cf4839c808d5eb9e25d0404a04f5378cf7b5e654ee7a01445e"
+      }
+    }
+  },
+  "hostPackagesFromJobLog": [
+    "Setting up lua5.4 (5.4.6-3build2) ...",
+    "Setting up cc65 (2.19-1) ...",
+    "Setting up libconfig-dev:amd64 (1.5-0.4build2) ...",
+    "Setting up sdcc-ucsim (4.2.0+dfsg-1) ...",
+    "Setting up libc6-dev-m68k-cross (2.39-0ubuntu8.2cross1) ...",
+    "Setting up sdcc (4.2.0+dfsg-1) ...",
+    "Setting up gcc-13-m68k-linux-gnu (13.3.0-6ubuntu2~24.04cross1) ..."
+  ],
+  "uploadedArtifact": {
+    "id": 15331618076,
+    "name": "crispbasic-compact-cpus-e66ac18f7f3efd931a8f10afa5fedea125f143a0",
+    "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46315582073/artifacts/15331618076",
+    "bytes": 5853,
+    "sha256": "69a06cd55590046b4430f812c38a7c3e439202ed8056931ad253f2bc6117e483",
+    "downloadedAndHashVerified": true,
+    "files": {
+      "compact-proof/compact.json": "30a2012197431fa78dfd4b2dc3411587fdb79729de3b72532d78ff76414fa576",
+      "compact-proof/tests.tap": "c6cda1257895809c21e91a13bb7dc43dd32cfbf14ce79f0cdba57644f5fdbfb9",
+      "dos-emulator/manifest.json": "5d83d5b3f2d3b03a9c0bf1884937456aad1fe1a49d4d7975965231d9cedb661c",
+      "legacy-emulators/manifest.json": "d8e21352adf67ba85c1352da468238785b28ca2ef0832e40f5e73e49b7443c23",
+      "toolchains/ack/toolchain-provenance.json": "54b514dd211ccbe3d9f877599b371a0d60f380f9c4f86033f26a27c9223b46d7",
+      "toolchains/fcc/toolchain-provenance.json": "f25a54cf02ed7220675cb07c7946581467e3b5aa1784ac4f35a432ede690972b"
+    }
+  },
+  "transcript": {
+    "path": "tests.tap",
+    "sha256": "c6cda1257895809c21e91a13bb7dc43dd32cfbf14ce79f0cdba57644f5fdbfb9"
+  },
+  "qualificationLimits": [
+    "CPU plus console/OS ABI execution; no physical boards were tested.",
+    "CP/M 8080 instructions execute in the independent Z80-compatible CPU harness.",
+    "BK test CPU implements EIS; tests verify ROM detection, vector/page setup and missing-ROM refusal, not execution of a vendor EIS ROM.",
+    "No private corpus source, generated C, executable or stdout is included."
+  ],
+  "supersededRuns": [
+    {
+      "id": 46314355746,
+      "failure": "ACK host dependency libconfig-dev was absent; also added required Lua and explicit m4."
+    },
+    {
+      "id": 46314829339,
+      "tests": 61,
+      "passed": 54,
+      "failed": 7,
+      "failure": "m68k cross headers missing under --no-install-recommends; fixed by explicit libc6-dev-m68k-cross."
+    }
+  ]
+}

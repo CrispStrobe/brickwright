@@ -1,0 +1,39 @@
+# CrispBASIC documentation
+
+CrispBASIC combines an embeddable BBCSDL-based interpreter, an independent BASIC-to-C99 compiler, standalone application bundlers and portable physical-computing interfaces. The root-level manuals remain the authoritative specifications; this directory groups the reading paths and documents routes that did not previously have their own guide.
+
+All standalone shell commands below and in the linked manuals are relative to the CrispBASIC checkout unless a guide explicitly calls for the Brickwright checkout or another dependency.
+
+## Start here
+
+| I want to… | Read |
+| --- | --- |
+| Run a program or embed a native/worker session | [Getting started](../README.md#try-it), [CLI](../CLI.md), [native host](../native/README.md), [restricted WASM host](../wasm/README.md) |
+| Write programs that compile independently of BBCSDL | [Compiler language and API](../COMPILER.md) |
+| Package a graphical BASIC application | [Linux SDL bundles](../SDL-BUNDLING.md), [offline HTML bundles](../SDL-WEB.md) |
+| Package a console application | [Headless bundles](../BUNDLING.md) |
+| Cross-build or execute on an emulated Linux CPU | [Host portability](../PORTABILITY.md), [CPU emulation](../CPU-EMULATION.md) |
+| Compile real MCU firmware | [Pico and Uno compiler targets](../COMPILING-BOARDS.md) |
+| Run BASIC on the PicoBB interpreter on RP2040 | [PicoBB interpreter route](picobb.md) |
+| Control simulated digital devices without the GUI | [Simulation contract](../SIMULATION.md), [named board targets](../BOARD-TARGETS.md) |
+| Connect BASIC to an electrical circuit, canvas or robot | [Brickwright integration](../BRICKWRIGHT.md), [board solver adapter](../BOARD-SIMULATION.md), [CAD robot example](../examples/cad-robot/README.md) |
+| Translate between portable BASIC and pseudocode | [Generator contract](../GENERATOR.md) |
+
+## Architecture and compatibility
+
+[Architecture](../ARCHITECTURE.md) explains the separate interpreter hosts, worker/process lifetime, simulation bridge, compiler and distribution paths. It also distinguishes implemented mechanisms from future milestones.
+
+The compiler's supported language, numeric profiles and diagnostic behavior are specified in [COMPILER.md](../COMPILER.md). The interpreter routes have different host capabilities: restricted WASM is not full SDL, and interpreter bundling is not independent compilation. PicoBB has its own pinned interpreter revision and console/device restrictions.
+
+## Testing and contributing
+
+- [Compatibility audit](../AUDITING.md): the complete tracked BASIC corpus and shared fixtures, the real interpreter oracles, and explicit compiler refusals.
+- [Validation records](../VALIDATION.md): historical runs, exact source identities and observed results.
+- [MCU execution evidence](../COMPILING-BOARDS.md): firmware vs reference output, cold boots, pins, timing and memory limitations.
+- [Repository CI and release workflow](../.github/README.md): baseline checks, opt-in qualification, immutable supplier adoption and release staging.
+- [ACK integration boundary](../ACK-INTEGRATION.md): separate dialects and deferred C compatibility work.
+- [Third-party notices](../THIRD-PARTY-NOTICES.md): upstream and toolchain provenance.
+
+For a new feature, first identify the route that owns it. Add a language fixture or source-mapped refusal test when semantics change; add host tests for capabilities and lifecycle changes; qualify the actual artifact for a new platform. Record source and toolchain identities, output and exit status, and explicit limitations. Do not equate source preparation, C generation, linking, logical simulation, CPU execution and physical hardware testing.
+
+Keep the implementation here independent of the GUI. Brickwright can adopt an immutable supplier revision and qualify its own adapter, editor, circuit or physics behavior separately.

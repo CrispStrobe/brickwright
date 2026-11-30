@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "status": "verified",
+  "scope": "Public CrispBASIC compiler project only; no private corpus data",
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 14,
+  "sourceHead": "39c727fef05f12e9497b38795a425fc0e914400a",
+  "sourceHeadTree": "a08ad992fc4c159a51b6c4fbe620a9415b788924",
+  "testedMerge": "cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+  "testedMergeParents": [
+    "8172f6e5e75582db857024d6f4e0d70b13affa92",
+    "39c727fef05f12e9497b38795a425fc0e914400a"
+  ],
+  "mergeDiffersFromHeadOnlyIn": [
+    "README.md"
+  ],
+  "workflowRuns": {
+    "cpu": {
+      "id": 46304329830,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329830",
+      "conclusion": "success",
+      "passedValidationJobs": 2
+    },
+    "sdl": {
+      "id": 46304329976,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329976",
+      "conclusion": "success",
+      "passedValidationJobs": 4
+    },
+    "runtime": {
+      "id": 46304329898,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329898",
+      "conclusion": "success",
+      "passedValidationJobs": 11
+    }
+  },
+  "local": {
+    "compilerTestsPassed": 672,
+    "vendorExportTestsPassed": 230,
+    "vendorExportFilesVerified": 411,
+    "failed": 0,
+    "skipped": 0,
+    "receipt": "local/summary.json"
+  },
+  "cpuCompiler": [
+    {
+      "target": "linux-armv7",
+      "cpu": "cortex-a7",
+      "testsPassed": 314,
+      "failed": 0,
+      "skipped": 0,
+      "generatedElfPrograms": 278
+    },
+    {
+      "target": "linux-arm64",
+      "cpu": "cortex-a53",
+      "testsPassed": 314,
+      "failed": 0,
+      "skipped": 0,
+      "generatedElfPrograms": 278
+    }
+  ],
+  "boards": {
+    "targets": [
+      "arduino-uno",
+      "pico"
+    ],
+    "programsPerTarget": 6,
+    "coldBootsPerProgram": 2,
+    "boardPrograms": 12,
+    "boardColdBoots": 24,
+    "generatedCFilesVerified": 12,
+    "firmwareArtifactHashesVerified": 30,
+    "uartInputColdBoots": 4,
+    "uartInputBytesPerBoot": 28,
+    "uartInputResponsesPerBoot": 3,
+    "fixtures": [
+      "pins",
+      "console",
+      "decimal",
+      "overflow",
+      "formatted-data",
+      "input"
+    ],
+    "ordinaryUartComparison": "exact-bytes",
+    "overflowUartComparison": "exact-prefix-and-runtime-error",
+    "receipt": "boards-summary.json"
+  },
+  "repositoryCorpus": {
+    "status": "passed",
+    "census": {
+      "trackedBasicFiles": 25,
+      "reusableFixtures": 50,
+      "programs": 75,
+      "profiles": [
+        "native",
+        "binary64",
+        "pico",
+        "arduino-uno"
+      ]
+    },
+    "totals": {
+      "prepared": 75,
+      "emitted": 288,
+      "expectedRefusals": 12,
+      "interpreterExecutions": 134,
+      "unavailableNativePinReferences": 16,
+      "compiledExecutions": 144,
+      "exactComparisons": 129,
+      "failures": 0
+    },
+    "sourceFilesCheckedAgainstRequestedHead": 148,
+    "receipt": "corpus/repository-corpus-audit.json",
+    "receiptSha256": "89e10b48efa4365ce8d9b1331a997236efff6ad6507051cf586af0c1502c9c1a",
+    "tools": {
+      "node": "v22.23.5",
+      "platform": "linux",
+      "architecture": "x64",
+      "nativeInterpreter": {
+        "path": "/home/runner/work/crispbasic/crispbasic/.build/crispbasic-native",
+        "sha256": "48357e9b048490bc4a5c56c5369a8571dae3c7403c592c96eb0edbc26cba16ad"
+      },
+      "wasmModule": {
+        "path": "/home/runner/work/crispbasic/crispbasic/.build/wasm/crispbasic.mjs",
+        "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+      },
+      "wasmInterpreter": {
+        "path": "/home/runner/work/crispbasic/crispbasic/.build/wasm/crispbasic.wasm",
+        "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+      },
+      "cCompiler": {
+        "command": "gcc",
+        "version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+      }
+    }
+  },
+  "sdl": {
+    "passedJobs": 4,
+    "routes": [
+      "Linux x64",
+      "Linux ARM64",
+      "Linux ARMv7 CPU emulation",
+      "offline HTML in Chromium"
+    ],
+    "retainedEvidence": "Successful run/job metadata; SDL binary archives were not downloaded or rehashed"
+  },
+  "verifiedArtifactArchives": [
+    {
+      "id": 15327811367,
+      "name": "crispbasic-wasm-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 123056,
+      "sha256": "ed93c2f9b15696392248cd465499e75aa9311acebfb4c094336d0a200aad713d"
+    },
+    {
+      "id": 15327458937,
+      "name": "crispbasic-repository-corpus-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 51197,
+      "sha256": "fc1285206164a63f806b44c61d00d857d1b2183b5efe6359787cef26ed5978b9"
+    },
+    {
+      "id": 15326779619,
+      "name": "crispbasic-compiled-arduino-uno-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 361172,
+      "sha256": "16444e995f8e037995be00edfde4e4dff75319a9856d5d673fe050a051b89d5a"
+    },
+    {
+      "id": 15327708488,
+      "name": "crispbasic-compiled-pico-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 2134701,
+      "sha256": "c024b9a1cdd27e52e4071fdc0285ec469d77a1b74d038e974bd13267295062ba"
+    },
+    {
+      "id": 15327716942,
+      "name": "crispbasic-linux-arm64-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 107085,
+      "sha256": "7d3bdc60890c982feb5d0067c54a2669ba5d4bb446da6dee24a6eb60535f6253"
+    },
+    {
+      "id": 15327677033,
+      "name": "crispbasic-compiler-linux-arm64-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 27159,
+      "sha256": "955284af63f46964461d69e31510fb97743008870c7096e150e4a702fe1073b2"
+    },
+    {
+      "id": 15327592293,
+      "name": "crispbasic-linux-armv7-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 79889,
+      "sha256": "3e956afdcd959c015db28bf5197eb4b649e5a2607ef096fc51729217ab17a1cc"
+    },
+    {
+      "id": 15327547683,
+      "name": "crispbasic-compiler-linux-armv7-cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+      "bytes": 27327,
+      "sha256": "5a326fc9429df4410163e5d2e366613cfa26428a655aeeec7475678de787d6f2"
+    }
+  ],
+  "artifactArchiveCount": 8,
+  "sourceSnapshotFiles": 174,
+  "hardware": "not-run",
+  "limits": [
+    "The repository corpus retains 16 unavailable native pin references as explicit limitations.",
+    "Pico/Uno C emission in the repository corpus is separate from actual execution of six firmware fixtures per board.",
+    "The overflow fixture compares its exact output prefix and mapped runtime error, rather than ordinary exact UART output.",
+    "MCU output/edge observations are bounded; they do not establish CPU termination.",
+    "Static Uno memory gates do not establish arbitrary dynamic allocation or recursion bounds.",
+    "CPU emulation and MCU emulation do not qualify physical hardware.",
+    "ARM generated ELF hashes and architecture ledgers are retained; individual generated ELF binaries are not retained.",
+    "SDL success and artifact identities are preserved as metadata; SDL binary archives were not independently rehashed."
+  ]
+}

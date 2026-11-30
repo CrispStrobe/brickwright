@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CIRCUIT_PANELS, CIRCUIT_PANEL_TEXT, bomView, circuitPanelLabel, warningsBadge, warningsView} from
     '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
+import {watchRfFailure} from '../overlay/scratch-gui/src/lib/circuit-rf-status.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const TAB = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -49,6 +50,34 @@ test('the Warnings badge counts only real findings', () => {
     assert.equal(warningsView('en', {warnings: [{severity: 'info'}]}).warnings.length, 1);
 });
 
+test('the RF solver warning follows fault, power, and board changes without repeated updates', () => {
+    const listeners = new Set();
+    const board = {
+        powered: true,
+        _radio: {error: null},
+        onChange: callback => listeners.add(callback),
+        offChange: callback => listeners.delete(callback)
+    };
+    const changes = [];
+    const notify = () => listeners.forEach(callback => callback());
+    const unsubscribe = watchRfFailure(board, failure => changes.push(failure));
+    const error = 'RF band at 0.7585 MHz refused: its swing ran away';
+    board._radio.error = error;
+    notify();
+    notify();
+    board.powered = false;
+    notify();
+    board._radio = null;
+    board.powered = true;
+    notify();
+    assert.deepEqual(changes, [null, error, null]);
+    unsubscribe();
+    assert.equal(listeners.size, 0);
+    board._radio = {error: 'a retired board must not publish'};
+    notify();
+    assert.deepEqual(changes, [null, error, null]);
+});
+
 test('parts list: empty board offers the Designer and the examples; a full one offers the vendor CSV', () => {
     const ui = {generateBom: parts => parts.map(p => ({qty: 1, label: p.kind})), bomToCsv: rows => `qty,label\n${rows.map(r => `${r.qty},${r.label}`).join('\n')}`};
     assert.equal(bomView('en', null, null).action, null);
@@ -65,7 +94,7 @@ test('parts list: empty board offers the Designer and the examples; a full one o
 test('the panels arrive with the designer, never on first load', () => {
     assert.match(TAB, /import\(\/\* webpackChunkName: "bw-circuit-panels" \*\/ '\.\/circuit-panels\.jsx'\)/);
     assert.doesNotMatch(TAB, /^import [^\n]*circuit-panels/m, 'a static import would put the panels on first load');
-    assert.match(TAB, /this\.setState\(\{Designer: ui\.CircuitDesigner, ui, panels\}\)/, 'Designer and panels land in one update');
+    assert.match(TAB, /this\.setState\(\{Designer: ui\.CircuitDesigner, ui, panels\}, resolve\)/, 'Designer and panels land in one update');
     assert.match(TAB, /panelNav=\{this\.renderPanelStrip\(\)\}/);
     // The designer speaks the app's language, as the Robot Lab does.
     assert.match(TAB, /lang=\{String\(this\.props\.locale \|\| 'en'\)\.slice\(0, 2\) === 'de' \? 'de' : 'en'\}/);

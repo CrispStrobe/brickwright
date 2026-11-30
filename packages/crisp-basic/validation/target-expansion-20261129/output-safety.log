@@ -1,0 +1,14 @@
+✔ CLI preserves BASIC sources that collide with native build-directory files (237.628187ms)
+✔ CLI protects BASIC sources from all firmware companion outputs before writing C (764.686735ms)
+✔ CLI protects sources from firmware build scratch files and the CMake build tree (475.093034ms)
+✔ C builder refuses firmware companions that would replace its C source (6.475921ms)
+✔ source protection resolves directory aliases and hard-linked file aliases (220.278492ms)
+✔ C builder still builds an existing build-directory program.c without replacing it (55.529924ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1878.847896

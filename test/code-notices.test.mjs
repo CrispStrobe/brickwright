@@ -49,6 +49,38 @@ test('dismissal and clearing do not re-add old operations; a repeated later resu
     assert.equal(again.unread, true);
 });
 
+test('a repeated completion becomes current ahead of an intervening error without losing history', () => {
+    const update = editor();
+    const [first] = update({status: 'Blocks loaded.'});
+    assert.deepEqual(update({busy: true, status: 'Compiling…'}), [first]);
+    const [failed] = update({busy: false, status: 'Error: conversion failed.'});
+    const rows = update({status: 'Blocks loaded.'});
+    assert.deepEqual(rows.map(row => row.status),
+        ['Blocks loaded.', 'Error: conversion failed.', 'Blocks loaded.']);
+    assert.ok(rows[0].id > failed.id && failed.id > first.id);
+    assert.equal(rows[0].unread, true);
+    assert.deepEqual(rows.slice(1), [failed, first], 'earlier notice identities and bytes remain intact');
+    assert.deepEqual(update({}), rows, 'rendering again does not duplicate the completion');
+});
+
+test('a later identical completion earns a fresh ID while reads and dismissal do not republish it', () => {
+    const update = editor();
+    const [first] = update({status: 'Blocks loaded.'});
+    assert.deepEqual(update({busy: true, status: 'Compiling…'}), [first]);
+    const rows = update({busy: false, status: 'Blocks loaded.'});
+    assert.equal(rows.length, 2);
+    assert.ok(rows[0].id > first.id);
+    assert.equal(rows[0].status, first.status);
+    assert.deepEqual(rows[1], first);
+    const read = update({showInfo: true});
+    assert.deepEqual(read.map(row => row.unread), [false, false]);
+    assert.deepEqual(update({}), read);
+    assert.deepEqual(update({codeNotices: []}), []);
+    assert.deepEqual(update({showInfo: false}), []);
+    assert.deepEqual(update({busy: true}), []);
+    assert.deepEqual(update({busy: false}), []);
+});
+
 test('Scratch example routing uses visible Stage behavior even in nested blocks', () => {
     const project = (...opcodes) => ({
         targets: [{isStage: true, blocks: Object.fromEntries(opcodes.map((opcode, i) => [i, {opcode}]))}]

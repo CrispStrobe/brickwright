@@ -27,7 +27,7 @@ import {asmExamplesFor, riscvCExamplesFor, arduinoSketchExamplesFor} from '../..
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
 import {requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
-    requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint} from '../../lib/crispbasic-compiler.js';
+    requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets, crispBasicCpmAvailable} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
 import {asmEditorProfiles, selectedAsmEditorProfile, asmProfileEnabled, asmAvrFirmware}
     from '../../lib/bw-asm/editor-profiles.js';
@@ -7533,7 +7533,7 @@ ${document.code}` : document.code;
         return !this._unmounted;
     }
 
-    async compileCrispBasic ({runOnBoard = false} = {}) {
+    async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {
         const profile = this.selectedBasicProfile();
         if (this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
             this.state.lang !== 'basic' || !(profile?.compiled || this.usesCrispBasicInterpreter(profile)) ||
@@ -7542,13 +7542,13 @@ ${document.code}` : document.code;
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
         const programDevice = this.codeDevice();
         let device = programDevice;
-        try { basicCompilerTarget(device); }
-        catch {
+        let defaultTarget;
+        try { defaultTarget = basicCompilerTarget(device); }
+        catch { defaultTarget = null; }
+        if (!defaultTarget || chooseTarget) {
             const de = pickLocale(this.props.locale) === 'de';
-            device = await this.chooseCodeTarget(de ? 'Ziel für BASIC-C99 wählen' : 'Choose a target for compiled BASIC', [
-                {id: 'native', label: de ? 'Nativer Computer (C99)' : 'Native computer (C99)'},
-                {id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'arduino-uno', label: 'Arduino Uno'}
-            ]);
+            device = await this.chooseCodeTarget(de ? 'Compiler-Ziel für BASIC wählen' : 'Choose a target for compiled BASIC',
+                crispBasicSourceTargets.map(route => ({id: route.id, label: `${route.label} · ${route.compact ? 'C89' : 'C99'}`})));
             if (!device || this._unmounted || this.state.lang !== 'basic' || this.activeCode() !== source ||
                 this.codeDevice() !== programDevice) return;
         }
@@ -7556,15 +7556,27 @@ ${document.code}` : document.code;
         const document = this.codeDocumentSnapshot();
         const vm = this.props.vm;
         const request = this._basicCompileRequest = {};
+        this._basicNativeLaunch = request;
         const owns = () => !this._unmounted && this._basicCompileRequest === request;
-        const current = (state = this.state) => owns() && state.buffers === compileState.buffers && state.lang === 'basic' &&
+        const editorCurrent = (state = this.state) => !this._unmounted && state.buffers === compileState.buffers && state.lang === 'basic' &&
             state.codeDocument === compileState.codeDocument && state.libraryTarget === compileState.libraryTarget &&
             state.basicProfile === compileState.basicProfile && state.basicEngine === compileState.basicEngine &&
             this.codeDevice() === programDevice && this.props.vm === vm;
+        const current = (state = this.state) => owns() && editorCurrent(state);
         this.setState({busy: true, status: this.L.basicC99Compiling, basicDiagnostic: null});
         try {
             const built = await prepareCompiledBasic({source, device, filename: this.state.basicFilename || 'editor.bas'});
             if (!current()) return;
+            if (runOnBoard && built.target === 'cpm8080') {
+                const route = ackRouteFor('c', programDevice);
+                const bytes = await compileAck(built.c, route);
+                if (current()) await runMachineConfig({...ackMachineConfig(route),
+                    id: 'crispbasic-cpm8080', title: 'CrispBASIC · CP/M (8080)',
+                    provenance: {language: 'basic', compilerTarget: built.target}},
+                    {fetcher: () => ({bytes}), isCurrent: () => this._basicNativeLaunch === request && editorCurrent()});
+                if (current()) this.setState({status: ''});
+                return;
+            }
             if (runOnBoard) {
                 const firmware = await requestCompiledBasicBuild({source: built.c, device,
                     compile: (...args) => this.hostedCompileC(...args)});
@@ -7583,12 +7595,13 @@ ${document.code}` : document.code;
             }
             const next = addCodeProjection(document, {lang: 'c', code: built.c,
                 sourceRevision: document.revision, options: this.genOpts('c'),
-                diagnostics: {direction: 'BBC BASIC → C99', preserved: true, changed: [], unsupported: []}});
+                diagnostics: {direction: `BBC BASIC → ${built.standard || 'C99'}`, preserved: true, changed: [], unsupported: []}});
             this.setState(state => current(state) ? {
                 ...this.withRetainedDrafts(this.codeDocumentState(next), state, 'c'),
                 lang: 'c', output: null, basicDiagnostic: null,
                 status: built.target === 'pico' ? this.L.basicC99Pico :
-                    built.target === 'native' ? this.L.basicC99Native : this.L.basicC99Ready
+                    built.target === 'native' ? this.L.basicC99Native : built.standard === 'C89' ?
+                        `C89 · ${built.target}. crispbasic compile --target ${built.target}` : this.L.basicC99Ready
             } : null);
         } catch (error) {
             if (current()) {
@@ -10196,6 +10209,10 @@ ${document.code}` : document.code;
                             crispBasicAvrAvailable(codeDevice) && <button type="button" data-code-action="run"
                             style={actionBtn} disabled={compilerActionDisabled} data-testid="bw-basic-compiled-run"
                             onClick={() => this.runBasic()}>{this.L.basicC99Emulate}</button>}
+                        {this.state.lang === 'basic' && this.usesCrispBasicInterpreter() && crispBasicCpmAvailable(codeDevice) &&
+                            <button type="button" data-code-action="run" data-testid="bw-basic-cpm-compiled-run"
+                                style={actionBtn} disabled={compilerActionDisabled}
+                                onClick={() => this.compileCrispBasic({runOnBoard: true})}>▶ CrispBASIC · CP/M (8080)</button>}
                         {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
                             this.usesCrispBasicInterpreter()) && this.activeCode().trim() ? (
                             <button type="button" onClick={() => this.compileCrispBasic()}
@@ -10205,6 +10222,15 @@ ${document.code}` : document.code;
                                 {this.L.basicC99Compile}
                             </button>
                         ) : null}
+                        {this.state.lang === 'basic' && (this.selectedBasicProfile()?.compiled ||
+                            this.usesCrispBasicInterpreter()) && this.activeCode().trim() && (
+                            <button type="button" onClick={() => this.compileCrispBasic({chooseTarget: true})}
+                                disabled={compilerActionDisabled || this.state.basicGenerationFailed ||
+                                    this.basicGenerationPlaceholder(this.activeCode())}
+                                style={actionBtn} data-testid="bw-basic-compile-target">
+                                {german ? 'BASIC für anderes Ziel kompilieren…' : 'Compile BASIC for another target…'}
+                            </button>
+                        )}
                         {this.state.crispBasicActive && this.state.running ? (
                             <button data-code-action="stop" type="button" onClick={() => this.stopCrispBasic()} disabled={this.state.basicResetting}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}

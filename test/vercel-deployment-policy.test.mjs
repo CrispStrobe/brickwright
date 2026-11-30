@@ -161,10 +161,29 @@ test('the Vercel production build is FLAG-ON, like the deployable GH Pages build
         'the in-browser local synthesis tier needs the real yosys package, not the absent-stub');
 });
 
+const assertMakeCodeSyncOrder = script => {
+    const integrate = [...script.matchAll(/^[ \t]*node scripts\/integrate\.mjs[ \t]*$/gm)];
+    const sync = [...script.matchAll(/^[ \t]*node scripts\/sync-makecode-runtime\.mjs(?:[ \t][^\n]*)?$/gm)];
+    const build = [...script.matchAll(/^[^#\n]*\bnpm run build[ \t]*$/gm)];
+    assert.equal(integrate.length, 1, 'the actual integrate command is selected');
+    assert.equal(sync.length, 1, 'without static/makecode/ every MakeCode share link fails with target.json: HTTP 404');
+    assert.equal(build.length, 1, 'the exact webpack build command is selected, separately from build:crispbasic');
+    assert.ok(integrate[0].index < sync[0].index, 'integrate.mjs clears the synced runtime, so sync after it');
+    assert.ok(sync[0].index < build[0].index, 'webpack copies static/ into the build, so sync before it');
+};
+
 test('the Vercel production build ships the pinned MakeCode runtime, like the Pages build', () => {
-    const script = fs.readFileSync('scripts/vercel-build.sh', 'utf8');
-    const sync = script.indexOf('node scripts/sync-makecode-runtime.mjs');
-    assert.ok(sync >= 0, 'without static/makecode/ every MakeCode share link fails with target.json: HTTP 404');
-    assert.ok(script.indexOf('node scripts/integrate.mjs') < sync, 'integrate.mjs clears the synced runtime, so sync after it');
-    assert.ok(sync < script.indexOf('npm run build'), 'webpack copies static/ into the build, so sync before it');
+    assertMakeCodeSyncOrder(fs.readFileSync('scripts/vercel-build.sh', 'utf8'));
 });
+
+for (const placement of ['removed', 'before integrate', 'after webpack']) {
+    test(`the MakeCode build-order guard rejects a sync ${placement}`, () => {
+        const script = fs.readFileSync('scripts/vercel-build.sh', 'utf8');
+        const line = script.match(/^[ \t]*node scripts\/sync-makecode-runtime\.mjs[^\n]*\n/m)?.[0];
+        assert.ok(line, 'the mutation targets the actual sync command and its retries');
+        let changed = script.replace(line, '');
+        if (placement === 'before integrate') changed = line + changed;
+        if (placement === 'after webpack') changed += line;
+        assert.throws(() => assertMakeCodeSyncOrder(changed), /target\.json|sync after it|sync before it/);
+    });
+}

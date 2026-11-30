@@ -23,6 +23,7 @@ import {activateUndoSurface, getUndoState, notifyUndoState, registerUndoSurface}
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {confirmAsync} from '../../lib/native-dialog.js';
 import {circuitExamplesWithArtwork, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
+import {watchRfFailure} from '../../lib/circuit-rf-status.js';
 import {applyBenchTemperature, clampBenchTemperature, loadBenchTemperature, saveBenchTemperature} from
     '../../lib/bench-temperature.js';
 
@@ -39,6 +40,8 @@ const PANEL_L10N = {
         'designer.loading': 'Loading the circuit designer…',
         'designer.failed': 'The circuit designer failed to load: {error}',
         'designer.reload': 'Reload the editor',
+        'rf.unavailable': 'The RF solver failed. Radio measurements and audio are unreliable.',
+        'rf.restart': 'Adjust the circuit, then stop and restart the simulation.',
         'examples.notVendored': 'The example gallery is not part of this build (examples/index.json: {message}).',
         'examples.indexFailed': 'The starter project index could not be loaded.',
         'app.republished': 'A new version was published while this tab was open. Reloading…'
@@ -47,6 +50,8 @@ const PANEL_L10N = {
         'designer.loading': 'Schaltungs-Designer wird geladen…',
         'designer.failed': 'Der Schaltungs-Designer konnte nicht geladen werden: {error}',
         'designer.reload': 'Editor neu laden',
+        'rf.unavailable': 'Der HF-Simulator ist fehlgeschlagen. Funkmesswerte und Ton sind unzuverlässig.',
+        'rf.restart': 'Die Schaltung anpassen, dann die Simulation anhalten und neu starten.',
         'examples.notVendored': 'Die Beispielgalerie gehört nicht zu diesem Build (examples/index.json: {message}).',
         'examples.indexFailed': 'Der Index der Startprojekte konnte nicht geladen werden.',
         'app.republished': 'Eine neue Version wurde veröffentlicht, während dieser Tab offen war. Wird neu geladen…'
@@ -180,7 +185,7 @@ class CircuitTab extends React.Component {
             if (CIRCUIT_DOCKS.has(d) || DEVICE_DOCKS.has(d)) debugDock = d;
         } catch { /* private mode: defaults */ }
         this.state = {Designer: null, ui: null, panels: null, error: null, reloading: false, stc: null,
-            board: null, debugState: null, s040PartIds: [], panel: 'designer', circuit: null, hintDismissed,
+            board: null, debugState: null, rfFailure: null, s040PartIds: [], panel: 'designer', circuit: null, hintDismissed,
             debugHintDismissed, hideStage, debugDock, showInStage, rightPaneHidden,
             examples: null, examplesError: null, curriculum: null,
             circuitData: null, loadingExample: null,
@@ -689,6 +694,7 @@ class CircuitTab extends React.Component {
     _findUndoButton = () => this._findHistoryButton('↶')
 
     componentDidUpdate (prevProps, prevState) {
+        if (prevState.board !== this.state.board) this.watchActiveRfBoard();
         if (prevProps.isVisible !== this.props.isVisible || prevProps.locale !== this.props.locale ||
             prevState.panel !== this.state.panel) notifyEditorMenuActions();
         if (prevProps.vm?.runtime !== this.props.vm?.runtime) this.subscribeCpxRuntime(this.props.vm?.runtime);
@@ -799,6 +805,7 @@ class CircuitTab extends React.Component {
     }
 
     componentWillUnmount () {
+        this._stopWatchingRf?.();
         this.galleryArtworkRequest = null;
         // A coupled clock owner can retire its board during stop. Release held
         // inputs while their original runner is still alive.
@@ -2352,6 +2359,16 @@ class CircuitTab extends React.Component {
         }
     }
 
+    watchActiveRfBoard () {
+        const board = this.state.board || this._designerRfBoard;
+        if (board === this._watchedRfBoard) return;
+        this._stopWatchingRf?.();
+        this._watchedRfBoard = board;
+        this._stopWatchingRf = watchRfFailure(board, rfFailure => {
+            this.setState(state => state.rfFailure === rfFailure ? null : {rfFailure});
+        });
+    }
+
     /** DRC warnings, or null when we cannot compute them (and why). */
     drcWarnings () {
         const {ui, circuit, board} = this.state;
@@ -2362,7 +2379,18 @@ class CircuitTab extends React.Component {
             return {error: 'noCircuit'};
         }
         try {
-            return {warnings: ui.runDrc(circuit, board || circuit.board) || []};
+            const warnings = ui.runDrc(circuit, board || circuit.board) || [];
+            const {rfFailure} = this.state;
+            if (!rfFailure) return {warnings};
+            const locale = this.props.locale;
+            return {warnings: [{
+                severity: 'danger',
+                rule: 'rf-solver-failed',
+                partId: 'RF',
+                message: pt(locale, 'rf.unavailable'),
+                explanation: `${pt(locale, 'rf.unavailable')} ${rfFailure}`,
+                fix: pt(locale, 'rf.restart')
+            }, ...warnings]};
         } catch (e) {
             // A checker that throws must not read as a clean circuit.
             // (Codes, not sentences: circuit-panels-model.js words them per locale.)
@@ -2813,6 +2841,8 @@ class CircuitTab extends React.Component {
                         // Same diagnosis hook the standalone harness exposes —
                         // production incidents get measured, not guessed at.
                         window.__board = board;
+                        this._designerRfBoard = board;
+                        this.watchActiveRfBoard();
                         applyBenchTemperature(board, this.state.benchC);
                         // Publish the board so the Code tab's sim runner can use it
                         // instead of building its own. One board, one truth.

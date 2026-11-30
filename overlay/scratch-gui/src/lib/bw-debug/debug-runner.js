@@ -2874,7 +2874,8 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
      *  through with no origin, so the machine's own ROM base applies. */
     async function resolveMediaImage(media) {
         const bytes = media.bytes;
-        if (bytes.length > 1 && bytes[0] === 0x3a) { // ':' — Intel HEX text
+        const executable = ['com', 'exe', 'cpmsys'].includes(media.slot);
+        if (!executable && bytes.length > 1 && bytes[0] === 0x3a) { // ':' — Intel HEX text
             const { parseIhex } = await import(
                 /* webpackChunkName: "bw-board" */ 'bw-board/machine-media.js');
             const parsed = parseIhex(new TextDecoder().decode(bytes));

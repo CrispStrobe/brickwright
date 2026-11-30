@@ -1,7 +1,10 @@
-# Compiled C99 board targets
+# Compiled board targets
 
-The independent BASIC compiler can emit a single C translation unit for
-native GCC, Raspberry Pi Pico, or Arduino Uno. Board compilation uses the
+The independent BASIC compiler supports Pico UF2, four AVR profiles, seven
+SDK boards, RP2040 SRAM, RV32 and compact 8051/6502 systems. The complete
+[target and profile map](COMPILATION-TARGETS.md) covers these additions and the
+desktop/retro operating-system targets. This page retains the detailed Pico
+and Uno qualification contract and its historical receipts. Board compilation uses the
 real SDK/compiler; it never substitutes the host interpreter for firmware.
 `src/compiler-targets.mjs` returns explicit artifact hashes and a
 `validation.status: "build-only"` receipt. A successful link alone does not
@@ -105,8 +108,15 @@ node scripts/verify-compiler-boards.mjs \
 `--cc`, `--objcopy`, `--size`, and `--cmake` select explicit tool executables.
 `--build-directory` preserves a CMake build directory for incremental Pico
 builds. `--output-directory` changes the default
-`.build/compiler-board-proof` destination. The default runs all five fixtures;
-`--fixture pins|console|decimal|overflow|formatted-data` selects one.
+`.build/compiler-board-proof` destination. The default runs all seven fixtures;
+`--fixture pins|console|decimal|overflow|formatted-data|input|arrays` selects one.
+
+Use `--source /path/to/program.bas` to qualify a separate plain-text program
+through the same compiler, WASM reference and two MCU cold boots. This is
+mutually exclusive with `--fixture`. Receipts bind the original source path
+and digest; artifact names use a content digest. Custom sources receive no
+interactive input. They must finish their authored output within the bounded
+observation window and fit the selected board.
 
 | Fixture | Executed behavior |
 | --- | --- |
@@ -115,6 +125,12 @@ builds. `--output-directory` changes the default
 | `decimal.bas` | Large exponents, subnormals including `5E-324`, signed zero, rounding boundaries, VAL integer tags, long fractional input and trailing text |
 | `overflow.bas` | BBC numeric overflow near the largest binary64; matching output prefix, runtime source-line diagnostic and no unreachable output |
 | `formatted-data.bas` | Spaced DATA strings, typed READ, RESTORE, fixed numeric formatting, and LOCAL restoration of `@%` across a PROC call |
+| `input.bas` | UART reception after real prompts, CRLF handling, typed numeric/string INPUT, and INPUT LINE with embedded commas |
+| `arrays.bas` | Numeric scalar fill, partial numeric list initialization and string list initialization; every assigned value contributes to exact UART output |
+
+The array fixture runs separately from decimal formatting so both behaviors fit
+the Uno's SRAM budget. Static flash/SRAM checks do not bound peak stack and heap
+usage; the two cold boots also check that the actual program can complete.
 
 The verifier executes each source in `examples/compiler/` through the
 independently implemented BBCSDL interpreter with its normal portable library.
@@ -137,6 +153,12 @@ the BASIC/C/firmware digests, compiler commands, reference trace, adapter
 source digests, observed edges, timing error, and two cold boots. Missing
 simulator dependencies yield an explicit `build-only` report with the
 reason. A trace mismatch is a failing verification, not a build-only pass.
+
+The input fixture sends 28 bytes in three responses after the firmware emits
+each prompt. Responses fit the RP2040 receive FIFO and pass through the AVR
+adapter's baud-clocked USART. The receipt retains input bytes and delivery
+times for both cold boots. The same complete input is supplied to BBCSDL and
+the repository corpus audit; a missing response or byte mismatch fails CI.
 
 ### Final compiler-correction qualification, 2026-11-28
 
@@ -238,8 +260,9 @@ produces fresh complete artifact receipts.
 These results exercise actual firmware GPIO and UART output, including the
 binary64 formatter, arithmetic and decimal conversion paths. The trace sink
 records the simulator's GPIO boundary; it is not an electrical circuit solver.
-UART input and every combination of language features are not covered by these
-fixtures. No physical board was flashed or measured.
+Those historical fixtures did not cover UART input; the current `input.bas`
+fixture above closes that specific gap. Every combination of language features
+is not covered. No physical board was flashed or measured.
 
 ## Brickwright integration boundary
 

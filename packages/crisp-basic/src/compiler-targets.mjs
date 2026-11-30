@@ -2,20 +2,25 @@
 // Invoke real C toolchains. A successful build is never a simulation result.
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {access, copyFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile} from 'node:fs/promises';
+import {access, copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {listExtendedCompilerTargets, resolveExtendedCompilerTarget, buildExtendedCompiledC} from './compiler-extended-targets.mjs';
+import {SDK_COMPILER_TARGETS, buildSdkC} from './compiler-sdk-targets.mjs';
+import {FREESTANDING_COMPILER_TARGETS, buildFreestandingC} from './compiler-freestanding-targets.mjs';
+import {COMPACT_COMPILER_TARGETS} from './compiler/compact-platforms.mjs';
+import {buildCompactC} from './compiler-compact-targets.mjs';
 
 const targets = Object.freeze({
-    native: Object.freeze({id: 'native', aliases: ['host'], toolchain: 'gcc', format: 'executable'}),
-    pico: Object.freeze({id: 'pico', aliases: ['rp2040', 'pi_pico', 'raspberry-pi-pico'], toolchain: 'pico-sdk', format: 'uf2'}),
-    'arduino-uno': Object.freeze({id: 'arduino-uno', aliases: ['uno', 'arduino_uno', 'atmega328p'], toolchain: 'avr-gcc', format: 'ihex'})
+    native: Object.freeze({id: 'native', aliases: ['host', 'cgen-host', 'cgen-console'], toolchain: 'gcc', format: 'executable', extension: '', numericProfile: 'native-bbcsdl'}),
+    pico: Object.freeze({id: 'pico', aliases: ['rp2040', 'pi_pico', 'raspberry-pi-pico'], toolchain: 'pico-sdk', format: 'uf2', extension: '.uf2', numericProfile: 'binary64'}),
+    'arduino-uno': Object.freeze({id: 'arduino-uno', aliases: ['uno', 'arduino_uno', 'atmega328p'], toolchain: 'avr-gcc', format: 'ihex', extension: '.hex', numericProfile: 'binary64'})
 });
 
-export function listCompilerTargets() { return Object.values(targets); }
+export function listCompilerTargets() { return [...Object.values(targets), ...listExtendedCompilerTargets(), ...SDK_COMPILER_TARGETS, ...FREESTANDING_COMPILER_TARGETS, ...COMPACT_COMPILER_TARGETS].map(entry => ({numericProfile: 'binary64', ...entry, backend: entry.numericProfile === 'portable-integer' ? 'crispbasic-c89' : 'crispbasic-c99', extension: entry.extension ?? ({ihex: '.hex', wasm: '.wasm', elf: '.elf'}[entry.format] || '')})); }
 export function resolveCompilerTarget(name = 'native') {
     const key = typeof name === 'string' ? name.toLowerCase() : '';
-    const target = Object.values(targets).find(entry => entry.id === key || entry.aliases.includes(key));
-    if (!target) throw new TypeError(`Unknown compiler target ${JSON.stringify(name)}; choose native, pico or arduino-uno`);
+    const target = listCompilerTargets().find(entry => entry.id === key || entry.aliases.includes(key));
+    if (!target) throw new TypeError(`Unknown compiler target ${JSON.stringify(name)}; use compile --list-targets`);
     return target;
 }
 
@@ -110,15 +115,93 @@ function companionOutput(output, extension) {
     return path.join(parsed.dir, `${parsed.name}${extension}`);
 }
 
-/** Build an already generated, self-contained C99 file through a real toolchain.
+// Resolve existing directory aliases even when the output file does not exist
+// yet. Comparing path.resolve() alone misses e.g. output-dir -> source-dir.
+async function canonicalPath(filename) {
+    try { return await realpath(filename); }
+    catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        const parent = path.dirname(filename);
+        if (parent === filename) return filename;
+        return path.join(await canonicalPath(parent), path.basename(filename));
+    }
+}
+
+async function sameFile(first, second) {
+    if (await canonicalPath(first) === await canonicalPath(second)) return true;
+    try {
+        const [a, b] = await Promise.all([stat(first), stat(second)]);
+        return a.dev === b.dev && a.ino === b.ino;
+    } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        return false;
+    }
+}
+
+function artifactPaths(target, destination) {
+    if (target === 'pico' && !destination.endsWith('.uf2')) throw new TypeError('Pico output must use the .uf2 extension');
+    if (target === 'arduino-uno' && !destination.endsWith('.hex')) throw new TypeError('Arduino Uno output must use the .hex extension');
+    const record = resolveCompilerTarget(target);
+    if (record.extension && !destination.endsWith(record.extension)) throw new TypeError(`${target} output must use the ${record.extension} extension`);
+    if (record.artifactExtensions) return [destination, ...record.artifactExtensions.map(extension => companionOutput(destination, extension))];
+    if (record.format === 'wasm') return [destination];
+    return [destination, ...(target === 'native' || record.format === 'elf' || record.format === 'executable' ? [] : [companionOutput(destination, '.elf')]),
+        ...(target === 'pico' ? [companionOutput(destination, '.bin')] : [])];
+}
+
+/** Check every planned write before emitting C or invoking a toolchain.
+ * generatedCPath identifies the CLI's generated output; without it the source
+ * is already C and may itself be the build directory's program.c input.
+ */
+export async function validateCompilerOutputPaths({sourcePath, generatedCPath, target: targetName = 'native',
+    output, buildDirectory, emitCOnly = false}) {
+    const target = resolveCompilerTarget(targetName).id;
+    const source = path.resolve(sourcePath);
+    const writes = generatedCPath ? [path.resolve(generatedCPath)] : [];
+    if (!emitCOnly) writes.push(...artifactPaths(target, path.resolve(output)));
+    // Original and freestanding builders use fixed names in the supplied work
+    // directory. The newer AVR/WASM, compact and SDK builders create their own
+    // unique subdirectory, so files in the parent are not planned writes.
+    const fixedWorkDirectory = ['native', 'pico', 'arduino-uno'].includes(target) ||
+        FREESTANDING_COMPILER_TARGETS.some(entry => entry.id === target);
+    if (!emitCOnly && buildDirectory && fixedWorkDirectory) {
+        const work = path.resolve(buildDirectory), input = path.join(work, 'program.c');
+        if (generatedCPath || !await sameFile(source, input)) writes.push(input);
+        const scratch = target === 'native' ? ['program'] : target === 'arduino-uno'
+            ? ['program.elf', 'program.hex'] : target === 'pico' ? ['CMakeLists.txt'] : ['program.elf'];
+        writes.push(...scratch.map(filename => path.join(work, filename)));
+        if (target === 'pico') {
+            const build = await canonicalPath(path.join(work, 'build'));
+            const relative = path.relative(build, await canonicalPath(source));
+            if (!relative || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative))) {
+                throw new TypeError('Compiler build directory must not replace the source file');
+            }
+        }
+    }
+    for (const destination of writes) {
+        if (await sameFile(source, destination)) {
+            throw new TypeError(`Compiler output must not replace the source file: ${destination}`);
+        }
+    }
+}
+
+/** Build an already generated C99 or compact C89 file through a real toolchain.
  * This API never flashes hardware or labels host execution as an MCU emulator.
- * output is the executable, Uno .hex, or Pico .uf2; board .elf companions are
- * retained for the same existing Brickwright flash/debug/emulation routes.
+ * output uses the selected target's executable/firmware format. Target metadata
+ * lists the companion artifacts retained for loading, debugging and emulation.
  */
 export async function buildCompiledC({sourcePath, target: targetName = 'native', output,
     cc, picoSdkPath = process.env.PICO_SDK_PATH, buildDirectory, timeoutMs = 120000,
-    signal, objcopy = 'avr-objcopy', size = 'avr-size', cmake = 'cmake'} = {}) {
+    signal, objcopy = 'avr-objcopy', size = 'avr-size', cmake = 'cmake', ...extraOptions} = {}) {
     const target = resolveCompilerTarget(targetName);
+    if (COMPACT_COMPILER_TARGETS.some(entry => entry.id === target.id)) return buildCompactC({sourcePath, target: target.id, output,
+        cc, buildDirectory, timeoutMs, signal, ...extraOptions});
+    if (SDK_COMPILER_TARGETS.some(entry => entry.id === target.id)) return buildSdkC({sourcePath, target: target.id, output,
+        timeoutMs, signal, ...extraOptions});
+    if (FREESTANDING_COMPILER_TARGETS.some(entry => entry.id === target.id)) return buildFreestandingC({sourcePath, target: target.id, output,
+        cc, buildDirectory, timeoutMs, signal, ...extraOptions});
+    if (resolveExtendedCompilerTarget(target.id)) return buildExtendedCompiledC({sourcePath, target: target.id, output,
+        cc, buildDirectory, timeoutMs, signal, objcopy, size, ...extraOptions}, {CompilerBuildError});
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3600000) {
         throw new TypeError('Build timeout must be an integer from 1 to 3600000 ms');
     }
@@ -126,9 +209,7 @@ export async function buildCompiledC({sourcePath, target: targetName = 'native',
         throw new TypeError('sourcePath and output are required file paths');
     }
     const source = path.resolve(sourcePath), destination = path.resolve(output);
-    if (source === destination) throw new TypeError('Compiler output must not replace its generated C input');
-    if (target.id === 'pico' && !destination.endsWith('.uf2')) throw new TypeError('Pico output must use the .uf2 extension');
-    if (target.id === 'arduino-uno' && !destination.endsWith('.hex')) throw new TypeError('Arduino Uno output must use the .hex extension');
+    await validateCompilerOutputPaths({sourcePath: source, target: target.id, output: destination, buildDirectory});
     cc = resolveExecutable(cc);
     objcopy = resolveExecutable(objcopy);
     size = resolveExecutable(size);
@@ -141,10 +222,11 @@ export async function buildCompiledC({sourcePath, target: targetName = 'native',
     const runOptions = {cwd: work, timeoutMs, signal};
     let resources;
     try {
-        if (source !== path.join(work, 'program.c')) await copyFile(source, path.join(work, 'program.c'));
+        if (!await sameFile(source, path.join(work, 'program.c'))) await copyFile(source, path.join(work, 'program.c'));
         if (target.id === 'native') {
             const executable = cc || resolveExecutable(process.env.CC) || 'gcc';
-            await runTool(executable, ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections', 'program.c', '-Wl,--gc-sections', '-lm', '-o', 'program'], runOptions, commands);
+            const removeUnusedSections = process.platform === 'darwin' ? '-Wl,-dead_strip' : '-Wl,--gc-sections';
+            await runTool(executable, ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections', 'program.c', removeUnusedSections, '-lm', '-o', 'program'], runOptions, commands);
             artifacts.push({...await publish(path.join(work, 'program'), destination), format: 'executable'});
         } else if (target.id === 'arduino-uno') {
             const executable = cc || resolveExecutable(process.env.AVR_CC) || 'avr-gcc';

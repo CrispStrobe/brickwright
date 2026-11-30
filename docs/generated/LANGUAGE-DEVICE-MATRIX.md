@@ -48,7 +48,41 @@ question from whether the row agrees with the code.
 | ACK BASIC | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:basic |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
-| CrispBASIC → C99 | Native computer / Pico / Arduino Uno | Generate C for a native build | Compiler built in. Building firmware requires its target toolchain |
+| CrispBASIC → C99 | Native computer | Generate C for a native build | Built-in source compiler · crispbasic compile --target native |
+| CrispBASIC → C99 | Raspberry Pi Pico | Generate C for a native build | Built-in source compiler · crispbasic compile --target pico |
+| CrispBASIC → C99 | Arduino Uno / ATmega328P | Generate C for a native build | Built-in source compiler · crispbasic compile --target arduino-uno |
+| CrispBASIC → C99 | Arduino Nano | Generate C for a native build | Built-in source compiler · crispbasic compile --target arduino-nano |
+| CrispBASIC → C99 | Arduino Mega | Generate C for a native build | Built-in source compiler · crispbasic compile --target arduino-mega |
+| CrispBASIC → C99 | ATmega168P | Generate C for a native build | Built-in source compiler · crispbasic compile --target atmega168p |
+| CrispBASIC → C99 | RISC-V console | Generate C for a native build | Built-in source compiler · crispbasic compile --target riscv32 |
+| CrispBASIC → C99 | NodeMCU ESP8266 | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp8266 |
+| CrispBASIC → C99 | Adafruit PyBadge | Generate C for a native build | Built-in source compiler · crispbasic compile --target pybadge |
+| CrispBASIC → C89 | CP/M (8080) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpm8080 |
+| CrispBASIC → C89 | CP/M (Z80) | Generate C for a native build | Built-in source compiler · crispbasic compile --target cpmz80 |
+| CrispBASIC → C89 | MS-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target msdos |
+| CrispBASIC → C89 | Ben Eater 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target eater6502 |
+| CrispBASIC → C89 | STC89C52RC | Generate C for a native build | Built-in source compiler · crispbasic compile --target stc89c52rc |
+| CrispBASIC → C99 | micro:bit V2 | Generate C for a native build | Built-in source compiler · crispbasic compile --target microbit-v2 |
+| CrispBASIC → C99 | STM32F103 Blue Pill | Generate C for a native build | Built-in source compiler · crispbasic compile --target stm32 |
+| CrispBASIC → C99 | ESP32 DevKit | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp32 |
+| CrispBASIC → C99 | ESP32-C3 DevKitM-1 | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp32-c3 |
+| CrispBASIC → C99 | ESP32-S3 DevKitC-1 | Generate C for a native build | Built-in source compiler · crispbasic compile --target esp32-s3 |
+| CrispBASIC → C99 | RP2040 SRAM | Generate C for a native build | Built-in source compiler · crispbasic compile --target rp2040-sram |
+| CrispBASIC → C99 | WASI console | Generate C for a native build | Built-in source compiler · crispbasic compile --target wasm32-wasi |
+| CrispBASIC → C99 | WASI with Brickwright I/O | Generate C for a native build | Built-in source compiler · crispbasic compile --target wasm32-brickwright |
+| CrispBASIC → C99 | Linux x86 | Generate C for a native build | Built-in source compiler · crispbasic compile --target lx386 |
+| CrispBASIC → C99 | Linux ARMv7-A Thumb-2 | Generate C for a native build | Built-in source compiler · crispbasic compile --target lxthumb2 |
+| CrispBASIC → C99 | Linux PowerPC | Generate C for a native build | Built-in source compiler · crispbasic compile --target lxppc |
+| CrispBASIC → C99 | Linux m68k | Generate C for a native build | Built-in source compiler · crispbasic compile --target lx68k |
+| CrispBASIC → C89 | PDP-11 UNIX V7 | Generate C for a native build | Built-in source compiler · crispbasic compile --target unixv7 |
+| CrispBASIC → C89 | BBC MOS / Tube 65C02 | Generate C for a native build | Built-in source compiler · crispbasic compile --target bbct |
+| CrispBASIC → C89 | BBC MOS / Tube compact | Generate C for a native build | Built-in source compiler · crispbasic compile --target bbctiny |
+| CrispBASIC → C89 | BBC MOS / Tube NMOS 6502 | Generate C for a native build | Built-in source compiler · crispbasic compile --target bbct6502 |
+| CrispBASIC → C89 | FUZIX 6303 | Generate C for a native build | Built-in source compiler · crispbasic compile --target fuzix6303 |
+| CrispBASIC → C89 | BK DX-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target bk10dx |
+| CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
+| CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
+| CrispBASIC → C89 | CP/M (8080) | Run native .COM | Qualified ACK CP/M C endpoint |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
 
 The Code matrix reports availability for the running build. Hosted ACK profiles

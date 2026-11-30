@@ -13,7 +13,7 @@ function extract(source, start, end) {
 // production methods, including the profile/draft and unmount dependencies.
 export function extractCrispBasicEditorMethods(sourceText) {
     return [
-        ['    async compileCrispBasic ({runOnBoard = false} = {}) {', '    async runCrispBasic (code) {'],
+        ['    async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {', '    async runCrispBasic (code) {'],
         ['    async runCrispBasic (code) {', '    // Fetch examples/index.json once'],
         ['    componentWillUnmount () {', '    // Current-locale string table'],
         ['    activeCode () {', '    // Lazily import the compiler'],

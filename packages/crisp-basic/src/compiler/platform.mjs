@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Original platform adapters for the clean-room C99 compiler. No interpreter
 // implementation or proprietary compiler code is used here.
+import {extendedCompilerPlatform} from './extended-platforms.mjs';
+import {sdkCompilerPlatform} from './sdk-platform.mjs';
+import {freestandingCompilerPlatform, isLinuxCrossTarget} from './freestanding-platforms.mjs';
 const common = String.raw`
 /* CrispBASIC compiled platform ABI. cb_fail is supplied by the C runtime. */
 static void cb_platform_check_mode(int32_t mode) {
@@ -235,7 +238,14 @@ static void cb_platform_delay(int32_t milliseconds) {
  */
 export function compilerPlatform(target = 'native') {
     if (target === 'native') return common + native;
+    if (isLinuxCrossTarget(target)) return common + native;
     if (target === 'pico') return common + pico;
     if (target === 'arduino-uno') return common + avr;
+    const extended = extendedCompilerPlatform(target, {avr, native});
+    if (extended !== null) return common + extended;
+    const sdk = sdkCompilerPlatform(target);
+    if (sdk !== null) return common + sdk;
+    const freestanding = freestandingCompilerPlatform(target);
+    if (freestanding !== null) return common + freestanding;
     throw new TypeError(`Unknown compiler platform ${JSON.stringify(target)}`);
 }

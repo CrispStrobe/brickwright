@@ -33,8 +33,12 @@ int main(void) {
             memcpy(packed + 1, &mantissa, 7);
             packed[8] = (unsigned char)exponent; packed[9] = (unsigned char)(exponent >> 8);
             got = __f7_get_double(packed);
-            result = (double)ldexpl((long double)mantissa, exponent - 55);
-            if (negative) result = -result;
+            /* Parse the exact hexadecimal value in a single rounding step.
+             * Darwin arm64 has a binary64 long double. Converting a 56-bit
+             * mantissa first loses bits before rounding to a subnormal. */
+            char exact[64];
+            snprintf(exact, sizeof exact, "%s0x%" PRIx64 "p%d", negative ? "-" : "", mantissa, exponent - 55);
+            result = strtod(exact, NULL);
             memcpy(&want, &result, 8);
             if (got != want) { fprintf(stderr, "pack %s: %016" PRIx64 " != %016" PRIx64 "\\n", line + 2, got, want); return 1; }
         } else {

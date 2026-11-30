@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "codeCommit": "39c727fef05f12e9497b38795a425fc0e914400a",
+  "trackedCleanAtReceipt": true,
+  "sourceManifest": "source-inputs.json",
+  "runs": [
+    {
+      "name": "compiler",
+      "command": "npm run test:compiler",
+      "counts": {
+        "tests": 86,
+        "pass": 86,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "log": "compiler.log",
+      "logBytes": 8241,
+      "logSha256": "a00e3e0f7bfb463b57fb67a35c6f9667b1f45416def0b1c6f62a5f50d0ac8150"
+    },
+    {
+      "name": "native-compiler-parity",
+      "command": "npm run test:compiler:parity",
+      "counts": {
+        "tests": 314,
+        "pass": 314,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "log": "native-compiler-parity.log",
+      "logBytes": 33993,
+      "logSha256": "07980ce5811ea63831bf61146dea70999c2bd5fc31b47f6d98435adf54f0574f"
+    },
+    {
+      "name": "wasm-compiler-parity",
+      "command": "npm run test:compiler:wasm-parity",
+      "counts": {
+        "tests": 272,
+        "pass": 272,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "log": "wasm-compiler-parity.log",
+      "logBytes": 30999,
+      "logSha256": "b474e5e2c39eefe4e3e415694601b89e23c933e5b631ab97e3ea7f207df26208"
+    },
+    {
+      "name": "vendor-export",
+      "command": "node .github/scripts/check-vendor-export.mjs",
+      "counts": {
+        "tests": 230,
+        "pass": 230,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0
+      },
+      "log": "vendor-export.log",
+      "logBytes": 21409,
+      "logSha256": "6ef3fc54144b71093a03b0ffd1368c6ef3b34b3b86c267d9490ab1c71987935a"
+    }
+  ],
+  "compilerTestCount": 672,
+  "vendorExport": {
+    "sourceTree": "a08ad992fc4c159a51b6c4fbe620a9415b788924",
+    "verifiedFiles": 411,
+    "excludedPrefixes": [
+      ".github/",
+      "tools/"
+    ],
+    "exitCode": 0
+  }
+}

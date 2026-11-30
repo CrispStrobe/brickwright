@@ -5,7 +5,8 @@ import vm from 'node:vm';
 
 import {asHeldLegacyPredecessor} from './helpers/held-legacy-concurrency.mjs';
 import {assertReviewedConcurrency} from './helpers/reviewed-concurrency-projections.mjs';
-const names = ["ack-z80-cpm", "arcade-controls", "basic-oracle", "build", "cycle-core-qualification", "debugger", "i80386-freedos-circuits-direct-actual", "i80386-hdd-gui-actual", "i80386-native-font-selection", "i8086-execution", "makecode-arcade-bases", "mobile", "model-measurements", "native-installed-qualification", "pascal-ack-image", "reference-qualified-instruments", "robot-lab-own-firmware", "robot-model-webkit-comparison", "rust-notices", "spike-linux-package", "target-performance", "tauri", "vendor-freshness"];
+import {compilerWorkflowBeforeReusableGroup, reusableCompilerNames} from './helpers/reviewed-reusable-compiler.mjs';
+const names = ["ack-z80-cpm", "arcade-controls", "basic-oracle", "build", "crispbasic", "cycle-core-qualification", "debugger", "i80386-freedos-circuits-direct-actual", "i80386-hdd-gui-actual", "i80386-native-font-selection", "i8086-execution", "makecode-arcade-bases", "mobile", "model-measurements", "native-installed-qualification", "pascal-ack-image", "reference-qualified-instruments", "robot-lab-own-firmware", "robot-model-webkit-comparison", "rust-notices", "spike-linux-package", "target-performance", "tauri", "vendor-freshness"];
 const labeled = new Set(['build','i80386-freedos-circuits-direct-actual','i80386-hdd-gui-actual','i80386-native-font-selection']);
 const labelSuffix = "-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && format('label-{0}', github.event.label.name) || 'code' }}";
 const expand = (text, github) => text.replace(/\$\{\{(.*?)\}\}/g, (_, expression) => String(vm.runInNewContext(expression, {github, format: (pattern, ...args) => pattern.replace(/\{(\d+)\}/g, (_, index) => String(args[index]))})));
@@ -15,14 +16,15 @@ const policy = (source, github) => {
     const cancel = /^  cancel-in-progress: (.*)$/m.exec(source)[1];
     return {group:expand(group,github).toLowerCase(),cancel:expand(cancel,github)==='true'};
 };
-function check(source, labels, admit = true, preserveMain = false) {
+function check(source, labels, admit = true, preserveMain = false, name) {
     // Build is checked by behavior, without freezing one expression spelling.
-    if (admit && !preserveMain) assertReviewedConcurrency(source,{labels});
+    if (admit && !preserveMain) assertReviewedConcurrency(compilerWorkflowBeforeReusableGroup(name, source),{labels});
+    const prefix = reusableCompilerNames.includes(name) ? name + '-' : '';
     const get = changes => policy(source,sample(changes));
     for (const event_name of ['push','pull_request']) {
         const a = get({event_name}), b = get({event_name,run_id:102});
         assert.equal(a.group,b.group,'newer same-ref code runs supersede');
-        assert.equal(a.group,'workflow-refs/heads/topic'+(labels?'-code':''),'eligible code retains exact parent group');
+        assert.equal(a.group,prefix+'workflow-refs/heads/topic'+(labels?'-code':''),'eligible code retains exact parent group within its callee namespace');
         assert.equal(a.cancel,true);
         assert.notEqual(a.group,get({event_name,ref:'refs/heads/other'}).group);
         assert.notEqual(a.group,get({event_name,workflow:'Other'}).group);
@@ -62,17 +64,17 @@ function check(source, labels, admit = true, preserveMain = false) {
 }
 for (const name of names) test(`${name}: event/ref isolation, pending preservation and supersession`,()=> {
     const source=readFileSync(new URL(`../.github/workflows/${name}.yml`,import.meta.url),'utf8');
-    check(source,labeled.has(name),true,name==='build');
+    check(source,labeled.has(name),true,name==='build',name);
     if (name !== 'build') for (const mutation of [
         source.replace(/^concurrency:/m, 'unreviewed-concurrency:'),
         source.replace('concurrency:\n', 'concurrency:\n  extra-policy: true\n'),
         source.replace(/^  cancel-in-progress:.*$/m, match=>match+'\n\n  extra-policy: true'),
         source.replace(/^  cancel-in-progress:.*$/m, match=>match+'\n\n# continuation\n\n  extra-policy: true'),
-    ]) assert.throws(()=>check(mutation,labeled.has(name),true,name==='build'),'closed policy mapping');
+    ]) assert.throws(()=>check(mutation,labeled.has(name),true,name==='build',name),'closed policy mapping');
     if (labeled.has(name)) {
         const mutation=source.replace(labelSuffix,'');
-        if (name !== 'build') assert.throws(()=>check(mutation,true),'label policy admission');
-        assert.throws(()=>check(mutation,true,false,name==='build'),'label partition behavior');
+        if (name !== 'build') assert.throws(()=>check(mutation,true,true,false,name),'label policy admission');
+        assert.throws(()=>check(mutation,true,false,name==='build',name),'label partition behavior');
     }
     for (const [title,mutation] of [
         ['old unsafe shared group',source.replace(/\$\{\{ !\(github.ref_type.*?\}\}/,'')],
@@ -84,7 +86,7 @@ for (const name of names) test(`${name}: event/ref isolation, pending preservati
         ['always cancel',source.replace(/^  cancel-in-progress:.*$/m,'  cancel-in-progress: true')],
         ['never supersede',source.replace(/^  cancel-in-progress:.*$/m,'  cancel-in-progress: false')],
         ['unbounded extra block',source+'\nconcurrency:\n'],
-    ]) {assert.notEqual(source,mutation,title); if (name !== 'build') assert.throws(()=>check(mutation,labeled.has(name)),title); if (title !== 'unbounded extra block') assert.throws(()=>check(mutation,labeled.has(name),false,name==='build'),title+' behavioral refusal');}
+    ]) {assert.notEqual(source,mutation,title); if (name !== 'build') assert.throws(()=>check(mutation,labeled.has(name),true,false,name),title); if (title !== 'unbounded extra block') assert.throws(()=>check(mutation,labeled.has(name),false,name==='build',name),title+' behavioral refusal');}
 });
 
 
@@ -103,7 +105,7 @@ test('current cycle and model isolation preserves their exact workflow/ref prede
     }
     for (const name of names) {
         const source = readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8');
-        assert.throws(() => assertReviewedConcurrency(source, {labels: labeled.has(name), profile: 'workflow-ref'}),
+        assert.throws(() => assertReviewedConcurrency(compilerWorkflowBeforeReusableGroup(name, source), {labels: labeled.has(name), profile: 'workflow-ref'}),
             'isolated workflow cannot enter old workflow/ref profile');
     }
     assert.throws(() => assertReviewedConcurrency('', {profile: 'unreviewed'}));

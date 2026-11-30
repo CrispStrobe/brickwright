@@ -45,6 +45,12 @@ async function build(t, source = expression) {
         'src/compiler/index.mjs': '/* exact compiler entry bytes */\nexport function compileSource() { return {c: "pinned"}; }\n',
         'src/compiler/runtime.mjs': '/* exact runtime bytes */\nexport const runtime = "int main(void) { return 0; }\\n";\n',
         'src/compiler/platform.mjs': '/* exact platform bytes */\nexport const platform = "native";\n',
+        'src/compiler/compact.mjs': '{}\n',
+        'src/compiler/compact-platforms.mjs': '{}\n',
+        'src/compiler/extended-platforms.mjs': '{}\n',
+        'src/compiler/freestanding-platforms.mjs': '{}\n',
+        'src/compiler/sdk-platform.mjs': '{}\n',
+        'src/compiler/sdk-boards.json': '{}\n',
         'src/source.mjs': '/* exact source module bytes */\nexport const source = "pinned source";\n',
         LICENSE: 'BSD-3-Clause synthetic packaging fixture\n'
     };
@@ -74,7 +80,7 @@ async function build(t, source = expression) {
     return {contents, lockPath, staged, output, neighbor};
 }
 
-test('production webpack preserves all five compiler files and its manifest byte for byte', async t => {
+test('production webpack preserves all compiler files and its manifest byte for byte', async t => {
     const f = await build(t);
     const destination = path.join(f.output, 'static/crispbasic-compiler');
     await packageCrispBasicCompiler({destination, lockPath: f.lockPath, check: true});
