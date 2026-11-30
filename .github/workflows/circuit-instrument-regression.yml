@@ -56,7 +56,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: CrispStrobe/bw-board
-          ref: 46cc8edcfe63fd3a3ec21458df32aec9c25e8b4b
+          ref: 7e7bd94db4299f1dfeab37d2febe0ee0679fda49
           path: admitted-sources/bw-board
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
