@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {kim1T} from './kim1-l10n.js';
-export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, commandPrompt, exportFiles, exportImage, encodeInput = line => line + '\r', maxInputLength = 126, title, inputLabel, help}) {
+export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, commandPrompt, exportFiles, exportImage,
+    captureImage = machine => machine.corshamDisk.exportFiles(), encodeInput = line => line + '\r', maxInputLength = 126, title, inputLabel, help}) {
     const {createKim1Machine, controlKim1Machine, stepKim1Machine} =
         await import(/* webpackChunkName: "bw-kim1-tty" */ 'bw-board/kim1-machine.js');
     const machine = createKim1Machine('; KIM-1 expanded RAM\n0200: EA');
@@ -72,7 +73,9 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
     return {
         title, inputLabel, help, focusOnOpen: true,
         exportFiles: exportFiles && (() => exportFiles(machine.corshamDisk.exportFiles())),
-        exportImage: exportImage && (() => exportImage(machine.corshamDisk.exportFiles(), () => !closed)),
+        exportImage: exportImage && (() => {
+            if (!closed) return exportImage(captureImage(machine, phase === 'ready'), () => !closed);
+        }),
         start () { if (!closed && timer === null && phase === 'monitor') schedule(); },
         subscribe (listener) {
             listeners.add(listener);

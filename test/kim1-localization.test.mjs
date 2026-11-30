@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {kim1T} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-l10n.js';
 
 const source = name => readFileSync(new URL(
@@ -25,18 +26,22 @@ test('KIM labels use regional German tags and preserve technical names and Engli
 });
 
 test('CP/M validation and real terminal options receive the selected locale', async () => {
-    const api = loadFactory('kim1-cpm65.js', {kim1T, createKim1Tty: options => options},
+    const api = loadFactory('kim1-cpm65.js', {kim1T, sha256Hex, createKim1Tty: options => options},
         ['readKim1CpmArchive', 'createKim1CpmTerminal']);
     await assert.rejects(api.readKim1CpmArchive('unknown', null), /pinned upstream ZIP/);
     await assert.rejects(api.readKim1CpmArchive('unknown', null, 'de'), /festgelegte Upstream-ZIP/);
     await assert.rejects(api.readKim1CpmArchive('sdshield',
         {size: 514318, arrayBuffer: async () => new ArrayBuffer(1)}, 'de'), /Prüfsumme/);
-    const media = {profile: {label: 'Corsham DSK', mount: 'mountCorshamDisk'}, program: 'boot', disk: new Uint8Array()};
+    const media = {profile: {id: 'sdshield', label: 'Corsham DSK', mount: 'mountCorshamDisk'}, program: 'boot', disk: new Uint8Array()};
     const german = api.createKim1CpmTerminal(media, 'de-DE');
     assert.equal(german.locale, 'de-DE');
     assert.equal(german.title, 'CP/M-65 · Corsham DSK');
     assert.equal(german.inputLabel, 'CP/M-65-Befehl');
     assert.match(german.help, /Warte auf A>/);
+    const image = Uint8Array.of(41);
+    const mounted = {corshamDisk: {image}};
+    assert.throws(() => german.captureImage(mounted, false), /Eingabeaufforderung/);
+    assert.equal(german.captureImage(mounted, true), image);
     const english = api.createKim1CpmTerminal(media);
     assert.equal(english.inputLabel, 'CP/M-65 command');
     assert.match(english.help, /Wait for A>/);
