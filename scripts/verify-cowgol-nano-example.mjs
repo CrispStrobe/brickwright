@@ -75,7 +75,34 @@ try {
     await gallery.getByTestId('bw-catalog-item').filter({hasText: 'Choose a response'}).click();
     assert.match(switchPrompt, /Scratch stage.*Arduino Nano/);
     assert.equal(await machine.inputValue(), 'arduino-nano');
-    console.log('Choose a response retained Arduino Nano, compiled native firmware, and printed below limit.');
+    const profile = page.getByTestId('bw-cowgol-profile');
+    const otherMachines = profile.locator('optgroup[label="Other machines"]');
+    assert.equal(await profile.inputValue(), 'bw-cowgol-native-run');
+    const stage = otherMachines.locator('option[value="machine:"]');
+    const z80 = otherMachines.locator('option[value="machine:z80"]');
+    assert.equal(await stage.isDisabled(), true);
+    assert.equal(await z80.isDisabled(), true);
+    await profile.selectOption('__all_profiles__');
+    assert.equal(await machine.inputValue(), 'arduino-nano');
+    assert.equal(await profile.inputValue(), 'bw-cowgol-native-run');
+    assert.equal(await stage.isEnabled(), true);
+    assert.equal(await z80.isEnabled(), true);
+
+    const source = await page.locator('.cm-content').innerText();
+    declineSwitch = false;
+    await profile.selectOption('machine:z80');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === 'z80');
+    assert.equal(await page.locator('.cm-content').innerText(), source);
+    assert.equal(await profile.locator('option[value="cowgol-cpm-8080"]').count(), 1);
+    assert.equal(await stage.isDisabled(), true);
+    await profile.selectOption('__all_profiles__');
+    await profile.selectOption('machine:');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === '');
+    assert.equal(await page.locator('.cm-content').innerText(), source);
+    for (const cpu of ['z80', 'i8080']) {
+        assert.equal(await profile.locator(`option[value="bw-cowgol-in-app-${cpu}-cpm"]`).count(), 1);
+    }
+    console.log('Cowgol ran on Nano and kept its source when profiles switched explicitly to Z80 and Scratch stage.');
 } finally {
     await browser.close();
 }
