@@ -270,16 +270,16 @@ export const libraryMedia = [
         revision: 'ac3da4ed3ba0d79168903062dbef6667c361c614'}
 ];
 
-export async function readMediaManifest (url) {
-    const response = await fetch(url, {redirect: 'error'});
+export async function readMediaManifest (url, {signal} = {}) {
+    const response = await fetch(url, {redirect: 'error', signal});
     if (!response.ok) throw new Error(`Manifest HTTP ${response.status}`);
     return response.json();
 }
 
-export async function openLibraryMedia (item) {
+export async function openLibraryMedia (item, {signal} = {}) {
     const baseUrl = mediaDirectory(item);
     const source = new URL('brickwright-media.json', baseUrl).href;
-    const manifest = await readMediaManifest(source);
+    const manifest = await readMediaManifest(source, {signal});
     // ACK's pinned manifest predates the license field. Its sibling COPYING.ACK
     // and the per-program hashes were reviewed when these entries were admitted.
     const reviewedLegacyLicense = item.project === 'ack' && item.licenseFile === 'COPYING.ACK' &&
@@ -356,19 +356,19 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal) {
     });
 }
 
-export async function readKim1LibraryTape (item) {
+export async function readKim1LibraryTape (item, {signal} = {}) {
     const {preset, file, sha256, image} = item.kim1Tape;
     const directory = mediaDirectory(item);
-    const load = asset => defaultImageFetcher({url: new URL(asset.file, directory).href, sha256: asset.sha256});
+    const load = asset => defaultImageFetcher({url: new URL(asset.file, directory).href, sha256: asset.sha256}, {signal});
     const [tape, mounted] = await Promise.all([load({file, sha256}), image && load(image)]);
     return {preset, title: item.title, program: new TextDecoder('utf-8', {fatal: true}).decode(tape.bytes),
         image: mounted?.bytes};
 }
 
-export async function readLibraryCode (item) {
+export async function readLibraryCode (item, {signal} = {}) {
     if (!item.code) return null;
     const url = new URL(item.code.path, mediaDirectory(item));
-    const response = await fetch(url, {redirect: 'error'});
+    const response = await fetch(url, {redirect: 'error', signal});
     if (!response.ok) throw new Error(`Source HTTP ${response.status}`);
     return {language: item.code.language, text: await response.text(), title: item.title,
         machine: item.machine, url: url.href, compilerTarget: item.code.compilerTarget, dosSourceName: item.code.dosSourceName};

@@ -7,8 +7,10 @@ import {ACK_SOURCE_LANGUAGES, isAckSourceLanguage} from '../../overlay/scratch-g
 import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
 import {balancedFrom} from './js-scope.mjs';
-import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines}
-    from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {
+    basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileAvailable,
+    hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines
+} from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
 import {validateCrispBasicPseudocode, crispBasicModeError}
@@ -87,7 +89,8 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
     const classifier = source.indexOf('const classifyConversionWarnings = warnings => {');
     const classifyConversionWarnings = classifier < 0 ? undefined : new Function(`return ${
         source.slice(source.indexOf('warnings =>', classifier), source.indexOf('\n};\n', classifier) + 2)};`)();
-    const environment = {...documentApi, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor, basicProfileChoices,
+    const environment = {...documentApi, LANG_LABEL: codeDocumentLabels, basicProfileFor, basicProfilesFor,
+        basicProfileChoices, basicProfileAvailable,
         ...(classifyConversionWarnings ? {classifyConversionWarnings} : {}),
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).

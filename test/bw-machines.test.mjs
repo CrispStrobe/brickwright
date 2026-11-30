@@ -653,6 +653,45 @@ test('the mirror survives a video() that returns null or throws', () => {
 
 // ── 7. runMachineConfig: boot a config via the media-load event ───────────────
 
+test('cancelling a machine launch aborts its boot and companion downloads', async t => {
+    const config = freedos386Config();
+    for (const slot of Object.values(config.slots)) slot.url = new URL(slot.url).pathname;
+    const controller = new AbortController();
+    const {signal} = controller;
+    const requests = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        requests.push({url, cancellable: opts?.signal === signal});
+        if (!opts?.signal) return Promise.resolve(new Response(Uint8Array.of(0)));
+        return new Promise((resolve, reject) => {
+            opts.signal.addEventListener('abort', () => reject(opts.signal.reason), {once: true});
+        });
+    });
+    const run = runMachineConfig(config, {signal, dispatch: () => assert.fail('cancelled launch dispatched')});
+    controller.abort();
+    assert.equal((await run).mode, 'cancelled');
+    assert.deepEqual(requests, ['/freedos-hd.img', '/bochs-bios.bin', '/seavgabios.bin']
+        .map(url => ({url, cancellable: true})));
+});
+
+test('cancelling media activation preserves the abort reason while loading a mounted file', async () => {
+    const config = fromMediaManifest({
+        machine: 'z80', slots: {cpmsys: 'basic.com'}, mount: {'NOTES.TXT': 'notes.txt'}
+    });
+    const controller = new AbortController();
+    const {signal} = controller;
+    const reason = Object.freeze(new Error('machine launch cancelled'));
+    await assert.rejects(activateConfig(config, {
+        signal,
+        fetcher: async (ref, options) => {
+            if (ref.url === 'basic.com') return {bytes: Uint8Array.of(0xc9)};
+            assert.equal(ref.url, 'notes.txt');
+            assert.equal(options?.signal, signal);
+            controller.abort(reason);
+            throw reason;
+        }
+    }), error => error === reason);
+});
+
 test('runMachineConfig boots a functional config and carries its screen widget', async () => {
     const {fetcher} = stubFetcher();
     const dispatched = [];

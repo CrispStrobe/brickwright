@@ -163,6 +163,269 @@ test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', asy
     renderer.unmount();
 });
 
+test('closing Machines during a wired lesson download leaves the circuit alone', async t => {
+    const MachineManager = await loadManager();
+    const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/z80-acia-echo.bin', import.meta.url));
+    let finishDownload;
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        if (url === 'examples/index.json') return Promise.resolve(Response.json({examples: []}));
+        assert.equal(url, 'static/roms/z80-acia-echo.bin');
+        signal = opts?.signal;
+        return new Promise(resolve => { finishDownload = () => resolve(new Response(rom)); });
+    });
+    const opened = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onOpenExample: (...args) => { opened.push(args); }, onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-lesson-id': 'lesson-z80-acia-echo'});
+        const button = row.findByProps({'data-testid': 'bw-mm-lesson-wired'});
+        let launch;
+        act(() => { launch = button.props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishDownload(); await launch; });
+        assert.equal(opened.length, 0);
+        assert.equal(closes, 1);
+        assert.equal(signal?.aborted, true);
+
+        await act(async () => {
+            launch = button.props.onClick();
+            finishDownload();
+            await launch;
+        });
+        assert.equal(opened.length, 1);
+        assert.equal(opened[0][0], 'z80-bench');
+        assert.deepEqual(opened[0][2].circuitFirmware.bytes, new Uint8Array(rom));
+        assert.equal(closes, 2);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('closing Machines cancels a library guest’s manifest and source downloads', async t => {
+    const MachineManager = await loadManager();
+    const pending = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        const path = String(url);
+        const response = path.endsWith('/brickwright-media.json')
+            ? Response.json({machine: 'z80', license: 'BSD-2-Clause', slots: {com: 'sieve.com'}})
+            : new Response('int main(void) { return 0; }');
+        return new Promise(resolve => {
+            pending.push({path, signal: opts?.signal, finish: () => resolve(response)});
+        });
+    });
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onRun: (config, opts) => { runs.push({config, opts}); }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'cpm-software'});
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        assert.deepEqual(pending.map(request => request.path.split('/').pop()), ['brickwright-media.json', 'sieve.c']);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            pending.forEach(request => request.finish());
+            await launch;
+        });
+        assert.equal(runs.length, 0);
+        assert.ok(pending.every(request => request.signal?.aborted));
+
+        pending.length = 0;
+        await act(async () => {
+            launch = run.props.onClick();
+            pending.forEach(request => request.finish());
+            await launch;
+        });
+        assert.equal(runs.length, 1);
+        assert.equal(runs[0].config.machine, 'z80');
+        assert.equal(runs[0].opts.code.text, 'int main(void) { return 0; }');
+        assert.equal(runs[0].opts.signal.aborted, false);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('closing Machines cancels both stages of a wired library download', async t => {
+    const MachineManager = await loadManager();
+    const manifests = [];
+    const roms = [];
+    let holdRom = false;
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        const path = String(url);
+        if (path === 'examples/index.json') return Promise.resolve(Response.json({examples: []}));
+        if (path.endsWith('/brickwright-media.json')) {
+            return new Promise(resolve => {
+                manifests.push({signal: opts?.signal, finish: () => resolve(Response.json({
+                    machine: 'eater6502', license: 'LicenseRef-Public-Domain', slots: {rom: 'tali.bin'}
+                }))});
+            });
+        }
+        assert.match(path, /\/tali-forth-65c02\/tali\.bin$/);
+        const response = new Response(null, {status: 404});
+        if (!holdRom) {
+            roms.push({signal: opts?.signal});
+            return Promise.resolve(response);
+        }
+        return new Promise(resolve => {
+            roms.push({signal: opts?.signal, finish: () => resolve(response)});
+        });
+    });
+    let opens = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
+            onOpenExample: () => { opens++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'tali-forth-65c02'});
+        const run = row.findByProps({'data-testid': 'bw-mm-media-wired'});
+        const close = renderer.root.findByProps({'data-testid': 'bw-mm-close'});
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        act(() => close.props.onClick());
+        await act(async () => { manifests[0].finish(); await launch; });
+        assert.equal(roms.length, 0, 'a late manifest must not start a ROM download');
+        assert.equal(manifests[0].signal?.aborted, true);
+
+        holdRom = true;
+        act(() => { launch = run.props.onClick(); });
+        await act(async () => { manifests[1].finish(); });
+        assert.equal(roms.length, 1);
+        assert.equal(roms[0].signal, manifests[1].signal);
+        act(() => close.props.onClick());
+        await act(async () => { roms[0].finish(); await launch; });
+        assert.equal(roms[0].signal?.aborted, true);
+        assert.equal(opens, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('closing Machines cancels both KIM-1 tape and disk image requests', async t => {
+    const MachineManager = await loadManager();
+    const pending = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        if (url === 'examples/index.json') return Promise.resolve(Response.json({examples: []}));
+        return new Promise(resolve => {
+            pending.push({url, signal: opts?.signal, finish: () => resolve(new Response(null, {status: 404}))});
+        });
+    });
+    let opens = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'kim1', locale: 'en',
+            onOpenExample: () => { opens++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'kim1-expansion-demos/sd-read'});
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        assert.equal(pending.length, 2);
+        assert.match(pending[0].url, /\/sd-read\.ptp$/);
+        assert.match(pending[1].url, /\.img$/);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            pending.forEach(request => request.finish());
+            await launch;
+        });
+        assert.equal(pending[0].signal, pending[1].signal);
+        assert.equal(pending[0].signal?.aborted, true);
+        assert.equal(opens, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('closing Machines cancels both ACE KIM firmware downloads', async t => {
+    const MachineManager = await loadManager();
+    const downloads = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => new Promise(resolve => {
+        downloads.push({url, signal: opts?.signal, finish: () => resolve(new Response(null, {status: 404}))});
+    }));
+    let runs = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'kim1', locale: 'en',
+            onRunAceKim: () => { runs++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'ace-kim'});
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        assert.deepEqual(downloads.map(({url}) => url.split('/').pop()), ['bios.rom', 'kc-monitor.rom']);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            downloads.forEach(download => download.finish());
+            await launch;
+        });
+        assert.ok(downloads.every(({signal}) => signal?.aborted));
+        assert.equal(runs, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
+test('closing Machines during the xKIM ROM read skips the remaining local files', async () => {
+    const MachineManager = await loadManager();
+    let finishRom;
+    let fileReads = 0;
+    let runs = 0;
+    const rom = {size: 8192, arrayBuffer: () => new Promise(resolve => {
+        finishRom = () => resolve(new ArrayBuffer(8192));
+    })};
+    const file = {name: 'HELLO.TXT', size: 1, arrayBuffer: async () => {
+        fileReads++;
+        return Uint8Array.of(65).buffer;
+    }};
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'kim1', locale: 'en',
+            onRunKim1Tty: () => { runs++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-testid': 'bw-mm-xkim'});
+        act(() => {
+            row.findByProps({'aria-label': 'xKIM ROM'}).props.onChange({target: {files: [rom]}});
+            row.findByProps({'aria-label': 'xKIM Corsham files'}).props.onChange({target: {files: [file]}});
+        });
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishRom(); await launch; });
+        assert.equal(fileReads, 0);
+        assert.equal(runs, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /aborted/i);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
