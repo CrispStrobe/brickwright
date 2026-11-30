@@ -253,6 +253,29 @@ try {
     null, {timeout: 5000, polling: 'raf'});
     record('closing 8255 PC0 makes the program drive PA0..PA3 high', true);
 
+    const rightPane = page.getByTestId('bw-right-pane-view');
+    const showRightPane = async label => {
+        if (await rightPane.isVisible()) await rightPane.selectOption({label});
+        else await page.getByRole('button', {name: label, exact: true}).click();
+    };
+    await showRightPane('Debugger');
+    const debuggerPC0 = page.locator('[data-testid^="bw-switch-"][data-testid$="-c-0"]:visible');
+    await debuggerPC0.waitFor();
+    record('Debugger reads the PC0 switch closed in Controller',
+        await debuggerPC0.getAttribute('aria-pressed') === 'true');
+    record('Debugger disables switches on the programmed 8255 output port',
+        await page.locator('[data-testid^="bw-switch-"][data-testid$="-a-0"]:visible').isDisabled());
+    await debuggerPC0.click();
+    await showRightPane('Controller');
+    await surface.selectOption('widgets');
+    await pc0.waitFor();
+    record('Controller reads the PC0 switch opened in Debugger',
+        await pc0.getAttribute('aria-pressed') === 'false');
+    await page.waitForFunction(() => {
+        const output = document.querySelector('[data-testid="bw-ctl-bargraph-PC GPIO"]');
+        return output && (Number(output.textContent) & 0x0f) === 0;
+    }, null, {timeout: 5000, polling: 'raf'});
+
     // Open the real Settings surface. The lab must not replace or mutate the
     // paused project target while its private CPUs execute bundled programs.
     const projectState = await page.evaluate(() => {

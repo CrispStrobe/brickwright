@@ -318,8 +318,13 @@ class DebugPanel extends React.Component {
         };
         this._setInputFn = (chip, port, bit, level) => {
             const r = this.state.runner;
-            return r && typeof r.setInput === 'function'
+            const accepted = r && typeof r.setInput === 'function'
                 ? r.setInput(chip, port, bit, level) : false;
+            if (accepted !== false) {
+                this._updatePcController?.(r);
+                this.forceUpdate();
+            }
+            return accepted;
         };
     }
 
@@ -1371,6 +1376,7 @@ class DebugPanel extends React.Component {
         const {gpio} = runner.i8086MediaIo;
         const blinkBoard = gpio && blinkLed ? runner.board() : null;
         const wiredBlinkLed = blinkBoard?.parts?.some(part => part.id === 'led0' && part.kind === 'led');
+        let syncPcSwitch;
         const created = new Set();
         const add = (name, type, config, layout) => {
             if (panel.getWidget(name)) return;
@@ -1388,17 +1394,34 @@ class DebugPanel extends React.Component {
             if (input && runner.setInput && !runner.board()) {
                 const name = 'PC switch';
                 add(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
-                const onInput = (kind, event) => {
-                    if (kind === 'input' && event.name === name) {
-                        runner.setInput(input.chip, input.port, 0, event.pressed ? 0 : 1);
-                    }
-                };
-                panel.addListener(onInput);
-                this._removePcSwitch = () => panel.removeListener(onInput);
+                if (created.has(name)) {
+                    const portState = () => runner.outputs().find(port => port.chip === input.chip && port.port === input.port);
+                    let syncing = false;
+                    syncPcSwitch = () => {
+                        const widget = panel.getWidget(name);
+                        if (widget?.type !== 'button' || !widget.config.toggle) return;
+                        const port = portState();
+                        const closed = Boolean(port && !(port.dir & 1) && !(port.pins & 1));
+                        if (widget.state.pressed === closed) return;
+                        syncing = true;
+                        try { panel.setButtonInput(name, true); }
+                        finally { syncing = false; }
+                    };
+                    const onInput = (kind, event) => {
+                        if (syncing || kind !== 'input' || event.name !== name) return;
+                        const port = portState();
+                        if (port && !(port.dir & 1)) runner.setInput(input.chip, input.port, 0, event.pressed ? 0 : 1);
+                        syncPcSwitch();
+                        this.forceUpdate();
+                    };
+                    panel.addListener(onInput);
+                    this._removePcSwitch = () => panel.removeListener(onInput);
+                }
             }
         }
         this._updatePcController = active => {
             if (active !== runner) return;
+            syncPcSwitch?.();
             if (gpio && panel.getWidget('PC GPIO')?.type === 'bargraph') {
                 let mask;
                 if (wiredBlinkLed) {
@@ -2568,6 +2591,7 @@ class DebugPanel extends React.Component {
                         <React.Suspense fallback={null}>
                             <SwitchPanel
                                 inputs={this.state.runner.inputs}
+                                pinStates={this._outputsFn()}
                                 setInputFn={this._setInputFn}
                             />
                         </React.Suspense>
