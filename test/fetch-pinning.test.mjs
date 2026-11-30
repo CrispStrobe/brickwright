@@ -820,13 +820,6 @@ const CENSUS = [
         why: 'Publisher link for the manually imported original DOS binaries.'
     },
     {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/sudoku86.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3/GEMAPPS/GEMSYS/CTMOUSE.EXE',
-        class: 'content-hash',
-        why: 'The reviewed CuteMouse binary uses the immutable commit and is hashed before guest launch.'
-    },
-    {
         file: 'test/machine-library-launch.test.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/pdos86/flop360.img',
@@ -907,13 +900,6 @@ const CENSUS = [
         text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/',
         class: 'sha-const',
         why: 'The archive and source links share an immutable tree. Guest setup also verifies the uploaded DOS archive.'
-    },
-    {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/sudoku86.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3/GEMAPPS/GEMSYS/CTMOUSE.EXE',
-        class: 'sha-const',
-        why: 'The Sudoku86 mouse driver fetch uses a full commit and a reviewed SHA-256.'
     },
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/tpasm-dos.js',

@@ -460,7 +460,7 @@ test('the DOS GIF lesson requires the two pinned, user-supplied ZIPs', async () 
     await assert.rejects(createGifsicleMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
 
-test('ImgEdit mounts its own 24x24 indexed sprite and requires the mouse driver ZIP', async () => {
+test('ImgEdit mounts a 24x24 sprite and can download the mouse driver', async () => {
     const {createImgEditMachine, imgEditStarterBmp} = await import('../overlay/scratch-gui/src/lib/bw-machines/imgedit-dos.js');
     const item = libraryMedia.find(entry => entry.id === 'imgedit-dos');
     assert.equal(item.machine, 'i80386');
@@ -468,6 +468,7 @@ test('ImgEdit mounts its own 24x24 indexed sprite and requires the mouse driver 
     assert.equal(item.freedosGuest, createImgEditMachine);
     assert.equal(item.guestPackage.localOnly, true);
     assert.equal(item.guestFile.required, true);
+    assert.equal(item.guestFile.optionalWithDownloads, true);
     await assert.rejects(createImgEditMachine(new Blob()), /Choose 120m\/x86BOOT.img/);
 
     const bmp = imgEditStarterBmp();

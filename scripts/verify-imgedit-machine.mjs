@@ -6,7 +6,9 @@ import {imgEditStarterBmp} from '../overlay/scratch-gui/src/lib/bw-machines/imge
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, floppy, archive, mouseDriver] = process.argv.slice(2);
-assert.ok(url && floppy && archive && mouseDriver, 'Pass the app URL, FreeDOS 1.4, ImgEdit ZIP and CuteMouse ZIP.');
+const hosted = floppy === '--hosted';
+assert.ok(url && floppy && archive && (hosted || mouseDriver),
+    'Pass the app URL, --hosted, and the ImgEdit ZIP, or pass the app URL and the three local files.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const page = await browser.newPage({viewport: {width: 1550, height: 980}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(120000);
@@ -67,11 +69,22 @@ try {
     const row = dialog.locator('[data-machine-media="imgedit-dos"]');
     const run = row.getByRole('button', {name: 'Run', exact: true});
     assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
     await row.getByTestId('bw-mm-freedos-guest-package').setInputFiles(archive);
-    assert.ok(await run.isDisabled());
-    await row.getByTestId('bw-mm-cutemouse-package').setInputFiles(mouseDriver);
-    await run.click();
+    if (hosted) {
+        assert.ok(await run.isEnabled());
+        const [boot, mouse] = await Promise.all([
+            page.waitForResponse(/\/freedos-1200[.]img$/),
+            page.waitForResponse(/\/cutemouse[.]zip$/),
+            run.click()
+        ]);
+        assert.ok(boot.ok() && mouse.ok());
+    } else {
+        await row.getByTestId('bw-mm-freedos-guest-media').setInputFiles(floppy);
+        const optional = row.getByTestId('bw-mm-cutemouse-package');
+        if (!await optional.isVisible()) await row.getByTestId('bw-mm-item-info').click();
+        await optional.setInputFiles(mouseDriver);
+        await run.click();
+    }
     await dialog.waitFor({state: 'hidden'});
     await canvas.waitFor();
     await waitPreview(0);

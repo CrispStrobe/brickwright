@@ -59,7 +59,7 @@ const T = {
         tpasmHelp: 'Edit the 6502 source in Code and assemble it in FreeDOS. Download PROG.HEX in Controller, then open it in the KIM-1 Code tab.',
         grafx2Tile: 'Saved TILE.BMP (optional)',
         grafx2Help: 'Choose a color and paint in Controller. Right-click the disk icon and confirm to save, then download TILE.BMP. Select it here to continue editing.',
-        imgEditHelp: 'Draw on DOT.BMP with the Controller mouse. Choose File → Save in ImgEdit, then Save image in Controller.',
+        imgEditHelp: 'Provide the original ImgEdit ZIP. When downloads are enabled, FreeDOS and the mouse driver are available from Media Lab. Draw on DOT.BMP with the Controller mouse. Choose File → Save in ImgEdit, then Save image in Controller.',
         cuteMousePackage: 'CuteMouse ZIP',
         gifsicleHelp: 'Controller builds DEMO.GIF with two frame delays. Use Save image to keep it.',
         cwsdpmiPackage: 'CWSDPMI ZIP',
@@ -83,6 +83,7 @@ const T = {
         localFloppyOverride: 'Local image (optional)',
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
+        localMediaOverride: 'optional local override',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
@@ -121,7 +122,7 @@ const T = {
         tpasmHelp: 'Bearbeite den 6502-Quelltext im Code-Tab und assembliere ihn in FreeDOS. Lade PROG.HEX im Controller herunter und öffne die Datei im KIM-1-Code-Tab.',
         grafx2Tile: 'Gespeicherte TILE.BMP (optional)',
         grafx2Help: 'Wähle im Controller eine Farbe und zeichne. Klicke mit der rechten Maustaste auf das Diskettensymbol und bestätige. Lade TILE.BMP herunter, um die Datei hier weiterzubearbeiten.',
-        imgEditHelp: 'Zeichne mit der Controller-Maus auf DOT.BMP. Wähle in ImgEdit File → Save und dann im Controller Abbild speichern.',
+        imgEditHelp: 'Wähle das originale ImgEdit-ZIP. Bei erlaubten Downloads kommen FreeDOS und der Maustreiber aus dem Media Lab. Zeichne mit der Controller-Maus auf DOT.BMP. Wähle in ImgEdit File → Save und dann im Controller Abbild speichern.',
         cuteMousePackage: 'CuteMouse ZIP',
         gifsicleHelp: 'Im Controller entsteht DEMO.GIF mit zwei Bildlaufzeiten. Speichere anschließend das Abbild.',
         cwsdpmiPackage: 'CWSDPMI ZIP',
@@ -145,6 +146,7 @@ const T = {
         localFloppyOverride: 'Lokales Abbild (optional)',
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
+        localMediaOverride: 'optionale lokale Datei',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
@@ -726,6 +728,16 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !autoGuest);
                                             const needsFloppy = !autoGuest && !autoGuestBoot &&
                                                 (item.freedosGuest || (item.localFloppy && !autoFloppy));
+                                            const optionalHostedInput = input => mediaAllowed && input.optionalWithDownloads;
+                                            const renderInput = input => <label style={fieldsStyle} key={input.testId}>
+                                                {t(input.label)}{optionalHostedInput(input) ? ` (${t('localMediaOverride')})` : ''}{' '}
+                                                <input type="file" accept={input.accept} data-testid={input.testId}
+                                                    disabled={launching !== null}
+                                                    onChange={event => {
+                                                        const file = event.target.files?.[0] || null;
+                                                        setGuestFiles(current => ({...current, [`${item.id}/${input.testId}`]: file}));
+                                                    }} />
+                                            </label>;
                                             const fileInputs = <>
                                                 {(item.freedosGuest || item.localFloppy) && <label style={fieldsStyle}>
                                                     {autoFloppy || autoGuestBoot ? t('localFloppyOverride') : item.localFloppy?.name || t('freedosMedia')}{' '}
@@ -745,14 +757,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             setGuestPackages(current => ({...current, [item.id]: selected}));
                                                         }} />
                                                 </label>}
-                                                {inputs.map(input => <label style={fieldsStyle} key={input.testId}>{t(input.label)}{' '}
-                                                    <input type="file" accept={input.accept} data-testid={input.testId}
-                                                        disabled={launching !== null}
-                                                        onChange={event => {
-                                                            const file = event.target.files?.[0] || null;
-                                                            setGuestFiles(current => ({...current, [`${item.id}/${input.testId}`]: file}));
-                                                        }} />
-                                                </label>)}
+                                                {inputs.filter(input => autoGuest || !optionalHostedInput(input)).map(renderInput)}
                                             </>;
                                             return <MachineEntry key={item.id} title={item.title} infoPrefix={infoPrefix}
                                             rowAttributes={{'data-machine-media': item.id}}
@@ -782,14 +787,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 </div>) : item.licenseFile ? <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                     {item.license}
                                                 </a> : (/^de/i.test(locale) ? `Lizenz · ${item.license}` : `License · ${item.license}`)}
-                                                {autoGuest && fileInputs}
+                                                {autoGuest ? fileInputs : inputs.filter(optionalHostedInput).map(renderInput)}
                                             </>}
                                             actions={<>
                                                 {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
                                                         item.kim1Tape ? !onOpenExample : item.kim1Basic ? !onRunKim1Tty : !item.benchmark && !onRun) ||
                                                         (needsFloppy && !guestMedia[item.id]) || (!autoGuest && ((item.guestPackage && !guestPackages[item.id]) ||
-                                                            inputs.some((input, index) => input.required && !selectedFiles[index])))} style={btn}
+                                                            inputs.some((input, index) => input.required && !optionalHostedInput(input) && !selectedFiles[index])))} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',
