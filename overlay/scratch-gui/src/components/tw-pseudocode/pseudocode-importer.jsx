@@ -1462,7 +1462,7 @@ class PseudocodeImporter extends React.Component {
             compactChrome: false,
             basicOptionsCollapsed: false,
             basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false,
-            pythonOptionsCollapsed: false,
+            pythonOptionsCollapsed: false, profileMachineOverride: null,
             pythonProfileOverride: false,
             pythonRunProfile: (() => {
                 try { return localStorage.getItem('bw-python-run-profile'); } catch { return null; }
@@ -9655,7 +9655,7 @@ ${document.code}` : document.code;
             ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
             basicProfileOverride: false, pythonProfileOverride: false, machineModeOverride: false,
-            languageModeOverride: false, langMenuOpen: false,
+            languageModeOverride: false, profileMachineOverride: null, langMenuOpen: false,
             basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
             basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
@@ -10797,9 +10797,21 @@ ${document.code}` : document.code;
         const language = this.state.lang;
         const genericProfiles = primary.run.length > 0 ? primary.run :
             primary.download.filter(option => option.id !== 'source');
+        const machineProfiles = !machine && !['basic', 'asm', 'python', 'pseudocode'].includes(language) ?
+            [{id: '', label: this.L.noChips}, ...DEVICE_GROUPS.flatMap(group => group.devices)]
+                .filter(device => device.id !== (codeDevice || '') && this.machinePermitsEditorMode(device.id))
+                .filter(({id}) => {
+                    if (language === 'cowgol') return id ? cowgolCompilerAvailable(cowgolTargetForDevice(id)) :
+                        COWGOL_IN_APP_TARGETS.some(cowgolInAppAvailable);
+                    if (isAckSourceLanguage(language)) return id ? ackRouteAvailable(language, id) :
+                        ackInAppRoutes(language).length > 0;
+                    return Boolean(id) || codeRunsInApp(language);
+                })
+                .map(device => ({id: `machine:${device.id}`, label: device.label, otherMachine: true})) : [];
         const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
-            !machine && (language === 'c' || language === 'javascript' ||
-                (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ? language : null;
+            !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
+                isAckSourceLanguage(language) || (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ?
+                language : null;
         const profileName = {basic: 'BASIC', asm: 'ASM', python: 'Python', c: 'C', javascript: 'JavaScript'}[profileKind] ||
             LANG_LABEL[profileKind];
         const collapseKey = `${profileKind}OptionsCollapsed`;
@@ -10983,45 +10995,50 @@ ${document.code}` : document.code;
                         )}
             </>;
         };
+        const profileMachineOverride = this.state.profileMachineOverride === language;
+        const renderRuntimeProfileChoices = profiles => renderProfileChoices(
+            [...profiles, ...machineProfiles], option => !option.otherMachine,
+            option => <option key={option.id} value={option.id}
+                disabled={option.otherMachine && !profileMachineOverride}>{option.label}</option>, profileMachineOverride
+        );
+        const selectRuntimeProfile = (selected, chooseProfile) => {
+            if (selected === '__all_profiles__') {
+                this.setState({profileMachineOverride: profileMachineOverride ? null : language});
+                return;
+            }
+            if (selected.startsWith('machine:')) {
+                if (!profileMachineOverride || !machineProfiles.some(profile => profile.id === selected)) return;
+                const device = selected.slice('machine:'.length);
+                recordDiagnostic('code', 'profile machine selection requested', {
+                    from: codeDevice || 'scratch-stage', machine: device || 'scratch-stage', language
+                });
+                this.setState({profileMachineOverride: null});
+                return this.setDevice(device || null);
+            }
+            chooseProfile(selected);
+        };
         const renderRuntimeOptions = menu => language === 'javascript' ? <>
             <label title={this.L.jsGenerationHint}>
                 {this.L.profile}{' '}
                 <select data-testid="bw-js-execution-target" value={this.state.jsExecution} disabled={this.state.busy}
-                    onChange={e => this.setGenOpt({jsExecution: e.target.value})}>
-                    <option value="classic">{this.L.jsClassic}</option>
-                    <option value={OWNED_CONSOLE_EXECUTION}>{this.L.jsConsole}</option>
+                    onChange={e => selectRuntimeProfile(e.target.value, jsExecution => this.setGenOpt({jsExecution}))}>
+                    {renderRuntimeProfileChoices([
+                        {id: 'classic', label: this.L.jsClassic},
+                        {id: OWNED_CONSOLE_EXECUTION, label: this.L.jsConsole}
+                    ])}
                 </select>
             </label>
             {showDriverOptions && renderDriverOptions()}
         </> : (() => {
             const key = primary.run.length ? runChoiceKey : 'download:' + language + ':' + (codeDevice || '');
             const choice = actionChoice(key, genericProfiles);
-            const otherMachines = language === 'c' ? [
-                {id: '', label: this.L.noChips}, ...DEVICE_GROUPS.flatMap(group => group.devices)
-            ].filter(device => device.id !== (codeDevice || '') && this.machinePermitsEditorMode(device.id)) : [];
             return <>
                 <label>{this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
-                        disabled={this.state.busy || this.state.running || (!choice && !otherMachines.length)}
-                        onChange={event => {
-                            const selected = event.target.value;
-                            if (selected === '__all_profiles__') {
-                                this.setState(state => ({cProfileOverride: !state.cProfileOverride}));
-                            } else if (selected.startsWith('machine:')) {
-                                this.setState({cProfileOverride: false});
-                                this.setDevice(selected.slice('machine:'.length) || null);
-                            } else {
-                                chooseAction(key, selected);
-                            }
-                        }}>
+                        disabled={this.state.busy || this.state.running || (!choice && !machineProfiles.length)}
+                        onChange={event => selectRuntimeProfile(event.target.value, selected => chooseAction(key, selected))}>
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
-                        {renderProfileChoices([
-                            ...genericProfiles, ...otherMachines.map(device => ({
-                                id: `machine:${device.id}`, label: device.label, otherMachine: true
-                            }))
-                        ], option => !option.otherMachine, option => <option key={option.id} value={option.id}
-                            disabled={option.otherMachine && !this.state.cProfileOverride}>{option.label}</option>,
-                        this.state.cProfileOverride)}
+                        {renderRuntimeProfileChoices(genericProfiles)}
                     </select>
                 </label>
                 {language === 'c' && codeDevice === 'riscv32' && <label title={this.L.runCRiscvRouteTitle}>

@@ -1402,7 +1402,11 @@ class DebugPanel extends React.Component {
                         const widget = panel.getWidget(name);
                         if (widget?.type !== 'button' || !widget.config.toggle) return;
                         const port = portState();
-                        const closed = Boolean(port && !(port.dir & 1) && !(port.pins & 1));
+                        const disabled = !port || Boolean(port.dir & 1);
+                        if (Boolean(widget.config.inputDisabled) !== disabled) {
+                            panel.setWidgetConfig(name, {inputDisabled: disabled});
+                        }
+                        const closed = !disabled && !(port.pins & 1);
                         if (widget.state.pressed === closed) return;
                         syncing = true;
                         try { panel.setButtonInput(name, true); }
