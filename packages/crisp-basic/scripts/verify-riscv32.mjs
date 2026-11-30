@@ -13,7 +13,7 @@ import {inspectCompiledElf} from '../src/compiler-freestanding-targets.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const expected = Buffer.from('1,1,7:abc:3\r\n', 'latin1');
+const expected = Buffer.from('1,1,12:abc!:4\r\n', 'latin1');
 const machineFiles = ['riscv32-machine.js', 'riscv32.js', 'riscv32-clint.js',
     'riscv32-uart.js', 'riscv32-plic.js', 'riscv32-virtio-blk.js'];
 const compilerFiles = ['src/compiler/index.mjs', 'src/compiler/runtime.mjs',
@@ -64,7 +64,7 @@ function execute(RiscV32Machine, metadata, imageSha256, boot) {
     }
     assert.equal(machine.halted, true, 'RV32 guest must halt within the instruction budget');
     assert.notEqual(machine.exitCode, null, 'a CPU trap is not a successful guest exit');
-    assert.equal(machine.exitCode, 0, 'the public query fixture must exit successfully');
+    assert.equal(machine.exitCode, 0, 'the public array parameter fixture must exit successfully');
     assert.ok(machine.mem.subarray(0, metadata.ramOrigin).every(byte => byte === 0xa5),
         'guest leaves reserved low memory intact');
     for (const segment of metadata.segments.filter(segment => segment.flags & 1)) {
@@ -112,13 +112,13 @@ const {RiscV32Machine} = await import(pathToFileURL(path.join(boardRoot, 'src/ri
 await mkdir(output, {recursive: true});
 const savedProvenance = path.join(output, 'toolchain-provenance.json');
 if (path.resolve(options.provenance) !== savedProvenance) await copyFile(options.provenance, savedProvenance);
-const sourceFile = path.join(root, 'examples/compiler/array-queries.bas');
+const sourceFile = path.join(root, 'examples/compiler/array-parameters.bas');
 const source = await readFile(sourceFile);
-const generated = compileSource(source.toString('utf8'), {target: 'riscv32', filename: 'examples/compiler/array-queries.bas'});
+const generated = compileSource(source.toString('utf8'), {target: 'riscv32', filename: 'examples/compiler/array-parameters.bas'});
 assert.equal(generated.metadata.compiler, 'crispbasic-c99');
 assert.equal(generated.metadata.independentImplementation, true);
 assert.equal(generated.metadata.interpreterEmbedded, false);
-const stem = path.join(output, 'riscv32-array-queries');
+const stem = path.join(output, 'riscv32-array-parameters');
 await writeFile(stem + '.c', generated.c);
 const build = await buildCompiledC({sourcePath: stem + '.c', target: 'riscv32', output: stem + '.elf', cc: compilerPath});
 const elf = await readFile(stem + '.elf'), metadata = inspectCompiledElf(elf, 'riscv32');

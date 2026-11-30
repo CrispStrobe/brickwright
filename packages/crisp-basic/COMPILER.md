@@ -71,8 +71,8 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Expressions | Arithmetic, signed `DIV`/`MOD`, exponentiation, comparisons (`=`, `==`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`), `AND`/`OR`/`EOR`/`NOT`, and shifts (`<<`, `>>`, `>>>`). Comparisons and shifts share BBCSDL's non-chaining relational precedence level below `+`/`-`, and string expressions terminate before non-concatenation arithmetic operators (so `PRINT "a"-1` prints two items). Operands are evaluated in source order. True is `-1`; false is `0`. |
 | Assignment | `=`, `+=`, `-=`, `*=`, `/=`, `^=`, `AND=`, `DIV=`, `EOR=`, `MOD=`, `OR=` (for strings, `=` and `+=`) and optional `LET`. Scalar assignment targets are created initialized to zero/empty before RHS evaluation (`getput` semantics). Numeric conversion and overflow checks follow the target interpreter rather than relying on C signed overflow. |
 | Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, rank/upper-bound queries, numeric/string `SUM` and string-byte `SUMLEN` are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
-| Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion and scalar parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
-| Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. |
+| Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar parameters and named whole-array reference parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
+| Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. A LOCAL array allocation belongs to the executing `DIM` frame, including when a nested function dimensions an inherited LOCAL name. |
 | Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
 | Loops | `FOR ... TO ... STEP ... NEXT`, `WHILE ... ENDWHILE`, `REPEAT ... UNTIL`, and `EXIT FOR [var]`/`WHILE`/`REPEAT`. A `NEXT` list can close matching nested loops. `FOR` captures typed bounds and step on entry, preserves post-test entry behavior, and compares the incremented value before storage conversion. |
 | Output | `PRINT`, semicolon/comma separators, apostrophe newlines and hexadecimal `~`. Numeric fields, CRLF, Latin-1 and embedded NUL string bytes are preserved. `@%` starts at `&90A` and controls field width, general/exponential/fixed precision, decimal commas and the high-byte `STR$` opt-in. A nested `PRINT` inside a function retains its caller's field width; `LOCAL @%` restores the control on return. |
@@ -106,9 +106,10 @@ that checked range do not silently wrap. `SWAP` requires matching variable
 types; it does not convert between a byte, integer, default number, double or
 string. Scalar, individual array-element and whole-array swaps are supported.
 Whole-array swaps exchange the bounds and elements, including arrays with
-different shapes. Whole-array operands that are declared `LOCAL` anywhere in
-the source are explicitly refused: BBCSDL's local-array allocation lifetime
-cannot be reproduced by exchanging the compiler's owned array descriptors.
+different shapes. Whole-array operands that are declared `LOCAL` or used as
+array parameters anywhere in the source are explicitly refused: exchanging
+those bindings can let stack-lifetime arrays escape their allocating
+reference-interpreter frame.
 Scalar and individual-element swaps inside procedures retain their support.
 
 Whole-array initialization uses `array() = value` to fill every element with
@@ -134,7 +135,7 @@ REM Each integer element is now 6.
 Unparenthesized array arithmetic is deliberately refused: in BBCSDL,
 `values%() = 2.5 * 2.5` has different conversion behavior from the
 parenthesized scalar expression. Whole-array copies, array-valued expressions,
-compound whole-array assignments and array parameters remain outside the
+compound whole-array assignments remain outside the
 compiled subset.
 
 The target descriptor is captured before the RHS. Every fitting list value is
@@ -178,9 +179,9 @@ Optional outer parentheses enclose the complete query, including its axis.
 
 `SUM array()` adds numeric elements in storage order, with the last subscript
 varying fastest. C99 uses the same integer tags, overflow promotion and
-floating-point profile as scalar addition, with the reference's additional
-reduction rule: native x87 underflow normalizes the running total to positive
-zero after each addition. Binary64 reductions preserve their subnormal values.
+floating-point profile as scalar addition: native x87 arithmetic normalizes
+an exponent-zero running result to positive zero after each addition.
+Binary64 reductions preserve their subnormal values.
 The compact C89 profile retains its checked signed32 arithmetic: an overflowing
 intermediate sum is an error.
 
@@ -192,11 +193,74 @@ reductions require C99; the compact profile retains its existing exclusion of
 dynamic string arrays.
 
 All three operations require a whole, named array operand. Array-valued
-expressions, slices, array-reference parameters and copies remain outside
-this subset. String reduction totals above `INT32_MAX` receive an explicit
+expressions, slices and copies remain outside this subset.
+String reduction totals above `INT32_MAX` receive an explicit
 runtime diagnostic; this avoids the reference implementation's unqualified
 signed-length overflow. String concatenation additionally checks the target's
 address-space and allocation limits before copying any bytes.
+
+### Array-reference procedure and function parameters
+
+C99 procedures and functions accept named array references using empty,
+adjacent `name()` parentheses in both the formal parameter and the call.
+Parameters can mix scalars and arrays; a scalar and an array with the same
+spelling remain distinct bindings. The element types must match exactly:
+default numeric, `#`, `%`, `&`, `$`, and native-profile `%%` are separate types.
+Binary64 retains its existing refusal of `%%` storage.
+
+```basic
+DIM numbers%(1), words$(1)
+numbers%()=3,4
+words$()="a","bc"
+PROCupdate(numbers%(),words$())
+PRINT ;FNtotal(numbers%());":";SUM words$()
+END
+DEF PROCupdate(values%(),text$())
+values%(0)+=5
+text$(1)+="!"
+ENDPROC
+DEF FNtotal(values%())=SUM values%()
+```
+
+This prints `12:abc!`. An array argument shares element storage with its
+caller, including its dimensions and bounds; passing it does not copy its
+elements. Two formals receiving the same array see each other's writes.
+Element assignment, element `SWAP`, whole-array fills and initializer lists,
+`DIM` queries, `SUM`, and `SUMLEN` work through those aliases. Multidimensional
+and LOCAL arrays may be forwarded through nested and recursive calls.
+
+All formal bindings are saved before evaluating any actual argument. Actuals
+are then evaluated from left to right, checking each array name and exact
+type before proceeding. The resolved array identity is retained if a later
+argument changes a caller binding. Only after every argument has been staged
+are the formal names bound, in reverse parameter order. Returning restores
+the saved names; writes to the shared elements remain visible to callers.
+
+An existing name and a dimensioned array are distinct states. A previously
+unseen actual name fails at its argument position. Formal discovery creates
+its names before argument evaluation, so a same-name actual may exist with a
+null array binding. An undimensioned LOCAL array can also be passed to an
+unused formal. Accessing its elements or shape still fails until it is
+dimensioned. `DIM` through an undimensioned formal changes that formal binding
+only; it does not dimension the caller's binding. Repeating an existing array's
+same-shape `DIM` preserves its elements.
+
+A LOCAL array is released when the frame executing its first `DIM` returns.
+That frame may differ from the frame declaring `LOCAL`: a nested FN that
+dimensions an inherited LOCAL name restores the undimensioned LOCAL marker
+on return. Nested calls may borrow the array while that allocating frame is
+active. Returned scalar string values retain their own ownership and survive
+the array's release. Generated C uses checked references to shared storage
+for saved bindings and staged array arguments, so recursive aliases and
+argument-time allocation neither double-free storage nor lose its last owner.
+Programs without array parameters keep their existing array allocation layout.
+
+Array actuals must be plain named whole arrays. Array-valued expressions,
+slices, an extra parenthesized wrapper, scalar/element actuals for array
+formals, `RETURN` parameters, whole-array `SWAP` involving any formal-array
+name, and duplicate formals in the same scalar/array namespace are explicitly
+outside this subset. Compact C89 retains its existing exclusion of all user
+`PROC`/`FN` definitions; it does not claim array-reference parameter support.
 
 In a one-argument assignment, `LEFT$(s$)` replaces at most one less than the
 target's complete length, and `RIGHT$(s$)` replaces at most one character.
@@ -328,7 +392,7 @@ bundler file routes retain their existing behavior.
 Other syntax outside the table also receives a source diagnostic. Current
 examples include `GOTO`/`GOSUB`, `ON ERROR`, file/graphics/
 sound operations, interpreter formatting-system variables, whole-array
-expressions and array parameters. `STOP` is refused because its interpreter
+expressions and `RETURN` parameters. `STOP` is refused because its interpreter
 diagnostic behavior differs from plain program termination; use `END` where
 normal termination is intended. `INPUT` forms with multiple embedded prompt
 segments are outside the supported input grammar.
@@ -414,6 +478,14 @@ arithmetic likewise retains exact intermediate integers before its checked
 32-bit assignment conversion. The explicit binary64 profile currently refuses
 `%%` variable declarations with a source diagnostic; it does not claim complete
 wide-integer variable/loop support on those targets.
+
+Native x87 real arithmetic normalizes an exponent-zero result, including
+negative zero and subnormals, to positive integer zero. This applies at each
+arithmetic step, including the additions in `SUM`; binary64 retains its signed
+zero and subnormal results. For example, `PRINT ;0/-7` prints `0` under the
+native x87 profile and `-0` under binary64. Literal parsing, unary negation,
+typed storage, and multiplication's zero-operand shortcut have their own
+reference rules and do not receive a blanket formatting-time normalization.
 
 Decimal literals and `VAL` use the same original numeric-text routine. It
 preserves integer results and follows BBCSDL's separate whole/fraction scaling

@@ -231,6 +231,17 @@ static cb_value cb_number_value(long double number) {
     return v;
 }
 static cb_value cb_integer_value(int64_t number){cb_value v=cb_number_value((long double)number);v.integer=1;v.whole=number;return v;}
+static cb_value cb_arithmetic_value(long double number) {
+#ifndef CB_REAL_BINARY64
+    /* The native x87 math() epilogue normalizes exponent-zero arithmetic
+     * results, including negative zero and subnormals, to integer zero.
+     * Literal parsing, unary negation and storage have separate rules; exact
+     * integer arithmetic and zero-operand multiplication return before this
+     * epilogue. Binary64's explicit real tag retains signed zero/subnormals. */
+    if(fabsl(number)<LDBL_MIN)return cb_integer_value(0);
+#endif
+    return cb_number_value(number);
+}
 /* Original numeric-text conversion. BBC BASIC scales separately accumulated
  * whole and fractional digits through ascending binary powers of ten;
  * replacing that evaluation order with strtod changes observable results. */
@@ -448,8 +459,17 @@ static void cb_slice_assign(cb_var *target,int mode,int32_t a,int32_t b,int has_
 }
 static void cb_free_array(cb_array *array) {
     size_t i;
+#ifdef CB_ARRAY_REFERENCES
+    /* A binding, saved parameter, or staged actual owns one reference. Array
+     * expression snapshots are borrowed only for the enclosing statement. */
+    if(array->dimensions && --array->bounds[-1]==0) {
+        for(i=0;i<array->count;i++)if(array->items[i].defined)cb_release(array->items[i].value);
+        free(array->items);free(array->bounds-1);
+    }
+#else
     for(i=0;i<array->count;i++)if(array->items[i].defined)cb_release(array->items[i].value);
     free(array->items);free(array->bounds);
+#endif
     array->items=NULL;array->bounds=NULL;array->count=array->dimensions=0;
 }
 static int32_t cb_dimension_bound(cb_value value) {
@@ -468,7 +488,12 @@ static void cb_dimension(cb_array *array,int kind,size_t dimensions,const int32_
             if(bounds[i]<0||(uint64_t)bounds[i]+1!=array->bounds[i])cb_fail("array already dimensioned with a different shape");
         return;
     }
+#ifdef CB_ARRAY_REFERENCES
+    array->bounds=cb_allocate((dimensions+1)*sizeof(size_t));
+    *array->bounds++=1;
+#else
     array->bounds=cb_allocate(dimensions*sizeof(size_t));
+#endif
     for(i=0;i<dimensions;i++) {
         int32_t b=bounds[i];size_t extent;
         if(b<0||b>INT32_MAX-1||(uint64_t)b>SIZE_MAX-1)cb_fail("bad array bound");
@@ -484,6 +509,25 @@ static cb_array cb_array_snapshot(const cb_array *array) {
     if(!array->dimensions)cb_fail("array not dimensioned");
     return *array;
 }
+#ifdef CB_ARRAY_REFERENCES
+static cb_array cb_copy_array(const cb_array *array) {
+    if(array->dimensions) {
+        if(array->bounds[-1]==SIZE_MAX)cb_fail("too many array references");
+        array->bounds[-1]++;
+    }
+    return *array;
+}
+static cb_array cb_array_argument(const cb_array *array) {
+    /* Named but undimensioned arrays may be passed. A negative kind marks a
+     * present null binding (-2) or LOCAL marker (-1), independently of shape. */
+    if(!array->dimensions && array->kind>=0)cb_fail("no such variable");
+    return cb_copy_array(array);
+}
+static void cb_bind_array(cb_array *array,cb_array argument) {
+    cb_free_array(array);
+    *array=argument;
+}
+#endif
 static cb_value cb_array_dimension(const cb_array *array,cb_value value) {
     /* DIM converts through the expression integer before retaining its low
      * 32 bits. This intentionally differs from checked assignment to %. */
@@ -535,13 +579,33 @@ static void cb_capture(cb_scope_record **scope,cb_var *variable){
     if(variable->defined)record->saved.scalar.value=cb_copy(variable->value);
     record->next=*scope;*scope=record;
 }
+#ifdef CB_ARRAY_REFERENCES
+static void cb_capture_array(cb_scope_record **scope,cb_array *array) {
+    cb_scope_record *record=cb_allocate(sizeof *record);
+    /* Formal discovery creates the name before any actual is evaluated, and
+     * leaves that name present after the previous null binding is restored. */
+    if(!array->dimensions && array->kind>=0)array->kind=-2;
+    record->array=1;record->address=array;record->saved.vector=cb_copy_array(array);
+    record->next=*scope;*scope=record;
+}
+#endif
 static void cb_local_array(cb_scope_record **scope,cb_array *array) {
     cb_scope_record *record=cb_allocate(sizeof *record);
+#ifdef CB_ARRAY_REFERENCES
+    if(!array->dimensions && array->kind>=0)array->kind=-2;
+#endif
     record->array=1;record->address=array;record->saved.vector=*array;record->next=*scope;*scope=record;
     memset(array,0,sizeof *array);
     /* Mark a present but undimensioned LOCAL binding without another field.
-     * Globals stay all-zero BSS; DIM replaces this marker with the real kind. */
+     * Unseen globals stay zero; DIM replaces the marker with the real kind. */
     array->kind=-1;
+}
+static void cb_dimension_scoped(cb_scope_record **scope,cb_array *array,int kind,size_t dimensions,const int32_t *bounds) {
+    /* A LOCAL marker is allocated in the frame executing DIM, which may be a
+     * nested FN/PROC rather than the frame that declared LOCAL. Restore that
+     * marker when the allocating frame returns; a same-shape DIM adds no frame. */
+    if(!array->dimensions && array->kind==-1)cb_local_array(scope,array);
+    cb_dimension(array,kind,dimensions,bounds);
 }
 static void cb_restore(cb_scope_record **scope) {
     while(*scope){cb_scope_record *r=*scope;*scope=r->next;
@@ -593,7 +657,7 @@ static cb_value cb_multiply(cb_value a,cb_value b) {
     if(a.integer&&b.integer&&cb_integer_math('*',a.whole,b.whole,&integral)) {
         cb_release(a);cb_release(b);return cb_integer_value(integral);
     }
-    cb_release(a);cb_release(b);return cb_number_value(x*y);
+    cb_release(a);cb_release(b);return cb_arithmetic_value(x*y);
 }
 #ifdef CB_NATIVE_ARMV7
 /* ARM register shifts read the low byte of their count. These helpers make
@@ -642,7 +706,7 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
             result=cb_integer_value(1);
             if(b.whole<0) {
                 if(x==0)cb_fail("division by zero");
-                cb_release(a);a=cb_number_value(1/x);
+                cb_release(a);a=cb_arithmetic_value(1/x);
             }
             /* Scan exponent bits from most significant to least significant.
              * Each operation retains integer tags until actual overflow. */
@@ -702,7 +766,7 @@ static cb_value cb_binary(const char *operation,cb_value a,cb_value b) {
         cb_release(a);cb_release(b);return cb_integer_value(answer);
     }
     else cb_fail("unknown generated operator");
-    cb_release(a);cb_release(b);return cb_number_value(n);
+    cb_release(a);cb_release(b);return cb_arithmetic_value(n);
 }
 static cb_value cb_array_sum(const cb_array *array,int lengths) {
     cb_value result;size_t i;
@@ -731,15 +795,8 @@ static cb_value cb_array_sum(const cb_array *array,int lengths) {
     }
     if(lengths)cb_fail("type mismatch: SUMLEN requires a string array");
     result=cb_integer_value(0);
-    for(i=0;i<array->count;i++) {
-        result=cb_binary("+",result,cb_get(&array->items[i]));
-#ifndef CB_REAL_BINARY64
-        /* Extended SUM flushes an exponent-zero floating accumulator after
-         * each addition, including negative zero. Binary64's separate real
-         * tag retains subnormals; scalar + has its own existing semantics. */
-        if(!result.integer&&fabsl(result.number)<LDBL_MIN)result=cb_integer_value(0);
-#endif
-    }
+    /* Each addition applies the arithmetic profile's result normalization. */
+    for(i=0;i<array->count;i++)result=cb_binary("+",result,cb_get(&array->items[i]));
     return result;
 }
 /* Raw VDU/graphics output bypasses PRINT's count and logical line width. */

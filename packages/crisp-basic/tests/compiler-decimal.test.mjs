@@ -8,6 +8,36 @@ import test from 'node:test';
 import {compileSource} from '../src/compiler/index.mjs';
 
 test('AVR binary64 packing and decimal formatting agree with independent host rounding', async t => {
+    // Convert the exact rational to a finite decimal string, then ask the
+    // JavaScript engine to round it once to binary64. Host strtod hex parsing
+    // has returned zero immediately above the half-minimum-subnormal boundary
+    // on qualified Linux runners; an intermediate long double also cannot
+    // serve as an exact oracle on Darwin arm64. This avoids both dependencies
+    // without reproducing the packer's binary rounding algorithm.
+    const binary64 = new DataView(new ArrayBuffer(8));
+    const expectedPackBits = (mantissa, exponent, negative) => {
+        const scale = exponent - 55;
+        const exact = scale < 0 ? `${mantissa * 5n ** BigInt(-scale)}e${scale}` :
+            (mantissa << BigInt(scale)).toString();
+        const magnitude = Number(exact);
+        binary64.setFloat64(0, negative ? -magnitude : magnitude);
+        return binary64.getBigUint64(0).toString(16).padStart(16, '0');
+    };
+    // Independent fixed bit anchors include exact half, just above half,
+    // minimum subnormal, ties-to-even, signed zero and the normal boundary.
+    for (const [mantissa, exponent, negative, expected] of [
+        [0n, 1024, 0, '0000000000000000'],
+        [0n, -1075, 1, '8000000000000000'],
+        [0x80000000000000n, -1075, 0, '0000000000000000'],
+        [0x80000000000000n, -1075, 1, '8000000000000000'],
+        [0x80000000000004n, -1075, 0, '0000000000000001'],
+        [0x80000000000004n, -1075, 1, '8000000000000001'],
+        [0x80000000000000n, -1074, 0, '0000000000000001'],
+        [0xc0000000000000n, -1074, 0, '0000000000000002'],
+        [0xa0000000000000n, -1073, 0, '0000000000000002'],
+        [0xfffffffffffff8n, -1023, 0, '0010000000000000']
+    ]) assert.equal(expectedPackBits(mantissa, exponent, negative), expected,
+        `independent decimal oracle: ${mantissa.toString(16)} ${exponent} ${negative}`);
     const directory = await mkdtemp(path.join(tmpdir(), 'crispbasic-decimal-'));
     t.after(() => rm(directory, {recursive: true, force: true}));
     const generated = compileSource('END', {numericProfile: 'binary64'}).c;
@@ -27,19 +57,12 @@ int main(void) {
     while (fgets(line, sizeof line, stdin)) {
         if (line[0] == 'P') {
             uint64_t mantissa, got, want; int exponent; unsigned int negative;
-            unsigned char packed[10] = {0}; double result;
-            if (sscanf(line + 2, "%" SCNx64 " %d %u", &mantissa, &exponent, &negative) != 3) return 2;
+            unsigned char packed[10] = {0};
+            if (sscanf(line + 2, "%" SCNx64 " %d %u %" SCNx64, &mantissa, &exponent, &negative, &want) != 4) return 2;
             packed[0] = (unsigned char)negative;
             memcpy(packed + 1, &mantissa, 7);
             packed[8] = (unsigned char)exponent; packed[9] = (unsigned char)(exponent >> 8);
             got = __f7_get_double(packed);
-            /* Parse the exact hexadecimal value in a single rounding step.
-             * Darwin arm64 has a binary64 long double. Converting a 56-bit
-             * mantissa first loses bits before rounding to a subnormal. */
-            char exact[64];
-            snprintf(exact, sizeof exact, "%s0x%" PRIx64 "p%d", negative ? "-" : "", mantissa, exponent - 55);
-            result = strtod(exact, NULL);
-            memcpy(&want, &result, 8);
             if (got != want) { fprintf(stderr, "pack %s: %016" PRIx64 " != %016" PRIx64 "\\n", line + 2, got, want); return 1; }
         } else {
             uint64_t bits = strtoull(line + 2, NULL, 16); double value;
@@ -73,12 +96,15 @@ int main(void) {
     const mantissas = [0n, 0x80000000000000n, 0x80000000000003n, 0x80000000000004n,
         0x80000000000005n, 0x8000000000000bn, 0x8000000000000cn, 0x8000000000000dn,
         0xfffffffffffffcn, 0xffffffffffffffn];
+    const packRow = (mantissa, exponent, sign) =>
+        `P ${mantissa.toString(16)} ${exponent} ${sign} ${expectedPackBits(mantissa, exponent, sign)}`;
     for (const exponent of exponents) for (const mantissa of mantissas) for (const sign of [0, 1])
-        rows.push(`P ${mantissa.toString(16)} ${exponent} ${sign}`);
+        rows.push(packRow(mantissa, exponent, sign));
     for (let i = 0; i < 512; i++) {
         const mantissa = ((BigInt(next() & 0xffffff) << 32n) | BigInt(next())) | (1n << 55n);
-        rows.push(`P ${mantissa.toString(16)} ${next() % 2201 - 1100} ${next() & 1}`);
+        rows.push(packRow(mantissa, next() % 2201 - 1100, next() & 1));
     }
+    assert.equal(rows.length, 1077, 'Retain every formatting and packing case');
     const run = spawnSync(executable, [], {input: rows.join('\n') + '\n', encoding: 'utf8', timeout: 30000});
     assert.ifError(run.error); assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout.trim(), String(rows.length));

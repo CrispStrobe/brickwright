@@ -497,6 +497,7 @@ class Parser {
         this.dataEntries = [];
         this.numericDataRead = false;
         this.localizedArrays = new Set();
+        this.parameterArrays = new Set();
         this.context = null;
         this.statementLevel = 0;
         this.inInlineIf = false;
@@ -577,6 +578,17 @@ class Parser {
         }
         return this.wholeArrayOperand();
     }
+    callArgument() {
+        const t = this.token, open = this.tokens[this.i + 1], close = this.tokens[this.i + 2];
+        if (t.kind === 'name' && !/^(PROC|FN)/.test(t.value) &&
+            open?.kind === 'operator' && open.value === '(' && close?.kind === 'operator' && close.value === ')') {
+            if (open.line !== t.line || open.column !== t.column + t.value.length)
+                this.error('array arguments require adjacent name()', t, 'unsupported-array-argument');
+            this.i += 3;
+            return {kind: 'array-ref', name: t.value, indices: [], endLine: close.line, t};
+        }
+        return this.expression();
+    }
     primary(arrayInitializer = false) {
         const t = this.token;
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
@@ -629,7 +641,8 @@ class Parser {
             if (arrayInitializer && t.value.startsWith('FN'))
                 this.error('the first array initializer requires parentheses around a user function call', t, 'unsupported-array-initializer');
             const hasArgs = !!this.take('('),
-                args = hasArgs ? this.list(')', () => this.expression()) : [];
+                args = hasArgs ? this.list(')', () => !this.dataExpression && t.value.startsWith('FN')
+                    ? this.callArgument() : this.expression()) : [];
             if (!this.dataExpression && t.value.startsWith('FN'))
                 return {kind: 'call', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
             return {kind: 'variable', name: t.value, indices: hasArgs ? args : null, t};
@@ -765,10 +778,21 @@ class Parser {
         if (name.kind !== 'name' || !/^(PROC|FN)/.test(name.value))
             this.error('DEF requires a PROC or FN name', name, 'syntax');
         this.i++;
-        const params = this.take('(') ? this.list(')', () => this.variable()) : [];
-        if (params.some((x) => x.indices))
-            this.error('array parameters require an explicit reference ABI and are not supported', name);
-        if (new Set(params.map((p) => p.name)).size !== params.length)
+        const params = this.take('(') ? this.list(')', () => {
+            const start = this.i;
+            const parameter = this.variable(false, true);
+            if (parameter.indices?.length)
+                this.error('array parameters require empty ()', parameter.t, 'unsupported-array-parameter');
+            if (parameter.indices !== null) {
+                const open = this.tokens[start + 1];
+                if (open.line !== parameter.t.line || open.column !== parameter.t.column + parameter.name.length)
+                    this.error('array parameters require adjacent name()', parameter.t, 'unsupported-array-parameter');
+                parameter.array = true;
+                this.parameterArrays.add(parameter.name);
+            }
+            return parameter;
+        }) : [];
+        if (new Set(params.map((p) => p.name + (p.array ? '()' : ''))).size !== params.length)
             this.error('duplicate parameter', name, 'syntax');
         const def = {kind: 'definition', name: name.value, params, body: [], t};
         this.context = def;
@@ -1159,7 +1183,7 @@ class Parser {
         }
         if (t.kind === 'name' && t.value.startsWith('PROC')) {
             this.i++;
-            const args = this.take('(') ? this.list(')', () => this.expression()) : [];
+            const args = this.take('(') ? this.list(')', () => this.callArgument()) : [];
             return {kind: 'procedure', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
         }
         this.take('LET');
@@ -1519,9 +1543,31 @@ class Generator {
         if (def) {
             scope = this.fresh('parameters');
             this.emit(`cb_scope_record *${scope} = NULL;`);
-            for (const parameter of def.params) this.emit(`cb_capture(&${scope}, &${this.name(parameter)});`);
+            for (const parameter of def.params)
+                this.emit(`${parameter.array ? 'cb_capture_array' : 'cb_capture'}(&${scope}, &${this.name(parameter)});`);
         }
-        const values = e.args.map((v) => this.expression(v));
+        const values = e.args.map((argument, index) => {
+            const parameter = def?.params[index];
+            if (parameter?.array) {
+                if (argument.kind !== 'array-ref')
+                    this.error('array parameters require a named whole-array argument', argument.t, 'unsupported-array-argument');
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
+                const value = this.fresh('argument');
+                this.emit(`cb_array ${value} = cb_array_argument(&${this.name(argument)});`);
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.endLine};`);
+                if (variableKind(parameter.name) !== variableKind(argument.name))
+                    this.emit('cb_fail("type mismatch in array argument");');
+                return value;
+            }
+            if (argument.kind === 'array-ref')
+                this.error('whole arrays require an array parameter', argument.t, 'unsupported-array-argument');
+            const value = this.expression(argument);
+            // The reference checks scalar argument types during evaluation,
+            // before later array or scalar arguments can have side effects.
+            if (parameter) this.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value});`);
+            return value;
+        });
+        if (def && this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
         const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...values] : values).join(', ')})`;
         if (e.kind === 'procedure') {
             this.emit(`${call};`);
@@ -1703,6 +1749,8 @@ class Generator {
                         this.error('SWAP cannot mix whole arrays with scalar or element operands', s.t, 'type');
                     if ([s.left, s.right].some(variable => this.parser.localizedArrays.has(variable.name)))
                         this.error('whole-array SWAP of a LOCAL array is outside the compiled subset', s.t, 'unsupported-array-swap');
+                    if ([s.left, s.right].some(variable => this.parser.parameterArrays.has(variable.name)))
+                        this.error('whole-array SWAP of an array parameter is outside the compiled subset', s.t, 'unsupported-array-swap');
                     this.emit(`cb_swap_array(&${this.name(s.left)}, &${this.name(s.right)});`);
                     break;
                 }
@@ -1745,7 +1793,7 @@ class Generator {
                         });
                     const b = this.fresh('bounds');
                     this.emit(`int32_t ${b}[] = {${dims.join(', ')}};`);
-                    this.emit(`cb_dimension(&${name}, ${variableKind(v.name)}, ${dims.length}, ${b});`);
+                    this.emit(`${this.definition ? 'cb_dimension_scoped(&cb_scope, ' : 'cb_dimension('}&${name}, ${variableKind(v.name)}, ${dims.length}, ${b});`);
                 }
                 break;
             case 'local':
@@ -2000,13 +2048,16 @@ class Generator {
             this.definition = def;
             const isFn = def.name.startsWith('FN');
             this.emit(
-                `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.map((p, j) => `cb_value cb_arg_${j}`)].join(', ')}) {`
+                `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.map((p, j) => `${p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`)].join(', ')}) {`
             );
             this.indent++;
-            def.params.forEach((p, j) => {
+            // Actual values are staged left-to-right, then transferred in the
+            // reference's reverse order. Scalar and array names are distinct.
+            for (let j = def.params.length - 1; j >= 0; j--) {
+                const p = def.params[j];
                 const n = this.name(p);
-                this.emit(`cb_set(&${n}, cb_arg_${j});`);
-            });
+                this.emit(`${p.array ? 'cb_bind_array' : 'cb_set'}(&${n}, cb_arg_${j});`);
+            }
             this.block(def.body);
             this.emit('cb_restore(&cb_scope);');
             if (isFn) {
@@ -2078,7 +2129,7 @@ class Generator {
             'static void cb_restore_line(uint16_t target);');
         const prototypes = this.parser.definitions.map(
             (d, i) =>
-                `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.map(() => `cb_value`)].join(', ')});`
+                `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.map(p => p.array ? 'cb_array' : 'cb_value')].join(', ')});`
         );
         return [
             ...declarations,
@@ -2134,7 +2185,7 @@ export function compileSource(
     const generator = new Generator(prepared, parser, target, numericProfile),
         body = generator.build(main);
     const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\nstatic unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    const numeric = `\n${parser.parameterArrays.size ? '#define CB_ARRAY_REFERENCES 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024

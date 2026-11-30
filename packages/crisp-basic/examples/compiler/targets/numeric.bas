@@ -5,10 +5,7 @@ DIM roots(2)
 roots()=(ABS(n)+\
 \0)
 roots()=roots(0),roots(1)+1,roots(2)+2
-FOR i%=0 TO DIM(roots(),1)
-  roots(i%)=SQR(roots(i%))
-  PRINT roots(i%)
-NEXT
+PROCroots(roots())
 PRINT SUM roots()
 PRINT SIN(n)
 PRINT COS(n)
@@ -23,9 +20,17 @@ PRINT -7 MOD 2
 PRINT -2147483648
 DIM words$(1)
 words$()="direct ","SDK binary64"
-a$=SUM words$()
+a$=FNjoin$(words$())
 PRINT MID$(a$,8,3)
 PRINT DIM(words$());SUMLEN words$()
 PRINT FNscaled(n)
 END
 DEF FNscaled(x)=x*1.5
+DEF PROCroots(values())
+LOCAL i%
+FOR i%=0 TO DIM(values(),1)
+  values(i%)=SQR(values(i%))
+  PRINT values(i%)
+NEXT
+ENDPROC
+DEF FNjoin$(text$())=SUM text$()
