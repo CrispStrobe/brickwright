@@ -14,7 +14,7 @@ assert.ok(start >= 0 && end > start, 'component body and JSX boundary exist');
 const componentBody = source.slice(start, end).replace('export default ', '') +
     '\nreturn {pointerDown, pointerMove, pointerUp, release};\n}';
 
-function harness(props) {
+function harness(props, canvas = null) {
     const previous = {window: globalThis.window, document: globalThis.document};
     const listeners = new Map();
     const root = {focus() { document.activeElement = root; }};
@@ -35,7 +35,7 @@ function harness(props) {
     const React = {
         useRef(value) {
             const index = refIndex++;
-            return refs[index] ||= {current: index === 0 ? root : value};
+            return refs[index] ||= {current: index === 0 ? root : index === 1 ? canvas : value};
         },
         useState: value => [value, () => {}],
         useEffect(fn, deps) {
@@ -49,8 +49,8 @@ function harness(props) {
             }
         }
     };
-    const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta',
-        `${componentBody}; return MachineConsole;`)(React, pcSet1Bytes, ps2ButtonBit, ps2Delta);
+    const Component = new Function('React', 'pcSet1Bytes', 'ps2ButtonBit', 'ps2Delta', 'useMachineExport', 'ImageData',
+        `${componentBody}; return MachineConsole;`)(React, pcSet1Bytes, ps2ButtonBit, ps2Delta, () => ({}), class {});
     // The controller supplies a concrete video widget, even before a frame
     // arrives. Match its AT VGA shape so the real component can read config.
     const widget = {name: 'AT VGA', type: 'simplevga', source: 'video',
@@ -137,4 +137,20 @@ test('runner replacement releases into the old runner and removes obsolete blur 
         assert.deepEqual(newMouse.slice(-2), [{dx: 0, dy: 0, buttons: 1}, {dx: 0, dy: 0, buttons: 0}]);
         assert.equal(ui.listeners.size, 0, 'unmount removes all window listeners');
     } finally { ui.restore(); }
+});
+
+test('the interactive machine canvas clears the previous image when the signal drops', () => {
+    const operations = [];
+    const canvas = {width: 2, height: 1, getContext: () => ({
+        putImageData() { operations.push('paint'); },
+        clearRect(...bounds) { operations.push(bounds); }
+    })};
+    const widget = {name: 'CRT', config: {width: 2, height: 1},
+        state: {rgba: new Uint8Array(8), signal: true, frame: 7}};
+    const ui = harness({widget}, canvas);
+    try {
+        assert.deepEqual(operations, ['paint']);
+        ui.render({widget: {...widget, state: {...widget.state, signal: false}}});
+        assert.deepEqual(operations, ['paint', [0, 0, 2, 1]]);
+    } finally { ui.unmount(); ui.restore(); }
 });

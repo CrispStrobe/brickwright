@@ -1132,14 +1132,19 @@ function SimpleVgaWidget({widget, route, interactive, locale}) {
     useEffect(() => {
         const canvas = ref.current;
         const rgba = widget.state.rgba;
-        if (!canvas || !rgba) return;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        if (!rgba || widget.state.signal === false) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
         const width = widget.config.width;
         const height = widget.config.height;
         canvas.width = width;
         canvas.height = height;
-        const ctx = canvas.getContext('2d');
         ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
-    }, [widget.state.rgba, widget.state.frame, widget.config.width, widget.config.height]);
+    }, [widget.state.rgba, widget.state.signal, widget.state.frame, widget.config.width, widget.config.height]);
     return (
         <div data-testid={'bw-ctl-simplevga-' + widget.name}
             data-video-size={widget.state.signal ? `${widget.config.width}×${widget.config.height}` : undefined}
