@@ -238,15 +238,19 @@ export async function activateConfig(config, opts = {}) {
         const file = await resolveSlot(ref, fetcher, name);
         return [name.toUpperCase(), file.bytes];
     }));
-    if (bootSlotId === 'cpmsys' && isStr(cfg.provenance?.cpmLaunch)) {
-        const program = cfg.provenance.cpmLaunch.toUpperCase();
-        if (!/^[A-Z0-9_~-]{1,8}\.COM$/.test(program)) throw new Error('Invalid CP/M program filename');
-        // The debugger uses the same canonical name when mounting the COM.
-        bootMedia.name = cpmFileName(program);
-        bootMedia.cpmLaunch = bootMedia.name.slice(0, -4);
+    const {cpmLaunch, cpmMount} = cfg.provenance || {};
+    if (bootSlotId === 'cpmsys' && (isStr(cpmLaunch) || cpmMount)) {
+        if (isStr(cpmLaunch)) {
+            const program = cpmLaunch.toUpperCase();
+            if (!/^[A-Z0-9_~-]{1,8}\.COM$/.test(program)) throw new Error('Invalid CP/M program filename');
+            bootMedia.name = cpmFileName(program);
+            bootMedia.cpmLaunch = bootMedia.name.slice(0, -4);
+        }
+        // Check against the same primary filename the debugger mounts.
+        const primaryName = cpmFileName(bootMedia.name);
         const files = new Map();
-        for (const [name, bytes] of await loadMounts(cfg.provenance.cpmMount || {}, 'CP/M')) {
-            const previous = name === bootMedia.name ? bootMedia.bytes : files.get(name);
+        for (const [name, bytes] of await loadMounts(cpmMount || {}, 'CP/M')) {
+            const previous = name === primaryName ? bootMedia.bytes : files.get(name);
             if (previous && (previous.length !== bytes.length || bytes.some((byte, i) => byte !== previous[i]))) {
                 throw new Error(`Conflicting CP/M disk files named ${name}`);
             }
