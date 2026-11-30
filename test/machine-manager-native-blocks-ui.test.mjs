@@ -9,6 +9,7 @@ import {createMemoryMachineStore} from
     '../overlay/scratch-gui/src/lib/bw-machines/machine-store.js';
 import {newMachineConfig} from
     '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
 const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json'));
@@ -68,6 +69,39 @@ test('Machine Manager checkbox persists and runs the 386 native opt-in', async (
     row.findByProps({'data-testid': 'bw-mm-run'}).props.onClick();
     assert.equal(selected.nativeBlocks, true, 'Run receives the persisted setting');
     renderer.unmount();
+});
+
+test('closing Machines during a saved machine download prevents boot', async t => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore([config('i8086', 'Saved DOS')]);
+    let finish;
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        assert.equal(url, 'disk.img');
+        signal = opts?.signal;
+        return new Promise(resolve => { finish = () => resolve(new Response(Uint8Array.of(0))); });
+    });
+    let boots = 0;
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'i8086',
+            onRun: (cfg, opts) => runMachineConfig(cfg, {...opts, dispatch: () => { boots++; }}),
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        let launch;
+        act(() => { launch = renderer.root.findByProps({'data-testid': 'bw-mm-run'}).props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finish(); await launch; });
+        assert.equal(boots, 0);
+        assert.equal(signal?.aborted, true);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+    }
 });
 
 test('local DOSBox disk boot passes its native opt-in to the 386 run', async () => {

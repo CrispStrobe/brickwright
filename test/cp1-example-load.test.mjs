@@ -29,11 +29,16 @@ function cp1Loader () {
     const begin = tab.indexOf('            if (ex.files?.cp1) {');
     const end = tab.indexOf('            // The program first:', begin);
     assert.ok(activation.includes('bw-cp1-circuit-detached') && begin >= 0 && end > begin);
+    const requestStart = tab.indexOf('        const request = {};\n        this._galleryExampleRequest = request;');
+    const requestEnd = tab.indexOf('        this.setState({loadingExample:', requestStart);
+    assert.ok(requestStart >= 0 && requestEnd > requestStart, 'the loader owns its pending example');
+    const ownership = tab.slice(requestStart, requestEnd);
     const load = new Function('window', 'localStorage', 'fetch', `
-        return {${activation}, async load(ex, data) { ${tab.slice(begin, end)} }};
+        return {${activation}, async load(ex, data) { ${ownership} ${tab.slice(begin, end)} }};
     `)(window, localStorage, fetch);
     Object.assign(host, load);
-    return {load: host.load.bind(host), events, state, storage, window, runtime: host.props.vm.runtime};
+    return {load: host.load.bind(host), invalidate: () => { host._galleryExampleRequest = null; },
+        events, state, storage, window, runtime: host.props.vm.runtime};
 }
 
 for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-signals', false], ['cp1-cp4-relay-bank', false], ['cp1-cp2-sample-logger', true]]) {
@@ -60,3 +65,14 @@ for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-sig
         assert.equal(fixture.state.machineBooted, false);
     });
 }
+
+test('a replaced CP1 example cannot publish its late source', async () => {
+    const entry = index.find(ex => ex.id === 'cp1-first-display');
+    const circuit = JSON.parse(read(`${gallery}${entry.files.circuit}`));
+    const fixture = cp1Loader();
+    const pending = fixture.load(entry, circuit);
+    fixture.invalidate();
+    assert.deepEqual(await pending, {ok: false, cancelled: true});
+    assert.equal(fixture.storage.has('bw-cp1-workspace'), false);
+    assert.deepEqual(fixture.events, []);
+});

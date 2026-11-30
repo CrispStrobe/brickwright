@@ -2,8 +2,9 @@
 
 Owner: Codex, branch fix/code-guest-qualification. Status: DONE in this candidate.
 
-Scope: existing 386 language-matrix expectations and the CrispBASIC
-focused test harness, which fail before the CP/M-65 Code changes.
+Scope: existing 386 language-matrix expectations, the CrispBASIC
+focused test harness, and the CP1 example-load fixture. These checks
+fail before the CP/M-65 Code changes.
 Production editor behavior and gallery assets are outside this scope.
 
 Worktree: bw-code-baseline-qualification.WU0buh.
@@ -14,3 +15,7 @@ CrispBASIC checks. The test-only candidate passed 85 focused tests. The
 generated harness now binds the production BASIC label and checks that
 removing that binding still fails. The Pico probe still verifies the actual
 deploy handler and its language predicates. Hosted qualification is pending.
+
+The CP1 fixture also failed on the clean base because it omitted the
+production gallery request owner. It now executes that owner and confirms
+that a revoked request publishes no CP1 source. All 90 focused tests passed.
