@@ -23,8 +23,9 @@ test('the selected machine exposes its native languages and the separate browser
 });
 
 test('BASIC profiles respect the selected machine and retain a compatible preference', () => {
-    assert.deepEqual(basicProfilesFor('i8086').map(profile => profile.id), ['i8086', 'i8086-dos', 'i8086-ubasic', 'crispbasic']);
+    assert.deepEqual(basicProfilesFor('i8086').map(profile => profile.id), ['i8086', 'i8086-dos', 'i8086-ubasic', 'gwbasic-dos', 'crispbasic']);
     assert.equal(basicProfileFor('i8086', 'i8086-ubasic').id, 'i8086-ubasic');
+    assert.equal(basicProfileFor('i8086', 'gwbasic-dos').standalone, true);
     assert.equal(basicProfileFor('eater6502', 'bbc').id, 'ms');
     assert.equal(basicProfileFor('z80', 'ms').id, 'bbc');
     assert.equal(basicProfileFor('pico', 'ms').id, 'pico-bbcbasic');
