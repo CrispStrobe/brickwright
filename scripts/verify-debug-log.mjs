@@ -8,6 +8,7 @@ assert.ok(url, 'Pass the assembled Brickwright URL');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1400, height: 950}, serviceWorkers: 'block'});
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-cad-circuit-bindings', JSON.stringify({
@@ -44,8 +45,12 @@ try {
     }
     assert.ok(!log.includes('Private draft'));
     await dialog.getByLabel('Filter').fill('cad');
-    assert.match(await transcript.inputValue(), /\[cad\]/);
-    assert.ok(!(await transcript.inputValue()).includes('[vm]'));
+    const filtered = await transcript.inputValue();
+    assert.match(filtered, /\[cad\]/);
+    assert.ok(!filtered.includes('[vm]'));
+    await dialog.getByRole('button', {name: 'Copy'}).click();
+    await dialog.getByRole('status').getByText('Copied.').waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), filtered);
     await capture.uncheck();
     await dialog.getByRole('button', {name: 'Clear'}).click();
     await dialog.getByRole('button', {name: 'Close'}).click();
