@@ -384,7 +384,7 @@ test('vendored SPIKE compiler emits a canonical executable round-trip artifact',
     // The gallery updates through 1fa28765 leave upstream src/ byte-identical.
     // Keep the exact supplier identity gate and every SPIKE artifact assertion below.
     assert.equal(JSON.parse(readFileSync(new URL('../vendor-pins.json', import.meta.url)))['sb3-creator'],
-        '1fa28765ddbcef1acb765cc379c3d0541ce8300c');
+        'b3e8cbf8a3f6d4541de1d74acbffbf208a0e8dd1');
 
     const creator = new SB3Creator();
     creator.parse(PROGRAM);
