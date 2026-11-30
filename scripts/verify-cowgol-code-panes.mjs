@@ -15,6 +15,7 @@ try {
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-right-pane-hidden', '0');
+        localStorage.setItem('bw-diagnostic-capture', '1');
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -56,6 +57,18 @@ try {
         console.log(`Cowgol ${target} ran an older draft in the editor and the download ran in CP/M.`);
     }
     assert.equal(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), legacySource);
+
+    await typeIntoEditor(page, legacySource.replace('below limit', '8080 flag run'));
+    await run.selectOption('bw-cowgol-in-app-i8080-cpm');
+    await page.getByTitle('Go', {exact: true}).click();
+    await page.getByTestId('bw-code-output').getByText('8080 flag run', {exact: true}).waitFor();
+    await page.getByTestId('bw-settings-menu-trigger').click();
+    await page.getByText('Debug log…', {exact: true}).click();
+    const log = await page.getByLabel('Diagnostic log entries').inputValue();
+    assert.match(log, /green flag resolved .*"action":"bw-cowgol-in-app-i8080-cpm"/);
+    await page.getByTestId('bw-debug-log').getByRole('button', {name: 'Close'}).click();
+    await typeIntoEditor(page, legacySource);
+    console.log('The green flag used the selected 8080 profile and produced fresh output.');
 
     const slot = page.locator('[data-bw-circuit-stage-slot]');
     const verifyPane = async (button, body) => {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
@@ -30,17 +31,17 @@ try {
         try {
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
-            await page.getByRole('button', {name: /BAS$/, exact: false}).click();
+            await selectCodeLanguage(page, '📺 BAS');
             await typeIntoEditor(page, '10 PRINT 37*3\n20 END\n');
             const picker = page.getByRole('combobox', {name: /Profile/});
             const option = picker.locator(`option[value="${profile}"]`);
-            if (await option.isDisabled()) {
+            if (await option.evaluate(element => element.disabled)) {
                 await picker.selectOption('__all_profiles__');
-                assert.equal(await option.isDisabled(), false, 'Explicitly allow BASIC profiles for other machines');
+                assert.equal(await option.evaluate(element => element.disabled), false, 'Explicitly allow BASIC profiles for other machines');
             }
             await picker.selectOption(profile);
             assert.match(await page.locator('.cm-content').innerText(), /37\*3/);
-            const run = page.getByRole('button', {name: /Run BASIC/});
+            const run = page.getByTestId('bw-basic-run');
             if (!await run.isVisible()) await page.getByTestId('bw-code-actions-trigger').click();
             await run.click();
             await output.getByText(/\b111\b/).waitFor({timeout: 45000});
