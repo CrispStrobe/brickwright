@@ -30,6 +30,12 @@ try {
     assert.equal(await machine.inputValue(), '');
     await page.getByTestId('bw-code-examples-trigger').click();
     await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Choose a response', exact: true}).click();
+    const editor = page.locator('.cm-content');
+    await editor.getByText(/cowgol\.coh/).waitFor();
+    const currentSource = await editor.evaluate(element => element.cmTile.root.view.state.doc.toString());
+    const legacySource = currentSource.replace(/^include "cowgol\.coh";\n/m, '');
+    assert.notEqual(legacySource, currentSource);
+    await typeIntoEditor(page, legacySource);
     const run = page.getByTestId('bw-code-primary-run-options');
     assert.equal(await run.locator('option').count(), 2);
     const download = page.getByTestId('bw-code-primary-download-options');
@@ -47,8 +53,9 @@ try {
         assert.equal(result.terminated, true);
         assert.equal(result.exitCode, 0);
         assert.equal(result.screen.trim(), 'below limit');
-        console.log(`Cowgol ${target} ran in the editor and the download ran in CP/M.`);
+        console.log(`Cowgol ${target} ran an older draft in the editor and the download ran in CP/M.`);
     }
+    assert.equal(await editor.evaluate(element => element.cmTile.root.view.state.doc.toString()), legacySource);
 
     const slot = page.locator('[data-bw-circuit-stage-slot]');
     const verifyPane = async (button, body) => {
