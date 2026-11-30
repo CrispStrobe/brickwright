@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {createFreedosGuest, readFreedosGuestPackage} from './freedos-guest.js';
-import {readCuteMouse} from './freedos-mouse.js';
+import {loadCuteMouse} from './freedos-mouse.js';
 
 export const imgEditDownload = 'https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/repositories/1.4/apps/imgedit.zip';
 export const imgEditLicenseUrl = 'https://gitlab.com/DangerApps/imgedit/-/blob/main/LICENSE';
@@ -45,10 +45,8 @@ export function createImgEditMachine (floppy, signal, archive, driver) {
     return createFreedosGuest(floppy, {
         title: 'ImgEdit (DOS)',
         async readFiles () {
-            const [editor, mouse] = await Promise.all([
-                readFreedosGuestPackage(archive, imgEdit),
-                readCuteMouse(driver)
-            ]);
+            const editor = await readFreedosGuestPackage(archive, imgEdit);
+            const mouse = await loadCuteMouse(driver, signal);
             return [...editor, ...mouse, {name: 'DOT.BMP', bytes: imgEditStarterBmp()}];
         },
         startup: ['CTMOUSE /P', 'IMGEDIT DOT.BMP']
