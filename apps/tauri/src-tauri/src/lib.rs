@@ -84,6 +84,10 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
+                .target(
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Webview)
+                        .filter(|metadata| metadata.target() == "brickwright_diagnostics"),
+                )
                 .build(),
         )
         // Native Save/Open dialogs, and deep links / .sb3 "open with".
@@ -100,6 +104,7 @@ pub fn run_with_context(context: tauri::Context<tauri::Wry>) {
         use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
         log::error!("WebKit content process terminated (webview: {})", webview.label());
+        log::error!(target: "brickwright_diagnostics", "WebKit content process terminated");
         if webview.label() != "main" {
             if let Err(error) = webview.reload() {
                 log::error!("Could not reload {}: {error}", webview.label());

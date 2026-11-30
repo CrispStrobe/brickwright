@@ -1,4 +1,5 @@
 import {addAceKimFace} from '../../lib/controller-machine-faces.js';
+import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
 import classNames from 'classnames';
 import omit from 'lodash.omit';
@@ -194,6 +195,7 @@ const placeSurface = (host, slot) => {
 const SLOT_STYLE = {display: 'flex', flexDirection: 'column', flex: '1 1 auto', width: '100%', height: '100%', minWidth: 0, minHeight: 0};
 
 const GUIComponent = props => {
+    React.useEffect(() => props.vm?.runtime && attachVmDiagnostics(props.vm.runtime), [props.vm]);
     React.useEffect(() => { document.documentElement.dataset.bwColorMode = props.theme === 'dark' ? 'dark' : 'light'; }, [props.theme]);
     const [starterOpen, setStarterOpen] = React.useState(false);
     // RUNTIME: has the user switched the FPGA tab on (Settings ▸ FPGA lab)? It

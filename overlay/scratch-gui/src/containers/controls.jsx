@@ -1,4 +1,5 @@
 import bindAll from 'lodash.bindall';
+import {recordDiagnostic} from '../lib/bw-diagnostic-log.js';
 import PropTypes from 'prop-types';
 import React from 'react';
 import VM from 'scratch-vm';
@@ -13,12 +14,16 @@ class Controls extends React.Component {
     }
     handleGreenFlagClick (e) {
         e.preventDefault();
+        recordDiagnostic('controls', 'green flag clicked', {activeTab: this.props.activeTabIndex, turboToggle: e.shiftKey});
         if (e.shiftKey) {
             this.props.vm.setTurboMode(!this.props.turbo);
         } else {
             const intent = {editor: this.props.activeTabIndex === 0 ? 'blocks' : null};
             const codeRun = new CustomEvent('bw-run-active-code', {cancelable: true, detail: intent});
-            if (!window.dispatchEvent(codeRun)) return;
+            if (!window.dispatchEvent(codeRun)) {
+                recordDiagnostic('controls', 'green flag routed to Code');
+                return;
+            }
             const runtime = this.props.vm.runtime;
             if (window.__bwMachineExtracted?.kind === 'cardiac') {
                 window.dispatchEvent(new CustomEvent('bw-cardiac-run-request'));
@@ -61,6 +66,7 @@ class Controls extends React.Component {
     }
     handleStopAllClick (e) {
         e.preventDefault();
+        recordDiagnostic('controls', 'stop clicked');
         if (window.__bwMachineExtracted?.kind === 'cardiac') {
             window.dispatchEvent(new CustomEvent('bw-cardiac-stop-request'));
             return;

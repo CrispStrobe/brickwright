@@ -1,3 +1,4 @@
+import {recordDiagnostic} from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -100,7 +101,7 @@ test('running Pseudocode reveals Scratch and starts only the applied draft', asy
         import.meta.url), 'utf8');
     const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
     const order = [];
-    const Editor = new Function('setCircuitView', `return class { ${method} }`)(view => order.push(view));
+    const Editor = new Function('setCircuitView', 'recordDiagnostic', `return class { ${method} }`)(view => order.push(view), recordDiagnostic);
     const editor = new Editor();
     editor.state = {};
     editor.activeCode = () => 'WHEN flag clicked:';

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {recordDiagnostic} from '../bw-diagnostic-log.js';
 import {createCoupledSession} from './session.js';
 import {readConnections, CONNECTIONS_EVENT} from './connections.js';
 import {CAD_TOGGLE_EVENT} from '../bw-cad-preferences.js';
@@ -80,7 +81,13 @@ export function installCircuitCadBridge(vm) {
     let preparation = null, lastProgressAt = -Infinity, circuitOwnerId = null;
     let status = {phase: 'idle', time: 0, readings: [], error: ''};
     const emitStatus = () => window.dispatchEvent(new CustomEvent(STATUS_EVENT, {detail: status}));
-    const publish = next => {status = {...status, ...next};emitStatus();};
+    const publish = next => {
+        if (next.phase && next.phase !== status.phase) {
+            recordDiagnostic('cad', 'coupling phase changed', {phase: next.phase}, next.phase === 'error' ? 'error' : 'info');
+        }
+        status = {...status, ...next};
+        emitStatus();
+    };
     const reportFrame = frame => {
         // Keep time and readings from the same completed batch for direct readers.
         status = {phase: 'running', time: frame.time, realTimeFactor: clock.realTimeFactor, readings: session.readings(), error: ''};
@@ -162,11 +169,18 @@ export function installCircuitCadBridge(vm) {
     const hidden=()=>{if(document.hidden && (pending || session))api.stop();};
     const wrappedFlag = function (...args) {
         // An explicit Scratch-stage run does not use the saved CAD connections.
-        if (args[0]?.scratchStage) return originalFlag.apply(this, args);
+        if (args[0]?.scratchStage) {
+            recordDiagnostic('cad', 'green flag bypassed coupling', {reason: 'scratch-stage'});
+            return originalFlag.apply(this, args);
+        }
         let config;
         try {config = readConnections();} catch (error) {fail(error); return;}
         const activeDesign = globalThis.__bwCad?.editor?.session?.state?.document?.id;
-        if (!config?.enabled || config.cadDocumentId !== activeDesign) return originalFlag.apply(this, args);
+        if (!config?.enabled || config.cadDocumentId !== activeDesign) {
+            if (config?.enabled) recordDiagnostic('cad', 'green flag bypassed coupling', {reason: 'different-design'});
+            return originalFlag.apply(this, args);
+        }
+        recordDiagnostic('cad', 'green flag starting coupling');
         api.start('blocks').catch(error => {
             if (status.phase !== 'error') publish({phase: 'error', error: error.message});
         });

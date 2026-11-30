@@ -51,6 +51,8 @@ const NativeBenchmarks = lazyDialog(
     () => import(/* webpackChunkName: "bw-native-benchmarks" */ './native-benchmarks.jsx'),
     'bw-open-native-benchmarks');
 
+const DebugLog = lazyDialog(() => import(/* webpackChunkName: "bw-debug-log" */ './debug-log.jsx'), 'bw-open-debug-log');
+
 const DEBUG_DIAGNOSTICS_KEY = 'bw-debug-diagnostics';
 
 const emit = (name, value) => {
@@ -279,6 +281,9 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                     <MenuItem onClick={() => { emit('bw-open-about'); onRequestClose(); }}>
                         {t('gui.menuBar.aboutBrickwright', 'About Brickwright…')}
                     </MenuItem>
+                    <MenuItem onClick={() => { emit('bw-open-debug-log'); onRequestClose(); }}>
+                        {t('gui.menuBar.debugLog', 'Debug log…')}
+                    </MenuItem>
                     {debugDiagnostics && <>
                         <MenuItem onClick={() => { emit('bw-open-ble-diagnostics'); onRequestClose(); }}>
                             <FormattedMessage
@@ -304,6 +309,7 @@ const SettingsMenu = ({intl, canChangeLanguage, canChangeTheme, isRtl, onRequest
                 </MenuSection>
             </MenuBarMenu>
             <BwAbout />
+            <DebugLog />
             <I8086Lab />
             <NativeBenchmarks />
         </div>

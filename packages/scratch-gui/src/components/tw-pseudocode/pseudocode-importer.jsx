@@ -1,4 +1,5 @@
 import React from 'react';
+import {recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../../lib/distribution-policy.js';
 import {createPortal} from 'react-dom';
 import {showDebuggerOnStage} from '../../lib/bw-debug/show-debugger-on-stage.js';
@@ -1674,6 +1675,8 @@ class PseudocodeImporter extends React.Component {
         }
         if (!actions[lang]) return;
         event.preventDefault();
+        recordDiagnostic('code', 'green flag resolved', {language: lang, machine: device || 'scratch-stage',
+            action: runChoice, busy, running});
         if (!busy && !running) actions[lang]();
     };
 
@@ -1968,6 +1971,7 @@ class PseudocodeImporter extends React.Component {
         const before = this._codeRunRoute;
         if (before && before.device === device && before.lang === lang && before.profile === profile && before.vm === vm) return;
         this._codeRunRoute = {device, lang, profile, vm};
+        recordDiagnostic('code', 'route selected', {machine: device || 'scratch-stage', language: lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
         this.disposeCodeRun();
@@ -7524,16 +7528,25 @@ ${pseudo}`;
         if (!await this.ensurePseudocodeMachine(this.codeDocumentSnapshot())) return;
         try {
             const device = this.currentDevice();
+            recordDiagnostic('code', 'preparing Pseudocode', {machine: device || 'scratch-stage'});
             const applied = await this.compile({strict: true, scratchExample: !device});
-            if (!applied?.isCurrent()) return;
+            if (!applied?.isCurrent()) {
+                recordDiagnostic('code', 'Pseudocode launch superseded');
+                return;
+            }
             if (!device && !applied.stc?.device) {
                 setCircuitView({fullWidth: false, dock: 'top'});
             }
             if (applied.isCurrent()) {
+                const scratchStage = !device && !applied.stc?.device;
+                recordDiagnostic('code', 'starting Pseudocode VM', {scratchStage});
                 this.props.vm.start();
-                this.props.vm.greenFlag({scratchStage: !device && !applied.stc?.device});
+                this.props.vm.greenFlag({scratchStage});
             }
-        } catch (error) { this.setState({status: error.message}); }
+        } catch (error) {
+            recordDiagnostic('code', 'Pseudocode launch failed', {error: error.name}, 'error');
+            this.setState({status: error.message});
+        }
     }
 
     async ensurePseudocodeMachine (document, language = 'pseudocode', {allowInApp = false} = {}) {
@@ -9996,7 +10009,11 @@ ${document.code}` : document.code;
             if (!choice) return null;
             return <span data-code-split-action style={{position: 'relative', display: 'inline-flex', flexShrink: 0}}>
                 <button type="button" style={{...actionBtn, borderRadius: '6px 0 0 6px'}} disabled={choice.disabled}
-                    data-testid={choice.testId || id} onClick={choice.action} aria-label={choice.label} title={choice.label}>{symbol}</button>
+                    data-testid={choice.testId || id} onClick={event => {
+                        recordDiagnostic('code', id === 'bw-code-primary-run' ? 'run clicked' : 'download clicked',
+                            {action: choice.id, language: this.state.lang, machine: codeDevice || 'scratch-stage'});
+                        return choice.action(event);
+                    }} aria-label={choice.label} title={choice.label}>{symbol}</button>
                 <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
                     onChange={event => chooseAction(stateKey, event.target.value)}

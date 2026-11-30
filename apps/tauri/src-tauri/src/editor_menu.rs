@@ -69,6 +69,7 @@ pub fn install(app:&tauri::AppHandle) {
         if matches!(id, "app:about" | "app:reload") || id.starts_with("project:") || id.starts_with("editor:")
             || id.starts_with("edit:") || id.starts_with("tab:")
         {
+            log::info!(target: "brickwright_diagnostics", "menu action {id}");
             let _ = app.emit_to("main", "bw-desktop-menu", id);
         }
     });

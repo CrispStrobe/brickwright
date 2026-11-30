@@ -1,3 +1,4 @@
+import {recordDiagnostic} from '../../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Source-method fixtures use the production document implementation and the
 // importer's actual adapter methods. Only their external VM/transport edges
@@ -90,7 +91,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
         basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, usesMicrobitPythonSimulator,
-        TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
+        recordDiagnostic, TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only
     // relative dynamic-import specifiers to the actual production modules;
