@@ -13,6 +13,7 @@ import test from 'node:test';
 import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
 import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
+import {selectCodeLanguage} from '../scripts/lib-code-actions.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const source = readFileSync(join(root, 'scripts/verify-crispbasic-production.mjs'), 'utf8');
@@ -21,6 +22,8 @@ const start = source.indexOf(signature);
 assert.ok(start >= 0, 'the production driver must contain the actual compiler scenario');
 const body = start + signature.lastIndexOf('{');
 const method = source.slice(start, body) + balancedFrom(source, body, '{', '}', signature);
+
+const isCompilerAsset = name => /\.(mjs|json)$/.test(name);
 
 async function fixture(t, {script = method, missingModule = null, corruptModule = null,
     generatedOverride = null, retainedOverride = null} = {}) {
@@ -63,7 +66,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 const compiled = await prepareCompiledBasic({source: authored, device,
                     filename: 'editor.bas', baseURL: pathToFileURL(staged + '/').href});
                 generated = generatedOverride ?? compiled.c;
-                for (const name of Object.keys(manifest.files).filter(name => name.endsWith('.mjs'))) {
+                for (const name of Object.keys(manifest.files).filter(isCompilerAsset)) {
                     if (name === missingModule) { omittedModules.push(name); continue; }
                     const bytes = await readFile(join(staged, name));
                     const response = {url: () => `${origin}/workbench/static/crispbasic-compiler/${name}`,
@@ -73,10 +76,17 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 lang = 'c'; status = 'C99 source is ready. The original BASIC is retained.';
             }};
             if (id === 'bw-crispbasic-diagnostic') return {async count() { return 0; }};
-            if (id === 'bw-code-editor') return {getByRole(role, options) {
-                assert.equal(role, 'button'); assert.deepEqual(options, {name: '📺 BAS', exact: true});
-                return {async click() { assert.equal(lang, 'c'); events.push('tab:BASIC'); lang = 'basic'; }};
-            }};
+            if (id === 'bw-lang-row') return {
+                async waitFor() {},
+                getByRole(role, options) {
+                    assert.equal(role, 'button');
+                    assert.deepEqual(options, {name: '📺 BAS', exact: true});
+                    return {
+                        async isVisible() { return true; },
+                        async click() { assert.equal(lang, 'c'); events.push('tab:BASIC'); lang = 'basic'; }
+                    };
+                }
+            };
             throw new Error(`unexpected control ${id}`);
         },
         getByText(text, options) {
@@ -107,7 +117,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
         assert.equal(_page, page); assert.match(status, expected, 'the public Compile BASIC click must complete first');
     };
     const bindings = {assert, createHash, readFile, resolve, pathToFileURL, root, build, artifacts, origin,
-        codeTab, openCodeFile, waitForCodeStatus};
+        codeTab, openCodeFile, selectCodeLanguage, waitForCodeStatus};
     const run = new Function(...Object.keys(bindings), `${script}\nreturn compileBasicInEditor;`)(...Object.values(bindings));
     return {run: () => run(page, evidence, record), events, omittedModules, record, manifest};
 }
@@ -124,8 +134,8 @@ test('the public compiler proof checks all loaded locked bytes, complete C downl
     assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'menu:open',
         'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
     assert.equal(f.record.compiler.commit, f.manifest.source.commit);
-    assert.deepEqual(f.record.compiler.modules.map(entry => entry.path),
-        Object.keys(f.manifest.files).filter(name => name.endsWith('.mjs')));
+    assert.deepEqual(f.record.compiler.modules.map(entry => entry.path).sort(),
+        Object.keys(f.manifest.files).filter(isCompilerAsset).sort());
     assert.ok(f.record.generated.bytes > f.record.authored.bytes);
     assert.notEqual(f.record.generated.sha256, f.record.authored.sha256);
 });
@@ -159,6 +169,7 @@ test('the production proof cannot silently select the browser interpreter instea
 
 for (const [name, options, diagnostic] of [
     ['missing compiler module', {missingModule: 'src/compiler/runtime.mjs'}, /load every compiler module/],
+    ['missing compiler board data', {missingModule: 'src/compiler/sdk-boards.json'}, /load every compiler module/],
     ['changed emitted compiler bytes', {corruptModule: 'src/compiler/index.mjs'}, /src\/compiler\/index\.mjs/],
     ['replacement C source', {generatedOverride: 'int main(void) { return 0; }\n'}, /published C must compile/],
     ['lost authored BASIC', {retainedOverride: 'PRINT "replaced"\n'}, /replaced or regenerated the authored BASIC/]
