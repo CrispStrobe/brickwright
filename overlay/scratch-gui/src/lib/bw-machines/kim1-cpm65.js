@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {defaultImageFetcher} from './activate.js';
+import {defaultImageFetcher, sha256Hex} from './activate.js';
 import {createKim1Tty} from './kim1-tty.js';
 import {kim1T} from './kim1-l10n.js';
+import {saveDiskImage} from './disk-image-download.js';
 const upstream = 'https://github.com/davidgiven/cpm65/releases/download/dev/';
 const spiMediaRevision = '7f326bb657f197dd05fc2b2494bafc8905521583';
 const spiMedia = {
@@ -12,18 +13,24 @@ const spiMedia = {
 const floppyMediaRevision = '62e073111afe13a773b944e7119fc40b548ade5b';
 const floppyMediaBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${floppyMediaRevision}/projects/kim1-cpm65/`;
 
+// Boot tracks are identical in each original and minimal disk. They distinguish the
+// two floppy interfaces, which otherwise have the same raw geometry.
 export const kim1CpmProfiles = [
     {id: 'sdcard', label: kim1T('en', 'cpmSpi'), tape: 'bootsd.pap', disk: 'diskimage.raw', mount: 'mountSD',
+        rawBootSize: 8192, rawBootSha256: '03f538657d31512103277e1cf7a2b1de3c9074e1dd590e3e1fed8e73e9d0966c',
         hosted: spiMedia, size: 33556529, tapeSize: 952, diskSize: 33554432,
         sha256: '156090198dfda6b4edd82320c80fa05a543f057f0f267c451e85bbcf041fad7d'},
     {id: 'sdshield', label: kim1T('en', 'cpmCorsham'), tape: 'bootsdshield.pap', disk: 'CPM-BOOT.DSK', mount: 'mountCorshamDisk',
         hosted: {url: floppyMediaBase + 'corsham-minimal.zip', size: 8395,
             sha256: 'df3d64b7b56ce6e034e5f1789ee671e173d8be215112b375d16fffd9abae757f'},
+        rawBootSize: 6656, rawBootSha256: '36c923ea83761e9aed329d4c2854ff74adfc9bbf550fe38157f8329d7545f754',
         size: 514318, tapeSize: 748, diskSize: 512512,
         sha256: 'cbdba313cc503995d80009b194253cce589cfeed76cc9668a1de2b83a926f0e0'},
     {id: 'k1013', label: kim1T('en', 'cpmK1013'), tape: 'boot.pap', disk: 'diskimage.imd', mount: 'mountK1013',
         hosted: {url: floppyMediaBase + 'k1013-minimal.zip', size: 7814, diskSize: 15354,
             sha256: 'a027acf91c8b2c9cf2feeb07db5c6c0c40a27852bd2c95c70ecc7287d48ac938'},
+        rawDiskSize: 512512, rawBootSize: 6656,
+        rawBootSha256: '45d5dbbeb36cdb281abbfa09d0abbd9950ff967ed6eab86abc11e8d40d647547',
         size: 426488, tapeSize: 552, diskSize: 425412,
         sha256: '9b3fe45a55136d993f8ec8e8b2e7e235df4b864a27dd549b7702eb6e71083534'}
 ].map(profile => ({...profile, url: upstream + 'kim-1-' + profile.id + '.zip'}));
@@ -34,16 +41,32 @@ export async function readKim1CpmArchive (id, file, locale = 'en') {
         throw new Error(kim1T(locale, 'cpmPinnedZip'));
     }
     const bytes = await file.arrayBuffer();
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    if (hash !== profile.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
+    if (await sha256Hex(bytes) !== profile.sha256) throw new Error(kim1T(locale, 'cpmChecksum'));
     return unpackKim1CpmArchive(profile, bytes, locale);
 }
 
-export async function loadKim1CpmMedia (id, file, locale = 'en', signal) {
+async function readSavedDisk (profile, file, locale) {
+    if (!profile || file.size !== (profile.rawDiskSize ?? profile.diskSize)) {
+        throw new Error(kim1T(locale, 'cpmDiskSize'));
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (await sha256Hex(bytes.subarray(0, profile.rawBootSize)) !== profile.rawBootSha256) {
+        throw new Error(kim1T(locale, 'cpmDiskBootTrack'));
+    }
+    return bytes;
+}
+
+export async function loadKim1CpmMedia (id, file, locale = 'en', signal, savedImage) {
     signal?.throwIfAborted();
-    if (file) return readKim1CpmArchive(id, file, locale);
     const profile = kim1CpmProfiles.find(entry => entry.id === id);
+    const savedDisk = savedImage && await readSavedDisk(profile, savedImage, locale);
+    signal?.throwIfAborted();
+    const media = file ? await readKim1CpmArchive(id, file, locale) : await loadHostedDisk(profile, locale, signal);
+    signal?.throwIfAborted();
+    return savedDisk ? {...media, disk: savedDisk} : media;
+}
+
+async function loadHostedDisk (profile, locale, signal) {
     if (!profile?.hosted) throw new Error(kim1T(locale, 'cpmPinnedZip'));
     const {bytes} = await defaultImageFetcher(profile.hosted, {signal});
     signal?.throwIfAborted();
@@ -62,6 +85,14 @@ async function unpackKim1CpmArchive (profile, bytes, locale, diskSize = profile.
     return {profile, program: new TextDecoder('utf-8', {fatal: true}).decode(tape), disk};
 }
 
+function mountedDiskImage (machine, drive) {
+    switch (drive) {
+    case 'sdcard': return machine.sdCard.image;
+    case 'sdshield': return machine.corshamDisk.image;
+    case 'k1013': return machine.k1013.chip.drives[0].image;
+    }
+}
+
 export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en') {
     return createKim1Tty({
         locale,
@@ -71,6 +102,11 @@ export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en') 
         },
         boot: '0200 G', bootPrompt: /CP\/M-65 for the KIM-1[\s\S]*A>\s*$/,
         commandPrompt: /[A-P]>\s*$/,
+        captureImage: (machine, ready) => {
+            if (!ready) throw new Error(kim1T(locale, 'cpmDiskNotReady'));
+            return mountedDiskImage(machine, profile.id);
+        },
+        exportImage: (bytes, isOpen) => saveDiskImage(`cpm65-${profile.id}.img`, bytes, isOpen),
         title: kim1T(locale, 'cpmTerminalTitle', {drive: profile.label}),
         inputLabel: kim1T(locale, 'cpmInput'),
         help: kim1T(locale, 'cpmHelp')

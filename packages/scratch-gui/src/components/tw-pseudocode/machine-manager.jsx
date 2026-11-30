@@ -267,6 +267,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [cpmProfile, setCpmProfile] = React.useState(kim1CpmProfiles[0]);
     const cpmCanDownload = mediaAllowed && Boolean(cpmProfile.hosted);
     const [cpmFile, setCpmFile] = React.useState(null);
+    const [cpmDisk, setCpmDisk] = React.useState(null);
     const [xkimRom, setXkimRom] = React.useState(null);
     const [xkimMedia, setXkimMedia] = React.useState([]);
     const [xkimMediaKind, setXkimMediaKind] = React.useState('files');
@@ -884,12 +885,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     {group.cpm65 && <MachineEntry title={kim('cpmTitle')} infoPrefix={infoPrefix}
                                         rowAttributes={{'data-testid': 'bw-mm-kim1-cpm65'}}
                                         info={<>{cpmCanDownload && <p>{kim('cpmHostedInfo')}</p>}{kim('cpmChooseArchive')} <a href={cpmProfile.url}
-                                            target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}</>}
+                                            target="_blank" rel="noreferrer">{kim('cpmArchiveLink')}</a>. {' '}{kim('cpmArchiveInfo')}
+                                            <label style={fieldsStyle}>
+                                                {kim('cpmSavedDisk')}
+                                                <input key={cpmProfile.id} type="file" accept=".img" aria-label={kim('cpmSavedDisk')}
+                                                    disabled={launching !== null}
+                                                    onChange={event => setCpmDisk(event.target.files?.[0] || null)} />
+                                            </label>
+                                        </>}
                                         actions={<>
                                             <select aria-label={kim('cpmDrive')} value={cpmProfile.id} disabled={launching !== null}
                                                 onChange={event => {
                                                     setCpmProfile(kim1CpmProfiles.find(profile => profile.id === event.target.value));
                                                     setCpmFile(null);
+                                                    setCpmDisk(null);
                                                     setStatus('');
                                                 }}>
                                                 {kim1CpmProfiles.map(profile => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
@@ -906,7 +915,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     controllerRequest.current = request;
                                                     mediaLaunch.current = request;
                                                     try {
-                                                        const media = await loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, request.signal);
+                                                        const media = await loadKim1CpmMedia(
+                                                            cpmProfile.id, cpmFile, locale, request.signal, cpmDisk
+                                                        );
                                                         if (controllerRequest.current !== request || request.signal.aborted) return false;
                                                         const session = await createKim1CpmTerminal(media, locale);
                                                         if (controllerRequest.current !== request || request.signal.aborted) {

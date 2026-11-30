@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
+import {stat} from 'node:fs/promises';
 import {chromium} from 'playwright';
 
 const [url, archiveDirectory] = process.argv.slice(2);
@@ -25,6 +26,25 @@ try {
     };
     await open();
     const run = row.getByRole('button', {name: 'Run', exact: true});
+    const showInfo = async () => {
+        const info = row.getByTestId('bw-mm-item-info');
+        if (await info.getAttribute('aria-expanded') === 'false') await info.click();
+    };
+    const waitForBoot = async label => {
+        await library.waitFor({state: 'hidden'});
+        await terminal.getByText('CP/M-65 · ' + label, {exact: true}).waitFor();
+        await output.filter({hasText: /CP\/M-65 for the KIM-1[\s\S]*A>\s*$/}).waitFor({timeout: 90000});
+    };
+    const command = async (line, expected) => {
+        const input = terminal.getByRole('textbox', {name: 'CP/M-65 command'});
+        await input.fill(line);
+        await input.press('Enter');
+        await output.filter({hasText: expected}).waitFor({timeout: 90000});
+    };
+    const stop = async () => {
+        await page.getByTitle('Stop', {exact: true}).click();
+        await terminal.waitFor({state: 'hidden'});
+    };
     await row.getByLabel('CP/M-65 ZIP').setInputFiles({name: 'invalid.zip', mimeType: 'application/zip', buffer: Buffer.alloc(8)});
     await run.click();
     await library.getByText(/Choose the pinned upstream ZIP/).waitFor();
@@ -40,8 +60,7 @@ try {
         await row.getByLabel('CP/M-65 drive').selectOption(id);
         if (hosted) assert.equal(await run.isEnabled(), true);
         else await row.getByLabel('CP/M-65 ZIP').setInputFiles(join(archiveDirectory, 'kim-1-' + id + '.zip'));
-        const info = row.getByTestId('bw-mm-item-info');
-        if (await info.getAttribute('aria-expanded') === 'false') await info.click();
+        await showInfo();
         assert.match(await row.getByRole('link', {name: 'upstream ZIP'}).getAttribute('href'),
             new RegExp('davidgiven/cpm65/releases/download/dev/kim-1-' + id + '[.]zip$'));
         if (hosted) {
@@ -51,28 +70,36 @@ try {
             ]);
             assert.ok(response.ok(), 'Pinned remote CP/M-65 download failed');
         } else await run.click();
-        await library.waitFor({state: 'hidden'});
-        await terminal.getByText('CP/M-65 · ' + label, {exact: true}).waitFor();
-        await output.filter({hasText: /CP\/M-65 for the KIM-1[\s\S]*A>\s*$/}).waitFor({timeout: 90000});
-        const input = terminal.getByRole('textbox', {name: 'CP/M-65 command'});
-        await input.fill('DIR');
-        await input.press('Enter');
-        await output.filter({hasText: /A>DIR[\s\S]*HELLO +ASM[\s\S]*A>\s*$/i}).waitFor({timeout: 90000});
-        assert.match(await output.textContent(), /DIR[\s\S]*HELLO +ASM/i);
-        if (hosted) {
-            await input.fill('TYPE HELLO.ASM');
-            await input.press('Enter');
-            await output.filter({hasText: /A>TYPE HELLO[.]ASM[\s\S]*Hello, world![\s\S]*A>\s*$/i})
-                .waitFor({timeout: 90000});
-        }
+        await waitForBoot(label);
+        await command('DIR', /A>DIR[\s\S]*HELLO +ASM[\s\S]*A>\s*$/i);
         if (id === 'sdcard') {
             const zoom = terminal.getByTestId('bw-machine-fullscreen');
             await zoom.click();
             await terminal.getByRole('button', {name: 'Exit full screen', exact: true}).click();
         }
-        await page.getByTitle('Stop', {exact: true}).click();
-        await terminal.waitFor({state: 'hidden'});
-        console.log(label + (hosted ? ' downloaded, booted, ran DIR and TYPE, and stopped.' : ' booted, listed the guest disk with DIR, and stopped.'));
+        if (hosted) {
+            await command('TYPE HELLO.ASM', /A>TYPE HELLO[.]ASM[\s\S]*Hello, world![\s\S]*A>\s*$/i);
+            await command('REN NOTES.ASM=HELLO.ASM', /A>REN NOTES[.]ASM=HELLO[.]ASM[\s\S]*A>\s*$/i);
+            const [download] = await Promise.all([
+                page.waitForEvent('download'),
+                terminal.getByRole('button', {name: 'Save image', exact: true}).click()
+            ]);
+            assert.equal(download.suggestedFilename(), 'cpm65-' + id + '.img');
+            const image = await download.path();
+            assert.equal((await stat(image)).size, id === 'sdcard' ? 33554432 : 512512);
+            await stop();
+            await open();
+            await row.getByLabel('CP/M-65 drive').selectOption(id);
+            await showInfo();
+            await row.getByLabel('Saved CP/M-65 disk (.img)', {exact: true}).setInputFiles(image);
+            await run.click();
+            await waitForBoot(label);
+            await command('DIR', /A>DIR[\s\S]*NOTES +ASM[\s\S]*A>\s*$/i);
+            await command('TYPE NOTES.ASM', /A>TYPE NOTES[.]ASM[\s\S]*Hello, world![\s\S]*A>\s*$/i);
+        }
+        await stop();
+        console.log(label + (hosted ? ' downloaded, booted, and preserved a guest rename across save and reopen.' :
+            ' booted, listed the guest disk with DIR, and stopped.'));
         if (id !== 'k1013') await open();
     }
     assert.deepEqual(errors, []);

@@ -78,3 +78,16 @@ test('cancelling an active hosted download propagates the original abort', async
     controller.abort();
     await assert.rejects(load, {name: 'AbortError'});
 });
+
+test('a saved disk with the wrong size or boot track fails before requesting media', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', () => {
+        throw new Error('unexpected download');
+    });
+    const short = new Blob([new Uint8Array(128)]);
+    const wrongTrack = new Blob([new Uint8Array(512512)]);
+    await assert.rejects(loadKim1CpmMedia('sdshield', null, 'en', undefined, short), /correct size/);
+    for (const drive of ['sdshield', 'k1013']) {
+        await assert.rejects(loadKim1CpmMedia(drive, null, 'en', undefined, wrongTrack), /wrong boot track/);
+    }
+    assert.equal(fetch.mock.callCount(), 0);
+});
