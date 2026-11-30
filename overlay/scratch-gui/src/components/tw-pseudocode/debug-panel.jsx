@@ -1353,18 +1353,19 @@ class DebugPanel extends React.Component {
         const panel = this.props.vm?.runtime?.controllerPanel;
         if (!panel) return;
         const name = `Blink 0 · ${blink.label}`;
-        const created = !panel.getWidget(name);
-        if (created) panel.addWidget(name, 'bargraph', {segments: 1, min: 0, max: 1}, {x: 8, y: 8});
+        const existing = panel.getWidget(name);
+        const widget = existing ?? panel.addWidget(name, 'bargraph', {segments: 1, min: 0, max: 1}, {x: 8, y: 8});
+        const attached = () => panel.getWidget(widget.name) === widget;
         this._updatePcController = active => {
-            if (active !== runner || panel.getWidget(name)?.type !== 'bargraph') return;
+            if (active !== runner || widget.type !== 'bargraph' || !attached()) return;
             const value = blink.led ? Number((runner.board()?.ledBrightnessNow(blink.led) || 0) > 0.01) :
                 runner.asmBlinkValue();
-            if (panel.getWidget(name).state.value !== value) panel.setBargraphValue(name, value);
+            if (widget.state.value !== value) panel.setBargraphValue(widget.name, value);
         };
         this._updatePcController(runner);
         this._pcControllerCleanup = () => {
             this._updatePcController = null;
-            if (created && panel.getWidget(name)) panel.removeWidget(name);
+            if (!existing && attached()) panel.removeWidget(widget.name);
         };
         panel.setMode('play');
         setCircuitView({fullWidth: false, dock: 'controller'});
@@ -1378,25 +1379,25 @@ class DebugPanel extends React.Component {
         const blinkBoard = gpio && blinkLed ? runner.board() : null;
         const wiredBlinkLed = blinkBoard?.parts?.some(part => part.id === 'led0' && part.kind === 'led');
         let syncPcSwitch;
+        let gpioWidget;
+        let ownedGpio;
         const created = new Set();
-        const add = (name, type, config, layout) => {
-            if (panel.getWidget(name)) return;
-            panel.addWidget(name, type, config, layout);
-            created.add(name);
-        };
         if (generatedDisplay && !panel.getWidget(displayName)) created.add(displayName);
         if (keyboardName && !panel.getWidget(keyboardName)) created.add(keyboardName);
         if (gpio && runner.outputs) {
-            add('PC GPIO', 'bargraph', {
-                segments: blinkLed ? 1 : 8, min: 0, max: blinkLed ? 1 : 255,
-                ...(blinkLed ? {label: 'PB0'} : {})
-            }, {x: 8, y: 8});
+            gpioWidget = panel.getWidget('PC GPIO');
+            if (!gpioWidget) {
+                ownedGpio = panel.addWidget('PC GPIO', 'bargraph', {
+                    segments: blinkLed ? 1 : 8, min: 0, max: blinkLed ? 1 : 255,
+                    ...(blinkLed ? {label: 'PB0'} : {})
+                }, {x: 8, y: 8});
+                gpioWidget = ownedGpio;
+            }
             const input = runner.inputs?.find(item => String(item.port).toUpperCase() === 'C');
             if (input && runner.setInput && !runner.board()) {
                 const name = 'PC switch';
-                add(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
-                const widget = created.delete(name) ? panel.getWidget(name) : null;
-                if (widget) {
+                if (!panel.getWidget(name)) {
+                    const widget = panel.addWidget(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
                     const attached = () => panel.getWidget(widget.name) === widget;
                     const portState = () => runner.outputs().find(port => port.chip === input.chip && port.port === input.port);
                     let syncing = false;
@@ -1431,7 +1432,7 @@ class DebugPanel extends React.Component {
         this._updatePcController = active => {
             if (active !== runner) return;
             syncPcSwitch?.();
-            if (gpio && panel.getWidget('PC GPIO')?.type === 'bargraph') {
+            if (gpioWidget?.type === 'bargraph' && panel.getWidget(gpioWidget.name) === gpioWidget) {
                 let mask;
                 if (wiredBlinkLed) {
                     mask = Number(blinkBoard.isPowered() && blinkBoard.ledBrightnessNow('led0') > 0.01);
@@ -1439,7 +1440,7 @@ class DebugPanel extends React.Component {
                     const port = runner.outputs?.().find(item => String(item.port).toUpperCase() === (gpio === 'A' ? 'A' : 'B'));
                     mask = (port?.value ?? 0) & (port?.dir ?? 0) & (blinkLed ? 1 : 255);
                 }
-                if (panel.getWidget('PC GPIO').state.value !== mask) panel.setBargraphValue('PC GPIO', mask);
+                if (gpioWidget.state.value !== mask) panel.setBargraphValue(gpioWidget.name, mask);
             }
         };
         const onPowerChange = event => {
@@ -1452,6 +1453,7 @@ class DebugPanel extends React.Component {
             this._updatePcController = null;
             this._removePcSwitch?.();
             this._removePcSwitch = null;
+            if (ownedGpio && panel.getWidget(ownedGpio.name) === ownedGpio) panel.removeWidget(ownedGpio.name);
             for (const name of created) if (panel.getWidget(name)) panel.removeWidget(name);
         };
         if (!displayName && gpio) this._showPcController();

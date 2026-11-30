@@ -196,18 +196,42 @@ test('BASIC startup ignores other lines, retries refused serial input and stops 
     assert.deepEqual(calls, ['\r', '\r', '\r']);
 });
 
-function installPcController(panel, runner, options = {}) {
+function installRunnerController(method, panel, runner, options) {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
         import.meta.url), 'utf8');
-    const signature = '_installPcController (runner, {displayName, generatedDisplay, keyboardName, blinkLed})';
-    const start = source.indexOf(signature + ' {');
-    assert.ok(start >= 0);
+    const methodLine = source.indexOf(`\n    ${method} (`);
+    assert.ok(methodLine >= 0);
+    const start = methodLine + 5;
     const end = source.indexOf('\n    }', start);
-    const install = new Function(`return function ${source.slice(start, end + 6)};`)();
+    const install = new Function('setCircuitView', `return function ${source.slice(start, end + 6)};`)(() => {});
     const host = {props: {vm: {runtime: {controllerPanel: panel}}}, _showPcController () {}, forceUpdate () {}};
     install.call(host, runner, options);
     return host;
 }
+
+function installPcController(panel, runner, options = {}) {
+    return installRunnerController('_installPcController', panel, runner, options);
+}
+
+test('the assembly Blink indicator follows the original Controller widget through a rename', () => {
+    const panel = new ControllerPanel();
+    let value = 0;
+    const runner = {asmBlinkValue: () => value};
+    const name = 'Blink 0 · Test';
+    const host = installRunnerController('_installBlinkController', panel, runner, {label: 'Test'});
+    try {
+        panel.renameWidget(name, 'Activity');
+        panel.addWidget(name, 'bargraph', {value: 42});
+        value = 1;
+        host._updatePcController(runner);
+        assert.equal(panel.getWidget('Activity').state.value, 1);
+        assert.equal(panel.getWidget(name).state.value, 42);
+    } finally {
+        host._pcControllerCleanup();
+    }
+    assert.equal(panel.getWidget('Activity'), null);
+    assert.equal(panel.getWidget(name).state.value, 42);
+});
 
 test('the virtual 8086 Controller and Debugger drive and read the same PC0 switch', () => {
     const rom = readFileSync(new URL('i8086-blink-demo.bin', roms));
@@ -310,8 +334,10 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     const panel = new ControllerPanel();
     const runner = {board: () => circuit.board, outputs: () => adapter.machine.outputPoints(),
         i8086MediaIo: {gpio: 'B'}};
-    const indicator = () => panel.getWidget('PC GPIO').state.value;
     const host = installPcController(panel, runner, {blinkLed: true});
+    panel.renameWidget('PC GPIO', 'Breadboard LED');
+    panel.addWidget('PC GPIO', 'bargraph', {value: 42});
+    const indicator = () => panel.getWidget('Breadboard LED').state.value;
     try {
         for (const [milliseconds, lit] of [[250, true], [500, false], [500, true]]) {
             adapter.advanceNs(milliseconds * 1_000_000);
@@ -330,9 +356,12 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
         host._updatePcController(runner);
         assert.equal(runner.outputs().find(port => port.port === 'b').value & 1, 1);
         assert.equal(indicator(), 0, 'a stopped current path leaves the indicator dark while the latch stays high');
+        assert.equal(panel.getWidget('PC GPIO').state.value, 42, 'the replacement has its own value');
     } finally {
         host._pcControllerCleanup();
     }
+    assert.equal(panel.getWidget('Breadboard LED'), null, 'cleanup removes the renamed automatic indicator');
+    assert.equal(panel.getWidget('PC GPIO').state.value, 42, 'cleanup preserves the replacement');
 });
 
 test('the actual display bench selects the four-bit ROM and mirrors physical LCD text into Controller', () => {
