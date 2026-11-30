@@ -825,6 +825,42 @@ test('a declared or pre-existing machine keyboard stays on the Controller after 
     assert.ok(panel.getWidget('Declared keyboard'));
 });
 
+test('a manifest keypad sends the guest each press as XT scancodes', async () => {
+    const {fetcher} = stubFetcher();
+    const config = elksConfig();
+    config.widgets = [{name: 'Guest keypad', type: 'keypad', source: 'keyIn',
+        config: {cols: 3, rows: 1, labels: ['7', '#', '12']}}];
+    const {detail} = await runMachineConfig(config, {fetcher, dispatch () {}});
+    const panel = new ControllerPanel();
+    const sent = [];
+    const sched = manualScheduler();
+    const steer = createKeyboardSteer({panel, widget: detail.widgets.find(widget => widget.source === 'keyIn'),
+        keyIn: code => sent.push(code), schedule: sched.schedule, cancel: sched.cancel});
+
+    panel.setKeypadInput('Guest keypad', 0);
+    assert.deepEqual(sent, [], 'presses before the machine starts are ignored');
+    steer.start();
+    panel.setKeypadInput('Guest keypad', 0);
+    panel.setKeypadInput('Guest keypad', 0);
+    panel.renameWidget('Guest keypad', 'Number pad');
+    panel.addWidget('Guest keypad', 'keypad');
+    panel.setKeypadInput('Guest keypad', 0);
+    panel.setKeypadInput('Number pad', 1);
+    panel.setKeypadInput('Number pad', 2);
+    const expected = [
+        0x08, 0x88, 0x08, 0x88, // two presses of 7
+        0x2a, 0x04, 0x84, 0xaa, // #
+        0x02, 0x82, 0x03, 0x83 // 12
+    ];
+    assert.deepEqual(sent, expected);
+    assert.equal(steer.keysSent, expected.length);
+
+    steer.stop();
+    panel.setKeypadInput('Number pad', 0);
+    assert.deepEqual(sent, expected, 'shutdown detaches the keypad listener');
+    assert.ok(panel.getWidget('Number pad'), 'a declared keypad remains on the Controller');
+});
+
 test('a declared 65C02 gray framebuffer reaches Controller through the machine handoff', async () => {
     const {fetcher} = stubFetcher();
     const framebuffer = {chip: 'screen', at: 0x3000, width: 64, height: 32, stride: 64, format: 'gray8'};

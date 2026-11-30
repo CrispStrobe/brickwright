@@ -3,7 +3,8 @@
 //
 // A `keyboard` input widget in the Widgets pane captures keys as ASCII into its
 // FIFO (bw-board controller.js `pushKeyboardKey`/`readKeyboardKey`). This module
-// drains that FIFO and drives the machine's real keyboard hardware:
+// drains that FIFO or reads the label of each keypad press, then drives the
+// machine's real keyboard hardware:
 // ASCII → XT set-1 scancode → `runner.keyIn(scancode)` (the same single-scancode
 // entry the Debug view's key path uses). So a user can type at a booted DOS/ELKS
 // machine from a widget, not only from the Debug instrument.
@@ -89,14 +90,14 @@ function defaultCancel(handle) {
 }
 
 /**
- * Create a steerer that drains a keyboard widget's FIFO and feeds the machine.
- * Returns `{start, stop, tick, running, keysSent}`; `tick` drains once (the unit
- * a Node test drives).
+ * Feed the machine from a Controller keyboard or keypad. A keypad sends the
+ * printable characters of its label (or its numeric index if unlabelled).
+ * Returns `{start, stop, tick, running, keysSent}`; `tick` drains the keyboard FIFO once.
  *
  * @param {object} opts
  * @param {object} opts.panel a bw-board ControllerPanel
- * @param {string} [opts.widgetName] name of an existing keyboard widget
- * @param {object} [opts.widget] keyboard declaration to place if missing
+ * @param {string} [opts.widgetName] name of an existing input widget
+ * @param {object} [opts.widget] input widget declaration to place if missing
  * @param {boolean} [opts.transient] remove a widget created by this steerer on stop
  * @param {(sc: number) => void} opts.keyIn the machine's keyIn (one scancode)
  * @param {(cb: Function) => any} [opts.schedule]
@@ -111,8 +112,10 @@ export function createKeyboardSteer(opts = {}) {
     const created = !existing && name && declaration && typeof keyIn === 'function'
         ? panel?.addWidget(name, declaration.type || 'keyboard', declaration.config || {}, declaration.layout || {})
         : null;
-    const keyboard = existing || created;
-    const attached = () => keyboard && panel.getWidget(keyboard.name) === keyboard;
+    const widget = existing || created;
+    const isKeyboard = widget?.type === 'keyboard';
+    const isKeypad = widget?.type === 'keypad';
+    const attached = () => widget && panel.getWidget(widget.name) === widget;
     const schedule = typeof opts.schedule === 'function' ? opts.schedule : defaultSchedule;
     const cancel = typeof opts.cancel === 'function' ? opts.cancel : defaultCancel;
 
@@ -120,18 +123,32 @@ export function createKeyboardSteer(opts = {}) {
     let handle = null;
     let keysSent = 0;
 
+    function sendCode(code) {
+        let sent = 0;
+        for (const sc of asciiToScancodes(code)) {
+            try { keyIn(sc); sent += 1; } catch { /* runner mid-teardown */ }
+        }
+        keysSent += sent;
+        return sent;
+    }
+
+    function onKeypadInput(kind, event) {
+        if (!running || kind !== 'input' || event.name !== widget.name ||
+            !Number.isInteger(event.index) || !attached()) return;
+        for (const char of String(event.value ?? '')) {
+            sendCode(char.charCodeAt(0));
+        }
+    }
+
     function tick() {
-        if (keyboard?.type !== 'keyboard' || typeof keyIn !== 'function') return 0;
+        if (!isKeyboard || typeof keyIn !== 'function') return 0;
         let sent = 0;
         // readKeyboardKey consumes and returns 0 when the FIFO is empty.
         for (let guard = 0; guard < 256 && attached(); guard += 1) {
-            const code = panel.readKeyboardKey(keyboard.name);
+            const code = panel.readKeyboardKey(widget.name);
             if (!code) break;
-            for (const sc of asciiToScancodes(code)) {
-                try { keyIn(sc); sent += 1; } catch { /* runner mid-teardown */ }
-            }
+            sent += sendCode(code);
         }
-        keysSent += sent;
         return sent;
     }
 
@@ -146,14 +163,16 @@ export function createKeyboardSteer(opts = {}) {
         get keysSent() { return keysSent; },
         tick,
         start() {
-            if (running || keyboard?.type !== 'keyboard' || !attached()) return;
+            if (running || (!isKeyboard && !isKeypad) || !attached() || typeof keyIn !== 'function') return;
             running = true;
-            handle = schedule(loop);
+            if (isKeypad) panel.addListener(onKeypadInput);
+            else handle = schedule(loop);
         },
         stop() {
             running = false;
             if (handle != null) { cancel(handle); handle = null; }
-            if (opts.transient && created && attached()) panel.removeWidget(keyboard.name);
+            if (isKeypad) panel.removeListener(onKeypadInput);
+            if (opts.transient && created && attached()) panel.removeWidget(widget.name);
         }
     };
 }
