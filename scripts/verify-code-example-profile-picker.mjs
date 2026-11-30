@@ -15,6 +15,11 @@ try {
             window.__exampleProfileConfirmation = message;
             return false;
         };
+        window.addEventListener('bw-asm-rom-ready', event => {
+            const {target, rom, image} = event.detail;
+            window.__exampleBoot = {target, bytes: rom?.length ||
+                image?.segments.reduce((sum, segment) => sum + segment.bytes.length, 0)};
+        });
     });
     const compileRequests = [];
     page.on('request', request => {
@@ -86,6 +91,23 @@ try {
     await page.getByText('C options', {exact: true}).click();
     await page.getByTestId('bw-c-options-menu').getByRole('button', {name: 'Show C options row'}).click();
     await row.waitFor();
+
+    const runSimulatorExample = async (target, action) => {
+        await page.evaluate(() => { window.__exampleBoot = null; });
+        await page.getByTestId(action).click();
+        await page.waitForFunction(machineId => window.__exampleBoot?.target === machineId &&
+            window.__exampleBoot.bytes > 0, target);
+        await page.getByText('Hello, Brickwright!', {exact: false}).filter({visible: true}).last().waitFor();
+    };
+    await runSimulatorExample('i8086', 'bw-run-c-8086');
+    await profile.selectOption('__all_profiles__');
+    await profile.selectOption('machine:riscv32');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'riscv32');
+    await openExamples();
+    await quick.getByRole('button', {name: 'A first message', exact: true}).click();
+    assert.equal(await profile.inputValue(), 'bw-run-c-riscv');
+    assert.equal(await page.getByTestId('bw-riscv-c-route').inputValue(), 'browser');
+    await runSimulatorExample('riscv32', 'bw-run-c-riscv');
 
     if (process.env.BW_VERIFY_CATALOG_MATRIX === '1') {
         await openExamples();
