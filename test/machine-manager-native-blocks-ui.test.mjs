@@ -135,6 +135,48 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
     renderer.unmount();
 });
 
+test('closing Machines during a local XT floppy read prevents boot', async () => {
+    const MachineManager = await loadManager();
+    const size = 360 * 1024;
+    let finishRead;
+    const floppy = {name: 'boot.img', size, arrayBuffer: () => new Promise(resolve => {
+        finishRead = () => resolve(new ArrayBuffer(size));
+    })};
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i8086',
+            onRun: (cfg, opts) => runMachineConfig(cfg, {...opts, dispatch: detail => { boots.push(detail); }}),
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const input = renderer.root.findByProps({'data-testid': 'bw-mm-local-xt-floppy'});
+        act(() => input.props.onChange({target: {files: [floppy]}}));
+        const run = renderer.root.findByProps({'data-testid': 'bw-mm-local-xt-run'});
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishRead(); await launch; });
+        assert.equal(boots.length, 0);
+        assert.equal(closes, 1);
+
+        await act(async () => {
+            launch = run.props.onClick();
+            finishRead();
+            await launch;
+        });
+        assert.equal(boots.length, 1);
+        assert.equal(boots[0].slotId, 'floppy');
+        assert.deepEqual(boots[0].geometry, {cylinders: 40, heads: 2, sectors: 9, bytesPerSector: 512});
+        assert.equal(closes, 2);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS VGA action selects the named profile and keeps four local files in the run fetcher', async () => {
     const MachineManager = await loadManager();
     const runs = [];
