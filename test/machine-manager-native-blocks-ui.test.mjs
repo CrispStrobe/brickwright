@@ -257,6 +257,65 @@ test('closing Machines cancels a library guest’s manifest and source downloads
     }
 });
 
+test('closing Machines cancels both stages of a wired library download', async t => {
+    const MachineManager = await loadManager();
+    const manifests = [];
+    const roms = [];
+    let holdRom = false;
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        const path = String(url);
+        if (path === 'examples/index.json') return Promise.resolve(Response.json({examples: []}));
+        if (path.endsWith('/brickwright-media.json')) {
+            return new Promise(resolve => {
+                manifests.push({signal: opts?.signal, finish: () => resolve(Response.json({
+                    machine: 'eater6502', license: 'LicenseRef-Public-Domain', slots: {rom: 'tali.bin'}
+                }))});
+            });
+        }
+        assert.match(path, /\/tali-forth-65c02\/tali\.bin$/);
+        const response = new Response(null, {status: 404});
+        if (!holdRom) {
+            roms.push({signal: opts?.signal});
+            return Promise.resolve(response);
+        }
+        return new Promise(resolve => {
+            roms.push({signal: opts?.signal, finish: () => resolve(response)});
+        });
+    });
+    let opens = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'eater6502', locale: 'en',
+            onOpenExample: () => { opens++; }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'tali-forth-65c02'});
+        const run = row.findByProps({'data-testid': 'bw-mm-media-wired'});
+        const close = renderer.root.findByProps({'data-testid': 'bw-mm-close'});
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        act(() => close.props.onClick());
+        await act(async () => { manifests[0].finish(); await launch; });
+        assert.equal(roms.length, 0, 'a late manifest must not start a ROM download');
+        assert.equal(manifests[0].signal?.aborted, true);
+
+        holdRom = true;
+        act(() => { launch = run.props.onClick(); });
+        await act(async () => { manifests[1].finish(); });
+        assert.equal(roms.length, 1);
+        assert.equal(roms[0].signal, manifests[1].signal);
+        act(() => close.props.onClick());
+        await act(async () => { roms[0].finish(); await launch; });
+        assert.equal(roms[0].signal?.aborted, true);
+        assert.equal(opens, 0);
+        assert.doesNotMatch(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, /HTTP 404/);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
