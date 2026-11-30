@@ -820,9 +820,9 @@ const GUIComponent = props => {
                 : (typeof p.name === 'string' ? {name: p.name, type: 'simplevga'} : null);
             if (!videoFn || !widget) return;
             stop();                                 // replace any prior machine mirror
-            mirror = createMachineVideoMirror({panel: controllerPanel, videoFn, widget});
+            mirror = createMachineVideoMirror({panel: controllerPanel, videoFn, widget, transient: p.transient});
             mirror.start();
-            setMachineConsole({name: widget.name, keyboardSet: p.keyboardSet,
+            setMachineConsole({widget: mirror.widget, keyboardSet: p.keyboardSet,
                 keyIn: typeof p.keyInFn === 'function' ? p.keyInFn : null,
                 serialIn: typeof p.serialInFn === 'function' ? p.serialInFn : null,
                 mouseIn: typeof p.mouseInFn === 'function' ? p.mouseInFn : null,

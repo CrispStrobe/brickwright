@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {ControllerPanel} from 'bw-board/controller.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js', import.meta.url), 'utf8');
 const {createMachineVideoMirror} = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
-function fixture(panel, videoFn = () => ({width: 1, height: 1, rgba: new Uint8Array(4), frame: 7})) {
+function fixture(panel, videoFn = () => ({width: 1, height: 1, rgba: new Uint8Array(4), frame: 7}), options = {}) {
     const callbacks = new Map();
     let next = 0;
-    const mirror = createMachineVideoMirror({panel, name: 'vga', videoFn,
+    const mirror = createMachineVideoMirror({panel, name: 'vga', videoFn, ...options,
         schedule(callback) { callbacks.set(++next, callback); return next; },
         cancel(handle) { callbacks.delete(handle); }});
     return {mirror, callbacks, step() {
@@ -67,6 +68,51 @@ test('a transient video source failure preserves scheduling and recovers', () =>
     step();
     assert.equal(paints, 2, 'frames without counters keep painting');
     mirror.stop();
+});
+
+test('a renamed live screen keeps painting and its replacement survives shutdown', () => {
+    const panel = new ControllerPanel();
+    let frame = 7;
+    const {mirror, step} = fixture(panel, () => ({width: 1, height: 1, rgba: new Uint8Array(4), frame}),
+        {transient: true});
+    mirror.start();
+    step();
+    const screen = panel.getWidget('vga');
+    assert.equal(screen.state.frame, 7);
+
+    panel.renameWidget('vga', 'Guest monitor');
+    const replacement = panel.addWidget('vga', 'simplevga');
+    frame += 1;
+    step();
+    assert.equal(screen.state.frame, 8);
+    assert.equal(replacement.state.frame, -1);
+
+    panel.removeWidget('Guest monitor');
+    frame += 1;
+    step();
+    assert.equal(replacement.state.frame, -1, 'a replacement does not inherit the removed screen');
+    mirror.stop();
+    assert.equal(panel.getWidget('vga'), replacement);
+});
+
+test('shutdown removes only a transient display created by this mirror', () => {
+    const panel = new ControllerPanel();
+    const {mirror} = fixture(panel, undefined, {transient: true});
+    mirror.start();
+    panel.renameWidget('vga', 'Guest monitor');
+    mirror.stop();
+    assert.equal(panel.getWidget('Guest monitor'), null);
+
+    const preExisting = fixture(panel, undefined, {transient: true}).mirror;
+    const existing = panel.addWidget('vga', 'simplevga');
+    preExisting.start();
+    preExisting.stop();
+    assert.equal(panel.getWidget('vga'), existing);
+
+    const declared = fixture(panel, undefined, {name: 'Declared screen'}).mirror;
+    declared.start();
+    declared.stop();
+    assert.ok(panel.getWidget('Declared screen'));
 });
 
 test('the installed-package mirror matches the overlay', () => {
