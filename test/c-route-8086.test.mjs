@@ -163,6 +163,7 @@ test('an empty buffer is refused before a WASM stage is started', async () => {
 function assertHostedCompileRoutes (src) {
     const callers = [
         'runLibraryProgram = async () =>',
+        'async runDirectC ()',
         'async runCOnZ80 ()',
         'async runSketchOnAvr ()',
         'async flashStm32ViaSwd ()',
@@ -198,7 +199,7 @@ test('the C tab decides the route through this module, and in one place', async 
         'here is a second local path that no gate runs');
     assert.match(src, /cRouteFor\(this\.currentDevice\(\)\) === 'local'/,
         'the button must be gated by the route function, not by a device id compared in the JSX');
-    // All six hosted callers are accounted for by name, including edited
+    // Account for each hosted caller, including direct device runs and edited
     // CP/M library programs. The local 8086 handler is checked separately.
     assert.equal(src.split('stc-compiler.vercel.app/compile').length - 1, 1,
         'the hosted /compile URL must appear exactly once, inside hostedCompileC()');

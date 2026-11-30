@@ -1,29 +1,14 @@
 #!/usr/bin/env node
-/**
- * Acceptance for the language x device matrix in the Code tab (plan task T4).
- *
- * Two surfaces read lib/bw-matrix/capabilities.js: the badge beside the device
- * picker (the chosen language on the chosen chip) and the "What runs where"
- * panel (every language on one device per chip family). This gate checks that
- * both are wired to the SAME table the docs are generated from, by asserting
- * three cells whose truth the conformance tests already hold to source:
- *
- *   python x pico       both     (MicroPython native on silicon; lowered via C)
- *   python x stm32f030  lowered  (no interpreter fits; C carries the cell)
- *   asm    x microbit   none     (open: N4 — the hosted chain exists, lite does not route to it)
- *
- * Runs against a production build (npm run build:gui). With no PROOF_URL this
- * serves packages/scratch-gui/build itself; with one it drives whatever is
- * already there, which is how the CI gates are wired.
- *   node scripts/verify-matrix-ui.mjs
- *   PROOF_URL=http://localhost:8617/ node scripts/verify-matrix-ui.mjs
- */
+// Check the live Code help and every language/device cell of the matrix.
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {openCodeActions} from './lib-code-actions.mjs';
+import {DEVICES, LANGUAGES, cell, explain, summarize}
+    from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages', 'scratch-gui', 'build');
@@ -100,49 +85,47 @@ try {
     await info.click();
     await popover.waitFor({state: 'detached', timeout: 5000});
 
-    // The panel: one column per chip family, one row per language.
-    await page.getByTestId('bw-matrix-toggle').click();
+    const toggleMatrix = async () => {
+        await openCodeActions(page);
+        await page.getByTestId('bw-matrix-toggle-menu').click();
+    };
+    await toggleMatrix();
     const panel = page.getByTestId('bw-matrix-panel');
     await panel.waitFor({state: 'visible', timeout: 15000});
     const pickerDeviceSet = [...new Set(await device.locator('option').evaluateAll(options =>
-        // Machine launch actions use their own workspace, outside the compiler matrix.
         options.filter(option => option.value && !option.hasAttribute('data-machine-launch'))
             .map(option => option.value)))].sort();
     const panelDeviceSet = [...new Set(((await panel.getAttribute('data-device-ids')) || '')
         .split(' ').filter(Boolean))].sort();
     check('picker and panel expose the same device set',
-        JSON.stringify(pickerDeviceSet) === JSON.stringify(panelDeviceSet),
-        `picker=${pickerDeviceSet.join(',')} panel=${panelDeviceSet.join(',')}`);
-    const rows = await panel.locator('tbody tr').count();
-    const cols = await panel.locator('thead th').count() - 1;
-    check('one row per language', rows === 7, `${rows}`);
-    check('one column per chip family', cols === 11, `${cols}`);   // riscv32 joined 2026-09-25, esp8266 2026-10-14
+        JSON.stringify(pickerDeviceSet) === JSON.stringify(panelDeviceSet));
+    const programmable = DEVICES.filter(chip => chip.programmable !== false);
+    const seen = new Set();
+    for (const chip of programmable) {
+        if (!await panel.getByTestId(`bw-matrix-cell-${LANGUAGES[0].id}-${chip.id}`).count()) {
+            const choice = device.locator(`option[value="${chip.id}"]`);
+            if (await choice.evaluate(option => option.disabled)) await device.selectOption('__all_machines__');
+            await device.selectOption(chip.id);
+        }
+        const expected = LANGUAGES.map(language => ({
+            id: `bw-matrix-cell-${language.id}-${chip.id}`,
+            kind: cell(language.id, chip.id)?.kind || 'none',
+            title: explain(language.id, chip.id, 'en'),
+            label: summarize(language.id, chip.id, 'en')
+        }));
+        await panel.getByTestId(expected[0].id).waitFor({state: 'attached', timeout: 15000});
+        const observed = await panel.evaluate((host, rows) => rows.map(({id}) => {
+            const entry = host.querySelector(`[data-testid="${id}"]`);
+            return {id, kind: entry?.dataset.kind, title: entry?.title, label: entry?.textContent};
+        }), expected);
+        check(`every language cell matches the matrix for ${chip.id}`,
+            JSON.stringify(observed) === JSON.stringify(expected));
+        observed.filter(entry => entry.kind).forEach(entry => seen.add(entry.id));
+    }
+    check('every programmable device × language cell was rendered', seen.size === programmable.length * LANGUAGES.length,
+        `${seen.size} cells`);
 
-    const kind = async (lang, dev) => page.getByTestId(`bw-matrix-cell-${lang}-${dev}`).getAttribute('data-kind');
-    const text = async (lang, dev) => (await page.getByTestId(`bw-matrix-cell-${lang}-${dev}`).textContent()) || '';
-    check('python x pico is both native and lowered', (await kind('python', 'pico')) === 'both', await text('python', 'pico'));
-    check('python x stm32f030 is lowered only', (await kind('python', 'stm32f030')) === 'lowered', await text('python', 'stm32f030'));
-    // N4 closed the last cell with no path at all (asm x micro:bit, now hosted
-    // nrf52833); an open native path still names its task, in the title.
-    check('asm x microbit is native since N4', (await kind('asm', 'microbit')) === 'native', await text('asm', 'microbit'));
-    const cMicrobit = (await page.getByTestId('bw-matrix-cell-c-microbit').getAttribute('title')) || '';
-    check('an open path names its task (c x microbit: N7)', /open · task N7/.test(cMicrobit), cMicrobit.slice(0, 160));
-    check('c x i8086 is native (SmallerC + NASM front end)', /native/.test(await text('c', 'i8086')), await text('c', 'i8086'));
-
-    // Choosing a device that is not its family's first adds a column for it,
-    // so the learner sees THEIR chip, not a stand-in.
-    await device.selectOption('stc89c52');
-    const c89cell = page.getByTestId('bw-matrix-cell-c-stc89c52');
-    await c89cell.waitFor({state: 'visible', timeout: 10000});
-    const cols2 = await panel.locator('thead th').count() - 1;
-    check('a non-representative device gets its own column', cols2 === 12, `${cols2}`);
-    const c89 = (await c89cell.getAttribute('title')) || '';
-    check('the STC89C52 override reaches the panel', /hosted compiler/.test(c89), c89.slice(0, 120));
-    const c60 = (await page.getByTestId('bw-matrix-cell-c-stc12c5a60s2').getAttribute('title')) || '';
-    check('the panel carries the verification tier and the oracle\'s census status (T8)', /tier 2a \(emu8051: standing in bw-board CI\)/.test(c60), c60.slice(0, 160));
-    check('its sibling still compiles in the browser', /in the browser/.test(c60), c60.slice(0, 120));
-
-    await page.getByTestId('bw-matrix-toggle').click();
+    await toggleMatrix();
     let gone = true;
     await panel.waitFor({state: 'detached', timeout: 5000}).catch(() => { gone = false; });
     check('toggling again removes the panel', gone);

@@ -31,7 +31,7 @@ try {
     assert.equal(await machine.inputValue(), '');
     assert.equal(await profile.inputValue(), 'bw-ack-in-app-cpm-run');
     assert.equal(await run.inputValue(), 'bw-ack-in-app-cpm-run');
-    assert.equal(await profile.locator('option[value="machine:i8086"]').isDisabled(), true);
+    assert.equal(await profile.locator('option[value="machine:i8086"]').evaluate(option => option.disabled), true);
 
     const quick = page.getByTestId('bw-code-examples-picker');
     const openExamples = async () => {
@@ -57,6 +57,7 @@ try {
     await quick.getByRole('button', {name: 'A first message', exact: true}).click();
     assert.match(await page.evaluate(() => window.__exampleProfileConfirmation), /different run profile/);
     assert.equal(await profile.inputValue(), 'bw-run-direct-c');
+    await openExamples();
     await quick.getByTestId('bw-open-full-example-library').click();
 
     const gallery = page.getByRole('dialog', {name: 'Examples library'});
