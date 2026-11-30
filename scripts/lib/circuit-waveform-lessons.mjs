@@ -48,6 +48,7 @@ export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-beats') return checkBeats(circuit);
     if (bench.id === 'lab-charge-pump') return checkChargePump(circuit);
     if (bench.id === 'lab-hartley-oscillator') return checkHartley(circuit);
+    if (bench.id === 'lab-am-detector') return checkAmDetector(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -555,6 +556,20 @@ function checkHartley ({board}) {
     return {status: ok ? 'pass' : 'fail', checks: [{
         check: 'the tapped-coil oscillator sustains a full collector swing',
         expected: '3896 ± 150 Hz and above 16 V peak to peak', observed, ok
+    }]};
+}
+
+function checkAmDetector (circuit) {
+    const {board} = circuit;
+    // The smoke phase already advanced 1 ms. Keep the same live clock
+    // through the remaining capture, since tiny manual steps hide aliasing.
+    const receipt = circuit.advanceToLive(board.getTime() + 11_000_000n, {maxSteps: 128});
+    const tone = board.buzzerTone('spk');
+    const ok = receipt.completed && tone.on && Math.abs(tone.hz - 500) <= 10;
+    return {status: ok ? 'pass' : 'fail', checks: [{
+        check: 'the detector plays the recovered 500 Hz tone on the live clock',
+        expected: '500 ± 10 Hz after 12 ms',
+        observed: {tone, processedTimeNs: receipt.processedTimeNs}, ok
     }]};
 }
 
