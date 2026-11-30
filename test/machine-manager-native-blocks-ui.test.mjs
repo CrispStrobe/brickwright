@@ -163,6 +163,51 @@ test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', asy
     renderer.unmount();
 });
 
+test('closing Machines during a wired lesson download leaves the circuit alone', async t => {
+    const MachineManager = await loadManager();
+    const rom = await readFile(new URL('../overlay/scratch-gui/static/roms/z80-acia-echo.bin', import.meta.url));
+    let finishDownload;
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        if (url === 'examples/index.json') return Promise.resolve(Response.json({examples: []}));
+        assert.equal(url, 'static/roms/z80-acia-echo.bin');
+        signal = opts?.signal;
+        return new Promise(resolve => { finishDownload = () => resolve(new Response(rom)); });
+    });
+    const opened = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onOpenExample: (...args) => { opened.push(args); }, onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-lesson-id': 'lesson-z80-acia-echo'});
+        const button = row.findByProps({'data-testid': 'bw-mm-lesson-wired'});
+        let launch;
+        act(() => { launch = button.props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishDownload(); await launch; });
+        assert.equal(opened.length, 0);
+        assert.equal(closes, 1);
+        assert.equal(signal?.aborted, true);
+
+        await act(async () => {
+            launch = button.props.onClick();
+            finishDownload();
+            await launch;
+        });
+        assert.equal(opened.length, 1);
+        assert.equal(opened[0][0], 'z80-bench');
+        assert.deepEqual(opened[0][2].circuitFirmware.bytes, new Uint8Array(rom));
+        assert.equal(closes, 2);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
