@@ -40,6 +40,8 @@ function frequencyCheck (board, part, expected, input, terminal = 'output', thre
 export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-meissner-squegg') return checkMeissnerSquegg(circuit);
     if (bench.id === 'lab-meissner-am') return checkMeissnerAm(circuit);
+    if (bench.id === 'lab-lc-oscillator') return checkLcOscillator(circuit);
+    if (bench.id === 'lab-rf-remote') return checkRfRemote(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -313,17 +315,16 @@ function checkAudio (bench, circuit) {
     }
 }
 
-function checkMeissnerAm ({board}) {
-    const carrier = outputNet(board, 'npn_9', 'collector');
-    let previous = board.nodeVoltage(carrier);
+function sampleCollector (board, transistor, sampleRate, samples) {
+    const collector = outputNet(board, transistor, 'collector');
+    let previous = board.nodeVoltage(collector);
     let low = previous;
     let high = previous;
     const rising = [];
 
-    // After the startup check, 1 ms at 100 kHz covers ten carrier cycles.
-    for (let sample = 1; sample <= 100; sample++) {
-        advanceMs(board, 0.01);
-        const present = board.nodeVoltage(carrier);
+    for (let sample = 1; sample <= samples; sample++) {
+        advanceMs(board, 1000 / sampleRate);
+        const present = board.nodeVoltage(collector);
         if (previous < 9 && present >= 9) {
             rising.push(sample - 1 + (9 - previous) / (present - previous));
         }
@@ -332,12 +333,53 @@ function checkMeissnerAm ({board}) {
         high = Math.max(high, present);
     }
 
-    const hz = rising.length < 3 ? null : 100000 * (rising.length - 1) / (rising.at(-1) - rising[0]);
-    const swing = high - low;
+    const hz = rising.length < 3 ? null : sampleRate * (rising.length - 1) / (rising.at(-1) - rising[0]);
+    return {hz, swing: high - low};
+}
+
+function checkMeissnerAm ({board}) {
+    // After the startup check, 1 ms at 100 kHz covers ten carrier cycles.
+    const observed = sampleCollector(board, 'npn_9', 100000, 100);
+    const {hz, swing} = observed;
     const ok = hz !== null && Math.abs(hz - 10660) <= 300 && swing > 12;
     return {status: ok ? 'pass' : 'fail', checks: [{
         check: 'the collector generates the tank carrier',
-        expected: '10.66 ± 0.30 kHz, above 12 V peak to peak', observed: {hz, swing}, ok
+        expected: '10.66 ± 0.30 kHz, above 12 V peak to peak', observed, ok
+    }]};
+}
+
+function checkLcOscillator ({board}) {
+    const early = sampleCollector(board, 'npn_6', 20000, 80);
+    const late = sampleCollector(board, 'npn_6', 20000, 80);
+    const checks = [
+        {check: 'the collector oscillates at the tank frequency',
+            expected: '1674 ± 25 Hz', observed: late.hz, ok: late.hz !== null && Math.abs(late.hz - 1674) <= 25},
+        {check: 'the transistor sustains the LC oscillation',
+            expected: 'above 16 V peak to peak in both windows, with less than 10% change',
+            observed: {early: early.swing, late: late.swing},
+            ok: early.swing > 16 && late.swing > 16 && Math.abs(late.swing - early.swing) < 0.1 * early.swing}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function checkRfRemote (circuit) {
+    const {board} = circuit;
+    const read = () => current(board, 'led_26');
+    // The smoke check has already advanced to 1 ms. Check the same board
+    // before, during, and after the physical transmitter key is pressed.
+    advanceMs(board, 9);
+    const idle = read();
+    circuit.setControl('button_4', 1);
+    advanceMs(board, 5);
+    const held = read();
+    circuit.setControl('button_4', 0);
+    advanceMs(board, 8);
+    const released = read();
+    const ok = idle < 0.2 && held > 1.5 && released < 0.2;
+    return {status: ok ? 'pass' : 'fail', checks: [{
+        check: 'the receiver LED lights only while the transmitter key is held',
+        expected: 'under 0.2 mA idle and released, above 1.5 mA held',
+        observed: {idle, held, released}, ok
     }]};
 }
 
