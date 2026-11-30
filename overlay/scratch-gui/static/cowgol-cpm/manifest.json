@@ -11,7 +11,7 @@
   "memoryBytes": 67108864,
   "stackBytes": 1048576,
   "compilerVersion": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
-  "sourceCommit": "002bf23bf479f71b4546cbb45c25908937eb5a21",
+  "sourceCommit": "1c3e04d98b6f1d41bd0fc5ada40daa7e084e8e28",
   "sourceDirty": false,
   "sourceRepository": "https://github.com/CrispStrobe/cowgol",
   "target": "cowgol-cpm-wasm-tools",
@@ -3931,22 +3931,22 @@
     {
       "path": "build.json",
       "size": 495,
-      "sha256": "9ee7286916b9b93c89d672c50812a1fc0bd150db1678bbcebd5b37104b43ab6e"
+      "sha256": "74e992e558b8bec6c7b1072809a7fbb0c8e4e952f31b4246c7cd64e220e7b912"
     },
     {
       "path": "cowbe-8080.c",
       "size": 526985,
-      "sha256": "b62e134d94343f6d2c2ef987a209fbd2ae44262d4386180191d7eb9d4d14eaf0"
+      "sha256": "d46f11294b6e079f5ea0aa5842a5ce4ed9ac144d8f14008e04e597bb9d9a3733"
     },
     {
       "path": "cowbe-z80.c",
       "size": 627003,
-      "sha256": "f01996634a00c15238ea8b10e2fb0c2c3ce15f974ac280945e94a51e38d73852"
+      "sha256": "3404c47dd1538772e4769f7cf572e2ce6483789fc39cac8dc27fb8dc1da266b7"
     },
     {
       "path": "cowfe-16bit.c",
       "size": 754868,
-      "sha256": "ebb516d7f55b8551bce8ed10c1956b692371046e117d9bb524770ba3c46437d5"
+      "sha256": "4d058352dd16e192b7dc16d8b41cf152232a46b6ad59b784b476c5bfd96bc034"
     },
     {
       "path": "cowgol-cpm.mjs",
@@ -4018,7 +4018,7 @@
     {
       "path": "cowfe-16bit.wasm",
       "size": 130645,
-      "sha256": "08f82cee39eba48ffcdd6d8aed7e1da4148674274a8205322398598acf910f20"
+      "sha256": "e698fb09d09f4b7a2627eec3854e272b503e5f8533aa527d86fa497ea8a15eec"
     },
     {
       "path": "cowbe-z80.mjs",
@@ -4028,7 +4028,7 @@
     {
       "path": "cowbe-z80.wasm",
       "size": 119894,
-      "sha256": "50ad3125222f9962603011fe1a0915761bb6ec41f137c736c942391343c26e77"
+      "sha256": "989031d16e1bec1bdcbb519c396460eedf09b9de09e1d87c08b5ab5c1261166d"
     },
     {
       "path": "cowbe-8080.mjs",
@@ -4038,7 +4038,7 @@
     {
       "path": "cowbe-8080.wasm",
       "size": 103482,
-      "sha256": "efd52970e3663394e738587aec507703ab4eb8504697d138481f6256015f98f8"
+      "sha256": "6915d6e6481c16fa1ea3b4776cb61b8be5e5a085cca709254e196fe8325094f1"
     },
     {
       "path": "cowlink-ncpmz.mjs",
@@ -4127,8 +4127,8 @@
     },
     {
       "path": "sources.tar.gz",
-      "size": 504666,
-      "sha256": "3da3f091aff30713bb12acb6ba4ba68745dd528c001e97c1ea1b09ca859f6888"
+      "size": 504618,
+      "sha256": "d8712f9153fb07a5ff17ed22c001ea20b80940849b672721bc08424add743184"
     }
   ]
 }
