@@ -1639,13 +1639,17 @@ class PseudocodeImporter extends React.Component {
         const {lang, busy, running} = this.state;
         const device = this.codeDevice();
         const committed = this._committedCodeRun;
-        if (!committed || committed.language !== lang || committed.device !== device) return;
-        runCodeActionFromFlag(committed.choice, event, {
+        const current = committed?.language === lang && committed.device === device;
+        const consumed = current && runCodeActionFromFlag(committed.choice, event, {
             busy, running,
             onResolve: choice => recordDiagnostic('code', 'green flag resolved', {
                 language: lang, machine: device || 'scratch-stage', action: choice.id, busy, running
             })
         });
+        if (!consumed) {
+            event.preventDefault();
+            recordDiagnostic('code', 'green flag has no code route', {language: lang, machine: device || 'scratch-stage'});
+        }
     };
 
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
@@ -5815,10 +5819,6 @@ ${pseudo}`;
     }
 
     codeModeSupported (lang, device) {
-        if (device === 'kosmos-cp1') return lang === 'pseudocode' || lang === 'cp1';
-        if (isDosSourceLanguage(lang)) return device == null || DOS_SOURCE_LANGUAGES[lang] === device;
-        if (lang === 'nqc') return !device || device === 'rcx';
-        if (lang === 'micropython' && device === 'pico') return true;
         return codeLanguageAvailable(lang, device || null, {
             remoteImages: remoteMachineImagesAllowed(), riscvHosted: remoteToolchainsAllowed() && Boolean(RISCV_CC_ENDPOINT)
         });
@@ -10013,6 +10013,13 @@ ${document.code}` : document.code;
             !(this.state.lang === 'javascript' && this.state.jsExecution === OWNED_CONSOLE_EXECUTION) && Boolean(codeDevice) &&
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
+        const profileEnvironment = this.codeProfileEnvironment();
+        const cProfiles = this.state.lang === 'c' ? codeLanguageRoutes('c', codeDevice, profileEnvironment) : [];
+        const hasCProfile = id => cProfiles.some(profile => profile.id === id && profile.available !== false);
+        const asmProfiles = this.state.lang === 'asm' ? codeLanguageRoutes('asm', this._asmDevice(), profileEnvironment) : [];
+        const asmBuildOnly = asmProfiles.some(profile => profile.kind === 'build');
+        const asmCanRun = guestAsm || asmProfiles.some(profile => profile.kind === 'simulator') ||
+            Boolean(blinkFamily(this.state.buffers.asm || ''));
         const pythonProfiles = this.pythonProfiles();
         const otherPythonProfiles = pythonProfiles.length ? this.otherPythonProfiles() : [];
         const pythonProfile = selectedPythonCodeProfile(pythonProfiles, this.state.pythonRunProfile);
@@ -10155,8 +10162,7 @@ ${document.code}` : document.code;
                             appears only where a LOCAL C route exists, because the
                             hosted compiler has no 8086 back end — so this button
                             can never be the thing that posts a program. */}
-                        {this.state.lang === 'c'
-                         && cRouteFor(this.currentDevice()) === 'local' ? (
+                        {hasCProfile('smallerc') ? (
                                 <button data-code-action="run" onClick={this.runCOn8086} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-8086-menu" : "bw-run-c-8086"}
                                     title={this.L.runC8086Title}
@@ -10169,8 +10175,7 @@ ${document.code}` : document.code;
                             server) or on the SERVER (the hosted service — full C via
                             native gcc + picolibc). Both boot through the same riscv
                             image path; only the compiler differs. */}
-                        {this.state.lang === 'c'
-                         && asmTargetForDevice(this.currentDevice()) === 'riscv32' ? (
+                        {hasCProfile('shecc') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                     <label style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4}}>
                                         {this.L.asmExampleLabel}
@@ -10212,7 +10217,7 @@ ${document.code}` : document.code;
                             path. Gated by the route's own device table, so the button
                             and the compile cannot disagree about which boards it
                             serves. */}
-                        {this.state.lang === 'c' && sketchBoardFor(this.currentDevice()) ? (
+                        {hasCProfile('arduino') ? (
                                 <span style={{display: 'inline-flex', alignItems: 'center', gap: 8}}>
                                     <label style={{fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 4}}>
                                         {this.L.asmExampleLabel}
@@ -10240,7 +10245,7 @@ ${document.code}` : document.code;
                             ) : null}
                         {/* N1: the Z80 bench's C ▶, gated by the route function that
                             decides what a Z80 is (asmTargetForDevice). */}
-                        {this.state.lang === 'c' && !this.state.libraryProgram && asmTargetForDevice(this.currentDevice()) === 'z80' ? (
+                        {!this.state.libraryProgram && hasCProfile('sdcc-z80') ? (
                                 <button data-code-action="run" onClick={this.runCOnZ80} disabled={this.state.busy}
                                     data-testid={menu ? "bw-run-c-z80-menu" : "bw-run-c-z80"}
                                     title={this.L.runCZ80Title}
@@ -10499,12 +10504,14 @@ ${document.code}` : document.code;
                             </button>
                         ) : null}
                         {menu && this.state.lang === 'asm' && this.state.asmMode === 'source' && <>
-                            <button data-code-action="run" type="button" data-testid="bw-asm-assemble-menu"
-                                disabled={this.state.busy || !this.state.buffers.asm.trim() ||
+                            <button data-code-action={asmCanRun ? 'run' : undefined} data-overflow-action={!asmCanRun || undefined}
+                                type="button" data-testid="bw-asm-assemble-menu"
+                                disabled={this.state.busy || !this.state.buffers.asm.trim() || (!asmCanRun && !asmBuildOnly) ||
                                     (!guestAsm && !remoteToolchainsAllowed() && asmRouteFor(this._asmDevice()) !== 'local')}
                                 onClick={() => this.assembleAndRun()}
                                 title={guestAsm ? guestAsmHint : undefined}>
-                                <Icon name="run" />{guestAsm ? guestAsmLabel : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
+                                <Icon name="run" />{guestAsm ? guestAsmLabel : asmBuildOnly ?
+                                    (german ? 'Assemblieren' : 'Assemble') : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
                         </>}
                         {isDosSourceLanguage(this.state.lang) && this.state.libraryProgram?.language === this.state.lang && (
@@ -10745,7 +10752,7 @@ ${document.code}` : document.code;
         const genericProfiles = primary.run.length > 0 ? primary.run :
             primary.download.filter(option => option.id !== 'source');
         const machineProfiles = !machine && !['basic', 'asm', 'python', 'micropython', 'pseudocode'].includes(language) ?
-            codeProfileMachineOptions(language, this.codeProfileEnvironment())
+            codeProfileMachineOptions(language, profileEnvironment)
                 .filter(device => device.id !== (codeDevice || null) && this.machinePermitsEditorMode(device.id))
                 .map(device => ({id: `machine:${device.id || ''}`, label: device.id ? device.label : this.L.noChips,
                     otherMachine: true})) : [];

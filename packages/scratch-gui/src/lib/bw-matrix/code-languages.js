@@ -132,9 +132,9 @@ export const asmBenchLabel = target => ({
 
 const asmRows = ({device, remoteToolchains}) => {
     if (!device) return [];
-    const native = cell('asm', device)?.native;
-    if (native?.status !== STATUS.SHIPPED) return [];
     const target = asmTargetForDevice(device);
+    const native = (cell('asm', device) || cell('asm', target))?.native;
+    if (native?.status !== STATUS.SHIPPED) return [];
     const simulator = asmBenchLabel(target) || stcRunFor(target) || target === 'atmega328p' || armRunFor(target);
     return [run(target, native.toolchain, simulator ? 'simulator' : 'build',
         remoteToolchains || asmRouteFor(device) === 'local')];
@@ -168,6 +168,8 @@ const hasNative = (language, device) => {
 const pythonRows = ({language, device, usbAvailable}) => pythonCodeProfiles(language, device, usbAvailable)
     .map(profile => run(profile.id, profile.en,
         profile.id === 'skulpt' ? 'browser' : profile.id === 'pico-usb' ? 'hardware' : 'simulator'));
+
+const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1', microtronic: 'microtronic'};
 
 const definitions = {
     pseudocode: {
@@ -214,10 +216,11 @@ export const codeProfileLanguages = Object.freeze(Object.entries(definitions).ma
 export const codeProfileMachines = Object.freeze([
     {id: null, label: 'Scratch stage / In-app'},
     ...DEVICES,
-    ...[
-        ['kosmos-cp1', 'Kosmos CP1'], ['cardiac', 'CARDIAC'], ['kim1', 'KIM-1'],
-        ['microtronic', 'Microtronic']
-    ].filter(([id]) => !deviceById(id)).map(([id, label]) => ({id, label}))
+    ...Object.entries({
+        ...Object.fromEntries(Object.entries(COWGOL_MACHINES).map(([id, profile]) => [id, profile.label])),
+        'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1', microtronic: 'Microtronic',
+        rcx: 'LEGO RCX', spike: 'LEGO SPIKE', w65c02: 'W65C02', zx48: 'ZX Spectrum 48K', zx128: 'ZX Spectrum 128K'
+    }).filter(([id]) => !deviceById(id)).map(([id, label]) => ({id, label}))
 ]);
 
 export const codeRunsInApp = lang => Boolean(definitions[lang]?.inApp);
@@ -227,7 +230,8 @@ const profileContext = (language, device, {
 } = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
 
 export function codeLanguageAvailable (lang, device, options) {
-    if (device === 'kosmos-cp1') return lang === 'pseudocode' || lang === 'cp1';
+    if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
+        (device === 'kosmos-cp1' && lang === 'pseudocode');
     const profile = definitions[lang];
     if (!device) return true;
     if (device === 'spike' && !['pseudocode', 'basic', 'cowgol', 'python'].includes(lang)) return false;

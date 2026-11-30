@@ -33,6 +33,15 @@ test('micro:bit BASIC has a browser runtime and an SDK source export; its Python
     assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
 });
 
+test('library and trainer machines also participate in the matrix', () => {
+    assert.ok(codeProfileMachines.some(machine => machine.id === 'i80386'));
+    assert.deepEqual(codeLanguageRoutes('sql', 'i80386').map(route => route.kind), ['guest']);
+    assert.ok(codeProfileMachines.some(machine => machine.id === 'rcx'));
+    assert.equal(codeLanguageRoutes('nqc', 'rcx')[0].id, 'robot-lab-rcx');
+    assert.deepEqual(codeLanguageRoutes('basic', 'cardiac'), []);
+    assert.equal(codeLanguageRoutes('cardiac', 'cardiac')[0].kind, 'simulator');
+});
+
 test('profile machine choices are the executable routes, including in-app ACK', () => {
     assert.ok(codeProfileMachineOptions('pascal').some(machine => machine.id === null));
     assert.ok(codeProfileMachineOptions('pascal').some(machine => machine.id === 'z80'));
