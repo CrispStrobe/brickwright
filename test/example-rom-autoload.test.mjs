@@ -62,7 +62,7 @@ async function runBlock ({ex, parts, romBytes, romOk = true, supportsWiredExampl
     const warnings = [];
     const fakeConsole = {warn: (...a) => warnings.push(a.join(' '))};
     const fn = new Function('ex', 'data', 'fetch', 'window', 'CustomEvent', 'console', 'supportsWiredExampleBoot', 'opts',
-        `return (async function () { ${body}; return {wiredMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
+        `return (async function () { const isCurrent = () => true; ${body}; return {wiredMedia, mediaError}; }).call({state: {Designer: {supportsWiredExampleBoot}}});`);
     const result = await fn(ex, {parts}, fetch, win, win.CustomEvent, fakeConsole, supportsWiredExampleBoot, {...opts, circuitFirmware});
     return {events, fetched, warnings, ...result};
 }
@@ -272,12 +272,15 @@ test('wired gallery boot errors are reported only for the circuit that is still 
 });
 
 
-function applyGalleryLayout(response, files = {controller: 'retro/controller.json'}, options) {
-    const source = readFileSync(TAB, 'utf8');
+function galleryLayoutBody(source) {
     const signature = 'async applyControllerLayout (example, opts = {}) ';
     const start = source.indexOf(signature);
     assert.ok(start >= 0);
-    const body = balancedFrom(source, start + signature.length, '{', '}');
+    return balancedFrom(source, start + signature.length, '{', '}');
+}
+
+function applyGalleryLayout(response, files = {controller: 'retro/controller.json'}, options) {
+    const body = galleryLayoutBody(readFileSync(TAB, 'utf8'));
     const apply = new Function('fetch', 'clearControllerPanel', `return async function (example, opts = {}) ${body};`)(
         response, clearControllerPanel);
     const panel = new ControllerPanel();
@@ -330,3 +333,56 @@ test('a valid gallery Controller layout replaces the old controls and enters Pla
     assert.equal(panel.mode, 'play');
     assert.equal(stc.controller, layout);
 });
+
+
+for (const outcome of ['layout success', 'layout failure', 'ROM success']) {
+    test(`an older gallery ${outcome} leaves the newer circuit, Controller and title in place`, async () => {
+        const source = readFileSync(TAB, 'utf8');
+        const program = new Function('fetch', 'clearControllerPanel', 'normalizeDeviceId', 'window',
+            `class Gallery {
+                async loadExample (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')}
+                async applyControllerLayout (example, opts = {}) ${galleryLayoutBody(source)}
+            } return new Gallery();`);
+        const gate = Promise.withResolvers();
+        const started = Promise.withResolvers();
+        const old = {id: 'old', title: 'Old', files: {circuit: 'old/circuit.json', controller: 'old/controller.json', rom: 'old/rom.bin'}};
+        const latest = {id: 'latest', title: 'Latest', files: {circuit: 'latest/circuit.json', controller: 'latest/controller.json'}};
+        const delayed = outcome === 'ROM success' ? 'old/rom.bin' : 'old/controller.json';
+        const events = [];
+        const fetch = async path => {
+            const file = path.replace(/^examples\//, '');
+            const id = file.split('/')[0];
+            if (file === delayed) {
+                started.resolve();
+                await gate.promise;
+                if (outcome === 'layout failure') return {ok: false, status: 404};
+            }
+            if (file.endsWith('controller.json')) return {ok: true,
+                json: async () => ({mode: 'play', widgets: [{type: 'bargraph', name: id + ' lamp'}]})};
+            if (file.endsWith('rom.bin')) return {ok: true, arrayBuffer: async () => Uint8Array.of(42).buffer};
+            return {ok: true, json: async () => ({parts: [{id, kind: 'w65c02'}], wires: []})};
+        };
+        const host = program(fetch, clearControllerPanel, () => null, {dispatchEvent: event => events.push(event)});
+        const controllerPanel = new ControllerPanel();
+        host.props = {vm: {runtime: {controllerPanel, stc: {}}}};
+        host.state = {};
+        host.setState = state => Object.assign(host.state, state);
+        host.selectKim1 = host.activateCp1Circuit = host.showControllerDock = () => {};
+        host.readStc = () => null;
+        host.publishExampleTitle = example => { host.title = example.title; };
+        const abandoned = host.loadExample(old);
+        await started.promise;
+        try {
+            assert.equal((await host.loadExample(latest)).ok, true);
+            assert.equal(host.title, 'Latest');
+        } finally {
+            gate.resolve();
+        }
+        assert.deepEqual(await abandoned, {ok: false, cancelled: true});
+        assert.equal(host.title, 'Latest');
+        assert.equal(host.state.circuitData.parts[0].id, 'latest');
+        assert.deepEqual(controllerPanel.getWidgetNames(), ['latest lamp']);
+        assert.deepEqual(events, []);
+        assert.equal(host.state.examplesError, null);
+    });
+}
