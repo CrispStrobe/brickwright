@@ -40,14 +40,6 @@ question from whether the row agrees with the code.
 | Cowgol | ATmega328P | AVR HEX | Packaged WASM or configured Cowgol compiler |
 | Cowgol | Arduino Nano | AVR HEX | Packaged WASM or configured Cowgol compiler |
 | Cowgol | ATmega168P | AVR HEX | Packaged WASM or configured Cowgol compiler |
-| ACK C | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
-| ACK C | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
-| ACK Pascal | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
-| ACK Pascal | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
-| ACK Modula-2 | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
-| ACK Modula-2 | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
-| ACK BASIC | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
-| ACK BASIC | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK C | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK Pascal | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
@@ -56,6 +48,14 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK BASIC | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK C | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Pascal | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK BASIC | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK C | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK Pascal | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |

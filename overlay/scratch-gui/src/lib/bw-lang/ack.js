@@ -9,8 +9,8 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
 });
 
 export const ACK_PLATFORMS = Object.freeze({
-    msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086'},
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)'},
+    msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM'}
 });
 
