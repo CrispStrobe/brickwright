@@ -70,6 +70,33 @@ test('a transient video source failure preserves scheduling and recovers', () =>
     mirror.stop();
 });
 
+test('the mirror publishes signal and geometry changes between frame counter ticks', () => {
+    const panel = new ControllerPanel();
+    let video = {width: 2, height: 1, rgba: new Uint8Array(8), frame: 7, signal: true};
+    const {mirror, step} = fixture(panel, () => video);
+    mirror.start();
+    step();
+    const screen = panel.getWidget('vga');
+    assert.equal(screen.state.signal, true);
+
+    video = {frame: 7, signal: false};
+    step();
+    assert.equal(screen.state.signal, false);
+    assert.equal(screen.state.rgba, null);
+    assert.equal(screen.config.width, 2, 'blanking without a size retains the canvas geometry');
+    step();
+    assert.equal(mirror.frameCount, 2, 'a repeated no-signal frame is deduplicated');
+
+    video = {width: 2, height: 1, rgba: new Uint8Array(8), frame: 7, signal: true};
+    step();
+    assert.equal(screen.state.signal, true);
+    video = {width: 3, height: 1, rgba: new Uint8Array(12), frame: 7, signal: true};
+    step();
+    assert.equal(screen.config.width, 3);
+    assert.equal(mirror.frameCount, 4);
+    mirror.stop();
+});
+
 test('a renamed live screen keeps painting and its replacement survives shutdown', () => {
     const panel = new ControllerPanel();
     let frame = 7;

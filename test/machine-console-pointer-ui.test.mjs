@@ -16,11 +16,17 @@ async function loadConsole() {
     const sourceUrl = new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-console.jsx', import.meta.url);
     const tempUrl = new URL(`./machine-console-test-${randomUUID()}.mjs`, sourceUrl);
     const reactUrl = pathToFileURL(guiRequire.resolve('react')).href;
-    const header = (await readFile(new URL('./machine-screen-header.jsx', sourceUrl), 'utf8'))
+    const inline = async name => (await readFile(new URL(name, sourceUrl), 'utf8'))
         .replace("import React from 'react';", '').replace('export default function', 'function');
+    const header = (await inline('./machine-screen-header.jsx'))
+        .replace("import {browserLocale, makeT} from '../../lib/bw-i18n.js';", '');
+    const exportHook = await inline('./use-machine-export.js');
     const source = (await readFile(sourceUrl, 'utf8'))
         .replace("from 'react'", `from '${reactUrl}'`)
-        .replace("import MachineScreenHeader from './machine-screen-header.jsx';", header);
+        .replace("import {makeT} from '../../lib/bw-i18n.js';",
+            "import {browserLocale, makeT} from '../../lib/bw-i18n.js';")
+        .replace("import MachineScreenHeader from './machine-screen-header.jsx';", header)
+        .replace("import useMachineExport from './use-machine-export.js';", exportHook);
     const transformed = babel.transformSync(source, {
         filename: 'machine-console.jsx', babelrc: false, configFile: false,
         presets: [[guiRequire.resolve('@babel/preset-react'), {runtime: 'classic'}]]

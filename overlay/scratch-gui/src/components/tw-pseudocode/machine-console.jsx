@@ -49,14 +49,19 @@ export default function MachineConsole({widget, keyIn, serialIn, mouseIn, keyboa
     React.useEffect(() => {
         const el = canvas.current;
         const rgba = widget?.state?.rgba;
-        if (!el || !rgba) return;
+        if (!el) return;
+        const ctx = el.getContext('2d');
+        if (!ctx) return;
+        if (!rgba || widget.state.signal === false) {
+            ctx.clearRect(0, 0, el.width, el.height);
+            return;
+        }
         const width = widget.config.width;
         const height = widget.config.height;
         if (el.width !== width) el.width = width;
         if (el.height !== height) el.height = height;
-        el.getContext('2d').putImageData(
-            new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
-    }, [widget?.state?.rgba, widget?.state?.frame, widget?.config?.width, widget?.config?.height]);
+        ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0);
+    }, [widget?.state?.rgba, widget?.state?.signal, widget?.state?.frame, widget?.config?.width, widget?.config?.height]);
     const release = () => {
         if (keyboardSet === 'spectrum') {
             if (held.current.size) keyIn?.([]);

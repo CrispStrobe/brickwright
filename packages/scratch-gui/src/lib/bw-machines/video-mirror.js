@@ -88,7 +88,7 @@ export function createMachineVideoMirror(opts = {}) {
 
     let running = false;
     let handle = null;
-    let lastFrame = -1;
+    let lastFrame = null;
     let frames = 0;
 
     function tick() {
@@ -97,15 +97,18 @@ export function createMachineVideoMirror(opts = {}) {
         // A runner torn down mid-loop can throw from video(); a dead frame is
         // not an error, just nothing to paint.
         try { frame = videoFn(); } catch { return false; }
-        if (!frame || (frame.rgba == null && frame.width == null)) return false;
-        // Repaint only on a new frame when the card numbers them (a still
-        // screen renumbers nothing); always paint when it gives no counter.
-        if (typeof frame.frame === 'number' && frame.frame === lastFrame) return false;
+        if (!frame || (frame.signal !== false && frame.rgba == null && frame.width == null)) return false;
+        const {frame: number, width, height} = frame;
+        const signal = frame.signal !== false;
+        const numbered = typeof number === 'number';
+        // Some video chips change registers or blank the output between frame ticks.
+        if (numbered && lastFrame?.number === number && lastFrame.signal === signal &&
+            lastFrame.width === width && lastFrame.height === height) return false;
         if (typeof panel.setVgaFrame !== 'function') return false;
         // Use the object's current name and leave a same-name replacement alone.
         if (tracksWidgets && !attached()) return false;
         try { panel.setVgaFrame(widget?.name ?? name, frame); } catch { return false; }
-        lastFrame = typeof frame.frame === 'number' ? frame.frame : lastFrame;
+        lastFrame = numbered ? {number, signal, width, height} : null;
         frames += 1;
         return true;
     }
@@ -142,7 +145,7 @@ export function createMachineVideoMirror(opts = {}) {
                 const nameToRemove = widget.name;
                 widget = null;
                 ownsWidget = false;
-                lastFrame = -1;
+                lastFrame = null;
                 panel.removeWidget(nameToRemove);
             }
         }
