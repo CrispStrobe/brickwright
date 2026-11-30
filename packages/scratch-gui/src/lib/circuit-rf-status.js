@@ -1,6 +1,5 @@
-// Reading radioReport can advance the current radio solver through its junction probes.
 export function readRfFailure (board) {
-    const error = board?.powered === false ? null : board?._radio?.error;
+    const error = board?.radioFailure?.();
     return typeof error === 'string' && error.length ? error : null;
 }
 
