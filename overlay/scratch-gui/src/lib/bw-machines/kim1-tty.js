@@ -34,6 +34,12 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
         remaining = 80_000_000;
         phase = 'command';
     };
+    const atCommandPrompt = transcript => {
+        if (transcript === begin) return false;
+        if (typeof commandPrompt !== 'function') return commandPrompt.test(transcript);
+        const output = transcript.startsWith(begin) ? transcript.slice(begin.length) : transcript;
+        return !machine.frontPanel.incoming.length && commandPrompt(output);
+    };
     function pump () {
         timer = null;
         try {
@@ -54,7 +60,7 @@ export async function createKim1Tty ({locale = 'en', setup, boot, bootPrompt, co
             } else if (phase === 'boot' && bootPrompt.test(transcript)) {
                 phase = 'ready';
             } else if (phase === 'command' &&
-                (commandPrompt ? transcript !== begin && commandPrompt.test(transcript) :
+                (commandPrompt ? atCommandPrompt(transcript) :
                     !machine.frontPanel.incoming.length && machine.cpu.cycles - lastActivity > 700_000)) {
                 phase = 'ready';
             }

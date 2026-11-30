@@ -93,6 +93,22 @@ function mountedDiskImage (machine, drive) {
     }
 }
 
+function cpmCommandPrompt () {
+    let editing = false;
+    return output => {
+        if (!/[\r\n]/.test(output)) return false;
+        if (/[A-P]>[ \t]*$/.test(output)) {
+            editing = false;
+            return true;
+        }
+        // ASM also prints lines beginning with > while it is still running.
+        if (!/[\r\n]\*?>[ \t]*$/.test(output)) return false;
+        if (/^(?:[A-P]:)?BEDIT[ \t\r\n]/i.test(output) &&
+            /[\r\n]Basic Text Editor[\r\n]/.test(output)) editing = true;
+        return editing;
+    };
+}
+
 export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en') {
     return createKim1Tty({
         locale,
@@ -101,7 +117,7 @@ export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en') 
             control('loadProgram', program);
         },
         boot: '0200 G', bootPrompt: /CP\/M-65 for the KIM-1[\s\S]*A>\s*$/,
-        commandPrompt: /[A-P]>\s*$/,
+        commandPrompt: cpmCommandPrompt(),
         captureImage: (machine, ready) => {
             if (!ready) throw new Error(kim1T(locale, 'cpmDiskNotReady'));
             return mountedDiskImage(machine, profile.id);
