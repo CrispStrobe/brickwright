@@ -384,6 +384,7 @@ jobs:
           for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:8619/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:8619/ >/dev/null
           node scripts/verify-code-editor-routes.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/editor-routes.log
+          node scripts/verify-code-microbit-basic.mjs http://127.0.0.1:8619/ 2>&1 | tee artifacts/crispbasic-production/microbit-basic.log
       - name: Retain production qualification evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

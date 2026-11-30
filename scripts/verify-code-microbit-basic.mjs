@@ -12,6 +12,7 @@ try {
     const page = await browser.newPage({viewport: {width: 1550, height: 960}, locale: 'en-US', serviceWorkers: 'block'});
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-right-pane-hidden', '0');
         localStorage.setItem('bw-diagnostic-capture', '1');
         window.__firmwareLaunches = 0;
         window.addEventListener('bw-asm-rom-ready', () => { window.__firmwareLaunches += 1; });
@@ -21,6 +22,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const machine = page.getByTestId('bw-device-select');
     await machine.selectOption('microbit');
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'microbit');
     await selectCodeLanguage(page, '📺 BAS');
     const profile = page.getByTestId('bw-basic-profile');
     assert.match(await profile.locator('option:checked').textContent(), /browser · in-app execution/);
@@ -28,14 +30,15 @@ try {
         ['crispbasic', '__all_profiles__']);
     const verifyBrowserOutput = async (control, message) => {
         await typeIntoEditor(page, `PRINT "${message}"\nEND\n`);
+        const selectedRun = page.getByTestId('bw-code-primary-run-options').locator('option:checked');
+        assert.match(await selectedRun.textContent(), /Run BASIC in browser/);
         await control.click();
         await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
         assert.equal(await machine.inputValue(), 'microbit');
     };
     const run = page.getByTestId('bw-basic-run');
-    assert.match(await page.getByTestId('bw-code-primary-run-options').locator('option:checked').textContent(), /Run BASIC in browser/);
     await verifyBrowserOutput(run, 'BASIC HOST ONE');
-    await verifyBrowserOutput(page.locator('[data-right-pane] img[class*="green-flag_green-flag"]:visible'), 'BASIC HOST TWO');
+    await verifyBrowserOutput(page.getByTitle('Go', {exact: true}), 'BASIC HOST TWO');
     await openCodeActions(page);
     const [download] = await Promise.all([
         page.waitForEvent('download'),
