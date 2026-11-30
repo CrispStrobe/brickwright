@@ -65,9 +65,21 @@ const lessons = {
             voltage(board, 'fg1', 'pos'), voltsAcross(board, 'c1')
         ]);
         const [input, output] = [0, 1].map(channel => amplitude(trace.map(row => row[channel])));
+        const edited = circuit.toJSON();
+        Object.assign(edited.parts.find(part => part.id === 'fg1').params, {wave: 'triangle', freq: 20000, amplitude: 3, offset: 0});
+        edited.parts.find(part => part.id === 'r1').params.ohms = 1000;
+        edited.parts.find(part => part.id === 'c1').params.farads = 1e-9;
+        const triangle = circuit.constructor.fromJSON(edited);
+        triangle.setPower(true);
+        triangle.board.initializeTransientFromOperatingPoint();
+        // The 1 µs filter lags the 0.24 V/µs falling ramp at each −3 V valley.
+        const receipt = triangle.advanceToLive(100_000n, {maxSteps: 1});
+        if (!receipt.completed) throw new Error('Fast triangle did not complete its live quantum');
         return [
             near('100 Hz sine at the filter input, peak to peak', 5, 2 * input, 0.05),
-            near('the RC low-pass attenuates 100 Hz', 0.157, output / input, 0.012)
+            near('the RC low-pass attenuates 100 Hz', 0.157, output / input, 0.012),
+            near('the RC filter retains the 20 kHz triangle ramp at the valley (V)',
+                -2.76, voltsAcross(triangle.board, 'c1'), 0.01)
         ];
     },
     'pc26-motor-clamp': (circuit, board) => {

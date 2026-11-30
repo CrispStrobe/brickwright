@@ -12,6 +12,7 @@ on:
           - amb-reader
           - berkeley-logo-machine
           - dojs-machine
+          - elks-basic
           - gifsicle-machine
           - grafx2-machine
           - gwbasic-machine
@@ -112,6 +113,9 @@ jobs:
               ;;
             dojs-machine)
               node scripts/verify-dojs-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/dojs.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            elks-basic)
+              node scripts/verify-elks-basic.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             gifsicle-machine)
               node scripts/verify-gifsicle-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/gifsicle.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" 2>&1 | tee "$EVIDENCE/proof.log"

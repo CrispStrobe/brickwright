@@ -14,6 +14,7 @@ export const MACHINE_ROUTES = Object.freeze({
     'amb-reader': ['freedos14', 'amb', 'revised-amb'],
     'berkeley-logo-machine': ['freedos14'],
     'dojs-machine': ['freedos14', 'dojs', 'djgpp205'],
+    'elks-basic': [],
     'gifsicle-machine': ['freedos14', 'gifsicle', 'cwsdpmi'],
     'grafx2-machine': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse'],
     'gwbasic-machine': [],

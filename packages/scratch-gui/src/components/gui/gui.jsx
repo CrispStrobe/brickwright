@@ -1052,6 +1052,7 @@ const GUIComponent = props => {
                         return runOn(source, runOptions, prepared);
                     };
                     const started = await runOn(code?.text);
+                    if (started?.mode === 'cancelled') return false;
                     if (started && code) {
                         const program = {...code, config: cfg, run};
                         delete vm.runtime.bwLibraryMachineSelection;
