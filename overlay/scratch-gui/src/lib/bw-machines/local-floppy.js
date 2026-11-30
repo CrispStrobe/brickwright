@@ -20,7 +20,8 @@ export function pcXtFloppy ({title, bytes, cylinders, sectors, provenance}) {
     return localFloppyMedia(config, bytes);
 }
 
-export async function readLocalXtFloppy (file) {
+export async function readLocalXtFloppy (file, signal) {
+    signal?.throwIfAborted();
     const geometry = {
         [360 * 1024]: {cylinders: 40, sectors: 9},
         [720 * 1024]: {cylinders: 80, sectors: 9},
@@ -29,6 +30,7 @@ export async function readLocalXtFloppy (file) {
     }[file?.size];
     if (!geometry) throw new Error('Choose a raw 360 KiB, 720 KiB, 1.2 MB or 1.44 MB floppy image.');
     const bytes = new Uint8Array(await file.arrayBuffer());
+    signal?.throwIfAborted();
     if (bytes.length !== file.size) throw new Error('The floppy image size changed while reading it.');
     return pcXtFloppy({title: file.name, bytes, ...geometry, provenance: {source: 'local-floppy'}});
 }

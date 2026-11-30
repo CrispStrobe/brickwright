@@ -496,20 +496,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             }
         }
     };
-    const launchWired = (id, example, loadFirmware) => launch(id, async () => {
+    const launchWithMedia = (id, action) => launch(id, async () => {
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
         try {
-            const circuitFirmware = await loadFirmware(signal);
-            signal.throwIfAborted();
-            return await onOpenExample(example, false, {circuitFirmware});
+            const result = await action(signal);
+            return signal.aborted ? false : result;
         } catch (error) {
             if (signal.aborted) return false;
             throw error;
         } finally {
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
+    });
+    const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
+        const circuitFirmware = await loadFirmware(signal);
+        signal.throwIfAborted();
+        return onOpenExample(example, false, {circuitFirmware});
     });
     const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
         const ref = lesson.config.slots.rom;
@@ -1055,13 +1059,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     {group.localXt && <MachineEntry title={t('localXt')} infoPrefix={infoPrefix}
                                         info={t('localXtInfo')}
                                         actions={<button type="button" style={primary}
-                                            data-testid="bw-mm-local-xt-run" disabled={!xtFloppy || launching !== null || !onRun}
-                                            onClick={() => launch('local-xt', async () => {
-                                                const {config, fetcher} = await readLocalXtFloppy(xtFloppy);
-                                                return onRun(config, {fetcher});
+                                            data-testid="bw-mm-local-xt-run"
+                                            disabled={!xtFloppy || launching !== null || lessonBusy !== null || !onRun}
+                                            onClick={() => launchWithMedia('local-xt', async signal => {
+                                                const {config, fetcher} = await readLocalXtFloppy(xtFloppy, signal);
+                                                signal.throwIfAborted();
+                                                const result = await onRun(config, {fetcher, signal});
+                                                return result?.mode === 'cancelled' ? false : result;
                                             })}>{t('bootDisk')}</button>}>
                                         <label style={fieldsStyle}>{t('floppy')}{' '}
                                             <input type="file" accept=".img,.ima,.dsk" data-testid="bw-mm-local-xt-floppy"
+                                                disabled={launching !== null}
                                                 onChange={e => setXtFloppy(e.target.files?.[0] || null)} />
                                         </label>
                                     </MachineEntry>}
