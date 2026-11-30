@@ -55,42 +55,31 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             }
             assert.equal(await machine.inputValue(), '');
         }
-        if (verifyMachines && process.env.BW_VERIFY_ACK_Z80BENCH === '1') {
-            const launchBench = async (target, buttonId) => {
-                await page.evaluate(() => {
-                    window.__ackBenchLaunch = null;
-                    window.addEventListener('bw-machine-media-load', event => {
-                        const {kind, slotId, bytes} = event.detail;
-                        if (kind === 'z80' && slotId === 'rom') window.__ackBenchLaunch = bytes.length;
-                    }, {once: true});
-                });
-                const requestsBefore = compilerRequests.length;
-                await page.getByTestId('bw-code-primary-run-options').selectOption(buttonId);
-                await page.getByTestId(buttonId).click();
-                await page.waitForFunction(() => window.__ackBenchLaunch > 0 && window.__ackBenchLaunch <= 0x8000);
-                if (capabilities.targets.includes('z80bench')) {
-                    assert.equal(compilerRequests.length, requestsBefore, 'bench ROM must use packaged ACK WASM');
-                }
-                assert.equal(await machine.inputValue(), target);
-            };
-            await typeIntoEditor(page, source('Pascal bench'));
-            await launchBench('', 'bw-ack-in-app-z80bench-run');
-            await machine.selectOption('z80');
-            await page.waitForFunction(() =>
-                document.querySelector('[data-testid="bw-device-select"]')?.value === 'z80');
-            await launchBench('z80', 'bw-ack-z80bench-run');
+        const ack = runs.some(([route]) => route.startsWith('bw-ack-in-app-'));
+        const benchAvailable = capabilities.targets.includes('z80bench') || process.env.BW_VERIFY_ACK_Z80BENCH === '1';
+        const launchSelected = async (target, buttonId, output, ackTarget) => {
+            await machine.selectOption(target);
+            await page.waitForFunction(id =>
+                document.querySelector('[data-testid="bw-device-select"]')?.value === id, target);
+            await typeIntoEditor(page, source(output));
+            const requestsBefore = compilerRequests.length;
+            const runOptions = page.getByTestId('bw-code-primary-run-options');
+            if (await runOptions.count()) await runOptions.selectOption(buttonId);
+            await page.getByTestId(buttonId).click();
+            await page.getByText(output, {exact: true}).first().waitFor();
+            if (capabilities.targets.includes(ackTarget)) {
+                assert.equal(compilerRequests.length, requestsBefore, `${buttonId} must use packaged ACK WASM`);
+            }
+            assert.equal(await machine.inputValue(), target);
+        };
+        if (ack && benchAvailable) {
+            await launchSelected('', 'bw-ack-in-app-z80bench-run', 'ACK in-app bench', 'z80bench');
         }
-        if (verifyMachines) {
-            for (const device of ['i8086', 'z80']) {
-                await machine.selectOption(device);
-                await page.waitForFunction(id =>
-                    document.querySelector('[data-testid="bw-device-select"]')?.value === id, device);
-                const output = `Pascal selected ${device}`;
-                await typeIntoEditor(page, source(output));
-                const runOptions = page.getByTestId('bw-code-primary-run-options');
-                if (await runOptions.count()) await runOptions.selectOption('bw-ack-run');
-                await page.getByTestId('bw-ack-run').click();
-                await page.getByText(output, {exact: true}).first().waitFor();
+        if (ack) {
+            await launchSelected('i8086', 'bw-ack-run', 'ACK selected DOS', 'msdos86');
+            await launchSelected('z80', 'bw-ack-run', 'ACK selected CPM', 'cpm');
+            if (benchAvailable) {
+                await launchSelected('z80', 'bw-ack-z80bench-run', 'ACK selected bench', 'z80bench');
             }
         }
     } finally {
