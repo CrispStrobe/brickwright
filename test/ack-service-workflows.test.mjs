@@ -97,19 +97,19 @@ test('ACK projection admits only the reviewed hunks and preserves unrelated work
         assert.notEqual(prior, source);
         const suffix = '# unrelated drift\n';
         assert.equal(ackWorkflowBeforeServiceProfiles(name, source + suffix), prior + suffix);
-        for (const [before, after] of name === 'pascal-ack-image' ? [
+        for (const [before, after, expectedError = /exact reviewed ACK/] of name === 'pascal-ack-image' ? [
             ['          push: false', '          push: true'],
             ['    needs: validate-image', '    needs: another-job'],
             ['ACK_REQUIRE_REAL=1', 'ACK_REQUIRE_REAL=0'],
             ["github.ref == 'refs/heads/main'", 'true'],
         ] : [
-            ['  workflow_call:\n', '  workflow_call: {}\n'],
+            ['  workflow_call:\n', '  workflow_call: {}\n', /exact reviewed workflow_call prefix/],
             ['ninja-build', 'missing-ninja'],
             ["ACK_REQUIRE_REAL: '1'", "ACK_REQUIRE_REAL: '0'"],
             ['exitCode !== 0', 'false'],
         ]) {
             assert.ok(source.includes(before));
-            assert.throws(() => ackWorkflowBeforeServiceProfiles(name, source.replaceAll(before, after)), /exact reviewed ACK/);
+            assert.throws(() => ackWorkflowBeforeServiceProfiles(name, source.replaceAll(before, after)), expectedError);
         }
     }
     assert.equal(ackWorkflowBeforeServiceProfiles('unrelated', image), image);
