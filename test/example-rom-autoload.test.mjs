@@ -197,3 +197,43 @@ describe('an example that declares a ROM loads it', () => {
         assert.equal(required.mediaError, 'HTTP 404');
     });
 });
+
+test('replacing a queued wired 6502 or Z80 launch cancels it and clears its timeout', async () => {
+    const source = readFileSync(TAB, 'utf8');
+    const start = source.indexOf('            const attachment = circuitFirmware && new Promise');
+    const end = source.indexOf('            const nextState =', start);
+    assert.ok(start >= 0 && end > start);
+    const install = new Function('circuitFirmware', 'wiredMedia', 'circuitData', 'wiredBoot', 'setTimeout', 'clearTimeout',
+        `${source.slice(start, end)} return attachment;`);
+    const host = {};
+    const timers = new Map();
+    const first = {kind: 'eater6502'};
+    const second = {kind: 'z80'};
+    const begin = media => install.call(host, media, media, {}, true,
+        fn => { const id = Symbol(); timers.set(id, fn); return id; },
+        id => timers.delete(id));
+    const old = begin(first);
+    const oldCompletion = host._wiredExample.media.bootCompletion;
+    const latest = begin(second);
+    assert.equal(timers.size, 1, 'replacing the staged circuit clears the old timeout');
+    assert.equal(await old, false);
+    oldCompletion.reject(new Error('late attach failure'));
+    const staged = host._wiredExample.media;
+    assert.equal(staged.kind, 'z80');
+    assert.equal(second.bootCompletion, undefined, 'launch-specific callbacks stay off the supplied media');
+    staged.bootCompletion.resolve();
+    assert.equal(await latest, true);
+    assert.equal(timers.size, 0);
+});
+
+test('the debugger can cancel a media launch with a legacy completion object', async () => {
+    const source = readFileSync(join(ROOT, 'overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx'), 'utf8');
+    const start = source.indexOf('    async _bootFromMedia (e) {');
+    const end = source.indexOf('        if (!ownsLaunch()) return cancelLaunch();', start);
+    assert.ok(start >= 0 && end > start);
+    const body = source.slice(source.indexOf('{', start) + 1, source.indexOf('\n', end));
+    const boot = new Function('e', `return (async () => {${body}})();`);
+    const host = {_ownsCodeMedia: () => true};
+    assert.equal(await boot.call(host, {detail: {bytes: Uint8Array.of(0), launchControl: {cancelled: true},
+        bootCompletion: {resolve () {}, reject () {}}}}), false);
+});

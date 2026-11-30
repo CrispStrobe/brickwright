@@ -2320,16 +2320,24 @@ class CircuitTab extends React.Component {
                 : wiredBoot ? {...data, fileOnly: true, bootWiredExample: true}
                     : hasProgram ? data : {...data, fileOnly: true};
             const attachment = circuitFirmware && new Promise((resolve, reject) => {
-                const settle = error => {
+                let settled = false;
+                const settle = (error, accepted = true) => {
+                    if (settled) return;
+                    settled = true;
                     clearTimeout(timer);
                     if (this._wiredExample?.data === circuitData) this._wiredExample = null;
                     delete wiredMedia.bootCompletion;
                     if (error) reject(error);
-                    else resolve();
+                    else resolve(accepted);
                 };
                 const timer = setTimeout(() => settle(new Error('Timed out waiting for the circuit to attach.')), 60000);
-                wiredMedia.bootCompletion = {resolve: () => settle(null), reject: settle};
+                wiredMedia = {...wiredMedia, bootCompletion: {
+                    resolve: () => settle(null),
+                    reject: settle,
+                    cancel: () => settle(null, false)
+                }};
             });
+            this._wiredExample?.media?.bootCompletion?.cancel?.();
             this._wiredExample = wiredBoot ? {data: circuitData, media: wiredMedia} : null;
             const nextState = {
                 // fileOnly tells the designer this circuit came with no
@@ -2346,7 +2354,7 @@ class CircuitTab extends React.Component {
             };
             if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
             else this.setState(nextState);
-            if (attachment) await attachment;
+            if (attachment && !(await attachment)) return {ok: false, cancelled: true};
             // A loaded example is a named project, not the generic project
             // created by the SB3 converter. Keep the normal title reducer as
             // the single source used by the menu bar, save dialog and window.
