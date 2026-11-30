@@ -1,6 +1,15 @@
 /* ACK hosted compiler facade. No compiler work runs on the UI thread. */
 const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_INPUT_BYTES = 1024 * 1024;
+const SOURCE_LANGUAGES = new Map([
+  ['.c', 'c'], ['.p', 'pascal'], ['.pas', 'pascal'],
+  ['.mod', 'modula2'], ['.bas', 'basic'],
+]);
+const LANGUAGES = new Set(SOURCE_LANGUAGES.values());
+
+function sourceLanguage(path) {
+  return typeof path === 'string' ? SOURCE_LANGUAGES.get(path.slice(path.lastIndexOf('.'))) : undefined;
+}
 
 function failure(name, code, message, details = {}) {
   const error = new Error(message);
@@ -20,13 +29,13 @@ function normalizeRequest(request) {
       Array.isArray(request.files)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
-  const supported = new Set(['files', 'entrypoints', 'output', 'optimize']);
+  const supported = new Set(['files', 'entrypoints', 'language', 'output', 'optimize']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
     }
   }
-  const files = {};
+  const files = Object.create(null);
   let total = 0;
   const encoder = new TextEncoder();
   const entries = Object.entries(request.files);
@@ -56,34 +65,54 @@ function normalizeRequest(request) {
       }
     }
   }
-  const entrypoints = request.entrypoints ?? Object.keys(files).filter(path => path.endsWith('.c')).sort();
+  let language = request.language;
+  if (language !== undefined && !LANGUAGES.has(language)) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION',
+      'language must be c, pascal, modula2, or basic');
+  }
+  // A Modula-2 definition module is an auxiliary input, like a C header. Only
+  // implementation/program sources become driver arguments. Explicit ordering
+  // is preserved because the native driver owns compilation and linking order.
+  const entrypoints = request.entrypoints ?? Object.keys(files).filter(path =>
+    sourceLanguage(path) && (language === undefined || sourceLanguage(path) === language)).sort();
   if (!Array.isArray(entrypoints) || !entrypoints.length || entrypoints.length > 32 ||
-      entrypoints.some(path => !relativePath(path) || !path.endsWith('.c') ||
+      entrypoints.some(path => !relativePath(path) || !sourceLanguage(path) ||
         !Object.hasOwn(files, path)) || new Set(entrypoints).size !== entrypoints.length) {
-    throw failure('TypeError', 'INVALID_REQUEST', 'entrypoints must name 1–32 distinct supplied C source files');
+    throw failure('TypeError', 'INVALID_REQUEST',
+      'entrypoints must name 1–32 distinct supplied .c, .p, .pas, .mod, or .bas source files');
+  }
+  language ??= sourceLanguage(entrypoints[0]);
+  if (entrypoints.some(path => sourceLanguage(path) !== language)) {
+    throw failure('TypeError', 'INVALID_REQUEST',
+      'entrypoints must use one language and match the requested language');
   }
   // The native driver writes intermediate objects by basename in its cwd.
   // Reject collisions explicitly instead of silently overwriting user inputs
   // or linking the last of two identically named translation units twice.
-  const objects = entrypoints.map(path => path.split('/').at(-1).slice(0, -2) + '.o');
-  if (new Set(objects).size !== objects.length || objects.some(path => Object.hasOwn(files, path))) {
+  const collidesWithInput = name => Object.keys(files).some(path =>
+    path === name || path.startsWith(name + '/'));
+  const objects = entrypoints.map(path => {
+    const basename = path.split('/').at(-1);
+    return basename.slice(0, basename.lastIndexOf('.')) + '.o';
+  });
+  if (new Set(objects).size !== objects.length || objects.some(collidesWithInput)) {
     throw failure('TypeError', 'INVALID_REQUEST',
-      'C entrypoints need unique basenames and must not overwrite supplied .o files');
+      'Entrypoints need unique basenames and must not overwrite supplied .o files or directories');
   }
   const output = request.output ?? 'program.com';
   if (!relativePath(output) || output.includes('/') || !output.endsWith('.com') ||
-      Object.hasOwn(files, output)) {
+      collidesWithInput(output)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'output must be a new .com filename');
   }
   const optimize = request.optimize ?? 0;
   if (optimize !== 0 && optimize !== 1) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION', 'This pilot supports only optimize: 0 or 1');
   }
-  return { files, entrypoints: [...entrypoints], output, optimize };
+  return { files, entrypoints: [...entrypoints], language, output, optimize };
 }
 
 /**
- * Create a C -> CP/M compiler. Each compilation owns a fresh worker; its
+ * Create an ACK -> CP/M compiler. Each compilation owns a fresh worker; its
  * termination is also the cancellation boundary for synchronous Wasm code.
  * Source buffers are copied and never detached. One job may run per facade.
  */

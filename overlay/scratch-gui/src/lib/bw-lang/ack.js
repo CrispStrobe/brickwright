@@ -13,7 +13,7 @@ export const ACK_PLATFORMS = Object.freeze({
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM'}
 });
 
-const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C'} : ACK_SOURCE_LANGUAGES[lang];
+const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
 let endpoint = null;
 let profiles = '';
 try {
@@ -26,6 +26,9 @@ export const isAckSourceLanguage = lang => Object.hasOwn(ACK_SOURCE_LANGUAGES, l
 
 export const ackArtifactFormat = route => route.platform === 'z80bench' ? 'bin' : 'com';
 
+export const ackActionPrefix = (route, device) => device ? (route.platform === 'z80bench' ? 'bw-ack-z80bench' : 'bw-ack') :
+    `bw-ack-in-app-${route.platform}`;
+
 const ackRoutesFor = (lang, device = null) => {
     const meta = metaFor(lang);
     if (!meta) return [];
@@ -36,7 +39,8 @@ const ackRoutesFor = (lang, device = null) => {
 export const ackRouteFor = (lang, device, platform) => device ?
     (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
 
-export const ackUsesPackagedCompiler = route => route.language === 'c' && route.platform === 'cpm';
+export const ackUsesPackagedCompiler = route => route.platform === 'cpm' &&
+    metaFor(route.lang)?.language === route.language;
 
 const enabledRoute = route => ackUsesPackagedCompiler(route) ||
     Boolean(endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
@@ -46,7 +50,8 @@ export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).f
 export const ackRouteAvailable = (lang, device, platform) =>
     Boolean(device && ackAvailableRoutes(lang, device).some(route => !platform || route.platform === platform));
 
-export const ackInAppRoutes = lang => ackAvailableRoutes(lang);
+export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
+    .sort((left, right) => Number(ackUsesPackagedCompiler(right)) - Number(ackUsesPackagedCompiler(left)));
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
@@ -67,8 +72,9 @@ export async function compileAck (source, route, options = {}) {
         signal?.throwIfAborted();
         const compiler = createCompiler();
         try {
-            const {artifact} = await compiler.compile({files: {'main.c': text},
-                entrypoints: ['main.c'], output: 'program.com', optimize: 1}, {signal});
+            const entry = `main.${metaFor(expected.lang).suffix}`;
+            const {artifact} = await compiler.compile({language, files: {[entry]: text},
+                entrypoints: [entry], output: 'program.com', optimize: 1}, {signal});
             if (!(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > 0xff00) {
                 throw new Error('ACK WASM returned an invalid CP/M executable size.');
             }

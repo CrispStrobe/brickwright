@@ -23,6 +23,7 @@ listen(async message => {
     send({ type: 'error', error: {
       name: error.name || 'Error', code: error.code || 'HOST_ERROR',
       message: error.message || String(error), exitCode: error.exitCode,
+      language: error.language ?? message.request.language,
       stdout: error.stdout || '', stderr: error.stderr || '',
       diagnostics: error.diagnostics || '', stages: error.stages || [],
     } });

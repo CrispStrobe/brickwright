@@ -43,7 +43,8 @@ const LOCAL_TARGETS = Object.freeze({
     stc12c5a60s2: {iram: 0x100, xram: 0x400, code: 0xf000},
     stc12c5a16s2: {iram: 0x100, xram: 0x400, code: 0x4000},
     stc15f2k60s2: {iram: 0x100, xram: 0x700, code: 0xf000},
-    stc15w408as: {iram: 0x100, xram: 0x200, code: 0x2000},
+    // 512 B of SRAM in total (STC15 manual, selection table): 256 B internal + 256 B xdata.
+    stc15w408as: {iram: 0x100, xram: 0x100, code: 0x2000},
     stc89c52rc: {iram: 0x100, xram: 0x100, code: 0x2000}
 });
 let loaded = null;

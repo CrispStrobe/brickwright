@@ -99,27 +99,39 @@ try {
     const codeTab = scratch.getByRole('tab', {name: 'Code', exact: true});
     await codeTab.click();
     await scratch.getByTestId('bw-code-editor').waitFor();
-    await scratch.evaluate(() => {
-        const {runtime} = window.__brickwrightStore.getState().scratchGui.vm;
+    await scratch.evaluate(async () => {
+        const vm = window.__brickwrightStore.getState().scratchGui.vm;
+        const project = JSON.parse(vm.toJSON());
+        project.targets = project.targets.filter(target => target.isStage);
+        project.targets[0].blocks = {};
+        await vm.loadProject(JSON.stringify(project));
+        const {runtime} = vm;
         window.__countdown = [];
         runtime.on('SAY', (target, _kind, text) => {
             const pane = document.querySelector('[data-right-pane]');
             const canvas = pane?.querySelector('canvas');
             window.__countdown.push({text: String(text), width: pane?.getBoundingClientRect().width,
                 height: canvas?.getBoundingClientRect().height,
-                bubble: target.getCustomState('Scratch.looks')?.text});
+                bubble: target.getCustomState('Scratch.looks')?.text,
+                drawable: target.getCustomState('Scratch.looks')?.drawableId, stage: target.isStage});
         });
     });
-    await typeIntoEditor(scratch, 'WHEN flag clicked:\n  set count to 5\n  REPEAT 5:\n' +
-        '    say count for 0.4 seconds\n    change count by -1\n  say "Go!" for 2 seconds\n');
-    await scratch.getByRole('button', {name: 'Run on Scratch stage', exact: true}).click();
-    await scratch.waitForFunction(() => window.__countdown?.some(item => item.text === 'Go!'));
-    const utterances = await scratch.evaluate(() => window.__countdown.slice(0, 6));
-    assert.deepEqual(utterances.map(item => item.text), ['5', '4', '3', '2', '1', 'Go!']);
-    assert(utterances.every(item => item.width > 150 && item.height > 150 && item.bubble === item.text),
-        JSON.stringify(utterances));
-    assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
-    console.log('Run reopens the collapsed Scratch stage and shows the countdown while Code stays active.');
+    for (const [button, message] of [
+        [scratch.getByRole('button', {name: 'Run on Scratch stage', exact: true}), 'Go!'],
+        [scratch.locator('[data-right-pane] img[class*="green-flag_green-flag"]:visible'), 'Edited Go!']
+    ]) {
+        await typeIntoEditor(scratch, 'WHEN flag clicked:\n  set count to 5\n  REPEAT 5:\n' +
+            `    say count for 0.4 seconds\n    change count by -1\n  say "${message}" for 2 seconds\n`);
+        await scratch.evaluate(() => { window.__countdown.length = 0; });
+        await button.click();
+        await scratch.waitForFunction(text => window.__countdown?.some(item => item.text === text), message);
+        const utterances = await scratch.evaluate(() => window.__countdown.slice(0, 6));
+        assert.deepEqual(utterances.map(item => item.text), ['5', '4', '3', '2', '1', message]);
+        assert(utterances.every(item => item.width > 150 && item.height > 150 && item.stage &&
+            item.bubble === item.text && Number.isInteger(item.drawable)), JSON.stringify(utterances));
+        assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
+    }
+    console.log('Code Run and the green flag execute the current countdown on a sprite-free Scratch stage.');
 } finally {
     await browser.close();
 }

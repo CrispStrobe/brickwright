@@ -52,7 +52,7 @@ import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {compilerMatrix} from '../../lib/bw-matrix/compiler-routes.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackUsesPackagedCompiler, compileAck, ackMachineConfig,
-    isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+    ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -1640,12 +1640,18 @@ class PseudocodeImporter extends React.Component {
         const device = this.currentDevice();
         if (!this.allowsCodeLanguage(lang)) return;
         const target = asmTargetForDevice(device);
+        const runChoice = this.codeActionPreference(`run:${lang}:${this.codeDevice() || ''}`);
         const actions = {
             tcl: () => target === 'riscv32' ? this.runTclOnRiscv() : this.runTclOnDosInterp(),
             forth: () => target === 'riscv32' ? this.runForthOnRiscv() : this.runForthOnDosInterp(),
             fe: () => target === 'riscv32' ? this.runFeOnRiscv() : this.runFeOnDosInterp(),
             basic: () => this.runBasic(),
-            cowgol: () => this.codeDevice() ? this.runNativeCowgol() : this.runCowgolAsBlocks(),
+            cowgol: () => {
+                const localTargets = COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable);
+                const compilerTarget = localTargets.find(id => runChoice === `bw-cowgol-in-app-${id}`) || localTargets[0];
+                return this.runNativeCowgol(device ? {} : {compilerTarget});
+            },
+            pseudocode: !device && (() => this.runStagePseudocode()),
             sql: this.state.libraryProgram?.language === 'sql' && this.runLibraryProgram,
             logo: this.state.libraryProgram?.language === 'logo' && this.runLibraryProgram,
             python: () => this.run(),
@@ -1662,7 +1668,8 @@ class PseudocodeImporter extends React.Component {
         };
         if (isAckSourceLanguage(lang)) {
             const targetDevice = this.codeDevice();
-            const route = targetDevice ? ackAvailableRoutes(lang, targetDevice)[0] : ackInAppRoutes(lang)[0];
+            const routes = targetDevice ? ackAvailableRoutes(lang, targetDevice) : ackInAppRoutes(lang);
+            const route = routes.find(item => runChoice === `${ackActionPrefix(item, targetDevice)}-run`) || routes[0];
             if (route && ackRouteAvailable(lang, route.device)) actions[lang] = () => this.runAck(false, route.device, route.platform);
         }
         if (!actions[lang]) return;
@@ -7521,7 +7528,6 @@ ${pseudo}`;
             if (!applied?.isCurrent()) return;
             if (!device && !applied.stc?.device) {
                 setCircuitView({fullWidth: false, dock: 'top'});
-                await new Promise(resolve => requestAnimationFrame(resolve));
             }
             if (applied.isCurrent()) {
                 this.props.vm.start();
@@ -8485,8 +8491,8 @@ ${document.code}` : document.code;
         const ownsEditor = state => ownsConversion() &&
             state.buffers === buffersAtStart && state.lang === languageAtStart &&
             this._animationImport === ownedAnimation && this._makeCodeRequest === ownedMakeCodeRequest;
-        const publishEditor = patch => this.setState(state => ownsEditor(state) ?
-            (typeof patch === 'function' ? patch(state) : patch) : null);
+        const publishEditor = (patch, callback) => this.setState(state => ownsEditor(state) ?
+            (typeof patch === 'function' ? patch(state) : patch) : null, callback);
         // A device retarget compiles the rewritten canonical program even when
         // a generated, one-way language tab is visible. Ordinary To blocks still
         // compiles the active editable language and keeps its existing checks.
@@ -8753,7 +8759,7 @@ ${document.code}` : document.code;
             // Document restoration creates the buffers that React actually
             // publishes. Keep that revision's identity for the load receipt.
             let publishedBuffers = null;
-            publishEditor(state => {
+            await new Promise(resolve => publishEditor(state => {
                 const update = {
                     ...this.withRetainedDrafts(this.codeDocumentState(this.codeDocumentWithBuffers(nb, authoredDocument.lang, languageAtStart,
                         {changed: classified.changed, unsupported: classified.unsupported}, authoredDocument)), state, lang),
@@ -8767,17 +8773,17 @@ ${document.code}` : document.code;
                 };
                 publishedBuffers = update.buffers;
                 return update;
-            });
+            }, resolve));
             // Existing callers may ignore this receipt. Multi-step loaders
             // use it to distinguish an applied conversion from an early
             // cancellation, and to revoke later work when its project/editor
-            // has been superseded. React may not have committed `nb` yet.
+            // has been superseded. The callback waits for the editor commit.
             return {applied: true, stc, isCurrent: () => !this._unmounted &&
                 ownsConversion() && ownsLoadedProject() &&
                 this._animationImport === ownedAnimation &&
                 this._makeCodeRequest === ownedMakeCodeRequest &&
                 this.state.lang === languageAtStart &&
-                this.state.buffers === (publishedBuffers || buffersAtStart)};
+                publishedBuffers !== null && this.state.buffers === publishedBuffers};
         } catch (e) {
             const failure = conversionFailure(e);
             publishEditor({status: this.L.stError(failure.message), conversionReport: {
@@ -10368,9 +10374,8 @@ ${document.code}` : document.code;
                                 {german ? 'Für diese Auswahl ist kein ACK-Compiler konfiguriert.' :
                                     'No ACK compiler is configured for this selection.'}
                             </div>}
-                        {ackAvailableRoutes(this.state.lang, codeDevice).map(route => {
-                            const id = codeDevice ? (route.platform === 'z80bench' ? 'bw-ack-z80bench' : 'bw-ack') :
-                                `bw-ack-in-app-${route.platform}`;
+                        {(codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang)).map(route => {
+                            const id = ackActionPrefix(route, codeDevice);
                             return <React.Fragment key={route.platform}>
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
                                     style={actionBtn} disabled={compilerActionDisabled}
