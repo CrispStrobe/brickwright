@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {basicProfileChoices, basicProfileCompatible, codeLanguageAvailable} from
+import {basicProfileChoices, basicProfileCompatible, basicProfileAvailable, codeLanguageAvailable, codeRunsInApp} from
     '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -13,12 +13,12 @@ const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode
     'chooseEditorMachine (device) {', 'async chooseEditorLanguage (lang) {', 'selectBasicProfile (id) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
-    'pickLocale', 'DEVICE_GROUPS', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
+    'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
 
 function editorFor (lang, device) {
     const choices = [{devices: [{id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'i8086', label: '8086'}]}];
     const Editor = editorType(() => false, codeLanguageAvailable, () => true, () => true,
-        null, basicProfileChoices, basicProfileCompatible, () => 'en', choices);
+        null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp, basicProfileAvailable);
     const editor = new Editor();
     const calls = [];
     editor.props = {locale: 'en'};
@@ -29,9 +29,11 @@ function editorFor (lang, device) {
         done?.();
     };
     editor.codeDevice = () => editor.state.libraryTarget;
-    editor.setDevice = target => calls.push(['device', target]);
-    editor.resetCode = mode => calls.push(['mode', mode]);
-    editor.setGenOpt = options => calls.push(['profile', options.basicProfile]);
+    editor.setDevice = (target, {freshLanguage} = {}) => calls.push(['device', target, freshLanguage]);
+    editor.setGenOpt = options => {
+        calls.push(['profile', options.basicProfile]);
+        editor.setState(options);
+    };
     editor.chooseCodeTarget = (title, machines) => {
         calls.push(['choices', title, machines.map(machine => machine.id)]);
         return 'pico';
@@ -47,7 +49,7 @@ test('an incompatible machine is refused until the learner explicitly allows a f
     assert.deepEqual(calls, []);
     editor.chooseEditorMachine('__all_machines__');
     editor.chooseEditorMachine('i8086');
-    assert.deepEqual(calls, [['mode', {device: 'i8086'}]]);
+    assert.deepEqual(calls, [['device', 'i8086', 'pseudocode']]);
     assert.equal(editor.state.machineModeOverride, false);
 });
 
@@ -57,9 +59,9 @@ test('switching to an incompatible language offers only suitable fresh machines'
     assert.deepEqual(calls, []);
     editor.state.languageModeOverride = true;
     await editor.chooseEditorLanguage('python');
-    assert.deepEqual(calls.map(call => call[0]), ['choices', 'mode']);
+    assert.deepEqual(calls.map(call => call[0]), ['choices', 'device']);
     assert.deepEqual(calls[0][2], ['', 'pico']);
-    assert.deepEqual(calls[1][1], {lang: 'python', device: 'pico'});
+    assert.deepEqual(calls[1], ['device', 'pico', 'python']);
 });
 
 test('Stefan BASIC is incompatible with other machines but explicit override selects its Pico target', () => {

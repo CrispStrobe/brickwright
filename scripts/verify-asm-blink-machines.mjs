@@ -183,7 +183,7 @@ async function verifyMenu () {
         }
         const disclosure = menu.locator('summary').filter({hasText: 'Languages'});
         await disclosure.click();
-        await menu.getByRole('button', {name: /ASM$/}).click();
+        await menu.getByRole('button', {name: 'ASM', exact: true}).click();
         await menu.waitFor({state: 'hidden'});
         await trigger.click();
         await menu.getByTestId('bw-asm-assemble-menu').waitFor();

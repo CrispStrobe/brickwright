@@ -49,6 +49,27 @@ test('Compile BASIC passes the exact editor text to C99 and retains the authored
     assert.equal(editor.state.busy, false);
 });
 
+test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and machine', async () => {
+    const sdkSource = '/* CrispBASIC C99 target: microbit-v2 */\n';
+    let request;
+    const editor = fixture(async options => {
+        request = options;
+        return {c: sdkSource, target: 'microbit-v2'};
+    });
+    editor.state.codeDocument = createCodeDocument({
+        lang: 'basic', code: editor.state.buffers.basic, target: 'microbit'
+    });
+    const document = editor.state.codeDocument;
+    let download;
+    editor.saveBlob = (...args) => { download = args; };
+    await editor.compileCrispBasic();
+    assert.deepEqual(request, {source: document.code, device: 'microbit', filename: 'lesson.bas'});
+    assert.deepEqual(download, [sdkSource, 'microbit-v2-basic.c', 'text/x-c']);
+    assert.equal(editor.state.codeDocument, document);
+    assert.equal(editor.state.lang, 'basic');
+    assert.equal(editor.state.busy, false);
+});
+
 test('source diagnostics keep the BASIC document and highlight the physical source line', async () => {
     const editor = fixture(async () => { throw Object.assign(new Error('EVAL requires run-time parsing'), {line: 4, column: 7}); });
     const before = editor.state.codeDocument;
@@ -85,6 +106,8 @@ test('compiler adapter maps only exact supported targets and preserves compiler 
     assert.equal(basicCompilerTarget('arduino-uno'), 'arduino-uno');
     assert.equal(basicCompilerTarget('arduino-mega'), 'arduino-mega');
     assert.equal(basicCompilerTarget('z80'), 'cpm8080');
+    assert.equal(basicCompilerTarget('microbit'), 'microbit-v2');
+    assert.throws(() => basicCompilerTarget('calliopemini'), /no platform adapter/);
     assert.throws(() => basicCompilerTarget('stm32f030'), /no platform adapter/);
     let received;
     const result = await prepareCompiledBasic({source: 'PRINT "ok"', device: 'pico', filename: 'board.bas',

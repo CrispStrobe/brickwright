@@ -7,8 +7,8 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {openCodeActions} from './lib-code-actions.mjs';
-import {DEVICES, LANGUAGES, cell, explain, summarize}
-    from '../overlay/scratch-gui/src/lib/bw-matrix/capabilities.js';
+import {codeProfileMachines, codeProfileLanguages}
+    from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, 'packages', 'scratch-gui', 'build');
@@ -76,6 +76,7 @@ try {
     check('Code help does not invent a device', (await capabilities.count()) === 0);
     await info.click();
     await device.selectOption('pico');
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'pico');
     check('capabilities are not exposed in a second toolbar button', (await page.getByTestId('bw-matrix-badge').count()) === 0);
     check('Code help stays closed until asked', (await popover.count()) === 0);
     await info.click();
@@ -92,44 +93,42 @@ try {
     await toggleMatrix();
     const panel = page.getByTestId('bw-matrix-panel');
     await panel.waitFor({state: 'visible', timeout: 15000});
-    const pickerDeviceSet = [...new Set(await device.locator('option').evaluateAll(options =>
-        options.filter(option => option.value && !option.hasAttribute('data-machine-launch'))
-            .map(option => option.value)))].sort();
-    const panelDeviceSet = [...new Set(((await panel.getAttribute('data-device-ids')) || '')
-        .split(' ').filter(Boolean))].sort();
-    check('picker and panel expose the same device set',
-        JSON.stringify(pickerDeviceSet) === JSON.stringify(panelDeviceSet));
-    const programmable = DEVICES.filter(chip => chip.programmable !== false);
-    const seen = new Set();
-    for (const chip of programmable) {
-        if (!await panel.getByTestId(`bw-matrix-cell-${LANGUAGES[0].id}-${chip.id}`).count()) {
-            const choice = device.locator(`option[value="${chip.id}"]`);
-            if (await choice.evaluate(option => option.disabled)) await device.selectOption('__all_machines__');
-            await device.selectOption(chip.id);
-        }
-        const expected = LANGUAGES.map(language => ({
-            id: `bw-matrix-cell-${language.id}-${chip.id}`,
-            kind: cell(language.id, chip.id)?.kind || 'none',
-            title: explain(language.id, chip.id, 'en'),
-            label: summarize(language.id, chip.id, 'en')
-        }));
-        await panel.getByTestId(expected[0].id).waitFor({state: 'attached', timeout: 15000});
-        const observed = await panel.evaluate((host, rows) => rows.map(({id}) => {
-            const entry = host.querySelector(`[data-testid="${id}"]`);
-            return {id, kind: entry?.dataset.kind, title: entry?.title, label: entry?.textContent};
-        }), expected);
-        check(`every language cell matches the matrix for ${chip.id}`,
-            JSON.stringify(observed) === JSON.stringify(expected));
-        observed.filter(entry => entry.kind).forEach(entry => seen.add(entry.id));
-    }
-    check('every programmable device × language cell was rendered', seen.size === programmable.length * LANGUAGES.length,
-        `${seen.size} cells`);
+    const machineFilter = panel.getByTestId('bw-matrix-machine-filter');
+    const languageFilter = panel.getByTestId('bw-matrix-language-filter');
+    const machines = codeProfileMachines.filter(machine => machine.programmable !== false);
+    check('matrix opens on the project machine', await machineFilter.inputValue() === 'pico');
+    const expectedMachines = ['', ...machines.map(machine => machine.id || 'stage')];
+    check('registry machines appear in the matrix', JSON.stringify(await machineFilter.locator('option')
+        .evaluateAll(options => options.map(option => option.value))) === JSON.stringify(expectedMachines));
+    check('registry languages appear in the matrix', JSON.stringify(await languageFilter.locator('option')
+        .evaluateAll(options => options.map(option => option.value))) === JSON.stringify(['', ...codeProfileLanguages.map(language => language.id)]));
 
+    await machineFilter.selectOption('microbit');
+    await languageFilter.selectOption('basic');
+    const basic = panel.getByTestId('bw-matrix-cell-basic-microbit');
+    check('micro:bit BASIC renders browser execution and source export only',
+        JSON.stringify(await basic.locator('[data-profile-id]').evaluateAll(profiles => profiles.map(profile =>
+            [profile.dataset.profileId, profile.dataset.profileKind]))) ===
+            JSON.stringify([['crispbasic', 'browser'], ['source:microbit-v2', 'export']]));
+    await languageFilter.selectOption('python');
+    const python = panel.getByTestId('bw-matrix-cell-python-microbit');
+    check('micro:bit Python is a simulator route',
+        await python.locator('[data-profile-id="microbit-simulator"]').getAttribute('data-profile-kind') === 'simulator');
+    check('matrix filtering keeps the project machine', await device.inputValue() === 'pico');
+
+    await machineFilter.selectOption('');
+    await languageFilter.selectOption('');
+    const expected = machines.flatMap(machine => codeProfileLanguages.map(language =>
+        `bw-matrix-cell-${language.id}-${machine.id || 'stage'}`));
+    const rendered = await panel.locator('[data-testid^="bw-matrix-cell-"]').evaluateAll(rows => rows.map(row => row.dataset.testid));
+    check('every registry machine × language pair was rendered', JSON.stringify(rendered) === JSON.stringify(expected),
+        `${rendered.length} pairs`);
     await toggleMatrix();
     let gone = true;
     await panel.waitFor({state: 'detached', timeout: 5000}).catch(() => { gone = false; });
     check('toggling again removes the panel', gone);
     await device.selectOption('');
+    await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === '');
     await info.click();
     await popover.waitFor();
     check('clearing the device removes its capabilities from Code help', (await capabilities.count()) === 0);

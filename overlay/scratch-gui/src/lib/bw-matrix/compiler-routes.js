@@ -42,6 +42,9 @@ export const compilerMatrix = Object.freeze([
     ...cowgol, ...ack,
     {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
+    {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',
+        execution: 'Browser WASM interpreter', available: () => true,
+        requirement: 'Runs in the app. Connect Circuit can let it drive the circuit model.'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
         available: ({remoteImages}) => remoteImages, requirement: 'PicoBB machine image'},
     ...crispBasicSourceTargets.map(route => ({

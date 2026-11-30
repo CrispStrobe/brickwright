@@ -94,16 +94,25 @@ function defaultCancel(handle) {
  * a Node test drives).
  *
  * @param {object} opts
- * @param {object} opts.panel a bw-board ControllerPanel (readKeyboardKey)
- * @param {string} opts.widgetName the keyboard widget to drain
+ * @param {object} opts.panel a bw-board ControllerPanel
+ * @param {string} [opts.widgetName] name of an existing keyboard widget
+ * @param {object} [opts.widget] keyboard declaration to place if missing
+ * @param {boolean} [opts.transient] remove a widget created by this steerer on stop
  * @param {(sc: number) => void} opts.keyIn the machine's keyIn (one scancode)
  * @param {(cb: Function) => any} [opts.schedule]
  * @param {(h: any) => void} [opts.cancel]
  */
 export function createKeyboardSteer(opts = {}) {
     const panel = opts.panel;
-    const widgetName = opts.widgetName;
+    const declaration = opts.widget;
+    const name = declaration?.name || opts.widgetName;
     const keyIn = opts.keyIn;
+    const existing = name ? panel?.getWidget(name) : null;
+    const created = !existing && name && declaration && typeof keyIn === 'function'
+        ? panel?.addWidget(name, declaration.type || 'keyboard', declaration.config || {}, declaration.layout || {})
+        : null;
+    const keyboard = existing || created;
+    const attached = () => keyboard && panel.getWidget(keyboard.name) === keyboard;
     const schedule = typeof opts.schedule === 'function' ? opts.schedule : defaultSchedule;
     const cancel = typeof opts.cancel === 'function' ? opts.cancel : defaultCancel;
 
@@ -112,13 +121,11 @@ export function createKeyboardSteer(opts = {}) {
     let keysSent = 0;
 
     function tick() {
-        if (!panel || typeof panel.readKeyboardKey !== 'function' ||
-            typeof keyIn !== 'function' || !widgetName) return 0;
+        if (keyboard?.type !== 'keyboard' || typeof keyIn !== 'function') return 0;
         let sent = 0;
         // readKeyboardKey consumes and returns 0 when the FIFO is empty.
-        for (let guard = 0; guard < 256; guard += 1) {
-            let code;
-            try { code = panel.readKeyboardKey(widgetName); } catch { break; }
+        for (let guard = 0; guard < 256 && attached(); guard += 1) {
+            const code = panel.readKeyboardKey(keyboard.name);
             if (!code) break;
             for (const sc of asciiToScancodes(code)) {
                 try { keyIn(sc); sent += 1; } catch { /* runner mid-teardown */ }
@@ -131,7 +138,7 @@ export function createKeyboardSteer(opts = {}) {
     function loop() {
         if (!running) return;
         tick();
-        handle = schedule(loop);
+        if (running) handle = schedule(loop);
     }
 
     return {
@@ -139,13 +146,14 @@ export function createKeyboardSteer(opts = {}) {
         get keysSent() { return keysSent; },
         tick,
         start() {
-            if (running || !widgetName) return;
+            if (running || keyboard?.type !== 'keyboard' || !attached()) return;
             running = true;
             handle = schedule(loop);
         },
         stop() {
             running = false;
             if (handle != null) { cancel(handle); handle = null; }
+            if (opts.transient && created && attached()) panel.removeWidget(keyboard.name);
         }
     };
 }

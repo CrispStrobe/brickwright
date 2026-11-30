@@ -577,9 +577,7 @@ class DebugPanel extends React.Component {
         }
         if (io) this._installPcController(runner, {displayName: screen?.name,
             blinkLed: e.detail.wiredExample === true,
-            generatedDisplay: Boolean(displayName && screen?.name === displayName),
-            keyboardName: runner.keyIn && !(Array.isArray(widgets) && widgets.some(w => w && w.source === 'keyIn'))
-                ? 'PC keyboard' : null});
+            generatedDisplay: Boolean(displayName && screen?.name === displayName)});
         const hasBbcKeyboard = machineConfig6502?.chips?.some(chip => chip.kind === 'bbcvideo');
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
@@ -599,14 +597,13 @@ class DebugPanel extends React.Component {
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
-        const kbd = (Array.isArray(widgets)
-            ? widgets.find(w => w && w.source === 'keyIn') : null) ||
-            (io && runner.keyIn ? {name: 'PC keyboard', type: 'keyboard',
-                layout: {x: 8, y: 8, w: 266}} : null);
+        const declaredKeyboard = Array.isArray(widgets) ? widgets.find(w => w && w.source === 'keyIn') : null;
+        const kbd = declaredKeyboard || (io && runner.keyIn ? {name: 'PC keyboard', type: 'keyboard',
+            layout: {x: 8, y: 8, w: 266}} : null);
         if (kbd && typeof runner.keyIn === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwSteerMachineKeyboard === 'function') {
-            window.bwSteerMachineKeyboard({keyInFn: sc => runner.keyIn(sc), widget: kbd});
+            window.bwSteerMachineKeyboard({keyInFn: sc => runner.keyIn(sc), widget: kbd, transient: !declaredKeyboard});
         }
         // A machine with a sound chip plays through the browser speakers: its
         // audio() (an array of {hz,on} voices) drives Web Audio (design §4.5).
@@ -1353,24 +1350,25 @@ class DebugPanel extends React.Component {
         const panel = this.props.vm?.runtime?.controllerPanel;
         if (!panel) return;
         const name = `Blink 0 · ${blink.label}`;
-        const created = !panel.getWidget(name);
-        if (created) panel.addWidget(name, 'bargraph', {segments: 1, min: 0, max: 1}, {x: 8, y: 8});
+        const existing = panel.getWidget(name);
+        const widget = existing ?? panel.addWidget(name, 'bargraph', {segments: 1, min: 0, max: 1}, {x: 8, y: 8});
+        const attached = () => panel.getWidget(widget.name) === widget;
         this._updatePcController = active => {
-            if (active !== runner || panel.getWidget(name)?.type !== 'bargraph') return;
+            if (active !== runner || widget.type !== 'bargraph' || !attached()) return;
             const value = blink.led ? Number((runner.board()?.ledBrightnessNow(blink.led) || 0) > 0.01) :
                 runner.asmBlinkValue();
-            if (panel.getWidget(name).state.value !== value) panel.setBargraphValue(name, value);
+            if (widget.state.value !== value) panel.setBargraphValue(widget.name, value);
         };
         this._updatePcController(runner);
         this._pcControllerCleanup = () => {
             this._updatePcController = null;
-            if (created && panel.getWidget(name)) panel.removeWidget(name);
+            if (!existing && attached()) panel.removeWidget(widget.name);
         };
         panel.setMode('play');
         setCircuitView({fullWidth: false, dock: 'controller'});
     }
 
-    _installPcController (runner, {displayName, generatedDisplay, keyboardName, blinkLed}) {
+    _installPcController (runner, {displayName, generatedDisplay, blinkLed}) {
         const runtime = this.props.vm?.runtime;
         const panel = runtime?.controllerPanel;
         if (!panel) return;
@@ -1378,56 +1376,58 @@ class DebugPanel extends React.Component {
         const blinkBoard = gpio && blinkLed ? runner.board() : null;
         const wiredBlinkLed = blinkBoard?.parts?.some(part => part.id === 'led0' && part.kind === 'led');
         let syncPcSwitch;
-        const created = new Set();
-        const add = (name, type, config, layout) => {
-            if (panel.getWidget(name)) return;
-            panel.addWidget(name, type, config, layout);
-            created.add(name);
-        };
-        if (generatedDisplay && !panel.getWidget(displayName)) created.add(displayName);
-        if (keyboardName && !panel.getWidget(keyboardName)) created.add(keyboardName);
+        let gpioWidget;
+        let ownedGpio;
+        const ownsDisplay = generatedDisplay && !panel.getWidget(displayName);
         if (gpio && runner.outputs) {
-            add('PC GPIO', 'bargraph', {
-                segments: blinkLed ? 1 : 8, min: 0, max: blinkLed ? 1 : 255,
-                ...(blinkLed ? {label: 'PB0'} : {})
-            }, {x: 8, y: 8});
+            gpioWidget = panel.getWidget('PC GPIO');
+            if (!gpioWidget) {
+                ownedGpio = panel.addWidget('PC GPIO', 'bargraph', {
+                    segments: blinkLed ? 1 : 8, min: 0, max: blinkLed ? 1 : 255,
+                    ...(blinkLed ? {label: 'PB0'} : {})
+                }, {x: 8, y: 8});
+                gpioWidget = ownedGpio;
+            }
             const input = runner.inputs?.find(item => String(item.port).toUpperCase() === 'C');
             if (input && runner.setInput && !runner.board()) {
                 const name = 'PC switch';
-                add(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
-                if (created.has(name)) {
+                if (!panel.getWidget(name)) {
+                    const widget = panel.addWidget(name, 'button', {label: 'PC0', toggle: true}, {x: 8, y: 104});
+                    const attached = () => panel.getWidget(widget.name) === widget;
                     const portState = () => runner.outputs().find(port => port.chip === input.chip && port.port === input.port);
                     let syncing = false;
                     syncPcSwitch = () => {
-                        const widget = panel.getWidget(name);
-                        if (widget?.type !== 'button' || !widget.config.toggle) return;
+                        if (!attached() || !widget.config.toggle) return;
                         const port = portState();
                         const disabled = !port || Boolean(port.dir & 1);
                         if (Boolean(widget.config.inputDisabled) !== disabled) {
-                            panel.setWidgetConfig(name, {inputDisabled: disabled});
+                            panel.setWidgetConfig(widget.name, {inputDisabled: disabled});
                         }
                         const closed = !disabled && !(port.pins & 1);
                         if (widget.state.pressed === closed) return;
                         syncing = true;
-                        try { panel.setButtonInput(name, true); }
+                        try { panel.setButtonInput(widget.name, true); }
                         finally { syncing = false; }
                     };
                     const onInput = (kind, event) => {
-                        if (syncing || kind !== 'input' || event.name !== name) return;
+                        if (syncing || kind !== 'input' || event.name !== widget.name || !attached()) return;
                         const port = portState();
                         if (port && !(port.dir & 1)) runner.setInput(input.chip, input.port, 0, event.pressed ? 0 : 1);
                         syncPcSwitch();
                         this.forceUpdate();
                     };
                     panel.addListener(onInput);
-                    this._removePcSwitch = () => panel.removeListener(onInput);
+                    this._removePcSwitch = () => {
+                        panel.removeListener(onInput);
+                        if (attached()) panel.removeWidget(widget.name);
+                    };
                 }
             }
         }
         this._updatePcController = active => {
             if (active !== runner) return;
             syncPcSwitch?.();
-            if (gpio && panel.getWidget('PC GPIO')?.type === 'bargraph') {
+            if (gpioWidget?.type === 'bargraph' && panel.getWidget(gpioWidget.name) === gpioWidget) {
                 let mask;
                 if (wiredBlinkLed) {
                     mask = Number(blinkBoard.isPowered() && blinkBoard.ledBrightnessNow('led0') > 0.01);
@@ -1435,7 +1435,7 @@ class DebugPanel extends React.Component {
                     const port = runner.outputs?.().find(item => String(item.port).toUpperCase() === (gpio === 'A' ? 'A' : 'B'));
                     mask = (port?.value ?? 0) & (port?.dir ?? 0) & (blinkLed ? 1 : 255);
                 }
-                if (panel.getWidget('PC GPIO').state.value !== mask) panel.setBargraphValue('PC GPIO', mask);
+                if (gpioWidget.state.value !== mask) panel.setBargraphValue(gpioWidget.name, mask);
             }
         };
         const onPowerChange = event => {
@@ -1448,7 +1448,8 @@ class DebugPanel extends React.Component {
             this._updatePcController = null;
             this._removePcSwitch?.();
             this._removePcSwitch = null;
-            for (const name of created) if (panel.getWidget(name)) panel.removeWidget(name);
+            if (ownedGpio && panel.getWidget(ownedGpio.name) === ownedGpio) panel.removeWidget(ownedGpio.name);
+            if (ownsDisplay && panel.getWidget(displayName)) panel.removeWidget(displayName);
         };
         if (!displayName && gpio) this._showPcController();
     }
