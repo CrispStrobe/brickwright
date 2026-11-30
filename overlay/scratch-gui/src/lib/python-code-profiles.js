@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The machine owns the interpreter. Pico destinations share the same saved
 // MicroPython document and differ only in how that source reaches the firmware.
-const skulpt = {id: 'skulpt', device: null, en: 'Skulpt (browser)', de: 'Skulpt (Browser)'};
+const skulpt = {id: 'skulpt', device: null, en: 'Skulpt (in app)', de: 'Skulpt (in der App)'};
 const picoSim = {id: 'pico-simulator', device: 'pico', en: 'MicroPython (Pico simulator)', de: 'MicroPython (Pico-Simulator)'};
 const picoUsb = {id: 'pico-usb', device: 'pico', en: 'MicroPython (Pico USB)', de: 'MicroPython (Pico-USB)'};
 const microbitSim = {id: 'microbit-simulator', device: 'microbit',

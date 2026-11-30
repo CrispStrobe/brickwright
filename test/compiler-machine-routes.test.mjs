@@ -77,7 +77,7 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
     const {readFile} = await import('node:fs/promises');
     const {createHash} = await import('node:crypto');
     const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-    assert.equal(manifest.source.revision, 'bf7e6db1a4ebab67bbb30ba2effad095098b6c16');
+    assert.equal(manifest.source.revision, '148dbc97dca9a3a38cd1ced39bd3f27fdd0deeb6');
     for (const file of manifest.files) {
         const bytes = await readFile(new URL(file.path, root));
         assert.equal(bytes.length, file.bytes);
@@ -146,4 +146,23 @@ test('the matrix labels native, interpreted and generated routes independently',
     assert.equal(compilerMatrix.find(row => row.label === 'CrispBASIC' && row.device === 'pico').available({remoteImages: false}), false);
     assert.ok(compilerMatrix.find(row => row.label === 'CrispBASIC → C99').execution.includes('Generate C'));
     assert.ok(compilerMatrix.find(row => row.label === 'Cowgol' && row.device === 'i80386'));
+});
+
+test('the packaged ACK fork accepts the documented C and Pascal profile extensions', async () => {
+    const {createCompiler} = await import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+    const {runCpmProgram} = await import('../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js');
+    const compiler = createCompiler();
+    try {
+        for (const [language, files, output] of [
+            ['c', {'main.c': '// Line comment\n#ifndef __ACK\n#error __ACK missing\n#endif\n#ifndef _EM_WSIZE\n#error _EM_WSIZE missing\n#endif\n#include <stdio.h>\nvoid main(void) { puts("ACK extensions"); }\n'}, 'ACK extensions'],
+            ['pascal', {'main.p': "program test(output); type ref=@integer; var p:ref; a: array (.1..2.) of integer; procedure check; extern; begin check; new(p); p@:=42; a(.1.):=p@; assert a[1]=42; writeln(a[1]); dispose(p) end.\n",
+                'part.p': 'procedure check; begin end;\n'}, '42']
+        ]) {
+            const {artifact} = await compiler.compile({language, files, entrypoints: Object.keys(files), output: 'test.com'});
+            const result = await runCpmProgram({bytes: artifact, maxSteps: 8_000_000});
+            assert.equal(result.terminated, true);
+            assert.equal(result.exitCode, 0);
+            assert.equal(result.screen.trim(), output);
+        }
+    } finally { compiler.dispose(); }
 });

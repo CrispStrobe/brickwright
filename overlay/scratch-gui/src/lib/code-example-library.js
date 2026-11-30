@@ -4,6 +4,7 @@ import hardware from './code-example-hardware.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {normalizeDeviceId} from './example-bench.js';
+import {pythonCodeProfiles} from './python-code-profiles.js';
 
 export const codeExampleBasicProfile = example => example.language === 'basic' ?
     (example.profile === 'bbc' && example.engine === 'crispbasic' ? 'crispbasic' : example.profile) : undefined;
@@ -27,8 +28,23 @@ export const codeExampleSurfaces = example => [...new Set([
     ...(example.language === 'nqc' ? ['robots'] : [])
 ])];
 
-export const codeExampleLanguages = example => example.language ? [example.language] :
-    example.files?.program ? ['pseudocode'] : [];
+export const codeExampleLanguages = example => codeExampleLanguagesForMachine(example);
+
+export function codeExampleLanguagesForMachine (example, machine) {
+    const {language} = example;
+    if (!language) return example.files?.program ? ['pseudocode'] : [];
+    const alternate = {python: 'micropython', micropython: 'python'}[language];
+    if (!alternate) return [language];
+
+    // A board can expose the same interpreter through both editor tabs.
+    // Scope the alias to a supported example machine to keep board APIs out of Skulpt.
+    const machines = codeExampleMachines(example).filter(target => !machine || machine === target);
+    const sharesRuntime = machines.some(target => {
+        const authored = pythonCodeProfiles(language, target, false)[0];
+        return authored && authored.id === pythonCodeProfiles(alternate, target, false)[0]?.id;
+    });
+    return sharesRuntime ? [language, alternate] : [language];
+}
 
 export function matchesCodeExampleScope (example, {machine, language, tags = [], basicProfile}) {
     const targets = codeExampleMachines(example);
@@ -36,7 +52,7 @@ export function matchesCodeExampleScope (example, {machine, language, tags = [],
     const stage = !targets.length && (surfaces.includes('stage') || example.source && !surfaces.length);
     const profile = codeExampleBasicProfile(example);
     return (!machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
-        (!language || codeExampleLanguages(example).includes(language)) &&
+        (!language || codeExampleLanguagesForMachine(example, machine).includes(language)) &&
         tags.every(tag => surfaces.includes(tag)) &&
         (!basicProfile || !profile || profile === basicProfile);
 }

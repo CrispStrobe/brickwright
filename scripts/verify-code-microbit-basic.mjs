@@ -25,13 +25,13 @@ try {
     await page.waitForFunction(() => document.querySelector('[data-testid=bw-device-select]')?.value === 'microbit');
     await selectCodeLanguage(page, '📺 BAS');
     const profile = page.getByTestId('bw-basic-profile');
-    assert.match(await profile.locator('option:checked').textContent(), /browser · in-app execution/);
+    assert.match(await profile.locator('option:checked').textContent(), /CrispBASIC \(in app\)/);
     assert.deepEqual(await profile.locator('option:enabled').evaluateAll(options => options.map(option => option.value)),
         ['crispbasic', '__all_profiles__']);
     const verifyBrowserOutput = async (control, message) => {
         await typeIntoEditor(page, `PRINT "${message}"\nEND\n`);
         const selectedRun = page.getByTestId('bw-code-primary-run-options').locator('option:checked');
-        assert.match(await selectedRun.textContent(), /Run BASIC in browser/);
+        assert.match(await selectedRun.textContent(), /Run BASIC in app/);
         await control.click();
         await page.getByTestId('bw-basic-output').filter({hasText: message}).waitFor();
         assert.equal(await machine.inputValue(), 'microbit');

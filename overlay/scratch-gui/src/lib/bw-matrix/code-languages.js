@@ -1,5 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
-import {ackAvailableRoutes, ackInAppRoutes, ackRouteFor, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ackRouteFor, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
@@ -77,7 +77,7 @@ const basicLabels = {
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
-    crispbasic: 'CrispBASIC (browser)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    crispbasic: 'CrispBASIC (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
@@ -96,7 +96,7 @@ const profileRowsForBasic = ({device, remoteImages}) => {
 };
 
 const ackRows = ({language, device}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
-    .map(route => run(`ack:${route.platform}`, `ACK · ${route.label}`));
+    .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
 
 const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
@@ -152,7 +152,8 @@ const cRows = context => {
     const {device, remoteToolchains} = context;
     const rows = ackRows(context);
     const direct = directCProfile(device, remoteToolchains);
-    if (direct) rows.unshift(run('direct-c', `C · ${direct.label}`, device ? 'simulator' : 'browser'));
+    if (direct) rows.unshift(run('direct-c', device ? `C · ${direct.label}` : 'C via Blocks · Scratch stage',
+        device ? 'simulator' : 'browser'));
     if (device && cRouteFor(device) === 'local') rows.push(run('smallerc', 'SmallerC · 8086'));
     if (device && asmTargetForDevice(device) === 'riscv32') rows.push(run('shecc', 'shecc · RISC-V'));
     if (device && asmTargetForDevice(device) === 'z80') rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));

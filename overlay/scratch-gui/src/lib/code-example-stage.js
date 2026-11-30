@@ -163,8 +163,9 @@ export const codeExampleStage = [
         entry(lesson, 'basic', lesson.basic + '\nEND', null, 'stage', {profile: 'bbc', engine: 'crispbasic'}),
         entry(lesson, 'pseudocode', 'DEVICE I8086\n\n' + stageScript(lesson.dos), 'i8086', 'simulator'),
         entry(lesson, 'python', lesson.python, 'pico', 'simulator'),
-        entry(lesson, 'c', '#include <stdio.h>\n\n' + cRiscv(lesson.c), null, 'stage',
-            {runProfile: 'bw-ack-in-app-cpm-run'}),
+        ...[null, 'z80'].map(machine => entry(lesson, 'c', '#include <stdio.h>\n\n' + cRiscv(lesson.c),
+            machine, machine ? 'simulator' : 'stage',
+            {runProfile: machine ? 'bw-ack-run' : 'bw-ack-in-app-cpm-run'})),
         entry(lesson, 'c', c8086(lesson.c), 'i8086', 'simulator', {runProfile: 'bw-run-c-8086'}),
         entry(lesson, 'c', cRiscv(lesson.c), 'riscv32', 'simulator', {runProfile: 'bw-run-c-riscv'}),
         ...simulatorBasic.map(({machine, profile, engine}) => {

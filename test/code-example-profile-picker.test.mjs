@@ -80,3 +80,25 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
         assert.deepEqual(start.filter(line => list.includes(line)), list, example.id);
     }
 });
+
+test('the Python tabs share board examples only when they use the same interpreter', () => {
+    for (const machine of ['microbit', 'calliopemini']) {
+        const ids = language => examplesForCode.filter(example => matchesCodeExampleScope(example, {machine, language}))
+            .map(example => example.id);
+        assert.equal(ids('python').length, 10, machine);
+        assert.deepEqual(ids('python'), ids('micropython'));
+    }
+    const selected = examplesForCode.find(example => example.id === 'microbit-starter-heart');
+    assert.equal(matchesCodeExampleScope(selected, {machine: 'stage', language: 'python'}), false);
+    assert.equal(matchesCodeExampleScope(selected, {machine: 'pico', language: 'python'}), false);
+});
+
+test('Z80 C has ten examples for the packaged ACK CP/M profile', () => {
+    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'z80', language: 'c'}));
+    assert.equal(examples.length, 10);
+    for (const example of examples) {
+        assert.equal(example.runProfile, 'bw-ack-run');
+        const stage = examplesForCode.find(candidate => candidate.id === example.id.replace('c-z80-', 'c-'));
+        assert.equal(example.source, stage?.source);
+    }
+});

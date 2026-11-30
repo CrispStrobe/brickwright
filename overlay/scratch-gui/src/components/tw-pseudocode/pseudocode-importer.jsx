@@ -52,7 +52,7 @@ import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackUsesPackagedCompiler, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
@@ -305,7 +305,7 @@ const L10N = {
         basicInputExhausted: 'Program asked for INPUT but no more answers were provided.',
         basicNoPrompt: 'BASIC did not reach its ready prompt — the ROM may not have loaded.',
         basicLoading: 'Loading BASIC machine…',
-        basicEngine: 'Engine', basicCrispEngine: 'CrispBASIC (browser)', basicZ80Engine: 'BBC BASIC Z80 (retro)',
+        basicEngine: 'Engine', basicCrispEngine: 'CrispBASIC (in app)', basicZ80Engine: 'BBC BASIC Z80 (retro)',
         basicZ80Numbering: line => `BBC BASIC Z80 needs unique, increasing, unsigned whole-number line numbers on every statement (editor line ${line}). Enable Line numbers and regenerate the BASIC, or choose CrispBASIC.`,
         basicCrispLoading: 'Loading CrispBASIC…', basicCrispRunning: 'CrispBASIC is running.',
         basicCrispStopped: 'CrispBASIC stopped.', basicCrispStopping: 'Stopping CrispBASIC…',
@@ -712,7 +712,7 @@ const L10N = {
         basicInputExhausted: 'Programm hat INPUT erwartet, aber es waren keine weiteren Antworten vorhanden.',
         basicNoPrompt: 'BASIC hat seine Bereit-Eingabeaufforderung nicht erreicht — das ROM wurde möglicherweise nicht geladen.',
         basicLoading: 'BASIC-Maschine wird geladen…',
-        basicEngine: 'Engine', basicCrispEngine: 'CrispBASIC (Browser)', basicZ80Engine: 'BBC BASIC Z80 (Retro)',
+        basicEngine: 'Engine', basicCrispEngine: 'CrispBASIC (in der App)', basicZ80Engine: 'BBC BASIC Z80 (Retro)',
         basicZ80Numbering: line => `BBC BASIC Z80 benötigt für jede Anweisung eindeutige, aufsteigende, ganzzahlige Zeilennummern ohne Vorzeichen (Editorzeile ${line}). Zeilennummern aktivieren und BASIC neu erzeugen oder CrispBASIC wählen.`,
         basicCrispLoading: 'CrispBASIC wird geladen…', basicCrispRunning: 'CrispBASIC läuft.',
         basicCrispStopped: 'CrispBASIC gestoppt.', basicCrispStopping: 'CrispBASIC wird gestoppt…',
@@ -9154,7 +9154,8 @@ ${document.code}` : document.code;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
-        const languageLabel = id => LANG_LABEL[id] || names[id === 'cp1' ? 'kosmos-cp1' : id] || id;
+        const languageLabel = id => id === 'micropython' ? 'MicroPython' :
+            LANG_LABEL[id] || names[id === 'cp1' ? 'kosmos-cp1' : id] || id;
         const surfaceNames = {stage: local('Scratch stage', 'Scratch-Bühne'), circuit: local('Circuit', 'Schaltung'),
             simulator: 'Simulator', cad: 'CAD', robots: local('Robots', 'Roboter')};
         const title = example => typeof example.title === 'string' ? example.title :
@@ -9240,7 +9241,13 @@ ${document.code}` : document.code;
                         const multiple = variants.length > 1;
                         const expanded = this.state.catalogVariantKey === key;
                         const selectedMachine = machine === 'stage' ? null : machine;
-                        const load = variant => this.chooseCodeExample(variant, selectedMachine);
+                        const load = variant => {
+                            const target = library.resolveCodeExampleTarget(variant, selectedMachine, this.codeDevice());
+                            const preferred = language || this.state.lang;
+                            const compatible = library.codeExampleLanguagesForMachine(variant, target);
+                            return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
+                                variant.source != null ? {...variant, language: preferred} : variant, selectedMachine);
+                        };
                         const describe = variant => [
                             ...getLanguages(variant).map(languageLabel),
                             getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
@@ -9531,6 +9538,31 @@ ${document.code}` : document.code;
                         <div>{matrixExplain(lang, device, locale)}</div>
                     </div>}
                     <div data-testid="bw-representation-status">{representationNotice(lang, asmMode, this.props.locale)}</div>
+                    <details data-testid="bw-language-profile-help">
+                        <summary>{local('What is a language profile?', 'Was ist ein Sprachprofil?')}</summary>
+                        <p>{local(
+                            'A profile chooses the source dialect, the interpreter or compiler, and where the program runs. A source export profile produces code for a separate build.',
+                            'Ein Profil legt den Quelldialekt, den Interpreter oder Compiler und die Laufzeitumgebung fest. Ein Exportprofil erzeugt Quellcode für einen separaten Build.'
+                        )}</p>
+                        {['c', 'pascal', 'modula2', 'ack-basic'].includes(lang) && <p>{local(
+                            'The packaged ACK compiler runs in the app as WASM and produces Intel 8080 CP/M .COM files. The DOS 8086 and Z80 bench ROM profiles use the hosted compiler when configured.',
+                            'Der mitgelieferte ACK-Compiler läuft als WASM in der App und erzeugt Intel-8080-CP/M-Dateien (.COM). Die Profile für DOS 8086 und Z80-ROM verwenden den Compiler-Dienst, wenn er konfiguriert ist.'
+                        )}</p>}
+                        {lang === 'c' && <>
+                            <p>{local(
+                                'ACK C uses ANSI C (C89/C90). The packaged compiler accepts // comments and void main(void), and defines __ACK and _EM_WSIZE. CP/M uses 16-bit int and pointers. Keep declarations at the start of blocks. The CP/M target rejects long long, and floating-point code can trap at runtime.',
+                                'ACK C verwendet ANSI C (C89/C90). Der mitgelieferte Compiler akzeptiert //-Kommentare und void main(void) und definiert __ACK und _EM_WSIZE. CP/M verwendet 16-Bit-int und -Zeiger. Deklarationen gehören an den Blockanfang. Das CP/M-Ziel lehnt long long ab, und Gleitkommacode kann zur Laufzeit einen Trap auslösen.'
+                            )}</p>
+                            <p>{local(
+                                'C via Blocks converts the supported C subset to Blocks and runs it on the Scratch stage.',
+                                'C über Blöcke wandelt den unterstützten C-Teilumfang in Blöcke um und führt ihn auf der Scratch-Bühne aus.'
+                            )}</p>
+                        </>}
+                        {lang === 'pascal' && <p>{local(
+                            'ACK Pascal is based on ISO 7185. Its extensions include assert, extern declarations for separately linked routines, (. and .) as alternatives to brackets, and @ as an alternative to ^. The packaged profile rejects underscores in identifiers with its default options.',
+                            'ACK Pascal basiert auf ISO 7185. Erweiterungen sind assert, extern-Deklarationen für separat gelinkte Routinen, (. und .) als Alternative zu eckigen Klammern und @ als Alternative zu ^. Das mitgelieferte Profil lehnt Unterstriche in Bezeichnern mit seinen Standardeinstellungen ab.'
+                        )}</p>}
+                    </details>
                     {TWO_WAY.has(lang) && <div>{local(
                         'To blocks converts the active editor. From blocks reads the project into Code. Conversion reports identify unsupported operations.',
                         'Zu Blöcken übersetzt den aktiven Editor. Von Blöcken liest das Projekt als Code. Der Umwandlungsbericht nennt nicht unterstützte Befehle.'
@@ -9821,9 +9853,9 @@ ${document.code}` : document.code;
         const options = this.codeProfileEnvironment();
         const cellStyle = {padding: '5px 8px', border: '1px solid #bfdbfe', textAlign: 'left'};
         const kinds = german ?
-            {browser: 'Browser', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
+            {browser: 'In der App', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
                 conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek'} :
-            {browser: 'Browser', simulator: 'Simulator', hardware: 'Physical device', export: 'Export',
+            {browser: 'In app', simulator: 'Simulator', hardware: 'Physical device', export: 'Export',
                 conversion: 'Conversion', build: 'Build only', guest: 'Machine library'};
         return (
             <section data-testid="bw-matrix-panel" aria-label={this.L.matrixHeading}
@@ -10149,7 +10181,7 @@ ${document.code}` : document.code;
                         {directC && <button data-code-action="run" type="button" data-testid="bw-run-direct-c-menu"
                             disabled={this.state.busy || this.state.running || !this.activeCode().trim()}
                             onClick={() => this.runDirectC()} style={actionBtn}>
-                            {directC.kind === 'stage' ? (german ? 'Brickwright-C · Scratch-Bühne' : 'Brickwright C · Scratch stage') :
+                            {directC.kind === 'stage' ? (german ? 'C über Blöcke · Scratch-Bühne' : 'C via Blocks · Scratch stage') :
                                         (german ? `Auf ${directC.label} ausführen` : `Run on ${directC.label}`)}
                         </button>}
                         {menu && this.state.lang === 'c' && codeDevice === 'pico' && remoteToolchainsAllowed() &&
@@ -10335,7 +10367,7 @@ ${document.code}` : document.code;
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
-                                        basicInBrowser ? (german ? '▶ BASIC im Browser ausführen' : '▶ Run BASIC in browser') :
+                                        basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>
                         ) : null}
@@ -10392,7 +10424,7 @@ ${document.code}` : document.code;
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
                                     style={actionBtn} disabled={compilerActionDisabled}
                                     onClick={() => this.runAck(false, route.device, route.platform)}>
-                                    ▶ ACK · {route.label}{ackUsesPackagedCompiler(route) ? ' · WASM' : ''}
+                                    ▶ {ackProfileLabel(route, german ? 'de' : 'en')}
                                 </button>
                                 <button type="button" data-code-action="download" data-code-action-id={`${id.slice(3)}-download`}
                                     data-testid={codeDevice ? `${id}-download` : undefined}
@@ -10804,9 +10836,7 @@ ${document.code}` : document.code;
                                 disabled={!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
                                     (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
                                     !basicProfileCompatible(profile, codeDevice))}>
-                                {profile.browser && codeDevice ?
-                                    (german ? 'CrispBASIC (Browser · lokale Ausführung)' : 'CrispBASIC (browser · in-app execution)') :
-                                    this.basicProfileLabel(profile.id)}
+                                {this.basicProfileLabel(profile.id)}
                             </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>
