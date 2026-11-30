@@ -54,7 +54,8 @@ test('the RF solver warning follows fault, power, and board changes without repe
     const listeners = new Set();
     const board = {
         powered: true,
-        _radio: {error: null},
+        error: null,
+        radioFailure: () => board.powered ? board.error : null,
         onChange: callback => listeners.add(callback),
         offChange: callback => listeners.delete(callback)
     };
@@ -62,18 +63,18 @@ test('the RF solver warning follows fault, power, and board changes without repe
     const notify = () => listeners.forEach(callback => callback());
     const unsubscribe = watchRfFailure(board, failure => changes.push(failure));
     const error = 'RF band at 0.7585 MHz refused: its swing ran away';
-    board._radio.error = error;
+    board.error = error;
     notify();
     notify();
     board.powered = false;
     notify();
-    board._radio = null;
+    board.error = null;
     board.powered = true;
     notify();
     assert.deepEqual(changes, [null, error, null]);
     unsubscribe();
     assert.equal(listeners.size, 0);
-    board._radio = {error: 'a retired board must not publish'};
+    board.error = 'a retired board must not publish';
     notify();
     assert.deepEqual(changes, [null, error, null]);
 });
