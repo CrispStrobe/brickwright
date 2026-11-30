@@ -1,6 +1,7 @@
 import {parentPort} from 'node:worker_threads';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {readRfFailure} from '../../overlay/scratch-gui/src/lib/circuit-rf-status.js';
 import {loadCircuitModel} from './polarity-oracle.mjs';
 import {checkBehavior} from './circuit-example-behavior.mjs';
 
@@ -20,6 +21,8 @@ async function run (bench) {
         circuit.setPower(true);
         const target = circuit.board.getTime() + 1_000_000n;
         const receipt = circuit.advanceToLive(target, {maxSteps: 128});
+        const rfFailure = readRfFailure(circuit.board);
+        if (rfFailure) throw new Error(rfFailure);
         if (!receipt.completed) {
             return {...result, smoke: 'incomplete', reason: `Reached ${receipt.processedTimeNs} ns within the smoke budget`};
         }
