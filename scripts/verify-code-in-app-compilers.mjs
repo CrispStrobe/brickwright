@@ -47,7 +47,7 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             await page.getByTestId('bw-code-primary-run-options').selectOption(route);
             await page.getByTestId(route).click();
             await page.getByText(output, {exact: true}).first().waitFor();
-            if ((language === '🔧 C' && route === 'bw-ack-in-app-cpm-run') || route === 'bw-basic-cpm-compiled-run') {
+            if (route === 'bw-ack-in-app-cpm-run' || route === 'bw-basic-cpm-compiled-run') {
                 assert.equal(compilerRequests.length, requestsBefore, 'CP/M build must use packaged ACK WASM');
             }
             assert.equal(await machine.inputValue(), '');

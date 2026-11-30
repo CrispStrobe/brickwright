@@ -50,12 +50,12 @@ question from whether the row agrees with the code.
 | ACK BASIC | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:basic |
 | ACK C | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
-| ACK Pascal | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:pascal |
-| ACK Pascal | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:pascal |
-| ACK Modula-2 | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:modula2 |
-| ACK Modula-2 | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:modula2 |
-| ACK BASIC | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:basic |
-| ACK BASIC | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:basic |
+| ACK Pascal | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Modula-2 | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK BASIC | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK C | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:c |
 | ACK C | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:c |
 | ACK Pascal | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:pascal |

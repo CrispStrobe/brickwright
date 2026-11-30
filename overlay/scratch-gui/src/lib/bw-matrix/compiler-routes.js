@@ -16,11 +16,12 @@ const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) 
 
 const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
+        const language = ACK_SOURCE_LANGUAGES[lang]?.language || lang;
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
             available: () => ackRouteAvailable(lang, machine.device, platform),
-            requirement: ackUsesPackagedCompiler({language: lang, platform}) ? 'Packaged ACK WASM compiler' :
-                `Qualified ACK endpoint · ${platform}:${lang === 'ack-basic' ? 'basic' : lang}`
+            requirement: ackUsesPackagedCompiler({lang, language, platform}) ? 'Packaged ACK WASM compiler' :
+                `Qualified ACK endpoint · ${platform}:${language}`
         };
         const rom = platform === 'z80bench';
         return [
