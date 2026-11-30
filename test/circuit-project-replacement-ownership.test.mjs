@@ -15,7 +15,7 @@ import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import * as bundle from '../overlay/scratch-gui/src/lib/bw-project-bundle.js';
 import * as autosave from '../overlay/scratch-gui/src/lib/circuit-autosave-record.js';
 import {runProjectOperation} from '../overlay/scratch-gui/src/lib/bw-project-operation.js';
-import {serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
+import {clearControllerPanel, serializeControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 import {inspectArtwork, applyArtwork} from '../overlay/scratch-gui/src/lib/bw-artwork-bundle.js';
 import {restorePicoFlashProject} from '../overlay/scratch-gui/src/lib/bw-machines/pico-basic-flash.js';
 import {unpackLms, setActiveLms, clearActiveLms} from '../overlay/scratch-gui/src/lib/mindstorms-lms.js';
@@ -165,6 +165,85 @@ test('accepted Scout import survives the old Circuit hide flush during the real 
     await f.load();
     acceptedScout(f);
     assert.equal(f.storage.getItem(circuitKey), incomingRecord);
+});
+
+test('an accepted project retires a Gallery load waiting for its Controller layout', async t => {
+    const f = fixture(t);
+    const requested = Promise.withResolvers();
+    const response = Promise.withResolvers();
+    const galleryCircuit = {parts: [{id: 'gallery-part', kind: 'resistor'}], wires: []};
+    const fetch = async path => {
+        if (path.endsWith('controller.json')) {
+            requested.resolve();
+            return response.promise;
+        }
+        assert.match(path, /circuit\.json$/);
+        return {ok: true, json: async () => galleryCircuit};
+    };
+    const loadExample = new Function('fetch', 'normalizeDeviceId',
+        `return async function (ex, opts) ${scopeAfter(source, 'async loadExample (ex, opts) {')};`)(fetch, () => null);
+    const start = source.indexOf('    async applyControllerLayout (');
+    const end = source.indexOf('    /** Program-only starters', start);
+    const applyLayout = new Function('fetch', 'clearControllerPanel',
+        `return new class {${source.slice(start, end)}};`)(fetch, clearControllerPanel);
+    f.runtime.controllerPanel = new ControllerPanel();
+    f.runtime.stc = {};
+    f.host.selectKim1 = f.host.showControllerDock = f.host.readStc = () => {};
+    f.host.applyControllerLayout = applyLayout.applyControllerLayout;
+    f.host.publishExampleTitle = example => { f.host.title = example.title; };
+    const pending = loadExample.call(f.host, {id: 'test-gallery', title: 'Old gallery selection',
+        files: {circuit: 'circuit.json', controller: 'controller.json'}});
+    await requested.promise;
+    try {
+        await f.load();
+        acceptedScout(f);
+        f.runtime.controllerPanel.addWidget('Project control', 'button');
+        f.host.title = 'Opened project';
+    } finally {
+        response.resolve({ok: true, json: async () => ({widgets: [{name: 'Old control', type: 'button'}]})});
+    }
+    assert.deepEqual(await pending, {ok: false, cancelled: true});
+    assert.ok(f.host.state.circuitData.parts.some(part => part.id === 'uno'));
+    assert.equal(f.host.state.loadingExample, null);
+    assert.deepEqual(f.runtime.controllerPanel.getWidgetNames(), ['Project control']);
+    assert.equal(f.host.title, 'Opened project');
+});
+
+test('a Gallery program queued behind an open project cannot import over the accepted project', async t => {
+    const f = fixture(t);
+    const enteredVm = Promise.withResolvers();
+    const acceptFile = Promise.withResolvers();
+    const imports = [];
+    f.onVmLoad = async input => {
+        imports.push(input);
+        enteredVm.resolve();
+        await acceptFile.promise;
+    };
+    const request = {};
+    f.host._galleryExampleRequest = request;
+    const opening = f.load();
+    await enteredVm.promise;
+    const start = source.indexOf('        const project = await blob.arrayBuffer();',
+        source.indexOf('    async loadExampleProgram ('));
+    const end = source.indexOf('        // Auto-select the first sprite', start);
+    assert.ok(start >= 0 && end > start);
+    const install = new Function('blob', 'vm', 'isCurrent', 'runProjectOperation',
+        `return async function () {${source.slice(start, end)} return true;};`);
+    const program = new Uint8Array([0x42]).buffer;
+    const replace = install({arrayBuffer: async () => program}, f.vm,
+        () => f.host._galleryExampleRequest === request, runProjectOperation);
+    const queued = replace.call(f.host);
+    try {
+        await Promise.resolve();
+        assert.ok(f.host._exampleProjectLoad);
+        assert.deepEqual(imports, [scout], 'the accepted file is the only active VM import');
+    } finally {
+        acceptFile.resolve();
+    }
+    await opening;
+    assert.equal(await queued, false);
+    assert.deepEqual(imports, [scout]);
+    acceptedScout(f);
 });
 
 test('a synchronous hide while the replacement state is published cannot revive the retired model', async t => {

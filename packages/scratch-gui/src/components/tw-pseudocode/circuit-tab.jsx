@@ -23,6 +23,7 @@ import {getIsAnyCreatingNewState} from '../../reducers/project-state';
 import {activateUndoSurface, getUndoState, notifyUndoState, registerUndoSurface} from '../../lib/global-undo.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {confirmAsync} from '../../lib/native-dialog.js';
+import {runProjectOperation} from '../../lib/bw-project-operation.js';
 import {circuitExamplesWithArtwork, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
 import {watchRfFailure} from '../../lib/circuit-rf-status.js';
 import {applyBenchTemperature, clampBenchTemperature, loadBenchTemperature, saveBenchTemperature} from
@@ -461,7 +462,15 @@ class CircuitTab extends React.Component {
         this._onBundleLoaded = event => {
             // A refused future or invalid sidecar leaves the current project
             // untouched. Its announcement is for the refusal notice only.
-            if (['future', 'invalid', 'storage-failed'].includes(event?.detail?.outcome)) return;
+            const outcome = event?.detail?.outcome;
+            if (['future', 'invalid', 'storage-failed'].includes(outcome)) return;
+            if (this._galleryExampleRequest && (outcome === 'loaded' || outcome === 'legacy')) {
+                this._galleryExampleRequest = null;
+                const pending = this._wiredExample;
+                this._wiredExample = null;
+                pending?.media?.bootCompletion?.cancel?.();
+                this.setState({loadingExample: null, examplesError: null});
+            }
             try {
                 const raw = localStorage.getItem('bw-circuit-autosave');
                 if (raw) {
@@ -479,7 +488,7 @@ class CircuitTab extends React.Component {
                     } else if (cardiacPart) this.activateCardiac(cardiacPart.id);
                     else if (readCardiacWorkspaceActive(localStorage)) this.activateCardiac();
                     else this._onCardiacCodeSelection({detail: {active: false}});
-                } else if (event?.detail?.outcome === 'legacy' || event?.detail?.outcome === 'loaded') {
+                } else if (outcome === 'legacy' || outcome === 'loaded') {
                     try { localStorage.setItem('bw-circuit-file-loaded', '1'); } catch (e) { /* full */ }
                     const emptied = {version: 1, parts: [], wires: []};
                     this._markReactUpdate('host:circuit-data');
@@ -814,6 +823,7 @@ class CircuitTab extends React.Component {
     componentWillUnmount () {
         this._stopWatchingRf?.();
         this.galleryArtworkRequest = null;
+        this._galleryExampleRequest = null;
         // A coupled clock owner can retire its board during stop. Release held
         // inputs while their original runner is still alive.
         this.releaseEsp32S040Input();
@@ -1941,6 +1951,7 @@ class CircuitTab extends React.Component {
             if (!panel || !layout || !Array.isArray(layout.widgets)) {
                 throw new Error('controller layout is not available');
             }
+            if (opts.isCurrent?.() === false) return false;
             clearLayout();
             for (const widget of layout.widgets) {
                 const added = panel.addWidget(widget.name, widget.type,
@@ -1952,6 +1963,7 @@ class CircuitTab extends React.Component {
             if (runtime.stc) runtime.stc.controller = layout;
             return true;
         } catch (error) {
+            if (opts.isCurrent?.() === false) return false;
             // The gallery still opens the circuit when its optional faceplate fails.
             if (!opts.required) clearLayout();
             throw error;
@@ -2033,7 +2045,7 @@ class CircuitTab extends React.Component {
      *
      * @returns {Promise<boolean>} whether pins were loaded
      */
-    async loadExampleProgram (ex, pick) {
+    async loadExampleProgram (ex, pick, isCurrent = () => true) {
         const path = ex && ex.files && ex.files.program;
         if (!path) return false;
         const vm = this.props.vm;
@@ -2074,7 +2086,16 @@ class CircuitTab extends React.Component {
         const creator = new SB3Creator();
         creator.parse(source);
         const blob = await creator.generateSB3();
-        await vm.loadProject(await blob.arrayBuffer());
+        const project = await blob.arrayBuffer();
+        if (!isCurrent()) return false;
+        const loading = runProjectOperation(vm, () => isCurrent() ? vm.loadProject(project) : undefined);
+        this._exampleProjectLoad = loading;
+        try {
+            await loading;
+        } finally {
+            if (this._exampleProjectLoad === loading) this._exampleProjectLoad = null;
+        }
+        if (!isCurrent()) return false;
         // Auto-select the first sprite with scripts so the Blocks palette
         // shows meaningful blocks, not "Stage selected — no motion blocks".
         if (vm.runtime && vm.runtime.targets) {
@@ -2221,10 +2242,15 @@ class CircuitTab extends React.Component {
             const ok = await confirmAsync(msg, {unavailable: true});
             if (!ok) return {ok: false, cancelled: true};
         }
+        const request = {};
+        this._galleryExampleRequest = request;
+        const isCurrent = () => this._galleryExampleRequest === request;
+        const cancelled = {ok: false, cancelled: true};
         this.setState({loadingExample: ex.id, examplesError: null});
         try {
             if (opts?.activateCircuit) {
                 await this.load({explicit: true});
+                if (!isCurrent()) return cancelled;
                 window.dispatchEvent(new CustomEvent('bw-activate-tab', {detail: {index: 4}}));
             }
             // Which circuit: the authored one for the authored device, the
@@ -2242,6 +2268,10 @@ class CircuitTab extends React.Component {
             const res = await fetch(`examples/${circuitPath}`);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
+            // The VM cannot cancel an import already in progress. Let it finish
+            // before installing the circuit or controls for the newer example.
+            if (this._exampleProjectLoad) await this._exampleProjectLoad.catch(() => {});
+            if (!isCurrent()) return cancelled;
             if (!data || !Array.isArray(data.parts) ||
                 !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
                 throw new Error('not a circuit (no parts with wires or nets)');
@@ -2267,6 +2297,7 @@ class CircuitTab extends React.Component {
                 const sourceResponse = await fetch(`examples/${ex.files.cp1}`);
                 if (!sourceResponse.ok) throw new Error(`CP1 program: HTTP ${sourceResponse.status}`);
                 const source = await sourceResponse.text();
+                if (!isCurrent()) return cancelled;
                 const part = data.parts.find(item => item.kind === 'kosmos-cp1');
                 if (!part) throw new Error('The CP1 example needs a CP1 board');
                 const configuration = {expansion: part.params?.expansion === true,
@@ -2288,11 +2319,12 @@ class CircuitTab extends React.Component {
             let programError = null;
             if (hasProgram) {
                 try {
-                    prog = await this.loadExampleProgram(ex, pick);
+                    prog = await this.loadExampleProgram(ex, pick, isCurrent);
                 } catch (e) {
                     programError = e.message;
                 }
             }
+            if (!isCurrent()) return cancelled;
             // The example's faceplate, if it ships one — after the program,
             // whose vm.loadProject would have wiped a panel set earlier.
             // Non-fatal: a circuit without its widgets is still a circuit.
@@ -2301,7 +2333,8 @@ class CircuitTab extends React.Component {
             // behind a toggle nobody knows to press.
             let controllerError = null;
             try {
-                const applied = await this.applyControllerLayout(ex);
+                const applied = await this.applyControllerLayout(ex, {isCurrent});
+                if (!isCurrent()) return cancelled;
                 if (kim1Part) {
                     this.selectKim1(kim1Part);
                     const panel = this.props.vm?.runtime?.controllerPanel;
@@ -2326,6 +2359,7 @@ class CircuitTab extends React.Component {
                 }
                 if (applied || ex.files?.cp1 || kim1Part || microtronicPart) this.showControllerDock();
             } catch (e) {
+                if (!isCurrent()) return cancelled;
                 controllerError = e.message;
                 console.warn('[brickwright] example controller layout failed', e);
             }
@@ -2340,6 +2374,7 @@ class CircuitTab extends React.Component {
                     const rres = await fetch(`examples/${romPath}`);
                     if (!rres.ok) throw new Error(`HTTP ${rres.status}`);
                     const bytes = new Uint8Array(await rres.arrayBuffer());
+                    if (!isCurrent()) return cancelled;
                     const media = {slotId: 'rom', bytes, kind: exampleMachine,
                         profile: wiredBlink ? 'blink' : null, name: romPath.split('/').pop(),
                         ...(startPaused ? {startPaused} : {}),
@@ -2352,9 +2387,11 @@ class CircuitTab extends React.Component {
                         kind: 'eater6502', name: 'LCD Hello', startPaused};
                 }
             } catch (e) {
+                if (!isCurrent()) return cancelled;
                 console.warn('[brickwright] example ROM load failed', e);
                 mediaError = e.message;
             }
+            if (!isCurrent()) return cancelled;
             const pins = !!(prog && prog.pins);
             // Switching to the Designer is the point of clicking an example —
             // leaving the user on the gallery with an invisible change would be
@@ -2399,7 +2436,8 @@ class CircuitTab extends React.Component {
             };
             if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
             else this.setState(nextState);
-            if (attachment && !(await attachment)) return {ok: false, cancelled: true};
+            if (attachment && !(await attachment)) return cancelled;
+            if (!isCurrent()) return cancelled;
             // A loaded example is a named project, not the generic project
             // created by the SB3 converter. Keep the normal title reducer as
             // the single source used by the menu bar, save dialog and window.
@@ -2417,6 +2455,7 @@ class CircuitTab extends React.Component {
             return programError || mediaError ? {ok: false, error: programError || mediaError} :
                 {ok: true, circuitData: hasProgram ? data : {...data, fileOnly: true}};
         } catch (e) {
+            if (!isCurrent()) return cancelled;
             this.setState({loadingExample: null, examplesError:
                 `Could not open "${ex.id}": ${e.message}.`});
             return {ok: false, error: e.message};
