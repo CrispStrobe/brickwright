@@ -1369,6 +1369,8 @@ class DebugPanel extends React.Component {
         const panel = runtime?.controllerPanel;
         if (!panel) return;
         const {gpio} = runner.i8086MediaIo;
+        const blinkBoard = gpio && blinkLed ? runner.board() : null;
+        const wiredBlinkLed = blinkBoard?.parts?.some(part => part.id === 'led0' && part.kind === 'led');
         const created = new Set();
         const add = (name, type, config, layout) => {
             if (panel.getWidget(name)) return;
@@ -1398,13 +1400,23 @@ class DebugPanel extends React.Component {
         this._updatePcController = active => {
             if (active !== runner) return;
             if (gpio && panel.getWidget('PC GPIO')?.type === 'bargraph') {
-                const port = runner.outputs?.().find(item => String(item.port).toUpperCase() === (gpio === 'A' ? 'A' : 'B'));
-                const mask = (port?.value ?? 0) & (blinkLed ? 1 : 255);
+                let mask;
+                if (wiredBlinkLed) {
+                    mask = Number(blinkBoard.isPowered() && blinkBoard.ledBrightnessNow('led0') > 0.01);
+                } else {
+                    const port = runner.outputs?.().find(item => String(item.port).toUpperCase() === (gpio === 'A' ? 'A' : 'B'));
+                    mask = (port?.value ?? 0) & (blinkLed ? 1 : 255);
+                }
                 if (panel.getWidget('PC GPIO').state.value !== mask) panel.setBargraphValue('PC GPIO', mask);
             }
         };
+        const onPowerChange = event => {
+            if (event.type === 'power') this._updatePcController?.(runner);
+        };
+        if (wiredBlinkLed) blinkBoard.onChange(onPowerChange);
         this._updatePcController(runner);
         this._pcControllerCleanup = () => {
+            if (wiredBlinkLed) blinkBoard.offChange(onPowerChange);
             this._updatePcController = null;
             this._removePcSwitch?.();
             this._removePcSwitch = null;
