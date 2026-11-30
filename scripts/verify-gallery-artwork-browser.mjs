@@ -44,10 +44,21 @@ try {
     assert.equal(indexes.length, 1);
     expectIndex(indexes[0], 'robots');
     console.log(`PASS Robot Lab decoded its first cover with ${images.size} image requests for 24 mounted cards`);
-    const modelPager = robots.getByRole('group', {name: 'Model pages', exact: true});
-    await modelPager.getByRole('button', {name: 'Next page', exact: true}).click();
-    assert.equal(await robotCards.count(), 24);
-    assert.notEqual(await robotCards.first().getAttribute('data-model'), firstModel);
+    const robotScroll = robots.getByTestId('bw-sim-example-scroll');
+    const totalModels = Number((await robots.getByRole('status').textContent()).match(/^(\d+) models$/)[1]);
+    assert.ok(totalModels > 24);
+    let shown = await robotCards.count();
+    while (shown < totalModels) {
+        const expected = Math.min(shown + 24, totalModels);
+        await robotScroll.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        await robotCards.nth(expected - 1).waitFor({state: 'attached'});
+        assert.equal(await robotCards.count(), expected);
+        assert.equal(await robotCards.first().getAttribute('data-model'), firstModel);
+        shown = expected;
+    }
+    const modelIds = await robotCards.evaluateAll(cards => cards.map(card => card.dataset.model));
+    assert.equal(new Set(modelIds).size, totalModels);
+
     const robotSearch = robots.getByRole('searchbox');
     await robotSearch.fill('flywheel-differential');
     const laterModel = robots.locator('[data-model="flywheel-differential.ldr"]');
@@ -55,9 +66,11 @@ try {
     await laterArtwork.scrollIntoViewIfNeeded();
     assert.ok(await laterArtwork.evaluate(image => image.decode().then(() => image.naturalWidth > 0)));
     await robotSearch.fill('');
+    await robotCards.nth(23).waitFor({state: 'attached'});
+    assert.equal(await robotCards.count(), 24);
     assert.equal(await robotCards.first().getAttribute('data-model'), firstModel);
-    assert.equal(await modelPager.getByRole('button', {name: 'Previous page', exact: true}).isDisabled(), true);
-    console.log('PASS Robot Lab keeps 24 cards mounted per page and searches the full catalog');
+    assert.equal(await robotScroll.evaluate(element => element.scrollTop), 0);
+    console.log('PASS Robot Lab appends cards during scrolling, searches the full catalog and resets to the first batch');
     await robots.getByRole('button', {name: 'Close examples', exact: true}).click();
     await robots.waitFor({state: 'hidden'});
 

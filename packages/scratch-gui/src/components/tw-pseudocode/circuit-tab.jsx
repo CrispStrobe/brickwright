@@ -1864,6 +1864,19 @@ class CircuitTab extends React.Component {
         const media = pending.media;
         if (!media) return;
         if (media.kind === 'z80' && media.bootCompletion) media.wiredZ80Board = board;
+        if (!media.bootCompletion) {
+            // The gallery opens the circuit immediately, but the debugger
+            // attaches its ROM asynchronously and can still fail.
+            const settle = error => {
+                if (media.bootCompletion !== completion) return;
+                delete media.bootCompletion;
+                if (error && this.state.circuitData === data) {
+                    this.setState({examplesError: `Could not attach the example firmware (${error.message}).`});
+                }
+            };
+            const completion = {resolve: () => settle(), reject: settle, cancel: () => settle()};
+            media.bootCompletion = completion;
+        }
         if (media.circuitVideo6502) {
             try {
                 media.machineConfig6502 = bindGrayFramebufferToCircuit(
