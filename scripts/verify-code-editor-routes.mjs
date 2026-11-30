@@ -57,6 +57,34 @@ try {
         await selectCodeLanguage(page, '🐍 Py');
         await waitSource('print("In-app Python")');
         assert.equal(await target.count(), 0);
+        const pythonProfile = page.getByTestId('bw-python-profile');
+        const picoSimulator = pythonProfile.locator('option[value="pico-simulator"]');
+        assert.equal(await pythonProfile.isEnabled(), true);
+        assert.equal(await picoSimulator.evaluate(option => option.disabled), true);
+        await pythonProfile.selectOption({label: 'Allow other machines'});
+        assert.equal(await picker.inputValue(), '');
+        assert.equal(await pythonProfile.inputValue(), 'skulpt');
+        assert.equal(await picoSimulator.evaluate(option => option.disabled), false);
+        await pythonProfile.selectOption('pico-simulator');
+        await page.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
+        await waitSource('print("In-app Python")');
+        assert.equal(await pythonProfile.inputValue(), 'pico-simulator');
+        await page.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-python-profile"] option[value="skulpt"]')?.disabled);
+        await page.getByTestId('bw-global-undo').click();
+        await page.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-device-select"]')?.value === '');
+        assert.equal(await pythonProfile.inputValue(), 'skulpt');
+        await page.getByTestId('bw-global-redo').click();
+        await page.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
+        assert.equal(await pythonProfile.inputValue(), 'pico-simulator');
+        await pythonProfile.selectOption({label: 'Allow other machines'});
+        await pythonProfile.selectOption('skulpt');
+        await page.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-device-select"]')?.value === '');
+        await waitSource('print("In-app Python")');
         await reset();
         await typeIntoEditor(page, 'CLOCK 11059200\nPIN led1 = P1.0 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1');
         await selectCodeLanguage(page, '🐍 Py');

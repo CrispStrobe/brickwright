@@ -1461,6 +1461,7 @@ class PseudocodeImporter extends React.Component {
             basicOptionsCollapsed: false,
             basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false,
             pythonOptionsCollapsed: false,
+            pythonProfileOverride: false,
             pythonRunProfile: (() => {
                 try { return localStorage.getItem('bw-python-run-profile'); } catch { return null; }
             })(),
@@ -5870,7 +5871,7 @@ ${pseudo}`;
         }
         const incompatible = device !== '__manage__' && !this.machinePermitsEditorMode(device);
         if (incompatible && !this.state.machineModeOverride) return;
-        this.setState({machineModeOverride: false});
+        this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
             return this.setDevice(device || null, {freshLanguage: 'pseudocode'});
         }
@@ -5928,7 +5929,7 @@ ${pseudo}`;
     machineHistorySnapshot (withCircuit = false, withCp1 = false) {
         const fields = ['lang', 'buffers', 'codeDocument', 'authoredSources', 'libraryProgram', 'libraryTarget',
             'picoBasicMachine', 'basicProfile', 'basicProfileDevice', 'basicEngine', 'basicPortableLibrary',
-            'basicConnectCircuit', 'basicConnectCad', 'asmRunDevice', 'asmProfileOverride', 'asmDialect',
+            'basicConnectCircuit', 'basicConnectCad', 'pythonRunProfile', 'asmRunDevice', 'asmProfileOverride', 'asmDialect',
             'asmMode', 'asmListing', 'activeStcFirmware', 'cp1Active', 'cardiacActive', 'kim1Active',
             'kim1PartId', 'microtronicActive', 'showCatalog', 'codeExampleTitle', 'extraLangs'];
         const circuit = this.props.vm.runtime?.circuitModel;
@@ -5979,7 +5980,7 @@ ${pseudo}`;
             redo: () => this.restoreMachineSnapshot(after, vm)});
     }
 
-    async setDevice (deviceId, {freshLanguage = null} = {}) {
+    async setDevice (deviceId, {freshLanguage = null, pythonProfile = null} = {}) {
         if (deviceId === '__manage__') return this.applyDeviceSelection(deviceId);
         const vm = this.props.vm;
         const from = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
@@ -6045,6 +6046,7 @@ ${pseudo}`;
             vm.stopAll?.();
             this.stopCodeRun();
             if (replacement) await this.applyMachineCircuit(replacement);
+            if (pythonProfile) await this.applyPythonRunProfile(pythonProfile);
             const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1);
             if (saveProject) after.project = await vm.saveProjectSb3();
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
@@ -6815,10 +6817,24 @@ ${pseudo}`;
         return pythonCodeProfiles(this.state.lang, target, usb);
     }
 
+    otherPythonProfiles () {
+        return this.pythonProfiles(this.currentDevice() === 'pico' ? null : 'pico');
+    }
+
     selectPythonRunProfile (id) {
-        if (!this.pythonProfiles().some(profile => profile.id === id)) return;
-        this.setState({pythonRunProfile: id});
+        if (id === '__all_profiles__') {
+            this.setState(state => ({pythonProfileOverride: !state.pythonProfileOverride}));
+            return;
+        }
+        if (this.pythonProfiles().some(profile => profile.id === id)) return this.applyPythonRunProfile(id);
+        if (!this.state.pythonProfileOverride) return;
+        const profile = this.otherPythonProfiles().find(candidate => candidate.id === id);
+        if (profile) return this.setDevice(profile.device, {pythonProfile: id});
+    }
+
+    applyPythonRunProfile (id) {
         try { localStorage.setItem('bw-python-run-profile', id); } catch { /* session selection still works */ }
+        return new Promise(resolve => this.setState({pythonRunProfile: id, pythonProfileOverride: false}, resolve));
     }
 
     // Console runs own their clicked source, lazy runtime load, worker and input.
@@ -9451,7 +9467,8 @@ ${document.code}` : document.code;
         const reset = {
             ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
-            basicProfileOverride: false, machineModeOverride: false, languageModeOverride: false, langMenuOpen: false,
+            basicProfileOverride: false, pythonProfileOverride: false, machineModeOverride: false,
+            languageModeOverride: false, langMenuOpen: false,
             basicProfile: 'crispbasic', basicEngine: 'crispbasic', basicConnectCircuit: false, basicConnectCad: false,
             basicPortableLibrary: false, basicLineNumbers: false, basicFilename: 'editor.bas',
             basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
@@ -9862,6 +9879,7 @@ ${document.code}` : document.code;
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const pythonProfiles = this.pythonProfiles();
+        const otherPythonProfiles = pythonProfiles.length ? this.otherPythonProfiles() : [];
         const pythonProfile = selectedPythonCodeProfile(pythonProfiles, this.state.pythonRunProfile);
         const pythonProfileLabel = pythonProfile?.[german ? 'de' : 'en'];
         const renderDriverOptions = () => (
@@ -10706,10 +10724,19 @@ ${document.code}` : document.code;
                 <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                     {this.L.profile}
                     <select value={pythonProfile.id} data-testid="bw-python-profile"
-                        disabled={pythonProfiles.length === 1 || this.state.busy || this.state.running}
+                        disabled={this.state.busy || this.state.running || (pythonProfiles.length === 1 && !otherPythonProfiles.length)}
                         onChange={event => this.selectPythonRunProfile(event.target.value)}>
                         {pythonProfiles.map(profile =>
                             <option key={profile.id} value={profile.id}>{profile[german ? 'de' : 'en']}</option>)}
+                        {otherPythonProfiles.length > 0 && <optgroup label={german ? 'Andere Maschinen' : 'Other machines'}>
+                            {otherPythonProfiles.map(profile => <option key={profile.id} value={profile.id}
+                                disabled={!this.state.pythonProfileOverride}>{profile[german ? 'de' : 'en']}</option>)}
+                        </optgroup>}
+                        {otherPythonProfiles.length > 0 && <option value="__all_profiles__">
+                            {this.state.pythonProfileOverride ?
+                                (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
+                                (german ? 'Andere Maschinen zulassen' : 'Allow other machines')}
+                        </option>}
                     </select>
                 </label>
                 {showDriverOptions && renderDriverOptions()}

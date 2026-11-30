@@ -14,7 +14,8 @@ const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const signatures = [
     'async run () {', 'async runPicoSim (pythonSource = null) {', 'stopPicoSim () {',
-    'pythonProfiles (target = this.currentDevice()) {', 'selectPythonRunProfile (id) {',
+    'pythonProfiles (target = this.currentDevice()) {', 'otherPythonProfiles () {',
+    'selectPythonRunProfile (id) {', 'applyPythonRunProfile (id) {',
     'async deployToPico (pythonSource = null) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
@@ -191,6 +192,27 @@ test('Python profile choices follow the owning machine and USB transport availab
     assert.equal(selectedPythonCodeProfile(simulatorOnly, 'pico-usb').id, 'pico-simulator');
     assert.deepEqual(ids(pythonCodeProfiles('javascript', 'pico', true)), []);
     assert.deepEqual(ids(pythonCodeProfiles('micropython', 'microbit', true)), []);
+});
+
+test('Python selects a cross-machine profile only after allowing other machines', async () => {
+    const {editor} = fixture({usbAvailable: true});
+    const switches = [];
+    editor.setDevice = (device, options) => switches.push({device, options});
+
+    editor.selectPythonRunProfile('skulpt');
+    assert.deepEqual(switches, []);
+    editor.selectPythonRunProfile('__all_profiles__');
+    assert.equal(editor.state.pythonProfileOverride, true);
+    editor.selectPythonRunProfile('__all_profiles__');
+    assert.equal(editor.state.pythonProfileOverride, false);
+    editor.selectPythonRunProfile('__all_profiles__');
+    editor.selectPythonRunProfile('skulpt');
+    assert.deepEqual(switches, [{device: null, options: {pythonProfile: 'skulpt'}}]);
+
+    await editor.applyPythonRunProfile('pico-usb');
+    assert.equal(editor.state.pythonRunProfile, 'pico-usb');
+    assert.equal(editor.state.pythonProfileOverride, false);
+    assert.equal(editor.activeCode(), authoredPython);
 });
 
 test('the Pico USB profile runs the authored Python buffer and preserves the target', async () => {
