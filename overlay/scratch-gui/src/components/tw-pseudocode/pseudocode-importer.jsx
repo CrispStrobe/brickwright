@@ -44,8 +44,8 @@ import {
     DEVICES, DEVICE_GROUPS, cell as matrixCell
 } from '../../lib/bw-matrix/capabilities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
-    picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp} from '../../lib/bw-matrix/code-languages.js';
-import {libraryMedia, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
+    picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile} from '../../lib/bw-matrix/code-languages.js';
+import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
@@ -1535,6 +1535,7 @@ class PseudocodeImporter extends React.Component {
             status: '', output: null,
             ...(program.language === 'asm' ? {asmMode: 'source', asmRunDevice: null, blinkChoice: null} : {}),
             ...(program.dosSourceName ? {basicProfile: 'i8086-ubasic'} : {}),
+            ...(program.basicProfile ? {basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false} : {}),
             cardiacActive: false, cp1Active: false, kim1Active: false, microtronicActive: false,
             buffers: {...state.buffers,
                 [program.basicProfile?.id || program.language]: isDosSourceLanguage(program.language) && state.buffers[program.language]
@@ -2058,7 +2059,7 @@ class PseudocodeImporter extends React.Component {
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
     }
 
-    /** A restored document whose generation options name a standalone Pico BASIC profile. */
+    /** A restored document whose generation options name a standalone BASIC profile. */
     restoreStandaloneBasic (state, document) {
         const profile = document.lang === 'basic' && document.generationOptions &&
             document.generationOptions.basicProfile;
@@ -2068,10 +2069,10 @@ class PseudocodeImporter extends React.Component {
     }
 
     restoreCodeBuffer (state, saved) {
-        const profile = saved.lang === 'basic' && basicProfilesFor('pico').find(item => item.id === saved.profile && item.standalone);
+        const profile = saved.lang === 'basic' && basicProfileChoices(null).find(item => item.id === saved.profile && item.standalone);
         if (profile && remoteMachineImagesAllowed()) {
             return {basicProfile: profile.id, libraryTarget: null, buffers: {...state.buffers,
-                [profile.id]: saved.code, pseudocode: 'DEVICE PICO\n' +
+                [profile.id]: saved.code, pseudocode: `DEVICE ${profile.device.toUpperCase()}\n` +
                     (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}};
         }
         return {buffers: {...state.buffers, [saved.lang]: saved.code}};
@@ -4092,7 +4093,7 @@ class PseudocodeImporter extends React.Component {
         // Guest worksheets are session drafts outside the authored Code model.
         // Keep the existing document as the source for conversions and saves.
         const guestDraft = isDosSourceLanguage(state.lang) ||
-            (state.lang === 'basic' && state.libraryProgram?.basicProfile?.id === 'mikeos-basic');
+            (state.lang === 'basic' && state.libraryProgram?.basicProfile?.standalone);
         if (guestDraft && state.codeDocument) return state.codeDocument;
         const lang = guestDraft ? 'pseudocode' : state.lang;
         // Resolve the BASIC profile's machine from state, not currentDevice():
@@ -6655,7 +6656,8 @@ ${pseudo}`;
             generationOptions: this.codeGenerationOptions({...state, ...patch})}} : null, () => {
             if (!ownsRequest()) return;
             const src = document.code;
-            if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim()) {
+            if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim() ||
+                this.standaloneBasicProfile(lang)?.guestLibrary) {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
@@ -7840,6 +7842,7 @@ ${document.code}` : document.code;
     }
 
     basicProfileLabel (id) {
+        if (id === gwBasicProfile.id) return libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary).title;
         const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
             crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
             'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
@@ -7868,7 +7871,7 @@ ${document.code}` : document.code;
         }
         const device = this.codeDevice();
         const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
-        if (!profile || (profile.media && !remoteMachineImagesAllowed()) ||
+        if (!profile || ((profile.media || profile.guestLibrary) && !remoteMachineImagesAllowed()) ||
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
         const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
             ? profile.device : null;
@@ -8044,6 +8047,32 @@ ${document.code}` : document.code;
         }
     }
 
+    async runGuestBasic (source, profile) {
+        const item = libraryMedia.find(entry => entry.id === profile.guestLibrary);
+        const build = new AbortController();
+        this._libraryBuild = build;
+        const isCurrent = () => !this._unmounted && !build.signal.aborted && this._libraryBuild === build &&
+            this.state.lang === 'basic' && this.selectedBasicProfile() === profile && this.activeCode() === source;
+        this.setState({busy: true, status: this.L.basicLoading, output: null});
+        try {
+            const media = await loadLibraryFloppy(item, null, build.signal);
+            if (!isCurrent()) return;
+            const program = item.codeFromFloppy(media);
+            const {config, fetcher} = program.rebuild(source, build.signal);
+            setCircuitView({fullWidth: false, dock: 'controller'});
+            await runMachineConfig(config, {fetcher, isCurrent, signal: build.signal});
+            if (isCurrent()) this.setState({status: ''});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: error.message});
+        } finally {
+            if (this._libraryBuild === build) {
+                const current = isCurrent();
+                this._libraryBuild = null;
+                if (!this._unmounted) this.setState({busy: false, ...(!current && {status: ''})});
+            }
+        }
+    }
+
     async runBasic () {
         const selection = this.selectedBasicProfile();
         if (selection?.compiled) return this.compileCrispBasic({runOnBoard: crispBasicAvrAvailable(this.codeDevice())});
@@ -8079,6 +8108,7 @@ ${document.code}` : document.code;
         // The libre DOS-native interpreter path: uBASIC.EXE runs the program on
         // the 8086 DOS bench (the language itself runs on the machine).
         if (profile === 'i8086-ubasic') return this.runBasicOnDosInterp(code);
+        if (selection.guestLibrary) return this.runGuestBasic(code, selection);
         if (selection.media) return this.runPicoBasic(code, selection);
         const request = {};
         this._retroBasicRun = request;
@@ -9315,6 +9345,9 @@ ${document.code}` : document.code;
         ) : standalone?.dialect === 'mikeos' ? local(
             'Write BASIC without line numbers. Run BASIC starts the program on a fresh copy of the MikeOS floppy. Answer INPUT in Controller. Save image keeps the current floppy. Block conversion is unavailable.',
             'Schreibe BASIC ohne Zeilennummern. BASIC ausführen startet das Programm auf einer neuen Kopie der MikeOS-Diskette. Beantworte INPUT im Controller. Abbild speichern sichert die aktuelle Diskette. Eine Blockumwandlung ist nicht verfügbar.'
+        ) : standalone?.guestLibrary ? local(
+            'Use numbered GW-BASIC source. Run BASIC boots a fresh FreeDOS floppy with your program. Use Controller for input and Save image to keep the guest disk.',
+            'Verwende GW-BASIC mit Zeilennummern. BASIC ausführen startet eine neue FreeDOS-Diskette mit deinem Programm. Eingaben erfolgen im Controller. Abbild speichern sichert die Gastdiskette.'
         ) : standalone ? notes[standalone.library || standalone.dialect] + ' ' + local(
             'Run BASIC sends your source to the Pico UART console. Block conversion is unavailable for this dialect.',
             'BASIC ausführen sendet den Quelltext an die UART-Konsole des Pico. Für diesen Dialekt ist keine Blockumwandlung verfügbar.'
@@ -9837,7 +9870,7 @@ ${document.code}` : document.code;
         const tpasm = this.state.libraryProgram?.assembler === 'tpasm';
         const guestAsmLabel = tpasm ? this.L.tpasmAssemble : this.L.tinyasmAssemble;
         const guestAsmHint = tpasm ? this.L.tpasmRunHint : this.L.tinyasmRunHint;
-        const mikeosBasic = this.state.libraryProgram?.basicProfile;
+        const guestBasic = this.state.libraryProgram?.basicProfile;
         const toolbarDevice = (this._makeCodeProject && this._makeCodeProject.target) || this.currentDevice();
         const applies = id => toolbarActionApplies(id, {device: toolbarDevice,
             evidence: id === 'spike-arena' ? snapshotSpikePorts(this.props.vm?.runtime).connected : showSpikeAction});
@@ -10270,7 +10303,7 @@ ${document.code}` : document.code;
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
-                                    mikeosBasic ? '▶ MikeOS BASIC' : this.L.runBasic}
+                                    guestBasic ? `▶ ${this.state.libraryProgram.title}` : this.L.runBasic}
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && this.selectedBasicProfile()?.compiled &&
@@ -10455,7 +10488,7 @@ ${document.code}` : document.code;
                                 <Icon name="run" />{this.state.lang === 'logo' ? this.L.runLogo : this.L.runSql}
                             </button>
                         )}
-                        {!guestAsm && !mikeosBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
+                        {!guestAsm && !guestBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
                             <button data-code-action="run" type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
                                     ? this.L.smallCRunHint : this.L.cpmRunHint}
@@ -10677,7 +10710,7 @@ ${document.code}` : document.code;
                 primary.download.map(option => ({...option, testId: undefined,
                     id: is8086Pseudocode && /^bw-export-8086-(com|img)$/.test(option.id) ? option.id.split('-').at(-1) : option.id})))}
         </>;
-        const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile && !mikeosBasic;
+        const hasBasicOptions = !machine && this.state.lang === 'basic' && basicProfile && !guestBasic;
         const hasAsmOptions = !machine && this.state.lang === 'asm';
         const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' : null;
         const profileName = hasBasicOptions ? 'BASIC' : hasAsmOptions ? 'ASM' : 'Python';
@@ -10720,7 +10753,7 @@ ${document.code}` : document.code;
                         {renderProfileChoices(basicProfileChoices(codeDevice),
                             profile => !profile.device || profile.device === codeDevice || profile.id === basicProfile.id,
                             profile => <option key={profile.id} value={profile.id}
-                                disabled={Boolean(profile.media && !remoteMachineImagesAllowed()) ||
+                                disabled={Boolean((profile.media || profile.guestLibrary) && !remoteMachineImagesAllowed()) ||
                                     (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
                                     !basicProfileCompatible(profile, codeDevice))}>
                                 {this.basicProfileLabel(profile.id)}
