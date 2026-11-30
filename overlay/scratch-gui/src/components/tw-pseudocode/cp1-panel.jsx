@@ -277,6 +277,16 @@ class Cp1Panel extends React.Component {
         finally { if (this._mounted) this.setState({busy: false}); }
     }
 
+    _publishNotice (message, patch = {}) {
+        if (!this._mounted) return;
+        if (this.context?.sharedCode && this.context?.code) {
+            window.dispatchEvent(new CustomEvent('bw-cp1-code-notice', {detail: {message}}));
+            this.setState({...patch, notice: ''});
+        } else {
+            this.setState({...patch, notice: message});
+        }
+    }
+
     async _load () {
         const result = this._assemble();
         if (!result) return;
@@ -284,7 +294,7 @@ class Cp1Panel extends React.Component {
             if (!this.props.onLoad) throw new Error(this._t('noLoader'));
             this._releaseAll();
             await this.props.onLoad(result, {source: this.state.source, clear: true});
-            if (this._mounted) this.setState({notice: this._t('loaded', {count: result.usedCells})});
+            this._publishNotice(this._t('loaded', {count: result.usedCells}));
         });
     }
 
@@ -299,7 +309,7 @@ class Cp1Panel extends React.Component {
         else window.dispatchEvent(new CustomEvent('bw-machine-media-load', {
             detail: {kind: 'cp1', slotId: 'rom', bytes, name}
         }));
-        if (this._mounted) this.setState({importedRom: reference, notice: this._t('romImported', {name})});
+        this._publishNotice(this._t('romImported', {name}), {importedRom: reference});
     }
 
     async _importRom (file) {
@@ -360,7 +370,7 @@ class Cp1Panel extends React.Component {
             });
             if (this.props.onSaveProject) await this.props.onSaveProject(project);
             else await downloadBlob('kosmos-cp1.cp1.json', new Blob([serializeCp1Project(project)], {type: 'application/json'}));
-            if (this._mounted) this.setState({notice: this._t('saved')});
+            this._publishNotice(this._t('saved'));
         });
     }
 
@@ -373,7 +383,7 @@ class Cp1Panel extends React.Component {
                 throw new RangeError(this._t('invalidCell'));
             }
             await this.props.onWriteCell(address, {opcode, operand});
-            if (this._mounted) this.setState({notice: this._t('written', {address}), memoryPage: Math.floor(address / 16)});
+            this._publishNotice(this._t('written', {address}), {memoryPage: Math.floor(address / 16)});
         });
     }
 
@@ -467,32 +477,42 @@ class Cp1Panel extends React.Component {
             [exportCp1Program(result)], {type: 'text/plain;charset=utf-8'})));
     };
 
-    _renderProgramActions (ready, sharedCode = false) {
+    _renderCodeMenu (ready) {
+        return <>
+            <button type="button" data-overflow-action data-testid="bw-cp1-load-cells"
+                disabled={!ready || this.state.busy || this.props.running || !this.props.onLoad}
+                onClick={() => this._load()}>{this._t('load')}</button>
+            <button type="button" data-overflow-action data-testid="bw-cp1-open-source"
+                disabled={this.state.busy} onClick={() => this._sourceInput.current.click()}>{this._t('openSource')}</button>
+            <button type="button" data-overflow-action data-testid="bw-cp1-save-project"
+                disabled={this.state.busy} onClick={() => this._saveProject()}>{this._t('save')}</button>
+        </>;
+    }
+
+    _renderProgramActions (ready) {
         const loadLabel = this._t('load');
         const canLoad = ready && !this.state.busy && !this.props.running && this.props.onLoad;
         return <div className={styles.compactActions} data-cp1-program-tools>
-                {this.props.onRunProgram && <button type="button" className={styles.actionButton}
-                    disabled={this.state.busy} title={this._t('runProgram')} aria-label={this._t('runProgram')}
-                    onClick={this._runProgram}>
-                    {this._t('shortRun')}
-                </button>}
-                <button type="button" className={styles.actionButton} title={loadLabel} aria-label={loadLabel}
-                    disabled={!canLoad} onClick={() => this._load()}>{this._t('shortLoad')}</button>
-                <button type="button" className={styles.actionButton} title={this._t('openSource')} aria-label={this._t('openSource')}
-                    disabled={this.state.busy} onClick={() => this._sourceInput.current.click()}>{this._t('shortOpen')}</button>
-                <button type="button" className={styles.actionButton} title={this._t('listing')} aria-label={this._t('listing')}
-                    disabled={this.state.busy} onClick={this._exportProgram}>{this._t('shortExport')}</button>
-                <button type="button" className={styles.actionButton} title={this._t('save')} aria-label={this._t('save')}
-                    disabled={this.state.busy} onClick={() => this._saveProject()}>{this._t('shortSave')}</button>
-            {!sharedCode && <>
-                {this._iconButton(this._t('help'), 'ⓘ', {
-                    'aria-haspopup': 'dialog', onClick: () => this._programHelp.current.showModal()
-                })}
-                <dialog ref={this._programHelp} className={styles.helpDialog} aria-label={this._t('help')}>
-                    <form method="dialog"><button type="submit">{this._t('close')}</button></form>
-                    {this._renderProgramHelp()}
-                </dialog>
-            </>}
+            {this.props.onRunProgram && <button type="button" className={styles.actionButton}
+                disabled={this.state.busy} title={this._t('runProgram')} aria-label={this._t('runProgram')}
+                onClick={this._runProgram}>
+                {this._t('shortRun')}
+            </button>}
+            <button type="button" className={styles.actionButton} title={loadLabel} aria-label={loadLabel}
+                disabled={!canLoad} onClick={() => this._load()}>{this._t('shortLoad')}</button>
+            <button type="button" className={styles.actionButton} title={this._t('openSource')} aria-label={this._t('openSource')}
+                disabled={this.state.busy} onClick={() => this._sourceInput.current.click()}>{this._t('shortOpen')}</button>
+            <button type="button" className={styles.actionButton} title={this._t('listing')} aria-label={this._t('listing')}
+                disabled={this.state.busy} onClick={this._exportProgram}>{this._t('shortExport')}</button>
+            <button type="button" className={styles.actionButton} title={this._t('save')} aria-label={this._t('save')}
+                disabled={this.state.busy} onClick={() => this._saveProject()}>{this._t('shortSave')}</button>
+            {this._iconButton(this._t('help'), 'ⓘ', {
+                'aria-haspopup': 'dialog', onClick: () => this._programHelp.current.showModal()
+            })}
+            <dialog ref={this._programHelp} className={styles.helpDialog} aria-label={this._t('help')}>
+                <form method="dialog"><button type="submit">{this._t('close')}</button></form>
+                {this._renderProgramHelp()}
+            </dialog>
         </div>;
     }
 
@@ -504,7 +524,7 @@ class Cp1Panel extends React.Component {
             onChange={event => this._setSource(event.target.value)} />;
         const sharedCode = compact && this.context?.sharedCode;
         return <div className={styles.program}>
-            {showEditor && !(sharedCode && this.context.tools) && this._renderProgramActions(ready, sharedCode)}
+            {showEditor && !sharedCode && this._renderProgramActions(ready)}
             {!showEditor ? null : Editor ? <div className={styles.sharedEditor} role="group" aria-label={sourceLabel}
                 data-cp1-source-editor><React.Suspense fallback={fallback}>
                     <Editor value={this.state.source} lang="cp1" onChange={text => this._setSource(text)} isVisible />
@@ -657,7 +677,7 @@ class Cp1Panel extends React.Component {
     _renderSurfaceViews (snapshot, view, ready) {
         const slots = this.context;
         return <React.Fragment>
-            {slots?.tools && createPortal(this._renderProgramActions(ready, true), slots.tools)}
+            {slots?.tools && createPortal(this._renderCodeMenu(ready), slots.tools)}
             {slots?.code && createPortal(<section className={`${styles.root} ${styles.codeEditor}`} data-cp1-code-editor data-color-mode={this.props.colorMode}>
                 {this._renderProgram(view, ready, true, slots.Editor)}
                 {this._renderSourceStatus()}

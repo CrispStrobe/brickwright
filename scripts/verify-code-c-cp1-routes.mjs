@@ -10,7 +10,11 @@ const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CH
 const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
 page.setDefaultTimeout(20000);
 await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
-page.on('dialog', dialog => dialog.accept());
+const confirmations = [];
+page.on('dialog', dialog => {
+    confirmations.push(dialog.message());
+    return dialog.accept();
+});
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const source = '#include <stdio.h>\n\nint main(void) {\n    printf("%s\\n", "Hello, Brickwright!");\n    return 0;\n}';
@@ -53,10 +57,20 @@ try {
     const cp1 = page.locator('[data-cp1-language-pane] .cm-content');
     await Promise.race([cp1.waitFor(), confirm.waitFor().then(() => confirm.click())]);
     await cp1.waitFor();
-    await page.getByTestId('bw-code-examples-trigger').click();
-    await page.getByTestId('bw-code-examples-picker')
-        .getByRole('button', {name: 'Double a number by adding it to itself', exact: true}).click();
+    const pickExample = async title => {
+        await page.getByTestId('bw-code-examples-trigger').click();
+        await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: title, exact: true}).click();
+    };
+    const part = await page.evaluate(() => window.__bwMachineExtracted.config.partId);
+    await pickExample('Subtract from the accumulator');
+    await cp1.getByText('SUB value').waitFor();
+    await page.getByTestId('bw-code-primary-run').click();
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-cp1-widget-slot] [data-cp1-digit]'))
+        .slice(-2).map(digit => digit.getAttribute('data-segments')).join(',') === '125,79');
+    await pickExample('Double a number by adding it to itself');
     await cp1.getByText(/LDA value/).waitFor();
+    assert.equal(confirmations.some(message => /and switch from/.test(message)), false);
+    assert.equal(await page.evaluate(() => window.__bwMachineExtracted.config.partId), part);
     assert.equal(await runOptions.inputValue(), 'cp1', (await runOptions.locator('option').allTextContents()).join(', '));
     await page.getByTestId('bw-code-primary-run').click();
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-cp1-widget-slot] [data-cp1-digit]'))
@@ -64,10 +78,39 @@ try {
     assert.equal(await cp1.isVisible(), true);
     assert.equal(await output.count(), 0);
     assert.equal(await picker.inputValue(), 'kosmos-cp1');
+    assert.equal(await page.locator('[data-cp1-language-pane] [data-cp1-program-tools]').count(), 0);
+    const menuButton = page.getByTestId('bw-code-actions-trigger');
+    await menuButton.click();
+    await page.getByTestId('bw-cp1-load-cells').waitFor();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByTestId('bw-cp1-open-source').click()]);
+    await chooser.setFiles({name: 'sample.cp1', mimeType: 'text/plain', buffer: Buffer.from('AKO 7\nANZ\nHLT\n')});
+    await cp1.getByText('AKO 7').waitFor();
+    await menuButton.click();
+    const [project] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-cp1-save-project').click()]);
+    assert.equal(project.suggestedFilename(), 'kosmos-cp1.cp1.json');
+    await page.getByTestId('bw-code-info').click();
+    await page.getByTestId('bw-code-notices').getByText('CP1 project prepared.', {exact: true}).waitFor();
+    assert.equal(await page.locator('[data-cp1-language-pane]').getByText('CP1 project prepared.', {exact: true}).count(), 0);
+    await page.keyboard.press('Escape');
+    await menuButton.click();
+    await page.getByTestId('bw-reset-code').click();
+    const confirms = async () => {
+        if (await confirm.count()) await confirm.click();
+    };
+    await confirms();
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === '' &&
+        !window.__circuit.toJSON().parts.some(part => part.kind === 'kosmos-cp1'));
+    assert.equal(await page.evaluate(() => localStorage.getItem('bw-cp1-workspace')), null);
+    await page.getByTestId('bw-global-undo').click();
+    await cp1.getByText('AKO 7').waitFor();
+    assert.equal(await page.evaluate(() => window.__bwMachineExtracted.config.partId), part);
     await picker.selectOption('');
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === '');
     assert.equal(await page.locator('[data-cp1-widget-slot]').count(), 0);
     assert.equal(await output.count(), 0);
+    await picker.selectOption('cardiac');
+    await page.locator('[data-cardiac-editor]').first().waitFor();
+    assert.equal(await picker.inputValue(), 'cardiac');
     assert.deepEqual(errors, []);
     console.log('CP1 ran from Code with its editor and keypad visible. Switching machines removed the previous console and keypad.');
 } finally {

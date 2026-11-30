@@ -7,7 +7,7 @@ import {ACK_SOURCE_LANGUAGES, isAckSourceLanguage} from '../../overlay/scratch-g
 import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
 import {balancedFrom} from './js-scope.mjs';
-import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp}
+import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp, codeProfileMachines}
     from '../../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {remoteMachineImagesAllowed} from '../../overlay/scratch-gui/src/lib/distribution-policy.js';
 import {blinkFamily, blinkSource, blinkStarter} from '../../overlay/scratch-gui/src/lib/bw-asm/blink-machines.js';
@@ -60,6 +60,8 @@ const adapterSignatures = [
     'restoreStandaloneBasic (state, document) {',
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
+    'activeTrainer () {',
+    'activeCodeMachine () {',
     'selectedBasicProfile () {',
     'selectedPicoBasicMachine () {',
     'usesCrispBasicInterpreter (profile = this.selectedBasicProfile(), state = this.state) {',
@@ -90,7 +92,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
-        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, usesMicrobitPythonSimulator,
+        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, codeProfileMachines, usesMicrobitPythonSimulator,
         diagnosticErrorFields, recordDiagnostic, TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only

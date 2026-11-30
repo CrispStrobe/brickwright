@@ -1340,11 +1340,12 @@ class CircuitTab extends React.Component {
             if (machineSwitch) {
                 this._circuitProjectGeneration = getCircuitProjectGeneration();
                 try {
-                    const record = circuitAutosaveRecord(runtime.circuitModel, readCircuitOwner(localStorage));
+                    const owner = {...readCircuitOwner(localStorage), fileLoaded: true};
+                    const record = circuitAutosaveRecord(runtime.circuitModel, owner);
                     if (record !== null) localStorage.setItem('bw-circuit-autosave', record);
                     localStorage.setItem('bw-circuit-file-loaded', '1');
                 } catch { /* storage unavailable */ }
-                this.activateCp1Circuit(data);
+                if (this.activateCp1Circuit(data)) this.showControllerDock();
             }
             if (typeof onLoaded === 'function') onLoaded();
         } catch (error) {

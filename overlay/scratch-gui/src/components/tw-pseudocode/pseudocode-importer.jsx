@@ -1672,6 +1672,7 @@ class PseudocodeImporter extends React.Component {
         this._unregisterCodeMenu = registerEditorMenuActions('code', () => this.codeMenuActions());
         window.addEventListener('bw-microbit-run-request', this._onMicrobitRunRequest);
         window.addEventListener('bw-cp1-source-load', this.selectCp1);
+        window.addEventListener('bw-cp1-code-notice', this.onCp1CodeNotice);
         window.addEventListener('bw-kim1-selection', this.selectKim1);
         window.addEventListener('bw-microtronic-selected', this.selectMicrotronic);
         window.addEventListener('bw-board-ready', this.updateMicrotronicPart);
@@ -1938,8 +1939,7 @@ class PseudocodeImporter extends React.Component {
     syncCodeRunRoute () {
         const {lang, basicProfile, pythonRunProfile} = this.state;
         const device = this.codeDevice();
-        const trainer = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
-            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : null;
+        const trainer = this.activeTrainer();
         const machine = trainer || device;
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile : null;
         const vm = this.props.vm;
@@ -3980,6 +3980,7 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('bw-project-bundle-loaded', this._onBundleLoaded);
         window.removeEventListener('bw-microbit-run-request', this._onMicrobitRunRequest);
         window.removeEventListener('bw-cp1-source-load', this.selectCp1);
+        window.removeEventListener('bw-cp1-code-notice', this.onCp1CodeNotice);
         window.removeEventListener('bw-kim1-selection', this.selectKim1);
         window.removeEventListener('bw-microtronic-selected', this.selectMicrotronic);
         window.removeEventListener('bw-board-ready', this.updateMicrotronicPart);
@@ -4410,6 +4411,9 @@ ${pseudo}`;
         this.setState({kim1PartId, kim1Active: !!kim1PartId,
             ...(kim1PartId ? {cp1Active: false, cardiacActive: false} : {})});
     };
+    onCp1CodeNotice = ({detail}) => {
+        if (this.state.cp1Active && typeof detail?.message === 'string') this.setState({status: detail.message});
+    };
     detachCp1 = () => this.setState({cp1Active: false});
     selectCp1 = () => {
         this.leaveCardiac();
@@ -4431,7 +4435,8 @@ ${pseudo}`;
         this.leaveCp1();
         this.setState({langMenuOpen: false});
         window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: true}}));
-        this.selectCardiac();
+        return new Promise(resolve => this.setState({cardiacActive: true, cp1Active: false, kim1Active: false,
+            microtronicActive: false}, resolve));
     }
     leaveCp1 () {
         if (window.__bwMachineExtracted?.kind === 'cp1') {
@@ -5827,9 +5832,9 @@ ${pseudo}`;
     }
 
     machinePermitsEditorMode (device) {
-        if (this.state.cp1Active || this.state.cardiacActive || this.state.kim1Active || this.state.microtronicActive) {
-            return !device || (this.state.cp1Active && device === 'kosmos-cp1');
-        }
+        if (device === 'cardiac') return true;
+        const trainer = this.activeTrainer();
+        if (trainer) return !device || device === trainer;
         if (this.state.lang === 'basic') {
             const profile = this.selectedBasicProfile();
             if (profile?.device && !this.usesCrispBasicInterpreter(profile, this.state)) return device === profile.device;
@@ -5867,6 +5872,15 @@ ${pseudo}`;
             'Choose a machine for the new mode', options);
         if (target === null || this._unmounted) return;
         await this.setDevice(target || null, {freshLanguage: lang});
+    }
+
+    activeTrainer () {
+        return this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
+            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : null;
+    }
+
+    activeCodeMachine () {
+        return this.activeTrainer() || this.codeDevice() || null;
     }
 
     codeDevice () {
@@ -5947,7 +5961,12 @@ ${pseudo}`;
         vm.runtime.stc = snapshot.stc;
         this._lastCatalogExample = snapshot.catalogExample;
         await new Promise(resolve => this.setState({...snapshot.editor, output: null, status: ''}, resolve));
-        if (!snapshot.editor.cp1Active && !snapshot.editor.cardiacActive) this.publishAppliedDevice(snapshot.stc);
+        if (snapshot.editor.cardiacActive) {
+            window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: true}}));
+        } else if (!snapshot.editor.cp1Active) {
+            this.leaveCardiac();
+            this.publishAppliedDevice(snapshot.stc);
+        }
         if (typeof snapshot.title === 'string') this.props.dispatch(setProjectTitle(snapshot.title));
     }
 
@@ -5961,8 +5980,7 @@ ${pseudo}`;
     async setDevice (deviceId, {freshLanguage = null, pythonProfile = null} = {}) {
         if (deviceId === '__manage__') return this.applyDeviceSelection(deviceId);
         const vm = this.props.vm;
-        const from = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
-            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : this.codeDevice();
+        const from = this.activeCodeMachine();
         if (from === (deviceId || null) && !freshLanguage) return;
         const document = this.codeDocumentSnapshot();
         const live = vm.runtime?.circuitModel;
@@ -6007,7 +6025,7 @@ ${pseudo}`;
         const withCp1 = from === 'kosmos-cp1' || deviceId === 'kosmos-cp1';
         const before = this.machineHistorySnapshot(Boolean(circuit) || withCp1, withCp1);
         const saveProject = Boolean(!freshLanguage && vm.bwProjectHistory && document.lang === 'pseudocode' &&
-            deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'riscv32' && vm.saveProjectSb3);
+            deviceId && deviceId !== 'kosmos-cp1' && deviceId !== 'cardiac' && deviceId !== 'riscv32' && vm.saveProjectSb3);
         let changing = false;
         try {
             if (saveProject) before.project = await vm.saveProjectSb3();
@@ -6021,7 +6039,7 @@ ${pseudo}`;
                     keepPythonDraft: Boolean(pythonProfile)});
             }
             if (this._unmounted || this.props.vm !== vm ||
-                (deviceId === 'kosmos-cp1' ? !this.state.cp1Active : this.codeDevice() !== (deviceId || null))) return;
+                this.activeCodeMachine() !== (deviceId || null)) return;
             vm.stopAll?.();
             this.stopCodeRun();
             if (replacement) await this.applyMachineCircuit(replacement);
@@ -6049,6 +6067,7 @@ ${pseudo}`;
             this.setState(state => ({libraryProgram: null, ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'})}));
         }
         if (deviceId === 'kosmos-cp1') return this.openCp1Language();
+        if (deviceId === 'cardiac') return this.openCardiacLanguage();
         if (deviceId === '__manage__') {
             this.setState({actionsOpen: false});
             // The "Manage machines…" entry is a command, not a device: open the
@@ -8995,13 +9014,13 @@ ${document.code}` : document.code;
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
+        const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
-            machine: this.codeDevice() || 'scratch-stage', catalogMachine: selectedMachine || 'any',
+            machine: currentMachine || 'scratch-stage', catalogMachine: selectedMachine || 'any',
             currentLanguage: this.state.lang, profile: example.runProfile || example.profile});
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
-        const currentMachine = this.codeDevice() || null;
         const standaloneExample = example.language === 'basic' && !library.codeExampleMachines(example).length &&
             selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
         const exampleMachine = standaloneExample ? currentMachine :
@@ -9009,19 +9028,19 @@ ${document.code}` : document.code;
         const changesTarget = (example.source != null || example.files?.program || example.origin === 'bundled') &&
             exampleMachine !== currentMachine;
         if (changesTarget) {
-            const machineLabel = id => DEVICE_BY_ID[id]?.label || id || this.L.noChips;
+            const machineLabel = id => id ? codeProfileMachines.find(machine => machine.id === id)?.label || id : this.L.noChips;
             const prompt = locale === 'de' ?
                 `„${title}“ für ${machineLabel(exampleMachine)} laden und von ${machineLabel(currentMachine)} wechseln?` :
                 `Load “${title}” for ${machineLabel(exampleMachine)} and switch from ${machineLabel(currentMachine)}?`;
             recordDiagnostic('examples', 'machine switch needs confirmation', {operation,
                 from: currentMachine || 'scratch-stage', to: exampleMachine || 'scratch-stage'});
-            if (!await confirmAsync(prompt) || this._unmounted || (this.codeDevice() || null) !== currentMachine) {
+            if (!await confirmAsync(prompt) || this._unmounted || this.activeCodeMachine() !== currentMachine) {
                 recordDiagnostic('examples', 'machine switch cancelled', {operation});
                 return;
             }
             recordDiagnostic('examples', 'machine switch confirmed', {operation});
         }
-        if (example.runProfile && this.state.lang === example.language && this.codeDevice() === exampleMachine) {
+        if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
             const choice = this.codeActionPreference(`run:${example.language}:${exampleMachine || ''}`);
             if (choice && choice !== example.runProfile) {
                 const prompt = locale === 'de' ? `„${title}“ verwendet ein anderes Ausführungsprofil. Profil wechseln und Beispiel laden?` :
@@ -9249,7 +9268,7 @@ ${document.code}` : document.code;
                         const expanded = this.state.catalogVariantKey === key;
                         const selectedMachine = machine === 'stage' ? null : machine;
                         const load = variant => {
-                            const target = library.resolveCodeExampleTarget(variant, selectedMachine, this.codeDevice());
+                            const target = library.resolveCodeExampleTarget(variant, selectedMachine, this.activeCodeMachine());
                             const preferred = language || this.state.lang;
                             const compatible = library.codeExampleLanguagesForMachine(variant, target);
                             return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
@@ -9364,6 +9383,8 @@ ${document.code}` : document.code;
             </button>}
             <strong style={heading}>Intel 8049</strong>
             {item('kosmos-cp1', 'Kosmos CP1')}
+            <strong style={heading}>{de ? 'Lerncomputer' : 'Trainers'}</strong>
+            {item('cardiac', 'CARDIAC')}
             {DEVICE_GROUPS.map(group => <React.Fragment key={group.label}>
                 <strong style={heading}>{group.label}</strong>
                 {group.devices.map(device => item(device.id, device.label))}
@@ -9608,11 +9629,37 @@ ${document.code}` : document.code;
         </Popup>;
     }
 
-    async resetCode ({lang = 'pseudocode', device = null} = {}) {
+    async resetCode (options) {
+        const {lang = 'pseudocode', device = null} = options || {};
         const de = pickLocale(this.props.locale) === 'de';
+        const vm = this.props.vm;
+        const live = vm.runtime?.circuitModel;
+        const circuit = live?.toJSON();
+        const resetCp1 = !options && (this.activeTrainer() === 'kosmos-cp1' ||
+            circuit?.parts?.some(part => part.kind === 'kosmos-cp1'));
+        const removal = resetCp1 ? planCircuitMachineSwitch(circuit, {from: 'kosmos-cp1', to: null})?.removed : null;
+        const confirmation = de ? 'Quelltext, Entwürfe und Zielsystem im Code-Editor zurücksetzen?' :
+            'Clear Code source, drafts, and the selected machine?';
+        const circuitNote = de ? ' Der CP1 und seine angeschlossenen Leitungen werden aus der Schaltung entfernt.' :
+            ' This removes the CP1 and its connected wires from the circuit.';
         this.setState({actionsOpen: false, quickExamplesOpen: false});
-        if (!await confirmAsync(de ? 'Quelltext, Entwürfe und Zielsystem im Code-Editor zurücksetzen?' :
-            'Clear Code source, drafts, and the selected machine?') || this._unmounted) return;
+        if (!await confirmAsync(confirmation + (removal ? circuitNote : '')) ||
+            this._unmounted || this.props.vm !== vm) return;
+        if (removal && (vm.runtime?.circuitModel !== live || JSON.stringify(live.toJSON()) !== JSON.stringify(circuit))) return;
+        const before = resetCp1 ? this.machineHistorySnapshot(Boolean(removal), true) : null;
+        if (removal) {
+            try {
+                await this.applyMachineCircuit(removal);
+            } catch (error) {
+                this.setState({status: this.L.stError(error.message)});
+                return;
+            }
+        }
+        if (resetCp1) {
+            const key = 'bw-cp1-workspace';
+            try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+            window.dispatchEvent(new StorageEvent('storage', {key, newValue: null}));
+        }
         this._codeRestoreError = null;
         this._codeSaveError = null;
         this._deriveRequest = null;
@@ -9661,6 +9708,8 @@ ${document.code}` : document.code;
             conversionReport: null, noticedReport: null, emptyTabOffer: null
         };
         await new Promise(resolve => this.setState(reset, resolve));
+        if (before) this.recordMachineHistory(de ? 'Code zurücksetzen' : 'Reset Code', before,
+            this.machineHistorySnapshot(Boolean(removal), true));
         return true;
     }
 
@@ -9850,8 +9899,7 @@ ${document.code}` : document.code;
 
     renderMatrixPanel () {
         const german = pickLocale(this.props.locale) === 'de';
-        const current = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
-            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : this.codeDevice();
+        const current = this.activeCodeMachine();
         const machineFilter = this.state.matrixMachineFilter ?? (current || 'stage');
         const languageFilter = this.state.matrixLanguageFilter || '';
         const machines = codeProfileMachines.filter(machine => machine.programmable !== false);
@@ -9967,8 +10015,7 @@ ${document.code}` : document.code;
             window.__TAURI_INTERNALS__ && applies('spike-nuttx');
         const german = pickLocale(this.props.locale) === 'de';
         const picoBasicMachine = this.selectedPicoBasicMachine();
-        const selectedMachine = picoBasicMachine ? 'pico-basic-machine' : this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
-            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : this.state.libraryTarget;
+        const selectedMachine = picoBasicMachine ? 'pico-basic-machine' : this.activeTrainer() || this.state.libraryTarget;
         const machineLabel = (picoBasicMachine && (picoBasicMachine.title || 'Pico BASIC')) || {'kosmos-cp1': 'Kosmos CP1', cardiac: 'CARDIAC', kim1: 'KIM-1',
             microtronic: 'Microtronic', i80386: '80386', rcx: 'LEGO RCX'}[selectedMachine] || DEVICE_BY_ID[codeDevice]?.label || this.L.noChips;
         const renderDeviceSelect = menu => (
@@ -9994,7 +10041,7 @@ ${document.code}` : document.code;
                             data-testid={menu ? "bw-device-select-menu" : "bw-device-select"}>
                             <option value="" disabled={Boolean(codeDevice) && !this.state.machineModeOverride &&
                                 !this.machinePermitsEditorMode('')}>{this.L.noChips}</option>
-                            {selectedMachine && selectedMachine !== 'kosmos-cp1' &&
+                            {selectedMachine && !['kosmos-cp1', 'cardiac'].includes(selectedMachine) &&
                                 <option value={selectedMachine} disabled>{machineLabel}</option>}
                             <optgroup label="Intel 8049">
                                 <option value="kosmos-cp1" data-machine-launch=""
@@ -10002,6 +10049,7 @@ ${document.code}` : document.code;
                                     Kosmos CP1
                                 </option>
                             </optgroup>
+                            <option value="cardiac" data-machine-launch="">CARDIAC</option>
                             {DEVICE_GROUPS.map(g => (
                                 <optgroup key={g.label} label={g.label}>
                                     {g.devices.map(d => <option key={d.id} value={d.id}

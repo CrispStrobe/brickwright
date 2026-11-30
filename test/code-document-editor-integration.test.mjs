@@ -161,6 +161,28 @@ test('selecting a fallback example never changes the active machine when the use
     assert.match(prompts[0], /Scratch stage.*Arduino Nano/);
 });
 
+test('a CP1 example keeps the active trainer even when the underlying document names an STC', async () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: () => 'en', confirmAsync: () => assert.fail('same trainer should not prompt'),
+        setProjectTitle: title => ({title})
+    });
+    const editor = new Editor();
+    const opened = [];
+    editor.props = {dispatch: action => opened.push(action.title)};
+    editor.state = {lang: 'pseudocode', cp1Active: true, codeExampleLibrary: {
+        codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
+    }};
+    editor.codeDevice = () => 'stc89c52rc';
+    editor.setState = update => Object.assign(editor.state, update);
+    editor.openTrainerCodeExample = example => { opened.push(example.id); return true; };
+    await editor.chooseCodeExample({
+        id: 'cp1-double', title: 'Double a number by adding it to itself', language: 'cp1',
+        machine: 'kosmos-cp1', source: 'LDA value'
+    }, 'kosmos-cp1');
+    assert.deepEqual(opened, ['cp1-double', 'Double a number by adding it to itself']);
+    assert.equal(editor.activeCodeMachine(), 'kosmos-cp1');
+});
+
 test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
     const debugSource = readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');

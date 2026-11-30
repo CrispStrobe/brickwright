@@ -10,7 +10,7 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode (device) {',
-    'chooseEditorMachine (device) {', 'async chooseEditorLanguage (lang) {', 'selectBasicProfile (id) {'];
+    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'selectBasicProfile (id) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
     'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
@@ -77,4 +77,11 @@ test('Stefan BASIC is incompatible with other machines but explicit override sel
     assert.deepEqual(calls, [['profile', 'pico-stefan']]);
     assert.equal(editor.codeDevice(), 'pico');
     assert.equal(editor.state.basicProfileOverride, false);
+});
+
+test('CARDIAC can open its dedicated editor directly from the machine selector', () => {
+    const {editor, calls} = editorFor('c', 'stc89c52rc');
+    assert.equal(editor.machinePermitsEditorMode('cardiac'), true);
+    editor.chooseEditorMachine('cardiac');
+    assert.deepEqual(calls, [['device', 'cardiac', undefined]]);
 });
