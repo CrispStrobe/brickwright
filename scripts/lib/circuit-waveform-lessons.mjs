@@ -45,6 +45,9 @@ export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-dawn-radio') return checkDawnRadio(circuit);
     if (bench.id === 'lab-cb-button') return checkCommonBase(circuit);
     if (bench.id === 'lab-hum-counter') return checkHumCounter(circuit);
+    if (bench.id === 'lab-beats') return checkBeats(circuit);
+    if (bench.id === 'lab-charge-pump') return checkChargePump(circuit);
+    if (bench.id === 'lab-hartley-oscillator') return checkHartley(circuit);
     const {board} = circuit;
     const spec = oscillators[bench.id];
     let checks;
@@ -472,6 +475,82 @@ function checkHumCounter (circuit) {
         {check: 'moving the probe away stops the counter', expected: 0, observed: farTicks, ok: farTicks === 0}
     ];
     return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function checkBeats ({board}) {
+    const outputA = outputNet(board, 'oscA');
+    const outputB = outputNet(board, 'oscB');
+    const risesA = [];
+    const risesB = [];
+    let previousA = board.nodeVoltage(outputA) > 4.5;
+    let previousB = board.nodeVoltage(outputB) > 4.5;
+    const overlaps = [];
+    let mismatches = 0;
+
+    // Follow the two visible blink rates and the yellow LED for 1.2 seconds.
+    // Each overlap window is close to one period of oscillator A.
+    for (let window = 0; window < 6; window++) {
+        let litSamples = 0;
+        for (let sample = 1; sample <= 20; sample++) {
+            advanceMs(board, 10);
+            const a = board.nodeVoltage(outputA) > 4.5;
+            const b = board.nodeVoltage(outputB) > 4.5;
+            const lit = current(board, 'beat') > 0.25;
+            const at = window * 20 + sample;
+            if (a && !previousA) risesA.push(at);
+            if (b && !previousB) risesB.push(at);
+            if (lit) litSamples++;
+            if (lit !== (a && b)) mismatches++;
+            previousA = a;
+            previousB = b;
+        }
+        overlaps.push(litSamples / 20);
+    }
+
+    const rate = rises => rises.length >= 3 ? 100 * (rises.length - 1) / (rises.at(-1) - rises[0]) : null;
+    const aHz = rate(risesA);
+    const bHz = rate(risesB);
+    const shortest = Math.min(...overlaps);
+    const longest = Math.max(...overlaps);
+    const checks = [
+        {check: 'red and green blink at the two oscillator frequencies',
+            expected: '5.0 ± 0.1 Hz and 5.5 ± 0.1 Hz', observed: {aHz, bHz},
+            ok: aHz !== null && bHz !== null && Math.abs(aHz - 5) <= 0.1 && Math.abs(bHz - 5.5) <= 0.1},
+        {check: 'the yellow LED lights when both oscillators are high, with longer and shorter flashes',
+            observed: {mismatches, shortest, longest}, ok: mismatches === 0 && shortest < 0.25 && longest > 0.4}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function checkChargePump (circuit) {
+    const {board} = circuit;
+    const reservoir = outputNet(board, 'cres', 'pos');
+    advanceMs(board, 799);
+    const idle = {volts: board.nodeVoltage(reservoir), ledMa: current(board, 'led')};
+    circuit.setControl('heavy', 1);
+    let lowest = idle.volts;
+    for (let sample = 0; sample < 80; sample++) {
+        advanceMs(board, 5);
+        lowest = Math.min(lowest, board.nodeVoltage(reservoir));
+    }
+    const checks = [
+        {check: 'the pump raises the reservoir above its 9 V supply under the LED load',
+            expected: '14.4 ± 0.6 V and 2.44 ± 0.25 mA', observed: idle,
+            ok: Math.abs(idle.volts - 14.4) <= 0.6 && Math.abs(idle.ledMa - 2.44) <= 0.25},
+        {check: 'the heavy-load button brings the reservoir down near the supply voltage',
+            expected: '7–9.5 V minimum', observed: lowest, ok: lowest > 7 && lowest < 9.5}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
+}
+
+function checkHartley ({board}) {
+    advanceMs(board, 9);
+    const observed = sampleCollector(board, 'npn_5', 100000, 200);
+    const ok = observed.hz !== null && Math.abs(observed.hz - 3896) <= 150 && observed.swing > 16;
+    return {status: ok ? 'pass' : 'fail', checks: [{
+        check: 'the tapped-coil oscillator sustains a full collector swing',
+        expected: '3896 ± 150 Hz and above 16 V peak to peak', observed, ok
+    }]};
 }
 
 function checkMeissnerSquegg (circuit) {
