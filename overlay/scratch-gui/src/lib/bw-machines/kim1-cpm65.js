@@ -10,6 +10,7 @@ const spiMedia = {
     size: 40686,
     sha256: 'fbc279a0898d48e7832227092519efaee66249467cb40733fdbf046ae45ff450'
 };
+const corshamDevelopmentRevision = 'a497e3b36938e9e273fe95ad3ce61df5d0534522';
 const floppyMediaRevision = '62e073111afe13a773b944e7119fc40b548ade5b';
 const floppyMediaBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${floppyMediaRevision}/projects/kim1-cpm65/`;
 
@@ -21,8 +22,10 @@ export const kim1CpmProfiles = [
         hosted: spiMedia, size: 33556529, tapeSize: 952, diskSize: 33554432,
         sha256: '156090198dfda6b4edd82320c80fa05a543f057f0f267c451e85bbcf041fad7d'},
     {id: 'sdshield', label: kim1T('en', 'cpmCorsham'), tape: 'bootsdshield.pap', disk: 'CPM-BOOT.DSK', mount: 'mountCorshamDisk',
-        hosted: {url: floppyMediaBase + 'corsham-minimal.zip', size: 8395,
-            sha256: 'df3d64b7b56ce6e034e5f1789ee671e173d8be215112b375d16fffd9abae757f'},
+        hosted: {
+            url: `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${corshamDevelopmentRevision}/projects/kim1-cpm65/corsham-development.zip`,
+            size: 25985, sha256: '08439c405fe022dd4d5ff3540bb1072425650be07b16289531687c8cbe9a98b0'
+        },
         rawBootSize: 6656, rawBootSha256: '36c923ea83761e9aed329d4c2854ff74adfc9bbf550fe38157f8329d7545f754',
         size: 514318, tapeSize: 748, diskSize: 512512,
         sha256: 'cbdba313cc503995d80009b194253cce589cfeed76cc9668a1de2b83a926f0e0'},

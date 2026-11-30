@@ -28,7 +28,7 @@ test('each drive has pinned hosted media and a selected local file takes precede
     const fetch = t.mock.method(globalThis, 'fetch', () => {
         throw new Error('unexpected download');
     });
-    const names = ['spi-minimal.zip', 'corsham-minimal.zip', 'k1013-minimal.zip'];
+    const names = ['spi-minimal.zip', 'corsham-development.zip', 'k1013-minimal.zip'];
     for (const [index, profile] of kim1CpmProfiles.entries()) {
         const url = new URL(profile.hosted.url);
         assert.match(url.pathname, /^\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/kim1-cpm65\//);
@@ -37,6 +37,19 @@ test('each drive has pinned hosted media and a selected local file takes precede
         await assert.rejects(loadKim1CpmMedia(profile.id, new Blob(['bad ZIP'])), /pinned upstream ZIP/);
     }
     assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('Corsham downloads the pinned development archive and requires its checksum', async t => {
+    const [, corsham] = kim1CpmProfiles;
+    assert.equal(corsham.hosted.size, 25985);
+    assert.equal(corsham.diskSize, 512512);
+    assert.match(corsham.hosted.url, /a497e3b36938e9e273fe95ad3ce61df5d0534522/);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, corsham.hosted.url);
+        return new Response(new Uint8Array(corsham.hosted.size));
+    });
+    await assert.rejects(loadKim1CpmMedia(corsham.id), /sha256 mismatch/);
+    assert.equal(fetch.mock.callCount(), 1);
 });
 
 test('the hosted path forwards cancellation and rejects corrupted download bytes', async t => {
