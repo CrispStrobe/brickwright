@@ -1,5 +1,5 @@
 import {cell, deviceById} from './capabilities.js';
-import {ackRouteAvailable, ackInAppRoutes, isAckSourceLanguage} from '../bw-lang/ack.js';
+import {ackRouteAvailable, ackRouteFor, isAckSourceLanguage} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../bw-lang/cowgol-compile.js';
 
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
@@ -57,13 +57,12 @@ export function standaloneBasicDrafts (buffers) {
 
 // This is an editor conversion path to the existing Stage and Circuit VM.
 const inAppLanguages = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'cowgol']);
-export const codeRunsInApp = lang => inAppLanguages.has(lang) || ackInAppRoutes(lang).length > 0;
+export const codeRunsInApp = lang => inAppLanguages.has(lang) || isAckSourceLanguage(lang);
 
 const canUseCheckedCowgol = device => device !== 'i80386' && deviceById(device)?.programmable !== false;
 
 export function codeLanguageAvailable (lang, device, {remoteImages = true, riscvHosted = true} = {}) {
-    if (isAckSourceLanguage(lang)) return device ? ackRouteAvailable(lang, device) :
-        ackInAppRoutes(lang).length > 0;
+    if (isAckSourceLanguage(lang)) return !device || Boolean(ackRouteFor(lang, device));
     if (!device || lang === 'pseudocode') return true;
     if (lang === 'c' && ackRouteAvailable(lang, device)) return true;
     if (lang === 'cowgol') return cowgolCompilerAvailable(cowgolTargetForDevice(device)) || canUseCheckedCowgol(device);

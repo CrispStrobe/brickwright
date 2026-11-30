@@ -64,7 +64,8 @@ import animationResourceMenuItems from 'scratch-vm/src/util/bw-animation-resourc
 import {conversionFailure} from '../../lib/bw-conversion-error.js';
 import {validateCrispBasicPseudocode, crispBasicModeError} from '../../lib/sb3-creator-crispbasic-mode.js';
 import {portableBasicConsoleSource} from '../../lib/crispbasic-console-source.js';
-import {pythonCodeProfiles, selectedPythonCodeProfile} from '../../lib/python-code-profiles.js';
+import {pythonCodeProfiles, pythonCodeProfileAlternatives, selectedPythonCodeProfile,
+    usesMicrobitPythonSimulator} from '../../lib/python-code-profiles.js';
 import {CODE_AUTOSAVE_KEY as BW_AUTOSAVE_KEY} from '../../lib/hard-reload.js';
 import {PORTABLE_GPIO_PROFILES} from 'bw-board/portable-gpio.js';
 import {getCostumeDocument, inspectArtwork, applyArtwork, syncAnimationResources} from '../../lib/bw-artwork-bundle.js';
@@ -4068,7 +4069,10 @@ class PseudocodeImporter extends React.Component {
 
     codeRuntimeFor (lang, target) {
         if (lang === 'javascript') return 'javascript';
-        if (lang === 'python' || lang === 'micropython') return target === 'pico' ? 'pico-micropython' : 'skulpt';
+        if (lang === 'python' || lang === 'micropython') {
+            if (usesMicrobitPythonSimulator(target)) return 'microbit-micropython';
+            return target === 'pico' ? 'pico-micropython' : 'skulpt';
+        }
         return null;
     }
 
@@ -6039,7 +6043,8 @@ ${pseudo}`;
                 if (!await this.resetCode({lang: freshLanguage, device: deviceId || null})) return;
             } else {
                 await this.applyDeviceSelection(deviceId, {preserveHistory: saveProject, keepCircuit: Boolean(replacement),
-                    preserveWiring: Boolean(replacement && replacement === plan?.rewired)});
+                    preserveWiring: Boolean(replacement && replacement === plan?.rewired),
+                    keepPythonDraft: Boolean(pythonProfile)});
             }
             if (this._unmounted || this.props.vm !== vm ||
                 (deviceId === 'kosmos-cp1' ? !this.state.cp1Active : this.codeDevice() !== (deviceId || null))) return;
@@ -6060,7 +6065,8 @@ ${pseudo}`;
         }
     }
 
-    async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false} = {}) {
+    async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,
+        keepPythonDraft = false} = {}) {
         if (deviceId !== '__manage__' && (this.state.asmRunDevice || this.state.asmProfileOverride)) {
             this.setState({asmRunDevice: null, asmProfileOverride: false, asmDialect: 'auto'});
         }
@@ -6085,6 +6091,9 @@ ${pseudo}`;
         // Selecting an execution target for authored text does not recompile
         // an unrelated Pseudo projection or replace the visible source.
         const document = this.codeDocumentSnapshot();
+        const draftLanguage = this.state.lang;
+        const pythonDraft = keepPythonDraft && document.projections[draftLanguage];
+        const usePythonDraft = pythonDraft?.options?.inAppDraft;
         const request = {};
         this._deviceRequest = request;
         const buffers = this.state.buffers;
@@ -6092,13 +6101,17 @@ ${pseudo}`;
         const compile = pseudocode => this.compile({pseudocode, ...(preserveHistory && {preserveHistory: true})});
         const ownsRequest = () => !this._unmounted && this._deviceRequest === request && this.props.vm === vm;
         const ownsEditor = () => ownsRequest() && this.state.buffers === buffers;
-        if (document.lang !== 'pseudocode') {
+        if (usePythonDraft || document.lang !== 'pseudocode') {
             if (deviceId && !DEVICE_BY_ID[deviceId]) return;
             this._codeRestoreError = null;
-            await new Promise(resolve => this.setState({...this.codeDocumentState(editCodeDocument(document, {
-                lang: document.lang, code: document.code, target: deviceId || null,
-                runtime: this.codeRuntimeFor(document.lang, deviceId || null)
-            })), status: '', showCatalog: Boolean(deviceId)}, resolve));
+            const lang = usePythonDraft ? draftLanguage : document.lang;
+            const code = usePythonDraft ? pythonDraft.code : document.code;
+            await new Promise(resolve => this.setState(state => ({
+                ...this.codeDocumentState(editCodeDocument(document, {lang, code, target: deviceId || null,
+                    runtime: this.codeRuntimeFor(lang, deviceId || null)})),
+                ...(usePythonDraft && {authoredSources: {...state.authoredSources, [document.lang]: document.code, [lang]: code}}),
+                status: '', showCatalog: Boolean(deviceId)
+            }), resolve));
             if (deviceId) this.loadCatalog();
             return;
         }
@@ -6818,7 +6831,7 @@ ${pseudo}`;
     }
 
     otherPythonProfiles () {
-        return this.pythonProfiles(this.currentDevice() === 'pico' ? null : 'pico');
+        return pythonCodeProfileAlternatives(device => this.pythonProfiles(device), this.pythonProfiles());
     }
 
     selectPythonRunProfile (id) {
@@ -6850,12 +6863,16 @@ ${pseudo}`;
         this.disposeCodeRun();
         const document = this.codeDocumentSnapshot();
         const expectedRuntime = this.codeRuntimeFor(lang, document.target);
-        if (document.runtime && document.runtime !== expectedRuntime) {
+        const legacyMicrobitRuntime = expectedRuntime === 'microbit-micropython' && document.runtime === 'skulpt';
+        if (document.runtime && document.runtime !== expectedRuntime && !legacyMicrobitRuntime) {
             this.setState({status: `The saved runtime ${document.runtime} is not available for this target. Source is preserved.`});
             if (academyCheck) this.finishAcademyCheck(academyCheck, {status: 'unavailable'});
             return;
         }
         if (lang === 'javascript' && this.state.libraryProgram?.interpreter === 'dojs') return this.runLibraryProgram();
+        if (expectedRuntime === 'microbit-micropython') {
+            return this.flashMicrobitSim({code: this.activeCode(), autostart: true});
+        }
         // Both Pico destinations use the MicroPython document and the same
         // deployment protocol. The default is the RP2040 simulator.
         if ((lang === 'python' || lang === 'micropython') && this.currentDevice() === 'pico') {
@@ -7193,7 +7210,7 @@ ${pseudo}`;
     }
 
     flashMicrobitSim (options = {}) {
-        const code = this.state.buffers.micropython;
+        const code = options.code ?? this.state.buffers.micropython;
         if (!code || !code.trim() || /^# ===/.test(code)) return;
         // Switch the right pane to the micro:bit simulator view
         const values = {
@@ -10277,6 +10294,12 @@ ${document.code}` : document.code;
                                 ACK .COM
                             </button>
                         </React.Fragment>}
+                        {isAckSourceLanguage(this.state.lang) &&
+                            !(codeDevice ? ackRouteAvailable(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang).length) &&
+                            <div data-overflow-action data-testid="bw-ack-compiler-unavailable">
+                                {german ? 'Für diese Auswahl ist kein ACK-Compiler konfiguriert.' :
+                                    'No ACK compiler is configured for this selection.'}
+                            </div>}
                         {!codeDevice && ackInAppRoutes(this.state.lang).map(route => <React.Fragment key={route.platform}>
                             <button type="button" data-code-action="run" data-testid={`bw-ack-in-app-${route.platform}-run`}
                                 style={actionBtn} disabled={compilerActionDisabled}

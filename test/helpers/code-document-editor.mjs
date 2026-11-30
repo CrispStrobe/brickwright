@@ -3,6 +3,7 @@
 // importer's actual adapter methods. Only their external VM/transport edges
 // belong to the individual fixture; no replacement document model lives here.
 import {ACK_SOURCE_LANGUAGES, isAckSourceLanguage} from '../../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {usesMicrobitPythonSimulator} from '../../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import * as documentApi from '../../overlay/scratch-gui/src/lib/code-source-document.js';
 import {balancedFrom} from './js-scope.mjs';
 import {basicProfileFor, basicProfilesFor, hiddenCodeDrafts, standaloneBasicDrafts, codeRunsInApp}
@@ -88,7 +89,7 @@ export const codeDocumentEditorClass = (source, methods, bindings = {}) => {
         hiddenCodeDrafts, standaloneBasicDrafts, remoteMachineImagesAllowed, blinkFamily, blinkSource, blinkStarter,
         // The portable CrispBASIC source guard the conversion methods call (production module).
         validateCrispBasicPseudocode, crispBasicModeError, portableBasicConsoleSource, isDosSourceLanguage,
-        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp,
+        basicCompilerTarget, compiledBasicTarget, crispBasicAvrAvailable, editBasicLineNumbers, ACK_SOURCE_LANGUAGES, isAckSourceLanguage, codeRunsInApp, usesMicrobitPythonSimulator,
         TWO_WAY: twoWay ? new Function(`return ${twoWay[1]};`)() : new Set(), ...bindings};
     const adapters = adapterSignatures.map(signature => codeEditorMethod(source, signature)).join('\n');
     // A Function-compiled fixture has no importer module location. Resolve only

@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
-import {pythonCodeProfiles, selectedPythonCodeProfile} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
+import {pythonCodeProfiles, pythonCodeProfileAlternatives, selectedPythonCodeProfile, usesMicrobitPythonSimulator} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 
 const source = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
@@ -19,7 +19,8 @@ const signatures = [
     'async deployToPico (pythonSource = null) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
-    'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false} = {}) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
+    'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
+        '        keepPythonDraft = false} = {}) {', 'componentDidUpdate (prevProps, prevState) {', 'syncCodeRunRoute () {',
     'componentWillUnmount () {'
 ];
 const actualMethods = signatures.map(signature => codeEditorMethod(source, signature)).join('\n');
@@ -88,7 +89,9 @@ function fixture ({lang = 'python', waitForFirmware = false, usbAvailable = fals
             ...(usbAvailable ? {__TAURI__: {core: {}}} : {})},
         localStorage: {setItem: (key, value) => persisted.set(key, value)},
         pythonCodeProfiles,
+        pythonCodeProfileAlternatives,
         selectedPythonCodeProfile,
+        usesMicrobitPythonSimulator,
         DEVICE_BY_ID: {pico: {}, microbit: {}},
         notifyEditorMenuActions () {},
         setTimeout: callback => { const id = ++timerId; pendingTimers.set(id, callback); return id; },
@@ -191,7 +194,8 @@ test('Python profile choices follow the owning machine and USB transport availab
     assert.deepEqual(ids(simulatorOnly), ['pico-simulator']);
     assert.equal(selectedPythonCodeProfile(simulatorOnly, 'pico-usb').id, 'pico-simulator');
     assert.deepEqual(ids(pythonCodeProfiles('javascript', 'pico', true)), []);
-    assert.deepEqual(ids(pythonCodeProfiles('micropython', 'microbit', true)), []);
+    assert.deepEqual(ids(pythonCodeProfiles('micropython', 'microbit', true)), ['microbit-simulator']);
+    assert.deepEqual(ids(pythonCodeProfiles('python', 'calliopemini', true)), ['calliope-simulator']);
 });
 
 test('Python selects a cross-machine profile only after allowing other machines', async () => {
@@ -268,7 +272,7 @@ for (const action of ['Stop', 'unmount', 'target replacement', 'VM replacement']
         assert.equal(editor.activeCode(), authoredPython);
         if (action === 'target replacement') {
             assert.equal(editor.state.codeDocument.target, 'microbit');
-            assert.equal(editor.state.codeRuntime, 'skulpt');
+            assert.equal(editor.state.codeRuntime, 'microbit-micropython');
         }
     });
 }

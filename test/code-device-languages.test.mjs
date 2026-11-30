@@ -96,3 +96,12 @@ test('the two standalone Pico editors retain independent drafts across conversio
     assert.deepEqual(standaloneBasicDrafts(buffers),
         {'pico-piccolo': 'print "Piccolo"', 'pico-stefan': '10 PRINT "Stefan"'});
 });
+
+test('ACK editors keep their machine targets when no compiler service is configured', () => {
+    for (const language of ['pascal', 'modula2', 'ack-basic']) {
+        assert.equal(codeLanguageAvailable(language, null), true);
+        assert.equal(codeLanguageAvailable(language, 'i8086'), true);
+        assert.equal(codeLanguageAvailable(language, 'z80'), true);
+        assert.equal(codeLanguageAvailable(language, 'pico'), false);
+    }
+});

@@ -85,6 +85,26 @@ try {
         await page.waitForFunction(() =>
             document.querySelector('[data-testid="bw-device-select"]')?.value === '');
         await waitSource('print("In-app Python")');
+        for (const [id, device] of [['microbit-simulator', 'microbit'], ['calliope-simulator', 'calliopemini']]) {
+            await pythonProfile.selectOption({label: 'Allow other machines'});
+            await pythonProfile.selectOption(id);
+            await page.waitForFunction(({id, device}) =>
+                document.querySelector('[data-testid="bw-device-select"]')?.value === device &&
+                document.querySelector('[data-testid="bw-python-profile"]')?.value === id &&
+                document.querySelector('[data-testid="bw-python-profile"] option[value="skulpt"]')?.disabled, {id, device});
+            await waitSource('print("In-app Python")');
+            const output = `Python on ${device}`;
+            await typeIntoEditor(page, `from microbit import display\nprint("${output}")\ndisplay.show("A")`);
+            await page.getByTestId('bw-code-run').click();
+            const sim = page.getByTestId('bw-microbit-sim-pane');
+            await sim.getByTestId('bw-microbit-serial').getByText(output, {exact: false}).waitFor();
+            await sim.getByTestId('bw-microbit-stop').click();
+            await pythonProfile.selectOption({label: 'Allow other machines'});
+            await pythonProfile.selectOption('skulpt');
+            await page.waitForFunction(() =>
+                document.querySelector('[data-testid="bw-device-select"]')?.value === '');
+            await typeIntoEditor(page, 'print("In-app Python")');
+        }
         await reset();
         await typeIntoEditor(page, 'CLOCK 11059200\nPIN led1 = P1.0 OUTPUT ACTIVE LOW\nWHEN flag clicked:\n  turn on led1');
         await selectCodeLanguage(page, '🐍 Py');
