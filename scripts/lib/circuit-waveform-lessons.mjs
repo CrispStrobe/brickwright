@@ -714,11 +714,22 @@ function checkMeissnerSquegg (circuit) {
         const {board} = fresh;
         const tank = outputNet(board, 'tuning_cap_5', 'b');
         const detector = outputNet(board, 'diode_16', 'cathode');
-        const failure = () => board.transientAnalysisStatus().failure ?? board._radio?.error;
+        let failure = null;
+        const advance = ns => {
+            try {
+                const receipt = fresh.advanceToLive(board.getTime() + ns, {maxSteps: 128});
+                if (!receipt.completed) throw new Error('The Meissner live advance did not complete');
+            } catch (error) {
+                if (error.code !== 'SOLVE_FAILED_MEASUREMENT') throw error;
+                failure = board.radioFailure() ?? error.message;
+            }
+            failure ??= board.radioFailure();
+        };
         const samples = [];
-        advanceMs(board, settleMs);
-        for (let i = 0; i < 150 && !failure(); i++) {
-            advanceMs(board, 0.02);
+        for (let i = 0; i < settleMs * 10 && !failure; i++) advance(100_000n);
+        for (let i = 0; i < 150 && !failure; i++) {
+            advance(20_000n);
+            if (failure) break;
             const bands = board._radio?.bandAmplitudes(tank) ?? [];
             samples.push({rf: Math.max(0, ...bands.map(band => band.volts)), detector: board.nodeVoltage(detector)});
         }
@@ -726,7 +737,7 @@ function checkMeissnerSquegg (circuit) {
             Math.min(...samples.map(sample => sample[key])), Math.max(...samples.map(sample => sample[key]))
         ] : null;
         return {rf: range('rf'), detector: range('detector'),
-            tone: board.buzzerTone('earphone_19'), failure: failure() ?? null};
+            tone: failure ? null : board.buzzerTone('earphone_19'), failure};
     };
 
     const steady = capture([], 22);
@@ -742,9 +753,8 @@ function checkMeissnerSquegg (circuit) {
             ok: !reversed.failure && reversed.rf[1] < 0.001 && !reversed.tone.on}
     ];
     if (bursts.failure) {
-        const detail = bursts.failure.detail ?? String(bursts.failure);
         return {status: checks.every(check => check.ok) ? 'incomplete' : 'fail', checks,
-            reason: `The RF solver could not complete the large-bypass mode (${detail}).`};
+            reason: `The RF solver could not complete the large-bypass mode (${bursts.failure}).`};
     }
     checks.push({check: 'the large emitter bypass creates audible bursts',
         expected: 'tank swing below 0.01 V and above 5 V, detector swing above 0.5 V, tone near 1057 Hz',
