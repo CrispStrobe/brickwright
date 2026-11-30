@@ -9198,11 +9198,14 @@ ${document.code}` : document.code;
             .sort((a, b) => machineLabel(a).localeCompare(machineLabel(b))) : [];
         const languages = [...new Set(available.flatMap(getLanguages))]
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
+        const inScope = example => library.matchesCodeExampleScope(example, {
+            machine, language, tags, basicProfile: quickProfile
+        });
+        const showOtherLanguages = !full && machine !== 'stage' && !available.some(inScope);
         const candidates = available.filter(example => {
             const targets = getMachines(example);
-            return library.matchesCodeExampleScope(example, {
-                machine, language, tags, basicProfile: quickProfile
-            }) &&
+            return (showOtherLanguages ?
+                library.matchesCodeExampleScope(example, {machine}) : inScope(example)) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
                     ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));
@@ -9283,7 +9286,7 @@ ${document.code}` : document.code;
                         ].filter(Boolean).join(' · ');
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
-                            (full ? describe(example) : '');
+                            (full ? describe(example) : showOtherLanguages ? getLanguages(example).map(languageLabel).join(' · ') : '');
                         return <div key={key} style={{minWidth: 0}}>
                             <button type="button" data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}

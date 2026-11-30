@@ -1,6 +1,7 @@
+import {releaseCircuitProgramPins} from '../../lib/circuit-program-pins.js';
 import {bindGrayFramebufferToCircuit} from '../../lib/bw-machines/gray-framebuffer.js';
 import {setCircuitView, showCircuitDebugger} from '../../lib/bw-debug/debug-view.js';
-import {addCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
+import {addCardiacFace, isCardiacFace, addMicrotronicFace, addKim1Face, addKim1VideoFace} from '../../lib/controller-machine-faces.js';
 import React from 'react';
 import {clearControllerPanel, serializeControllerPanel} from '../../lib/controller-inputs.js';
 import {makeT} from '../../lib/bw-i18n.js';
@@ -212,6 +213,7 @@ class CircuitTab extends React.Component {
         this.handleVmStopAll = this.handleVmStopAll.bind(this);
         this.handleRunnerGone = this.handleRunnerGone.bind(this);
         this.handleProjectStop = this.handleProjectStop.bind(this);
+        this.handleSimulationStop = this.handleSimulationStop.bind(this);
         this.handleProjectChanged = this.handleProjectChanged.bind(this);
         this.handleCpxState = this.handleCpxState.bind(this);
         this._circuitFileWake = this._circuitFileWake.bind(this);
@@ -580,10 +582,7 @@ class CircuitTab extends React.Component {
         // delivered (preset / file / ASM) before the panel finished mounting.
         this._machineExtractedHandler = e => {
             if (window.__bwMachineExtracted?.kind === 'cardiac' && e?.detail?.kind !== 'cardiac') {
-                setCardiacWorkspaceActive(localStorage, false);
-                const runtime = this.props.vm?.runtime;
-                if (runtime?.bwDeviceCore === 'cardiac') runtime.bwDeviceCore = this._cardiacNormalCore;
-                this._cardiacNormalCore = undefined;
+                this._onCardiacCodeSelection({detail: {active: false}});
             }
             window.__bwMachineExtracted = e && e.detail;
             if (e.detail?.clearLoadedMedia) delete window.__bwPendingMedia;
@@ -1007,8 +1006,17 @@ class CircuitTab extends React.Component {
         vm.greenFlag();
     }
 
+    handleSimulationStop () {
+        if (this._coupledBoard) return;
+        this.props.vm?.stopAll();
+        this._vmStopPending = false;
+        window.dispatchEvent(new CustomEvent('bw-stop-all'));
+    }
+
     handleProjectStop () {
         if (this._coupledBoard) return;
+        const runtime = this.props.vm?.runtime;
+        releaseCircuitProgramPins(runtime?.circuitBoard, runtime?.stc);
         this.setState(state => ({stopToken: (state.stopToken || 0) + 1}));
     }
 
@@ -1674,6 +1682,16 @@ class CircuitTab extends React.Component {
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwDeviceCore === 'cardiac') runtime.bwDeviceCore = this._cardiacNormalCore;
         this._cardiacNormalCore = undefined;
+        const panel = runtime?.controllerPanel;
+        const faces = panel?.getWidgets().filter(isCardiacFace) || [];
+        for (const widget of faces) panel.removeWidget(widget.name);
+        if (faces.length) window.dispatchEvent(new CustomEvent('bw-controller-changed', {
+            detail: {data: serializeControllerPanel(panel)}
+        }));
+        if (this.state.debugDock === 'controller') window.dispatchEvent(new CustomEvent('bw-settings-change', {
+            detail: {key: 'bw-debug-dock', value: this._cardiacNormalDock || 'top'}
+        }));
+        this._cardiacNormalDock = null;
         this.setState({machineBooted: false});
         window.dispatchEvent(new CustomEvent('bw-cardiac-detached'));
     };
@@ -1708,6 +1726,7 @@ class CircuitTab extends React.Component {
     };
 
     showCardiacController () {
+        if (CIRCUIT_DOCKS.has(this.state.debugDock)) this._cardiacNormalDock = this.state.debugDock;
         const panel = this.props.vm?.runtime?.controllerPanel;
         if (panel && addCardiacFace(panel)) {
             window.dispatchEvent(new CustomEvent('bw-controller-changed', {
@@ -2977,6 +2996,7 @@ class CircuitTab extends React.Component {
                         runToken={(this.state.runToken || 0) + (this.state.designerRunToken || 0)}
                         stopToken={(this.state.stopToken || 0) + (this.state.designerStopToken || 0)}
                         onSimulationStart={this.handleSimulationStart}
+                        onSimulationStop={this.handleSimulationStop}
                     />))}
                 </div>
                 </div>

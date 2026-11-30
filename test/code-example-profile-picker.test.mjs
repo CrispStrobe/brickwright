@@ -102,3 +102,16 @@ test('Z80 C has ten examples for the packaged ACK CP/M profile', () => {
         assert.equal(example.source, stage?.source);
     }
 });
+
+test('Arduboy offers ten sketches for its simulator and no BASIC profile', async () => {
+    const {basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeLanguageRoutes} =
+        await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    assert.equal(codeLanguageAvailable('basic', 'arduboy'), false);
+    assert.deepEqual(codeLanguageRoutes('basic', 'arduboy'), []);
+    const browser = basicProfileChoices(null).find(profile => profile.id === 'crispbasic');
+    assert.equal(basicProfileCompatible(browser, 'arduboy'), false);
+    assert.ok(codeLanguageRoutes('c', 'arduboy').some(route => route.id === 'arduino' && route.available));
+    const sketches = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'arduboy', language: 'c'}));
+    assert.equal(sketches.length, 10);
+    assert.ok(sketches.every(example => example.runProfile === 'bw-run-arduino-sketch'));
+});

@@ -85,9 +85,9 @@
       "sha256": "c95f94dc88969931743a090eb0397e7b63e59d82249d829bf4058b0b827491ed"
     },
     {
-      "bytes": 1240226,
+      "bytes": 1242030,
       "path": "filesystem.json",
-      "sha256": "5606b7da13917bfcdf55f1ef3788644f6d4da7ff9202c0fed003f25204b93dbd"
+      "sha256": "fc5e42651d777f68dea4bb25e1458dd212f8230bf1488008497a21fba7d05d0d"
     },
     {
       "bytes": 3302,
@@ -241,7 +241,7 @@
     }
   ],
   "filesystem": "filesystem.json",
-  "filesystemFileCount": 68,
+  "filesystemFileCount": 69,
   "filesystemInventory": [
     {
       "bytes": 1515,
@@ -281,43 +281,43 @@
     },
     {
       "bytes": 42370,
-      "nativeSha256": "abb0fb14ad3313feec7ced9c73eb5c77c62e140248e1d31a7776c8c56eca8db1",
+      "nativeSha256": "c26e9d61ed54752e09221c2680f8be6553df5fa362c98cf3aeb06325dd27d4de",
       "path": "/ack/share/ack/cpm/libbasic.a",
       "sha256": "7675b806bef39e64f4984360d12417e610782f80d611a124fc4dc43850871b16"
     },
     {
-      "bytes": 247982,
-      "nativeSha256": "5d507d2cbda7d11256d241231d617fb4b415d4133ca3ee33d297b4fe7d7cb6dc",
+      "bytes": 249154,
+      "nativeSha256": "eca5fda64eca9d0cc53f423be6919b0c67a17b2f2582c9bbc04d86899064819a",
       "path": "/ack/share/ack/cpm/libc.a",
-      "sha256": "3e5cefe6eac53438334588cb86a3e4fac6b00f73ef6dbfd8dfd763a679894faa"
+      "sha256": "e40987462efdf8ae55f6c66e0dfa53c2e4a2516bfb275076563445501c766be5"
     },
     {
       "bytes": 205660,
-      "nativeSha256": "d7dd2866fa447c69cc79f8c77b9cafc473153678e8a4197b9a903c82229d27cd",
+      "nativeSha256": "3c108ad728314936570b4ad231dcb296100e8167cf0fe420e9f41e69475ea737",
       "path": "/ack/share/ack/cpm/libem.a",
       "sha256": "a3c9bc9b0b92be3314089251e4b94aa69c4488ee366fbff6a4b6fa0d136ba5aa"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "cbcf3ebb19b371195e5bfbefe6b9ad98c5b957094a03b44f9b8f28bcae53d4aa",
+      "nativeSha256": "e2175d20c1b45d424959e0226d6b52dd6a587e3e65176327748c4c35a65321ce",
       "path": "/ack/share/ack/cpm/libend.a",
       "sha256": "62aaf0edd325aa639d7d46e8a133395a809e723e2fd788f90fc04857115291eb"
     },
     {
       "bytes": 210556,
-      "nativeSha256": "0aa60afbc107e68d1a60aa1aebaaf2d4c964a3a18ab771f01783f8ef2258f2bf",
+      "nativeSha256": "a141a969020b234ef9804aa96cefdf0d49833a8ad0cbc4860919b2b56090c404",
       "path": "/ack/share/ack/cpm/libmodula2.a",
       "sha256": "bfe23bdc318f5b3f05dae52aa1785926026dd2e64196d9a2139228f0eba85b3a"
     },
     {
       "bytes": 74932,
-      "nativeSha256": "baa3bc318a1bb7ed3c0ed29a7882b2f6f15a966ff05068b50cf61989edcbd6a1",
+      "nativeSha256": "edd9e606dac5cf3f4374910414637b2d013687a4dc2a001daae226a6662b1671",
       "path": "/ack/share/ack/cpm/libpascal.a",
       "sha256": "0b45828a28c5e036a4261e70dc7d0d8dff691ece7677eb9e8fef373cef596257"
     },
     {
       "bytes": 39302,
-      "nativeSha256": "6072f48bfcc97fd6e602855c00d06330d25945b8ad00f81ef496838d74ab197e",
+      "nativeSha256": "1662e5be4b6fc3315b61a4bdd24b30897aa06347e979328d1186e997e2e9e968",
       "path": "/ack/share/ack/cpm/libsys.a",
       "sha256": "3deb3f257cf1288998223a26ab63856fd4cc66f7b0b3b28f40091e4292dc2960"
     },
@@ -404,6 +404,12 @@
       "nativeSha256": "5e76920e2d0eef7dcdbedc2fdc0616470f193ebf2033847e121034b1954f0cca",
       "path": "/ack/share/ack/include/ansi/iso646.h",
       "sha256": "5e76920e2d0eef7dcdbedc2fdc0616470f193ebf2033847e121034b1954f0cca"
+    },
+    {
+      "bytes": 116,
+      "nativeSha256": "4d19d1bfd294047633ecf2678513cec8effffdf91752c237817bac3b559cf6ff",
+      "path": "/ack/share/ack/include/ansi/libgen.h",
+      "sha256": "4d19d1bfd294047633ecf2678513cec8effffdf91752c237817bac3b559cf6ff"
     },
     {
       "bytes": 998,
@@ -660,8 +666,8 @@
   "native": {
     "ackSha256": "0575d4211cd04d430fbcd8bb757109ff09f8b06e909f3275d4dc5a8ea16b4d2e",
     "emuSha256": "8499ccc060cc29f43817781d34121b0e4448cd3cfd334eab7eebc39a2f9f9803",
-    "toolchainFileCount": 118,
-    "toolchainSha256": "8b29a77861993a1d68a08ee3d303968065c7330d030b08a6faea182f01b9b3d1"
+    "toolchainFileCount": 119,
+    "toolchainSha256": "7a295bbd45e27aeaee2fa18fc620269b1e8f2e90f381d0d384705bbe28e4a58c"
   },
   "runner": {
     "apiVersion": 1,
@@ -679,9 +685,9 @@
     "changedPaths": [],
     "dirty": false,
     "repository": "https://github.com/CrispStrobe/ack",
-    "revision": "bb92962bf7f088d4aeb8e8c35edb5b572d602462",
-    "sourceFileCount": 8084,
-    "sourceTreeSha256": "851d2b4513bc4784791f50de73311af45642c41d188ddc74631e9502cdb44842"
+    "revision": "5901b0d3b527d71d352fa9ca7f5a0f1c2391a7e4",
+    "sourceFileCount": 8087,
+    "sourceTreeSha256": "0f83b2685b686776f10466947ed35b6d4296fffc3b83fe15a1993446e1a50f7a"
   },
   "sourceExcludedPaths": [
     ".obj",

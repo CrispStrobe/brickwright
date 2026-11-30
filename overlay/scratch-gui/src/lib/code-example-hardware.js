@@ -20,6 +20,48 @@ const microbit = [
     ['pin-out', 'Pulse a digital output', 'from microbit import *\nfor pulse in range(5):\n    pin1.write_digital(1)\n    display.show(Image.DIAMOND)\n    sleep(250)\n    pin1.write_digital(0)\n    display.clear()\n    sleep(250)\nprint("Pulse train done")', 'circuit']
 ];
 
+const arduboy = [
+    ['hello', 'Show a greeting', `console.setCursor(4, 8);
+console.print(F("Hello, Arduboy!"));`],
+    ['pixel', 'Plot one pixel', `console.drawPixel(64, 32, WHITE);`],
+    ['lines', 'Draw crossing lines', `console.drawLine(1, 1, 126, 62, WHITE);
+console.drawLine(1, 62, 126, 1, WHITE);`],
+    ['shapes', 'Compare outline and filled shapes', `console.drawRect(8, 8, 24, 24, WHITE);
+console.fillRect(44, 8, 24, 24, WHITE);`],
+    ['circle', 'Draw concentric circles', `for (int radius = 4; radius <= 28; radius += 4) console.drawCircle(64, 32, radius, WHITE);`],
+    ['button', 'Light a square with A', `if (console.pressed(A_BUTTON)) console.fillRect(54, 22, 20, 20, WHITE);
+else console.drawRect(54, 22, 20, 20, WHITE);`],
+    ['grid', 'Draw a grid of dots', `for (int x = 8; x < 128; x += 8) {
+    for (int y = 8; y < 64; y += 8) console.drawPixel(x, y, WHITE);
+}`],
+    ['bar', 'Animate a growing bar', `int width = console.frameCount % 101;
+console.drawRect(13, 26, 102, 12, WHITE);
+console.fillRect(14, 27, width, 10, WHITE);`],
+    ['bounce', 'Bounce a dot from side to side', `int x = console.frameCount % 240;
+if (x > 120) x = 240 - x;
+console.fillCircle(x + 3, 32, 3, WHITE);`],
+    ['controls', 'Move a marker with the D-pad', `static int x = 64, y = 32;
+if (console.pressed(LEFT_BUTTON) && x > 2) --x;
+if (console.pressed(RIGHT_BUTTON) && x < 125) ++x;
+if (console.pressed(UP_BUTTON) && y > 2) --y;
+if (console.pressed(DOWN_BUTTON) && y < 61) ++y;
+console.fillCircle(x, y, 2, WHITE);`]
+].map(([id, title, body]) => [id, title, `#include <Arduboy2.h>
+
+Arduboy2 console;
+
+void setup() {
+    console.begin();
+    console.setFrameRate(30);
+}
+
+void loop() {
+    if (!console.nextFrame()) return;
+    console.clear();
+${body.split('\n').map(line => '    ' + line).join('\n')}
+    console.display();
+}`, 'simulator', {runProfile: 'bw-run-arduino-sketch'}]);
+
 const nqc = [
     ['pulse', 'Pulse motor A', 'OnFwd(OUT_A);\nWait(25);\nOff(OUT_A);'],
     ['reverse', 'Reverse motor C', 'OnRev(OUT_C);\nWait(35);\nOff(OUT_C);'],
@@ -85,6 +127,7 @@ const microtronic = [
 ].map(([id, title, words, kind]) => [id, title, `; ${title}.\n00: ${words}`, kind]);
 
 export const hardwareCodeExamples = [
+    ...set('c', 'arduboy', {routes: ['arduino']}, arduboy),
     ...set('micropython', 'microbit', {routes: ['microbit-python-simulator', 'microbit-hardware']}, microbit),
     ...set('micropython', 'calliopemini', {routes: ['microbit-python-simulator']}, microbit),
     ...set('nqc', 'rcx', {routes: ['robot-lab-rcx', 'rcx2-hardware']}, nqc),

@@ -39,13 +39,14 @@ const basicProfiles = [
 // optional Circuit connection validates the displayed board separately; this
 // profile does not claim a native interpreter or a firmware toolchain.
 const browserBasicProfile = Object.freeze({id: 'crispbasic', dialect: 'bbc', browser: true});
+const supportsHostBasic = device => device !== 'arduboy';
 
 export const basicProfilesFor = device => {
     const profiles = basicProfiles.filter(profile => device ? profile.device === device :
         profile.device !== 'pico' && !profile.compiled);
     // Preserve existing machine/profile defaults. Generic BBC BASIC already
     // offers CrispBASIC; other targets need a separate public browser choice.
-    return [...profiles, browserBasicProfile];
+    return supportsHostBasic(device) ? [...profiles, browserBasicProfile] : profiles;
 };
 
 export const basicProfileFor = (device, preferred) => {
@@ -61,7 +62,7 @@ export const basicProfileChoices = device => {
 };
 
 export const basicProfileCompatible = (profile, device) =>
-    Boolean(profile && (profile.browser || profile.device === device || (!device && profile.id === 'bbc')));
+    Boolean(profile && (profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && profile.id === 'bbc')));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
