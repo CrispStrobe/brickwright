@@ -24,6 +24,7 @@ listen(async message => {
       name: error.name || 'Error', code: error.code || 'HOST_ERROR',
       message: error.message || String(error), exitCode: error.exitCode,
       language: error.language ?? message.request.language,
+      target: error.target ?? message.request.target,
       stdout: error.stdout || '', stderr: error.stderr || '',
       diagnostics: error.diagnostics || '', stages: error.stages || [],
     } });

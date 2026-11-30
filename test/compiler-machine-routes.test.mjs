@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
 import {packageSourceRoot} from './helpers/package-source.mjs';
 import {compileResponse} from '../services/pascal-ack-compiler/lib/compile-ack.js';
-import {ackInAppRoutes, ackMachineConfig, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackInAppRoutes, ackMachineConfig, ackRouteFor, ackUsesPackagedCompiler, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice, compileCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
 import {createCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
@@ -69,8 +69,11 @@ test('ACK Z80 Run boots the functional ROM with no circuit and publishes repeate
     }
 });
 
+const ackBundle = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
+const z80BenchUsesWasm = ackUsesPackagedCompiler(ackRouteFor('c', 'z80', 'z80bench'));
+
 test('the Z80 bench route boots ACK ROMs and preserves all four languages on the port-0 latch', {
-    skip: process.env.BW_VERIFY_ACK_Z80BENCH !== '1'
+    skip: !z80BenchUsesWasm && process.env.BW_VERIFY_ACK_Z80BENCH !== '1'
 }, async t => {
     const programs = {
         c: '#include <stdio.h>\nint main(void) { puts("C OK"); return 0; }\n',
@@ -84,12 +87,19 @@ test('the Z80 bench route boots ACK ROMs and preserves all four languages on the
     for (const [index, [lang, source]] of Object.entries(programs).entries()) {
         await t.test(lang, async () => {
             const route = ackRouteFor(lang, 'z80', 'z80bench');
-            const binary = await compileAck(source, route, {url: 'http://127.0.0.1/compile', fetcher: async (_url, options) => {
-                const {status, body} = await compileResponse(JSON.parse(options.body));
-                assert.equal(status, 200, JSON.stringify(body));
-                assert.equal(body.success, true, JSON.stringify(body));
-                return {ok: true, json: async () => body};
-            }});
+            const options = z80BenchUsesWasm ? {
+                loadCompiler: () => import(new URL('ack.mjs', ackBundle).href),
+                fetcher: () => assert.fail('the packaged bench compiler must run offline')
+            } : {
+                url: 'http://127.0.0.1/compile',
+                fetcher: async (_url, request) => {
+                    const {status, body} = await compileResponse(JSON.parse(request.body));
+                    assert.equal(status, 200, JSON.stringify(body));
+                    assert.equal(body.success, true, JSON.stringify(body));
+                    return {ok: true, json: async () => body};
+                }
+            };
+            const binary = await compileAck(source, route, options);
             const config = ackMachineConfig(route);
             const launch = await runMachineConfig(config, {fetcher: () => ({bytes: binary}), dispatch: () => {}});
             assert.equal(launch.detail.slotId, 'rom');
@@ -108,11 +118,11 @@ test('the Z80 bench route boots ACK ROMs and preserves all four languages on the
 });
 
 test('packaged ACK WASM compiles and runs its four CP/M source languages offline', async t => {
-    const root = new URL('../overlay/scratch-gui/static/ack-wasm-cpm/', import.meta.url);
+    const root = ackBundle;
     const {readFile} = await import('node:fs/promises');
     const {createHash} = await import('node:crypto');
     const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-    assert.equal(manifest.source.revision, 'fa734ba7a215bc9a84727fa64a07f6926cd86442');
+    assert.equal(manifest.source.revision, '68e4084addf1bed99f559ac32c9795af71c4927a');
     for (const file of manifest.files) {
         const bytes = await readFile(new URL(file.path, root));
         assert.equal(bytes.length, file.bytes);

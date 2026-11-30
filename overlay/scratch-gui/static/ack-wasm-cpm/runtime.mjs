@@ -1,6 +1,6 @@
 /* Internal worker runtime. The ACK driver owns stage selection and flags. */
 const MAX_DIAGNOSTIC_BYTES = 64 * 1024;
-const MAX_ARTIFACT_BYTES = 64 * 1024;
+const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 const MAX_STAGES = 256;
 
 async function readBytes(url) {
@@ -15,6 +15,105 @@ async function readBytes(url) {
 
 async function readJSON(url) {
   return JSON.parse(new TextDecoder().decode(await readBytes(url)));
+}
+
+function manifestError(message) {
+  return Object.assign(new Error(message), { name: 'PackageError', code: 'INVALID_PACKAGE' });
+}
+
+/** Validate package declarations without compiling or instantiating any stage. */
+export function compilerCapabilities(manifest) {
+  const caps = manifest?.capabilities;
+  if (manifest?.schemaVersion !== 1 || !manifest.driver || !manifest.stages ||
+      typeof manifest.stages !== 'object' || Array.isArray(manifest.stages) ||
+      !Array.isArray(caps?.languages) || !caps.languages.length ||
+      caps.languages.some(language => !['c', 'pascal', 'modula2', 'basic'].includes(language)) ||
+      new Set(caps.languages).size !== caps.languages.length ||
+      !Array.isArray(caps.targets) || !caps.targets.length || caps.targets.length > 128 ||
+      caps.targets.some(target => typeof target !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(target)) ||
+      new Set(caps.targets).size !== caps.targets.length ||
+      !Array.isArray(caps.optimization) || !caps.optimization.length ||
+      caps.optimization.some(level => level !== 0 && level !== 1)) {
+    throw manifestError('Unsupported compiler package capabilities');
+  }
+  // Existing CP/M packages remain readable. Additional targets always need
+  // explicit output, resource and language declarations; no permissive default.
+  const legacy = caps.targetDetails === undefined && caps.targets.length === 1 && caps.targets[0] === 'cpm';
+  if (!legacy && (!caps.targetDetails || typeof caps.targetDetails !== 'object' ||
+      Array.isArray(caps.targetDetails) ||
+      Object.keys(caps.targetDetails).length !== caps.targets.length)) {
+    throw manifestError('Compiler package omits target details');
+  }
+  const targetDetails = Object.create(null);
+  for (const target of caps.targets) {
+    const detail = legacy ? {label: 'CP/M (Intel 8080)', languages: caps.languages,
+      extension: '.com', optimization: caps.optimization, maxArtifactBytes: 64 * 1024,
+      runner: manifest.runner?.target === 'cpm' ? 'cpm' : null,
+      stages: Object.keys(manifest.stages)} : caps.targetDetails[target];
+    if (!detail || typeof detail.label !== 'string' || !detail.label.length || detail.label.length > 120 ||
+        !Array.isArray(detail.languages) || !detail.languages.length ||
+        detail.languages.some(language => !caps.languages.includes(language)) ||
+        new Set(detail.languages).size !== detail.languages.length ||
+        typeof detail.extension !== 'string' || !/^\.[a-z0-9]{1,8}$/.test(detail.extension) ||
+        !Array.isArray(detail.optimization) || !detail.optimization.length ||
+        detail.optimization.some(level => !caps.optimization.includes(level)) ||
+        !Number.isSafeInteger(detail.maxArtifactBytes) || detail.maxArtifactBytes <= 0 ||
+        detail.maxArtifactBytes > MAX_ARTIFACT_BYTES ||
+        !(detail.runner === null || (detail.runner === 'cpm' && target === 'cpm' && manifest.runner?.target === 'cpm')) ||
+        (detail.note !== undefined && (typeof detail.note !== 'string' || detail.note.length > 1024)) ||
+        (detail.languageProfiles !== undefined && (!detail.languageProfiles ||
+          typeof detail.languageProfiles !== 'object' || Array.isArray(detail.languageProfiles) ||
+          Object.entries(detail.languageProfiles).some(([language, profile]) =>
+            !detail.languages.includes(language) ||
+            !(profile === 'console' || (language === 'c' && profile === 'integer') ||
+              (language === 'pascal' && profile === 'compact-console'))))) ||
+        !Array.isArray(detail.stages) || !detail.stages.length ||
+        new Set(detail.stages).size !== detail.stages.length ||
+        detail.stages.some(path => typeof path !== 'string' || !path.startsWith('/ack/') ||
+          path.split('/').some(part => part === '..') || !Object.hasOwn(manifest.stages, path))) {
+      throw manifestError('Invalid compiler target details: ' + target);
+    }
+    targetDetails[target] = {
+      label: detail.label, languages: [...detail.languages], extension: detail.extension,
+      optimization: [...detail.optimization], maxArtifactBytes: detail.maxArtifactBytes,
+      runner: detail.runner, stages: [...detail.stages],
+      note: detail.note ?? '', languageProfiles: {...(detail.languageProfiles ?? {})},
+    };
+  }
+  const defaultTarget = caps.defaultTarget ?? (caps.targets.includes('cpm') ? 'cpm' : caps.targets[0]);
+  if (!caps.targets.includes(defaultTarget)) throw manifestError('Invalid default compiler target');
+  return {languages: [...caps.languages], targets: [...caps.targets],
+    optimization: [...caps.optimization], defaultTarget, targetDetails};
+}
+
+export async function readCompilerCapabilities(base) {
+  return compilerCapabilities(await readJSON(new URL('manifest.json', base)));
+}
+
+function compilationTarget(manifest, request) {
+  const capabilities = compilerCapabilities(manifest);
+  const target = request.target ?? 'cpm';
+  if (!Object.hasOwn(capabilities.targetDetails, target)) {
+    throw Object.assign(new Error('Compiler package does not support target ' + target),
+      {name: 'CompileError', code: 'UNSUPPORTED_TARGET', target, language: request.language});
+  }
+  const detail = capabilities.targetDetails[target];
+  if (!detail.languages.includes(request.language)) {
+    throw Object.assign(new Error('Compiler package does not support ' + request.language + ' on ' + target),
+      {name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', target, language: request.language});
+  }
+  if (!detail.optimization.includes(request.optimize)) {
+    throw Object.assign(new Error('Compiler package does not support optimization ' + request.optimize + ' on ' + target),
+      {name: 'CompileError', code: 'UNSUPPORTED_OPTION', target, language: request.language});
+  }
+  const output = request.output ?? 'program' + detail.extension;
+  if (typeof output !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(output) || output.length > 240 ||
+      !output.endsWith(detail.extension) ||
+      Object.keys(request.files).some(path => path === output || path.startsWith(output + '/'))) {
+    throw Object.assign(new Error('output must be a new ' + detail.extension + ' filename for ' + target),
+      {name: 'TypeError', code: 'INVALID_REQUEST', target, language: request.language});
+  }
+  return {target, detail, output};
 }
 
 function assetURL(name, baseURL) {
@@ -96,18 +195,11 @@ export async function runCompilation(base, request, onProgress = () => {}) {
   const started = performance.now();
   const baseURL = new URL(base);
   const manifest = await readJSON(new URL('manifest.json', baseURL));
-  if (manifest.schemaVersion !== 1 || !manifest.driver || !manifest.stages) {
-    throw new Error('Unsupported compiler package manifest');
-  }
-  if (!Array.isArray(manifest.capabilities?.languages) ||
-      !manifest.capabilities.languages.includes(request.language)) {
-    throw Object.assign(new Error(`Compiler package does not support ${request.language}`),
-      { name: 'CompileError', code: 'UNSUPPORTED_LANGUAGE', language: request.language });
-  }
+  const {target, detail, output: outputName} = compilationTarget(manifest, request);
   const [driverExecutable, stagePairs, filesystem] = await Promise.all([
     loadExecutable(manifest.driver, baseURL),
-    Promise.all(Object.entries(manifest.stages).map(async ([path, description]) =>
-      [path, await loadExecutable(description, baseURL)])),
+    Promise.all(detail.stages.map(async path =>
+      [path, await loadExecutable(manifest.stages[path], baseURL)])),
     readJSON(assetURL(manifest.filesystem, baseURL)),
   ]);
   if (filesystem.schemaVersion !== 1 || !Array.isArray(filesystem.files)) {
@@ -136,7 +228,7 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     try {
       if (stages.length > MAX_STAGES) throw new Error('Compiler stage budget exceeded');
       const executable = executables.get(program);
-      if (!executable) throw new Error(`Compiler stage is outside this pilot: ${program}`);
+      if (!executable) throw new Error(`Compiler stage is outside the selected target: ${program}`);
       const parentFS = driver.FS;
       const byte = new Uint8Array(1);
       const forward = fd => value => {
@@ -207,14 +299,14 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // The driver already runs in /work. Keep the caller's logical filenames:
     // Pascal embeds its source name, and C's __FILE__ must match the same
     // relative invocation used by the native compiler oracle.
-    exitCode = runMain(driver, ['-mcpm', '-O' + request.optimize,
-      ...request.entrypoints, '-o', request.output]);
+    exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...request.entrypoints, '-o', outputName]);
   } catch (error) {
     hostErrors.push(error.message || String(error));
   }
   const decode = bytes => new TextDecoder().decode(new Uint8Array(bytes));
   const result = {
-    language: request.language, filename: request.output,
+    target, language: request.language, filename: outputName,
     exitCode, stdout: decode(stdout), stderr: decode(stderr),
     stages, elapsedMs: performance.now() - started,
   };
@@ -224,14 +316,14 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     throw Object.assign(new Error(result.diagnostics || `ACK exited with status ${exitCode}`),
       result, { name: 'CompileError', code: 'COMPILE_FAILED' });
   }
-  const output = '/work/' + request.output;
+  const output = '/work/' + outputName;
   if (!driver.FS.analyzePath(output).exists) {
     throw Object.assign(new Error('ACK returned success without producing the requested artifact'),
       result, { name: 'CompileError', code: 'MISSING_ARTIFACT' });
   }
   const artifact = driver.FS.readFile(output);
-  if (!artifact.length || artifact.byteLength > MAX_ARTIFACT_BYTES) {
-    throw Object.assign(new Error('CP/M artifact is empty or exceeds 64 KiB'),
+  if (!artifact.length || artifact.byteLength > detail.maxArtifactBytes) {
+    throw Object.assign(new Error(`${target} artifact is empty or exceeds ${detail.maxArtifactBytes} bytes`),
       result, { name: 'CompileError', code: 'ARTIFACT_LIMIT' });
   }
   return { ...result, artifact };

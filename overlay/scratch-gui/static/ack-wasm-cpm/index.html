@@ -19,8 +19,8 @@
 <body>
   <main id="app" data-phase="loading" data-run-phase="idle" data-offline="checking">
     <h1>ACK compiler</h1>
-    <p>Compile one source file to a CP/M program, then run it here or download
-      the result. Compilation and execution take place on this device.</p>
+    <p>Choose a language and target, compile a source file, and download the result.
+      CP/M programs can also run here. Compilation and CP/M execution take place on this device.</p>
     <section aria-labelledby="offline-heading">
       <h2 id="offline-heading">Use without a connection</h2>
       <p>Save the compiler on this browser, then reopen this page offline.
@@ -29,6 +29,9 @@
       <p id="offline-status" role="status" aria-live="polite">Checking saved compiler…</p>
     </section>
     <form id="compiler-form">
+      <label for="target">Target platform</label>
+      <select id="target" disabled><option value="cpm">CP/M (Intel 8080)</option></select>
+      <p id="target-help">Loading available target platforms…</p>
       <label for="language">Language</label>
       <select id="language" disabled>
         <option value="c">C</option>
@@ -36,6 +39,7 @@
         <option value="modula2">Modula-2</option>
         <option value="basic">ACK BASIC</option>
       </select>
+      <button id="example" type="button" disabled>Load example</button>
       <label for="filename">Source filename</label>
       <input id="filename" value="main.c" spellcheck="false" disabled>
       <label for="source">Source</label>
@@ -44,7 +48,7 @@
         <button id="compile" type="submit" disabled>Compile</button>
         <button id="run" type="button" disabled>Run</button>
         <button id="cancel" type="button" disabled>Cancel</button>
-        <a id="download" hidden>Download program.com</a>
+        <a id="download" hidden>Download program</a>
       </div>
     </form>
     <p id="status" role="status" aria-live="polite">Loading compiler interface…</p>
@@ -56,7 +60,7 @@
       <label for="stdin">Console input</label>
       <textarea id="stdin" spellcheck="false" aria-describedby="console-help"></textarea>
       <p id="console-help">Enter any input before choosing Run. Console text uses
-        UTF-8; the runner API also returns the original output bytes.</p>
+        UTF-8. Run is available for CP/M; other targets can be downloaded for their execution environment.</p>
       <p id="run-status" role="status" aria-live="polite">Compile a program to enable Run.</p>
       <h3>Output</h3>
       <pre id="stdout" aria-live="polite"></pre>

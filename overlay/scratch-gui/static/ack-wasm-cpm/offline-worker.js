@@ -22,7 +22,7 @@ async function digest(bytes) {
 function parseManifest(bytes) {
   const manifest = JSON.parse(new TextDecoder().decode(bytes));
   require(manifest.schemaVersion === 1 && Array.isArray(manifest.files)
-    && manifest.files.length > 0 && manifest.files.length <= 128,
+    && manifest.files.length > 0 && manifest.files.length <= 512,
   'Unsupported offline compiler manifest');
   const names = new Set();
   let total = bytes.byteLength;

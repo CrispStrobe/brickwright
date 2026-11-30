@@ -1,5 +1,5 @@
 /* Standalone package editor; source and compiled artifacts stay in memory. */
-import {createCompiler} from './ack.mjs';
+import {createCompiler, getCompilerCapabilities} from './ack.mjs';
 import {createCpmRunner} from './cpm.mjs';
 import {getOfflineCompilerStatus, installOfflineCompiler} from './offline.mjs';
 
@@ -9,9 +9,12 @@ let runner = createCpmRunner({baseURL: packageURL});
 const app = document.querySelector('#app');
 const form = document.querySelector('#compiler-form');
 const language = document.querySelector('#language');
+const target = document.querySelector('#target');
+const targetHelp = document.querySelector('#target-help');
 const filename = document.querySelector('#filename');
 const source = document.querySelector('#source');
 const compile = document.querySelector('#compile');
+const example = document.querySelector('#example');
 const run = document.querySelector('#run');
 const cancel = document.querySelector('#cancel');
 const download = document.querySelector('#download');
@@ -32,11 +35,27 @@ const examples = {
     modula2: ['main.mod', 'MODULE hello;\nFROM InOut IMPORT WriteString, WriteLn;\nBEGIN\n  WriteString("ACK wasm Modula-2/CPM"); WriteLn\nEND hello.\n'],
     basic: ['main.bas', '10 PRINT "ACK wasm BASIC/CPM"\n20 END\n'],
 };
+const integerExample = ['main.c',
+    'int main(void) { volatile unsigned int x; x=21; x=x*2; return x==42 ? 0 : 1; }\n'];
 let active = null;
 let artifactURL = null;
 let artifact = null;
+let artifactTarget = null;
+let capabilities = null;
 let savingOffline = false;
 let offlineSupported = true;
+
+function targetDetail() {
+    return capabilities?.targetDetails[target.value];
+}
+
+function supportedLanguage() {
+    return !!targetDetail()?.languages.includes(language.value);
+}
+
+function runnable() {
+    return !!artifact && artifactTarget === target.value && targetDetail()?.runner === 'cpm';
+}
 
 function clearRun() {
     app.dataset.runPhase = 'idle';
@@ -45,7 +64,9 @@ function clearRun() {
     delete app.dataset.runSteps;
     stdout.textContent = '';
     stderr.textContent = '';
-    runStatus.textContent = artifact ? 'Ready to run the compiled program.' : 'Compile a program to enable Run.';
+    runStatus.textContent = runnable() ? 'Ready to run the compiled CP/M program.'
+        : targetDetail()?.runner === 'cpm' ? 'Compile a program to enable Run.'
+        : 'Download this target’s program to run it in its execution environment.';
     programConsole.setAttribute('aria-busy', 'false');
 }
 
@@ -53,19 +74,22 @@ function clearArtifact() {
     if (artifactURL) URL.revokeObjectURL(artifactURL);
     artifactURL = null;
     artifact = null;
+    artifactTarget = null;
     run.disabled = true;
     download.hidden = true;
     download.removeAttribute('href');
     delete app.dataset.resultLanguage;
+    delete app.dataset.resultTarget;
     delete app.dataset.resultBytes;
     clearRun();
 }
 
 function busy(value) {
-    for (const input of [language, filename, source]) input.disabled = value;
-    compile.disabled = value || savingOffline;
-    run.disabled = value || savingOffline || !artifact;
-    stdin.disabled = value || savingOffline;
+    for (const input of [target, language, filename, source]) input.disabled = value || !capabilities;
+    compile.disabled = value || savingOffline || !supportedLanguage();
+    example.disabled = value || savingOffline || !supportedLanguage();
+    run.disabled = value || savingOffline || !runnable();
+    stdin.disabled = value || savingOffline || targetDetail()?.runner !== 'cpm';
     cancel.disabled = !value;
     offlineSave.disabled = value || savingOffline || !offlineSupported;
     form.setAttribute('aria-busy', String(value));
@@ -77,13 +101,38 @@ function edited() {
     delete app.dataset.errorCode;
     diagnostics.textContent = '';
     progress.textContent = '';
-    status.textContent = 'Ready to compile.';
+    status.textContent = !capabilities || supportedLanguage() ? 'Ready to compile.'
+        : `Choose a supported language for ${targetDetail().label}; your source has been kept.`;
 }
 
-language.addEventListener('change', () => {
-    [filename.value, source.value] = examples[language.value];
+function selectTarget() {
+    const detail = targetDetail();
+    if (!detail) return;
+    for (const option of language.options) option.disabled = !detail.languages.includes(option.value);
+    // Choosing a target must not replace the user's source, even when that
+    // target lacks the currently selected language. Compile stays disabled
+    // until the user selects one of its supported languages.
+    const help = detail.runner === 'cpm'
+        ? 'Download the compiled program or run it in the console below.'
+        : 'Download the compiled program for this target. The in-page console runs CP/M programs.';
+    targetHelp.textContent = help + (detail.note ? ' ' + detail.note : '') +
+        (detail.languageProfiles.c === 'integer' ? ' The C example uses integer calculations without console output.' : '');
+    app.dataset.target = target.value;
     edited();
-});
+    busy(false);
+}
+
+target.addEventListener('change', selectTarget);
+function loadExample() {
+    if (!supportedLanguage() || active || savingOffline) return;
+    const selected = language.value === 'c' && targetDetail().languageProfiles.c === 'integer'
+        ? integerExample : examples[language.value];
+    [filename.value, source.value] = selected;
+    edited();
+    busy(false);
+}
+language.addEventListener('change', loadExample);
+example.addEventListener('click', loadExample);
 filename.addEventListener('input', edited);
 source.addEventListener('input', edited);
 stdin.addEventListener('input', clearRun);
@@ -91,9 +140,10 @@ cancel.addEventListener('click', () => active?.abort());
 
 form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (active || savingOffline) return;
+    if (active || savingOffline || !supportedLanguage()) return;
     clearArtifact();
     const selectedLanguage = language.value;
+    const selectedTarget = target.value;
     const controller = new AbortController();
     active = controller;
     busy(true);
@@ -101,13 +151,13 @@ form.addEventListener('submit', async event => {
     delete app.dataset.errorCode;
     diagnostics.textContent = '';
     progress.textContent = '';
-    status.textContent = `Compiling ${names[selectedLanguage]}…`;
+    status.textContent = `Compiling ${names[selectedLanguage]} for ${targetDetail().label}…`;
     try {
         const result = await compiler.compile({
             language: selectedLanguage,
+            target: selectedTarget,
             files: {[filename.value]: source.value},
             entrypoints: [filename.value],
-            output: 'program.com',
             optimize: 0,
         }, {
             signal: controller.signal,
@@ -116,10 +166,12 @@ form.addEventListener('submit', async event => {
                 progress.textContent = `${event.event}: ${event.stage}`;
             },
         });
-        if (result.language !== selectedLanguage || !(result.artifact instanceof Uint8Array)) {
+        if (result.language !== selectedLanguage || result.target !== selectedTarget ||
+                !(result.artifact instanceof Uint8Array)) {
             throw new Error('Compiler returned an unexpected language or artifact type');
         }
         artifact = result.artifact.slice();
+        artifactTarget = result.target;
         artifactURL = URL.createObjectURL(new Blob([result.artifact], {type: 'application/octet-stream'}));
         download.href = artifactURL;
         download.download = result.filename;
@@ -127,9 +179,10 @@ form.addEventListener('submit', async event => {
         download.hidden = false;
         diagnostics.textContent = result.diagnostics || 'No diagnostics.';
         app.dataset.resultLanguage = result.language;
+        app.dataset.resultTarget = result.target;
         app.dataset.resultBytes = String(result.artifact.byteLength);
         app.dataset.phase = 'succeeded';
-        status.textContent = `Compiled ${names[result.language]}: ${result.artifact.byteLength} bytes.`;
+        status.textContent = `Compiled ${names[result.language]} for ${targetDetail().label}: ${result.artifact.byteLength} bytes.`;
         clearRun();
     } catch (error) {
         clearArtifact();
@@ -144,7 +197,7 @@ form.addEventListener('submit', async event => {
 });
 
 run.addEventListener('click', async () => {
-    if (active || savingOffline || !artifact) return;
+    if (active || savingOffline || !runnable()) return;
     clearRun();
     const controller = new AbortController();
     active = controller;
@@ -189,7 +242,28 @@ window.addEventListener('pagehide', () => {
 });
 [filename.value, source.value] = examples.c;
 busy(false);
-edited();
+
+async function loadCapabilities() {
+    try {
+        capabilities = await getCompilerCapabilities({baseURL: packageURL});
+        target.replaceChildren(...capabilities.targets.map(id => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = capabilities.targetDetails[id].label;
+            return option;
+        }));
+        target.value = capabilities.defaultTarget;
+        selectTarget();
+    } catch (error) {
+        capabilities = null;
+        app.dataset.phase = 'failed';
+        app.dataset.errorCode = error.code || 'PACKAGE_ERROR';
+        status.textContent = 'Cannot load the compiler’s target platforms.';
+        targetHelp.textContent = error.message || String(error);
+        busy(false);
+    }
+}
+void loadCapabilities();
 
 function showOffline(result) {
     app.dataset.offline = result.state;

@@ -40,14 +40,14 @@ question from whether the row agrees with the code.
 | Cowgol | ATmega328P | AVR HEX | Packaged WASM or configured Cowgol compiler |
 | Cowgol | Arduino Nano | AVR HEX | Packaged WASM or configured Cowgol compiler |
 | Cowgol | ATmega168P | AVR HEX | Packaged WASM or configured Cowgol compiler |
-| ACK C | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:c |
-| ACK C | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:c |
-| ACK Pascal | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:pascal |
-| ACK Pascal | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:pascal |
-| ACK Modula-2 | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:modula2 |
-| ACK Modula-2 | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:modula2 |
-| ACK BASIC | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:basic |
-| ACK BASIC | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:basic |
+| ACK C | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Pascal | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK BASIC | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK C | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK Pascal | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
@@ -56,14 +56,14 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK BASIC | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
-| ACK C | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:c |
-| ACK C | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:c |
-| ACK Pascal | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:pascal |
-| ACK Pascal | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:pascal |
-| ACK Modula-2 | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:modula2 |
-| ACK Modula-2 | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:modula2 |
-| ACK BASIC | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:basic |
-| ACK BASIC | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:basic |
+| ACK C | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK Pascal | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK Modula-2 | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |

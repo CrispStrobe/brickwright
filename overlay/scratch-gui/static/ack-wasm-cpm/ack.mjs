@@ -29,11 +29,15 @@ function normalizeRequest(request) {
       Array.isArray(request.files)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
-  const supported = new Set(['files', 'entrypoints', 'language', 'output', 'optimize']);
+  const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
     }
+  }
+  const target = request.target ?? 'cpm';
+  if (typeof target !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(target)) {
+    throw failure('RangeError', 'UNSUPPORTED_OPTION', 'target must be an ACK platform identifier');
   }
   const files = Object.create(null);
   let total = 0;
@@ -52,7 +56,7 @@ function normalizeRequest(request) {
     const bytes = typeof contents === 'string' ? encoder.encode(contents) : Uint8Array.from(contents);
     total += bytes.byteLength;
     if (total > MAX_INPUT_BYTES) {
-      throw failure('RangeError', 'INPUT_LIMIT', 'Source input exceeds the 1 MiB pilot limit');
+      throw failure('RangeError', 'INPUT_LIMIT', 'Source input exceeds the 1 MiB limit');
     }
     files[path] = bytes;
   }
@@ -99,20 +103,23 @@ function normalizeRequest(request) {
     throw failure('TypeError', 'INVALID_REQUEST',
       'Entrypoints need unique basenames and must not overwrite supplied .o files or directories');
   }
-  const output = request.output ?? 'program.com';
-  if (!relativePath(output) || output.includes('/') || !output.endsWith('.com') ||
-      collidesWithInput(output)) {
-    throw failure('TypeError', 'INVALID_REQUEST', 'output must be a new .com filename');
+  // The target's manifest supplies the default filename and required suffix.
+  // Structural checks remain synchronous so source buffers are snapshotted
+  // before worker creation yields to the caller.
+  const output = request.output;
+  if (output !== undefined && (!relativePath(output) || output.includes('/') ||
+      collidesWithInput(output))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'output must be a new filename');
   }
   const optimize = request.optimize ?? 0;
   if (optimize !== 0 && optimize !== 1) {
-    throw failure('RangeError', 'UNSUPPORTED_OPTION', 'This pilot supports only optimize: 0 or 1');
+    throw failure('RangeError', 'UNSUPPORTED_OPTION', 'Supported optimization values are 0 and 1');
   }
-  return { files, entrypoints: [...entrypoints], language, output, optimize };
+  return { files, entrypoints: [...entrypoints], language, target, output, optimize };
 }
 
 /**
- * Create an ACK -> CP/M compiler. Each compilation owns a fresh worker; its
+ * Create an ACK compiler for targets advertised by the selected package. Each compilation owns a fresh worker; its
  * termination is also the cancellation boundary for synchronous Wasm code.
  * Source buffers are copied and never detached. One job may run per facade.
  */
@@ -208,4 +215,10 @@ export function createCompiler({ baseURL = new URL('./', import.meta.url), timeo
       active?.abort();
     },
   };
+}
+
+/** Read the selected package's target/language combinations without loading Wasm. */
+export async function getCompilerCapabilities({ baseURL = new URL('./', import.meta.url) } = {}) {
+  const { readCompilerCapabilities } = await import('./runtime.mjs');
+  return readCompilerCapabilities(new URL(baseURL, import.meta.url).href);
 }

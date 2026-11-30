@@ -19,6 +19,8 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
     try {
         await page.goto(url, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        const {capabilities} = await fetch(new URL('static/ack-wasm-cpm/manifest.json', url))
+            .then(response => response.json());
         const machine = page.getByTestId('bw-device-select');
         if (verifyMachines) {
             await machine.selectOption('pico');
@@ -47,8 +49,9 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             await page.getByTestId('bw-code-primary-run-options').selectOption(route);
             await page.getByTestId(route).click();
             await page.getByText(output, {exact: true}).first().waitFor();
-            if (route === 'bw-ack-in-app-cpm-run' || route === 'bw-basic-cpm-compiled-run') {
-                assert.equal(compilerRequests.length, requestsBefore, 'CP/M build must use packaged ACK WASM');
+            const ackTarget = /^bw-ack-in-app-(.+)-run$/.exec(route)?.[1];
+            if (capabilities.targets.includes(ackTarget) || route === 'bw-basic-cpm-compiled-run') {
+                assert.equal(compilerRequests.length, requestsBefore, `${route} must use packaged ACK WASM`);
             }
             assert.equal(await machine.inputValue(), '');
         }
@@ -61,9 +64,13 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
                         if (kind === 'z80' && slotId === 'rom') window.__ackBenchLaunch = bytes.length;
                     }, {once: true});
                 });
+                const requestsBefore = compilerRequests.length;
                 await page.getByTestId('bw-code-primary-run-options').selectOption(buttonId);
                 await page.getByTestId(buttonId).click();
                 await page.waitForFunction(() => window.__ackBenchLaunch > 0 && window.__ackBenchLaunch <= 0x8000);
+                if (capabilities.targets.includes('z80bench')) {
+                    assert.equal(compilerRequests.length, requestsBefore, 'bench ROM must use packaged ACK WASM');
+                }
                 assert.equal(await machine.inputValue(), target);
             };
             await typeIntoEditor(page, source('Pascal bench'));
