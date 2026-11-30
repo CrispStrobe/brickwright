@@ -30,6 +30,14 @@ try {
         const row = manager.locator('[data-machine-media="gwbasic-dos"]');
         await row.getByRole('button', {name: 'Run', exact: true}).click();
     }
+    const runBasic = async surface => {
+        const run = surface.getByTestId('bw-basic-run');
+        if (await run.isVisible()) await run.click();
+        else {
+            await openCodeActions(surface);
+            await surface.getByTestId('bw-basic-run-menu').click();
+        }
+    };
     const canvas = page.getByTestId('bw-machine-canvas');
     await canvas.waitFor();
     const text = () => {
@@ -49,12 +57,7 @@ try {
         assert.match(sample, /OPEN "RESULT[.]TXT" FOR OUTPUT/);
         const firstEdit = sample.replace('20 FOR I=1 TO 6', '20 FOR I=1 TO 5');
         await typeIntoEditor(page, firstEdit);
-        const run = page.getByTestId('bw-basic-run');
-        if (await run.isVisible()) await run.click();
-        else {
-            await page.getByTestId('bw-code-actions-trigger').click();
-            await page.getByTestId('bw-basic-run-menu').click();
-        }
+        await runBasic(page);
         await waitForScreen(/GW-BASIC RESULT +55/, 90000);
         savedSource = sample.replace('20 FOR I=1 TO 6', '20 FOR I=1 TO 7');
         await typeIntoEditor(page, savedSource);
@@ -107,7 +110,7 @@ try {
         await profile.selectOption('gwbasic-dos');
         await closeCodeActions(profilePage);
         await typeIntoEditor(profilePage, '10 PRINT "GW BASIC PROFILE";6*7\n20 END');
-        await profilePage.getByTitle('Go', {exact: true}).click();
+        await runBasic(profilePage);
         await waitForScreen(/GW BASIC PROFILE +42/, 90000, profilePage);
     }
     assert.deepEqual(errors, []);
