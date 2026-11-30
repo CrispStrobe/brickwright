@@ -65,6 +65,7 @@ export function codeLanguageAvailable (lang, device, {remoteImages = true, riscv
     if (isAckSourceLanguage(lang)) return device ? ackRouteAvailable(lang, device) :
         Object.values(ACK_PLATFORMS).some(platform => ackRouteAvailable(lang, platform.device));
     if (!device || lang === 'pseudocode') return true;
+    if (lang === 'c' && ackRouteAvailable(lang, device)) return true;
     if (lang === 'cowgol') return cowgolCompilerAvailable(cowgolTargetForDevice(device)) || canUseCheckedCowgol(device);
     if (lang === 'basic') return basicProfilesFor(device).some(profile => !profile.media || remoteImages);
     if (['fe', 'forth', 'tcl'].includes(lang)) return device === 'i8086' || (device === 'riscv32' && riscvHosted);
