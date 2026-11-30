@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackWasmLanguages, ackWasmTargets} from './ack-packaged-profiles.js';
+import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
@@ -40,8 +40,8 @@ const ackRoutesFor = (lang, device = null) => {
 export const ackRouteFor = (lang, device, platform) => device ?
     (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
 
-export const ackUsesPackagedCompiler = route => ackWasmTargets.includes(route.platform) &&
-    ackWasmLanguages.includes(route.language) && metaFor(route.lang)?.language === route.language;
+export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&
+    metaFor(route.lang)?.language === route.language;
 
 export const ackProfileLabel = (route, locale = 'en') => {
     const compiler = ackUsesPackagedCompiler(route) ?
@@ -75,16 +75,22 @@ export async function compileAck (source, route, options = {}) {
     // The BASIC scanner needs an end-of-line token even on the final editor line.
     const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
+    const format = ackArtifactFormat(expected);
+    const limit = format === 'bin' ? 0x8000 : 0xff00;
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
         const compiler = createCompiler();
         try {
             const entry = `main.${metaFor(expected.lang).suffix}`;
-            const {artifact} = await compiler.compile({language, files: {[entry]: text},
-                entrypoints: [entry], output: 'program.com', optimize: 1}, {signal});
-            if (!(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > 0xff00) {
-                throw new Error('ACK WASM returned an invalid CP/M executable size.');
+            const output = `program.${format}`;
+            const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
+                output, optimize: 1, ...(ackWasmSupportsTargets && {target: platform})}, {signal});
+            const {artifact} = result;
+            if (result.language !== language || result.filename !== output ||
+                (ackWasmSupportsTargets && result.target !== platform) ||
+                !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
+                throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
             return artifact;
         } finally {
@@ -107,8 +113,6 @@ export async function compileAck (source, route, options = {}) {
             [item.line && `Line ${item.line}`, item.message].filter(Boolean).join(': ')).filter(Boolean);
         throw new Error(diagnostics.join('\n') || result?.error || `ACK compiler HTTP ${response.status}`);
     }
-    const format = ackArtifactFormat(expected);
-    const limit = format === 'bin' ? 0x8000 : 0xff00;
     if (result.language !== language || result.platform !== platform || result.cpu !== cpu || result.abi !== abi ||
         result.format !== format || result.stage !== 'compile' || !Number.isInteger(result.bytes) ||
         result.bytes < 1 || result.bytes > limit || typeof result.base64 !== 'string' ||
