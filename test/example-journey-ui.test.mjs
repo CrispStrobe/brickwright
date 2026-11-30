@@ -62,11 +62,11 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
     const end = body.indexOf('        const close =');
     assert.ok(end > 0, 'the actual renderer must select its visible rows before creating controls');
     const librarySource = read('lib/code-example-library.js');
-    const start = librarySource.indexOf('export const codeExampleMachines =');
+    const start = librarySource.indexOf('export const codeExampleBasicProfile =');
     const stop = librarySource.indexOf('export const examplesForCode =');
     assert.ok(start >= 0 && stop > start, 'the actual library target and surface helpers exist');
     const helpers = new Function('normalizeDeviceId', librarySource.slice(start, stop)
-        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces};')(normalizeDeviceId);
+        .replace(/^export /gm, '') + '\nreturn {codeExampleMachines, codeExampleSurfaces, codeExampleLanguages, codeExampleBasicProfile, matchesCodeExampleScope, groupCodeExamples};')(normalizeDeviceId);
     const examplesForCode = [
         {id: 'uno-basic', language: 'basic', devices: ['ARDUINO-UNO'], kind: 'circuit', source: 'PRINT 1'},
         {id: 'pico-basic', language: 'basic', machine: 'pico', kind: 'circuit', source: 'PRINT 2'},
@@ -74,14 +74,14 @@ const catalogRows = (source, {full = false, machine = 'arduino-uno', language = 
         {id: 'stage-basic', language: 'basic', surfaces: ['stage'], source: 'PRINT 3'}
     ];
     const context = {props: {locale: 'en'}, L: {noChips: 'Stage'},
-        selectedPicoBasicMachine: () => null,
+        selectedBasicProfile: () => null,
         state: {codeExampleLibrary: {...helpers, examplesForCode, existing: []},
             catalog: [{id: 'uno-catalog', devices: ['ARDUINO-UNO'], files: {program: 'program.bw', circuit: 'circuit.json'}}],
             ...filters}};
     const select = new Function('pickLocale', 'LANG_LABEL', 'DEVICE_CHIP_LABELS', 'DEVICE_BY_ID',
         'full', 'activeMachine', 'activeLanguage', body.slice(1, end) + '\nreturn visibleRows;');
     return select.call(context, locale => locale, {basic: 'BASIC', python: 'Python', pseudocode: 'Pseudocode'},
-        {}, {}, full, machine, language).map(example => example.id);
+        {}, {}, full, machine, language).map(group => group.variants[0].id);
 };
 
 const assertCatalogTargets = source => {
@@ -89,7 +89,7 @@ const assertCatalogTargets = source => {
     assert.deepEqual(catalogRows(source, {machine: 'pico'}), ['pico-basic']);
     assert.deepEqual(catalogRows(source, {machine: 'stage'}), ['stage-basic']);
     assert.deepEqual(catalogRows(source, {machine: 'unknown-target'}),
-        ['uno-basic', 'pico-basic', 'stage-basic'], 'a target without examples retains the explicit language fallback');
+        [], 'a target without examples leaves the scoped list empty');
     assert.deepEqual(catalogRows(source, {full: true}),
         ['uno-basic', 'pico-basic', 'uno-python', 'stage-basic', 'uno-catalog'],
         'the full library starts with all available targets and languages');
@@ -100,7 +100,7 @@ const assertCatalogTargets = source => {
     }}), ['uno-basic']);
 };
 
-test('Circuit examples stay general, while Code scopes examples with an explicit empty-target fallback', () => {
+test('Circuit examples stay general while Code keeps quick examples scoped to the chosen target', () => {
     const browser = code(read('bw-circuit-ui/components/ExamplesBrowser.jsx'));
     assert.ok(browser.length > 2000, 'the catalogue source did not load');
     assert.doesNotMatch(browser, /deviceCompat\s*\(|deviceCompatReason/);
@@ -108,18 +108,18 @@ test('Circuit examples stay general, while Code scopes examples with an explicit
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     assertCatalogTargets(importer);
     const picker = scopeAfter(importer, 'renderCatalogControl (full, activeMachine, activeLanguage)');
-    assert.match(picker, /this\.chooseCodeExample\(example, machine === 'stage' \? null : machine\)/);
+    assert.match(picker, /this\.chooseCodeExample\(variant, selectedMachine\)/);
     assert.match(picker, /onClick=\{\(\) => this\.openFullCatalog\(\)\}[\s\S]*bw-open-full-example-library/);
     const choose = scopeAfter(importer, 'async chooseCodeExample (example, selectedMachine)');
-    assert.match(choose, /this\.loadCatalogExample\(example, selectedMachine \|\| null, \{useAuthoredTarget: !selectedMachine\}\)/);
+    assert.match(choose, /this\.loadCatalogExample\(example, exampleMachine, \{useAuthoredTarget: !exampleMachine\}\)/);
     assert.doesNotMatch(importer, /data-testid="bw-catalog-device"/);
 });
 
-test('the actual catalog selector rejects lost machine scoping and lost empty-target fallback', () => {
+test('the actual catalog selector rejects lost machine and language scoping', () => {
     const importer = code(read('components/tw-pseudocode/pseudocode-importer.jsx'));
     for (const [before, after] of [
-        ['targets.includes(machine)', 'true'],
-        ['matches({requireMachine: false})', 'matches()']
+        ['machine, language, tags, basicProfile: quickProfile', 'machine: null, language, tags, basicProfile: quickProfile'],
+        ['machine, language, tags, basicProfile: quickProfile', 'machine, language: null, tags, basicProfile: quickProfile']
     ]) {
         assert.equal(importer.split(before).length, 2, 'the mutation must change one actual renderer expression');
         assert.throws(() => assertCatalogTargets(importer.replace(before, after)), assert.AssertionError);

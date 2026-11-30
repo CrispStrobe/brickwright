@@ -140,6 +140,27 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(title, 'Table worksheet');
 });
 
+test('selecting a fallback example never changes the active machine when the user cancels', async () => {
+    const prompts = [];
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: () => 'en', DEVICE_BY_ID: {'arduino-nano': {label: 'Arduino Nano'}},
+        confirmAsync: async prompt => { prompts.push(prompt); return false; }
+    });
+    const editor = new Editor();
+    editor.props = {dispatch: () => assert.fail('cancelled example changed the project title')};
+    editor.L = {noChips: 'Scratch stage'};
+    editor.codeDevice = () => 'arduino-nano';
+    const original = editor.state = {lang: 'cowgol', codeExampleLibrary: {
+        codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
+    }};
+    editor.setState = () => assert.fail('cancelled example changed Code state');
+    await editor.chooseCodeExample({id: 'cowgol-branch', title: 'Choose a response', language: 'cowgol',
+        source: 'bw_print_text("below limit");'}, null);
+    assert.equal(editor.state, original);
+    assert.equal(prompts.length, 1);
+    assert.match(prompts[0], /Scratch stage.*Arduino Nano/);
+});
+
 test('a Code target change releases the DOS runner and selects the Pico debugger', () => {
     const debugSource = readFileSync(new URL(
         '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');

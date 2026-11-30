@@ -37,7 +37,7 @@ test('every offered AVR Cowgol example compiles and writes the expected serial o
                 const artifact = await compileCowgol(example.source, target);
                 const chip = target === 'atmega168p' ? target : 'atmega328p';
                 const hex = new TextDecoder().decode(artifact.bytes);
-                const adapter = createAvr8jsAdapter({chip, program: parseIntelHex(hex, 0x8000)});
+                const adapter = createAvr8jsAdapter({chip, program: parseIntelHex(hex, chip === 'atmega168p' ? 0x4000 : 0x8000)});
                 let output = '';
                 adapter.onSerial(byte => { output += String.fromCharCode(byte); });
                 adapter.advanceNs(100_000_000);
