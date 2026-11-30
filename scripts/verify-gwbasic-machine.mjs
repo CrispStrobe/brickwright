@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {closeCodeActions, openCodeActions} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
@@ -84,15 +85,27 @@ try {
         await profilePage.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
         await profilePage.goto(url, {waitUntil: 'domcontentloaded'});
         await profilePage.getByRole('tab', {name: 'Code', exact: true}).click();
-        await profilePage.getByRole('button', {name: '📺 BAS', exact: true}).click();
+        const languageRow = profilePage.getByTestId('bw-lang-row');
+        await languageRow.waitFor();
+        const basicTab = languageRow.locator('[data-code-language-tab="basic"]');
+        if (await basicTab.isVisible()) await basicTab.click();
+        else {
+            await openCodeActions(profilePage);
+            const menu = profilePage.getByTestId('bw-code-actions-menu');
+            await menu.locator('summary').filter({hasText: /^Languages$/}).click();
+            await menu.getByRole('button', {name: 'BASIC', exact: true}).click();
+            await closeCodeActions(profilePage);
+        }
         const profile = profilePage.getByTestId('bw-basic-profile');
         const option = profile.locator('option[value="gwbasic-dos"]');
         if (!await profile.count()) {
-            await profilePage.getByTestId('bw-code-actions-trigger').click();
-            await profilePage.locator('summary').getByText('BASIC options', {exact: true}).click();
+            await openCodeActions(profilePage);
+            const menu = profilePage.getByTestId('bw-code-actions-menu');
+            await menu.locator('summary').filter({hasText: /^BASIC options$/}).click();
         }
         if (await option.isDisabled()) await profile.selectOption('__all_profiles__');
         await profile.selectOption('gwbasic-dos');
+        await closeCodeActions(profilePage);
         await typeIntoEditor(profilePage, '10 PRINT "GW BASIC PROFILE";6*7\n20 END');
         await profilePage.getByTitle('Go', {exact: true}).click();
         await waitForScreen(/GW BASIC PROFILE +42/, 90000, profilePage);
