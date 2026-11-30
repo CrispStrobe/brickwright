@@ -5230,7 +5230,7 @@ ${pseudo}`;
             }
             try {
                 const applied = await this.compile({strict: true, scratchExample: true});
-                if (applied?.isCurrent() && !applied.stc?.device) this.props.vm.greenFlag();
+                if (applied?.isCurrent() && !applied.stc?.device) this.props.vm.greenFlag({scratchStage: true});
             } catch { /* compile publishes the refusal with its line information. */ }
             return;
         }
@@ -7531,7 +7531,7 @@ ${pseudo}`;
             }
             if (applied.isCurrent()) {
                 this.props.vm.start();
-                this.props.vm.greenFlag();
+                this.props.vm.greenFlag({scratchStage: !device && !applied.stc?.device});
             }
         } catch (error) { this.setState({status: error.message}); }
     }

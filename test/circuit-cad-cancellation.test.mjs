@@ -102,6 +102,32 @@ test('CAD refuses an active BASIC circuit lease before stopping or changing its 
     } finally { delete f.runtime.bwCrispBasicSimulation; f.close(); }
 });
 
+test('Scratch stage Run bypasses saved CAD coupling even for the active design', t => {
+    const f = fixture(t);
+    try {
+        f.vm.greenFlag({scratchStage: true});
+        assert.equal(f.flags, 1);
+        assert.equal(f.api.state().phase, 'idle');
+        assert.equal(f.deadlines.size, 0);
+    } finally { f.close(); }
+});
+
+test('the global flag ignores another design’s connections and still starts coupling for the active design', t => {
+    const f = fixture(t);
+    try {
+        globalThis.__bwCad.editor.session.state.document.id = 'another-design';
+        f.vm.greenFlag();
+        assert.equal(f.flags, 1);
+        assert.equal(f.deadlines.size, 0);
+
+        globalThis.__bwCad.editor.session.state.document.id = f.config.cadDocumentId;
+        f.vm.greenFlag();
+        assert.equal(f.flags, 1);
+        assert.equal(f.api.state().phase, 'preparing');
+        assert.ok([...f.deadlines.values()].some(timer => timer.ms === 30000));
+    } finally { f.close(); }
+});
+
 test('progress events are throttled while synchronous status and Stop retain the latest readings', async t => {
     const f = fixture(t, {ready: true});
     try {
