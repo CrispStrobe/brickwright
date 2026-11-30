@@ -31,8 +31,12 @@ try {
     assert.equal(await terminal.count(), 0);
 
     if (hosted) await row.getByLabel('CP/M-65 ZIP').setInputFiles([]);
-    const drives = [['sdcard', 'SPI SD'], ['sdshield', 'Corsham DSK'], ['k1013', 'K-1013']];
-    for (const [id, label] of hosted ? drives.slice(0, 1) : drives) {
+    const drives = [
+        ['sdcard', 'SPI SD', 'spi-minimal.zip'],
+        ['sdshield', 'Corsham DSK', 'corsham-minimal.zip'],
+        ['k1013', 'K-1013', 'k1013-minimal.zip']
+    ];
+    for (const [id, label, hostedFile] of drives) {
         await row.getByLabel('CP/M-65 drive').selectOption(id);
         if (hosted) assert.equal(await run.isEnabled(), true);
         else await row.getByLabel('CP/M-65 ZIP').setInputFiles(join(archiveDirectory, 'kim-1-' + id + '.zip'));
@@ -41,7 +45,10 @@ try {
         assert.match(await row.getByRole('link', {name: 'upstream ZIP'}).getAttribute('href'),
             new RegExp('davidgiven/cpm65/releases/download/dev/kim-1-' + id + '[.]zip$'));
         if (hosted) {
-            const [response] = await Promise.all([page.waitForResponse(/\/kim1-cpm65\/spi-minimal[.]zip$/), run.click()]);
+            const [response] = await Promise.all([
+                page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/kim1-cpm65/' + hostedFile)),
+                run.click()
+            ]);
             assert.ok(response.ok(), 'Pinned remote CP/M-65 download failed');
         } else await run.click();
         await library.waitFor({state: 'hidden'});
@@ -66,7 +73,7 @@ try {
         await page.getByTitle('Stop', {exact: true}).click();
         await terminal.waitFor({state: 'hidden'});
         console.log(label + (hosted ? ' downloaded, booted, ran DIR and TYPE, and stopped.' : ' booted, listed the guest disk with DIR, and stopped.'));
-        if (!hosted && id !== 'k1013') await open();
+        if (id !== 'k1013') await open();
     }
     assert.deepEqual(errors, []);
 } catch (error) {

@@ -24,18 +24,18 @@ test('wrong profile and same-size corrupted archive fail before boot', async () 
 });
 
 
-test('only SPI has hosted media and a selected local file takes precedence', async t => {
-    const [spi, corsham, k1013] = kim1CpmProfiles;
+test('each drive has pinned hosted media and a selected local file takes precedence', async t => {
     const fetch = t.mock.method(globalThis, 'fetch', () => {
         throw new Error('unexpected download');
     });
-    assert.match(spi.hosted.url, /brickwright-media-lab\/[a-f0-9]{40}\/projects\/kim1-cpm65\/spi-minimal[.]zip$/);
-    assert.match(spi.hosted.sha256, /^[a-f0-9]{64}$/);
-    assert.equal(corsham.hosted, undefined);
-    assert.equal(k1013.hosted, undefined);
-    await assert.rejects(loadKim1CpmMedia(spi.id, new Blob(['bad ZIP'])), /pinned upstream ZIP/);
-    await assert.rejects(loadKim1CpmMedia(corsham.id), /pinned upstream ZIP/);
-    await assert.rejects(loadKim1CpmMedia(k1013.id), /pinned upstream ZIP/);
+    const names = ['spi-minimal.zip', 'corsham-minimal.zip', 'k1013-minimal.zip'];
+    for (const [index, profile] of kim1CpmProfiles.entries()) {
+        const url = new URL(profile.hosted.url);
+        assert.match(url.pathname, /^\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/kim1-cpm65\//);
+        assert.equal(url.pathname.split('/').at(-1), names[index]);
+        assert.match(profile.hosted.sha256, /^[a-f0-9]{64}$/);
+        await assert.rejects(loadKim1CpmMedia(profile.id, new Blob(['bad ZIP'])), /pinned upstream ZIP/);
+    }
     assert.equal(fetch.mock.callCount(), 0);
 });
 
