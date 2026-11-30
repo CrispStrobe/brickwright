@@ -18,7 +18,9 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {balancedFrom, scopeAfter} from './helpers/js-scope.mjs';
+import {ControllerPanel} from 'bw-board/controller.js';
+import {clearControllerPanel} from '../overlay/scratch-gui/src/lib/controller-inputs.js';
 
 const ROOT = join(import.meta.dirname, '..');
 const TAB = join(ROOT, 'overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -267,4 +269,64 @@ test('wired gallery boot errors are reported only for the circuit that is still 
     cancelled.cancel();
     cancelled.reject(new Error('late attachment failure'));
     assert.doesNotMatch(host.state.examplesError, /late attachment failure/);
+});
+
+
+function applyGalleryLayout(response, files = {controller: 'retro/controller.json'}, options) {
+    const source = readFileSync(TAB, 'utf8');
+    const signature = 'async applyControllerLayout (example, opts = {}) ';
+    const start = source.indexOf(signature);
+    assert.ok(start >= 0);
+    const body = balancedFrom(source, start + signature.length, '{', '}');
+    const apply = new Function('fetch', 'clearControllerPanel', `return async function (example, opts = {}) ${body};`)(
+        response, clearControllerPanel);
+    const panel = new ControllerPanel();
+    panel.addWidget('Previous reset', 'button', {toggle: true});
+    panel.bindToPart('Previous reset', 'reset');
+    panel.setHideBindings(true);
+    panel.setMode('play');
+    const stc = {controller: panel.toJSON()};
+    const host = {props: {vm: {runtime: {controllerPanel: panel, stc}}}};
+    return {panel, stc, result: apply.call(host, {files}, options)};
+}
+
+for (const [label, response, error] of [
+    ['missing file', async () => ({ok: false, status: 404}), /controller: HTTP 404/],
+    ['invalid layout', async () => ({ok: true, json: async () => ({widgets: {}})}), /controller layout/],
+    ['partial layout', async () => ({ok: true, json: async () => ({widgets: [
+        {name: 'New button', type: 'button'}, {name: 'New display', type: 'unavailable'}
+    ]})}), /Unknown widget type/]
+]) {
+    test(`a gallery Controller ${label} clears the old controls and saved layout`, async () => {
+        const {panel, stc, result} = applyGalleryLayout(response);
+        await assert.rejects(result, error);
+        assert.deepEqual(panel.getWidgetNames(), []);
+        assert.equal(panel.mode, 'edit');
+        assert.equal(panel.hideBindings, false);
+        assert.equal(stc.controller, undefined);
+    });
+}
+
+test('a required layout fetch failure leaves the existing Controller untouched', async () => {
+    const {panel, stc, result} = applyGalleryLayout(async () => ({ok: false, status: 404}), undefined, {required: true});
+    await assert.rejects(result, /HTTP 404/);
+    assert.deepEqual(panel.getWidgetNames(), ['Previous reset']);
+    assert.equal(stc.controller.widgets[0].name, 'Previous reset');
+});
+
+test('switching to an example without a Controller layout clears the saved layout', async () => {
+    const {panel, stc, result} = applyGalleryLayout(() => assert.fail('no file to fetch'), {});
+    assert.equal(await result, false);
+    assert.deepEqual(panel.getWidgetNames(), []);
+    assert.equal(stc.controller, undefined);
+});
+
+test('a valid gallery Controller layout replaces the old controls and enters Play', async () => {
+    const layout = {widgets: [{name: 'LCD', type: 'lcd', binding: {target: 'part', partId: 'lcd'}}], mode: 'play'};
+    const {panel, stc, result} = applyGalleryLayout(async () => ({ok: true, json: async () => layout}));
+    assert.equal(await result, true);
+    assert.deepEqual(panel.getWidgetNames(), ['LCD']);
+    assert.deepEqual(panel.getWidget('LCD').binding, {target: 'part', partId: 'lcd'});
+    assert.equal(panel.mode, 'play');
+    assert.equal(stc.controller, layout);
 });

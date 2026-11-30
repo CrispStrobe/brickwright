@@ -1904,30 +1904,39 @@ class CircuitTab extends React.Component {
         const runtime = this.props.vm && this.props.vm.runtime;
         const panel = runtime && runtime.controllerPanel;
         const path = example && example.files && example.files.controller;
+        const clearLayout = () => {
+            if (panel) {
+                clearControllerPanel(panel);
+                panel.setHideBindings?.(false);
+            }
+            if (runtime?.stc) delete runtime.stc.controller;
+        };
         if (!path) {
-            if (panel) clearControllerPanel(panel);
+            clearLayout();
             return false;
         }
-        const response = await fetch(`examples/${path}`);
-        if (!response.ok) {
-            if (opts.required) throw new Error(`controller: HTTP ${response.status}`);
-            return false;
+        try {
+            const response = await fetch(`examples/${path}`);
+            if (!response.ok) throw new Error(`controller: HTTP ${response.status}`);
+            const layout = await response.json();
+            if (!panel || !layout || !Array.isArray(layout.widgets)) {
+                throw new Error('controller layout is not available');
+            }
+            clearLayout();
+            for (const widget of layout.widgets) {
+                const added = panel.addWidget(widget.name, widget.type,
+                    widget.config || {}, widget.layout || {});
+                if (widget.binding) added.binding = {...widget.binding};
+            }
+            panel.setHideBindings?.(!!layout.hideBindings);
+            if (layout.mode) panel.setMode(layout.mode);
+            if (runtime.stc) runtime.stc.controller = layout;
+            return true;
+        } catch (error) {
+            // The gallery still opens the circuit when its optional faceplate fails.
+            if (!opts.required) clearLayout();
+            throw error;
         }
-        const layout = await response.json();
-        if (!panel || !layout || !Array.isArray(layout.widgets)) {
-            if (opts.required) throw new Error('controller layout is not available');
-            return false;
-        }
-        clearControllerPanel(panel);
-        for (const widget of layout.widgets) {
-            const added = panel.addWidget(widget.name, widget.type,
-                widget.config || {}, widget.layout || {});
-            if (widget.binding) added.binding = {...widget.binding};
-        }
-        panel.setHideBindings?.(!!layout.hideBindings);
-        if (layout.mode) panel.setMode(layout.mode);
-        if (runtime.stc) runtime.stc.controller = layout;
-        return true;
     }
 
     /** Program-only starters (currently LEGO) have no fictional circuit to load. */
@@ -2271,6 +2280,7 @@ class CircuitTab extends React.Component {
             // When a layout DID apply, surface it: dock the right pane on
             // the controller, else the shipped faceplate sits invisible
             // behind a toggle nobody knows to press.
+            let controllerError = null;
             try {
                 const applied = await this.applyControllerLayout(ex);
                 if (kim1Part) {
@@ -2297,6 +2307,7 @@ class CircuitTab extends React.Component {
                 }
                 if (applied || ex.files?.cp1 || kim1Part || microtronicPart) this.showControllerDock();
             } catch (e) {
+                controllerError = e.message;
                 console.warn('[brickwright] example controller layout failed', e);
             }
             // Stage gallery firmware on the board after the designer has loaded and
@@ -2360,10 +2371,12 @@ class CircuitTab extends React.Component {
                 panel: 'designer',
                 loadingExample: null,
                 stc: this.readStc(),
-                examplesError: programError ?
-                    `Opened the circuit for "${ex.id}", but its program did not load ` +
-                    `(${programError}), so there are no pins and no debugger.` :
-                    mediaError ? `Could not load firmware for "${ex.id}" (${mediaError}).` : null
+                examplesError: [
+                    programError && `Opened the circuit for "${ex.id}", but its program did not load ` +
+                        `(${programError}), so there are no pins and no debugger.`,
+                    mediaError && `Could not load firmware for "${ex.id}" (${mediaError}).`,
+                    controllerError && `Could not load the Controller for "${ex.id}" (${controllerError}).`
+                ].filter(Boolean).join(' ') || null
             };
             if (kim1Tape) await this.loadKim1TapeCircuit(circuitData, kim1Part.id, kim1Tape, nextState);
             else this.setState(nextState);
@@ -2377,7 +2390,7 @@ class CircuitTab extends React.Component {
             // from PIN lines. PART bindings drive pins without PIN lines.
             // Scolding either case was wrong (owner report, twice).
             const machineClass = prog && /^(eater6502|z80|zx48|zx128|6502|w65c02|i8086|8086|i8088|8088)$/.test(prog.device);
-            if (hasProgram && !pins && !programError && prog && !prog.hasPart && !machineClass) {
+            if (hasProgram && !pins && !nextState.examplesError && prog && !prog.hasPart && !machineClass) {
                 this.setState({examplesError:
                     `"${ex.id}" loaded, but its program declares no pins, so the ` +
                     'debugger stays hidden.'});
