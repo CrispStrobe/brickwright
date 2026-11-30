@@ -35,17 +35,22 @@ export const ackRouteAvailable = (lang, device) => {
     return Boolean(route && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
 };
 
+export const ackInAppRoutes = lang => Object.values(ACK_PLATFORMS)
+    .filter(({device}) => ackRouteAvailable(lang, device)).map(({device}) => ackRouteFor(lang, device));
+
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 export async function compileAck (source, route, {fetcher = globalThis.fetch, url = endpoint, signal} = {}) {
     const expected = route && ackRouteFor(route.lang, route.device);
     if (!url || !remoteToolchainsAllowed() || !expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
-    if (new TextEncoder().encode(source).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const {language, platform, cpu, abi} = expected;
+    // The BASIC scanner needs an end-of-line token even on the final editor line.
+    const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
+    if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const response = await fetcher(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
-        body: JSON.stringify({source, language, platform})
+        body: JSON.stringify({source: text, language, platform})
     });
     let result;
     try {

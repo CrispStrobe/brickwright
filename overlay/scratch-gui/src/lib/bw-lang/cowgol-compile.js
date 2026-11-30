@@ -17,6 +17,9 @@ const hostedCowgolAvailable = target =>
 export const cowgolCompilerAvailable = target => Boolean(target && (
     defaultCowgolLocalCompiler()?.supports(target) || hostedCowgolAvailable(target)
 ));
+export const COWGOL_IN_APP_TARGETS = Object.freeze(['z80-cpm', 'i8080-cpm']);
+export const cowgolInAppAvailable = target => COWGOL_IN_APP_TARGETS.includes(target) && cowgolCompilerAvailable(target);
+
 export const COWGOL_COMPILE_TARGETS = Object.freeze({
     'z80-cpm': {format: 'bin', toolchain: 'cowgol-cpmz', filename: 'program.com', maxBytes: 0xcf00},
     'i8080-cpm': {format: 'bin', toolchain: 'cowgol-cpm', filename: 'program.com', maxBytes: 0xcf00},
