@@ -854,9 +854,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             const kim1Tape = await readKim1LibraryTape(item);
                                                             return onOpenExample('kim1-wired-io', false, {kim1Tape});
                                                         }
-                                                        const build = item.freedosGuest || item.localFloppy || item.kim1Basic || item.code?.compilerTarget === 'i8086-smallc'
-                                                            ? new AbortController() : null;
-                                                        if (build) mediaLaunch.current = build;
+                                                        const build = new AbortController();
+                                                        mediaLaunch.current = build;
                                                         try {
                                                             if (item.kim1Basic) {
                                                                 const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
@@ -901,14 +900,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                     : await item.freedosGuest(floppy, build.signal, archive, ...extras);
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
-                                                            const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
-                                                            if (build?.signal.aborted) return false;
-                                                            return await onRun(config, {code, signal: build?.signal});
+                                                            const {signal} = build;
+                                                            const [config, code] = await Promise.all([
+                                                                openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
+                                                            ]);
+                                                            signal.throwIfAborted();
+                                                            return await onRun(config, {code, signal});
                                                         } catch (error) {
-                                                            if (build?.signal.aborted) return false;
+                                                            if (build.signal.aborted) return false;
                                                             throw error;
                                                         } finally {
-                                                            if (build && mediaLaunch.current === build) mediaLaunch.current = null;
+                                                            if (mediaLaunch.current === build) mediaLaunch.current = null;
                                                         }
                                                     })}>
                                                     {t('run')}
