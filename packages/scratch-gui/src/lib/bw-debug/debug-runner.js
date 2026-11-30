@@ -66,7 +66,7 @@ import {createDebugRecorder} from './recorder.js';
 // The run board is resolved the same way for the debugger and the MicroPython
 // simulator Run — one copy of the phantom-inferred-bench rejection.
 import {resolveNetlist} from './resolve-netlist.js';
-import {stcFirmwareConfig} from '../bw-asm/stc-image.js';
+import {load8051Hex, stcFirmwareConfig} from '../bw-asm/stc-image.js';
 import {logicalTimeDomain} from 'bw-board/instruction-debug-events.js';
 import {createHaltOccurrenceLedger} from './halt-occurrence-ledger.js';
 import {createForkRecordingStore} from './fork-recording-store.js';
@@ -1841,10 +1841,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
                 : Array.from(String(data), ch => ch.charCodeAt(0) & 0xff));
         }
 
-        // ccall marshals the string itself. Nothing here may touch a heap view:
-        // no emu8051 build exports one (debugger-ui.md §7b).
-        const loaded = wasm.ccall('emu_load_hex', 'number', ['string', 'number'],
-            [built.hex, built.hex.length]);
+        const loaded = load8051Hex(wasm, built.hex);
         // Handwritten assembly may legitimately begin with NOPs. Check the
         // loader's result instead of treating three zero opcodes as an error.
         if (loaded !== 0) throw new Error(`The 8051 image could not be loaded (${loaded})`);

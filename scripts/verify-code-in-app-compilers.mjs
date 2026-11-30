@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {ackAvailableRoutes} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
@@ -33,7 +34,7 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             const picker = page.getByTestId('bw-code-target-dialog');
             const choices = picker.getByRole('combobox');
             const ids = await choices.locator('option:not([disabled])').evaluateAll(options => options.map(option => option.value));
-            assert.deepEqual(ids.sort(), ['', 'i8086', 'z80']);
+            assert.deepEqual(ids.sort(), [...new Set(['', ...ackAvailableRoutes('pascal').map(route => route.device)])].sort());
             await choices.selectOption({label: 'None / In-app (Scratch stage)'});
             await picker.getByRole('button', {name: 'Continue'}).click();
             await page.waitForFunction(() =>

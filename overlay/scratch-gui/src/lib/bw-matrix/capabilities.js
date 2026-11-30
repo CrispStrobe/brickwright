@@ -93,6 +93,7 @@ export const ARTEFACTS = Object.freeze([
     'py', // MicroPython / CircuitPython source
     'bas', // BASIC text typed into a ROM interpreter
     'com', // DOS .COM program
+    'exe', // DOS MZ executable
     'cpm', // CP/M-80 (Z80) .COM program, run on the CP/M BDOS service layer
     'elf', // RISC-V ELF object/executable, loaded + relocated by the rv32 ELF loader
     'img', // bootable 1.44M floppy image (a .COM wrapped in a boot sector)
@@ -208,6 +209,7 @@ export const DEVICE_GROUP_CORE = Object.freeze({
     'Z80': 'z80',
     'RISC-V': 'riscv32',
     '8086': 'i8086',
+    '80386': 'i80386',
     'MicroPython': 'micropython',
     'Arcade & SAMD51': 'samd51'
 });
@@ -410,6 +412,11 @@ export const DEVICES = Object.freeze([
                 'another emulator. Boots in lite\'s own vendored 8086 + committed BIOS ' +
                 '(test/i8086-export.test.mjs); a second, INDEPENDENT emulator is declared, not measured.'
         })]
+    }),
+    dev('i80386', 'Intel 80386 (AT bench)', '80386', 'i80386', {
+        pickerEmulator: 'i80386',
+        sim: [eng('i80386', ['exe', 'img'], {note: 'FreeDOS/VGA guest with DPMI for protected-mode executables'})],
+        silicon: []
     }),
     // Moved here from DEVICE_GROUPS in pseudocode-importer.jsx (T7): the picker is derived
     // from this table now, so the reason two ids share one path belongs beside them.
@@ -792,6 +799,13 @@ export const CELLS = Object.freeze({
             lowered: [via('asm')]
         },
         micropython: {native: no('no-port', 'no MicroPython for the 8086'), lowered: [via('asm'), via('c')]}
+    },
+    i80386: {
+        ...Object.fromEntries(LANGUAGES.map(({id}) => [id, {
+            native: id === 'pseudocode' ? AST : no('no-port', 'the 386 bench uses DOS guest-specific Code profiles'),
+            lowered: []
+        }])),
+        c: {native: shipped('exe', 'ACK C (WASM) · FreeDOS 386', 'local'), lowered: []}
     },
     // RISC-V: two local roads, both measured in bw-board (riscv-asm.test.mjs
     // runs assembled programs on the core; riscv-cc-wasm.test.mjs compiles C

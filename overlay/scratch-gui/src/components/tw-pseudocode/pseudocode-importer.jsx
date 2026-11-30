@@ -53,7 +53,7 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
-    ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+    ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -5856,7 +5856,7 @@ ${pseudo}`;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
-            return this.setDevice(device || null, {freshLanguage: 'pseudocode'});
+            return this.setDevice(device || null, {freshLanguage: device === 'i80386' ? 'c' : 'pseudocode'});
         }
         return this.setDevice(device);
     }
@@ -7414,10 +7414,21 @@ ${pseudo}`;
         try {
             const bytes = await compileAck(source, route, {signal: build.signal});
             if (!current()) return;
+            const format = ackArtifactFormat(route);
+            const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
-                await downloadBlob(`ack-${route.platform}.${ackArtifactFormat(route)}`, new Blob([bytes], {type: 'application/octet-stream'}));
+                await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
+            } else if (route.guest) {
+                this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
+                const {downloadAckFreedosGuest} = await import('../../lib/bw-lang/ack-freedos.js');
+                if (!current()) return;
+                const {config, fetcher} = await downloadAckFreedosGuest(image, build.signal);
+                if (!current()) return;
+                await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: selection});
+            } else if (format === 'ihx') {
+                this.deliverAssembly(ackFirmware(route, image, this.currentStc()?.clock), null, '');
             } else {
-                await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes}), isCurrent: current,
+                await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
                     signal: build.signal, codeRoute: selection});
             }
             if (current()) this.setState({status: ''});
