@@ -2,8 +2,9 @@
 
 Owner: Codex, branch fix/code-guest-qualification. Status: CLAIM.
 
-Scope: existing 386 language-matrix expectations and the CrispBASIC
-focused test harness, which fail before the CP/M-65 Code changes.
+Scope: existing 386 language-matrix expectations, the CrispBASIC
+focused test harness, and the CP1 example-load fixture. These checks
+fail before the CP/M-65 Code changes.
 Production editor behavior and gallery assets are outside this scope.
 
 Worktree: bw-code-baseline-qualification.WU0buh.
