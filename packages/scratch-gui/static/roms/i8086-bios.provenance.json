@@ -22,7 +22,7 @@
     "path": "node_modules/bw-board/src/i8086-asm.js",
     "sha256": "3270c33885fbb6524ceaa727a1600570fe974e0bb4bc3488d1ecda894fdb0841"
   },
-  "pinAtBuild": "f2afb7e3991f194d458fd9ddf37b9ad0ca05b921",
+  "pinAtBuild": "9c0989461000c6413a2e08b37ff023953ca71409",
   "ancestorOfPinAtBuild": true,
   "behindPinBy": 0
 }

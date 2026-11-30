@@ -395,11 +395,16 @@ function checkDawnRadio (circuit) {
     circuit.setControl('ldr_13', 1);
     advanceMs(board, 25);
     const lit = board.buzzerTone('earphone_11');
+    circuit.setControl('ldr_13', 0);
+    advanceMs(board, 25);
+    const after = board.buzzerTone('earphone_11');
     const checks = [
         {check: 'the radio is silent in the dark and draws less than 1 µA at the receiver transistor',
             observed: dark, ok: !dark.tone.on && dark.collectorAmps < 1e-6},
         {check: 'light starts the audible 400 Hz station tone',
-            observed: lit, ok: lit.on && !lit.noise && Math.abs(lit.hz - 400) <= 8 && lit.amps > 0.0002}
+            observed: lit, ok: lit.on && !lit.noise && Math.abs(lit.hz - 400) <= 8 && lit.amps > 0.0002},
+        {check: 'removing the light silences the earphone within 25 ms',
+            observed: after, ok: !after.on && after.level === 0}
     ];
     return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
 }
