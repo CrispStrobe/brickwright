@@ -4,12 +4,18 @@ import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../bw-lang/cowgol-
 
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
 
+export const gwBasicProfile = {
+    id: 'gwbasic-dos', device: 'i8086', dialect: 'ms', standalone: true,
+    guestLibrary: 'gwbasic-dos'
+};
+
 const basicProfiles = [
     {id: 'bbc', device: 'z80', dialect: 'bbc'},
     {id: 'ms', device: 'eater6502', dialect: 'ms'},
     {id: 'i8086', device: 'i8086', dialect: 'ms'},
     {id: 'i8086-dos', device: 'i8086', dialect: 'ms'},
     {id: 'i8086-ubasic', device: 'i8086', dialect: 'ms'},
+    gwBasicProfile,
     {id: 'pico-bbcbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040'},
     {id: 'pico-piccolo', device: 'pico', dialect: 'piccolo', media: 'piccolobasic-rp2040', standalone: true},
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},

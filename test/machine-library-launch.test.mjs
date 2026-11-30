@@ -7,6 +7,8 @@ import {readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/loca
 import {readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machines/freedos-guest.js';
 import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
+import {basicProfileCompatible, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
@@ -560,6 +562,12 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
     const item = libraryMedia.find(entry => entry.id === 'gwbasic-dos');
     assert.equal(item.machine, 'i8086');
     assert.match(item.revision, /^[a-f0-9]{40}$/);
+    const {basicProfileFor, basicProfileCompatible, standaloneBasicDrafts} =
+        await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
+    assert.equal(basicProfileFor('i8086', item.id), gwBasicProfile);
+    assert.equal(basicProfileCompatible(gwBasicProfile, 'i80386'), false);
+    assert.deepEqual(standaloneBasicDrafts({[item.id]: '10 PRINT 91'}), {[item.id]: '10 PRINT 91'});
+    assert.equal(typeof item.codeFromFloppy, 'function');
     const manifestUrl = new URL('brickwright-media.json', libraryLicenseUrl(item));
     const bytes = new Uint8Array(720 * 1024);
     const image = {url: 'gwbasic-720.img', sha256: await sha256Hex(bytes)};
@@ -573,12 +581,79 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
         assert.equal(String(url), new URL(image.url, manifestUrl).href);
         return new Response(bytes);
     });
+    const disk = await loadLibraryFloppy({...item, localFloppy: {...item.localFloppy, sha256: image.sha256}});
+    const {detail} = await runMachineConfig(disk.config, {fetcher: disk.fetcher, dispatch () {}});
+    assert.deepEqual(detail.bytes, bytes);
     const config = await openLibraryMedia(item);
-    const {detail} = await runMachineConfig(config, {dispatch () {}});
     assert.equal(detail.kind, 'i8086');
     assert.equal(detail.slotId, 'floppy');
     assert.deepEqual(detail.geometry, geometry);
     assert.equal(detail.widgets[0].source, 'video');
     bytes[100] = 1;
     await assert.rejects(runMachineConfig(config, {dispatch () { assert.fail('Tampered disk was dispatched'); }}), /sha256 mismatch/);
+});
+
+test('Code runs the GW-BASIC profile and discards an obsolete floppy download', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const methods = ['selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
+        'async runBasic () {', 'async runGuestBasic (source, profile) {']
+        .map(signature => codeEditorMethod(source, signature)).join('\n');
+    const calls = [];
+    const config = {};
+    const disk = {};
+    const item = {id: gwBasicProfile.guestLibrary, codeFromFloppy (media) {
+        assert.equal(media, disk);
+        return {rebuild: (text, signal) => {
+            assert.equal(signal.aborted, false);
+            calls.push(text);
+            return {config, fetcher: () => ({bytes: new Uint8Array()})};
+        }};
+    }};
+    let finishDownload;
+    const Editor = codeDocumentEditorClass(source, methods, {
+        basicProfileCompatible,
+        remoteMachineImagesAllowed: () => true,
+        libraryMedia: [item],
+        loadLibraryFloppy: (selection, local, signal) => {
+            assert.equal(selection, item);
+            assert.equal(local, null);
+            assert.equal(signal.aborted, false);
+            return new Promise(resolve => { finishDownload = () => resolve(disk); });
+        },
+        setCircuitView: view => calls.push(view.dock),
+        runMachineConfig: async (machine, {isCurrent, signal}) => {
+            assert.equal(machine, config);
+            assert.equal(isCurrent(), true);
+            assert.equal(signal.aborted, false);
+        }
+    });
+    const editor = new Editor();
+    editor.state = {lang: 'basic', basicProfile: 'crispbasic', basicEngine: 'crispbasic', buffers: {pseudocode: ''}};
+    editor.props = {vm: {}};
+    editor.L = {basicLoading: 'Loading'};
+    editor.setState = (update, callback) => {
+        Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        callback?.();
+    };
+    editor.selectBasicProfile(gwBasicProfile.id);
+    assert.equal(editor.state.basicProfile, 'crispbasic');
+    editor.selectBasicProfile('__all_profiles__');
+    editor.selectBasicProfile(gwBasicProfile.id);
+    assert.equal(editor.selectedBasicProfile(), gwBasicProfile);
+    assert.equal(editor.codeDevice(), 'i8086');
+    let listing = '10 PRINT 140';
+    editor.activeCode = () => listing;
+    const run = editor.runBasic();
+    assert.equal(editor.state.busy, true);
+    finishDownload();
+    await run;
+    assert.deepEqual(calls, [listing, 'controller']);
+    assert.equal(editor.state.busy, false);
+    const obsolete = editor.runBasic();
+    listing = '10 PRINT 42';
+    finishDownload();
+    await obsolete;
+    assert.deepEqual(calls, ['10 PRINT 140', 'controller']);
+    assert.equal(editor.state.busy, false);
 });

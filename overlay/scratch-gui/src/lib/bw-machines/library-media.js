@@ -10,6 +10,8 @@ import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gif
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
+import {gwBasicProfile} from '../bw-matrix/code-languages.js';
+import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
@@ -33,7 +35,7 @@ const mediaInfo = makeT({
     en: {mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
-        gwBasic: 'Wait for Ok in Controller. Enter 20 FOR I=1 TO 7 and RUN to change the result from 91 to 140.',
+        gwBasic: 'Edit the numbered sample in BAS and run it. The program and the interactive Ok prompt appear in Controller.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
@@ -47,7 +49,7 @@ const mediaInfo = makeT({
     de: {mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
-        gwBasic: 'Warte im Controller auf Ok. Gib 20 FOR I=1 TO 7 und RUN ein, um das Ergebnis von 91 auf 140 zu ändern.',
+        gwBasic: 'Bearbeite das nummerierte Beispiel in BAS und führe es aus. Das Programm und die interaktive Ok-Eingabe erscheinen im Controller.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
@@ -106,6 +108,10 @@ const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', licens
             archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
                 member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
 
+const gwBasicMedia = {id: gwBasicProfile.guestLibrary, title: 'GW-BASIC (FreeDOS XT)', machine: gwBasicProfile.device,
+    license: 'MIT interpreter and sample; GPL FreeDOS components', licenseFile: 'README.md', infoKey: 'gwBasic',
+    revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'};
+
 export const libraryMedia = [
     {id: 'forth-cpm', title: mediaInfo('en', 'forthCpm'), titleKey: 'forthCpm', machine: 'z80', license: 'MIT'},
     {id: 'cpm-software', title: mediaInfo('en', 'sieve'), titleKey: 'sieve', machine: 'z80', license: 'BSD-2-Clause',
@@ -123,9 +129,10 @@ export const libraryMedia = [
     {id: 'small-c', title: 'Small-C 2.5 (DOS)', machine: 'i8086', license: 'LicenseRef-Public-Domain',
         licenseFile: 'PUBLIC-DOMAIN.txt', infoKey: 'smallC', revision: '925c5b12902867b3cd6c87b2450a7183c9db8848',
         code: {language: 'c', path: 'samples/demo.c', compilerTarget: 'i8086-smallc'}},
-    {id: 'gwbasic-dos', title: 'GW-BASIC (FreeDOS XT)', machine: 'i8086',
-        license: 'MIT interpreter and sample; GPL FreeDOS components', licenseFile: 'README.md', infoKey: 'gwBasic',
-        revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'},
+    {...gwBasicMedia, codeFromFloppy: gwBasicCode,
+        localFloppy: {name: 'gwbasic-720.img', file: 'gwbasic-720.img', cylinders: 80,
+            url: new URL('gwbasic-720.img', mediaDirectory(gwBasicMedia)).href,
+            sha256: '2812409a9422de4fa86ddfa3ab3533aac07c20fe817d59c4cb0e1b9446822eeb'}},
     {id: 'freedos-xt', project: 'dos-guest-media', revision: freedosBootRevision, title: 'FreeDOS 1.4 (XT)',
         machine: 'i8086', license: 'GPL-2.0-or-later', licenseFile: 'README.md', infoKey: 'freedosXt',
         localFloppy: {name: 'freedos-720.img', file: guestWebMedia.freedos720.file, url: guestWebMedia.freedos720.url,

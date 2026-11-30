@@ -14,6 +14,7 @@ on:
           - dojs-machine
           - gifsicle-machine
           - grafx2-machine
+          - gwbasic-machine
           - i80386-data-disk
           - imgedit-machine
           - ldebug-machine
@@ -117,6 +118,9 @@ jobs:
               ;;
             grafx2-machine)
               node scripts/verify-grafx2-machine.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" "$BW_MACHINE_MEDIA_DIR/grafx2.zip" "$BW_MACHINE_MEDIA_DIR/cwsdpmi.zip" "$BW_MACHINE_MEDIA_DIR/djgpp205.zip" "$BW_MACHINE_MEDIA_DIR/cutemouse.zip" 2>&1 | tee "$EVIDENCE/proof.log"
+              ;;
+            gwbasic-machine)
+              node scripts/verify-gwbasic-machine.mjs "$PROOF_URL" 2>&1 | tee "$EVIDENCE/proof.log"
               ;;
             i80386-data-disk)
               node scripts/verify-i80386-data-disk.mjs "$PROOF_URL" "$BW_MACHINE_MEDIA_DIR/freedos14.zip" 2>&1 | tee "$EVIDENCE/proof.log"

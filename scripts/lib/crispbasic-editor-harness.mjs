@@ -43,21 +43,21 @@ export function createCrispBasicEditorHarness(sourceText) {
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
-        "                        {ackRouteAvailable(this.state.lang, codeDevice) && <React.Fragment>");
+        "                        {isAckSourceLanguage(this.state.lang) &&");
     const circuitControls = extract(sourceText,
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
         '                {!this.standaloneBasicProfile() && <label');
     const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
-    const guestBasicProfile = extract(sourceText, '        const mikeosBasic = ', '\n');
+    const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
-import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable} from '/test-gui/lib/crispbasic-compiler.js';
+import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
 import VduTerminal from '/terminal.js';
-import {basicProfileFor, basicProfilesFor, hiddenCodeDrafts, standaloneBasicDrafts}
+import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
 import {createCodeDocument, editCodeDocument, selectCodeDocumentLanguage, addCodeProjection,
     restoreCodeDocumentState, codeTargetFromSource, OWNED_CONSOLE_EXECUTION}
