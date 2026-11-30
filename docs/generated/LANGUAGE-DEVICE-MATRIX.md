@@ -48,8 +48,8 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:modula2 |
 | ACK BASIC | DOS 8086 | Native .COM | Qualified ACK endpoint · msdos86:basic |
 | ACK BASIC | None / In-app | DOS 8086 console | Qualified ACK endpoint · msdos86:basic |
-| ACK C | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:c |
-| ACK C | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:c |
+| ACK C | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK Pascal | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:pascal |
 | ACK Pascal | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:pascal |
 | ACK Modula-2 | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:modula2 |
@@ -100,8 +100,8 @@ question from whether the row agrees with the code.
 | CrispBASIC → C89 | BK DX-DOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target bk10dx |
 | CrispBASIC → C89 | Atari TOS | Generate C for a native build | Built-in source compiler · crispbasic compile --target ataritos |
 | CrispBASIC → C89 | Amiga CP/M-68K | Generate C for a native build | Built-in source compiler · crispbasic compile --target amigacpm |
-| CrispBASIC → C89 | CP/M (8080) | Run native .COM | Qualified ACK CP/M C endpoint |
-| CrispBASIC → C89 | None / In-app | 8080 CP/M console | Qualified ACK CP/M C endpoint |
+| CrispBASIC → C89 | CP/M (8080) | Run native .COM | Packaged ACK WASM compiler |
+| CrispBASIC → C89 | None / In-app | 8080 CP/M console | Packaged ACK WASM compiler |
 | CrispBASIC → C99 | Arduino Uno / ATmega328P | Run AVR firmware | Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT) |
 
 The Code matrix reports availability for the running build. Hosted ACK profiles
@@ -236,7 +236,7 @@ comma-separated list of qualified compiler targets).
 
 ## Oracles the tiers rest on (bw-board census at the pinned sha)
 
-Joined from `docs/generated/bw-board-census.json` (bw-board `f5128acc4`, read 2026-11-30).
+Joined from `docs/generated/bw-board-census.json` (bw-board `f2afb7e39`, read 2026-11-30).
 **standing** = bw-board's CI runs the oracle on every push (the census reports bw-board's gates only — a cell whose
 standing check lives in lite's own CI, like the labwired heavy tier, says so in its row); **recorded** = measured once
 on the box the census was read on; **absent** = not present there; a **service** row is reachability, never probed.

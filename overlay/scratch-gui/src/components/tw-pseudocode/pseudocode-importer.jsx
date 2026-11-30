@@ -51,10 +51,10 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {compilerMatrix} from '../../lib/bw-matrix/compiler-routes.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackUsesPackagedCompiler, compileAck, ackMachineConfig,
     isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
-import {picoBasicCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
+import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
 import {forthProgramToC} from '../../lib/bw-lang/forth-target-c.js';
 import {fetchTclProgramC} from '../../lib/bw-lang/tcl-target-c.js';
@@ -7841,6 +7841,16 @@ ${document.code}` : document.code;
         return null;
     }
 
+    basicProfileLabel (id) {
+        if (id === gwBasicProfile.id) return libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary).title;
+        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
+            crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
+            'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
+            'pico-crispbasic': 'CrispBASIC (PicoBB)',
+            'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
+        return basicProfileLabels[id] || id;
+    }
+
     basicGenerationPlaceholder (text) {
         // This is an explanatory failure buffer, not an empty BASIC program.
         // Whitespace edits (or a saved/reopened buffer) must not clear refusal;
@@ -7866,7 +7876,7 @@ ${document.code}` : document.code;
         const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
             ? profile.device : null;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
-        this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false,
+        this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false, picoBasicMachine: null,
             basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
             basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
     }
@@ -7945,7 +7955,7 @@ ${document.code}` : document.code;
         if (this.state.busy || this._picoBasicClosing) return;
         let commands;
         try {
-            commands = picoBasicCommands(this.activeCode(), profile.dialect);
+            commands = picoBasicProfileCommands(this.activeCode(), profile);
         } catch (error) {
             this.setState({status: error.message});
             return;
@@ -8976,6 +8986,14 @@ ${document.code}` : document.code;
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
+        const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
+        const exampleProfile = library.codeExampleBasicProfile(example);
+        if (exampleProfile && selectedProfile && exampleProfile !== selectedProfile.id) {
+            const profile = this.basicProfileLabel(exampleProfile);
+            const prompt = locale === 'de' ? `„${title}“ benötigt das Profil ${profile}. Profil wechseln und Beispiel laden?` :
+                `“${title}” uses the ${profile} profile. Switch profiles and load the example?`;
+            if (!await confirmAsync(prompt) || this._unmounted) return;
+        }
         this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false, codeExampleTitle: title});
         try {
             if (example.origin === 'bundled' || example.files?.program) {
@@ -9019,8 +9037,13 @@ ${document.code}` : document.code;
             if (this._unmounted) return;
             const {language, source} = example;
             const available = library.codeExampleMachines(example);
-            const machine = available.includes(selectedMachine) ? selectedMachine : example.machine || null;
-            const standalone = language === 'basic' && basicProfileFor(machine, example.profile)?.standalone;
+            const standaloneExample = language === 'basic' && !available.length && !example.machine &&
+                selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
+            const machine = available.includes(selectedMachine) || standaloneExample ? selectedMachine : example.machine || null;
+            const activeProfile = language === 'basic' && selectedProfile &&
+                basicProfilesFor(machine).some(profile => profile.id === selectedProfile.id) ? selectedProfile.id : null;
+            const profileId = exampleProfile || activeProfile || 'crispbasic';
+            const standalone = language === 'basic' && basicProfileFor(machine, profileId)?.standalone;
             const libraryProgram = this.state.libraryProgram?.language === language ? this.state.libraryProgram : null;
             this.leaveCardiac();
             this.leaveCp1();
@@ -9028,7 +9051,7 @@ ${document.code}` : document.code;
             this._lastCatalogExample = null;
             delete window.__bwExampleBench;
             this.publishGameControls(null);
-            if (this.state.picoBasicMachine && (machine !== 'pico' || example.profile !== this.state.picoBasicMachine.profile.id)) {
+            if (this.state.picoBasicMachine && (machine !== 'pico' || profileId !== this.state.picoBasicMachine.profile.id)) {
                 this.setState({picoBasicMachine: null});
             }
             if (isDosSourceLanguage(language)) {
@@ -9037,14 +9060,14 @@ ${document.code}` : document.code;
                 this.props.dispatch(setProjectTitle(title));
                 return;
             }
-            const options = {basicProfile: example.profile || 'crispbasic', basicLineNumbers: /^\s*\d+\s/m.test(source)};
+            const options = {basicProfile: profileId, basicLineNumbers: /^\s*\d+\s/m.test(source)};
             const document = createCodeDocument({lang: language, code: source, target: machine,
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
             const editor = this.codeDocumentState(document);
             this.setState({
-                ...editor, ...(standalone && {buffers: {...editor.buffers, [example.profile]: source}}),
+                ...editor, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
-                basicProfileDevice: example.profile ? machine : null,
+                basicProfileDevice: language === 'basic' && (exampleProfile || activeProfile) ? machine : null,
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
@@ -9087,6 +9110,7 @@ ${document.code}` : document.code;
         const machine = full ? catalogMachineFilter || '' : activeId;
         const language = full ? catalogLanguageFilter || '' : activeLanguage;
         const tags = full ? catalogSurfaceFilters || [] : [];
+        const quickProfile = !full && language === 'basic' ? this.selectedBasicProfile()?.id : null;
         const names = {stage: this.L.noChips, 'kosmos-cp1': 'Kosmos CP1', kim1: 'KIM-1', cardiac: 'CARDIAC',
             microtronic: 'Busch Microtronic', rcx: 'LEGO RCX', blocks: 'Blocks'};
         const machineLabel = id => names[id] || DEVICE_CHIP_LABELS[id] || DEVICE_BY_ID[id]?.label || id;
@@ -9096,6 +9120,7 @@ ${document.code}` : document.code;
         const title = example => typeof example.title === 'string' ? example.title :
             example.title?.[locale] || example.title?.en || example.id;
         const getMachines = example => library.codeExampleMachines(example);
+        const getProfile = example => library.codeExampleBasicProfile(example);
         const getLanguages = example => example.language ? [example.language] :
             example.files?.program ? ['pseudocode'] : [];
         const available = library ? [
@@ -9114,8 +9139,9 @@ ${document.code}` : document.code;
             return (!requireMachine || !machine || (machine === 'stage' ? stage : targets.includes(machine))) &&
                 (!language || getLanguages(example).includes(language)) &&
                 tags.every(tag => surfaces.includes(tag)) &&
-                (full || !this.selectedPicoBasicMachine() || example.profile === this.selectedPicoBasicMachine().profile.id) &&
-                (!query || [title(example), example.id, ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
+                (!quickProfile || !getProfile(example) || getProfile(example) === quickProfile) &&
+                (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
+                    ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));
         });
         const scopedRows = matches();
@@ -9131,6 +9157,9 @@ ${document.code}` : document.code;
                 data-testid="bw-open-full-example-library" data-overflow-action>
                 <Icon name="open" />{label}<Icon name="chevronRight" size={12} />
             </button>}
+            {quickProfile && <small style={{padding: '0 8px', color: '#475569'}}>
+                {local('Examples for', 'Beispiele für')} {this.basicProfileLabel(quickProfile)}
+            </small>}
             <input type="search" autoFocus={full} value={exampleFilter || ''}
                 onChange={event => this.setState({exampleFilter: event.target.value, catalogLimit: 48})}
                 placeholder={this.L.searchExamples} aria-label={this.L.searchExamples}
@@ -9172,7 +9201,8 @@ ${document.code}` : document.code;
                     title={this.L.catalogUnavailable(codeExampleLibraryError)}>{this.L.examplesRetry}</button> :
                     !library ? this.L.catalogLoading : visibleRows.length ? visibleRows.map(example => {
                         const subtitle = full && [
-                            ...getLanguages(example).map(languageLabel), ...getMachines(example).slice(0, 1).map(machineLabel),
+                            ...getLanguages(example).map(languageLabel), getProfile(example) && this.basicProfileLabel(getProfile(example)),
+                            ...getMachines(example).slice(0, 1).map(machineLabel),
                             ...library.codeExampleSurfaces(example).map(id => surfaceNames[id])
                         ].filter(Boolean).join(' · ');
                         return <button key={example.key || `${example.language || 'catalog'}:${example.id}`} type="button"
@@ -9292,7 +9322,7 @@ ${document.code}` : document.code;
         const summary = !machine && device && matrixSummary(lang, device, locale);
         const standalone = this.standaloneBasicProfile();
         const notes = {
-            crispbasic: local('CrispBASIC on the Pico: unmodified PicoBB runs your program with the portable PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay and FNmillis library typed in after it (lines 65280 and up). Pins are GPIO numbers GP2-GP22 and GP25-GP28; GP0/GP1 are the console UART. Errors inside the library report its line number.',
+            crispbasic: local('CrispBASIC on Pico uses the PicoBB BBC BASIC firmware. Programs that call PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay or FNmillis load the portable library at lines 65280 and up. Pins are GPIO numbers GP2-GP22 and GP25-GP28; GP0/GP1 are the console UART. Errors inside the library report its line number.',
                 'CrispBASIC auf dem Pico: Das unveränderte PicoBB führt dein Programm mit der portablen Bibliothek PROCpinMode, PROCdigitalWrite, PROCdigitalToggle, FNdigitalRead, PROCdelay und FNmillis aus, die danach eingegeben wird (ab Zeile 65280). Pins sind GPIO-Nummern GP2-GP22 und GP25-GP28; GP0/GP1 sind die Konsolen-UART. Fehler in der Bibliothek nennen deren Zeilennummer.'),
             piccolo: local('Use unnumbered source, lowercase keywords and labels. SAVE, LOAD and FILES use LittleFS. Files are included when you save the Brickwright project.',
                 'Quelltext ohne Zeilennummern, kleingeschriebene Schlüsselwörter und Sprungmarken verwenden. SAVE, LOAD und FILES verwenden LittleFS. Dateien werden mit dem Brickwright-Projekt gespeichert.'),
@@ -10328,7 +10358,7 @@ ${document.code}` : document.code;
                                 <button type="button" data-code-action="run" data-testid={`${id}-run`}
                                     style={actionBtn} disabled={compilerActionDisabled}
                                     onClick={() => this.runAck(false, route.device, route.platform)}>
-                                    ▶ ACK · {route.label}
+                                    ▶ ACK · {route.label}{ackUsesPackagedCompiler(route) ? ' · WASM' : ''}
                                 </button>
                                 <button type="button" data-code-action="download" data-code-action-id={`${id.slice(3)}-download`}
                                     data-testid={codeDevice ? `${id}-download` : undefined}
@@ -10514,12 +10544,6 @@ ${document.code}` : document.code;
             this.state.kim1Active ? 'kim1' : null;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
-        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
-            crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
-            'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', [gwBasicProfile.id]: libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary)?.title,
-            'pico-bbcbasic': 'PicoBB BBC BASIC',
-            'pico-crispbasic': 'CrispBASIC (PicoBB)',
-            'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
         const languageRows = [['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
                         ['sql', 'SQL'], ['logo', 'Logo'],
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
@@ -10703,26 +10727,36 @@ ${document.code}` : document.code;
                 </button>}
             </div>
         );
+        const renderProfileChoices = (profiles, onCurrentMachine, option, override) => {
+            const current = profiles.filter(onCurrentMachine);
+            const others = profiles.filter(profile => !onCurrentMachine(profile));
+            return <>
+                {current.map(option)}
+                {others.length > 0 && <optgroup label={german ? 'Andere Maschinen' : 'Other machines'}>
+                    {others.map(option)}
+                </optgroup>}
+                {others.length > 0 && <option value="__all_profiles__">
+                    {override ? (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
+                        (german ? 'Andere Maschinen zulassen' : 'Allow other machines')}
+                </option>}
+            </>;
+        };
         const renderBasicOptions = () => (
             <>
                 <label style={{display: 'flex', alignItems: 'center', gap: 4}}>
                     {this.L.profile}
                     <select value={basicProfile.id} data-testid="bw-basic-profile"
-                        disabled={Boolean(picoBasicMachine) || this.state.running || this.state.basicResetting}
+                        disabled={this.state.running || this.state.basicResetting}
                         onChange={e => this.selectBasicProfile(e.target.value)}
                         style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
-                        {(picoBasicMachine ? [picoBasicMachine.profile] : basicProfileChoices(codeDevice))
-                            .map(profile => <option key={profile.id} value={profile.id}
+                        {renderProfileChoices(basicProfileChoices(codeDevice),
+                            profile => !profile.device || profile.device === codeDevice || profile.id === basicProfile.id,
+                            profile => <option key={profile.id} value={profile.id}
                                 disabled={Boolean((profile.media || profile.guestLibrary) && !remoteMachineImagesAllowed()) ||
                                     (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
                                     !basicProfileCompatible(profile, codeDevice))}>
-                                {basicProfileLabels[profile.id]}
-                            </option>)}
-                        {!picoBasicMachine && <option value="__all_profiles__">
-                            {this.state.basicProfileOverride ?
-                                (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
-                                (german ? 'Profile anderer Maschinen zulassen' : 'Allow profiles for other machines')}
-                        </option>}
+                                {this.basicProfileLabel(profile.id)}
+                            </option>, this.state.basicProfileOverride)}
                     </select>
                 </label>
                 {basicProfile.browser || basicProfile.id === 'bbc' ? (
@@ -10806,13 +10840,12 @@ ${document.code}` : document.code;
                         {guestAsm ? <option value="guest">{this.state.libraryProgram.title}</option> : <>
                             <option value="machine">{german ? 'Aktuelle Maschine' : 'Current machine'}
                                 {inherit && current ? ` · ${current.label}` : ''}</option>
-                            {asmEditorProfiles.map(profile => <option key={profile.id} value={profile.id}
-                                disabled={!asmProfileEnabled(profile, device, {
-                                    override: this.state.asmProfileOverride, remote: remoteToolchainsAllowed()
-                                })}>{profile.label}</option>)}
-                            <option value="__all_profiles__">{this.state.asmProfileOverride ?
-                                (german ? 'Nur kompatible Profile' : 'Only compatible profiles') :
-                                (german ? 'Profile anderer Maschinen zulassen' : 'Allow profiles for other machines')}</option>
+                            {renderProfileChoices(asmEditorProfiles,
+                                profile => Boolean(device) && asmProfileEnabled(profile, device),
+                                profile => <option key={profile.id} value={profile.id}
+                                    disabled={!asmProfileEnabled(profile, device, {
+                                        override: this.state.asmProfileOverride, remote: remoteToolchainsAllowed()
+                                    })}>{profile.label}</option>, this.state.asmProfileOverride)}
                         </>}
                     </select>
                 </label>

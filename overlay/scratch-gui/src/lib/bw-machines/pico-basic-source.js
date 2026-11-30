@@ -1,4 +1,4 @@
-import {crispBasicPicoCommands} from './crispbasic-picobb-library.js';
+import {crispBasicPicoCommands, PICOBB_LIBRARY_LINES} from './crispbasic-picobb-library.js';
 
 // Feed the UART editor one source line per BBC BASIC prompt. Number an
 // unnumbered listing so even multi-line constructs are entered before RUN.
@@ -30,12 +30,19 @@ export function picoBasicCommands (source, dialect = 'bbc') {
     return [...listing, 'RUN'];
 }
 
-// A profile may add a library to its dialect's console. CrispBASIC keeps its
-// own source numbering and appends the portable library at lines 65280+.
+const usesPortableLibrary = source => source.split(/\r\n|\r|\n/).some(line => {
+    const code = line.replace(/"(?:[^"]|"")*"?/g, '').replace(/\bREM\b.*/i, '');
+    return /(?:PROC\s*(?:pinMode|digital(?:Write|Toggle)|delay)|FN\s*(?:digitalRead|millis))\b/i.test(code);
+});
+
+// CrispBASIC uses PicoBB's BBC BASIC firmware. Send the portable library only
+// for programs that refer to its procedures or functions.
 export function picoBasicProfileCommands (source, {dialect, library} = {}) {
     if (library === 'crispbasic') {
         if (dialect !== 'bbc') throw new Error('CrispBASIC on Pico needs the PicoBB console firmware.');
-        return crispBasicPicoCommands(source);
+        const commands = crispBasicPicoCommands(source);
+        if (usesPortableLibrary(source)) return commands;
+        return [...commands.slice(0, -PICOBB_LIBRARY_LINES.length - 1), 'RUN'];
     }
     if (library) throw new Error(`Unknown Pico BASIC library ${library}.`);
     return picoBasicCommands(source, dialect);

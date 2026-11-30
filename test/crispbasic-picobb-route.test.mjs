@@ -30,6 +30,10 @@ test('the profile types the program with CrispBASIC numbering, then the library 
     assert.equal(commands.at(-1), 'RUN');
     assert.throws(() => picoBasicProfileCommands('PRINT 1', {dialect: 'stefan', library: 'crispbasic'}), /PicoBB console/);
     assert.throws(() => picoBasicProfileCommands('PRINT 1', {dialect: 'bbc', library: 'other'}), /Unknown Pico BASIC library/);
+    assert.deepEqual(picoBasicProfileCommands('10 PRINT "PROCdigitalWrite"\n20 END', profile),
+        ['10 PRINT "PROCdigitalWrite"', '20 END', 'RUN']);
+    assert.deepEqual(picoBasicProfileCommands('10 REM PROCdelay(10)\n20 PRINT FNmillis', profile).slice(-2),
+        [PICOBB_LIBRARY_LINES.at(-1), 'RUN']);
     // Without the library the existing PicoBB route is unchanged.
     assert.deepEqual(picoBasicProfileCommands('PRINT 1', {dialect: 'bbc'}), ['10 PRINT 1', 'RUN']);
 });

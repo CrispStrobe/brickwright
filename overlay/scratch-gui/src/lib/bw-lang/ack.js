@@ -36,7 +36,9 @@ const ackRoutesFor = (lang, device = null) => {
 export const ackRouteFor = (lang, device, platform) => device ?
     (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
 
-const enabledRoute = route =>
+export const ackUsesPackagedCompiler = route => route.language === 'c' && route.platform === 'cpm';
+
+const enabledRoute = route => ackUsesPackagedCompiler(route) ||
     Boolean(endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
 
 export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
@@ -48,14 +50,34 @@ export const ackInAppRoutes = lang => ackAvailableRoutes(lang);
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
-export async function compileAck (source, route, {fetcher = globalThis.fetch, url = endpoint, signal} = {}) {
+const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('static/ack-wasm-cpm/ack.mjs',
+    globalThis.document?.baseURI || globalThis.location?.href).href);
+
+export async function compileAck (source, route, options = {}) {
+    const {fetcher = globalThis.fetch, url = endpoint, signal, loadCompiler = loadPackagedCompiler} = options;
     const expected = route && ackRouteFor(route.lang, route.device, route.platform);
-    if (!url || !remoteToolchainsAllowed() || !expected) throw new Error('This ACK compiler route is unavailable.');
+    if (!expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
     // The BASIC scanner needs an end-of-line token even on the final editor line.
     const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
+    if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
+        const {createCompiler} = await loadCompiler();
+        signal?.throwIfAborted();
+        const compiler = createCompiler();
+        try {
+            const {artifact} = await compiler.compile({files: {'main.c': text},
+                entrypoints: ['main.c'], output: 'program.com', optimize: 1}, {signal});
+            if (!(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > 0xff00) {
+                throw new Error('ACK WASM returned an invalid CP/M executable size.');
+            }
+            return artifact;
+        } finally {
+            compiler.dispose();
+        }
+    }
+    if (!url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
     const response = await fetcher(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
         body: JSON.stringify({source: text, language, platform})
