@@ -167,6 +167,33 @@ test('the CP/M disk preserves supplied BBC BASIC and fetches the built-in only a
     assert.equal(calls.length, 1);
 });
 
+test('CP/M refuses conflicting files that resolve to the same disk name before dispatch', async () => {
+    const configWith = mount => fromMediaManifest({title: 'CP/M disk', machine: 'z80',
+        slots: {com: 'lab-demo.com'}, program: {kind: 'cpm'}, mount}, {baseUrl: 'static/programs'});
+    const run = mount => runMachineConfig(configWith(mount), {
+        fetcher: async ref => ({bytes: Uint8Array.of(ref.url.endsWith('/lab-demo.com') ? 0xc9 : 0x41)}),
+        dispatch: () => assert.fail('an ambiguous disk must never reach the debugger')
+    });
+
+    await assert.rejects(run({'Notes.txt': 'lab-demo.com', 'NOTES.TXT': 'other.txt'}),
+        /Conflicting CP\/M disk files named NOTES\.TXT/);
+    await assert.rejects(run({'LABDEMO.COM': 'different.com'}),
+        /Conflicting CP\/M disk files named LABDEMO\.COM/);
+});
+
+test('CP/M keeps byte-identical aliases and separate files with distinct extensions', async () => {
+    const config = fromMediaManifest({title: 'CP/M disk', machine: 'z80',
+        slots: {com: 'lab-demo.com'}, program: {kind: 'cpm'},
+        mount: {'Notes.txt': 'readme.txt', 'NOTES.TXT': 'copy.txt', 'LABDEMO.COM': 'lab-demo.com', 'LABDEMO.DAT': 'data.txt'}
+    }, {baseUrl: 'static/programs'});
+    const {detail} = await runMachineConfig(config, {dispatch () {}, fetcher: async ref => ({
+        bytes: Uint8Array.of(ref.url.endsWith('/lab-demo.com') ? 0xc9 : 0x41)
+    })});
+    assert.equal(detail.cpmLaunch, 'LABDEMO');
+    assert.deepEqual(detail.cpmFiles, {'NOTES.TXT': Uint8Array.of(0x41), 'LABDEMO.COM': Uint8Array.of(0xc9),
+        'LABDEMO.DAT': Uint8Array.of(0x41)});
+});
+
 for (const [url, declaredName] of [
     ['lab-demo.com', undefined],
     ['lab_demo.com?version=2#program', undefined],
