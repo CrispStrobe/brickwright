@@ -89,6 +89,10 @@ try {
         localStorage.setItem('bw-right-pane-hidden', '1');
         localStorage.setItem('bw-stage-circuit', '1');
         localStorage.setItem('bw-debug-dock', 'right');
+        localStorage.setItem('bw-cad-circuit-bindings', JSON.stringify({
+            version: 1, enabled: true, cadDocumentId: 'previous-robot-design',
+            drives: [{partId: 'previous-motor', jointId: 'previous-joint'}]
+        }));
         localStorage.setItem('bw-pane-layout', JSON.stringify({
             left: {upper: 'blocks-palette', lower: null, size: 'm'},
             middle: {upper: 'blocks-canvas', lower: null, size: 'l'},
@@ -99,6 +103,9 @@ try {
     const codeTab = scratch.getByRole('tab', {name: 'Code', exact: true});
     await codeTab.click();
     await scratch.getByTestId('bw-code-editor').waitFor();
+    if (process.env.BW_VERIFY_STAGE_WITH_CAD === '1') {
+        await scratch.waitForFunction(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.cadCircuitSimulation);
+    }
     await scratch.evaluate(async () => {
         const vm = window.__brickwrightStore.getState().scratchGui.vm;
         const project = JSON.parse(vm.toJSON());

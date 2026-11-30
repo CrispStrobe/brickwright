@@ -160,10 +160,16 @@ export function installCircuitCadBridge(vm) {
     const onStop=()=>{if(!api.starting)shutdown();};
     const onChange=()=>{if(pending || session)api.stop();};
     const hidden=()=>{if(document.hidden && (pending || session))api.stop();};
-    const wrappedFlag=function(...args) {
-        let config;try{config=readConnections();}catch(error){fail(error);return;}
-        if(!config?.enabled)return originalFlag.apply(this,args);
-        api.start('blocks').catch(error=>{if(status.phase!=='error')publish({phase:'error',error:error.message});});
+    const wrappedFlag = function (...args) {
+        // An explicit Scratch-stage run does not use the saved CAD connections.
+        if (args[0]?.scratchStage) return originalFlag.apply(this, args);
+        let config;
+        try {config = readConnections();} catch (error) {fail(error); return;}
+        const activeDesign = globalThis.__bwCad?.editor?.session?.state?.document?.id;
+        if (!config?.enabled || config.cadDocumentId !== activeDesign) return originalFlag.apply(this, args);
+        api.start('blocks').catch(error => {
+            if (status.phase !== 'error') publish({phase: 'error', error: error.message});
+        });
     };
     vm.greenFlag=wrappedFlag;runtime.cadCircuitSimulation=api;
     runtime.on('PROJECT_STOP_ALL',onStop);
