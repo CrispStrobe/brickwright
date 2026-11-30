@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import manifest from '../../../static/ack-wasm-cpm/manifest.json' with {type: 'json'};
+import {ackWasmLanguages, ackWasmTargets} from './ack-packaged-profiles.js';
 import {remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
@@ -40,8 +40,8 @@ const ackRoutesFor = (lang, device = null) => {
 export const ackRouteFor = (lang, device, platform) => device ?
     (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
 
-export const ackUsesPackagedCompiler = route => manifest.capabilities.targets.includes(route.platform) &&
-    manifest.capabilities.languages.includes(route.language) && metaFor(route.lang)?.language === route.language;
+export const ackUsesPackagedCompiler = route => ackWasmTargets.includes(route.platform) &&
+    ackWasmLanguages.includes(route.language) && metaFor(route.lang)?.language === route.language;
 
 export const ackProfileLabel = (route, locale = 'en') => {
     const compiler = ackUsesPackagedCompiler(route) ?
