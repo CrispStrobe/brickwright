@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 import {collectCodeNotices} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-notices.js';
 import {usesScratchStage} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-example-view.js';
@@ -91,4 +93,36 @@ test('Scratch example routing uses visible Stage behavior even in nested blocks'
     assert.equal(usesScratchStage(project('sensing_askandwait')), true);
     assert.equal(usesScratchStage({...project(), monitors: [{visible: true}]}), true);
     assert.equal(usesScratchStage({...project(), monitors: [{visible: false}]}), false);
+});
+
+test('running Pseudocode reveals Scratch and starts only the applied draft', async () => {
+    const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const method = codeEditorMethod(importer, 'async runStagePseudocode () {');
+    const order = [];
+    const Editor = new Function('setCircuitView', 'requestAnimationFrame', `return class { ${method} }`)(
+        view => order.push(view), callback => { order.push('frame'); callback(); });
+    const editor = new Editor();
+    editor.state = {};
+    editor.activeCode = () => 'WHEN flag clicked:';
+    editor.currentDevice = () => null;
+    editor.codeDocumentSnapshot = () => ({});
+    editor.ensurePseudocodeMachine = async () => true;
+    editor.setState = () => assert.fail('run reported an unexpected error');
+    editor.props = {vm: {
+        start: () => order.push('start'),
+        greenFlag: () => order.push('green-flag')
+    }};
+    editor.compile = async options => {
+        assert.deepEqual(options, {strict: true, scratchExample: true});
+        return {isCurrent: () => true};
+    };
+    await editor.runStagePseudocode();
+    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}, 'frame', 'start', 'green-flag']);
+
+    order.length = 0;
+    let checks = 0;
+    editor.compile = async () => ({isCurrent: () => ++checks === 1});
+    await editor.runStagePseudocode();
+    assert.deepEqual(order, [{fullWidth: false, dock: 'top'}, 'frame']);
 });
