@@ -8,7 +8,7 @@ import {readFreedosGuestPackage} from '../overlay/scratch-gui/src/lib/bw-machine
 import {readFileSync} from 'node:fs';
 import {balancedFrom} from './helpers/js-scope.mjs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {basicProfileCompatible, gwBasicProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {createAlicePascalMachine} from '../overlay/scratch-gui/src/lib/bw-machines/alice-pascal.js';
@@ -596,7 +596,8 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
 test('Code runs the GW-BASIC profile and discards an obsolete floppy download', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
-    const methods = ['async runBasic () {', 'async runGuestBasic (source, profile) {']
+    const methods = ['selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
+        'async runBasic () {', 'async runGuestBasic (source, profile) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const calls = [];
     const config = {};
@@ -611,6 +612,8 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
     }};
     let finishDownload;
     const Editor = codeDocumentEditorClass(source, methods, {
+        basicProfileCompatible,
+        remoteMachineImagesAllowed: () => true,
         libraryMedia: [item],
         loadLibraryFloppy: (selection, local, signal) => {
             assert.equal(selection, item);
@@ -626,9 +629,19 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
         }
     });
     const editor = new Editor();
-    editor.state = {lang: 'basic', basicProfile: gwBasicProfile.id, libraryTarget: 'i8086'};
+    editor.state = {lang: 'basic', basicProfile: 'crispbasic', basicEngine: 'crispbasic', buffers: {pseudocode: ''}};
+    editor.props = {vm: {}};
     editor.L = {basicLoading: 'Loading'};
-    editor.setState = patch => Object.assign(editor.state, patch);
+    editor.setState = (update, callback) => {
+        Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        callback?.();
+    };
+    editor.selectBasicProfile(gwBasicProfile.id);
+    assert.equal(editor.state.basicProfile, 'crispbasic');
+    editor.selectBasicProfile('__all_profiles__');
+    editor.selectBasicProfile(gwBasicProfile.id);
+    assert.equal(editor.selectedBasicProfile(), gwBasicProfile);
+    assert.equal(editor.codeDevice(), 'i8086');
     let listing = '10 PRINT 140';
     editor.activeCode = () => listing;
     const run = editor.runBasic();

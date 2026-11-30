@@ -113,10 +113,18 @@ try {
             const menu = profilePage.getByTestId('bw-code-actions-menu');
             await menu.locator('summary').filter({hasText: /^BASIC options$/}).click();
         }
-        if (await option.isDisabled()) await profile.selectOption('__all_profiles__');
+        if (await option.evaluate(element => element.disabled)) {
+            await profile.selectOption('__all_profiles__');
+            await profilePage.waitForFunction(() =>
+                document.querySelector('[data-testid="bw-basic-profile"] option[value="gwbasic-dos"]')?.disabled === false);
+        }
         await profile.selectOption('gwbasic-dos');
+        const expectProfile = () => profilePage.waitForFunction(() =>
+            document.querySelector('[data-testid="bw-basic-profile"]')?.value === 'gwbasic-dos');
+        await expectProfile();
         await closeCodeActions(profilePage);
         await typeIntoEditor(profilePage, '10 PRINT "GW BASIC PROFILE";6*7\n20 END');
+        if (await profile.count()) await expectProfile();
         await runBasic(profilePage);
         try {
             await profilePage.getByTestId('bw-machine-console').getByTestId('bw-machine-canvas').waitFor();
