@@ -7,20 +7,18 @@ import {EXPERIMENTAL_MODEL_DETAILS} from '../../lib/bw-sim/model/experimental-mo
 import {EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels} from '../../lib/bw-sim/model/example-browser.js';
 import {galleryArtworkUrl, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
 const EXAMPLE_DETAILS = Object.freeze({...MODEL_LESSONS, ...EXPERIMENTAL_MODEL_DETAILS});
-const EXAMPLES_PER_PAGE = 24;
+const EXAMPLES_BATCH_SIZE = 24;
 
 export const EXAMPLES_TEXT = {
     en: {title: 'Robot Lab examples', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
         size: 'Model size', anySize: 'Any piece count', large: 'More than 50 pieces', small: 'Up to 50 pieces',
         close: 'Close examples', open: 'Open model', program: 'Open model + program', pieces: 'pieces', motors: 'motors',
         lesson: 'Read lesson', count: '{n} models', empty: 'No models match these filters.', loading: 'Opening…',
-        pages: 'Model pages', previous: 'Previous page', next: 'Next page', page: 'Page {page} of {total}',
         hint: 'Open an example to replace the model and code. Press Run to start.'},
     de: {title: 'Beispiele im Roboter-Labor', search: 'Modelle und Physik suchen', topics: 'Physikthema', all: 'Alle Themen',
         size: 'Modellgröße', anySize: 'Beliebige Teilezahl', large: 'Mehr als 50 Teile', small: 'Bis zu 50 Teile',
         close: 'Beispiele schließen', open: 'Modell öffnen', program: 'Modell + Programm öffnen', pieces: 'Teile', motors: 'Motoren',
         lesson: 'Lektion lesen', count: '{n} Modelle', empty: 'Keine Modelle passen zu diesen Filtern.', loading: 'Wird geöffnet…',
-        pages: 'Modellseiten', previous: 'Vorherige Seite', next: 'Nächste Seite', page: 'Seite {page} von {total}',
         hint: 'Ein Beispiel ersetzt Modell und Code. Mit Start geht es los.'}
 };
 const button = {minHeight: 40, border: '1px solid #94a3b8', borderRadius: 6, padding: '6px 10px', background: '#fff', color: '#0f172a', cursor: 'pointer'};
@@ -32,13 +30,14 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const [topic, setTopic] = useState('');
     const [size, setSize] = useState('');
     const [includeExperimental, setIncludeExperimental] = useState(false);
-    const [requestedPage, setRequestedPage] = useState(0);
+    const [limit, setLimit] = useState(EXAMPLES_BATCH_SIZE);
     const [pending, setPending] = useState(null);
     const [error, setError] = useState('');
     const [artwork, setArtwork] = useState({});
     const search = useRef(null);
     const dialog = useRef(null);
     const scrollArea = useRef(null);
+    const loadSentinel = useRef(null);
     const mounted = useRef(true);
     useEffect(() => {
         mounted.current = true;
@@ -63,15 +62,27 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const visibleModels = useMemo(() => visibleExampleModels(models, includeExperimental), [models, includeExperimental]);
     const filtered = useMemo(() => filterModelExamples(visibleModels, EXAMPLE_DETAILS, {query, topic, size, locale: lang}),
         [visibleModels, query, topic, size, lang]);
-    const pageCount = Math.max(1, Math.ceil(filtered.length / EXAMPLES_PER_PAGE));
-    const page = Math.min(requestedPage, pageCount - 1);
-    const start = page * EXAMPLES_PER_PAGE;
-    const goToPage = nextPage => {
-        setRequestedPage(nextPage);
-        if (scrollArea.current) scrollArea.current.scrollTop = 0;
-    };
+    const canObserve = typeof IntersectionObserver === 'function';
+    const visible = canObserve ? filtered.slice(0, limit) : filtered;
+    const hasMore = visible.length < filtered.length;
+    useEffect(() => {
+        if (!hasMore || !scrollArea.current || !loadSentinel.current) return;
+        let active = true;
+        const observer = new IntersectionObserver(entries => {
+            if (active && entries.some(entry => entry.isIntersecting)) {
+                setLimit(Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length));
+            }
+        }, {root: scrollArea.current, rootMargin: '0px 0px 240px 0px'});
+        observer.observe(loadSentinel.current);
+        return () => {
+            active = false;
+            observer.disconnect();
+        };
+    }, [hasMore, limit, filtered.length]);
+
     const changeFilter = (setter, value) => {
-        goToPage(0);
+        setLimit(EXAMPLES_BATCH_SIZE);
+        if (scrollArea.current) scrollArea.current.scrollTop = 0;
         setter(value);
     };
     return (
@@ -101,10 +112,10 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                 <p style={{fontSize: 12, color: '#475569', padding: '0 12px', margin: '0 0 10px'}}>{T.hint}</p>
                 <div role="status" style={{padding: '0 12px 8px', fontSize: 13}}>{T.count.replace('{n}', filtered.length)}</div>
                 {error && <div role="alert" style={{padding: 12, color: '#b91c1c'}}>{error}</div>}
-                <div ref={scrollArea} style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
+                <div ref={scrollArea} data-testid="bw-sim-example-scroll" style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
                     {!filtered.length && <p>{T.empty}</p>}
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
-                        {filtered.slice(start, start + EXAMPLES_PER_PAGE).map(entry => {
+                        {visible.map(entry => {
                             const key = entry.id || entry.file;
                             const d = EXAMPLE_DETAILS[key];
                             const title = entry.title[lang] || entry.title.en;
@@ -142,19 +153,8 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                             );
                         })}
                     </div>
+                    {hasMore && <div ref={loadSentinel} aria-hidden="true" style={{height: 1}} />}
                 </div>
-                {pageCount > 1 && (
-                    <div role="group" aria-label={T.pages} style={{display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        flexShrink: 0, gap: 8, padding: '6px 12px', borderTop: '1px solid #cbd5e1', fontSize: 13}}>
-                        <button type="button" style={button} disabled={Boolean(pending) || page === 0}
-                            aria-label={T.previous} title={T.previous} onClick={() => goToPage(page - 1)}>‹</button>
-                        <span role="status" aria-label={T.page.replace('{page}', page + 1).replace('{total}', pageCount)}>
-                            {page + 1} / {pageCount}
-                        </span>
-                        <button type="button" style={button} disabled={Boolean(pending) || page + 1 === pageCount}
-                            aria-label={T.next} title={T.next} onClick={() => goToPage(page + 1)}>›</button>
-                    </div>
-                )}
             </section>
         </div>
     );
