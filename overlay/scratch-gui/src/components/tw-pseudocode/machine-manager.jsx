@@ -459,18 +459,29 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         }
     };
     const [lessonBusy, setLessonBusy] = React.useState(null);
+    const lessonFloppyInput = React.useRef(null);
     // `cold`: the lesson's "Boot from scratch" config (no snapshot slot).
-    const runLesson = async (lesson, cold = false) => {
+    const runLesson = async (lesson, cold = false, file) => {
         const title = lesson.config.title;
+        const request = new AbortController();
+        mediaLaunch.current = request;
+        const {signal} = request;
         setLessonBusy(lesson.config.id);
-        setStatus(lessonT(locale, 'lessons.fetching', {title, size: cold ? lesson.coldSize : lesson.size}));
+        setStatus(file ? lesson.reopenLabel : lessonT(locale, 'lessons.fetching', {title,
+            size: cold ? lesson.coldSize : lesson.size}));
         try {
-            if (onRun) await onRun(cold ? lesson.coldConfig : lesson.config);
-            setLessonBusy(null);
-            if (onClose) onClose();
-        } catch (e) {
-            setLessonBusy(null);
-            setStatus(lessonT(locale, 'lessons.failed', {title, reason: (e && e.message) || String(e)}));
+            const media = await lesson.prepare?.(file, signal);
+            signal.throwIfAborted();
+            const started = await onRun?.(media?.config || (cold ? lesson.coldConfig : lesson.config),
+                {signal, ...(media && {code: media.code, fetcher: media.fetcher})});
+            if (!signal.aborted && started !== false) onClose?.();
+        } catch (error) {
+            if (!signal.aborted) setStatus(lessonT(locale, 'lessons.failed', {title, reason: error.message || String(error)}));
+        } finally {
+            if (mediaLaunch.current === request) {
+                mediaLaunch.current = null;
+                if (!signal.aborted) setLessonBusy(null);
+            }
         }
     };
     const runWiredLesson = lesson => launch(lesson.config.id, async () => {
@@ -694,6 +705,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
                                                         data-testid="bw-mm-lesson-wired"
                                                         onClick={() => runWiredLesson(lesson)}>{t('runOnCircuit')}</button>}
+                                                {lesson.reopenLabel && group.path !== 'circuit' && (
+                                                    <>
+                                                        <button type="button" style={btn} disabled={lessonBusy !== null || launching !== null}
+                                                            onClick={() => lessonFloppyInput.current?.click()}>
+                                                            {lesson.reopenLabel}
+                                                        </button>
+                                                        <input ref={lessonFloppyInput} type="file" accept=".img,.ima,.flp"
+                                                            data-testid="bw-mm-lesson-floppy" aria-label={lesson.reopenLabel} hidden
+                                                            onChange={event => {
+                                                                const file = event.currentTarget.files?.[0];
+                                                                event.currentTarget.value = '';
+                                                                if (file) {
+                                                                    invalidateDosPackage();
+                                                                    runLesson(lesson, false, file);
+                                                                }
+                                                            }} />
+                                                    </>
+                                                )}
                                                 {lesson.coldConfig && (
                                                     <button onClick={() => {invalidateDosPackage(); return runLesson(lesson, true);}} style={btn}
                                                         disabled={lessonBusy !== null || launching !== null}

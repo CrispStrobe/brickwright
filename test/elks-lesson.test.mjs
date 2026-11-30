@@ -82,3 +82,13 @@ test('ELKS lesson: EN and DE string tables have the same keys', () => {
         assert.notEqual(lessonT('de', k), k, `${k} resolves in DE`);
     }
 });
+
+test('ELKS BASIC is a separate lesson with the same verified boot media and a local reopen action', () => {
+    const row = lessonMachines('en').find(lesson => lesson.config.id === 'lesson-elks-basic');
+    assert.equal(row.config.title, 'ELKS BASIC');
+    assert.deepEqual(row.config.slots, elksRow().config.slots);
+    assert.deepEqual(row.config.widgets, elksRow().config.widgets);
+    assert.equal(typeof row.prepare, 'function');
+    assert.equal(row.reopenLabel, 'Open saved floppy…');
+    assert.equal(elksRow().prepare, undefined);
+});

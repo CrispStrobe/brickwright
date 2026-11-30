@@ -23,6 +23,7 @@
 // SLOT NAME, before anything boots. The licence line and the source link are
 // shown next to the Run button, so the offer travels with the binary.
 
+import {prepareElksBasic} from './elks-basic.js';
 import {MSBASIC_ROM_SHA256} from '../bw-debug/basic-startup.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
 //
@@ -143,6 +144,9 @@ const TABLE = {
         'lessons.cold': 'Boot from scratch',
         'linux.source': 'Source code',
         'elks.title': 'ELKS on 8086',
+        'elks.basicTitle': 'ELKS BASIC',
+        'elks.basicSummary': 'Edit the numbered BASIC program in Code. Answer INPUT in Controller. Save image keeps the disk, and Open saved floppy restores the listing and files.',
+        'elks.reopen': 'Open saved floppy…',
         'elks.summary': 'ELKS 0.9.2 — a real 16-bit Unix-like OS — boots on the emulated 8086 ' +
             'from its 1.44 MB floppy. Run opens the kernel boot on the machine screen: it sizes ' +
             'the disk, mounts the root filesystem and reaches a login. A free BIOS is built in.',
@@ -187,6 +191,9 @@ const TABLE = {
         'lessons.cold': 'Von Grund auf booten',
         'linux.source': 'Quellcode',
         'elks.title': 'ELKS auf 8086',
+        'elks.basicTitle': 'ELKS BASIC',
+        'elks.basicSummary': 'Bearbeite das nummerierte BASIC-Programm in Code. Beantworte INPUT im Controller. Abbild speichern sichert die Diskette, und Gespeicherte Diskette öffnen lädt Programm und Dateien.',
+        'elks.reopen': 'Gespeicherte Diskette öffnen…',
         'elks.summary': 'ELKS 0.9.2 — ein echtes 16-Bit-unixoides Betriebssystem — startet auf dem ' +
             'emulierten 8086 von seiner 1,44-MB-Diskette. Ausführen zeigt den Kernel-Start auf dem ' +
             'Maschinenbildschirm: Er erkennt die Diskettengeometrie, bindet das Wurzeldateisystem ein ' +
@@ -307,6 +314,7 @@ export function lessonMachines (locale) {
             }
         });
 
+        const elksBasicConfig = {...elksConfig, id: 'lesson-elks-basic', title: t('elks.basicTitle')};
         rows.push({
             config,
             coldConfig,
@@ -324,6 +332,15 @@ export function lessonMachines (locale) {
             source: ELKS_MEDIA.source,
             sourceLabel: t('elks.source'),
             size: mediaSize(ELKS_DOWNLOAD_BYTES)
+        }, {
+            config: elksBasicConfig,
+            summary: t('elks.basicSummary'),
+            licence: t('elks.licence', {size: mediaSize(ELKS_DOWNLOAD_BYTES)}),
+            source: ELKS_MEDIA.source,
+            sourceLabel: t('elks.source'),
+            size: mediaSize(ELKS_DOWNLOAD_BYTES),
+            reopenLabel: t('elks.reopen'),
+            prepare: (file, signal) => prepareElksBasic(elksBasicConfig, file, signal)
         });
     }
 
