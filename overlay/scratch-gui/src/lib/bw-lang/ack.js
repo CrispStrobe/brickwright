@@ -9,7 +9,8 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
 
 export const ACK_PLATFORMS = Object.freeze({
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086'},
-    cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)'}
+    cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)'},
+    z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM'}
 });
 
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C'} : ACK_SOURCE_LANGUAGES[lang];
@@ -23,25 +24,32 @@ const enabled = new Set(profiles.split(',').map(key => key.trim()));
 
 export const isAckSourceLanguage = lang => Object.hasOwn(ACK_SOURCE_LANGUAGES, lang);
 
-export const ackRouteFor = (lang, device) => {
+export const ackArtifactFormat = route => route.platform === 'z80bench' ? 'bin' : 'com';
+
+const ackRoutesFor = (lang, device = null) => {
     const meta = metaFor(lang);
-    if (!meta) return null;
-    const match = Object.entries(ACK_PLATFORMS).find(([, info]) => info.device === device);
-    return match && {lang, language: meta.language, platform: match[0], ...match[1]};
+    if (!meta) return [];
+    return Object.entries(ACK_PLATFORMS).filter(([, info]) => !device || info.device === device)
+        .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
 };
 
-export const ackRouteAvailable = (lang, device) => {
-    const route = ackRouteFor(lang, device);
-    return Boolean(route && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
-};
+export const ackRouteFor = (lang, device, platform) => device ?
+    (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
 
-export const ackInAppRoutes = lang => Object.values(ACK_PLATFORMS)
-    .filter(({device}) => ackRouteAvailable(lang, device)).map(({device}) => ackRouteFor(lang, device));
+const enabledRoute = route =>
+    Boolean(endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
+
+export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
+
+export const ackRouteAvailable = (lang, device, platform) =>
+    Boolean(device && ackAvailableRoutes(lang, device).some(route => !platform || route.platform === platform));
+
+export const ackInAppRoutes = lang => ackAvailableRoutes(lang);
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 export async function compileAck (source, route, {fetcher = globalThis.fetch, url = endpoint, signal} = {}) {
-    const expected = route && ackRouteFor(route.lang, route.device);
+    const expected = route && ackRouteFor(route.lang, route.device, route.platform);
     if (!url || !remoteToolchainsAllowed() || !expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
@@ -63,9 +71,11 @@ export async function compileAck (source, route, {fetcher = globalThis.fetch, ur
             [item.line && `Line ${item.line}`, item.message].filter(Boolean).join(': ')).filter(Boolean);
         throw new Error(diagnostics.join('\n') || result?.error || `ACK compiler HTTP ${response.status}`);
     }
+    const format = ackArtifactFormat(expected);
+    const limit = format === 'bin' ? 0x8000 : 0xff00;
     if (result.language !== language || result.platform !== platform || result.cpu !== cpu || result.abi !== abi ||
-        result.format !== 'com' || result.stage !== 'compile' || !Number.isInteger(result.bytes) ||
-        result.bytes < 1 || result.bytes > 0xff00 || typeof result.base64 !== 'string' ||
+        result.format !== format || result.stage !== 'compile' || !Number.isInteger(result.bytes) ||
+        result.bytes < 1 || result.bytes > limit || typeof result.base64 !== 'string' ||
         result.base64.length !== Math.ceil(result.bytes / 3) * 4 || !base64.test(result.base64)) {
         throw new Error('ACK returned a binary for an unexpected language, machine or format.');
     }
@@ -74,10 +84,19 @@ export async function compileAck (source, route, {fetcher = globalThis.fetch, ur
     return bytes;
 }
 
-export const ackMachineConfig = route => ({
-    id: `ack-${route.language}-${route.platform}`, title: `ACK · ${route.label}`,
-    machine: route.device, executionMode: 'functional',
-    cpu: {variant: route.platform === 'cpm' ? 'z80' : '8086'},
-    slots: {com: {url: 'local-media:ack.com'}}, bootOrder: ['com'], widgets: [],
-    provenance: {language: route.language, compilerTarget: route.platform}
-});
+export const ackMachineConfig = route => {
+    const format = ackArtifactFormat(route);
+    const slot = format === 'bin' ? 'rom' : 'com';
+    return {
+        id: `ack-${route.language}-${route.platform}`, title: `ACK · ${route.label}`,
+        machine: route.device, executionMode: 'functional',
+        cpu: {variant: route.device === 'z80' ? 'z80' : '8086'},
+        slots: {[slot]: {url: `local-media:ack.${format}`}}, bootOrder: [slot], widgets: [],
+        ...(slot === 'rom' && {machineConfig: {
+            clockHz: 4_000_000,
+            regions: [{kind: 'rom', start: 0, end: 0x7fff}, {kind: 'ram', start: 0x8000, end: 0xffff}],
+            ports: [{kind: 'latch', name: 'latch1', at: 0}, {kind: 'buffer', name: 'buf1', at: 0}]
+        }}),
+        provenance: {language: route.language, compilerTarget: route.platform}
+    };
+};

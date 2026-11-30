@@ -42,7 +42,7 @@ export const crispBasicSourceTargets = Object.freeze([
     {id: 'amigacpm', label: 'Amiga CP/M-68K', devices: [], compact: true}
 ]);
 const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
-export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80');
+export const crispBasicCpmAvailable = device => (!device || device === 'z80') && ackRouteAvailable('c', 'z80', 'cpm');
 
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }

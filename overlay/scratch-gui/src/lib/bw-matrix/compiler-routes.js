@@ -18,12 +18,13 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
-            available: () => ackRouteAvailable(lang, machine.device),
+            available: () => ackRouteAvailable(lang, machine.device, platform),
             requirement: `Qualified ACK endpoint · ${platform}:${lang === 'ack-basic' ? 'basic' : lang}`
         };
+        const rom = platform === 'z80bench';
         return [
-            {...info, machine: machine.label, device: machine.device, execution: 'Native .COM'},
-            {...info, machine: 'None / In-app', execution: `${machine.label} console`}
+            {...info, machine: machine.label, device: machine.device, execution: rom ? 'Native ROM' : 'Native .COM'},
+            {...info, machine: 'None / In-app', execution: rom ? machine.label : `${machine.label} console`}
         ];
     })
 );

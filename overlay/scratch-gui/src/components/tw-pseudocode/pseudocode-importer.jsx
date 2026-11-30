@@ -51,7 +51,7 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {compilerMatrix} from '../../lib/bw-matrix/compiler-routes.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, compileAck, ackMachineConfig,
     isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
@@ -1661,8 +1661,8 @@ class PseudocodeImporter extends React.Component {
         };
         if (isAckSourceLanguage(lang)) {
             const targetDevice = this.codeDevice();
-            const route = targetDevice ? ackRouteFor(lang, targetDevice) : ackInAppRoutes(lang)[0];
-            if (route && ackRouteAvailable(lang, route.device)) actions[lang] = () => this.runAck(false, route.device);
+            const route = targetDevice ? ackAvailableRoutes(lang, targetDevice)[0] : ackInAppRoutes(lang)[0];
+            if (route && ackRouteAvailable(lang, route.device)) actions[lang] = () => this.runAck(false, route.device, route.platform);
         }
         if (!actions[lang]) return;
         event.preventDefault();
@@ -7422,13 +7422,13 @@ ${pseudo}`;
         }
     }
 
-    async runAck (download = false, compilerDevice = this.codeDevice()) {
+    async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
         const source = this.activeCode();
-        if ((device && device !== compilerDevice) || !ackRouteAvailable(lang, compilerDevice) ||
+        if ((device && device !== compilerDevice) || !ackRouteAvailable(lang, compilerDevice, platform) ||
             this.state.busy || this.state.running || !source.trim()) return;
-        const route = ackRouteFor(lang, compilerDevice);
+        const route = ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform);
         const selection = this._codeRunRoute;
         const build = new AbortController();
         this._libraryBuild = build;
@@ -7439,7 +7439,7 @@ ${pseudo}`;
             const bytes = await compileAck(source, route, {signal: build.signal});
             if (!current()) return;
             if (download) {
-                await downloadBlob(`ack-${route.platform}.com`, new Blob([bytes], {type: 'application/octet-stream'}));
+                await downloadBlob(`ack-${route.platform}.${ackArtifactFormat(route)}`, new Blob([bytes], {type: 'application/octet-stream'}));
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes}), isCurrent: current,
                     signal: build.signal});
@@ -10284,34 +10284,29 @@ ${document.code}` : document.code;
                                 {this.L.basicCrispReset}
                             </button>
                         ) : null}
-                        {ackRouteAvailable(this.state.lang, codeDevice) && <React.Fragment>
-                            <button type="button" data-code-action="run" data-testid="bw-ack-run"
-                                style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runAck()}>
-                                ▶ ACK · {ackRouteFor(this.state.lang, codeDevice).label}
-                            </button>
-                            <button type="button" data-code-action="download" data-testid="bw-ack-download"
-                                style={actionBtn} disabled={compilerActionDisabled} onClick={() => this.runAck(true)}>
-                                ACK .COM
-                            </button>
-                        </React.Fragment>}
                         {isAckSourceLanguage(this.state.lang) &&
                             !(codeDevice ? ackRouteAvailable(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang).length) &&
                             <div data-overflow-action data-testid="bw-ack-compiler-unavailable">
                                 {german ? 'Für diese Auswahl ist kein ACK-Compiler konfiguriert.' :
                                     'No ACK compiler is configured for this selection.'}
                             </div>}
-                        {!codeDevice && ackInAppRoutes(this.state.lang).map(route => <React.Fragment key={route.platform}>
-                            <button type="button" data-code-action="run" data-testid={`bw-ack-in-app-${route.platform}-run`}
-                                style={actionBtn} disabled={compilerActionDisabled}
-                                onClick={() => this.runAck(false, route.device)}>
-                                ▶ ACK · {route.label}
-                            </button>
-                            <button type="button" data-code-action="download" data-code-action-id={`ack-in-app-${route.platform}-download`}
-                                style={actionBtn} disabled={compilerActionDisabled}
-                                onClick={() => this.runAck(true, route.device)}>
-                                ACK .COM · {route.label}
-                            </button>
-                        </React.Fragment>)}
+                        {ackAvailableRoutes(this.state.lang, codeDevice).map(route => {
+                            const id = codeDevice ? (route.platform === 'z80bench' ? 'bw-ack-z80bench' : 'bw-ack') :
+                                `bw-ack-in-app-${route.platform}`;
+                            return <React.Fragment key={route.platform}>
+                                <button type="button" data-code-action="run" data-testid={`${id}-run`}
+                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    onClick={() => this.runAck(false, route.device, route.platform)}>
+                                    ▶ ACK · {route.label}
+                                </button>
+                                <button type="button" data-code-action="download" data-code-action-id={`${id.slice(3)}-download`}
+                                    data-testid={codeDevice ? `${id}-download` : undefined}
+                                    style={actionBtn} disabled={compilerActionDisabled}
+                                    onClick={() => this.runAck(true, route.device, route.platform)}>
+                                    ACK .{ackArtifactFormat(route).toUpperCase()} · {route.label}
+                                </button>
+                            </React.Fragment>;
+                        })}
                         {this.state.lang === 'cowgol' && !codeDevice && COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable)
                             .map(compilerTarget => {
                                 const cpu = compilerTarget === 'z80-cpm' ? 'Z80' : '8080';

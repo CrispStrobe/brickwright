@@ -1,13 +1,12 @@
 # pascal-ack-compiler — explicit ACK language and target profiles
 
 This existing service runs the host [Amsterdam Compiler Kit](https://github.com/CrispStrobe/ack)
-to compile **ANSI C, Pascal, Modula-2 or ACK BASIC** into a **DOS86 or CP/M
-`.COM`**. The directory, image name and legacy Pascal request remain compatible.
+to compile **ANSI C, Pascal, Modula-2 or ACK BASIC** into a **DOS86 `.COM`, CP/M `.COM`, or Z80 bench ROM**. The directory, image name and legacy Pascal request remain compatible.
 The [coordinated plan](../../docs/ACK-LANGUAGE-PLAN.md) tracks guest execution,
 editor adoption and later platforms separately.
 
 The source build uses the owner's `CrispStrobe/ack` fork at the repaired
-revision `eb8c7e6686d8a16eb1bac75a5ed7ca06765d16cf`. All eight integer smoke
+revision `c9155c3bca046bc09a1113477608cb454466515a`. All eight integer smoke
 fixtures built through the HTTP service and ran on the matching DOS and CP/M
 runners with bw-board `bc951049f`. This service is a
 host cross-compiler; the returned program executes on the selected guest.
@@ -45,7 +44,9 @@ explicitly:
 | `msdos86` | `-mmsdos86` | `cpu: "i8086"`, `abi: "dos"` | DOS 8086 service layer |
 | `cpm` | `-mcpm` | `cpu: "i8080"`, `abi: "cpm"` | CP/M service layer on the Z80 |
 
-Both artifacts have a `.COM` extension, but their CPU/OS contracts differ.
+| `z80bench` | `-mz80bench` | `cpu: "i8080"`, `abi: "z80bench"` | Bare-metal Z80 bench, 32 KiB ROM at address zero and input/output on port 0 |
+
+DOS86 and CP/M artifacts have a `.COM` extension, but their CPU/OS contracts differ.
 Consumers must use the explicit platform and ABI to select the runner. ACK's
 CP/M backend emits 8080 instructions; it is not a Z80-specific optimizer.
 
@@ -64,7 +65,7 @@ or deployed editor capability.
 
 | HTTP status | Meaning |
 | --- | --- |
-| `200`, `success: true` | ACK returned a nonempty, bounded binary; `format` is `com` |
+| `200`, `success: true` | ACK returned a nonempty, bounded binary; `format` is `com` or `bin` |
 | `200`, `success: false`, `errors[]` | ACK rejected the source; retain diagnostics and available line numbers |
 | `400` | Invalid JSON/request, source type, conflicting fields or unsupported profile |
 | `413` | Request/source exceeds its size limit |
@@ -72,7 +73,7 @@ or deployed editor capability.
 
 The raw JSON envelope is limited to 1 MiB; source text to 512 KiB of UTF-8;
 combined compiler output to 64 KiB; and a `.COM` artifact to `0xff00` bytes,
-matching a 64 KiB address space loaded at `0x100`. The default compile deadline
+matching a 64 KiB address space loaded at `0x100`. A Z80 bench ROM is limited to 32 KiB. The default compile deadline
 is 20 seconds. Each invocation uses a separate temporary directory. The wrapper
 terminates timed-out compiler processes and cleans their work after completion.
 These controls do not replace process/filesystem isolation for a public service.
@@ -85,7 +86,7 @@ accepts the same compile request and response contract at its routed URL.
 ## Run locally
 
 Build prerequisites are a supported Unix host with a C build toolchain, flex,
-bison, m4, Ninja, Lua, Python and Git. The build selects `msdos86` and `cpm` at
+bison, m4, Ninja, Lua, Python and Git. The build selects `msdos86`, `cpm`, and `z80bench` at
 the pinned revision. Use a temporary directory writable by the host tools;
 ACK's assembler also uses libc `tmpfile()`.
 

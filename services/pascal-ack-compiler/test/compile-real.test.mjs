@@ -17,7 +17,7 @@ const SOURCES = {
     basic: '10 PRINT "ACK service ok"\n20 END\n'
 };
 
-for (const platform of ['msdos86', 'cpm']) {
+for (const platform of ['msdos86', 'cpm', 'z80bench']) {
     for (const [language, source] of Object.entries(SOURCES)) {
         test(`real ACK compiles ${language}/${platform} (compile only)`, options, async () => {
             const {status, body} = await compileResponse({source, language, platform});
@@ -25,12 +25,13 @@ for (const platform of ['msdos86', 'cpm']) {
             assert.equal(body.success, true, JSON.stringify(body));
             assert.equal(body.language, language);
             assert.equal(body.platform, platform);
-            assert.equal(body.abi, platform === 'cpm' ? 'cpm' : 'dos');
+            assert.equal(body.abi, platform === 'msdos86' ? 'dos' : platform);
+            assert.equal(body.format, platform === 'z80bench' ? 'bin' : 'com');
             assert.equal(body.stage, 'compile');
             assert.equal(body.executionVerified, false);
             const bytes = Buffer.from(body.base64, 'base64');
             assert.equal(bytes.length, body.bytes);
-            assert.ok(bytes.length > 0 && bytes.length <= 0xff00);
+            assert.ok(bytes.length > 0 && bytes.length <= (platform === 'z80bench' ? 0x8000 : 0xff00));
             assert.notEqual(bytes.subarray(0, 4).toString('hex'), '7f454c46');
             assert.notEqual(bytes.subarray(0, 2).toString(), 'MZ');
         });

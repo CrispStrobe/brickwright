@@ -17,7 +17,8 @@ export const LIMITS = Object.freeze({
 export const LANGUAGES = Object.freeze({c: '.c', pascal: '.pas', modula2: '.mod', basic: '.bas'});
 export const PLATFORMS = Object.freeze({
     msdos86: Object.freeze({cpu: 'i8086', abi: 'dos'}),
-    cpm: Object.freeze({cpu: 'i8080', abi: 'cpm'})
+    cpm: Object.freeze({cpu: 'i8080', abi: 'cpm'}),
+    z80bench: Object.freeze({cpu: 'i8080', abi: 'z80bench'})
 });
 const SOURCE_KEYS = ['source', 'pascal', 'code', 'src'];
 const REQUEST_KEYS = new Set([...SOURCE_KEYS, 'language', 'platform']);
@@ -50,7 +51,7 @@ export function normalizeRequest (input) {
         throw new RequestError('language must be one of c, pascal, modula2, basic');
     }
     if (typeof platform !== 'string' || !Object.hasOwn(PLATFORMS, platform)) {
-        throw new RequestError('platform must be one of msdos86, cpm');
+        throw new RequestError(`platform must be one of ${Object.keys(PLATFORMS).join(', ')}`);
     }
     // Retain the legacy nullish alias fallback, but never choose silently
     // between two different source buffers.
@@ -85,14 +86,17 @@ function positiveInteger (value, name) {
 }
 
 /** Trusted host options are deliberately separate from the HTTP request. */
-export async function compileAckToCom (input, opts = {}) {
+export async function compileAckArtifact (input, opts = {}) {
     const profile = normalizeRequest(input);
+    const format = profile.platform === 'z80bench' ? 'bin' : 'com';
+    const limit = format === 'bin' ? 0x8000 : LIMITS.artifactBytes;
+    const artifactLabel = format === 'bin' ? 'ROM' : 'COM';
     const timeoutMs = positiveInteger(opts.timeoutMs ?? LIMITS.timeoutMs, 'timeoutMs');
     const diagnosticBytes = positiveInteger(opts.diagnosticBytes ?? LIMITS.diagnosticBytes, 'diagnosticBytes');
     const {ackBin, ackDir} = ackEnv(opts.env);
     const dir = await mkdtemp(join(opts.tempRoot || tmpdir(), 'ack-compile-'));
     const sourcePath = join(dir, `prog${LANGUAGES[profile.language]}`);
-    const outputPath = join(dir, 'prog.com');
+    const outputPath = join(dir, `prog.${format}`);
     try {
         await writeFile(sourcePath, profile.source, 'utf8');
         const args = [`-m${profile.platform}`];
@@ -114,10 +118,10 @@ export async function compileAckToCom (input, opts = {}) {
             file = await open(outputPath, constants.O_RDONLY |
                 (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0));
             const stat = await file.stat();
-            if (!stat.isFile() || stat.size === 0 || stat.size > LIMITS.artifactBytes) {
-                throw new Error(`ACK output must be a nonempty COM file of at most ${LIMITS.artifactBytes} bytes`);
+            if (!stat.isFile() || stat.size === 0 || stat.size > limit) {
+                throw new Error(`ACK output must be a nonempty ${artifactLabel} file of at most ${limit} bytes`);
             }
-            const buffer = Buffer.alloc(LIMITS.artifactBytes + 1);
+            const buffer = Buffer.alloc(limit + 1);
             let length = 0;
             while (length < buffer.length) {
                 const {bytesRead} = await file.read(buffer, length, buffer.length - length, length);
@@ -125,9 +129,9 @@ export async function compileAckToCom (input, opts = {}) {
                 length += bytesRead;
             }
             if (length !== stat.size) throw new Error('ACK output changed while reading');
-            return {ok: true, com: new Uint8Array(buffer.subarray(0, length)), stderr: diagnostics, ...metadata(profile)};
+            return {ok: true, format, artifact: new Uint8Array(buffer.subarray(0, length)), stderr: diagnostics, ...metadata(profile)};
         } catch (error) {
-            if (error.code === 'ENOENT') throw new Error('ACK returned success without a COM artifact');
+            if (error.code === 'ENOENT') throw new Error(`ACK returned success without a ${artifactLabel} artifact`);
             throw error;
         } finally {
             if (file) await file.close();
@@ -137,6 +141,12 @@ export async function compileAckToCom (input, opts = {}) {
         // compiler children cannot retain inherited pipes past this cleanup.
         await rm(dir, {recursive: true, force: true});
     }
+}
+
+export async function compileAckToCom (input, opts = {}) {
+    if (normalizeRequest(input).platform === 'z80bench') throw new RequestError('Request a ROM through compileAckArtifact');
+    const {artifact, format, ...result} = await compileAckArtifact(input, opts);
+    return artifact ? {...result, com: artifact} : result;
 }
 
 function run (bin, args, {env, cwd, timeoutMs, diagnosticBytes}) {
@@ -194,15 +204,15 @@ function run (bin, args, {env, cwd, timeoutMs, diagnosticBytes}) {
 
 export async function compileResponse (input, opts = {}) {
     try {
-        const result = await compileAckToCom(input, opts);
+        const result = await compileAckArtifact(input, opts);
         const profile = metadata(result);
         if (!result.ok) return {status: 200, body: {
             success: false, ...profile,
             errors: parseAckErrors(result.stderr), error: result.stderr || 'compilation failed'
         }};
         return {status: 200, body: {
-            success: true, format: 'com', bytes: result.com.length,
-            base64: Buffer.from(result.com).toString('base64'),
+            success: true, format: result.format, bytes: result.artifact.length,
+            base64: Buffer.from(result.artifact).toString('base64'),
             warnings: result.stderr ? [result.stderr] : [], ...profile
         }};
     } catch (error) {

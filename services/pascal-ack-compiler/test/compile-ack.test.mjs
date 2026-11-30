@@ -56,10 +56,10 @@ async function fixture (t) {
         calls: async () => (await readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line))};
 }
 
-test('all eight profiles select exact lowercase suffix, flags and ABI (mock compiler)', async t => {
+test('all twelve profiles select exact lowercase suffix, flags and ABI (mock compiler)', async t => {
     const f = await fixture(t);
     const suffixes = {c: '.c', pascal: '.pas', modula2: '.mod', basic: '.bas'};
-    for (const platform of ['msdos86', 'cpm']) {
+    for (const platform of ['msdos86', 'cpm', 'z80bench']) {
         for (const [language, suffix] of Object.entries(suffixes)) {
             const source = `source for ${language}; $(this is source, not a shell command)`;
             const {status, body} = await compileResponse({source, language, platform}, f.opts);
@@ -67,21 +67,22 @@ test('all eight profiles select exact lowercase suffix, flags and ABI (mock comp
             assert.equal(body.success, true);
             assert.equal(body.language, language);
             assert.equal(body.platform, platform);
-            assert.equal(body.cpu, platform === 'cpm' ? 'i8080' : 'i8086');
-            assert.equal(body.abi, platform === 'cpm' ? 'cpm' : 'dos');
+            assert.equal(body.cpu, platform === 'msdos86' ? 'i8086' : 'i8080');
+            assert.equal(body.abi, platform === 'msdos86' ? 'dos' : platform);
             assert.equal(body.stage, 'compile');
             assert.equal(body.executionVerified, false);
-            assert.equal(body.format, 'com');
+            assert.equal(body.format, platform === 'z80bench' ? 'bin' : 'com');
             assert.deepEqual(Buffer.from(body.base64, 'base64'), Buffer.from([0xcd, 0x20, 0x42]));
             assert.equal(body.bytes, 3);
             const call = (await f.calls()).at(-1);
             assert.equal(call.input, source);
             assert.equal(basename(call.source), `prog${suffix}`);
+            assert.equal(basename(call.output), platform === 'z80bench' ? 'prog.bin' : 'prog.com');
             assert.deepEqual(call.args, [`-m${platform}`, ...(language === 'c' ? ['-ansi'] : []), '-O', '-o', call.output, call.source]);
             await assert.rejects(access(call.cwd));
         }
     }
-    assert.equal((await f.calls()).length, 8);
+    assert.equal((await f.calls()).length, 12);
     assert.deepEqual(await readdir(f.work), []);
 });
 

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {packageSourceRoot} from './helpers/package-source.mjs';
+import {compileResponse} from '../services/pascal-ack-compiler/lib/compile-ack.js';
 import {ackMachineConfig, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice, compileCowgol} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-routes.js';
@@ -27,6 +31,44 @@ test('ACK requests identify language and ABI and run exact bytes in their matchi
         assert.deepEqual(detail.bytes, Uint8Array.of(0x90, 0xc3));
         response.abi = platform === 'cpm' ? 'dos' : 'cpm';
         await assert.rejects(compileAck('source', route, {url: 'http://127.0.0.1/compile', fetcher}), /unexpected/);
+    }
+});
+
+test('the Z80 bench route boots ACK ROMs and preserves all four languages on the port-0 latch', {
+    skip: process.env.BW_VERIFY_ACK_Z80BENCH !== '1'
+}, async t => {
+    const programs = {
+        c: '#include <stdio.h>\nint main(void) { puts("C OK"); return 0; }\n',
+        pascal: "program hello(output); begin writeln('PAS OK') end.\n",
+        modula2: "MODULE hello; FROM InOut IMPORT WriteString, WriteLn; BEGIN WriteString('MOD OK'); WriteLn END hello.\n",
+        'ack-basic': '10 PRINT "BAS OK"\n20 END\n'
+    };
+    const want = ['C OK', 'PAS OK', 'MOD OK', 'BAS OK'];
+    const boardRoot = packageSourceRoot('bw-board');
+    const {createZ80Adapter} = await import(pathToFileURL(join(boardRoot, 'z80-adapter.js')).href);
+    for (const [index, [lang, source]] of Object.entries(programs).entries()) {
+        await t.test(lang, async () => {
+            const route = ackRouteFor(lang, 'z80', 'z80bench');
+            const binary = await compileAck(source, route, {url: 'http://127.0.0.1/compile', fetcher: async (_url, options) => {
+                const {status, body} = await compileResponse(JSON.parse(options.body));
+                assert.equal(status, 200, JSON.stringify(body));
+                assert.equal(body.success, true, JSON.stringify(body));
+                return {ok: true, json: async () => body};
+            }});
+            const config = ackMachineConfig(route);
+            const launch = await runMachineConfig(config, {fetcher: () => ({bytes: binary}), dispatch: () => {}});
+            assert.equal(launch.detail.slotId, 'rom');
+            const adapter = createZ80Adapter({config: config.machineConfig, rom: launch.detail.bytes});
+            const latch = adapter.machine.chips.latch1;
+            const originalWrite = latch.write.bind(latch);
+            const output = [];
+            latch.write = (register, byte) => {
+                output.push(byte);
+                originalWrite(register, byte);
+            };
+            adapter.advanceNs(100_000_000);
+            assert.match(Buffer.from(output).toString('latin1'), new RegExp(want[index]));
+        });
     }
 });
 

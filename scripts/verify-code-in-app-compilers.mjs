@@ -44,6 +44,27 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             await page.getByText(output, {exact: true}).first().waitFor();
             assert.equal(await machine.inputValue(), '');
         }
+        if (verifyMachines && process.env.BW_VERIFY_ACK_Z80BENCH === '1') {
+            const launchBench = async (target, buttonId) => {
+                await page.evaluate(() => {
+                    window.__ackBenchLaunch = null;
+                    window.addEventListener('bw-machine-media-load', event => {
+                        const {kind, slotId, bytes} = event.detail;
+                        if (kind === 'z80' && slotId === 'rom') window.__ackBenchLaunch = bytes.length;
+                    }, {once: true});
+                });
+                await page.getByTestId('bw-code-primary-run-options').selectOption(buttonId);
+                await page.getByTestId(buttonId).click();
+                await page.waitForFunction(() => window.__ackBenchLaunch > 0 && window.__ackBenchLaunch <= 0x8000);
+                assert.equal(await machine.inputValue(), target);
+            };
+            await typeIntoEditor(page, source('Pascal bench'));
+            await launchBench('', 'bw-ack-in-app-z80bench-run');
+            await machine.selectOption('z80');
+            await page.waitForFunction(() =>
+                document.querySelector('[data-testid="bw-device-select"]')?.value === 'z80');
+            await launchBench('z80', 'bw-ack-z80bench-run');
+        }
         if (verifyMachines) {
             for (const device of ['i8086', 'z80']) {
                 await machine.selectOption(device);

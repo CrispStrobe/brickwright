@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the service's two ACK platforms without editing the pinned source.
+# Build the service's ACK platforms without editing the pinned source.
 #
 # This pins the repaired compiler on our fork and retains its upstream provenance,
-# and stops after building msdos86 + cpm. It produces the staging tree at
+# and stops after building msdos86, cpm and z80bench. It produces the staging tree at
 # $ACK_WORK/ack/.obj/staging and prints the ACKDIR/ACK_BIN to export. The
 # endpoint (lib/compile-pascal.js) reads ACKDIR + ACK_BIN from the environment.
 #
@@ -13,7 +13,7 @@
 set -euo pipefail
 
 ACK_REPO="https://github.com/CrispStrobe/ack.git"
-ACK_COMMIT="eb8c7e6686d8a16eb1bac75a5ed7ca06765d16cf"
+ACK_COMMIT="c9155c3bca046bc09a1113477608cb454466515a"
 work="${ACK_WORK:-$(cd "$(dirname "$0")" && pwd)/.ack-build}"
 jobs="${ACK_JOBS:-$(nproc)}"
 ack_lua="${ACK_LUA:-lua5.3}"
@@ -40,7 +40,7 @@ import sys
 source = Path(sys.argv[1]).read_text()
 for before, after in [
     ('DEFAULT_PLATFORM ?= pc86', 'DEFAULT_PLATFORM ?= msdos86'),
-    ('PLATS = all', 'PLATS = msdos86 cpm'),
+    ('PLATS = all', 'PLATS = msdos86 cpm z80bench'),
 ]:
     if source.splitlines().count(before) != 1:
         raise SystemExit('Pinned ACK Makefile configuration changed: ' + before)
@@ -58,6 +58,7 @@ ACKDIR="$work/ack/.obj/staging"
 test -x "$ACKDIR/bin/ack"
 test -s "$ACKDIR/share/ack/descr/msdos86"
 test -s "$ACKDIR/share/ack/descr/cpm"
+test -s "$ACKDIR/share/ack/descr/z80bench"
 python3 - "$ACKDIR" "$ACK_COMMIT" "$ACK_REPO" "$work/ack-brickwright.Makefile" "$jobs" "$ack_lua" "${BASH_SOURCE[0]}" <<'PY'
 import hashlib
 import json
@@ -67,7 +68,7 @@ staging, revision, repository, makefile, jobs, lua, script = sys.argv[1:]
 record = {
     'schemaVersion': 1, 'stage': 'build', 'repository': repository,
     'upstream': 'https://github.com/davidgiven/ack', 'revision': revision,
-    'platforms': ['msdos86', 'cpm'], 'trackedSourceModified': False,
+    'platforms': ['msdos86', 'cpm', 'z80bench'], 'trackedSourceModified': False,
     'command': ['make', '-f', '../ack-brickwright.Makefile', '-j' + jobs, 'LUA=' + lua, 'NINJA=ninja -j' + jobs],
     'commandDirectory': 'ack',
     'buildScriptSha256': hashlib.sha256(Path(script).read_bytes()).hexdigest(),

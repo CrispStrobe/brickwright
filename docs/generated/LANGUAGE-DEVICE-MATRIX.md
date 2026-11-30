@@ -56,6 +56,14 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:modula2 |
 | ACK BASIC | CP/M (8080) | Native .COM | Qualified ACK endpoint · cpm:basic |
 | ACK BASIC | None / In-app | CP/M (8080) console | Qualified ACK endpoint · cpm:basic |
+| ACK C | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:c |
+| ACK C | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:c |
+| ACK Pascal | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:pascal |
+| ACK Pascal | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:pascal |
+| ACK Modula-2 | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:modula2 |
+| ACK Modula-2 | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:modula2 |
+| ACK BASIC | Z80 bench ROM | Native ROM | Qualified ACK endpoint · z80bench:basic |
+| ACK BASIC | None / In-app | Z80 bench ROM | Qualified ACK endpoint · z80bench:basic |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
 | CrispBASIC → C99 | Native computer | Generate C for a native build | Built-in source compiler · crispbasic compile --target native |
