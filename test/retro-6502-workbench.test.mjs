@@ -13,6 +13,7 @@ import {createM6502Adapter} from 'bw-board/m6502-adapter.js';
 import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
+import {BLINK8086} from 'bw-board/i8086-machine.js';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
 import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
 
@@ -195,6 +196,58 @@ test('BASIC startup ignores other lines, retries refused serial input and stops 
     assert.deepEqual(calls, ['\r', '\r', '\r']);
 });
 
+function installPcController(panel, runner, options = {}) {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx',
+        import.meta.url), 'utf8');
+    const signature = '_installPcController (runner, {displayName, generatedDisplay, keyboardName, blinkLed})';
+    const start = source.indexOf(signature + ' {');
+    assert.ok(start >= 0);
+    const end = source.indexOf('\n    }', start);
+    const install = new Function(`return function ${source.slice(start, end + 6)};`)();
+    const host = {props: {vm: {runtime: {controllerPanel: panel}}}, _showPcController () {}, forceUpdate () {}};
+    install.call(host, runner, options);
+    return host;
+}
+
+test('the virtual 8086 Controller and Debugger drive and read the same PC0 switch', () => {
+    const rom = readFileSync(new URL('i8086-blink-demo.bin', roms));
+    const adapter = createI8086Adapter({config: BLINK8086, rom, romAt: 0x100000 - rom.length});
+    const {machine} = adapter;
+    adapter.advanceNs(30_000_000);
+    const controllerWrites = [];
+    const runner = {board: () => null, inputs: machine.inputPoints(), outputs: () => machine.outputPoints(),
+        setInput: (...args) => {
+            controllerWrites.push(args);
+            return machine.setInput(...args);
+        }, i8086MediaIo: {gpio: 'B'}};
+    const panel = new ControllerPanel();
+    const host = installPcController(panel, runner);
+    const pressed = () => panel.getWidget('PC switch').state.pressed;
+    const pc0 = () => runner.outputs().find(port => port.port === 'c').pins & 1;
+    try {
+        assert.equal(pressed(), false);
+        assert.equal(pc0(), 1);
+        assert.equal(machine.setInput('ppi1', 'c', 0, 0), true);
+        host._updatePcController(runner);
+        assert.equal(pressed(), true, 'Controller reflects closing the virtual switch in Debugger');
+        assert.deepEqual(controllerWrites, [], 'reflecting a machine input does not write it back');
+        panel.setButtonInput('PC switch', true);
+        assert.equal(pc0(), 1, 'the next press opens the same virtual switch');
+        panel.setButtonInput('PC switch', true);
+        assert.equal(pc0(), 0, 'Controller closes PC0 again');
+        assert.equal(pressed(), true);
+        assert.deepEqual(controllerWrites, [['ppi1', 'c', 0, 1], ['ppi1', 'c', 0, 0]]);
+        machine.chips.ppi1.write(3, 0x80);
+        host._updatePcController(runner);
+        assert.equal(pressed(), false, 'a firmware-driven output is not a closed switch');
+        panel.setButtonInput('PC switch', true);
+        assert.equal(pressed(), false);
+        assert.equal(controllerWrites.length, 2, 'Controller does not write a firmware-driven output');
+    } finally {
+        host._pcControllerCleanup();
+    }
+});
+
 test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     const {files} = index.find(item => item.id === 'i8086-blink');
     for (const kind of ['i8255', '74hc138', '74hc04']) {
@@ -209,11 +262,31 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     const adapter = createI8086Adapter({config: {clockHz: 4_772_727, ...config}, rom,
         romAt: 0x100000 - rom.length});
     adapter.attachBoard(circuit.board);
-    adapter.advanceNs(250_000_000);
-    for (const lit of [true, false, true]) {
-        assert.equal(circuit.board.ledBrightness('led0') > 0.1, lit);
-        for (let led = 1; led < 8; led++) assert.equal(circuit.board.ledBrightness(`led${led}`), 0);
-        adapter.advanceNs(500_000_000);
+    const panel = new ControllerPanel();
+    const runner = {board: () => circuit.board, outputs: () => adapter.machine.outputPoints(),
+        i8086MediaIo: {gpio: 'B'}};
+    const indicator = () => panel.getWidget('PC GPIO').state.value;
+    const host = installPcController(panel, runner, {blinkLed: true});
+    try {
+        for (const [milliseconds, lit] of [[250, true], [500, false], [500, true]]) {
+            adapter.advanceNs(milliseconds * 1_000_000);
+            host._updatePcController(runner);
+            assert.equal(circuit.board.ledBrightness('led0') > 0.1, lit);
+            assert.equal(indicator(), Number(lit));
+            for (let led = 1; led < 8; led++) assert.equal(circuit.board.ledBrightness(`led${led}`), 0);
+        }
+        circuit.setPower(false);
+        assert.equal(runner.outputs().find(port => port.port === 'b').value & 1, 1, 'the latch is still high');
+        assert.equal(circuit.board.ledBrightnessNow('led0'), 0);
+        assert.equal(indicator(), 0, 'turning off breadboard power clears Controller even while the CPU is paused');
+        circuit.setPower(true);
+        assert.equal(indicator(), 1, 'restoring power lights the still-driven LED');
+        circuit.board.setPartParam('rl0', 'ohms', 1e9);
+        host._updatePcController(runner);
+        assert.equal(runner.outputs().find(port => port.port === 'b').value & 1, 1);
+        assert.equal(indicator(), 0, 'a stopped current path leaves the indicator dark while the latch stays high');
+    } finally {
+        host._pcControllerCleanup();
     }
 });
 
