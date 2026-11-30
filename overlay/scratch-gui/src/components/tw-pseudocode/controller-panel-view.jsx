@@ -1895,9 +1895,9 @@ class ControllerPanelView extends React.Component {
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })
         ].filter(Boolean);
-        const screen = mode === 'play' && this.props.machineConsole
-            ? widgets.find(w => w.name === this.props.machineConsole.name && w.type === 'simplevga')
-            : null;
+        const consoleWidget = this.props.machineConsole?.widget;
+        const screen = mode === 'play' && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
+            ? consoleWidget : null;
         const session = mode === 'play' && !cp1WidgetSlot && !cardiacWidgetSlot ? this.props.machineTerminal : null;
         const showTerminal = session && (screen ? this.state.machineSurface === 'terminal' :
             this.state.machineSurface !== 'widgets' || !widgets.length);

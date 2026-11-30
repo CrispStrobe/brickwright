@@ -566,8 +566,8 @@ class DebugPanel extends React.Component {
         // `widgets` field (the machine-manager activate action supplies it).
         const io = ['i8086', 'i80386'].includes(nextKind) ? runner.i8086MediaIo : null;
         const displayName = io?.display && `PC ${io.display === 'hercules' ? 'Hercules' : io.display.toUpperCase()}`;
-        const screen = (Array.isArray(widgets)
-            ? widgets.find(w => w && w.source === 'video') : null) ||
+        const declaredScreen = Array.isArray(widgets) ? widgets.find(w => w && w.source === 'video') : null;
+        const screen = declaredScreen ||
             (['i80286', 'i80386'].includes(nextKind) && !io?.dosKeyboard ? {name: 'AT VGA', type: 'simplevga', source: 'video',
                 config: {width: 640, height: 480}} : null) ||
             (displayName ? {name: displayName, type: 'simplevga', source: 'video',
@@ -579,13 +579,12 @@ class DebugPanel extends React.Component {
             this._installBlinkController(runner, e.detail.asmBlink);
         }
         if (io) this._installPcController(runner, {displayName: screen?.name,
-            blinkLed: e.detail.wiredExample === true,
-            generatedDisplay: Boolean(displayName && screen?.name === displayName)});
+            blinkLed: e.detail.wiredExample === true});
         const hasBbcKeyboard = machineConfig6502?.chips?.some(chip => chip.kind === 'bbcvideo');
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwMirrorMachineVideo === 'function') {
-            window.bwMirrorMachineVideo({videoFn: () => runner.video(), widget: screen,
+            window.bwMirrorMachineVideo({videoFn: () => runner.video(), widget: screen, transient: !declaredScreen,
                 keyboardSet: spectrum ? 'spectrum' : ['i80286', 'i80386'].includes(nextKind) ? 'at-set1' : 'xt-set1',
                 keyInFn: spectrum ? names => runner.setSpectrumKeys(names)
                     : typeof runner.keyIn === 'function' ? sc => runner.keyIn(sc) : null,
@@ -1373,7 +1372,7 @@ class DebugPanel extends React.Component {
         setCircuitView({fullWidth: false, dock: 'controller'});
     }
 
-    _installPcController (runner, {displayName, generatedDisplay, blinkLed}) {
+    _installPcController (runner, {displayName, blinkLed}) {
         const runtime = this.props.vm?.runtime;
         const panel = runtime?.controllerPanel;
         if (!panel) return;
@@ -1383,7 +1382,6 @@ class DebugPanel extends React.Component {
         let syncPcSwitch;
         let gpioWidget;
         let ownedGpio;
-        const ownsDisplay = generatedDisplay && !panel.getWidget(displayName);
         if (gpio && runner.outputs) {
             gpioWidget = panel.getWidget('PC GPIO');
             if (!gpioWidget) {
@@ -1454,7 +1452,6 @@ class DebugPanel extends React.Component {
             this._removePcSwitch?.();
             this._removePcSwitch = null;
             if (ownedGpio && panel.getWidget(ownedGpio.name) === ownedGpio) panel.removeWidget(ownedGpio.name);
-            if (ownsDisplay && panel.getWidget(displayName)) panel.removeWidget(displayName);
         };
         if (!displayName && gpio) this._showPcController();
     }
