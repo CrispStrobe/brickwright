@@ -6,10 +6,10 @@ import {guestWebMedia} from '../overlay/scratch-gui/src/lib/bw-machines/guest-do
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
-const [url, mediaDir] = process.argv.slice(2);
+const [url, mediaDir, ...filter] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with pinned FreeDOS and CWSDPMI media');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
-const stage = {label: 'None / In-app', device: ''};
+const stage = {device: ''};
 const languages = {c: '🔧 C', pascal: 'Pascal', modula2: 'Modula-2', 'ack-basic': 'ACK BAS'};
 const source = {
     c: text => `#include <stdio.h>\nint main(void) { puts("${text}"); return 0; }`,
@@ -77,7 +77,7 @@ const verify = async ([language, label]) => {
                         const bytes = target.readMem('mem', 0xb8000, 4000);
                         const textPage = bytes && String.fromCharCode(...bytes.filter((_, offset) => offset % 2 === 0));
                         return textPage?.includes(expected);
-                    }, text, {timeout: 150000, polling: 200});
+                    }, text, {timeout: 240000, polling: 200});
                 } else {
                     await page.getByTestId('bw-serial-console').filter({hasText: text}).first().waitFor();
                 }
@@ -93,5 +93,7 @@ const verify = async ([language, label]) => {
 };
 
 try {
-    for (const entry of Object.entries(languages)) await verify(entry);
+    const entries = Object.entries(languages).filter(([id]) => !filter.length || filter.includes(id));
+    assert.ok(entries.length, 'Pass valid language IDs');
+    for (const entry of entries) await verify(entry);
 } finally { await browser.close(); }

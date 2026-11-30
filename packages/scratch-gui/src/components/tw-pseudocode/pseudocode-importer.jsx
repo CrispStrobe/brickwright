@@ -7426,7 +7426,7 @@ ${pseudo}`;
                 if (!current()) return;
                 await runMachineConfig(config, {fetcher, isCurrent: current, signal: build.signal, codeRoute: selection});
             } else if (format === 'ihx') {
-                this.deliverAssembly(ackFirmware(route, image, this.currentStc()?.clock), null, '');
+                this.deliverAssembly(ackFirmware(route, image, this.currentStc()), null, '');
             } else {
                 await runMachineConfig(ackMachineConfig(route), {fetcher: () => ({bytes: image}), isCurrent: current,
                     signal: build.signal, codeRoute: selection});
@@ -10484,8 +10484,8 @@ ${document.code}` : document.code;
                         {isAckSourceLanguage(this.state.lang) &&
                             !(codeDevice ? ackRouteAvailable(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang).length) &&
                             <div data-overflow-action data-testid="bw-ack-compiler-unavailable">
-                                {german ? 'Für diese Auswahl ist kein ACK-Compiler konfiguriert.' :
-                                    'No ACK compiler is configured for this selection.'}
+                                {german ? 'Für diese Auswahl gibt es kein ausführbares ACK-Profil.' :
+                                    'No runnable ACK profile is available for this selection.'}
                             </div>}
                         {(codeDevice ? ackAvailableRoutes(this.state.lang, codeDevice) : ackInAppRoutes(this.state.lang)).map(route => {
                             const id = ackActionPrefix(route, codeDevice);

@@ -145,8 +145,9 @@ export async function compileAck (source, route, options = {}) {
     return bytes;
 }
 
-export const ackFirmware = (route, artifact, clock) => {
-    const detail = stcAssemblyFirmware({target: route.device, bytes: artifact}, clock, route.flashBytes);
+export const ackFirmware = (route, artifact, project) => {
+    const clock = String(project?.device).toLowerCase() === route.device ? Number(project.clock) : 0;
+    const detail = stcAssemblyFirmware({target: route.device, bytes: artifact}, clock || 11059200, route.flashBytes);
     detail.firmware.focusController = true;
     return detail;
 };

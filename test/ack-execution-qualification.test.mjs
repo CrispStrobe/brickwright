@@ -70,8 +70,9 @@ test('ACK firmware executes in the exact STC part models and large HEX images lo
                 const expected = (compact ? 'OK' : output) + '\n';
                 const bytes = await compile(compact ? compactC : programs[language], route);
                 if (part === 'stc15f2k60s2' && language === 'modula2') assert.ok(bytes.length > 65536);
-                const {firmware} = ackFirmware(route, bytes, 11059200);
+                const {firmware} = ackFirmware(route, bytes, {device: 'pico', clock: 125000000});
                 assert.equal(firmware.device, part);
+                assert.equal(firmware.fCpu, 11059200);
                 const wasm = await emu();
                 const adapter = createEmu8051Adapter(wasm, {fosc: firmware.fCpu, part: firmware.device});
                 try {
