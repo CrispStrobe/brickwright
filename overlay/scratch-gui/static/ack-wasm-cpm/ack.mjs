@@ -49,7 +49,7 @@ function normalizeRequest(request) {
     if (typeof contents !== 'string' && !(contents instanceof Uint8Array)) {
       throw failure('TypeError', 'INVALID_REQUEST', `Expected text or Uint8Array for ${path}`);
     }
-    const bytes = typeof contents === 'string' ? encoder.encode(contents) : contents.slice();
+    const bytes = typeof contents === 'string' ? encoder.encode(contents) : Uint8Array.from(contents);
     total += bytes.byteLength;
     if (total > MAX_INPUT_BYTES) {
       throw failure('RangeError', 'INPUT_LIMIT', 'Source input exceeds the 1 MiB pilot limit');

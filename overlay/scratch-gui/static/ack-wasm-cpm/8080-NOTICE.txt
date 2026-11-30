@@ -1,0 +1,7 @@
+/*
+  Intel 8080 emulator in C
+  Written by Mike Chambers, April 2018
+
+  Use this code for whatever you want. I don't care. It's officially public domain.
+  Credit would be appreciated.
+*/

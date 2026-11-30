@@ -20,6 +20,11 @@
   },
   "files": [
     {
+      "bytes": 188,
+      "path": "8080-NOTICE.txt",
+      "sha256": "305cc8e84ab7c75474baace9c23cb3c55fdeca87ac31251c6cde6ffc52e08392"
+    },
+    {
       "bytes": 1649,
       "path": "ACK-Copyright.txt",
       "sha256": "9cd72a06dabcb75ce3a80d255ba37c507d43fa781e84780467e5c0b7d57eab02"
@@ -40,9 +45,9 @@
       "sha256": "1dfd662079139d00a40a77ae81236f50f98f7125a1f9b433c7c354336a3b2ea6"
     },
     {
-      "bytes": 9748,
+      "bytes": 9757,
       "path": "ack.mjs",
-      "sha256": "146bcc4e3e2d8f8eef363256631ebd832ace617ccdfd886162d70f7c8a12363a"
+      "sha256": "647f1004adcc2dd319a01227157674bc08a8a3fd2dc79cbe99a649db2acaf00a"
     },
     {
       "bytes": 16708,
@@ -50,9 +55,44 @@
       "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
     },
     {
+      "bytes": 9880,
+      "path": "cpm-runtime.mjs",
+      "sha256": "d3e689faf1bc77835224c282781ceabfc76539ece8e8611ab62dc025c2371bd0"
+    },
+    {
+      "bytes": 1208,
+      "path": "cpm-worker.mjs",
+      "sha256": "aa136679d637584a5a62c961d120d4d1ebdf50dae029a969c827f933aa5cde2f"
+    },
+    {
+      "bytes": 8589,
+      "path": "cpm.mjs",
+      "sha256": "c44922d92976ef954828c0277dfd782e0179359478697783a6e9cd0b87268e91"
+    },
+    {
+      "bytes": 61121,
+      "path": "cpmemu.mjs",
+      "sha256": "2c63e644e242bcca4edc946cddafc666a6388f8d3545fe83a9c73a35c3be2b64"
+    },
+    {
+      "bytes": 39039,
+      "path": "cpmemu.wasm",
+      "sha256": "2cab505ce68e3d74478162c3b0e3db956f43eb8e9b43e04baf0cd86598cff6e0"
+    },
+    {
+      "bytes": 10799,
+      "path": "editor.mjs",
+      "sha256": "c95f94dc88969931743a090eb0397e7b63e59d82249d829bf4058b0b827491ed"
+    },
+    {
       "bytes": 1240226,
       "path": "filesystem.json",
       "sha256": "5606b7da13917bfcdf55f1ef3788644f6d4da7ff9202c0fed003f25204b93dbd"
+    },
+    {
+      "bytes": 3302,
+      "path": "index.html",
+      "sha256": "2ba6ef6cf1014e0e5aeec0d9445e98cfec533707cbdd0080395c936efa0af51e"
     },
     {
       "bytes": 16706,
@@ -68,6 +108,16 @@
       "bytes": 6204,
       "path": "musl-COPYRIGHT.txt",
       "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "bytes": 10049,
+      "path": "offline-worker.js",
+      "sha256": "e4fe28872a7f7b15694e5c2859b9ec89d2073aa85c6259672dee6a5e3dea63b4"
+    },
+    {
+      "bytes": 8839,
+      "path": "offline.mjs",
+      "sha256": "fff92ddf1e35a81d959cbf4cf1bb5173540fee3e84c9e40ef9765fc5c34b0ce9"
     },
     {
       "bytes": 9545,
@@ -231,43 +281,43 @@
     },
     {
       "bytes": 42370,
-      "nativeSha256": "cf8c37e7d844320cc4ec340bec8137f00c5c889f05c2a8364d71451adf638780",
+      "nativeSha256": "abb0fb14ad3313feec7ced9c73eb5c77c62e140248e1d31a7776c8c56eca8db1",
       "path": "/ack/share/ack/cpm/libbasic.a",
       "sha256": "7675b806bef39e64f4984360d12417e610782f80d611a124fc4dc43850871b16"
     },
     {
       "bytes": 247982,
-      "nativeSha256": "8ed3f8b5bbafb06c4df0b04c6cfdcca7d81adb37ae890a5385b59e6be3d35d22",
+      "nativeSha256": "5d507d2cbda7d11256d241231d617fb4b415d4133ca3ee33d297b4fe7d7cb6dc",
       "path": "/ack/share/ack/cpm/libc.a",
       "sha256": "3e5cefe6eac53438334588cb86a3e4fac6b00f73ef6dbfd8dfd763a679894faa"
     },
     {
       "bytes": 205660,
-      "nativeSha256": "43ce7590a060a070b7228e73f5f898a241e093c06599dec9d297e10d335a25ea",
+      "nativeSha256": "d7dd2866fa447c69cc79f8c77b9cafc473153678e8a4197b9a903c82229d27cd",
       "path": "/ack/share/ack/cpm/libem.a",
       "sha256": "a3c9bc9b0b92be3314089251e4b94aa69c4488ee366fbff6a4b6fa0d136ba5aa"
     },
     {
       "bytes": 1168,
-      "nativeSha256": "192ce2f4aca83e6c9e1831219f233a9bd93adc84cf0efc1ee5520186bf42d4dd",
+      "nativeSha256": "cbcf3ebb19b371195e5bfbefe6b9ad98c5b957094a03b44f9b8f28bcae53d4aa",
       "path": "/ack/share/ack/cpm/libend.a",
       "sha256": "62aaf0edd325aa639d7d46e8a133395a809e723e2fd788f90fc04857115291eb"
     },
     {
       "bytes": 210556,
-      "nativeSha256": "7cf8ae446f99edca2f81e1211afc70a9e6f2fa4618c1da28a0edf52f4dd17c2b",
+      "nativeSha256": "0aa60afbc107e68d1a60aa1aebaaf2d4c964a3a18ab771f01783f8ef2258f2bf",
       "path": "/ack/share/ack/cpm/libmodula2.a",
       "sha256": "bfe23bdc318f5b3f05dae52aa1785926026dd2e64196d9a2139228f0eba85b3a"
     },
     {
       "bytes": 74932,
-      "nativeSha256": "3e5d74360180fc3eea0179436c6de0057b87156761c637d8b35e5044e7bef06a",
+      "nativeSha256": "baa3bc318a1bb7ed3c0ed29a7882b2f6f15a966ff05068b50cf61989edcbd6a1",
       "path": "/ack/share/ack/cpm/libpascal.a",
       "sha256": "0b45828a28c5e036a4261e70dc7d0d8dff691ece7677eb9e8fef373cef596257"
     },
     {
       "bytes": 39302,
-      "nativeSha256": "633b79d7ddc4946b526ee4abc37024b892a4d4885f8107d993731536d89f6613",
+      "nativeSha256": "6072f48bfcc97fd6e602855c00d06330d25945b8ad00f81ef496838d74ab197e",
       "path": "/ack/share/ack/cpm/libsys.a",
       "sha256": "3deb3f257cf1288998223a26ab63856fd4cc66f7b0b3b28f40091e4292dc2960"
     },
@@ -609,18 +659,29 @@
   },
   "native": {
     "ackSha256": "0575d4211cd04d430fbcd8bb757109ff09f8b06e909f3275d4dc5a8ea16b4d2e",
-    "emuSha256": "a84d46081dfcc932ab9bcb54f48c9d56984b79546ce02db9cc7b68b3a71401c6",
+    "emuSha256": "8499ccc060cc29f43817781d34121b0e4448cd3cfd334eab7eebc39a2f9f9803",
     "toolchainFileCount": 118,
-    "toolchainSha256": "487c9ee0821f8491123435870007cc1dc80303e3c27a5573f2f2aca16c1f41d6"
+    "toolchainSha256": "8b29a77861993a1d68a08ee3d303968065c7330d030b08a6faea182f01b9b3d1"
+  },
+  "runner": {
+    "apiVersion": 1,
+    "cpu": "8080",
+    "initialMemoryBytes": 16777216,
+    "maximumMemoryBytes": 67108864,
+    "maximumProgramBytes": 65020,
+    "module": "cpmemu.mjs",
+    "stackBytes": 1048576,
+    "target": "cpm",
+    "wasm": "cpmemu.wasm"
   },
   "schemaVersion": 1,
   "source": {
     "changedPaths": [],
     "dirty": false,
     "repository": "https://github.com/CrispStrobe/ack",
-    "revision": "148dbc97dca9a3a38cd1ced39bd3f27fdd0deeb6",
-    "sourceFileCount": 7895,
-    "sourceTreeSha256": "0eed3dffdb70607f7048cdaac4ccac39263f64c3d24f66925b62492f8fba9a6c"
+    "revision": "bb92962bf7f088d4aeb8e8c35edb5b572d602462",
+    "sourceFileCount": 8084,
+    "sourceTreeSha256": "851d2b4513bc4784791f50de73311af45642c41d188ddc74631e9502cdb44842"
   },
   "sourceExcludedPaths": [
     ".obj",

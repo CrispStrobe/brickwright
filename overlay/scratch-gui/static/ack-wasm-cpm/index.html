@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACK compiler</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+    body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin: 1rem 0 .35rem; }
+    input, select, textarea, button { font: inherit; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 16rem; font-family: monospace; }
+    #stdin { min-height: 5rem; }
+    button, #download { margin: 1rem .5rem 0 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #888; padding: .75rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main id="app" data-phase="loading" data-run-phase="idle" data-offline="checking">
+    <h1>ACK compiler</h1>
+    <p>Compile one source file to a CP/M program, then run it here or download
+      the result. Compilation and execution take place on this device.</p>
+    <section aria-labelledby="offline-heading">
+      <h2 id="offline-heading">Use without a connection</h2>
+      <p>Save the compiler on this browser, then reopen this page offline.
+        Your source and downloaded programs are not saved by this option.</p>
+      <button id="offline-save" type="button" disabled>Save compiler offline</button>
+      <p id="offline-status" role="status" aria-live="polite">Checking saved compiler…</p>
+    </section>
+    <form id="compiler-form">
+      <label for="language">Language</label>
+      <select id="language" disabled>
+        <option value="c">C</option>
+        <option value="pascal">Pascal</option>
+        <option value="modula2">Modula-2</option>
+        <option value="basic">ACK BASIC</option>
+      </select>
+      <label for="filename">Source filename</label>
+      <input id="filename" value="main.c" spellcheck="false" disabled>
+      <label for="source">Source</label>
+      <textarea id="source" spellcheck="false" disabled></textarea>
+      <div>
+        <button id="compile" type="submit" disabled>Compile</button>
+        <button id="run" type="button" disabled>Run</button>
+        <button id="cancel" type="button" disabled>Cancel</button>
+        <a id="download" hidden>Download program.com</a>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite">Loading compiler interface…</p>
+    <p id="progress" aria-live="polite"></p>
+    <h2>Diagnostics</h2>
+    <pre id="diagnostics" aria-live="polite"></pre>
+    <section id="console" aria-labelledby="console-heading" aria-busy="false">
+      <h2 id="console-heading">Program console</h2>
+      <label for="stdin">Console input</label>
+      <textarea id="stdin" spellcheck="false" aria-describedby="console-help"></textarea>
+      <p id="console-help">Enter any input before choosing Run. Console text uses
+        UTF-8; the runner API also returns the original output bytes.</p>
+      <p id="run-status" role="status" aria-live="polite">Compile a program to enable Run.</p>
+      <h3>Output</h3>
+      <pre id="stdout" aria-live="polite"></pre>
+      <h3>Error output</h3>
+      <pre id="stderr" aria-live="polite"></pre>
+    </section>
+  </main>
+  <script type="module" src="./editor.mjs"></script>
+</body>
+</html>

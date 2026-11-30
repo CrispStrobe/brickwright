@@ -77,13 +77,14 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
     const {readFile} = await import('node:fs/promises');
     const {createHash} = await import('node:crypto');
     const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-    assert.equal(manifest.source.revision, '148dbc97dca9a3a38cd1ced39bd3f27fdd0deeb6');
+    assert.equal(manifest.source.revision, 'bb92962bf7f088d4aeb8e8c35edb5b572d602462');
     for (const file of manifest.files) {
         const bytes = await readFile(new URL(file.path, root));
         assert.equal(bytes.length, file.bytes);
         assert.equal(createHash('sha256').update(bytes).digest('hex'), file.sha256);
     }
     const {runCpmProgram} = await import('../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js');
+    const {createCpmRunner} = await import(new URL('cpm.mjs', root).href);
     for (const [language, source, output] of [
         ['c', '#include <stdio.h>\nint main(void) { puts("OFFLINE C"); return 0; }\n', 'OFFLINE C'],
         ['pascal', "program hello(output); begin writeln('OFFLINE PASCAL') end.", 'OFFLINE PASCAL'],
@@ -101,6 +102,12 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
             assert.equal(result.terminated, true);
             assert.equal(result.exitCode, 0);
             assert.equal(result.screen.trim(), output);
+            const runner = createCpmRunner();
+            try {
+                const nativeGuest = await runner.run({artifact: bytes});
+                assert.equal(nativeGuest.exitCode, 0);
+                assert.equal(new TextDecoder().decode(nativeGuest.stdout).trim(), output);
+            } finally { runner.dispose(); }
         });
     }
 });
