@@ -244,7 +244,15 @@ export async function activateConfig(config, opts = {}) {
         // The debugger uses the same canonical name when mounting the COM.
         bootMedia.name = cpmFileName(program);
         bootMedia.cpmLaunch = bootMedia.name.slice(0, -4);
-        bootMedia.cpmFiles = Object.fromEntries(await loadMounts(cfg.provenance.cpmMount || {}, 'CP/M'));
+        const files = new Map();
+        for (const [name, bytes] of await loadMounts(cfg.provenance.cpmMount || {}, 'CP/M')) {
+            const previous = name === bootMedia.name ? bootMedia.bytes : files.get(name);
+            if (previous && (previous.length !== bytes.length || bytes.some((byte, i) => byte !== previous[i]))) {
+                throw new Error(`Conflicting CP/M disk files named ${name}`);
+            }
+            files.set(name, bytes);
+        }
+        bootMedia.cpmFiles = Object.fromEntries(files);
     }
     const dos386 = cfg.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(machinePreset);
     if (dos386) bootMedia.machinePreset = machinePreset;
