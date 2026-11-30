@@ -1,6 +1,14 @@
-import {cell, deviceById} from './capabilities.js';
-import {ackRouteAvailable, ackRouteFor, isAckSourceLanguage} from '../bw-lang/ack.js';
-import {cowgolCompilerAvailable, cowgolTargetForDevice} from '../bw-lang/cowgol-compile.js';
+import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {ackAvailableRoutes, ackInAppRoutes, ackRouteFor, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
+
+import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
+import {DOS_SOURCE_LANGUAGES, OWNED_CONSOLE_EXECUTION} from '../code-source-document.js';
+import {armRunFor} from '../bw-asm/arm-image.js';
+import {stcRunFor} from '../bw-asm/stc-image.js';
+import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
+import {pythonCodeProfiles} from '../python-code-profiles.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
@@ -62,25 +70,180 @@ export function standaloneBasicDrafts (buffers) {
         .map(profile => [profile.id, buffers[profile.id]]));
 }
 
-// This is an editor conversion path to the existing Stage and Circuit VM.
-const inAppLanguages = new Set(['pseudocode', 'python', 'javascript', 'c', 'basic', 'cowgol']);
-export const codeRunsInApp = lang => inAppLanguages.has(lang) || isAckSourceLanguage(lang);
+const run = (id, label, kind = 'simulator', available = true) => ({id, label, kind, available});
+const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
+const basicLabels = {
+    bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
+    'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
+    'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
+    'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
+    crispbasic: 'CrispBASIC (browser)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+};
 
-const canUseCheckedCowgol = device => device !== 'i80386' && deviceById(device)?.programmable !== false;
+export const basicProfileName = id => basicLabels[id] || id;
+export const basicProfileAvailable = (profile, {remoteImages = true} = {}) =>
+    Boolean(profile && (!(profile.media || profile.guestLibrary) || remoteImages));
 
-export function codeLanguageAvailable (lang, device, {remoteImages = true, riscvHosted = true} = {}) {
-    if (isAckSourceLanguage(lang)) return !device || Boolean(ackRouteFor(lang, device));
-    if (!device || lang === 'pseudocode') return true;
-    if (lang === 'c' && ackRouteAvailable(lang, device)) return true;
-    if (lang === 'cowgol') return cowgolCompilerAvailable(cowgolTargetForDevice(device)) || canUseCheckedCowgol(device);
-    if (lang === 'basic') return basicProfilesFor(device).some(profile => !profile.media || remoteImages);
-    if (['fe', 'forth', 'tcl'].includes(lang)) return device === 'i8086' || (device === 'riscv32' && riscvHosted);
-    if (device === 'spike') return lang === 'python';
-    // DEVICE headers shared with extensions can predate the capability matrix.
-    // Leave their existing editors accessible until those targets are described.
-    if (!deviceById(device) && device !== 'i80386') return true;
-    const native = cell(lang, device)?.native;
+const profileRowsForBasic = ({device, remoteImages}) => {
+    const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
+        .filter(profile => !profile.compiled || crispBasicAvrAvailable(device))
+        .map(profile => run(profile.id, basicProfileName(profile.id),
+            profile.browser ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
+    const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
+    if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
+    if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
+    return rows;
+};
+
+const ackRows = ({language, device}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
+    .map(route => run(`ack:${route.platform}`, `ACK · ${route.label}`));
+
+const cowgolRows = ({device}) => {
+    const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
+    return ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
+        id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
+};
+
+const retroRows = ({language, device, riscvHosted}) => {
+    const target = retroCodeTarget(device, riscvHosted);
+    return target ? [run(target, `${language} · ${target === 'dos' ? 'DOS' : 'RISC-V'}`)] : [];
+};
+
+export const directCProfile = (device, remoteToolchains) => {
+    if (!device) return {kind: 'stage', label: 'Scratch stage'};
+    if (!remoteToolchains) return null;
+    const target = asmTargetForDevice(device);
+    const label = deviceById(device)?.label || device;
+    if (stcRunFor(target)) return {kind: 'emulator', target, format: 'ihx', label};
+    const arm = armRunFor(target);
+    if (arm && ['rp2040', 'stm32f030'].includes(target)) {
+        return {kind: arm.kind, target, format: 'bin', label};
+    }
+    if (target === 'eater6502' || device === 'w65c02') {
+        return {kind: 'rom', target: 'eater6502', format: 'bin', label: 'Ben Eater 6502'};
+    }
+    if (device === 'esp8266') return {kind: 'esp8266', target: device, format: 'bin', label};
+    return null;
+};
+
+export const asmBenchLabel = target => ({
+    eater6502: '6502', z80: 'Z80', i8086: '8086', riscv32: 'RISC-V'
+})[target];
+
+const asmRows = ({device, remoteToolchains}) => {
+    if (!device) return [];
+    const native = cell('asm', device)?.native;
+    if (native?.status !== STATUS.SHIPPED) return [];
+    const target = asmTargetForDevice(device);
+    const simulator = asmBenchLabel(target) || stcRunFor(target) || target === 'atmega328p' || armRunFor(target);
+    return [run(target, native.toolchain, simulator ? 'simulator' : 'build',
+        remoteToolchains || asmRouteFor(device) === 'local')];
+};
+
+export const javascriptProfiles = Object.freeze([
+    {id: 'classic', labelKey: 'jsClassic', label: 'Classic JavaScript', kind: 'browser'},
+    {id: OWNED_CONSOLE_EXECUTION, labelKey: 'jsConsole', label: 'JavaScript console', kind: 'browser'}
+]);
+
+export const retroCodeTarget = (device, riscvHosted) => !device || device === 'i8086' ? 'dos' :
+    device === 'riscv32' && riscvHosted ? 'riscv32' : null;
+
+const cRows = context => {
+    const {device, remoteToolchains} = context;
+    const rows = ackRows(context);
+    const direct = directCProfile(device, remoteToolchains);
+    if (direct) rows.unshift(run('direct-c', `C · ${direct.label}`, device ? 'simulator' : 'browser'));
+    if (device && cRouteFor(device) === 'local') rows.push(run('smallerc', 'SmallerC · 8086'));
+    if (device && asmTargetForDevice(device) === 'riscv32') rows.push(run('shecc', 'shecc · RISC-V'));
+    if (device && asmTargetForDevice(device) === 'z80') rows.push(run('sdcc-z80', 'SDCC · Z80', 'simulator', remoteToolchains));
+    if (device && sketchBoardFor(device)) rows.push(run('arduino', 'Arduino sketch', 'simulator', remoteToolchains));
+    return rows;
+};
+
+const hasNative = (language, device) => {
+    const native = cell(language, device)?.native;
     return Boolean(native?.sim || native?.silicon);
+};
+
+const pythonRows = ({language, device, usbAvailable}) => pythonCodeProfiles(language, device, usbAvailable)
+    .map(profile => run(profile.id, profile.en,
+        profile.id === 'skulpt' ? 'browser' : profile.id === 'pico-usb' ? 'hardware' : 'simulator'));
+
+const definitions = {
+    pseudocode: {
+        inApp: true, editor: () => true, routes: ({device}) => [
+            device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
+                run('stage', 'Scratch stage', 'browser')
+        ]
+    },
+    python: {inApp: true, editor: device => device === 'spike' || hasNative('python', device), routes: pythonRows},
+    micropython: {editor: device => device === 'pico' || hasNative('micropython', device), routes: pythonRows},
+    javascript: {inApp: true, routes: () => javascriptProfiles},
+    c: {inApp: true, editor: (device, context) => cRows(context).length > 0 || hasNative('c', device), routes: cRows},
+    asm: {routes: asmRows},
+    basic: {inApp: true, editor: (_device, context) => profileRowsForBasic(context).length > 0, routes: profileRowsForBasic},
+    cowgol: {inApp: true, editor: (device, context) => cowgolRows(context).length > 0 ||
+        (device !== 'i80386' && deviceById(device)?.programmable !== false), routes: cowgolRows},
+    ...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([language, {label}]) => [language, {
+        label, inApp: true, editor: device => Boolean(ackRouteFor(language, device)), routes: ackRows
+    }])),
+    ...Object.fromEntries(['fe', 'forth', 'tcl'].map(language => [language, {
+        label: {fe: 'fe (Lisp)', forth: 'Forth', tcl: 'Tcl'}[language],
+        editor: (_device, context) => retroRows(context).length > 0, routes: retroRows
+    }])),
+    ...Object.fromEntries(Object.entries(DOS_SOURCE_LANGUAGES).map(([language, machine]) => [language, {
+        label: language === 'sql' ? 'SQL' : 'Logo', editor: device => device === machine,
+        routes: ({device}) => device === machine ? [run('guest-program', 'Machine library program', 'guest')] : []
+    }])),
+    nqc: {label: 'NQC', editor: device => device === 'rcx',
+        routes: ({device}) => !device || device === 'rcx' ? [run('robot-lab-rcx', 'Robot Lab · RCX')] : []},
+    cp1: {label: 'CP1', editor: device => device === 'kosmos-cp1',
+        routes: ({device}) => device === 'kosmos-cp1' ? [run('cp1', 'CP1 trainer')] : []},
+    cardiac: {label: 'CARDIAC', editor: device => device === 'cardiac',
+        routes: ({device}) => device === 'cardiac' ? [run('cardiac', 'CARDIAC trainer')] : []},
+    kim1: {label: 'KIM-1', editor: device => device === 'kim1',
+        routes: ({device}) => device === 'kim1' ? [run('kim1', 'KIM-1 trainer')] : []},
+    microtronic: {label: 'Microtronic', editor: device => device === 'microtronic',
+        routes: ({device}) => device === 'microtronic' ? [run('microtronic', 'Microtronic trainer')] : []}
+};
+
+export const codeProfileLanguages = Object.freeze(Object.entries(definitions).map(([id, profile]) => ({
+    id, label: profile.label || LANGUAGES.find(language => language.id === id)?.label || 'Cowgol'
+})));
+
+export const codeProfileMachines = Object.freeze([
+    {id: null, label: 'Scratch stage / In-app'},
+    ...DEVICES,
+    ...[
+        ['kosmos-cp1', 'Kosmos CP1'], ['cardiac', 'CARDIAC'], ['kim1', 'KIM-1'],
+        ['microtronic', 'Microtronic']
+    ].filter(([id]) => !deviceById(id)).map(([id, label]) => ({id, label}))
+]);
+
+export const codeRunsInApp = lang => Boolean(definitions[lang]?.inApp);
+
+const profileContext = (language, device, {
+    remoteImages = true, riscvHosted = true, remoteToolchains = true, usbAvailable = false
+} = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
+
+export function codeLanguageAvailable (lang, device, options) {
+    if (device === 'kosmos-cp1') return lang === 'pseudocode' || lang === 'cp1';
+    const profile = definitions[lang];
+    if (!device) return true;
+    if (device === 'spike' && !['pseudocode', 'basic', 'cowgol', 'python'].includes(lang)) return false;
+    if (profile?.editor) return profile.editor(device, profileContext(lang, device, options));
+    // Extensions with their own DEVICE headers can predate the capability table.
+    return (!deviceById(device) && device !== 'i80386') || hasNative(lang, device);
+}
+
+export function codeLanguageRoutes (lang, device, options) {
+    if (!codeLanguageAvailable(lang, device, options)) return [];
+    return definitions[lang]?.routes(profileContext(lang, device, options)) || [];
+}
+
+export function codeProfileMachineOptions (language, options) {
+    return codeProfileMachines.filter(({id}) => codeLanguageRoutes(language, id, options)
+        .some(route => route.available !== false && ['browser', 'simulator', 'hardware', 'guest'].includes(route.kind)));
 }
 
 // Authored text can coexist with generated views of a project. Keep the

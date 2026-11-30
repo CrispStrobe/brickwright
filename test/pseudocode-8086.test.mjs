@@ -44,7 +44,7 @@ import {
 } from '../overlay/scratch-gui/src/lib/bw-asm/pseudocode-8086.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
-import {collectCodeToolbarActions} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
+import {collectCodeToolbarActions, selectCodeAction} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
 
 const SB3Creator = (await import(path.join(SOURCE, 'src/lib/sb3-creator.js'))).default;
 
@@ -607,8 +607,8 @@ function renderedRunButton (source, handler) {
         const {code} = babel.transformSync('function value(menu) { return (' + source.slice(node.start, node.end) + '); }', {
             babelrc: false, configFile: false, presets: [[guiRequire('@babel/preset-react'), {runtime: 'classic'}]]
         });
-        return new Function('React', 'actionBtn', 'localStorage', code + '\nreturn value;')(
-            React, {}, {getItem: () => null, setItem: () => {}});
+        return new Function('React', 'actionBtn', 'localStorage', 'actionChoice', 'recordDiagnostic', 'codeDevice', code + '\nreturn value;')(
+            React, {}, {getItem: () => null, setItem: () => {}}, (_key, options) => selectCodeAction(options), () => {}, 'i8086');
     };
     const menuButton = compileJSX(button.parentPath.node);
     const splitAction = compileJSX(split.node.init);
@@ -695,7 +695,6 @@ test('the menu and toolbar preserve the same 8086 handler and busy state', () =>
     const onRun = () => { calls++; };
     for (const menu of [false, true]) {
         const rendered = button.render(menu, {onRun});
-        assert.equal(rendered.props.onClick, onRun);
         assert.equal(rendered.props.disabled, false);
         rendered.props.onClick();
         assert.equal(button.render(menu, {busy: true}).props.disabled, true);

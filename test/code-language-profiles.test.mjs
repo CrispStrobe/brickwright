@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    codeLanguageAvailable, codeLanguageRoutes, codeProfileLanguages, codeProfileMachineOptions, codeProfileMachines
+} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {CODE_DOCUMENT_LANGUAGES} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {
+    collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction
+} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
+
+test('every editor language has a registry entry and every pair resolves unique, typed profiles', () => {
+    const languageIds = codeProfileLanguages.map(({id}) => id);
+    assert.equal(new Set(languageIds).size, languageIds.length);
+    CODE_DOCUMENT_LANGUAGES.forEach(id => assert.ok(languageIds.includes(id), id));
+    for (const {id: language} of codeProfileLanguages) {
+        for (const {id: machine} of codeProfileMachines) {
+            const routes = codeLanguageRoutes(language, machine);
+            assert.equal(new Set(routes.map(route => route.id)).size, routes.length, `${language} × ${machine}`);
+            assert.ok(routes.every(route => ['browser', 'simulator', 'hardware', 'export', 'build', 'conversion', 'guest']
+                .includes(route.kind)), `${language} × ${machine}`);
+            if (routes.length) assert.ok(codeLanguageAvailable(language, machine));
+        }
+    }
+});
+
+test('micro:bit BASIC has a browser runtime and an SDK source export; its Python runs in the simulator', () => {
+    assert.deepEqual(codeLanguageRoutes('basic', 'microbit').map(({id, kind}) => [id, kind]),
+        [['crispbasic', 'browser'], ['source:microbit-v2', 'export']]);
+    assert.deepEqual(codeLanguageRoutes('python', 'microbit').map(({id, kind}) => [id, kind]),
+        [['microbit-simulator', 'simulator']]);
+    assert.ok(!codeLanguageRoutes('basic', 'calliopemini').some(route => route.id === 'source:microbit-v2'));
+    assert.ok(codeLanguageRoutes('asm', 'microbit').every(route => route.kind !== 'simulator'));
+});
+
+test('profile machine choices are the executable routes, including in-app ACK', () => {
+    assert.ok(codeProfileMachineOptions('pascal').some(machine => machine.id === null));
+    assert.ok(codeProfileMachineOptions('pascal').some(machine => machine.id === 'z80'));
+    assert.ok(!codeProfileMachineOptions('pascal').some(machine => machine.id === 'microbit'));
+    assert.equal(codeLanguageRoutes('basic', 'pico', {remoteImages: false})
+        .find(route => route.id === 'pico-crispbasic').available, false);
+    assert.ok(codeLanguageRoutes('asm', 'riscv32', {remoteToolchains: false}).some(route => route.available));
+});
+
+test('the Green Flag consumes the selected Run route and never implicitly deploys physical hardware', () => {
+    const calls = [];
+    const button = (id, props) => ({props: {'data-code-action': 'run', 'data-testid': id,
+        onClick: () => calls.push(id), children: id, ...props}});
+    const options = collectCodeToolbarActions([
+        button('first', {}), button('selected', {}), button('disabled', {disabled: true}),
+        button('usb', {'data-code-explicit-run': true})
+    ]).run;
+    const event = {preventDefault: () => calls.push('consumed')};
+    assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'selected'), event), true);
+    assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'disabled'), event), true);
+    assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'usb'), event), true);
+    assert.equal(runCodeActionFromFlag(selectCodeAction(options, 'selected'), event, {busy: true}), true);
+    assert.equal(runCodeActionFromFlag(undefined, event), false);
+    assert.deepEqual(calls, ['consumed', 'selected', 'consumed', 'consumed', 'consumed']);
+});

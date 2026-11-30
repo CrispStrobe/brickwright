@@ -17,11 +17,24 @@ export function collectCodeToolbarActions (tree) {
             const testId = props['data-testid']?.replace(/-menu$/, '');
             const id = testId || props['data-code-action-id'] || entry.key;
             if (id && !actions.some(action => action.id === id)) {
-                actions.push({id, testId, label, action: props.onClick, disabled: Boolean(props.disabled)});
+                actions.push({id, testId, label, action: props.onClick, disabled: Boolean(props.disabled),
+                    explicit: props['data-code-explicit-run'] === true});
             }
         }
         visit(props.children);
     };
     visit(tree);
     return result;
+}
+
+/** Resolve an action once for Profiles, the split toolbar and the green flag. */
+export const selectCodeAction = (options, preferred) =>
+    options.find(option => option.id === preferred) || options[0];
+
+export function runCodeActionFromFlag (choice, event, {busy, running, onResolve} = {}) {
+    if (!choice) return false;
+    event.preventDefault();
+    onResolve?.(choice);
+    if (!choice.disabled && !choice.explicit && !busy && !running) choice.action(event);
+    return true;
 }

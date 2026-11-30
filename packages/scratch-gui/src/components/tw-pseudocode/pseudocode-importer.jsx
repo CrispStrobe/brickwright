@@ -6,7 +6,7 @@ import {showDebuggerOnStage} from '../../lib/bw-debug/show-debugger-on-stage.js'
 import {usesScratchStage} from './code-example-view.js';
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
-import {collectCodeToolbarActions} from './code-toolbar-options.js';
+import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -41,17 +41,17 @@ import {
     runDosToolchain
 } from '../../lib/bw-asm/assemble-route.js';
 import {
-    summarize as matrixSummary, explain as matrixExplain, LANGUAGES as MATRIX_LANGUAGES,
-    DEVICES, DEVICE_GROUPS, cell as matrixCell
+    summarize as matrixSummary, explain as matrixExplain, DEVICE_GROUPS
 } from '../../lib/bw-matrix/capabilities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
-    picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile} from '../../lib/bw-matrix/code-languages.js';
+    picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
+    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes,
+    directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
-import {compilerMatrix} from '../../lib/bw-matrix/compiler-routes.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackUsesPackagedCompiler, compileAck, ackMachineConfig,
     ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
@@ -1636,48 +1636,16 @@ class PseudocodeImporter extends React.Component {
         if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
             this.state.kim1Active || this.state.microtronicActive) return;
         event.detail.editor = 'code';
-        if (this.state.lang !== 'basic' && !this.activeCode().trim()) return;
-        const {lang, libraryProgram, busy, running} = this.state;
-        const device = this.currentDevice();
-        if (!this.allowsCodeLanguage(lang)) return;
-        const target = asmTargetForDevice(device);
-        const runChoice = this.codeActionPreference(`run:${lang}:${this.codeDevice() || ''}`);
-        const actions = {
-            tcl: () => target === 'riscv32' ? this.runTclOnRiscv() : this.runTclOnDosInterp(),
-            forth: () => target === 'riscv32' ? this.runForthOnRiscv() : this.runForthOnDosInterp(),
-            fe: () => target === 'riscv32' ? this.runFeOnRiscv() : this.runFeOnDosInterp(),
-            basic: () => this.runBasic(),
-            cowgol: () => {
-                const localTargets = COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable);
-                const compilerTarget = localTargets.find(id => runChoice === `bw-cowgol-in-app-${id}`) || localTargets[0];
-                return this.runNativeCowgol(device ? {} : {compilerTarget});
-            },
-            pseudocode: !device && (() => this.runStagePseudocode()),
-            sql: this.state.libraryProgram?.language === 'sql' && this.runLibraryProgram,
-            logo: this.state.libraryProgram?.language === 'logo' && this.runLibraryProgram,
-            python: () => this.run(),
-            javascript: () => this.run(),
-            asm: this.state.asmMode === 'source' && (() => this.assembleAndRun()),
-            c: libraryProgram ? this.runLibraryProgram :
-                compiledBasicTarget(this.activeCode()) === 'arduino-uno' ?
-                    (crispBasicAvrAvailable(this.codeDevice()) && this.runSketchOnAvr) :
-                this.directCExecutionTarget() ?
-                () => this.runDirectC() : target === 'riscv32' ? () => this.runCOnRiscv()
-                    : target === 'z80' ? () => this.runCOnZ80()
-                        : target === 'i8086' ? () => this.runCOn8086()
-                            : sketchBoardFor(this.currentDevice()) ? () => this.runSketchOnAvr() : null
-        };
-        if (isAckSourceLanguage(lang)) {
-            const targetDevice = this.codeDevice();
-            const routes = targetDevice ? ackAvailableRoutes(lang, targetDevice) : ackInAppRoutes(lang);
-            const route = routes.find(item => runChoice === `${ackActionPrefix(item, targetDevice)}-run`) || routes[0];
-            if (route && ackRouteAvailable(lang, route.device)) actions[lang] = () => this.runAck(false, route.device, route.platform);
-        }
-        if (!actions[lang]) return;
-        event.preventDefault();
-        recordDiagnostic('code', 'green flag resolved', {language: lang, machine: device || 'scratch-stage',
-            action: runChoice, busy, running});
-        if (!busy && !running) actions[lang]();
+        const {lang, busy, running} = this.state;
+        const device = this.codeDevice();
+        const committed = this._committedCodeRun;
+        if (!committed || committed.language !== lang || committed.device !== device) return;
+        runCodeActionFromFlag(committed.choice, event, {
+            busy, running,
+            onResolve: choice => recordDiagnostic('code', 'green flag resolved', {
+                language: lang, machine: device || 'scratch-stage', action: choice.id, busy, running
+            })
+        });
     };
 
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
@@ -4918,7 +4886,6 @@ ${pseudo}`;
                 pickLocale(this.props.locale) === 'de' ? 'Gehosteter Assembler ist deaktiviert.' : 'Hosted assembly is disabled.')});
             return;
         }
-        const BENCHES = {eater6502: '6502', z80: 'Z80', i8086: '8086', riscv32: 'RISC-V'};
         this.setState({busy: true, status: this.L.asmAssembling(routeName)});
         let out;
         try {
@@ -4943,7 +4910,7 @@ ${pseudo}`;
         }
         const warn = (out.dialect ? this.L.asmDialectUsed(out.dialect) : '') +
             (out.warnings.length ? this.L.asmWarnings(out.warnings) : '');
-        const bench = BENCHES[out.target];
+        const bench = asmBenchLabel(out.target);
         let asmBlink = null;
         if (machine) {
             if (this._unmounted || this.state.buffers.asm !== originalSource) {
@@ -5202,20 +5169,8 @@ ${pseudo}`;
     }
 
     directCExecutionTarget () {
-        const device = this.codeDevice();
-        if (!device) return {kind: 'stage', label: this.L.noChips};
-        if (!remoteToolchainsAllowed()) return null;
-        const target = asmTargetForDevice(device);
-        if (stcRunFor(target)) return {kind: 'emulator', target, format: 'ihx', label: device.toUpperCase()};
-        const arm = armRunFor(target);
-        if (arm && ['rp2040', 'stm32f030'].includes(target)) {
-            return {kind: arm.kind, target, format: 'bin', label: DEVICE_BY_ID[device]?.label || device};
-        }
-        if (target === 'eater6502' || device === 'w65c02') {
-            return {kind: 'rom', target: 'eater6502', format: 'bin', label: 'Ben Eater 6502'};
-        }
-        if (device === 'esp8266') return {kind: 'esp8266', target: device, format: 'bin', label: 'ESP8266'};
-        return null;
+        const route = directCProfile(this.codeDevice(), remoteToolchainsAllowed());
+        return route?.kind === 'stage' ? {...route, label: this.L.noChips} : route;
     }
 
     async runDirectC () {
@@ -7886,12 +7841,7 @@ ${document.code}` : document.code;
 
     basicProfileLabel (id) {
         if (id === gwBasicProfile.id) return libraryMedia.find(item => item.id === gwBasicProfile.guestLibrary).title;
-        const basicProfileLabels = {bbc: 'BBC BASIC (Z80)', 'bbc-c99': 'BBC BASIC (compiled C99)',
-            crispbasic: this.L.basicCrispEngine, ms: '6502 BASIC', i8086: '8086 BASIC (native)',
-            'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
-            'pico-crispbasic': 'CrispBASIC (PicoBB)',
-            'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC'};
-        return basicProfileLabels[id] || id;
+        return id === 'crispbasic' ? this.L.basicCrispEngine : basicProfileName(id);
     }
 
     basicGenerationPlaceholder (text) {
@@ -7914,7 +7864,7 @@ ${document.code}` : document.code;
         }
         const device = this.codeDevice();
         const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
-        if (!profile || ((profile.media || profile.guestLibrary) && !remoteMachineImagesAllowed()) ||
+        if (!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
         const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
             ? profile.device : null;
@@ -9852,91 +9802,78 @@ ${document.code}` : document.code;
         );
     }
 
-    /**
-     * The overall view of lib/bw-matrix/capabilities.js: one column per chip
-     * family (the family's first device stands for it, plus the chosen device
-     * when it is not that one), one row per language, each cell the same
-     * summary the badge shows with the full sentence as its title. The table
-     * is read from the module every render, so it cannot disagree with the
-     * badge or with docs/generated/LANGUAGE-DEVICE-MATRIX.md.
-     */
+    codeProfileEnvironment () {
+        const remoteToolchains = remoteToolchainsAllowed();
+        return {remoteToolchains, remoteImages: remoteMachineImagesAllowed(),
+            riscvHosted: remoteToolchains && Boolean(RISCV_CC_ENDPOINT),
+            usbAvailable: Boolean(navigator.serial || window.__TAURI__?.core)};
+    }
+
     renderMatrixPanel () {
-        const locale = pickLocale(this.props.locale);
-        const current = this.currentDevice();
-        const cols = [];
-        for (const d of DEVICES) {
-            if (d.programmable === false) continue;
-            if (!cols.some(c => c.family === d.family)) cols.push(d);
-        }
-        if (current && !cols.some(c => c.id === current)) {
-            const cur = DEVICES.find(d => d.id === current);
-            if (cur && cur.programmable !== false) {
-                const i = cols.findIndex(c => c.family === cur.family);
-                cols.splice(i + 1, 0, cur);
-            }
-        }
-        const cellStyle = {padding: '3px 6px', border: '1px solid #cbd5e1', fontSize: 11, whiteSpace: 'nowrap'};
+        const german = pickLocale(this.props.locale) === 'de';
+        const current = this.state.cp1Active ? 'kosmos-cp1' : this.state.cardiacActive ? 'cardiac' :
+            this.state.kim1Active ? 'kim1' : this.state.microtronicActive ? 'microtronic' : this.codeDevice();
+        const machineFilter = this.state.matrixMachineFilter ?? (current || 'stage');
+        const languageFilter = this.state.matrixLanguageFilter || '';
+        const machines = codeProfileMachines.filter(machine => machine.programmable !== false);
+        const visibleMachines = machines.filter(machine => !machineFilter || (machine.id || 'stage') === machineFilter);
+        const languages = codeProfileLanguages.filter(language => !languageFilter || language.id === languageFilter);
+        const options = this.codeProfileEnvironment();
+        const cellStyle = {padding: '5px 8px', border: '1px solid #bfdbfe', textAlign: 'left'};
+        const kinds = german ?
+            {browser: 'Browser', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
+                conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek'} :
+            {browser: 'Browser', simulator: 'Simulator', hardware: 'Physical device', export: 'Export',
+                conversion: 'Conversion', build: 'Build only', guest: 'Machine library'};
         return (
-            <div data-testid="bw-matrix-panel"
-                data-device-ids={DEVICES.map(d => d.id).join(' ')}
-                style={{padding: '8px 12px', background: '#eff6ff', border: '1px solid #bfdbfe',
-                    borderRadius: '0 0 8px 8px', fontSize: 12, color: '#334155', flexShrink: 0, overflowX: 'auto'}}>
-                <div style={{fontWeight: 'bold', marginBottom: 4, color: '#1e3a8a'}}>{this.L.matrixHeading}</div>
-                <div style={{marginBottom: 6, fontSize: 11, color: '#475569'}}>{this.L.matrixLegend}</div>
-                <table style={{borderCollapse: 'collapse'}}>
-                    <thead>
-                        <tr>
-                            <th style={cellStyle} />
-                            {cols.map(d => (
-                                <th key={d.id} style={{...cellStyle, background: d.id === current ? '#dbeafe' : '#f8fafc'}}
-                                    title={d.id === current ? this.L.matrixCurrent : d.group}>
-                                    {d.label}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {MATRIX_LANGUAGES.map(l => (
-                            <tr key={l.id}>
-                                <th style={{...cellStyle, textAlign: 'left',
-                                    background: l.id === this.state.lang ? '#dbeafe' : '#f8fafc'}}>
-                                    {l.label}
-                                </th>
-                                {cols.map(d => {
-                                    const c = matrixCell(l.id, d.id);
-                                    const here = l.id === this.state.lang && d.id === current;
-                                    return (
-                                        <td key={d.id} data-testid={`bw-matrix-cell-${l.id}-${d.id}`}
-                                            data-kind={c ? c.kind : 'none'}
-                                            title={matrixExplain(l.id, d.id, locale)}
-                                            style={{...cellStyle, cursor: 'help',
-                                                background: here ? '#bfdbfe' : c && c.kind === 'none' ? '#fff7ed' : '#fff'}}>
-                                            {matrixSummary(l.id, d.id, locale)}
-                                        </td>
-                                    );
-                                })}
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-                <table style={{borderCollapse: 'collapse', marginTop: 10}} data-testid="bw-compiler-matrix">
+            <section data-testid="bw-matrix-panel" aria-label={this.L.matrixHeading}
+                style={{padding: 8, background: '#eff6ff', border: '1px solid #bfdbfe', overflow: 'auto',
+                    maxHeight: '45vh', flexShrink: 0}}>
+                <div style={{display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 6}}>
+                    <strong>{this.L.matrixHeading}</strong>
+                    <label>{german ? 'Maschine' : 'Machine'}{' '}
+                        <select data-testid="bw-matrix-machine-filter" value={machineFilter}
+                            onChange={event => this.setState({matrixMachineFilter: event.target.value})}>
+                            <option value="">{german ? 'Alle Maschinen' : 'All machines'}</option>
+                            {machines.map(machine => <option key={machine.id || 'stage'} value={machine.id || 'stage'}>
+                                {machine.id ? machine.label : this.L.noChips}
+                            </option>)}
+                        </select>
+                    </label>
+                    <label>{german ? 'Sprache' : 'Language'}{' '}
+                        <select data-testid="bw-matrix-language-filter" value={languageFilter}
+                            onChange={event => this.setState({matrixLanguageFilter: event.target.value})}>
+                            <option value="">{german ? 'Alle Sprachen' : 'All languages'}</option>
+                            {codeProfileLanguages.map(language =>
+                                <option key={language.id} value={language.id}>{language.label}</option>)}
+                        </select>
+                    </label>
+                </div>
+                <table style={{borderCollapse: 'collapse', width: '100%'}}>
                     <thead><tr>
-                        {[locale === 'de' ? 'Sprache' : 'Language', locale === 'de' ? 'Maschine' : 'Machine',
-                            locale === 'de' ? 'Ausführung' : 'Execution', 'Status'].map(label =>
-                            <th key={label} style={cellStyle}>{label}</th>)}
+                        {(german ? ['Maschine', 'Sprache', 'Profile'] : ['Machine', 'Language', 'Profiles'])
+                            .map(label => <th key={label} scope="col" style={cellStyle}>{label}</th>)}
                     </tr></thead>
                     <tbody>
-                        {compilerMatrix.map(route => <tr key={`${route.label}/${route.machine}`} title={route.requirement}>
-                            <th style={{...cellStyle, textAlign: 'left'}}>{route.label}</th>
-                            <td style={cellStyle}>{route.machine}</td>
-                            <td style={cellStyle}>{route.execution}</td>
-                            <td style={cellStyle}>{route.available({remoteImages: remoteMachineImagesAllowed()}) ?
-                                (locale === 'de' ? 'Verfügbar' : 'Available') :
-                                (locale === 'de' ? 'Nicht konfiguriert' : 'Unavailable')}</td>
-                        </tr>)}
+                        {visibleMachines.flatMap(machine => languages.map(language => {
+                            const routes = codeLanguageRoutes(language.id, machine.id, options);
+                            const id = `${language.id}-${machine.id || 'stage'}`;
+                            return <tr key={id} data-testid={`bw-matrix-cell-${id}`}>
+                                <td style={cellStyle}>{machine.id ? machine.label : this.L.noChips}</td>
+                                <th scope="row" style={cellStyle}>{language.label}</th>
+                                <td style={cellStyle}>
+                                    {routes.length ? routes.map(route =>
+                                        <div key={route.id} data-profile-id={route.id} data-profile-kind={route.kind}
+                                            data-profile-available={route.available !== false}>
+                                            {route.label} · {kinds[route.kind]}
+                                            {route.available === false && (german ? ' · Nicht verfügbar' : ' · Unavailable')}
+                                        </div>) : '–'}
+                                </td>
+                            </tr>;
+                        }))}
                     </tbody>
                 </table>
-            </div>
+            </section>
         );
     }
 
@@ -10043,13 +9980,13 @@ ${document.code}` : document.code;
                         </select>)}
                         </div>
         );
+        const retroTarget = retroCodeTarget(codeDevice, Boolean(RISCV_CC_ENDPOINT) && remoteToolchainsAllowed());
         const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();
         const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';
         const picoBasicHardware = this.state.lang === 'basic' && this.selectedBasicProfile()?.media
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
-        const actionChoice = (stateKey, options) =>
-            options.find(option => option.id === this.codeActionPreference(stateKey)) || options[0];
+        const actionChoice = (stateKey, options) => selectCodeAction(options, this.codeActionPreference(stateKey));
         const chooseAction = (stateKey, selected) => {
             this.setState({[stateKey]: selected});
             try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
@@ -10139,7 +10076,7 @@ ${document.code}` : document.code;
                         </React.Fragment>}
                         {this.currentDevice() === 'pico' && !picoBasicHardware &&
                             !['basic', 'c'].includes(this.state.lang) && !pythonProfile ? (
-                            <button data-code-action="run" onClick={() => this.deployToPico()} disabled={this.state.busy}
+                            <button data-code-action="run" data-code-explicit-run onClick={() => this.deployToPico()} disabled={this.state.busy}
                                 data-testid={menu ? "bw-deploy-pico-menu" : "bw-deploy-pico"}
                                 title={this.L.deployPicoTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#2f9e44,#237a34)'}}>
@@ -10172,7 +10109,7 @@ ${document.code}` : document.code;
                                     data-testid={menu ? "bw-probe-spike-usb-menu" : "bw-probe-spike-usb"} style={actionBtn}>
                                     {this.L.probeSpikeUsb}
                                 </button>
-                                <button data-code-action="run" onClick={() => this.runSpikeUsb(false)} disabled={this.state.busy || !(this.state.buffers.pseudocode || '').trim()}
+                                <button data-code-action="run" data-code-explicit-run onClick={() => this.runSpikeUsb(false)} disabled={this.state.busy || !(this.state.buffers.pseudocode || '').trim()}
                                     data-testid={menu ? "bw-run-spike-usb-menu" : "bw-run-spike-usb"} style={{...actionBtn, background: '#d97706', color: '#fff'}}>
                                     {this.L.runSpikeUsb}
                                 </button>
@@ -10320,7 +10257,7 @@ ${document.code}` : document.code;
                             </button>
                         ) : null}
                         {(pythonProfile || this.state.lang === 'javascript') && this.activeCode().trim() ? (
-                            <button data-code-action="run" onClick={this.run}
+                            <button data-code-action="run" data-code-explicit-run={pythonProfile?.id === 'pico-usb'} onClick={this.run}
                                 disabled={this.state.running || academyPredictionPending || ((pythonProfile || dojs) && this.state.busy)}
                                 data-testid={menu ? "bw-code-run-menu" : "bw-code-run"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
@@ -10495,8 +10432,8 @@ ${document.code}` : document.code;
                                 </button>}
                             {cowgolNative && remoteMachineImagesAllowed() &&
                                 (cowgolTarget === 'dos' || cowgolTarget?.endsWith('-cpm')) && <button type="button"
-                                data-code-action="run" style={actionBtn} disabled={compilerActionDisabled}
-                                onClick={() => this.runNativeCowgol({surface: 'system'})}>
+                                data-code-action="run" data-code-action-id="cowgol-system" style={actionBtn}
+                                disabled={compilerActionDisabled} onClick={() => this.runNativeCowgol({surface: 'system'})}>
                                 {cowgolTarget === 'dos' ? '▶ MS-DOS 2.0' : '▶ CP/M 2.2'}
                             </button>}
                             {cowgolNative && cowgolTarget === 'z80-cpm' && cowgolCompilerAvailable('i8080-cpm') &&
@@ -10506,14 +10443,14 @@ ${document.code}` : document.code;
                                     ▶ CP/M (8080)
                                 </button>}
                         </React.Fragment>}
-                        {this.state.lang === 'fe' && this.activeCode().trim() ? (
+                        {this.state.lang === 'fe' && retroTarget === 'dos' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-fe-run-menu" : "bw-fe-run"}>
                                 {this.L.runFe}
                             </button>
                         ) : null}
-                        {this.state.lang === 'fe' && this.activeCode().trim() ? (
+                        {this.state.lang === 'fe' && retroTarget === 'riscv32' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runFeOnRiscv()} disabled={this.state.running || this.state.busy}
                                 title={this.L.runFeRiscvTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
@@ -10521,14 +10458,14 @@ ${document.code}` : document.code;
                                 {this.L.runFeRiscv}
                             </button>
                         ) : null}
-                        {this.state.lang === 'forth' && this.activeCode().trim() ? (
+                        {this.state.lang === 'forth' && retroTarget === 'dos' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runForthOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-forth-run-menu" : "bw-forth-run"}>
                                 {this.L.runForth}
                             </button>
                         ) : null}
-                        {this.state.lang === 'forth' && this.activeCode().trim() ? (
+                        {this.state.lang === 'forth' && retroTarget === 'riscv32' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runForthOnRiscv()} disabled={this.state.running || this.state.busy}
                                 title={this.L.runForthRiscvTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
@@ -10536,7 +10473,7 @@ ${document.code}` : document.code;
                                 {this.L.runForthRiscv}
                             </button>
                         ) : null}
-                        {this.state.lang === 'tcl' && this.activeCode().trim() ? (
+                        {this.state.lang === 'tcl' && retroTarget === 'dos' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runTclOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-tcl-run-menu" : "bw-tcl-run"}>
@@ -10553,7 +10490,7 @@ ${document.code}` : document.code;
                                 {this.L.runViaBlocks(this.currentDevice())}
                             </button>
                         ) : null}
-                        {this.state.lang === 'tcl' && this.activeCode().trim() ? (
+                        {this.state.lang === 'tcl' && retroTarget === 'riscv32' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runTclOnRiscv()} disabled={this.state.running || this.state.busy}
                                 title={this.L.runTclRiscvTitle}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
@@ -10807,17 +10744,11 @@ ${document.code}` : document.code;
         const language = this.state.lang;
         const genericProfiles = primary.run.length > 0 ? primary.run :
             primary.download.filter(option => option.id !== 'source');
-        const machineProfiles = !machine && !['basic', 'asm', 'python', 'pseudocode'].includes(language) ?
-            [{id: '', label: this.L.noChips}, ...DEVICE_GROUPS.flatMap(group => group.devices)]
-                .filter(device => device.id !== (codeDevice || '') && this.machinePermitsEditorMode(device.id))
-                .filter(({id}) => {
-                    if (language === 'cowgol') return id ? cowgolCompilerAvailable(cowgolTargetForDevice(id)) :
-                        COWGOL_IN_APP_TARGETS.some(cowgolInAppAvailable);
-                    if (isAckSourceLanguage(language)) return id ? ackRouteAvailable(language, id) :
-                        ackInAppRoutes(language).length > 0;
-                    return Boolean(id) || codeRunsInApp(language);
-                })
-                .map(device => ({id: `machine:${device.id}`, label: device.label, otherMachine: true})) : [];
+        const machineProfiles = !machine && !['basic', 'asm', 'python', 'micropython', 'pseudocode'].includes(language) ?
+            codeProfileMachineOptions(language, this.codeProfileEnvironment())
+                .filter(device => device.id !== (codeDevice || null) && this.machinePermitsEditorMode(device.id))
+                .map(device => ({id: `machine:${device.id || ''}`, label: device.id ? device.label : this.L.noChips,
+                    otherMachine: true})) : [];
         const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
             !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
                 isAckSourceLanguage(language) || (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ?
@@ -10863,7 +10794,7 @@ ${document.code}` : document.code;
                         {renderProfileChoices(basicProfileChoices(codeDevice),
                             profile => !profile.device || profile.device === codeDevice || profile.id === basicProfile.id,
                             profile => <option key={profile.id} value={profile.id}
-                                disabled={Boolean((profile.media || profile.guestLibrary) && !remoteMachineImagesAllowed()) ||
+                                disabled={!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
                                     (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
                                     !basicProfileCompatible(profile, codeDevice))}>
                                 {profile.browser && codeDevice ?
@@ -11034,10 +10965,9 @@ ${document.code}` : document.code;
                 {this.L.profile}{' '}
                 <select data-testid="bw-js-execution-target" value={this.state.jsExecution} disabled={this.state.busy}
                     onChange={e => selectRuntimeProfile(e.target.value, jsExecution => this.setGenOpt({jsExecution}))}>
-                    {renderRuntimeProfileChoices([
-                        {id: 'classic', label: this.L.jsClassic},
-                        {id: OWNED_CONSOLE_EXECUTION, label: this.L.jsConsole}
-                    ])}
+                    {renderRuntimeProfileChoices(javascriptProfiles.map(profile => ({
+                        ...profile, label: this.L[profile.labelKey]
+                    })))}
                 </select>
             </label>
             {showDriverOptions && renderDriverOptions()}
@@ -11095,6 +11025,9 @@ ${document.code}` : document.code;
         </div>;
         return (
             <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
+                ref={node => {
+                    this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
+                }}
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
                 <style>{`
                     [data-code-language-tab] [data-code-language-icon] {display:none}

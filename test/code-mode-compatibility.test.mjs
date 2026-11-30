@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, codeRunsInApp} from
+import {basicProfileChoices, basicProfileCompatible, basicProfileAvailable, codeLanguageAvailable, codeRunsInApp} from
     '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -13,12 +13,12 @@ const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode
     'chooseEditorMachine (device) {', 'async chooseEditorLanguage (lang) {', 'selectBasicProfile (id) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
-    'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
+    'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);
 
 function editorFor (lang, device) {
     const choices = [{devices: [{id: 'pico', label: 'Raspberry Pi Pico'}, {id: 'i8086', label: '8086'}]}];
     const Editor = editorType(() => false, codeLanguageAvailable, () => true, () => true,
-        null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp);
+        null, basicProfileChoices, basicProfileCompatible, () => 'en', choices, () => {}, codeRunsInApp, basicProfileAvailable);
     const editor = new Editor();
     const calls = [];
     editor.props = {locale: 'en'};
