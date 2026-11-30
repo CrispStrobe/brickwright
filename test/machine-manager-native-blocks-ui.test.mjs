@@ -208,6 +208,55 @@ test('closing Machines during a wired lesson download leaves the circuit alone',
     }
 });
 
+test('closing Machines cancels a library guest’s manifest and source downloads', async t => {
+    const MachineManager = await loadManager();
+    const pending = [];
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        const path = String(url);
+        const response = path.endsWith('/brickwright-media.json')
+            ? Response.json({machine: 'z80', license: 'BSD-2-Clause', slots: {com: 'sieve.com'}})
+            : new Response('int main(void) { return 0; }');
+        return new Promise(resolve => {
+            pending.push({path, signal: opts?.signal, finish: () => resolve(response)});
+        });
+    });
+    const runs = [];
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'z80', locale: 'en',
+            onRun: (config, opts) => { runs.push({config, opts}); }, onClose() {}
+        }));
+    });
+    try {
+        const row = renderer.root.findByProps({'data-machine-media': 'cpm-software'});
+        const run = row.findAllByType('button').find(button => button.props.children === 'Run');
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        assert.deepEqual(pending.map(request => request.path.split('/').pop()), ['brickwright-media.json', 'sieve.c']);
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => {
+            pending.forEach(request => request.finish());
+            await launch;
+        });
+        assert.equal(runs.length, 0);
+        assert.ok(pending.every(request => request.signal?.aborted));
+
+        pending.length = 0;
+        await act(async () => {
+            launch = run.props.onClick();
+            pending.forEach(request => request.finish());
+            await launch;
+        });
+        assert.equal(runs.length, 1);
+        assert.equal(runs[0].config.machine, 'z80');
+        assert.equal(runs[0].opts.code.text, 'int main(void) { return 0; }');
+        assert.equal(runs[0].opts.signal.aborted, false);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS file selection survives React 16 clearing a pooled event before state flush', async () => {
     const MachineManager = await loadManager();
     const runs = [];
