@@ -484,18 +484,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             }
         }
     };
-    const runWiredLesson = lesson => launch(lesson.config.id, async () => {
+    const launchWired = (id, example, loadFirmware) => launch(id, async () => {
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
         try {
-            const ref = lesson.config.slots.rom;
-            const {bytes} = await defaultImageFetcher(ref, {signal});
+            const circuitFirmware = await loadFirmware(signal);
             signal.throwIfAborted();
-            return await onOpenExample(lesson.wiredExample, false, {circuitFirmware: {
-                slotId: 'rom', kind: lesson.config.machine, bytes,
-                name: ref.url.split('/').pop(), machineView: 'controller'
-            }});
+            return await onOpenExample(example, false, {circuitFirmware});
         } catch (error) {
             if (signal.aborted) return false;
             throw error;
@@ -503,16 +499,19 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
     });
-    const runWiredMedia = item => launch(item.id, async () => {
-        const request = {};
-        controllerRequest.current = request;
-        const config = await openLibraryMedia(item);
-        const {bootMedia, machineConfig, widgets} = await activateConfig(config);
-        if (controllerRequest.current !== request) return false;
-        return onOpenExample(item.wiredExample, false, {circuitFirmware: {
+    const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
+        const ref = lesson.config.slots.rom;
+        const {bytes} = await defaultImageFetcher(ref, {signal});
+        return {slotId: 'rom', kind: lesson.config.machine, bytes,
+            name: ref.url.split('/').pop(), machineView: 'controller'};
+    });
+    const runWiredMedia = item => launchWired(item.id, item.wiredExample, async signal => {
+        const config = await openLibraryMedia(item, {signal});
+        const {bootMedia, machineConfig, widgets} = await activateConfig(config, {signal});
+        return {
             slotId: bootMedia.slot, kind: config.machine, bytes: bootMedia.bytes, name: bootMedia.name,
             machineView: 'controller', widgets, circuitVideo6502: machineConfig
-        }});
+        };
     });
     const dup = async id => { try { await store.duplicate(id); setStatus(t('duped')); await refresh(); } catch (e) { setStatus(e.message); } };
     const del = async id => { try { await store.remove(id); setStatus(t('removed')); await refresh(); } catch (e) { setStatus(e.message); } };
