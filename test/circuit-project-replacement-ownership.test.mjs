@@ -95,6 +95,10 @@ function fixture (t, candidate = source, {commit = bundle.commitBrickwrightInspe
     browser.addEventListener('bw-project-bundle-loaded', event =>
         consume.call(host, event, storage, readCardiacWorkspaceActive, setCardiacWorkspaceActive,
             autosave.getCircuitProjectGeneration));
+    host._cancelPendingExamples = new Function(
+        scopeAfter(candidate, '_cancelPendingExamples = () => {').slice(1, -1)).bind(host);
+    host.handleCircuitFileLoaded = new Function(
+        scopeAfter(candidate, 'handleCircuitFileLoaded = () => {').slice(1, -1)).bind(host);
     const start = candidate.indexOf('        if (prevProps.isVisible && !this.props.isVisible && !this._boxRef.current');
     const end = candidate.indexOf('        this._designerShown =', start);
     assert.ok(start >= 0 && end > start, 'the actual Circuit hide flush is identifiable');
@@ -167,7 +171,7 @@ test('accepted Scout import survives the old Circuit hide flush during the real 
     assert.equal(f.storage.getItem(circuitKey), incomingRecord);
 });
 
-test('an accepted project retires a Gallery load waiting for its Controller layout', async t => {
+for (const opened of ['project', 'circuit file']) test(`an accepted ${opened} retires a Gallery load waiting for its Controller layout`, async t => {
     const f = fixture(t);
     const requested = Promise.withResolvers();
     const response = Promise.withResolvers();
@@ -195,15 +199,35 @@ test('an accepted project retires a Gallery load waiting for its Controller layo
         files: {circuit: 'circuit.json', controller: 'controller.json'}});
     await requested.promise;
     try {
-        await f.load();
-        acceptedScout(f);
+        if (opened === 'project') {
+            await f.load();
+            acceptedScout(f);
+        } else {
+            const start = designerSource.indexOf('  const handleFileLoad = useCallback(');
+            const end = designerSource.indexOf('  // ── circuitData prop', start);
+            assert.ok(start >= 0 && end > start);
+            const makeOpen = new Function('useCallback', 'handleLoad', 'onCircuitFileLoaded',
+                `${designerSource.slice(start, end)} return handleFileLoad;`);
+            const open = makeOpen(callback => callback,
+                data => Boolean(data?.parts) && f.host._applyToLiveCircuit(data),
+                f.host.handleCircuitFileLoaded);
+            const request = f.host._galleryExampleRequest;
+            assert.equal(open(null), false);
+            assert.equal(f.host._galleryExampleRequest, request);
+            assert.equal(open({parts: [{id: 'file-part', kind: 'resistor'}], wires: []}), true);
+            assert.equal(f.host.state.circuitData, null, 'the stale declarative input is cleared');
+        }
         f.runtime.controllerPanel.addWidget('Project control', 'button');
         f.host.title = 'Opened project';
     } finally {
         response.resolve({ok: true, json: async () => ({widgets: [{name: 'Old control', type: 'button'}]})});
     }
     assert.deepEqual(await pending, {ok: false, cancelled: true});
-    assert.ok(f.host.state.circuitData.parts.some(part => part.id === 'uno'));
+    if (opened === 'project') assert.ok(f.host.state.circuitData.parts.some(part => part.id === 'uno'));
+    else {
+        assert.equal(f.host.state.circuitData, null);
+        assert.equal(f.model.parts[0].id, 'file-part');
+    }
     assert.equal(f.host.state.loadingExample, null);
     assert.deepEqual(f.runtime.controllerPanel.getWidgetNames(), ['Project control']);
     assert.equal(f.host.title, 'Opened project');
