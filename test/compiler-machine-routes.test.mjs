@@ -112,7 +112,7 @@ test('packaged ACK WASM compiles and runs its four CP/M source languages offline
     const {readFile} = await import('node:fs/promises');
     const {createHash} = await import('node:crypto');
     const manifest = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'));
-    assert.equal(manifest.source.revision, '5901b0d3b527d71d352fa9ca7f5a0f1c2391a7e4');
+    assert.equal(manifest.source.revision, 'fa734ba7a215bc9a84727fa64a07f6926cd86442');
     for (const file of manifest.files) {
         const bytes = await readFile(new URL(file.path, root));
         assert.equal(bytes.length, file.bytes);

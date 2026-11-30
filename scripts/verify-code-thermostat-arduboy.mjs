@@ -39,9 +39,9 @@ try {
     await gallery.getByTestId('bw-catalog-search').fill('Thermostat with hysteresis');
     await gallery.getByRole('button', {name: /^Thermostat with hysteresis/}).first().click();
     await page.locator('.cm-content').getByText(/temp < 520/).waitFor();
-    await page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'R_heater'));
     const designer = page.getByRole('radio', {name: 'Build mode', exact: true}).first();
     if (!await designer.isVisible()) await page.getByRole('tab', {name: 'Circuit', exact: true}).click();
+    await page.waitForFunction(() => window.__circuit?.board?.getParts()?.some(part => part.id === 'R_heater'));
     const simulation = page.getByRole('radio', {name: 'Sim mode', exact: true}).first();
     await simulation.click();
     await page.waitForFunction(() => {
