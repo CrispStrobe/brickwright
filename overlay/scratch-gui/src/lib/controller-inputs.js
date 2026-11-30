@@ -59,6 +59,7 @@ export function serializeControllerPanel(panel) {
     const data = panel.toJSON();
     for (const widget of data.widgets) {
         const live = panel.getWidget(widget.name);
+        if (widget.type === 'button') delete widget.config.inputDisabled;
         if (['slider', 'dial'].includes(widget.type) && Number.isFinite(live?.state.value)) {
             widget.config.value = live.state.value;
         }
@@ -79,7 +80,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
 
     const press = (name, source) => {
         const widget = panel.getWidget(name);
-        if (disposed || panel.mode !== 'play' || widget?.type !== 'button') return;
+        if (disposed || panel.mode !== 'play' || widget?.type !== 'button' || widget.config.inputDisabled) return;
         let sources = held.get(name);
         if (!sources) { sources = new Set(); held.set(name, sources); }
         if (sources.has(source)) return;
@@ -106,7 +107,7 @@ export function createWidgetButtonInputs(panel, {window: host = globalThis.windo
             /^(Arrow|Home$|End$|PageUp$|PageDown$| $)/.test(event.key)) return;
         const key = normalizedKey(event.key);
         if (!key || keyboard.has(key)) return;
-        const names = panel.getWidgets().filter(w => w.type === 'button' && w.config.key &&
+        const names = panel.getWidgets().filter(w => w.type === 'button' && !w.config.inputDisabled && w.config.key &&
             normalizedKey(w.config.key) === key).map(w => w.name);
         if (!names.length) return;
         keyboard.set(key, names);
