@@ -79,13 +79,13 @@ function initialRenderBindings (editor, source = generated) {
     const body = start + '    render() {'.length;
     const end = source.indexOf('        return <main>', body);
     assert.ok(start >= 0 && end > body, 'the actual generated render initializer must be present');
-    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}` : this\.L\.runBasic/,
+    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*basicInBrowser \?/,
         'the extracted BASIC Run control must still read the guest-profile binding');
     assert.match(source.slice(end), /\{showBasicVdu \? \(/,
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function(source.slice(body, end) + '\nreturn {guestBasic, showBasicVdu};').call(editor);
+    return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, showBasicVdu};').call(editor);
 }
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
@@ -105,6 +105,16 @@ test('the browser render control rejects a missing guest-profile binding or prod
         error => error instanceof ReferenceError && error.message === 'guestBasic is not defined');
     assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
         /CrispBASIC editor harness boundary changed: const guestBasic =/);
+});
+
+test('the generated browser control uses the active BASIC interpreter label binding', () => {
+    const editor = shell();
+    assert.equal(initialRenderBindings(editor).basicInBrowser, true);
+    editor.state.lang = 'pseudocode';
+    assert.equal(initialRenderBindings(editor).basicInBrowser, false);
+    const binding = "        const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();";
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
+        /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {

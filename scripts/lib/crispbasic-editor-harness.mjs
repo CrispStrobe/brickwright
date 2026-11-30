@@ -48,6 +48,7 @@ export function createCrispBasicEditorHarness(sourceText) {
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
         '                {!this.standaloneBasicProfile() && <label');
     const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
+    const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
@@ -99,6 +100,7 @@ ${methods}
         const menu = false;
         const picoBasicMachine = null, german = false;
         ${guestBasicProfile}
+${browserBasic}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
         const codeDevice = this.codeDevice();
