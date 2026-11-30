@@ -1156,14 +1156,20 @@ class CircuitTab extends React.Component {
 
     load (options) {
         if (this.loading) return this.loading;
-        const pending = this.loadDesigner(options);
+        if (!shouldLoadCircuitDesigner({
+            explicit: options?.explicit,
+            isVisible: this.props.isVisible,
+            portalOn: this._stagePortalOn(),
+            debugDock: this.state.debugDock
+        })) return Promise.resolve();
+        const pending = this.loadDesigner();
         this.loading = pending;
         return pending.finally(() => {
             if (this.loading === pending) this.loading = null;
         });
     }
 
-    async loadDesigner ({explicit = false} = {}) {
+    async loadDesigner () {
         this._markReactUpdate('host:stc-load');
         this.setState({stc: this.readStc()});
         if (this.loading) {
@@ -1173,12 +1179,6 @@ class CircuitTab extends React.Component {
             });
         }
         if (this.state.Designer) return;
-        if (!shouldLoadCircuitDesigner({
-            explicit,
-            isVisible: this.props.isVisible,
-            portalOn: this._stagePortalOn(),
-            debugDock: this.state.debugDock
-        })) return;
         try {
             const [engine, m6502, z80, i8086] = await Promise.all([
                 import(/* webpackChunkName: "bw-board" */ 'bw-board'),
@@ -2708,21 +2708,30 @@ class CircuitTab extends React.Component {
         // returns here (reloading / error / designer not loaded) leave the
         // Scratch stage visible instead of covering it with a white box.
         this._portalRendered = false;
-        if (reloading) {
-            return (
+        const portalOn = this._stagePortalOn();
+        const debuggerDock = (this.state.debugDock === 'solo' || this.state.debugDock === 'right') &&
+            portalOn && !this.state.cadCircuitRequested;
+        const designerStatus = content => {
+            if (!portalOn) return content;
+            this._portalOn = true;
+            this._portalRendered = true;
+            return ReactDOM.createPortal(content, this._stageHost, 'designer-status');
+        };
+        if (reloading && !debuggerDock) {
+            return designerStatus(
                 <div role="status" style={{...box, padding: 24, color: '#64748b'}}>
                     {pt(this.props.locale, 'app.republished')}
                 </div>
             );
         }
-        if (error) {
+        if (error && !debuggerDock) {
             // Reached only when recovery declined: not a stale build, or the
             // one-shot is spent (a second failure is a real bug, not a deploy
             // race, and looping the reload would hide it). Offer the manual
             // action rather than leaving a dead panel — the user's tab may have
             // been open across two deploys, which is not their fault.
             // Laid out as the Robot Lab tab's states: a centred message, one action.
-            return (
+            return designerStatus(
                 <div style={{...box, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24}}>
                     <p role="alert" style={{maxWidth: 460, margin: 0, textAlign: 'center', color: '#b91c1c', fontSize: 14}}>
                         {pt(this.props.locale, 'designer.failed', {error})}
@@ -2754,8 +2763,7 @@ class CircuitTab extends React.Component {
         // applies while portalled: on the dedicated Circuit tab, 'right'
         // keeps the designer beside the panel (below) and 'solo' falls back
         // to the instruments-column dock, so the designer stays reachable.
-        if ((this.state.debugDock === 'solo' || this.state.debugDock === 'right') &&
-            this._stagePortalOn() && !this.state.cadCircuitRequested) {
+        if (debuggerDock) {
             this._portalOn = true;
             const solo = (
                 // paddingTop clears the stage-header row: the panel (and the
@@ -2778,9 +2786,9 @@ class CircuitTab extends React.Component {
             // already-running debugger portal mounted while that chunk loads;
             // unmounting DebugPanel destroys its runner and replays the media.
             return [
-                <div key="designer-loading" role="status" style={{...box, padding: 24, color: '#64748b'}}>
+                designerStatus(<div key="designer-loading" role="status" style={{...box, padding: 24, color: '#64748b'}}>
                     {pt(this.props.locale, 'designer.loading')}
-                </div>,
+                </div>),
                 (this.state.machineBooted || stcDrives(stc) || !this.state.rightPaneHidden) &&
                     ReactDOM.createPortal(this.renderDebugPanel(), this._ensureDebugHost(), 'debug-panel')
             ];
