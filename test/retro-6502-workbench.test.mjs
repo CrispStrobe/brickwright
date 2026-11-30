@@ -248,6 +248,33 @@ test('the virtual 8086 Controller and Debugger drive and read the same PC0 switc
     }
 });
 
+test('virtual 8086 GPIO lamps show only firmware-driven outputs', () => {
+    const rom = readFileSync(new URL('i8086-blink-demo.bin', roms));
+    const {machine} = createI8086Adapter({config: BLINK8086, rom, romAt: 0x100000 - rom.length});
+    const chip = machine.chips.ppi1;
+    for (const [gpio, address] of [['A', 0], ['B', 1]]) {
+        const runner = {board: () => null, outputs: () => machine.outputPoints(), i8086MediaIo: {gpio}};
+        const panel = new ControllerPanel();
+        const host = installPcController(panel, runner);
+        const indicator = () => panel.getWidget('PC GPIO').state.value;
+        try {
+            chip.write(3, 0x89);
+            chip.write(address, 0xa5);
+            host._updatePcController(runner);
+            assert.equal(indicator(), 0xa5, `P${gpio} drives its output pattern`);
+
+            chip.write(3, 0x9b);
+            chip.setInputPort(gpio.toLowerCase(), 0xff);
+            chip.write(address, 0xa5);
+            host._updatePcController(runner);
+            assert.equal(chip.read(address), 0xff, `P${gpio} reads the external input`);
+            assert.equal(indicator(), 0, `P${gpio} leaves its lamps dark in input mode`);
+        } finally {
+            host._pcControllerCleanup();
+        }
+    }
+});
+
 test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     const {files} = index.find(item => item.id === 'i8086-blink');
     for (const kind of ['i8255', '74hc138', '74hc04']) {
