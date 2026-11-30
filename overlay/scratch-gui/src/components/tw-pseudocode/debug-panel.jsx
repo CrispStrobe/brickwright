@@ -402,7 +402,7 @@ class DebugPanel extends React.Component {
         const ownsLaunch = () => !launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
             (!launchControl.isCurrent || launchControl.isCurrent()));
         const cancelLaunch = () => {
-            e.detail?.bootCompletion?.cancel();
+            e.detail?.bootCompletion?.cancel?.();
             return false;
         };
         // A Linux kernel boots WITH its initramfs (the Machine Manager's
