@@ -4,7 +4,7 @@ import {EventEmitter} from 'node:events';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import test from 'node:test';
 import {
-    attachVmDiagnostics, clearDiagnostics, diagnosticCaptureEnabled, diagnosticEntries, formatDiagnosticEntry,
+    attachVmDiagnostics, clearDiagnostics, diagnosticCaptureEnabled, diagnosticEntries, diagnosticErrorFields, formatDiagnosticEntry,
     recordDiagnostic, setDiagnosticCapture, subscribeToDiagnostics
 } from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 
@@ -76,4 +76,14 @@ test('native records share the log and a late subscription cannot capture after 
         if (previous === undefined) delete globalThis.window;
         else globalThis.window = previous;
     }
+});
+
+test('diagnostic stack traces retain frame names and omit messages and paths', () => {
+    assert.deepEqual(diagnosticErrorFields({name: 'TypeError', stack:
+        'TypeError: Secret draft\n' +
+        '    at buildDraft (/Users/private/project.js:8:3)\n' +
+        'runCode@tauri://localhost/chunks/code.js:20:5\n' +
+        'https://secret.example/private.js:3:2'}), {
+        error: 'TypeError', stack: 'buildDraft > runCode'
+    });
 });

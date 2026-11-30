@@ -12,6 +12,13 @@ export const codeExampleMachines = example => [...new Set([
     ...(example.machines || []), ...(example.devices || []), example.machine, example.device, example.authored
 ].filter(Boolean).map(normalizeDeviceId))];
 
+/** Prefer the requested machine, then keep the editor machine if the example supports it. */
+export const resolveCodeExampleTarget = (example, requested, current) => {
+    const targets = codeExampleMachines(example);
+    return [requested, current, example.machine, ...targets]
+        .filter(Boolean).map(normalizeDeviceId).find(id => targets.includes(id)) || null;
+};
+
 export const codeExampleSurfaces = example => [...new Set([
     ...(example.surfaces || []),
     ...(example.kind === 'stage' ? ['stage'] : []),

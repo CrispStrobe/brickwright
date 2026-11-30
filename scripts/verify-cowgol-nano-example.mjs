@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the assembled Brickwright URL configured with an AVR Cowgol service');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    const page = await browser.newPage({viewport: {width: 1560, height: 960}, locale: 'en-US', serviceWorkers: 'block'});
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-diagnostic-capture', '1');
+        window.__cowgolNanoRuns = [];
+        window.addEventListener('bw-asm-rom-ready', ({detail}) => {
+            window.__cowgolNanoRuns.push({target: detail?.target, kind: detail?.kind, chip: detail?.firmware?.device});
+        });
+    });
+    page.on('dialog', dialog => dialog.accept());
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    const machine = page.getByTestId('bw-device-select');
+    await machine.selectOption('arduino-nano');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === 'arduino-nano');
+    await selectCodeLanguage(page, '🐄 Cowgol');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    const example = page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Choose a response', exact: true});
+    assert.equal(await example.getAttribute('aria-expanded'), null, 'the active target already resolves its variant');
+    await example.click();
+    await page.locator('.cm-content').getByText(/below limit/).waitFor();
+    assert.equal(await machine.inputValue(), 'arduino-nano');
+    const run = page.getByTestId('bw-cowgol-native-run');
+    await run.waitFor();
+    const options = await page.getByTestId('bw-code-primary-run-options').locator('option').allTextContents();
+    assert.ok(options.length > 0);
+    assert.ok(options.every(option => !/CP\/M/i.test(option)));
+    const [request] = await Promise.all([
+        page.waitForRequest(request => request.method() === 'POST' && new URL(request.url()).pathname === '/compile'),
+        run.click()
+    ]);
+    assert.equal(request.postDataJSON().target, 'arduino-nano');
+    await page.waitForFunction(() => window.__cowgolNanoRuns.some(run => run.target === 'arduino-nano'));
+    assert.deepEqual(await page.evaluate(() => window.__cowgolNanoRuns.at(-1)),
+        {target: 'arduino-nano', kind: 'avr8js', chip: 'atmega328p'});
+    const output = page.locator('[data-bw-stage-dock="controller"]').getByText('below limit', {exact: false});
+    await output.first().waitFor();
+    assert.equal(await machine.inputValue(), 'arduino-nano');
+    await page.getByTestId('bw-settings-menu-trigger').click();
+    await page.getByText('Debug log…', {exact: true}).click();
+    const log = await page.getByLabel('Diagnostic log entries').inputValue();
+    assert.match(log, /\[examples\] editor route resolved .*"machine":"arduino-nano"/);
+    assert.match(log, /\[cowgol\] starting simulator .*"engine":"avr8js","compilerTarget":"arduino-nano"/);
+    console.log('Choose a response retained Arduino Nano, compiled native firmware, and printed below limit.');
+} finally {
+    await browser.close();
+}

@@ -38,7 +38,16 @@ export const recordDiagnostic = (area, event, fields = {}, level = 'info') => {
     entries.push({id: ++sequence, time: new Date().toISOString(), level, area, event, fields: metadata});
     if (entries.length > LIMIT) entries.shift();
     publish();
+    return sequence;
 };
+
+// Keep stack frame names while dropping error messages, file paths and URLs.
+export const diagnosticErrorFields = error => ({
+    error: error?.name,
+    stack: typeof error?.stack === 'string' ? error.stack.split('\n')
+        .flatMap(line => /^(?:\s+at )?([\w.$]+)(?:@| \()/.exec(line)?.[1] || [])
+        .slice(0, 6).join(' > ') : undefined
+});
 
 const updateNativeSubscription = () => {
     if (!enabled) {

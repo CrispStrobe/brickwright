@@ -1,5 +1,5 @@
 import React from 'react';
-import {recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
+import {diagnosticErrorFields, recordDiagnostic} from '../../lib/bw-diagnostic-log.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../../lib/distribution-policy.js';
 import {createPortal} from 'react-dom';
 import {showDebuggerOnStage} from '../../lib/bw-debug/show-debugger-on-stage.js';
@@ -5881,12 +5881,17 @@ ${pseudo}`;
     }
 
     chooseEditorMachine (device) {
+        recordDiagnostic('code', 'machine selection requested', {from: this.codeDevice() || 'scratch-stage',
+            machine: device || 'scratch-stage', language: this.state.lang});
         if (device === '__all_machines__') {
             this.setState(state => ({machineModeOverride: !state.machineModeOverride}));
             return;
         }
         const incompatible = device !== '__manage__' && !this.machinePermitsEditorMode(device);
-        if (incompatible && !this.state.machineModeOverride) return;
+        if (incompatible && !this.state.machineModeOverride) {
+            recordDiagnostic('code', 'machine selection refused', {machine: device, reason: 'incompatible-language'}, 'warn');
+            return;
+        }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
             return this.setDevice(device || null, {freshLanguage: 'pseudocode'});
@@ -7455,6 +7460,10 @@ ${pseudo}`;
         const device = this.codeDevice();
         const target = !device && cowgolInAppAvailable(compilerTarget) ? compilerTarget :
             cowgolTargetForDevice(device, compilerTarget);
+        const operation = recordDiagnostic('cowgol', 'action resolved', {
+            action: download ? 'download' : 'run', machine: device || 'scratch-stage',
+            requestedProfile: compilerTarget, compilerTarget: target, surface
+        });
         if (this.state.lang !== 'cowgol' || this.state.busy || this.state.running || !source.trim() ||
             !cowgolCompilerAvailable(target)) return;
         const route = this._codeRunRoute;
@@ -7466,8 +7475,10 @@ ${pseudo}`;
         try {
             const compiler = await import('../../lib/bw-lang/cowgol-compile.js');
             if (!current()) return;
+            recordDiagnostic('cowgol', 'compiling', {operation, compilerTarget: target});
             const artifact = await compiler.compileCowgol(source, target, {signal: build.signal});
             if (!current()) return;
+            recordDiagnostic('cowgol', 'artifact ready', {operation, bytes: artifact.bytes.length});
             if (download) {
                 await downloadBlob(artifact.filename, new Blob([artifact.bytes], {type: 'application/octet-stream'}));
             } else if (!device && cowgolInAppAvailable(target)) {
@@ -7502,15 +7513,21 @@ ${pseudo}`;
                     target === 'eater6502' ? compiler.cowgolEaterDetail(artifact.bytes) :
                         compiler.cowgolAvrDetail(artifact.bytes, {target});
                 detail.codeRoute = route;
-                try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
-                window.dispatchEvent(new CustomEvent('bw-settings-change', {
-                    detail: {key: 'bw-right-pane-hidden', value: '0'}
-                }));
+                if (detail.kind === 'avr8js') {
+                    setCircuitView({fullWidth: false, dock: 'controller'});
+                } else {
+                    try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
+                    window.dispatchEvent(new CustomEvent('bw-settings-change', {
+                        detail: {key: 'bw-right-pane-hidden', value: '0'}
+                    }));
+                }
+                recordDiagnostic('cowgol', 'starting simulator', {operation, engine: detail.kind, compilerTarget: target});
                 window.__bwPendingMedia = {type: 'asm', detail};
                 window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
             }
             if (current()) this.setState({status: ''});
         } catch (error) {
+            recordDiagnostic('cowgol', 'action failed', {operation, ...diagnosticErrorFields(error)}, 'error');
             if (current()) {
                 const diagnostics = error.log?.trim().slice(0, 1000);
                 this.setState({status: this.L.stError(diagnostics || error.message)});
@@ -9015,10 +9032,32 @@ ${document.code}` : document.code;
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
+        const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
+            machine: this.codeDevice() || 'scratch-stage', catalogMachine: selectedMachine || 'any',
+            currentLanguage: this.state.lang, profile: example.runProfile || example.profile});
         const title = typeof example.title === 'string' ? example.title : example.title?.[locale] || example.title?.en || example.id;
         const selectedProfile = this.state.lang === 'basic' && this.selectedBasicProfile();
         const exampleProfile = library.codeExampleBasicProfile(example);
-        const exampleMachine = example.machine || selectedMachine || null;
+        const currentMachine = this.codeDevice() || null;
+        const standaloneExample = example.language === 'basic' && !library.codeExampleMachines(example).length &&
+            selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
+        const exampleMachine = standaloneExample ? currentMachine :
+            library.resolveCodeExampleTarget(example, selectedMachine, currentMachine);
+        const changesTarget = (example.source != null || example.files?.program || example.origin === 'bundled') &&
+            exampleMachine !== currentMachine;
+        if (changesTarget) {
+            const machineLabel = id => DEVICE_BY_ID[id]?.label || id || this.L.noChips;
+            const prompt = locale === 'de' ?
+                `„${title}“ für ${machineLabel(exampleMachine)} laden und von ${machineLabel(currentMachine)} wechseln?` :
+                `Load “${title}” for ${machineLabel(exampleMachine)} and switch from ${machineLabel(currentMachine)}?`;
+            recordDiagnostic('examples', 'machine switch needs confirmation', {operation,
+                from: currentMachine || 'scratch-stage', to: exampleMachine || 'scratch-stage'});
+            if (!await confirmAsync(prompt) || this._unmounted || (this.codeDevice() || null) !== currentMachine) {
+                recordDiagnostic('examples', 'machine switch cancelled', {operation});
+                return;
+            }
+            recordDiagnostic('examples', 'machine switch confirmed', {operation});
+        }
         if (example.runProfile && this.state.lang === example.language && this.codeDevice() === exampleMachine) {
             const choice = this.codeActionPreference(`run:${example.language}:${exampleMachine || ''}`);
             if (choice && choice !== example.runProfile) {
@@ -9033,6 +9072,8 @@ ${document.code}` : document.code;
                 `“${title}” uses the ${profile} profile. Switch profiles and load the example?`;
             if (!await confirmAsync(prompt) || this._unmounted) return;
         }
+        recordDiagnostic('examples', 'loading variant', {operation, origin: example.origin || 'source',
+            example: example.id, machine: exampleMachine || 'scratch-stage'});
         this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false, codeExampleTitle: title});
         try {
             if (example.origin === 'bundled' || example.files?.program) {
@@ -9044,7 +9085,7 @@ ${document.code}` : document.code;
                     await this.loadExample(example.id, {useAuthoredTarget: true});
                     return;
                 }
-                await this.loadCatalogExample(example, selectedMachine || null, {useAuthoredTarget: !selectedMachine});
+                await this.loadCatalogExample(example, exampleMachine, {useAuthoredTarget: !exampleMachine});
                 return;
             }
             if (example.origin === 'cad') {
@@ -9075,13 +9116,13 @@ ${document.code}` : document.code;
             })) return;
             if (this._unmounted) return;
             const {language, source} = example;
-            const available = library.codeExampleMachines(example);
-            const standaloneExample = language === 'basic' && !available.length && !example.machine &&
-                selectedProfile?.browser && (!exampleProfile || exampleProfile === selectedProfile.id);
-            const machine = available.includes(selectedMachine) || standaloneExample ? selectedMachine : example.machine || null;
+            const machine = exampleMachine;
             const activeProfile = language === 'basic' && selectedProfile &&
                 basicProfilesFor(machine).some(profile => profile.id === selectedProfile.id) ? selectedProfile.id : null;
             const profileId = exampleProfile || activeProfile || 'crispbasic';
+            recordDiagnostic('examples', 'editor route resolved', {operation, example: example.id,
+                language, machine: machine || 'scratch-stage',
+                profile: example.runProfile || (language === 'basic' ? profileId : undefined)});
             const standalone = language === 'basic' && basicProfileFor(machine, profileId)?.standalone;
             const libraryProgram = this.state.libraryProgram?.language === language ? this.state.libraryProgram : null;
             this.leaveCardiac();
@@ -9115,7 +9156,10 @@ ${document.code}` : document.code;
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             });
             this.props.dispatch(setProjectTitle(title));
+            recordDiagnostic('examples', 'source loaded', {operation, example: example.id, language,
+                machine: machine || 'scratch-stage'});
         } catch (error) {
+            recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
             if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
         }
     }
@@ -9171,17 +9215,15 @@ ${document.code}` : document.code;
             .sort((a, b) => machineLabel(a).localeCompare(machineLabel(b))) : [];
         const languages = [...new Set(available.flatMap(getLanguages))]
             .sort((a, b) => languageLabel(a).localeCompare(languageLabel(b)));
-        const matches = ({requireMachine = true} = {}) => available.filter(example => {
+        const candidates = available.filter(example => {
             const targets = getMachines(example);
             return library.matchesCodeExampleScope(example, {
-                machine: requireMachine ? machine : null, language, tags, basicProfile: quickProfile
+                machine, language, tags, basicProfile: quickProfile
             }) &&
                 (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
                     ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));
         });
-        const scopedRows = matches();
-        const candidates = full || scopedRows.length ? scopedRows : matches({requireMachine: false});
         const rows = library ? library.groupCodeExamples(candidates, title) : [];
         const visibleRows = rows.slice(0, full ? catalogLimit || 48 : 12);
         const close = () => this.setState({showCatalogFull: false});
@@ -9252,7 +9294,7 @@ ${document.code}` : document.code;
                         ].filter(Boolean).join(' · ');
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
-                            (full || !scopedRows.length ? describe(example) : '');
+                            (full ? describe(example) : '');
                         return <div key={key} style={{minWidth: 0}}>
                             <button type="button" data-keep-open={multiple || undefined}
                                 aria-expanded={multiple ? expanded : undefined}

@@ -1,3 +1,4 @@
+import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Exercise the actual importer methods and durable document adapters together.
 // Only compiler, VM and browser-storage edges are controlled here; rendered UI,
@@ -115,14 +116,13 @@ test('loading a Code example replaces the old project title with the localized e
     const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
         pickLocale: locale => locale,
         setProjectTitle: title => ({type: 'projectTitle/SET_PROJECT_TITLE', title}),
-        window: {}
+        confirmAsync: async () => true, DEVICE_BY_ID: {}, window: {}
     });
     const editor = new Editor();
     let title = 'micro:bit Pin I/O';
     editor.props = {locale: 'de', dispatch: action => { title = action.title; }};
     editor.state = {buffers: {}, codeExampleLibrary: {
-        codeExampleMachines: () => ['i8086'],
-        codeExampleBasicProfile: () => null
+        codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null
     }};
     editor.publishGameControls = () => {};
     editor.L = {stError: message => `Error: ${message}`};
