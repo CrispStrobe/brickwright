@@ -16,6 +16,7 @@ export const MACHINE_ROUTES = Object.freeze({
     'dojs-machine': ['freedos14', 'dojs', 'djgpp205'],
     'gifsicle-machine': ['freedos14', 'gifsicle', 'cwsdpmi'],
     'grafx2-machine': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse'],
+    'gwbasic-machine': [],
     'i80386-data-disk': ['freedos14'],
     'imgedit-machine': ['freedos14', 'imgedit', 'cutemouse'],
     'ldebug-machine': ['freedos14', 'ldebug'],

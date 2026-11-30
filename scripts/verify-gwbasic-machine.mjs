@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {readDosFloppyFiles} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 
 const [url, manifest] = process.argv.slice(2);
@@ -34,25 +35,71 @@ try {
         const bytes = window.__benchTarget?.readMem?.('mem', 0xb8000, 4000);
         return bytes && Array.from({length: 2000}, (_, index) => String.fromCharCode(bytes[index * 2] || 32)).join('');
     };
-    const waitForScreen = (pattern, timeout = 25000) => page.waitForFunction(
+    const waitForScreen = (pattern, timeout = 25000, surface = page) => surface.waitForFunction(
         `(() => (${pattern}).test((${text})() || ''))()`, null, {timeout, polling: 400}
     );
     await waitForScreen(/GW-BASIC RESULT +91/, 90000);
-    await canvas.click();
-    await page.keyboard.type('20 for i=1 to 7', {delay: 75});
-    await page.keyboard.press('Enter');
-    await waitForScreen(/20 for i=1 to 7/i);
-    await page.keyboard.type('run', {delay: 100});
-    await page.keyboard.press('Enter');
-    await waitForScreen(/GW-BASIC RESULT +140/);
+    let savedSource;
+    if (!manifest) {
+        const editor = page.getByTestId('bw-code-editor').locator('.cm-content[contenteditable="true"]');
+        await editor.waitFor();
+        const sample = await editor.evaluate(element => element.cmTile.root.view.state.doc.toString());
+        assert.match(sample, /^20 FOR I=1 TO 6$/m);
+        assert.match(sample, /OPEN "RESULT[.]TXT" FOR OUTPUT/);
+        const firstEdit = sample.replace('20 FOR I=1 TO 6', '20 FOR I=1 TO 5');
+        await typeIntoEditor(page, firstEdit);
+        const run = page.getByTestId('bw-basic-run');
+        if (await run.isVisible()) await run.click();
+        else {
+            await page.getByTestId('bw-code-actions-trigger').click();
+            await page.getByTestId('bw-basic-run-menu').click();
+        }
+        await waitForScreen(/GW-BASIC RESULT +55/, 90000);
+        savedSource = sample.replace('20 FOR I=1 TO 6', '20 FOR I=1 TO 7');
+        await typeIntoEditor(page, savedSource);
+        await page.getByTitle('Go', {exact: true}).click();
+    } else {
+        await canvas.click();
+        await page.keyboard.type('20 for i=1 to 7', {delay: 75});
+        await page.keyboard.press('Enter');
+        await waitForScreen(/20 for i=1 to 7/i);
+        await page.keyboard.type('run', {delay: 100});
+        await page.keyboard.press('Enter');
+    }
+    await waitForScreen(/GW-BASIC RESULT +140/, 90000);
     const [download] = await Promise.all([
         page.waitForEvent('download'), page.getByRole('button', {name: 'Save image', exact: true}).click()
     ]);
-    const saved = readDosFloppyFiles(await readFile(await download.path())).find(file => file.name === 'RESULT.TXT');
+    const files = readDosFloppyFiles(await readFile(await download.path()));
+    const saved = files.find(file => file.name === 'RESULT.TXT');
     assert.ok(saved);
     assert.equal(new TextDecoder().decode(saved.bytes).split('\x1a')[0].trim(), '140');
+    if (savedSource) {
+        assert.equal(new TextDecoder().decode(files.find(file => file.name === 'PROG.BAS').bytes)
+            .replace(/\r\n/g, '\n'), savedSource);
+    }
+    if (!manifest) {
+        const profilePage = await browser.newPage({viewport: {width: 1500, height: 990}, serviceWorkers: 'block'});
+        profilePage.on('pageerror', error => errors.push(error.message));
+        await profilePage.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+        await profilePage.goto(url, {waitUntil: 'domcontentloaded'});
+        await profilePage.getByRole('tab', {name: 'Code', exact: true}).click();
+        await profilePage.getByRole('button', {name: '📺 BAS', exact: true}).click();
+        const profile = profilePage.getByTestId('bw-basic-profile');
+        const option = profile.locator('option[value="gwbasic-dos"]');
+        if (!await profile.count()) {
+            await profilePage.getByTestId('bw-code-actions-trigger').click();
+            await profilePage.locator('summary').getByText('BASIC options', {exact: true}).click();
+        }
+        if (await option.isDisabled()) await profile.selectOption('__all_profiles__');
+        await profile.selectOption('gwbasic-dos');
+        await typeIntoEditor(profilePage, '10 PRINT "GW BASIC PROFILE";6*7\n20 END');
+        await profilePage.getByTitle('Go', {exact: true}).click();
+        await waitForScreen(/GW BASIC PROFILE +42/, 90000, profilePage);
+    }
     assert.deepEqual(errors, []);
-    console.log('GW-BASIC accepted the Controller keyboard edit and exported RESULT.TXT containing 140.');
+    console.log(manifest ? 'GW-BASIC accepted the Controller keyboard edit and exported RESULT.TXT containing 140.' :
+        'GW-BASIC ran BAS edits through Run and the green flag, then exported the last listing and its result.');
 } finally {
     await browser.close();
 }

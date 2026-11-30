@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
+import {gwBasicCode} from '../overlay/scratch-gui/src/lib/bw-machines/gwbasic-dos.js';
+import {pcXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
+import {readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {readXkimMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim.js';
 
 const encoder = new TextEncoder();
@@ -199,4 +201,27 @@ test('xKIM leaves the original untouched if the directory is full or the replace
         if (![3, 7, 8, 9].includes(cluster)) fat(cluster, 0xff7);
     }
     assert.throws(() => writeXkimFatImage(bytes, [{...changed, bytes: new Uint8Array(1100)}]), /not enough free space/);
+});
+
+test('GW-BASIC opens its original listing, then replaces only PROG.BAS in a fresh FAT12 disk', () => {
+    const {bytes} = makeFat(12);
+    const floppy = writeDosFloppyFiles(bytes, [{name: 'PROG.BAS', bytes: encoder.encode('10 PRINT 91\r\n')}]);
+    const media = pcXtFloppy({title: 'GW-BASIC', bytes: floppy, cylinders: 80});
+    const program = gwBasicCode(media);
+    assert.equal(program.text, '10 PRINT 91\n');
+    assert.equal(program.basicProfile.id, 'gwbasic-dos');
+    const edited = program.rebuild('10 PRINT 140\r\n20 END\n');
+    assert.equal(edited.config, media.config);
+    const readDisk = media => readDosFloppyFiles(media.fetcher(media.config.slots.floppy).bytes);
+    const readSource = files => new TextDecoder().decode(files.find(file => file.name === 'PROG.BAS').bytes);
+    const originalFiles = readDisk(media);
+    const editedFiles = readDisk(edited);
+    assert.equal(readSource(originalFiles), '10 PRINT 91\r\n');
+    assert.equal(readSource(editedFiles), '10 PRINT 140\r\n20 END\r\n');
+    assert.deepEqual(editedFiles.filter(file => file.name !== 'PROG.BAS'), originalFiles.filter(file => file.name !== 'PROG.BAS'));
+    assert.throws(() => gwBasicCode(pcXtFloppy({title: 'Missing sample', bytes, cylinders: 80})), /missing PROG[.]BAS/);
+    assert.throws(() => program.rebuild(' '), /nonempty/);
+    assert.throws(() => program.rebuild('END '.repeat(4097)), /16 KiB/);
+    assert.throws(() => program.rebuild('10 PRINT "Grüße"'), /plain ASCII/);
+    assert.throws(() => program.rebuild(program.text, AbortSignal.abort()), {name: 'AbortError'});
 });
