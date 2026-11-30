@@ -10,7 +10,7 @@ const examples = join(root, 'overlay/scratch-gui/examples');
 const {Circuit} = await loadCircuitModel(root);
 
 async function run (bench) {
-    const result = {smoke: 'fail', behavior: {status: 'unverified', reason: 'Smoke check did not finish'}};
+    const result = {smoke: 'fail', behavior: {status: 'unverified', reason: 'Startup check did not pass'}};
     let circuit;
     try {
         const data = JSON.parse(await readFile(join(examples, bench.file), 'utf8'));
