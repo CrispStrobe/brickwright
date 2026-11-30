@@ -39,6 +39,7 @@ function frequencyCheck (board, part, expected, input, terminal = 'output', thre
 
 export function checkWaveformLesson (bench, circuit) {
     if (bench.id === 'lab-meissner-squegg') return checkMeissnerSquegg(circuit);
+    if (bench.id === 'lab-meissner-comparator-quench') return checkMeissnerComparatorQuench(circuit);
     if (bench.id === 'lab-meissner-am') return checkMeissnerAm(circuit);
     if (bench.id === 'lab-lc-oscillator') return checkLcOscillator(circuit);
     if (bench.id === 'lab-rf-remote') return checkRfRemote(circuit);
@@ -571,6 +572,55 @@ function checkAmDetector (circuit) {
         expected: '500 ± 10 Hz after 12 ms',
         observed: {tone, processedTimeNs: receipt.processedTimeNs}, ok
     }]};
+}
+
+function checkMeissnerComparatorQuench (circuit) {
+    const {board} = circuit;
+    const tank = outputNet(board, 'tuning_cap_5', 'b');
+    const comparator = outputNet(board, 'lm393_20', '1_out');
+    const quantum = 100_000n;
+    const advance = () => {
+        const receipt = circuit.advanceToLive(board.getTime() + quantum, {maxSteps: 1});
+        const failure = board.radioFailure();
+        if (failure) throw new Error(failure);
+        if (!receipt.completed) throw new Error('The comparator-quench live quantum did not complete');
+    };
+    const capture = (settle, count) => {
+        for (let i = 0; i < settle; i++) advance();
+        const tankSamples = [];
+        const comparatorSamples = [];
+        for (let i = 0; i < count; i++) {
+            advance();
+            tankSamples.push(Math.max(0, ...board._radio.bandAmplitudes(tank).map(band => band.volts)));
+            comparatorSamples.push(board.nodeVoltage(comparator));
+        }
+        const range = samples => [Math.min(...samples), Math.max(...samples)];
+        return {tank: range(tankSamples), comparator: range(comparatorSamples),
+            tone: board.buzzerTone('earphone_19')};
+    };
+    // Startup already advanced 1 ms. The other controls change on the live circuit.
+    const bursts = capture(40, 50);
+    circuit.setControl('potentiometer_7', 0.3);
+    const steady = capture(60, 20);
+    circuit.setControl('potentiometer_7', 0.05);
+    circuit.setControl('slide_switch_12', 1);
+    circuit.setControl('slide_switch_13', 1);
+    const reversed = capture(320, 20);
+    const checks = [
+        {check: 'the comparator interrupts and restarts the carrier', observed: bursts,
+            expected: 'quiet gaps, tank above 5 V, a comparator swing below 1 V and above 8 V, and a 1 kHz tone',
+            ok: bursts.tank[0] < 0.01 && bursts.tank[1] > 5 && bursts.comparator[0] < 1 &&
+                bursts.comparator[1] > 8 && bursts.tone.on && !bursts.tone.noise &&
+                Math.abs(bursts.tone.hz - 1000) < 180},
+        {check: 'raising the threshold leaves a steady carrier and a quiet earphone', observed: steady,
+            expected: 'tank near 8.8 V and comparator above 8 V',
+            ok: Math.abs(steady.tank[0] - 8.8) < 0.3 && steady.tank[1] - steady.tank[0] < 0.05 &&
+                steady.comparator[0] > 8 && !steady.tone.on},
+        {check: 'reversing both feedback switches prevents oscillation', observed: reversed,
+            expected: 'tank below 1 mV and earphone silent',
+            ok: reversed.tank[1] < 0.001 && !reversed.tone.on}
+    ];
+    return {status: checks.every(check => check.ok) ? 'pass' : 'fail', checks};
 }
 
 function checkMeissnerSquegg (circuit) {
