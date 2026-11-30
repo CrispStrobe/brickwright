@@ -11,7 +11,9 @@ import {promisify} from 'node:util';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = ['src/compiler/index.mjs', 'src/compiler/runtime.mjs', 'src/compiler/platform.mjs',
-    'src/source.mjs', 'LICENSE'];
+    'src/compiler/compact.mjs', 'src/compiler/compact-platforms.mjs',
+    'src/compiler/extended-platforms.mjs', 'src/compiler/freestanding-platforms.mjs',
+    'src/compiler/sdk-platform.mjs', 'src/compiler/sdk-boards.json', 'src/source.mjs', 'LICENSE'];
 const exec = promisify(execFile);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -24,7 +26,7 @@ async function compilerLock(lockPath) {
         throw new Error('The C99 compiler lock requires schemaVersion 1, an HTTPS repository (or local file URL), and an exact 40-hex commit.');
     }
     if (JSON.stringify(Object.keys(lock.files || {}).sort()) !== JSON.stringify([...files].sort())) {
-        throw new Error('The C99 compiler lock must enumerate exactly the five compiler source/license files.');
+        throw new Error('The C99 compiler lock must enumerate the complete compiler source and license file set.');
     }
     for (const name of files) {
         const entry = lock.files[name];

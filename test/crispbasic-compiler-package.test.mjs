@@ -26,6 +26,12 @@ async function fixture(t, {gitEnv = process.env} = {}) {
         'src/compiler/index.mjs': 'export function compileSource() { return {c: "pinned"}; }\n',
         'src/compiler/runtime.mjs': 'export const runtime = "pinned runtime";\n',
         'src/compiler/platform.mjs': 'export const platform = "pinned platform";\n',
+        'src/compiler/compact.mjs': '{}\n',
+        'src/compiler/compact-platforms.mjs': '{}\n',
+        'src/compiler/extended-platforms.mjs': '{}\n',
+        'src/compiler/freestanding-platforms.mjs': '{}\n',
+        'src/compiler/sdk-platform.mjs': '{}\n',
+        'src/compiler/sdk-boards.json': '{}\n',
         'src/source.mjs': 'export const source = "pinned source";\n',
         LICENSE: 'BSD-3-Clause test fixture\n'
     };

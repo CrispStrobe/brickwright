@@ -11,11 +11,14 @@ connect physical equipment. The target descriptor reports
 `execution: 'host-driven-logical-simulation'`, with
 `hardware`, `nativeInterpreter` and `circuitPhysics` all false.
 For solved voltages and connected components, use **Connect Circuit** in
-Brickwright. Linux native execution is a separate backend.
+Brickwright. Linux native execution is a separate backend. Actual Pico and Uno firmware
+compilation is covered by [COMPILING-BOARDS.md](COMPILING-BOARDS.md), and the
+separate PicoBB console interpreter by [docs/picobb.md](docs/picobb.md). Neither
+route is enabled merely by selecting a logical profile.
 
 ## Select a target
 
-From `packages/crisp-basic`:
+From the standalone CrispBASIC checkout (or `packages/crisp-basic/` in a prepared Brickwright checkout):
 
 ```sh
 node bin/crispbasic.mjs --list-targets

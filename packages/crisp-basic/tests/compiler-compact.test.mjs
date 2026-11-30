@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import {parseCompilerSource} from '../src/compiler/index.mjs';
+import {generateCompactC} from '../src/compiler/compact.mjs';
+import {createNativeSession} from '../src/native-session.mjs';
+
+function compile(source, filename = 'compact.bas') {
+    return generateCompactC({...parseCompilerSource(source, {filename}), target: 'compact-host'});
+}
+async function execute(t, source) {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-compact-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const result = compile(source), filename = path.join(directory, 'program.c'), binary = path.join(directory, 'program');
+    await writeFile(filename, result.c);
+    const built = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc', ['-std=c89', '-pedantic-errors', '-O2', '-fsanitize=undefined', '-fno-sanitize-recover=all', filename, '-o', binary],
+        {encoding: 'utf8', timeout: 30000});
+    assert.equal(built.status, 0, built.stderr);
+    const run = spawnSync(binary, [], {encoding: 'latin1', timeout: 10000});
+    assert.equal(run.signal, null, run.stderr);
+    assert.equal(run.stderr, '');
+    return {...run, compiled: result};
+}
+
+test('compact C89 preserves post-test FOR, IF, WHILE, REPEAT, CASE and EXIT behavior', async t => {
+    const run = await execute(t, `total%=0
+FOR i%=1 TO 5
+total%+=i%
+NEXT
+FOR j%=5 TO 1
+PRINT ;j%;":";
+NEXT
+PRINT ;j%
+WHILE total%>12
+total%-=1
+ENDWHILE
+REPEAT
+total%+=1
+UNTIL total%=15
+CASE total% OF
+WHEN 0,1: PRINT "bad"
+WHEN 15: PRINT "case"
+OTHERWISE: PRINT "bad"
+ENDCASE
+FOR row%=1 TO 3
+FOR col%=1 TO 3
+IF row%=2 AND col%=2 EXIT FOR row%
+NEXT
+NEXT
+IF row%=2 THEN
+PRINT "block"
+ELSE
+PRINT "bad"
+ENDIF
+PRINT ;row%;":";col%;":";total%
+END
+`);
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, '5:6\r\ncase\r\nblock\r\n2:2:15\r\n');
+    assert.equal(run.compiled.metadata.arithmetic, 'checked-signed32');
+    assert.equal(run.compiled.metadata.dynamicAllocation, false);
+    assert.doesNotMatch(run.compiled.c, /\b(?:malloc|calloc|realloc|double|int64_t)\b/);
+});
+
+test('static inclusive arrays retain values on repeat DIM and nested indexing is correct', async t => {
+    const run = await execute(t, `DIM grid%(2,3)
+grid%(2,3)=42
+DIM grid%(2,3)
+FOR n%=1 TO 2
+DIM saved%(1)
+saved%(1)+=n%
+NEXT
+PRINT ;grid%(2,3);":";saved%(1);":";grid%(0,0)
+END
+`);
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, '42:3:0\r\n');
+});
+
+test('an independent door-toggle program executes static arrays, NOT and inline IF', async t => {
+    const run = await execute(t, `DIM state%(100)
+FOR stride%=1 TO 100
+FOR index%=stride% TO 100 STEP stride%
+state%(index%)=NOT state%(index%)
+NEXT
+NEXT
+FOR index%=1 TO 100
+IF state%(index%) PRINT ;index%;",";
+NEXT
+PRINT
+END
+`);
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, '1,4,9,16,25,36,49,64,81,100,\r\n');
+    assert.ok(run.compiled.metadata.staticVariableBytes < 512);
+});
+
+test('signed arithmetic, bit operators and integer builtins execute without C undefined behavior', async t => {
+    const run = await execute(t, `a%=-17:b%=5
+PRINT ;a% DIV b%;",";a% MOD b%;",";17 DIV -5;",";17 MOD -5
+lowest%=-2147483648
+PRINT ;lowest% MOD -1;",";lowest% DIV 1
+PRINT ;ABS(-42);",";SGN(-42);",";INT(42);",";LEN("hello");",";ASC("A")
+PRINT ;~(-1 >>> 1)
+PRINT ;~(1 << 31)
+PRINT ;(-8 >> 2);",";(NOT 0);",";(15 AND 6);",";(8 OR 3);",";(9 EOR 3)
+END
+`);
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, '-3,-2,-3,2\r\n0,-2.14748365E9\r\n42,-1,42,5,65\r\n7FFFFFFF\r\n80000000\r\n-2,-1,6,11,10\r\n');
+});
+
+test('PRINT retains nine significant digits, CRLF, semicolons, commas, bytes and hexadecimal', async t => {
+    const run = await execute(t, `PRINT 1;2,3
+PRINT ;2147483647;",";-2147483648;",";1000000000
+PRINT ;1234567895;",";1234567885;",";-123456789
+PRINT "A";CHR$(0)
+END
+`.replace('PRINT "A";CHR$(0)', 'PRINT "A";"£é"'));
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, '         12                  3\r\n2.14748365E9,-2.14748365E9,1E9\r\n1.2345679E9,1.23456788E9,-123456789\r\nA£é\r\n');
+});
+
+test('compact integer output matches the independently executing native BBC BASIC interpreter',
+    {skip: !existsSync('.build/crispbasic-native') && 'native interpreter unavailable'}, async t => {
+        let state = 6173;
+        const lines = ['DIM a%(3)', 'a%(3)=42', 'DIM a%(3)', 'PRINT ;a%(3)',
+            'PRINT 1;2,3', 'PRINT ;2147483647;",";-2147483648;",";1234567895;",";1234567885'];
+        for (let index = 0; index < 20; index++) {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+            const left = state % 2001 - 1000, right = (state >>> 12) % 255 + 1;
+            lines.push(`a%=${left}:b%=${index % 2 ? -right : right}`);
+            lines.push('PRINT ;a%+b%;",";a%-b%;",";a%*b%;",";a% DIV b%;",";a% MOD b%');
+            lines.push('PRINT ;a% AND b%;",";a% OR b%;",";a% EOR b%;",";a% >> 2;",";a% >>> 2');
+        }
+        lines.push('END');
+        const source = lines.join('\n') + '\n', run = await execute(t, source);
+        assert.equal(run.status, 0);
+        const session = createNativeSession({timeoutMs: 10000});
+        t.after(() => session.dispose());
+        const reference = await session.run(source);
+        assert.equal(reference.status, 'completed', JSON.stringify(reference));
+        assert.deepEqual(Buffer.from(run.stdout, 'latin1'), Buffer.from(reference.output));
+    });
+
+test('nested inline IF advances to the next ELSE clause without accidental fallthrough', async t => {
+    const run = await execute(t, `IF 0 THEN IF 1 THEN PRINT "bad" ELSE PRINT "first" ELSE PRINT "bad"
+IF 1 THEN IF 0 THEN PRINT "bad" ELSE PRINT "second" ELSE PRINT "bad"
+IF 1 THEN IF 1 THEN PRINT "third" ELSE PRINT "bad" ELSE PRINT "bad"
+END
+`);
+    assert.equal(run.status, 0);
+    assert.equal(run.stdout, 'first\r\nsecond\r\nthird\r\n');
+});
+
+for (const expression of ['2147483647 + 1', '-2147483648 - 1', '50000 * 50000', '-2147483648 DIV -1', 'ABS(-2147483648)']) {
+    test(`signed32 overflow is explicit for ${expression}`, async t => {
+        const run = await execute(t, `x%=1\nPRINT ;${expression}\nEND\n`);
+        assert.equal(run.status, 1);
+        assert.match(run.stdout, /BASIC line 2: portable-integer overflow\r\n$/);
+    });
+}
+
+for (const [source, message] of [
+    ['PRINT ;7 DIV 0', 'division by zero'],
+    ['PRINT ;7 MOD 0', 'division by zero'],
+    ['DIM a%(3)\na%(4)=1', 'subscript out of range'],
+    ['PRINT ;a%(0)\nDIM a%(1)', 'array not dimensioned'],
+    ['PRINT ;1 << 32', 'shift count must be 0..31']
+]) test(`compact runtime refuses ${message}`, async t => {
+    const run = await execute(t, `${source}\nEND\n`);
+    assert.equal(run.status, 1);
+    assert.ok(run.stdout.includes(message), run.stdout);
+});
+
+for (const [source, code] of [
+    ['PRINT 1.25', 'target-precision'],
+    ['PRINT 1E2', 'target-precision'],
+    ['PRINT 2147483648', 'target-precision'],
+    ['PRINT 1/2', 'target-profile'],
+    ['PRINT SQR(81)', 'target-profile'],
+    ['s$="text"', 'target-profile'],
+    ['x%%=1', 'target-profile'],
+    ['DIM a%(8192)', 'target-capacity'],
+    ['n%=4\nDIM a%(n%)', 'target-profile'],
+    ['DIM a%(1)\nDIM a%(2)', 'target-profile'],
+    ['INPUT x%', 'target-profile'],
+    ['END\nDEF FNx=1', 'target-profile']
+]) test(`compact profile emits a positioned diagnostic for ${source.split('\n')[0]}`, () => {
+    assert.throws(() => compile(source, 'refusal.bas'), error => error.code === code && error.filename === 'refusal.bas' &&
+        Number.isInteger(error.line) && error.line >= 1 && Number.isInteger(error.column) && error.column >= 1 &&
+        error.diagnostics?.[0]?.code === code);
+});

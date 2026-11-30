@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "scope": "working-tree direct C99 cross compiler qualification",
+  "upstreamMachine": {
+    "repository": "CrispStrobe/bw-board",
+    "commit": "cda715c16d4b733ceb73f7720a236b5ea9e3f21d"
+  },
+  "compiler": "CrispBASIC independent C99 frontend",
+  "numericProfile": "binary64",
+  "testCommand": "CRISPBASIC_REQUIRE_FREESTANDING=1 CRISPBASIC_REQUIRE_RISCV=1 node --test tests/compiler-freestanding.test.mjs (with selected toolchain and emulator paths)",
+  "results": {
+    "tests": 18,
+    "pass": 18,
+    "fail": 0,
+    "skipped": 0,
+    "suites": [
+      {
+        "testFile": "tests/compiler-freestanding.test.mjs",
+        "tests": 10,
+        "pass": 10,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 3548.115831
+      },
+      {
+        "testFile": "tests/compiler-linux-cross.test.mjs",
+        "tests": 8,
+        "pass": 8,
+        "fail": 0,
+        "skipped": 0,
+        "durationMs": 4555.449234
+      }
+    ]
+  },
+  "toolchains": {
+    "arm": "GNU Arm Embedded 14.2.1 with newlib",
+    "riscv": "riscv64-unknown-elf GCC 14.2.0 with picolibc 1.8.10-2",
+    "rp2040Cpu": "rp2040js 1.3.3",
+    "linux": "GCC 14.2.0-19cross1, glibc 2.41-11cross1, QEMU 10.0.13"
+  },
+  "execution": {
+    "rp2040-sram": [
+      "dirty SRAM startup and stack restoration",
+      "binary64 output compared with independently compiled host C",
+      "arrays, strings, loops and math",
+      "GPIO high/write/toggle and blocking delay",
+      "bounds errors produce a nonzero guest status"
+    ],
+    "riscv32": [
+      "dirty RAM, SP/GP/TLS and BSS initialization",
+      "binary64 output compared with independently compiled host C",
+      "arrays, strings, loops and math",
+      "exit status distinguishes failure from success",
+      "executable segments and reserved low memory remain unchanged"
+    ]
+  },
+  "artifactChecks": [
+    "ELF32 architecture, endian, ABI, entry and segment bounds",
+    "RP2040 vector table and 16 KiB stack reservation",
+    "RV32 entry 0x1000, 4 MiB RAM, 32 KiB stack reservation",
+    "raw BIN agrees with ELF load segments",
+    "failed build preserves existing ELF",
+    "companion paths cannot overwrite generated C input"
+  ],
+  "physicalHardware": "not-tested",
+  "linuxCrossTargets": {
+    "lx386": {
+      "build": "static C99 ELF32",
+      "execution": "QEMU user mode 10.0.13",
+      "result": "binary64 input/math/string/array output matches independently compiled host C; bounds errors exit nonzero"
+    },
+    "lxthumb2": {
+      "build": "static C99 ELF32",
+      "execution": "QEMU user mode 10.0.13",
+      "result": "binary64 input/math/string/array output matches independently compiled host C; bounds errors exit nonzero"
+    },
+    "lxppc": {
+      "build": "static C99 ELF32",
+      "execution": "QEMU user mode 10.0.13",
+      "result": "binary64 input/math/string/array output matches independently compiled host C; bounds errors exit nonzero"
+    },
+    "lx68k": {
+      "build": "static C99 ELF32",
+      "execution": "QEMU user mode 10.0.13",
+      "result": "binary64 input/math/string/array output matches independently compiled host C; bounds errors exit nonzero"
+    }
+  },
+  "fileSha256": {
+    "compiler-platforms/README.md": "fb359bf726a8270551045f8896eca5d18d8e58b96370cb268235bc0fc5f8bdf5",
+    "compiler-platforms/libc-console.c": "3325a918fda2ce1f45e1980e93ae3a836bd07ff03b5d76cd9256e7fd3867a25d",
+    "compiler-platforms/riscv32/board.c": "1cd4f54215f46e592eea0874d023489937ff7ea509af42b5212da99c055d70cf",
+    "compiler-platforms/riscv32/memory.ld": "fa14a0bd0a767a8285c56b36118fc4f04a08ea64001039c6de671a35aa5457cc",
+    "compiler-platforms/riscv32/start.S": "f9a0612da63c1c772a59d8e72b00d1cbec5bb0d45772aec614c289dd1e6418f3",
+    "compiler-platforms/rp2040-sram/board.c": "bd74365ab604488825dcc2fc552acdfcdb6225720ac032e2554ff221743d6e01",
+    "compiler-platforms/rp2040-sram/memory.ld": "68a37774f94c9a97c4f43e10ba91fe6a3740ffa3756b843344e7150e15f559b3",
+    "compiler-platforms/rp2040-sram/start.S": "7f605de717f1176594608fa9597d4ac8faf42277cd8222c5dbdf9038f367a4ff",
+    "src/compiler-freestanding-targets.mjs": "cd3b9361a4d62c3840fddfe77b5ba1fadb67d260337995f5cf08659672ea0eaa",
+    "src/compiler/freestanding-platforms.mjs": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484",
+    "tests/compiler-freestanding.test.mjs": "5d49f37e85cf3d5407823f78aab6726458495c715bb917daf71512a266d2509f",
+    "tests/compiler-linux-cross.test.mjs": "27682aa873a11c5d157fc80cf5959ccb1bcd08cfc21335695827ac1e48dfb99e"
+  },
+  "linuxCrossAbiRegression": {
+    "target": "lx68k",
+    "reproduced": "-m68000 -msoft-float linked against hard-float Linux libc produced invalid tiny floating-point results",
+    "fix": "use the explicit Linux 68020/68881 ABI so generated caller and libc agree on FP0 return values",
+    "executionEvidence": "SQR(2) prints 1.41421356 and 0.1+0.2 prints 0.3; dynamic-input sin/cos/sqrt and arrays pass differential test",
+    "scope": "Linux m68k; original-68000 Atari/CPM targets use separate ports"
+  },
+  "followupValidation": {
+    "reason": "Match the reference target RAM end of 0x400000; the earlier 32 MiB assumption was unnecessary.",
+    "testCommand": "CRISPBASIC_REQUIRE_RISCV=1 node --test --test-name-pattern=RV32 tests/compiler-freestanding.test.mjs (with selected GCC/picolibc and BW_BOARD_ROOT paths)",
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "skipped": 0,
+    "durationMs": 1682.5988,
+    "machineRamBytes": 4194304,
+    "entry": 4096,
+    "stackBytes": 32768,
+    "oracleMemory": "Fixed independently to 4 MiB, never derived from compiler metadata.",
+    "referenceContract": "https://github.com/CrispStrobe/cowgol/blob/7c2d493b968cb84006df270712671080257f9a29/doc/brickwright-targets.json"
+  },
+  "directApiSafetyFollowup": {
+    "reproduced": "The direct freestanding build API overwrote C source named program.elf inside a supplied build directory with its linker scratch ELF.",
+    "fix": "Reject fixed scratch-ELF source aliases, including hard links, before starting tools; skip copying an already-shared program.c input.",
+    "command": "node --test --test-name-pattern=\"direct cross API\" tests/compiler-freestanding.test.mjs",
+    "tests": 2,
+    "pass": 2,
+    "fail": 0,
+    "skipped": 0,
+    "durationMs": 399.736941,
+    "scope": "All six cross targets reject the source collision; ARM GCC successfully builds from a shared C-input hard link while preserving both paths."
+  }
+}

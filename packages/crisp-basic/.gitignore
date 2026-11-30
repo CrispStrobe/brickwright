@@ -2,3 +2,8 @@
 node_modules/
 coverage/
 *.tgz
+
+.obj/
+/*.o
+/apout.dbg
+__pycache__/

@@ -1,0 +1,12 @@
+✔ DOS MZ preserves the real PSP and reserves the stack independently of file size (1.358464ms)
+✔ DOS conversion refuses unresolved, overlapping, truncated and oversized ACK input (1.49818ms)
+✔ DOS validation rejects bad MZ loader fields before publication (0.998466ms)
+✔ real direct 8086 MZ executes signed arithmetic, arrays, formatting and exact CRLF bytes (42.851213ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 158.161684

@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "status": "verified",
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 14,
+  "sourceHead": "39c727fef05f12e9497b38795a425fc0e914400a",
+  "testedMerge": "cbe5d0aaa86f6967d174daecc9836676e8545ae9",
+  "mergeDiffersFromHeadOnlyIn": [
+    "README.md"
+  ],
+  "runs": {
+    "cpu": {
+      "id": 46304329830,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329830",
+      "headSha": "39c727fef05f12e9497b38795a425fc0e914400a",
+      "status": "completed",
+      "conclusion": "success",
+      "passedJobs": 2,
+      "jobs": [
+        {
+          "id": 141476124594,
+          "name": "linux-armv7 on cortex-a7",
+          "conclusion": "success"
+        },
+        {
+          "id": 141476124901,
+          "name": "linux-arm64 on cortex-a53",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "sdl": {
+      "id": 46304329976,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329976",
+      "headSha": "39c727fef05f12e9497b38795a425fc0e914400a",
+      "status": "completed",
+      "conclusion": "success",
+      "passedJobs": 4,
+      "jobs": [
+        {
+          "id": 141476125969,
+          "name": "Full SDL single offline HTML page",
+          "conclusion": "success"
+        },
+        {
+          "id": 141476126229,
+          "name": "Full SDL ARMv7 CPU execution",
+          "conclusion": "success"
+        },
+        {
+          "id": 141476126302,
+          "name": "Full SDL linux-arm64",
+          "conclusion": "success"
+        },
+        {
+          "id": 141476126326,
+          "name": "Full SDL linux-x64",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "runtime": {
+      "id": 46304329898,
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46304329898",
+      "headSha": "39c727fef05f12e9497b38795a425fc0e914400a",
+      "status": "completed",
+      "conclusion": "success",
+      "passedJobs": 11,
+      "jobs": [
+        {
+          "id": 141477573461,
+          "name": "board-targets",
+          "conclusion": "success"
+        },
+        {
+          "id": 141477573735,
+          "name": "imported-history",
+          "conclusion": "success"
+        },
+        {
+          "id": 141477573755,
+          "name": "Native arm64",
+          "conclusion": "success"
+        },
+        {
+          "id": 141477573787,
+          "name": "wasm",
+          "conclusion": "success"
+        },
+        {
+          "id": 141477573806,
+          "name": "source",
+          "conclusion": "success"
+        },
+        {
+          "id": 141477573906,
+          "name": "Native x64",
+          "conclusion": "success"
+        },
+        {
+          "id": 141479591665,
+          "name": "Compiled BASIC on arduino-uno",
+          "conclusion": "success"
+        },
+        {
+          "id": 141479591677,
+          "name": "Portable CLI windows-2025",
+          "conclusion": "success"
+        },
+        {
+          "id": 141479591686,
+          "name": "Compiled BASIC on pico",
+          "conclusion": "success"
+        },
+        {
+          "id": 141479591728,
+          "name": "Portable CLI macos-15",
+          "conclusion": "success"
+        },
+        {
+          "id": 141479591810,
+          "name": "Portable CLI ubuntu-24.04-arm",
+          "conclusion": "success"
+        },
+        {
+          "id": 141480252559,
+          "name": "release",
+          "conclusion": "skipped"
+        }
+      ]
+    }
+  },
+  "cpuReceipts": [
+    {
+      "target": "linux-armv7",
+      "cpu": "cortex-a7",
+      "receipt": "compiler-linux-armv7/receipt.json",
+      "counts": {
+        "tests": 314,
+        "pass": 314,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "compiledElfCount": 278,
+      "elfClass": 1,
+      "elfMachine": 40,
+      "testLogSha256": "b17c663dbc54642f0ce357d0f6c458e3cb5cd67e473e68663063be068f7f1e97",
+      "compiledElfLogSha256": "fa742005e5ca924a3ef9e69033c793a7c2f6e3d46ef368c206654c3db6986bac",
+      "interpreterSha256": "7666624bb984edc84fb4844179b65754da36db7968a1290e41919ef79eeb0b18",
+      "verified": [
+        "artifact archive digests and sizes",
+        "test log digest and counts",
+        "generated ELF ledger digest and counts",
+        "ELF ledger architecture",
+        "interpreter digest, bytes, and ELF header",
+        "CI source identity"
+      ]
+    },
+    {
+      "target": "linux-arm64",
+      "cpu": "cortex-a53",
+      "receipt": "compiler-linux-arm64/receipt.json",
+      "counts": {
+        "tests": 314,
+        "pass": 314,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "compiledElfCount": 278,
+      "elfClass": 2,
+      "elfMachine": 183,
+      "testLogSha256": "90ec55059c2045679b9a91039af8014f24d15fd3eb6d1524656cbbc87066b22f",
+      "compiledElfLogSha256": "cee43d27b45a240d23d9cdfbb84de25f3080c9eaf74766b5f6cecce16417cfac",
+      "interpreterSha256": "a83fb8baf88aa878690abb67a0631b808799d6d6f35a9c9e179394aca9c25c3d",
+      "verified": [
+        "artifact archive digests and sizes",
+        "test log digest and counts",
+        "generated ELF ledger digest and counts",
+        "ELF ledger architecture",
+        "interpreter digest, bytes, and ELF header",
+        "CI source identity"
+      ]
+    }
+  ],
+  "verifiedCpuArtifactCount": 4,
+  "sdlArtifactVerification": "Metadata retained; SDL binary archives were not downloaded or rehashed.",
+  "limits": [
+    "ARM compiler receipts qualify target guest CPU instructions under QEMU, not physical hardware.",
+    "Generated ELF ledgers preserve hashes and architecture metadata; individual generated ELF binaries are not retained.",
+    "This package contains only public crispbasic evidence and no private corpus data."
+  ]
+}

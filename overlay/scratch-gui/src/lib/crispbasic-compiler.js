@@ -3,6 +3,46 @@
 // adapter owns only editor target selection and existing C-route handoff.
 import {hexImageBytes} from './bw-debug/arduino-sketch.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
+import {ackRouteAvailable} from './bw-lang/ack.js';
+
+export const crispBasicSourceTargets = Object.freeze([
+    {id: 'native', label: 'Native computer', devices: ['native']},
+    {id: 'pico', label: 'Raspberry Pi Pico', devices: ['pico', 'pi_pico', 'rp2040']},
+    {id: 'arduino-uno', label: 'Arduino Uno / ATmega328P', devices: ['arduino-uno', 'arduino_uno', 'atmega328p']},
+    {id: 'arduino-nano', label: 'Arduino Nano', devices: ['arduino-nano']},
+    {id: 'arduino-mega', label: 'Arduino Mega', devices: ['arduino-mega']},
+    {id: 'atmega168p', label: 'ATmega168P', devices: ['atmega168p']},
+    {id: 'riscv32', label: 'RISC-V console', devices: ['riscv32']},
+    {id: 'esp8266', label: 'NodeMCU ESP8266', devices: ['esp8266']},
+    {id: 'pybadge', label: 'Adafruit PyBadge', devices: ['pybadge']},
+    {id: 'cpm8080', label: 'CP/M (8080)', devices: ['z80'], compact: true},
+    {id: 'cpmz80', label: 'CP/M (Z80)', devices: [], compact: true},
+    {id: 'msdos', label: 'MS-DOS', devices: ['i8086', 'i80386'], compact: true},
+    {id: 'eater6502', label: 'Ben Eater 6502', devices: ['eater6502'], compact: true},
+    {id: 'stc89c52rc', label: 'STC89C52RC', devices: ['stc89c52rc'], compact: true},
+    {id: 'microbit-v2', label: 'micro:bit V2', devices: []},
+    {id: 'stm32', label: 'STM32F103 Blue Pill', devices: []},
+    {id: 'esp32', label: 'ESP32 DevKit', devices: []},
+    {id: 'esp32-c3', label: 'ESP32-C3 DevKitM-1', devices: []},
+    {id: 'esp32-s3', label: 'ESP32-S3 DevKitC-1', devices: []},
+    {id: 'rp2040-sram', label: 'RP2040 SRAM', devices: []},
+    {id: 'wasm32-wasi', label: 'WASI console', devices: []},
+    {id: 'wasm32-brickwright', label: 'WASI with Brickwright I/O', devices: []},
+    {id: 'lx386', label: 'Linux x86', devices: []},
+    {id: 'lxthumb2', label: 'Linux ARMv7-A Thumb-2', devices: []},
+    {id: 'lxppc', label: 'Linux PowerPC', devices: []},
+    {id: 'lx68k', label: 'Linux m68k', devices: []},
+    {id: 'unixv7', label: 'PDP-11 UNIX V7', devices: [], compact: true},
+    {id: 'bbct', label: 'BBC MOS / Tube 65C02', devices: [], compact: true},
+    {id: 'bbctiny', label: 'BBC MOS / Tube compact', devices: [], compact: true},
+    {id: 'bbct6502', label: 'BBC MOS / Tube NMOS 6502', devices: [], compact: true},
+    {id: 'fuzix6303', label: 'FUZIX 6303', devices: [], compact: true},
+    {id: 'bk10dx', label: 'BK DX-DOS', devices: [], compact: true},
+    {id: 'ataritos', label: 'Atari TOS', devices: [], compact: true},
+    {id: 'amigacpm', label: 'Amiga CP/M-68K', devices: [], compact: true}
+]);
+const targetIds = new Set(crispBasicSourceTargets.map(route => route.id));
+export const crispBasicCpmAvailable = device => device === 'z80' && ackRouteAvailable('c', device);
 
 let avrEndpoint = null;
 try { avrEndpoint = process.env.BW_CRISPBASIC_AVR_ENDPOINT || null; } catch { /* Unbundled browser. */ }
@@ -10,18 +50,19 @@ export const crispBasicAvrEndpoint = avrEndpoint;
 export const crispBasicAvrAvailable = device => ['arduino-uno', 'atmega328p'].includes(device) &&
     Boolean(crispBasicAvrEndpoint && remoteToolchainsAllowed());
 
-const marker = /^\/\* CrispBASIC C99 target: (native|pico|arduino-uno) \*\//;
+const marker = /^\/\* CrispBASIC C(?:89|99) target: ([a-z0-9-]+) \*\//;
 const importCompiler = url => import(/* webpackIgnore: true */ url);
 
 export function compiledBasicTarget (source) {
-    return marker.exec(String(source))?.[1] || null;
+    const target = marker.exec(String(source))?.[1];
+    return targetIds.has(target) ? target : null;
 }
 
 export function basicCompilerTarget (device) {
-    if (!device || device === 'native') return 'native';
-    if (['pico', 'pi_pico', 'rp2040'].includes(device)) return 'pico';
-    if (['arduino-uno', 'arduino_uno', 'atmega328p'].includes(device)) return 'arduino-uno';
-    throw new Error(`Compile BASIC supports native, Raspberry Pi Pico and Arduino Uno; '${device}' has no C99 platform adapter.`);
+    if (!device) return 'native';
+    const route = crispBasicSourceTargets.find(item => item.id === device || item.devices.includes(device));
+    if (!route) throw new Error(`Compile BASIC has no platform adapter for '${device}'. Choose a supported target.`);
+    return route.id;
 }
 
 export async function prepareCompiledBasic ({source, device, filename = 'editor.bas',
@@ -36,7 +77,8 @@ export async function prepareCompiledBasic ({source, device, filename = 'editor.
     }
     if (typeof compiler.compileSource !== 'function') throw new Error('The staged BASIC compiler has no compileSource entrypoint.');
     const result = compiler.compileSource(source, {filename, target});
-    return {...result, c: `/* CrispBASIC C99 target: ${target} */\n${result.c}`, target,
+    const standard = crispBasicSourceTargets.find(route => route.id === target)?.compact ? 'C89' : 'C99';
+    return {...result, c: `/* CrispBASIC ${standard} target: ${target} */\n${result.c}`, target, standard,
         evidence: {build: 'not-run', simulator: 'not-run', hardware: 'not-run'}};
 }
 
@@ -48,6 +90,9 @@ export function assertCompiledBasicRoute (source, target, language = 'c') {
         throw new Error('This BASIC program requires the Pico SDK. Build with crispbasic compile --target pico, then load the resulting UF2/ELF with the existing firmware route. The hosted SRAM C compiler does not supply the Pico SDK.');
     }
     if (compiled === 'native') throw new Error('This BASIC program targets native gcc. Save the C file or use crispbasic compile to build it locally.');
+    if (compiled !== 'arduino-uno') {
+        throw new Error(`Build this platform-specific program with crispbasic compile --target ${compiled}.`);
+    }
     if (target !== 'atmega328p' || language !== 'c') {
         throw new Error('Compiled Uno BASIC requires the atmega328p C route, not the Arduino C++ sketch route.');
     }

@@ -1,0 +1,1220 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "CrispStrobe/crispbasic",
+    "headCommit": "f23e781e68f060971dade8aa56e439ed2d00b13b",
+    "checkoutCommit": "876e6f06f688d542581ca74e1b55137f4719c683",
+    "fixture": "examples/compiler/targets/numeric.bas",
+    "fixtureSha256": "b7177e1f285c711bd726a33e9ec31c0f72b7861d170fa5b7a2f7a8e775300a79"
+  },
+  "run": {
+    "id": 46313492171,
+    "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46313492171",
+    "pullRequest": 15,
+    "sdkBuildsPassed": 7,
+    "sdkBuildsFailed": 0
+  },
+  "scope": "Real SDK compilation, ELF/resource checks, and downloaded firmware-package validation. No firmware simulation or physical-board execution is claimed.",
+  "resourceInspection": {
+    "scope": "The recorded build receipts misclassified writable ESP32 flash and flash padding as RAM. Resources above are reverified from the same real ELF files using the corrected SDK DRAM windows; original receipt figures remain in resourcesReportedByBuild.",
+    "ramAccounting": "Allocated data-address sections, including actual DRAM reservations for aliased IRAM code; excludes flash and flash-address padding. The SDK linker separately enforces IRAM/RTC banks.",
+    "sourceSha256": {
+      "scripts/build-sdk-target.py": "25f706205c7bbc18ed2d5ec13505fdc6ade01e74ca2a17ffb0c491fece2ad035",
+      "src/compiler/sdk-boards.json": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    "regression": "Six package/resource Python checks passed; corrected accounting also passed all seven real SDK ELF artifacts."
+  },
+  "boards": [
+    {
+      "target": "esp32",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "espressif32@6.12.0",
+      "sdkBoard": "esp32dev",
+      "mcu": "esp32",
+      "compilerIdentifiers": [
+        "GCC: (crosstool-NG crosstool-ng-1.22.0-53-g46f160f-dirty) 4.8.5",
+        "GCC: (crosstool-NG crosstool-ng-1.22.0-97-gc752ad5) 5.2.0",
+        "GCC: (crosstool-NG esp-2021r2-patch5) 8.4.0"
+      ],
+      "generatedCSha256": "1b1f1473e952cb72b3a6446291e9ad73a432ea9b085c305a83129f6fa2f72374",
+      "firmwareFormats": [
+        "bin"
+      ],
+      "resources": {
+        "flashBytes": 299289,
+        "staticRamBytes": 21852,
+        "flashLimitBytes": 1310720,
+        "staticRamLimitBytes": 120484,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 299289,
+        "staticRamBytes": 77365,
+        "flashLimitBytes": 1310720,
+        "staticRamLimitBytes": 323584,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "bootloader.bin",
+          "offset": 4096,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 17536,
+          "sha256": "3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8"
+        },
+        {
+          "file": "partitions.bin",
+          "offset": 32768,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        },
+        {
+          "file": "boot_app0.bin",
+          "offset": 57344,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "file": "firmware.bin",
+          "offset": 65536,
+          "format": "bin",
+          "role": "application",
+          "bytes": 299392,
+          "sha256": "0baae010307cf34047c5025d4b0f7765d9769997a68da56b77cef5fd0abfea41"
+        }
+      ],
+      "flashUpload": {
+        "tool": "esptool",
+        "args": [
+          "--chip",
+          "esp32",
+          "write_flash",
+          "0x1000",
+          "bootloader.bin",
+          "0x8000",
+          "partitions.bin",
+          "0xe000",
+          "boot_app0.bin",
+          "0x10000",
+          "firmware.bin"
+        ],
+        "note": "Supply --port for the intended board before write_flash."
+      },
+      "allocatedSections": [
+        {
+          "name": ".rtc_noinit",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x50000200",
+          "bytes": 16
+        },
+        {
+          "name": ".iram0.vectors",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x40080000",
+          "bytes": 1027
+        },
+        {
+          "name": ".iram0.text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x40080404",
+          "bytes": 57459
+        },
+        {
+          "name": ".dram0.data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3ffbdb60",
+          "bytes": 16628
+        },
+        {
+          "name": ".dram0.bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3ffc1c58",
+          "bytes": 5224
+        },
+        {
+          "name": ".flash.appdesc",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x3f400020",
+          "bytes": 256
+        },
+        {
+          "name": ".flash.rodata",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3f400120",
+          "bytes": 55496
+        },
+        {
+          "name": ".flash.text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x400d0020",
+          "bytes": 168423
+        },
+        {
+          "name": ".iram0.text_end",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x4008e477",
+          "bytes": 1
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 186383,
+          "format": "firmware-zip",
+          "sha256": "98a7dd988e373bd962c9d46d2a364eb01572b1413ba2499d4601b8e0ab098156"
+        },
+        {
+          "bytes": 6322896,
+          "format": "elf",
+          "sha256": "831067740490b4f4dc1d7aae7a3591031a8e9493f9378754900bfe4722f72082"
+        },
+        {
+          "bytes": 21140,
+          "format": "project-zip",
+          "sha256": "79949d3de6eb112e0fdaf677f92e24aa1462f6da7bfe657fe1d130df615334b3"
+        },
+        {
+          "bytes": 848,
+          "format": "board-json",
+          "sha256": "1ebe7eb30721ed2a7b959914ce21e6e2e1779d3f0c6379ef9ddb27f2c06dd773"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15330808234,
+        "name": "crispbasic-sdk-esp32-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 2521496,
+        "digest": "sha256:d7441ce07d4e4dbaf293f5d47063e9e22874904b0ffe6199793d37af0fc39fcb"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    },
+    {
+      "target": "esp32-c3",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "espressif32@6.12.0",
+      "sdkBoard": "esp32-c3-devkitm-1",
+      "mcu": "esp32c3",
+      "compilerIdentifiers": [
+        "GCC: (crosstool-NG esp-2020r1-50-g5c6d8df) 8.2.0",
+        "GCC: (crosstool-NG esp-2021r2-patch5) 8.4.0"
+      ],
+      "generatedCSha256": "29c688032b718cfac6428b7374383df7319072a60602f493f682d9806d1e36ea",
+      "firmwareFormats": [
+        "bin"
+      ],
+      "resources": {
+        "flashBytes": 306752,
+        "staticRamBytes": 61660,
+        "flashLimitBytes": 1310720,
+        "staticRamLimitBytes": 317200,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 306752,
+        "staticRamBytes": 306096,
+        "flashLimitBytes": 1310720,
+        "staticRamLimitBytes": 323584,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "bootloader.bin",
+          "offset": 0,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 13248,
+          "sha256": "30d47ab1f344cfa69f6b2f718ffa72fc7baea6db047eaabefea162db29e6821c"
+        },
+        {
+          "file": "partitions.bin",
+          "offset": 32768,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        },
+        {
+          "file": "boot_app0.bin",
+          "offset": 57344,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "file": "firmware.bin",
+          "offset": 65536,
+          "format": "bin",
+          "role": "application",
+          "bytes": 306864,
+          "sha256": "61ce564bc63b4cebd09fd466a87fd8e063e8aeb0a7e9841f6cc33f932b49636b"
+        }
+      ],
+      "flashUpload": {
+        "tool": "esptool",
+        "args": [
+          "--chip",
+          "esp32c3",
+          "write_flash",
+          "0x0",
+          "bootloader.bin",
+          "0x8000",
+          "partitions.bin",
+          "0xe000",
+          "boot_app0.bin",
+          "0x10000",
+          "firmware.bin"
+        ],
+        "note": "Supply --port for the intended board before write_flash."
+      },
+      "allocatedSections": [
+        {
+          "name": ".rtc.text",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x50000000",
+          "bytes": 16
+        },
+        {
+          "name": ".rtc_noinit",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x50000010",
+          "bytes": 16
+        },
+        {
+          "name": ".iram0.text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x40380000",
+          "bytes": 47012
+        },
+        {
+          "name": ".dram0.dummy",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3fc80000",
+          "bytes": 47104
+        },
+        {
+          "name": ".dram0.data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3fc8b800",
+          "bytes": 7628
+        },
+        {
+          "name": ".dram0.bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3fc8d5d0",
+          "bytes": 6928
+        },
+        {
+          "name": ".flash.text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x42000020",
+          "bytes": 193000
+        },
+        {
+          "name": ".flash_rodata_dummy",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3c000020",
+          "bytes": 196608
+        },
+        {
+          "name": ".flash.appdesc",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x3c030020",
+          "bytes": 256
+        },
+        {
+          "name": ".flash.rodata",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3c030120",
+          "bytes": 47704
+        },
+        {
+          "name": ".eh_frame",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x3c03bb78",
+          "bytes": 11152
+        },
+        {
+          "name": ".iram0.text_end",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x4038b7a4",
+          "bytes": 92
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 183759,
+          "format": "firmware-zip",
+          "sha256": "f53ac4a4cb1b70a06bdaf5b404d8fae454deedf39a7bd1395533d690657fe863"
+        },
+        {
+          "bytes": 6345036,
+          "format": "elf",
+          "sha256": "8f3230bb1d60ffeec4b42b5294c601227b459002dedfc30a02990573ea27c239"
+        },
+        {
+          "bytes": 21003,
+          "format": "project-zip",
+          "sha256": "13535b43350617a000291a7a31977d2f3c30d535f62b719b89916e7c8c27bdfa"
+        },
+        {
+          "bytes": 679,
+          "format": "board-json",
+          "sha256": "5592edaeb8e9c3144f8b61158ce3836570b0827c9b4592e8f8d8e24878d64793"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15330164366,
+        "name": "crispbasic-sdk-esp32-c3-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 2459349,
+        "digest": "sha256:179573e3913cceccadb284241f7775ce996d41b21eb29e8d9ae2b244ae680829"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    },
+    {
+      "target": "esp32-s3",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "espressif32@6.12.0",
+      "sdkBoard": "esp32-s3-devkitc-1",
+      "mcu": "esp32s3",
+      "compilerIdentifiers": [
+        "GCC: (crosstool-NG crosstool-ng-1.22.0-102-g8fa0e44) 5.2.0",
+        "GCC: (crosstool-NG esp-2021r1) 8.4.0",
+        "GCC: (crosstool-NG esp-2021r2-patch5) 8.4.0"
+      ],
+      "generatedCSha256": "88d217fd4356db1b3a9a7882fc0161ae306b724dc0d157bcd792e56893bc0992",
+      "firmwareFormats": [
+        "bin"
+      ],
+      "resources": {
+        "flashBytes": 295521,
+        "staticRamBytes": 57064,
+        "flashLimitBytes": 3342336,
+        "staticRamLimitBytes": 323584,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 295521,
+        "staticRamBytes": 307449,
+        "flashLimitBytes": 3342336,
+        "staticRamLimitBytes": 323584,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "bootloader.bin",
+          "offset": 0,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 15104,
+          "sha256": "1776e4dd896a69d0a5c2e79957b0e2a88aa4129b1381d6478683515a1f6af343"
+        },
+        {
+          "file": "partitions.bin",
+          "offset": 32768,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 3072,
+          "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+        },
+        {
+          "file": "boot_app0.bin",
+          "offset": 57344,
+          "format": "bin",
+          "role": "boot-support",
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "file": "firmware.bin",
+          "offset": 65536,
+          "format": "bin",
+          "role": "application",
+          "bytes": 295632,
+          "sha256": "42938aef2a8ee26d0bbe28b49f8940778362eade35ff1021690e80968d61a569"
+        }
+      ],
+      "flashUpload": {
+        "tool": "esptool",
+        "args": [
+          "--chip",
+          "esp32s3",
+          "write_flash",
+          "0x0",
+          "bootloader.bin",
+          "0x8000",
+          "partitions.bin",
+          "0xe000",
+          "boot_app0.bin",
+          "0x10000",
+          "firmware.bin"
+        ],
+        "note": "Supply --port for the intended board before write_flash."
+      },
+      "allocatedSections": [
+        {
+          "name": ".rtc_noinit",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x50000000",
+          "bytes": 16
+        },
+        {
+          "name": ".iram0.vectors",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x40374000",
+          "bytes": 1027
+        },
+        {
+          "name": ".iram0.text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x40374404",
+          "bytes": 53575
+        },
+        {
+          "name": ".dram0.dummy",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3fc88000",
+          "bytes": 38220
+        },
+        {
+          "name": ".dram0.data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3fc91550",
+          "bytes": 13348
+        },
+        {
+          "name": ".dram0.bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3fc94978",
+          "bytes": 5496
+        },
+        {
+          "name": ".flash.text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x42000020",
+          "bytes": 173555
+        },
+        {
+          "name": ".flash_rodata_dummy",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3c000020",
+          "bytes": 196608
+        },
+        {
+          "name": ".flash.appdesc",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x3c030020",
+          "bytes": 256
+        },
+        {
+          "name": ".flash.rodata",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3c030120",
+          "bytes": 53760
+        },
+        {
+          "name": ".iram0.data",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x4038154b",
+          "bytes": 1
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 183039,
+          "format": "firmware-zip",
+          "sha256": "a38190f392fa23ecbee11e6a65ba64e15cdc409958e129e6b27961cf3368495a"
+        },
+        {
+          "bytes": 6875952,
+          "format": "elf",
+          "sha256": "2b7716cfbbd9de298ca9f6428bc693a0d8814318036c06484b2b2ad6dba827e9"
+        },
+        {
+          "bytes": 21196,
+          "format": "project-zip",
+          "sha256": "42a744430305e7a23647bd03a9bf9b631ec9015044e5d4cc18503ad63ba3f059"
+        },
+        {
+          "bytes": 948,
+          "format": "board-json",
+          "sha256": "f5beef6f572eb37e5e3c9a92d9fb531e1d7a933cede6ab7a298740b7eaed8145"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15331100621,
+        "name": "crispbasic-sdk-esp32-s3-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 2687534,
+        "digest": "sha256:8f340403ba386d02f8a2096b9d9f99f4ee783225b801e735c584072d07797974"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    },
+    {
+      "target": "esp8266",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "espressif8266@4.2.1",
+      "sdkBoard": "nodemcuv2",
+      "mcu": "esp8266",
+      "compilerIdentifiers": [
+        "#Xtensa Compiler Version 11.0.2 :  phy.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2 :  phy_chip_v6.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2 :  phy_chip_v6_ana.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2 :  phy_chip_v6_cal.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2 :  phy_chip_v6_unused.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2 :  phy_sleep.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  aes-internal-enc.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  aes-internal.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  aes-wrap.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ap_config.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  app_main.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  common.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  eagle_lib.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  eagle_lwip_if.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  esf_buf.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ets_timer.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_action.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_action_vendor.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_crypto.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_crypto_ccmp.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_crypto_tkip.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_crypto_wep.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_ets.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_hostap.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_ht.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_ie_vendor.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_input.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_mesh_quick.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_output.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_phy.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_power.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_proto.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_regdomain.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_rfid.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_scan.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  ieee80211_sta.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  if_hwctrl.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  lmac.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  os_xtensa.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  pm.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  pm_for_bcn_only_mode.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  pp.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  rate_control.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  spi_flash.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  trc.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  user_interface.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wdev.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wl_chm.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wl_cnx.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa_auth.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa_auth_ie.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa_common.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa_debug.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa_ie.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpa_main.c compiled with : -O2 -g3",
+        "#Xtensa Compiler Version 11.0.2.20150501312885 :  wpas_glue.c compiled with : -O2 -g3",
+        "GCC: (GNU) 10.3.0"
+      ],
+      "generatedCSha256": "74fee5066d5aff8d5d17c827ea747c93f07495f6a0cacea1a606d6bf816c0611",
+      "firmwareFormats": [
+        "bin"
+      ],
+      "resources": {
+        "flashBytes": 299207,
+        "staticRamBytes": 30016,
+        "flashLimitBytes": 1044464,
+        "staticRamLimitBytes": 77824,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 299207,
+        "staticRamBytes": 30016,
+        "flashLimitBytes": 1044464,
+        "staticRamLimitBytes": 77824,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "firmware.bin",
+          "offset": 0,
+          "format": "bin",
+          "role": "application",
+          "bytes": 303296,
+          "sha256": "25ba431a5b6976a85ced38d737838e5763a6e09d907866cfc30a8caa11ba1f19"
+        }
+      ],
+      "flashUpload": null,
+      "allocatedSections": [
+        {
+          "name": ".data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3ffe8000",
+          "bytes": 1576
+        },
+        {
+          "name": ".noinit",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x3ffe8628",
+          "bytes": 56
+        },
+        {
+          "name": ".text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x40100000",
+          "bytes": 230
+        },
+        {
+          "name": ".irom0.text",
+          "kind": 1,
+          "flags": 7,
+          "address": "0x40201010",
+          "bytes": 267764
+        },
+        {
+          "name": ".text1",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x401000e8",
+          "bytes": 27093
+        },
+        {
+          "name": ".rodata",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x3ffe8660",
+          "bytes": 2488
+        },
+        {
+          "name": ".bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x3ffe9018",
+          "bytes": 25896
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 223430,
+          "format": "firmware-zip",
+          "sha256": "124b6a504ad0334c4b34402c8d9ffdc1db68bbd7a1261e62b2c0043acdc45ceb"
+        },
+        {
+          "bytes": 1276400,
+          "format": "elf",
+          "sha256": "b3720e9517626986051ed8621bf16079d85719e8dfec3d618bd9fcc17df17e35"
+        },
+        {
+          "bytes": 20990,
+          "format": "project-zip",
+          "sha256": "4163457830666c67e816068990aa11500df3d3eb4a3366ef51ee9c3865ed4862"
+        },
+        {
+          "bytes": 752,
+          "format": "board-json",
+          "sha256": "a44d7bccae7245b19f5642318439159de283b7cb0f7acb916040cabc368a9448"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15330822863,
+        "name": "crispbasic-sdk-esp8266-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 817142,
+        "digest": "sha256:071d0a0e23b57a27625b9be72a2ab3c780c677751bafc5a762957cf68fa04430"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    },
+    {
+      "target": "microbit-v2",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "nordicnrf52@10.9.0",
+      "sdkBoard": "bbcmicrobit_v2",
+      "mcu": "nrf52833",
+      "compilerIdentifiers": [
+        "GCC: (GNU Tools for Arm Embedded Processors 7-2017-q4-major) 7.2.1 20170904 (release) [ARM/embedded-7-branch revision 255204]"
+      ],
+      "generatedCSha256": "4e8396f1c4ef62f02326d023f526d239b77f3026a4078f6f8f4c3dad55b2c595",
+      "firmwareFormats": [
+        "hex"
+      ],
+      "resources": {
+        "flashBytes": 39772,
+        "staticRamBytes": 640,
+        "flashLimitBytes": 524288,
+        "staticRamLimitBytes": 126976,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 39772,
+        "staticRamBytes": 640,
+        "flashLimitBytes": 524288,
+        "staticRamLimitBytes": 126976,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "firmware.hex",
+          "offset": null,
+          "format": "hex",
+          "role": "application",
+          "bytes": 111909,
+          "sha256": "9ecaea08f200b8e78a9adcfcc932680e96659036e42a46a78778129e3173a19e"
+        }
+      ],
+      "flashUpload": null,
+      "allocatedSections": [
+        {
+          "name": ".text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x0",
+          "bytes": 39564
+        },
+        {
+          "name": ".ARM.exidx",
+          "kind": 1879048193,
+          "flags": 130,
+          "address": "0x9a8c",
+          "bytes": 8
+        },
+        {
+          "name": ".data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x20000000",
+          "bytes": 200
+        },
+        {
+          "name": ".bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x200000c8",
+          "bytes": 440
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 45351,
+          "format": "firmware-zip",
+          "sha256": "d8dbfbee7ac7299368405f9cc5a03dfb2848b81b14abe1062e1402a70bdcdd02"
+        },
+        {
+          "bytes": 170668,
+          "format": "elf",
+          "sha256": "dd0d633842aaa9a3d355cb35c68acc64f47b6b6c2942c082cd2fdb5ba697524e"
+        },
+        {
+          "bytes": 20925,
+          "format": "project-zip",
+          "sha256": "cf00acec26e39115f63b4541a63c763f72d5e5400536fdee04e89c6fc69657a8"
+        },
+        {
+          "bytes": 670,
+          "format": "board-json",
+          "sha256": "fd5284e77cdff13715e92e00d6fe35b1cf0504a4b42e6446c238eada30faa405"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15329924839,
+        "name": "crispbasic-sdk-microbit-v2-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 120090,
+        "digest": "sha256:ab01f9341b9de39a2ea6f0037537d322e7d2cbe30e01c96e5055586d700c3a29"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    },
+    {
+      "target": "pybadge",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "atmelsam@8.3.0",
+      "sdkBoard": "adafruit_pybadge_m4",
+      "mcu": "samd51j19a",
+      "compilerIdentifiers": [
+        "GCC: (xPack GNU Arm Embedded GCC, 64-bit) 9.3.1 20200408 (release)"
+      ],
+      "generatedCSha256": "cdd45a514b3d131dd75b1102f229db80cdb10c92cb8d41f5fc1f76b1472fe17e",
+      "firmwareFormats": [
+        "bin"
+      ],
+      "resources": {
+        "flashBytes": 48544,
+        "staticRamBytes": 3052,
+        "flashLimitBytes": 507904,
+        "staticRamLimitBytes": 192512,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 48544,
+        "staticRamBytes": 3052,
+        "flashLimitBytes": 507904,
+        "staticRamLimitBytes": 192512,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "firmware.bin",
+          "offset": 16384,
+          "format": "bin",
+          "role": "application",
+          "bytes": 48544,
+          "sha256": "fe25c1ac8b6fd57a8bbbf9b803b76db45fec35a3153bfc14a8cc4923c3844831"
+        }
+      ],
+      "flashUpload": null,
+      "allocatedSections": [
+        {
+          "name": ".text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x4000",
+          "bytes": 48200
+        },
+        {
+          "name": ".ARM.exidx",
+          "kind": 1879048193,
+          "flags": 130,
+          "address": "0xfc48",
+          "bytes": 8
+        },
+        {
+          "name": ".data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x20000000",
+          "bytes": 336
+        },
+        {
+          "name": ".bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x20000150",
+          "bytes": 2716
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 34120,
+          "format": "firmware-zip",
+          "sha256": "fd48ed7e86c1d5c04fe9baaa24d2d84861f7c9356aa5faa631659fecf7e21ae9"
+        },
+        {
+          "bytes": 100504,
+          "format": "elf",
+          "sha256": "01ebd70d611a6b761cc1fbdbba2b77860f7980400a15daedf48ddbd6ab94105e"
+        },
+        {
+          "bytes": 21098,
+          "format": "project-zip",
+          "sha256": "9ab2e89cce2d980b34ba42d4ea19cbaedd35fd3dae62eea5305845318c7ad2ae"
+        },
+        {
+          "bytes": 863,
+          "format": "board-json",
+          "sha256": "949877481638bd3a22c7a8cd499e9d4a016644c57bc83c8083ab61a7865a8308"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15330404962,
+        "name": "crispbasic-sdk-pybadge-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 117903,
+        "digest": "sha256:63262eac59983f8069b4e446b7caaef87315939368b56d73dd0ac324e2ab809d"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    },
+    {
+      "target": "stm32",
+      "status": "built",
+      "numericProfile": "binary64",
+      "toolchain": "platformio-arduino",
+      "sdkPlatform": "ststm32@19.5.0",
+      "sdkBoard": "bluepill_f103c8",
+      "mcu": "stm32f103c8t6",
+      "compilerIdentifiers": [
+        "GCC: (xPack GNU Arm Embedded GCC x86_64) 12.3.1 20230626"
+      ],
+      "generatedCSha256": "713952d5139e49d8240258492ee90b5ea7df8026571c30576a9de416f7c2fdcb",
+      "firmwareFormats": [
+        "bin"
+      ],
+      "resources": {
+        "flashBytes": 60864,
+        "staticRamBytes": 3648,
+        "flashLimitBytes": 65536,
+        "staticRamLimitBytes": 16384,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "resourcesReportedByBuild": {
+        "flashBytes": 60864,
+        "staticRamBytes": 3648,
+        "flashLimitBytes": 65536,
+        "staticRamLimitBytes": 16384,
+        "reservedStackBytes": 4096,
+        "numericFormat": "binary64"
+      },
+      "flashImages": [
+        {
+          "file": "firmware.bin",
+          "offset": 134217728,
+          "format": "bin",
+          "role": "application",
+          "bytes": 60872,
+          "sha256": "f9d32fb1419312b5ac0bf78d12a38f90357fb5e4f971a641a06a6a613153e326"
+        }
+      ],
+      "flashUpload": null,
+      "allocatedSections": [
+        {
+          "name": ".isr_vector",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x8000000",
+          "bytes": 268
+        },
+        {
+          "name": ".text",
+          "kind": 1,
+          "flags": 6,
+          "address": "0x8000110",
+          "bytes": 56708
+        },
+        {
+          "name": ".rodata",
+          "kind": 1,
+          "flags": 2,
+          "address": "0x800de98",
+          "bytes": 3016
+        },
+        {
+          "name": ".ARM",
+          "kind": 1879048193,
+          "flags": 130,
+          "address": "0x800ea60",
+          "bytes": 144
+        },
+        {
+          "name": ".preinit_array",
+          "kind": 16,
+          "flags": 3,
+          "address": "0x800eaf0",
+          "bytes": 0
+        },
+        {
+          "name": ".init_array",
+          "kind": 14,
+          "flags": 2,
+          "address": "0x800eaf0",
+          "bytes": 16
+        },
+        {
+          "name": ".fini_array",
+          "kind": 15,
+          "flags": 2,
+          "address": "0x800eb00",
+          "bytes": 8
+        },
+        {
+          "name": ".data",
+          "kind": 1,
+          "flags": 3,
+          "address": "0x20000000",
+          "bytes": 704
+        },
+        {
+          "name": ".bss",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x200002c0",
+          "bytes": 1404
+        },
+        {
+          "name": ".noinit",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x2000083c",
+          "bytes": 0
+        },
+        {
+          "name": "._user_heap_stack",
+          "kind": 8,
+          "flags": 3,
+          "address": "0x2000083c",
+          "bytes": 1540
+        }
+      ],
+      "artifacts": [
+        {
+          "bytes": 43611,
+          "format": "firmware-zip",
+          "sha256": "b3ce2b7118125f749b0face4f1748ef176868fb7fef0221f827d3e51e3a28de2"
+        },
+        {
+          "bytes": 100744,
+          "format": "elf",
+          "sha256": "27e76a5a6d6d4082f5f4a1fe27cd92cf6964cef09591a7d457461ac670a107e8"
+        },
+        {
+          "bytes": 21148,
+          "format": "project-zip",
+          "sha256": "e98ccf3077bb9cb3ab791aea738be20ba29393bd96986d9883018818a9c2edaf"
+        },
+        {
+          "bytes": 906,
+          "format": "board-json",
+          "sha256": "6f2c6d4ccfa57a81e25b0e566d6e345c9da8307661282576523810068f8560aa"
+        }
+      ],
+      "githubArtifact": {
+        "id": 15330644006,
+        "name": "crispbasic-sdk-stm32-876e6f06f688d542581ca74e1b55137f4719c683",
+        "bytes": 137667,
+        "digest": "sha256:f1d9d6fc73c78b97159e374b553967dfc780056065e7b06dd5675eb8572df2fc"
+      },
+      "validation": {
+        "status": "build-and-package-verified",
+        "simulator": "not-run",
+        "hardware": "not-run",
+        "checks": [
+          "GitHub archive SHA-256",
+          "every receipt artifact length and SHA-256",
+          "every flash image length and SHA-256",
+          "ELF32 CPU identity",
+          "SDK flash manifest target",
+          "current resource inspector applied to the real downloaded ELF"
+        ]
+      }
+    }
+  ]
+}

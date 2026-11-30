@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "06aa0eb313c1556697eb7ffd865b02bd7be870e8",
+  "commit": "5a0019894b58a4c3b9b9195e767033fd116c77b1",
   "files": {
     "src/compiler/index.mjs": {
-      "bytes": 83364,
-      "sha256": "ce48ff6f55089fdec68880be54bc62c85e9baaea34a3e8f5a9c709200620918b"
+      "bytes": 96310,
+      "sha256": "fda48688d77b6de8b82909feb47a57b27961d09cb0758c0dc1d61f8aa8032bbd"
     },
     "src/compiler/runtime.mjs": {
-      "bytes": 48504,
-      "sha256": "a2cbbc61caf5826e3074c641016ef9ed82b60d52c00f45c369f781b45f4fe1c8"
+      "bytes": 51575,
+      "sha256": "c6c357183092f9f75e435e3fe2a64309f10ad5a5856d9e630656f0b32b9ae035"
     },
     "src/compiler/platform.mjs": {
-      "bytes": 10773,
-      "sha256": "4f433aab016607cee6a141c99d72f68c6f7db90c745977d4582b9eaf25d6825b"
+      "bytes": 11386,
+      "sha256": "fc6b28c3c3433d462bb17531cc7930212cc427940617a5d484e0db4a9cbedc2b"
     },
     "src/source.mjs": {
       "bytes": 6903,
@@ -22,6 +22,30 @@
     "LICENSE": {
       "bytes": 1520,
       "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+    },
+    "src/compiler/compact.mjs": {
+      "bytes": 24708,
+      "sha256": "6560b4d16e971114bec0cfdd25265e8202d49882cf224b36ffcf9caf8bea2d06"
+    },
+    "src/compiler/compact-platforms.mjs": {
+      "bytes": 11752,
+      "sha256": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9"
+    },
+    "src/compiler/extended-platforms.mjs": {
+      "bytes": 7714,
+      "sha256": "ae6c1e40eac5fb3c5cd437a0120913b677c5758cc96412d9a19dda77d4bbb6ed"
+    },
+    "src/compiler/freestanding-platforms.mjs": {
+      "bytes": 3263,
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    "src/compiler/sdk-platform.mjs": {
+      "bytes": 4306,
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    "src/compiler/sdk-boards.json": {
+      "bytes": 8125,
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
     }
   }
 }

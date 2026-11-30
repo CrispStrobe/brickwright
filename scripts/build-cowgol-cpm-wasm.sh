@@ -15,8 +15,8 @@ out=$(cd "$3" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-cowgol_commit=7c2d493b968cb84006df270712671080257f9a29
-service_commit=b5c9c33e84d3b3df0f8475cb916f3e2db83804bb
+cowgol_commit=79fae512b5c81133bad9243e3e72d100e1135bbf
+service_commit=b6eb7a33298c79c550a5ac50fefcd632e0bf7144
 [[ $(git -C "$cow" rev-parse HEAD) == "$cowgol_commit" ]]
 [[ -z $(git -C "$cow" status --porcelain --untracked-files=no) ]]
 [[ $(emcc --version | sed -n '1p') == *' 6.0.2'* ]]

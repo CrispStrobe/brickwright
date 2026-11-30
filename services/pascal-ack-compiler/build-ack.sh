@@ -13,7 +13,7 @@
 set -euo pipefail
 
 ACK_REPO="https://github.com/CrispStrobe/ack.git"
-ACK_COMMIT="548c9645ede2731e98f6ea5642288b446d9e0454"
+ACK_COMMIT="f25f6c2f7171e4fe2becc9d88440aa340a919edf"
 work="${ACK_WORK:-$(cd "$(dirname "$0")" && pwd)/.ack-build}"
 jobs="${ACK_JOBS:-$(nproc)}"
 ack_lua="${ACK_LUA:-lua5.3}"

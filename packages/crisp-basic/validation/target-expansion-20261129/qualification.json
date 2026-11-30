@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "scope": "Actual local tests; counts describe tests, not distinct firmware executions",
+  "compilerGitHead": "f23e781e68f060971dade8aa56e439ed2d00b13b",
+  "sourceSha256": {
+    "src/compiler/index.mjs": "52c34e964f24c02670fce05df7d0a8b8ed86804474682c0d65012346ddae195d",
+    "src/compiler/compact.mjs": "b469b91b727077f3b197c90e42befeb6b52faa84a51d24f45ece1b15ca081b77",
+    "src/compiler/compact-platforms.mjs": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9",
+    "src/compiler/sdk-platform.mjs": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe",
+    "src/compiler-targets.mjs": "8f97f6bbfa27830a5562d80b30c3a9a2adb9e003f07db5a1b795acde90ab2b15",
+    "src/compiler-freestanding-targets.mjs": "cd3b9361a4d62c3840fddfe77b5ba1fadb67d260337995f5cf08659672ea0eaa"
+  },
+  "suites": {
+    "source": {
+      "passed": 230,
+      "failed": 0,
+      "skipped": 0,
+      "log": "final-source.log",
+      "sha256": "50964a428dec022eb66c852bb954d37a15d0a5445a2c0a06a860394d78d2c9a2"
+    },
+    "compiler": {
+      "passed": 184,
+      "failed": 0,
+      "skipped": 0,
+      "log": "final-compiler.log",
+      "sha256": "868a890d3f27822dddf32025929939df01eb74689be4083c8fa985df43c7a9f8"
+    },
+    "nativeParity": {
+      "passed": 315,
+      "failed": 0,
+      "skipped": 0,
+      "log": "final-native-parity.log",
+      "sha256": "0f4470d770b0aef5605d50404da337359bb376e3191395c6e6716eed486fb72f"
+    },
+    "coverage": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "log": "target-coverage.log",
+      "sha256": "2e1a7c50fcf86b2ad8c50425c7fd589e179bb5824fbe4dc44326995d1b4e3be0"
+    },
+    "sourceProtection": {
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "log": "output-safety.log",
+      "sha256": "bb50c516960d129a91d4fe99bd3ea18e93ba5e64a5cd1eda0d91ea01fc190b94"
+    }
+  },
+  "overlap": "Individual coverage/source-protection checks overlap the compiler suite and must not be added as independent tests.",
+  "hardware": "not-run"
+}

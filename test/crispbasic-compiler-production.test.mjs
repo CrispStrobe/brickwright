@@ -58,7 +58,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 codeMenu = false;
                 events.push('click:Compile BASIC');
                 // The driver's simulated control boundary still executes the
-                // real adapter and exact five-file locked compiler package.
+                // real adapter and exact locked compiler package.
                 const compiled = await prepareCompiledBasic({source: authored, device,
                     filename: 'editor.bas', baseURL: pathToFileURL(staged + '/').href});
                 generated = generatedOverride ?? compiled.c;

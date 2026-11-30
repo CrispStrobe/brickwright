@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import {compileSource} from '../src/compiler/index.mjs';
+import {compilerPlatform} from '../src/compiler/platform.mjs';
+import {extendedCompilerPlatform} from '../src/compiler/extended-platforms.mjs';
+import {buildExtendedCompiledC, listExtendedCompilerTargets, resolveExtendedCompilerTarget, verifyCompiledWasm} from '../src/compiler-extended-targets.mjs';
+
+const wasmCompiler = process.env.WASI_CC || (process.env.WASI_SDK_PATH && path.join(process.env.WASI_SDK_PATH, 'bin', 'clang')) || process.env.EMCC || 'emcc';
+const avrCompiler = process.env.AVR_CC || 'avr-gcc';
+const wasmAvailable = spawnSync(wasmCompiler, ['--version'], {timeout: 10000}).status === 0;
+const avrAvailable = spawnSync(avrCompiler, ['-mdouble=64', '-mlong-double=64', '-x', 'c', '-fsyntax-only', '-'],
+    {input: '#include <avr/io.h>\n', timeout: 10000}).status === 0;
+const wasmOptions = {skip: !wasmAvailable && process.env.CRISPBASIC_REQUIRE_WASM_TOOLCHAIN !== '1' && 'WASI compiler unavailable'};
+const avrOptions = {skip: !avrAvailable && process.env.CRISPBASIC_REQUIRE_AVR_TOOLCHAIN !== '1' && 'AVR binary64 compiler unavailable'};
+
+async function workspace(t) {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-extended-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    return directory;
+}
+
+function generated(source, target) {
+    return compileSource(source, {target, numericProfile: 'binary64'}).c;
+}
+
+test('extended compiler targets expose actual toolchain formats and separate AVR capacity limits', () => {
+    assert.deepEqual(listExtendedCompilerTargets().map(entry => entry.id), ['arduino-nano', 'arduino-mega', 'atmega168p', 'wasm32-wasi', 'wasm32-brickwright']);
+    assert.equal(resolveExtendedCompilerTarget('nano').mcu, 'atmega328p');
+    assert.equal(resolveExtendedCompilerTarget('mega2560').mcu, 'atmega2560');
+    assert.equal(resolveExtendedCompilerTarget('WASI').id, 'wasm32-wasi');
+    assert.equal(resolveExtendedCompilerTarget('wasm-tools'), null);
+    assert.equal(resolveExtendedCompilerTarget('atmega168p').staticRamLimitBytes, 512);
+    assert.equal(resolveExtendedCompilerTarget('nano').flashLimitBytes, 30720);
+    assert.equal(resolveExtendedCompilerTarget('mega').flashLimitBytes, 253952);
+    assert.throws(() => resolveExtendedCompilerTarget('nano').aliases.push('other'), TypeError);
+});
+
+test('every extended platform emits its independent binary64 runtime and a specific ABI', () => {
+    for (const target of listExtendedCompilerTargets()) {
+        const source = generated('PRINT "hello"\nEND\n', target.id);
+        assert.match(source, /CB_REAL_BINARY64/);
+        assert.doesNotMatch(source, /#include <sys\/time.h>/);
+        if (target.mcu) assert.match(source, new RegExp(`__AVR_${target.mcu.replace(/^atmega/, 'ATmega').replace(/p$/, 'P')}__`));
+        else assert.match(source, /wasi_snapshot_preview1/);
+    }
+});
+
+test('Mega maps every admitted header pin to the correct hardware port, bit and register', async t => {
+    const directory = await workspace(t), sourcePath = path.join(directory, 'mapping.c'), output = path.join(directory, 'mapping');
+    const native = compilerPlatform('native'), shared = native.slice(0, native.indexOf('#include <sys/time.h>'));
+    const platform = extendedCompilerPlatform('arduino-mega', {avr: compilerPlatform('arduino-uno').slice(shared.length)});
+    const mapping = platform.slice(platform.indexOf('static void cb_platform_pin('), platform.indexOf('static void cb_platform_putchar('));
+    const ports = [...'ABCDEFGHJKL'];
+    const prelude = '#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <assert.h>\n' +
+        'static void cb_fail(const char *message) { fputs(message,stderr); exit(1); }\n' +
+        ports.map(letter => `static volatile uint8_t registers_${letter}[3];\n#define PORT${letter} registers_${letter}[2]\n`).join('');
+    await writeFile(sourcePath, prelude + mapping + '\nint main(int argc, char **argv) {\n' +
+        'if(argc>1) {cb_platform_pin(atoi(argv[1])); return 0;}\n' +
+        'for(int32_t pin=2;pin<=69;++pin) {volatile uint8_t *port=cb_avr_port(pin); char letter=0;\n' +
+        'assert(cb_avr_ddr(pin)==port-1);assert(cb_avr_input(pin)==port-2);\n' +
+        ports.map(letter => `if(port==&PORT${letter})letter='${letter}';`).join('') +
+        'printf("%c:%u\\n",letter,(unsigned)cb_avr_mask(pin));} return 0;}\n');
+    const built = spawnSync(process.env.CC || 'gcc', ['-std=c99', sourcePath, '-o', output], {encoding: 'utf8', timeout: 10000});
+    assert.equal(built.status, 0, built.stderr);
+    const run = spawnSync(output, [], {encoding: 'utf8', timeout: 10000});
+    assert.equal(run.status, 0, run.stderr);
+    const expectedBits = 'E4 E5 G5 E3 H3 H4 H5 H6 B4 B5 B6 B7 J1 J0 H1 H0 D3 D2 D1 D0 ' +
+        'A0 A1 A2 A3 A4 A5 A6 A7 C7 C6 C5 C4 C3 C2 C1 C0 D7 G2 G1 G0 ' +
+        'L7 L6 L5 L4 L3 L2 L1 L0 B3 B2 B1 B0 F0 F1 F2 F3 F4 F5 F6 F7 K0 K1 K2 K3 K4 K5 K6 K7';
+    assert.deepEqual(run.stdout.trim().split('\n'), expectedBits.split(' ').map(pin => `${pin[0]}:${2 ** Number(pin[1])}`));
+    for (const pin of [-1, 0, 1, 70]) assert.equal(spawnSync(output, [String(pin)], {timeout: 10000}).status, 1);
+});
+
+for (const target of ['arduino-nano', 'arduino-mega', 'atmega168p']) {
+    test(`real binary64 firmware builds for ${target} with bounded resources`, avrOptions, async t => {
+        assert.equal(avrAvailable, true, 'An AVR GCC and avr-libc binary64 toolchain is required');
+        const directory = await workspace(t), sourcePath = path.join(directory, 'program.c');
+        await writeFile(sourcePath, generated('PRINT "CrispBASIC"\nPRINT ;1.25\nEND\n', target));
+        const result = await buildExtendedCompiledC({sourcePath, target, output: path.join(directory, 'program.hex'), cc: avrCompiler});
+        assert.equal(result.validation.status, 'build-only');
+        assert.equal(result.validation.hardware, 'not-run');
+        assert.deepEqual(result.artifacts.map(item => item.format), ['ihex', 'elf']);
+        assert.ok(result.resources.flashBytes <= result.resources.flashLimitBytes);
+        assert.ok(result.resources.staticRamBytes <= result.resources.staticRamLimitBytes);
+        assert.ok((await readFile(result.artifacts[1].path)).readUInt16LE(18) === 83);
+    });
+}
+
+test('ATmega168P rejects an oversized real ELF before replacing an existing HEX', avrOptions, async t => {
+    assert.equal(avrAvailable, true, 'An AVR binary64 toolchain is required');
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.hex');
+    await writeFile(sourcePath, 'volatile unsigned char retained[700]; int main(void) { retained[0] = 42; return retained[699]; }\n');
+    await writeFile(output, 'previous firmware');
+    await assert.rejects(buildExtendedCompiledC({sourcePath, target: 'atmega168p', output, cc: avrCompiler}), error => error.code === 'board-capacity');
+    assert.equal(await readFile(output, 'utf8'), 'previous firmware');
+});
+
+for (const target of ['wasm32-wasi', 'wasm32-brickwright']) {
+    test(`real ${target} command executes independent BASIC string, number and control flow`, wasmOptions, async t => {
+        assert.equal(wasmAvailable, true, 'A WASI compiler is required');
+        const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.wasm');
+        await writeFile(sourcePath, generated('FOR i%=1 TO 3\nPRINT ;i%;\nNEXT\nPRINT " done"\nPRINT ;1.25\nPRINT LEFT$("abcdef",3)\nEND\n', target));
+        const result = await buildExtendedCompiledC({sourcePath, target, output, cc: wasmCompiler});
+        assert.equal(result.validation.status, 'build-only');
+        assert.equal(result.artifacts[0].format, 'wasm');
+        assert.equal(result.resources.memoryGrowth, false);
+        const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output],
+            {encoding: 'utf8', timeout: 10000});
+        assert.equal(run.status, 0, run.stderr);
+        assert.equal(run.stdout, '123 done\r\n1.25\r\nabc\r\n');
+        const report = JSON.parse(run.stderr.trim());
+        assert.equal(report.status, 0);
+        assert.equal(report.memoryBytes, 16 * 1024 * 1024);
+        assert.deepEqual(report.events, []);
+    });
+}
+
+test('Brickwright WASM uses independent typed host callbacks and refuses missing hosts', wasmOptions, async t => {
+    assert.equal(wasmAvailable, true, 'A WASI compiler is required');
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.wasm');
+    await writeFile(sourcePath, generated('PROCpinMode(13,"output")\nPROCdigitalWrite(13,1)\nPROCdelay(25)\nPROCdigitalToggle(13)\nPRINT ;FNdigitalRead(13);":";FNmillis\nEND\n', 'wasm32-brickwright'));
+    const built = await buildExtendedCompiledC({sourcePath, target: 'wasm32-brickwright', output, cc: wasmCompiler});
+    assert.deepEqual(built.abi.imports.filter(item => item.module === 'crispbasic').map(item => item.name).sort(),
+        ['pin_mode', 'digital_write', 'delay', 'digital_toggle', 'digital_read', 'millis'].sort());
+    const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output], {encoding: 'utf8', timeout: 10000});
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(run.stdout, '0:25\r\n');
+    assert.deepEqual(JSON.parse(run.stderr).events, [['pin_mode', 13, 1], ['digital_write', 13, 1], ['delay', 25], ['digital_toggle', 13], ['digital_read', 13], ['millis']]);
+    const missing = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output, 'missing'], {encoding: 'utf8', timeout: 10000});
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /Import|LinkError/);
+});
+
+test('WASI console GPIO reports an execution failure instead of simulated hardware', wasmOptions, async t => {
+    assert.equal(wasmAvailable, true, 'A WASI compiler is required');
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.wasm');
+    await writeFile(sourcePath, generated('PROCpinMode(13,"output")\nEND\n', 'wasm32-wasi'));
+    await buildExtendedCompiledC({sourcePath, target: 'wasm32-wasi', output, cc: wasmCompiler});
+    const run = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'tests/fixtures/compiler-wasm-runner.mjs', output], {encoding: 'utf8', timeout: 10000});
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /GPIO requires the wasm32-brickwright target/);
+});
+
+test('unexpected WASM imports and invalid memory bounds cannot replace an existing artifact', wasmOptions, async t => {
+    assert.equal(wasmAvailable, true, 'A WASI compiler is required');
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.c'), output = path.join(directory, 'program.wasm');
+    await writeFile(sourcePath, 'extern int surprise(void); int main(void) { return surprise(); }\n');
+    await writeFile(output, 'previous wasm');
+    await assert.rejects(buildExtendedCompiledC({sourcePath, target: 'wasm32-wasi', output, cc: wasmCompiler}),
+        error => error.code === 'invalid-artifact' && /surprise/.test(error.message));
+    assert.equal(await readFile(output, 'utf8'), 'previous wasm');
+    await assert.rejects(buildExtendedCompiledC({sourcePath, target: 'wasm32-wasi', output, cc: wasmCompiler, memoryBytes: 123}), /memory must/);
+    assert.throws(() => verifyCompiledWasm(Buffer.from('not wasm'), 'wasm32-wasi'), WebAssembly.CompileError);
+});
+
+test('AVR companion artifacts cannot overwrite the generated source even with a caller build directory', async t => {
+    const directory = await workspace(t), sourcePath = path.join(directory, 'program.elf');
+    await writeFile(sourcePath, 'int main(void) { return 0; }\n');
+    await assert.rejects(buildExtendedCompiledC({sourcePath, target: 'arduino-mega', output: path.join(directory, 'program.hex'), buildDirectory: directory}), /must not replace/);
+    assert.equal(await readFile(sourcePath, 'utf8'), 'int main(void) { return 0; }\n');
+});

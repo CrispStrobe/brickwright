@@ -1,0 +1,13 @@
+--- a/branch.c
++++ b/branch.c
+@@ -291,2 +291,2 @@
+     u_int16_t u_word;
+-    short s_word;
++    int16_t s_word;
+@@ -296,2 +296,2 @@
+     u_int32_t u_long;
+-    long s_long;
++    int32_t s_long;
+@@ -311,1 +311,1 @@
+-    tmp.s_long = ((long) data1.s_word) * ((long) data2.s_word);
++    tmp.s_long = ((int32_t) data1.s_word) * ((int32_t) data2.s_word);

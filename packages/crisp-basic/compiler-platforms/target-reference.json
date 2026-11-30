@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/cowgol",
+  "commit": "7c2d493b968cb84006df270712671080257f9a29",
+  "catalog": "doc/brickwright-targets.json",
+  "catalogSha256": "f3a7df56db34bf0ae1d35a6889e056c7872b4457aebd42aac8ec03d0717bf381",
+  "purpose": "Target inventory comparison only. The compiler does not load this file or invoke the reference language's compiler or runtime.",
+  "excludedDistributions": ["wasm-tools"],
+  "applicationTargets": [
+    "cgen-host", "cgen-console", "arduino-uno", "arduino-nano", "atmega168p",
+    "eater6502", "riscv32", "wasm32-wasi", "wasm32-brickwright", "arduino-mega",
+    "cpm8080", "cpmz80", "msdos", "rp2040-sram", "microbit-v2", "esp8266",
+    "stm32", "pybadge", "esp32", "esp32-c3", "esp32-s3", "stc89c52rc",
+    "bbct", "bbctiny", "bbct6502", "fuzix6303", "unixv7", "bk10dx", "lx386",
+    "lxthumb2", "lxppc", "lx68k", "ataritos", "amigacpm"
+  ],
+  "hostAliases": {"cgen-host": "native", "cgen-console": "native"},
+  "additionalCrispBasicTargets": ["pico"]
+}

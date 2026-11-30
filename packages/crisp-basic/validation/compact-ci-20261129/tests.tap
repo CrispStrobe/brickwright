@@ -1,0 +1,376 @@
+TAP version 13
+# Subtest: direct compact cpm8080: exact arithmetic, static arrays, bit shifts and console bytes
+ok 1 - direct compact cpm8080: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 133.068974
+  type: 'test'
+  ...
+# Subtest: direct compact cpmz80: exact arithmetic, static arrays, bit shifts and console bytes
+ok 2 - direct compact cpmz80: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 3499.447111
+  type: 'test'
+  ...
+# Subtest: direct compact bbct: exact arithmetic, static arrays, bit shifts and console bytes
+ok 3 - direct compact bbct: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 94.983919
+  type: 'test'
+  ...
+# Subtest: direct compact bbctiny: exact arithmetic, static arrays, bit shifts and console bytes
+ok 4 - direct compact bbctiny: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 56.826707
+  type: 'test'
+  ...
+# Subtest: direct compact bbct6502: exact arithmetic, static arrays, bit shifts and console bytes
+ok 5 - direct compact bbct6502: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 54.426186
+  type: 'test'
+  ...
+# Subtest: direct compact eater6502: exact arithmetic, static arrays, bit shifts and console bytes
+ok 6 - direct compact eater6502: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 49.522259
+  type: 'test'
+  ...
+# Subtest: direct compact fuzix6303: exact arithmetic, static arrays, bit shifts and console bytes
+ok 7 - direct compact fuzix6303: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 44.452207
+  type: 'test'
+  ...
+# Subtest: direct compact stc89c52rc: exact arithmetic, static arrays, bit shifts and console bytes
+ok 8 - direct compact stc89c52rc: exact arithmetic, static arrays, bit shifts and console bytes
+  ---
+  duration_ms: 1141.698382
+  type: 'test'
+  ...
+# Subtest: compact C89 preserves post-test FOR, IF, WHILE, REPEAT, CASE and EXIT behavior
+ok 9 - compact C89 preserves post-test FOR, IF, WHILE, REPEAT, CASE and EXIT behavior
+  ---
+  duration_ms: 354.192727
+  type: 'test'
+  ...
+# Subtest: static inclusive arrays retain values on repeat DIM and nested indexing is correct
+ok 10 - static inclusive arrays retain values on repeat DIM and nested indexing is correct
+  ---
+  duration_ms: 301.332022
+  type: 'test'
+  ...
+# Subtest: an independent door-toggle program executes static arrays, NOT and inline IF
+ok 11 - an independent door-toggle program executes static arrays, NOT and inline IF
+  ---
+  duration_ms: 261.24551
+  type: 'test'
+  ...
+# Subtest: signed arithmetic, bit operators and integer builtins execute without C undefined behavior
+ok 12 - signed arithmetic, bit operators and integer builtins execute without C undefined behavior
+  ---
+  duration_ms: 286.527032
+  type: 'test'
+  ...
+# Subtest: PRINT retains nine significant digits, CRLF, semicolons, commas, bytes and hexadecimal
+ok 13 - PRINT retains nine significant digits, CRLF, semicolons, commas, bytes and hexadecimal
+  ---
+  duration_ms: 304.493711
+  type: 'test'
+  ...
+# Subtest: compact integer output matches the independently executing native BBC BASIC interpreter
+ok 14 - compact integer output matches the independently executing native BBC BASIC interpreter
+  ---
+  duration_ms: 581.503472
+  type: 'test'
+  ...
+# Subtest: nested inline IF advances to the next ELSE clause without accidental fallthrough
+ok 15 - nested inline IF advances to the next ELSE clause without accidental fallthrough
+  ---
+  duration_ms: 176.108442
+  type: 'test'
+  ...
+# Subtest: signed32 overflow is explicit for 2147483647 + 1
+ok 16 - signed32 overflow is explicit for 2147483647 + 1
+  ---
+  duration_ms: 255.195019
+  type: 'test'
+  ...
+# Subtest: signed32 overflow is explicit for -2147483648 - 1
+ok 17 - signed32 overflow is explicit for -2147483648 - 1
+  ---
+  duration_ms: 261.152655
+  type: 'test'
+  ...
+# Subtest: signed32 overflow is explicit for 50000 * 50000
+ok 18 - signed32 overflow is explicit for 50000 * 50000
+  ---
+  duration_ms: 160.877876
+  type: 'test'
+  ...
+# Subtest: signed32 overflow is explicit for -2147483648 DIV -1
+ok 19 - signed32 overflow is explicit for -2147483648 DIV -1
+  ---
+  duration_ms: 141.19847
+  type: 'test'
+  ...
+# Subtest: signed32 overflow is explicit for ABS(-2147483648)
+ok 20 - signed32 overflow is explicit for ABS(-2147483648)
+  ---
+  duration_ms: 169.801961
+  type: 'test'
+  ...
+# Subtest: compact runtime refuses division by zero
+ok 21 - compact runtime refuses division by zero
+  ---
+  duration_ms: 187.483616
+  type: 'test'
+  ...
+# Subtest: compact runtime refuses division by zero
+ok 22 - compact runtime refuses division by zero
+  ---
+  duration_ms: 184.764382
+  type: 'test'
+  ...
+# Subtest: compact runtime refuses subscript out of range
+ok 23 - compact runtime refuses subscript out of range
+  ---
+  duration_ms: 188.182625
+  type: 'test'
+  ...
+# Subtest: compact runtime refuses array not dimensioned
+ok 24 - compact runtime refuses array not dimensioned
+  ---
+  duration_ms: 187.902067
+  type: 'test'
+  ...
+# Subtest: compact runtime refuses shift count must be 0..31
+ok 25 - compact runtime refuses shift count must be 0..31
+  ---
+  duration_ms: 170.189509
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for PRINT 1.25
+ok 26 - compact profile emits a positioned diagnostic for PRINT 1.25
+  ---
+  duration_ms: 1.001234
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for PRINT 1E2
+ok 27 - compact profile emits a positioned diagnostic for PRINT 1E2
+  ---
+  duration_ms: 0.252391
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for PRINT 2147483648
+ok 28 - compact profile emits a positioned diagnostic for PRINT 2147483648
+  ---
+  duration_ms: 0.147117
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for PRINT 1/2
+ok 29 - compact profile emits a positioned diagnostic for PRINT 1/2
+  ---
+  duration_ms: 0.145703
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for PRINT SQR(81)
+ok 30 - compact profile emits a positioned diagnostic for PRINT SQR(81)
+  ---
+  duration_ms: 0.131015
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for s$="text"
+ok 31 - compact profile emits a positioned diagnostic for s$="text"
+  ---
+  duration_ms: 0.127932
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for x%%=1
+ok 32 - compact profile emits a positioned diagnostic for x%%=1
+  ---
+  duration_ms: 0.103666
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for DIM a%(8192)
+ok 33 - compact profile emits a positioned diagnostic for DIM a%(8192)
+  ---
+  duration_ms: 0.162583
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for n%=4
+ok 34 - compact profile emits a positioned diagnostic for n%=4
+  ---
+  duration_ms: 0.272373
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for DIM a%(1)
+ok 35 - compact profile emits a positioned diagnostic for DIM a%(1)
+  ---
+  duration_ms: 0.179962
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for INPUT x%
+ok 36 - compact profile emits a positioned diagnostic for INPUT x%
+  ---
+  duration_ms: 0.154924
+  type: 'test'
+  ...
+# Subtest: compact profile emits a positioned diagnostic for END
+ok 37 - compact profile emits a positioned diagnostic for END
+  ---
+  duration_ms: 0.618407
+  type: 'test'
+  ...
+# Subtest: DOS MZ preserves the real PSP and reserves the stack independently of file size
+ok 38 - DOS MZ preserves the real PSP and reserves the stack independently of file size
+  ---
+  duration_ms: 4.268874
+  type: 'test'
+  ...
+# Subtest: DOS conversion refuses unresolved, overlapping, truncated and oversized ACK input
+ok 39 - DOS conversion refuses unresolved, overlapping, truncated and oversized ACK input
+  ---
+  duration_ms: 11.514637
+  type: 'test'
+  ...
+# Subtest: DOS validation rejects bad MZ loader fields before publication
+ok 40 - DOS validation rejects bad MZ loader fields before publication
+  ---
+  duration_ms: 2.051475
+  type: 'test'
+  ...
+# Subtest: real direct 8086 MZ executes signed arithmetic, arrays, formatting and exact CRLF bytes
+ok 41 - real direct 8086 MZ executes signed arithmetic, arrays, formatting and exact CRLF bytes
+  ---
+  duration_ms: 97.189696
+  type: 'test'
+  ...
+# Subtest: amigacpm directly compiles and executes array/control flow on its CPU
+ok 42 - amigacpm directly compiles and executes array/control flow on its CPU
+  ---
+  duration_ms: 133.227655
+  type: 'test'
+  ...
+# Subtest: ataritos directly compiles and executes array/control flow on its CPU
+ok 43 - ataritos directly compiles and executes array/control flow on its CPU
+  ---
+  duration_ms: 166.420237
+  type: 'test'
+  ...
+# Subtest: bk10dx directly compiles and executes array/control flow on its CPU
+ok 44 - bk10dx directly compiles and executes array/control flow on its CPU
+  ---
+  duration_ms: 71.916087
+  type: 'test'
+  ...
+# Subtest: unixv7 directly compiles and executes array/control flow on its CPU
+ok 45 - unixv7 directly compiles and executes array/control flow on its CPU
+  ---
+  duration_ms: 81.353273
+  type: 'test'
+  ...
+# Subtest: amigacpm signed32 arithmetic agrees with the real BBC interpreter
+ok 46 - amigacpm signed32 arithmetic agrees with the real BBC interpreter
+  ---
+  duration_ms: 218.11713
+  type: 'test'
+  ...
+# Subtest: ataritos signed32 arithmetic agrees with the real BBC interpreter
+ok 47 - ataritos signed32 arithmetic agrees with the real BBC interpreter
+  ---
+  duration_ms: 220.618805
+  type: 'test'
+  ...
+# Subtest: bk10dx signed32 arithmetic agrees with the real BBC interpreter
+ok 48 - bk10dx signed32 arithmetic agrees with the real BBC interpreter
+  ---
+  duration_ms: 121.897465
+  type: 'test'
+  ...
+# Subtest: unixv7 signed32 arithmetic agrees with the real BBC interpreter
+ok 49 - unixv7 signed32 arithmetic agrees with the real BBC interpreter
+  ---
+  duration_ms: 128.410006
+  type: 'test'
+  ...
+# Subtest: amigacpm rejects arithmetic failures explicitly at runtime
+ok 50 - amigacpm rejects arithmetic failures explicitly at runtime
+  ---
+  duration_ms: 265.245051
+  type: 'test'
+  ...
+# Subtest: ataritos rejects arithmetic failures explicitly at runtime
+ok 51 - ataritos rejects arithmetic failures explicitly at runtime
+  ---
+  duration_ms: 257.412047
+  type: 'test'
+  ...
+# Subtest: bk10dx rejects arithmetic failures explicitly at runtime
+ok 52 - bk10dx rejects arithmetic failures explicitly at runtime
+  ---
+  duration_ms: 119.944884
+  type: 'test'
+  ...
+# Subtest: unixv7 rejects arithmetic failures explicitly at runtime
+ok 53 - unixv7 rejects arithmetic failures explicitly at runtime
+  ---
+  duration_ms: 115.934203
+  type: 'test'
+  ...
+# Subtest: TOS packer requires retained relocations and rejects misaligned fixups
+ok 54 - TOS packer requires retained relocations and rejects misaligned fixups
+  ---
+  duration_ms: 153.256304
+  type: 'test'
+  ...
+# Subtest: BK packer rejects unresolved ACK objects and a stack-overlapping image
+ok 55 - BK packer rejects unresolved ACK objects and a stack-overlapping image
+  ---
+  duration_ms: 74.805357
+  type: 'test'
+  ...
+# Subtest: legacy builds protect C input through primary and debug-artifact aliases
+ok 56 - legacy builds protect C input through primary and debug-artifact aliases
+  ---
+  duration_ms: 12.585022
+  type: 'test'
+  ...
+# Subtest: a failed legacy compiler leaves existing outputs unchanged
+ok 57 - a failed legacy compiler leaves existing outputs unchanged
+  ---
+  duration_ms: 12.678529
+  type: 'test'
+  ...
+# Subtest: the UnixV7 CPU oracle aligns its initial stack for both filename lengths
+ok 58 - the UnixV7 CPU oracle aligns its initial stack for both filename lengths
+  ---
+  duration_ms: 73.991531
+  type: 'test'
+  ...
+# Subtest: BK startup reports its EIS ROM prerequisite before running on an unsupported machine
+ok 59 - BK startup reports its EIS ROM prerequisite before running on an unsupported machine
+  ---
+  duration_ms: 49.466158
+  type: 'test'
+  ...
+# Subtest: every pinned reference application target resolves to an independent CrispBASIC compiler route
+ok 60 - every pinned reference application target resolves to an independent CrispBASIC compiler route
+  ---
+  duration_ms: 4.412589
+  type: 'test'
+  ...
+# Subtest: all 34 canonical routes compile the same BASIC source through the existing parser and own C generators
+ok 61 - all 34 canonical routes compile the same BASIC source through the existing parser and own C generators
+  ---
+  duration_ms: 37.150056
+  type: 'test'
+  ...
+1..61
+# tests 61
+# suites 0
+# pass 61
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5210.895166

@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "CrispStrobe/crispbasic",
+    "headCommit": "e4ebf3b0e2431d7fc32a695372fcf6e249e00dfb",
+    "checkoutCommit": "5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+    "fixture": "examples/compiler/targets/portable.bas",
+    "fixtureSha256": "d2b0dc72d24a8c8791c435eea98d1ba95057b2590244fcc264333e0a2817c081"
+  },
+  "run": {
+    "id": 46310331053,
+    "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053",
+    "pullRequest": 15
+  },
+  "observations": {
+    "sdkBuildsPassed": 6,
+    "sdkBuildsFailed": 1,
+    "sdkFirmwareExecution": "not-run",
+    "linuxExecutedPassed": [
+      "lx386",
+      "lxthumb2",
+      "lxppc"
+    ],
+    "linuxExecutedFailed": [
+      "lx68k"
+    ],
+    "wasmBuild": "failed"
+  },
+  "jobs": [
+    {
+      "id": 141495036154,
+      "name": "wasm",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036154"
+    },
+    {
+      "id": 141495036367,
+      "name": "linux (lxppc, powerpc-linux-gnu, qemu-ppc)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036367"
+    },
+    {
+      "id": 141495036380,
+      "name": "sdk (pybadge)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036380"
+    },
+    {
+      "id": 141495036432,
+      "name": "sdk (microbit-v2)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036432"
+    },
+    {
+      "id": 141495036441,
+      "name": "linux (lx68k, m68k-linux-gnu, qemu-m68k)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036441"
+    },
+    {
+      "id": 141495036452,
+      "name": "sdk (esp32)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036452"
+    },
+    {
+      "id": 141495036455,
+      "name": "linux (lx386, i686-linux-gnu, qemu-i386)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036455"
+    },
+    {
+      "id": 141495036458,
+      "name": "sdk (esp8266)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036458"
+    },
+    {
+      "id": 141495036478,
+      "name": "sdk (esp32-s3)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036478"
+    },
+    {
+      "id": 141495036479,
+      "name": "linux (lxthumb2, arm-linux-gnueabihf, qemu-arm)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036479"
+    },
+    {
+      "id": 141495036487,
+      "name": "sdk (stm32)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036487"
+    },
+    {
+      "id": 141495036662,
+      "name": "sdk (esp32-c3)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/CrispStrobe/crispbasic/actions/runs/46310331053/job/141495036662"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15330740013,
+      "name": "crispbasic-sdk-stm32-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 123500,
+      "digest": "sha256:3f47483fdba16f7d1b3fb4b839dcb07ee7f20e9d784f8647bac65b0b213bc9ae"
+    },
+    {
+      "id": 15330426303,
+      "name": "crispbasic-linux-lxthumb2-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 512068,
+      "digest": "sha256:c982f84d537e1ad746e7effe88113ba7a1822b5086116e639ac0697cf021a5a1"
+    },
+    {
+      "id": 15330192612,
+      "name": "crispbasic-sdk-esp32-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 2463303,
+      "digest": "sha256:42f991bf113311ed5a820c76e3c6243ab01ea4408f844bad15e3c000add7fdee"
+    },
+    {
+      "id": 15330190629,
+      "name": "crispbasic-wasm-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 15997,
+      "digest": "sha256:7f0e27d06bbe1e448596fa9162caeccf0ff5e9e680af7ef9555c29d08bd9c5b8"
+    },
+    {
+      "id": 15330021817,
+      "name": "crispbasic-sdk-esp32-s3-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 2628467,
+      "digest": "sha256:9800fa8cefaf9cf7de4f9e3a80273d44e9133a75343631cb0c89002d5dfbdbc9"
+    },
+    {
+      "id": 15330017438,
+      "name": "crispbasic-sdk-esp32-c3-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 2405834,
+      "digest": "sha256:dd9f07977bacfc5d56d4445046c04a6fae8d2b2139edb00b91078494a48483ce"
+    },
+    {
+      "id": 15329777699,
+      "name": "crispbasic-sdk-microbit-v2-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 84666,
+      "digest": "sha256:41cd9f57af24761b97565ace2f1631a60a3adbd05dce6e463f6ad6de55615bb7"
+    },
+    {
+      "id": 15329513560,
+      "name": "crispbasic-sdk-esp8266-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 16157,
+      "digest": "sha256:091c6889f5918b8ac9aedec30bcfd0af6f150fc184468979f022128e468ec2c1"
+    },
+    {
+      "id": 15329512427,
+      "name": "crispbasic-linux-lxppc-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 723292,
+      "digest": "sha256:c3a5af48c7a24cda26bb8312a872800f019d07a8438cf7e8fa7bfe9ace643bd2"
+    },
+    {
+      "id": 15329419133,
+      "name": "crispbasic-linux-lx386-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 733959,
+      "digest": "sha256:5ead73958252dff718f46de0ad5082405ca0c92f2a4c626e3833bc50e8114b19"
+    },
+    {
+      "id": 15329379976,
+      "name": "crispbasic-linux-lx68k-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 562754,
+      "digest": "sha256:ce00af90444d56903dacc986d103acc37a209f14c1a3954ff1971f0b3895058a"
+    },
+    {
+      "id": 15329159726,
+      "name": "crispbasic-sdk-pybadge-5ce182a5dc06eebaa487e461c7cc2efb93b0183d",
+      "bytes": 90884,
+      "digest": "sha256:c1cdc50bb05cb19c1dffec5ce6a1c252973a6a08c3563efd7fe68c5fccd1ad23"
+    }
+  ],
+  "failures": [
+    {
+      "target": "wasm32-wasi",
+      "phase": "linker selection",
+      "diagnostic": "clang-18: error: invalid linker name in argument '-fuse-ld=wasm-ld-18'",
+      "fix": "Resolve WASM_LD through PATH and pass an absolute linker path.",
+      "status": "local fix; subsequent GitHub run required"
+    },
+    {
+      "target": "lx68k",
+      "phase": "guest output comparison",
+      "diagnostic": "Expected 3.75; actual 7.95748422E-314. Build command used -m68000 -msoft-float against the Linux hard-float libc.",
+      "fix": "Use -m68020 -m68881 for the Linux libc ABI. Original-68000 machines have separate ports.",
+      "status": "fixed and executed locally; subsequent GitHub run required"
+    },
+    {
+      "target": "esp8266",
+      "phase": "ELF resource inspection after successful SDK link",
+      "diagnostic": "board-capacity: 280435 flash bytes and 277172 static RAM bytes exceed board limits",
+      "fix": "Count ESP8266 DRAM allocations using the pinned SDK linker window 0x3ffe8000..0x3fffc000. SHF_WRITE alone misclassifies flash; read-only constants in DRAM also consume RAM.",
+      "status": "local regression passed; subsequent GitHub run required"
+    }
+  ],
+  "additionalGap": {
+    "description": "ESP32-family firmware packages omitted external boot_app0.bin and did not record exact flash addresses.",
+    "fix": "Original PlatformIO post script captures ESP32_APP_OFFSET and every FLASH_EXTRA_IMAGES entry. The packager includes those files, SHA-256 digests and a portable flash.json, and rejects missing/overlapping images.",
+    "status": "local package tests passed; subsequent GitHub run required",
+    "firmwareExecution": "not-run"
+  },
+  "primarySdkContracts": [
+    "https://github.com/platformio/platform-espressif32/blob/v6.12.0/builder/main.py",
+    "https://github.com/espressif/arduino-esp32/blob/2.0.17/tools/platformio-build.py",
+    "https://github.com/platformio/platform-espressif8266/blob/v4.2.1/builder/main.py",
+    "https://github.com/esp8266/Arduino/blob/3.1.2/tools/sdk/ld/eagle.flash.4m1m.ld"
+  ],
+  "localChecks": {
+    "guardTests": 7,
+    "invalidIoCases": 66,
+    "guardResult": "passed with hardware-call counts",
+    "packagePythonChecks": 5,
+    "packageResult": "passed",
+    "sdkContractTests": 9,
+    "sdkContractResult": "passed",
+    "dynamicFixture": "Generated as binary64 C for all seven SDK boards; actual SDK linkage pending"
+  },
+  "localSourceHashes": {
+    "scripts/build-sdk-target.py": "d896dc868efef8278bb401f7464c2480ca6187ce6e7f535e635a8b535aa46456",
+    "compiler-platforms/sdk/capture.py": "155d9d87a0e831821642147c22ccbd60ef22791d4862e1da864101839dbcf3bb",
+    "compiler-platforms/sdk/host.cpp": "f6049c3040055702a42f8a2c1bcdac1ea2e22758d522ad1b01c451a600794fc1",
+    "src/compiler/sdk-platform.mjs": "0ab51fd24b1b68bfe622b963063237ac419b77e6b1b2535cf99b1339022a8e64",
+    "src/compiler/sdk-boards.json": "8d7602110779496d5d67ac98aa7c9d935c9152767077d07d0731a73b21e6afb4",
+    "tests/compiler-sdk-package.test.mjs": "eca10d1249c90d15ee5f588b4f771287e746148f9120552a5443049f052dd55f",
+    "tests/compiler-sdk-guards.test.mjs": "b72a7477c425801b830b68169eabdad36d14a8b6085d96868fb7c366404bc4ee",
+    "examples/compiler/targets/numeric.bas": "b7177e1f285c711bd726a33e9ec31c0f72b7861d170fa5b7a2f7a8e775300a79",
+    ".github/workflows/direct-targets.yml": "e05918332e402802d305ed816b1b40cde0b2c92ee699c9fda6466a1a275fdb73"
+  }
+}

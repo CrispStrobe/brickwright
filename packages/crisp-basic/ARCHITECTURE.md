@@ -1,12 +1,23 @@
-# CrispBASIC architecture and next milestones
+# CrispBASIC architecture and development boundaries
 
 ## Decision: preserve a common language, separate the hosts
 
-CrispBASIC will use BBC BASIC-compatible source across app, embedded, and
-small-device targets. BBCSDL is the initial full-language implementation;
-PicoBB is the intended first embedded implementation. A future compiler will
-serve targets whose memory cannot support an interpreter. This is a roadmap,
-not evidence that those targets already run CrispBASIC.
+CrispBASIC uses BBC BASIC-compatible source across app, embedded and
+small-device targets. The pinned BBCSDL core implements the native and
+restricted WASM interpreter routes; an independent BASIC-to-C99 compiler
+implements a qualified subset; full SDL bundles package the interpreter and
+program; and the PicoBB route runs the separate pinned interpreter on RP2040
+with the portable BASIC library. These routes have different capabilities and
+qualification boundaries.
+
+| Component | Architecture | Reference |
+| --- | --- | --- |
+| Native / restricted WASM | Upstream tokenizer and evaluator with original host adapters | The process and worker protocols below |
+| SDL and headless bundling | Embed authored source plus a verified runtime pack; not compilation | [SDL-BUNDLING.md](SDL-BUNDLING.md), [SDL-WEB.md](SDL-WEB.md), [BUNDLING.md](BUNDLING.md) |
+| Independent compiler | Original source parser, C generation, runtime and target toolchains | [COMPILER.md](COMPILER.md), [COMPILING-BOARDS.md](COMPILING-BOARDS.md) |
+| PicoBB | Unmodified pinned interpreter firmware plus ordinary BASIC library | [PicoBB guide](docs/picobb.md) |
+
+The [documentation index](docs/README.md) links the authoritative contracts.
 
 The native process was the first executable vertical slice. It proves
 source preparation, genuine upstream execution, byte-oriented output,
@@ -165,7 +176,7 @@ recursive suspension, errors, source identity and fixed pin/time traces.
 [VALIDATION.md](VALIDATION.md) records which checks actually ran for the current
 revision and distinguishes implementation from qualification.
 
-## Next implementation sequence
+## Implemented integrations and remaining milestones
 
 ### 1. Brickwright adapters: implemented slice and remaining work
 
@@ -250,16 +261,20 @@ unsupported debugger operation must never silently run.
 The six ordinary BASIC procedures/functions and their deterministic simulation
 bridge are implemented. Their pin modes, retained electrical output latches,
 integer-millisecond units, range errors and unavailable features are explicit.
-The board-solver adapter is implemented; the next portable-host step is the
-corresponding library on a PicoBB target. Compare observable pin/timing and latch
-traces using independent target evidence. Do not treat the JavaScript reference
-host as evidence of physical-device equivalence.
+The board-solver adapter and the portable library for the separate PicoBB
+RP2040 console are implemented. The PicoBB path prepares a numbered listing
+and appends the library, then the pinned upstream interpreter executes it
+against its GPIO/timer functions. The fixed reference fixtures and machine
+execution leg compare observable output, pin/timing and latch behavior with
+explicit emulator limitations. See [docs/picobb.md](docs/picobb.md). Do not
+treat the JavaScript reference host or emulated MCU as evidence of physical
+device equivalence.
 
 Do not reserve new language keywords or silently emit placeholder hardware
 operations. Default non-6502 BASIC generation keeps its commented hardware
 stubs; the explicit `mode: 'crispbasic'` emits the supported library calls.
 
-### 4. Embedded profiles and a small-device compiler
+### 4. Independent compiler and additional embedded profiles
 
 Proposed profiles are Full, Embedded and Minimal. They share syntax while
 advertising validated feature/resource differences. Usable memory, SDK
@@ -267,17 +282,30 @@ overhead, strings, arrays, recursion and timing need measurement on each
 target. Future ESP32/STM32/micro:bit ports remain unvalidated until firmware
 and physical or sufficiently faithful emulated tests exist.
 
-For the smallest AVR/8051/STM8 devices, implement an explicit compilable
-subset and reject unsupported features with source diagnostics. Do not
+The independent compiler already implements a documented structured subset
+with mapped refusals. It emits C99 plus a small runtime, not the upstream
+interpreter, and its target adapters build native executables and real Pico
+and Arduino Uno firmware. The original source parser and generator live in
+`src/compiler/`; `src/compiler-targets.mjs` invokes the selected toolchain.
+Generated output is tested against the matching native or WASM BBCSDL
+numeric profile. The board verifier checks UART bytes, pin traces and
+diagnostics on actual firmware in MCU adapters.
+
+Broader embedded profiles, additional devices such as 8051/STM8, and a
+source debugger still require implementation and qualification. Do not
 promise that full BBC BASIC fits a tiny target. Differential testing needs
-fixed expected anchors and independent implementations/physical results;
-running this same BBCSDL core twice is not independent evidence.
+fixed anchors and independent implementations; running the same BBCSDL
+core twice is not independent compiler evidence. See [COMPILER.md](COMPILER.md),
+[COMPILING-BOARDS.md](COMPILING-BOARDS.md) and [AUDITING.md](AUDITING.md).
 
 ## Repository and dependency boundaries
 
-The extraction unit is `packages/crisp-basic/`. Runtime, build inputs, tests,
-examples, license notices and this roadmap live together. The root workflow
-sets up the SDK/build tools and invokes package commands. The portable generator
+This standalone repository is the source of truth for the package originally
+extracted from Brickwright's `packages/crisp-basic/`. Runtime, compiler, bundler,
+build inputs, tests, examples and license notices live here. The standalone
+workflows set up tools and invoke package commands; the consumer vendors an
+immutable revision and qualifies its integrations separately. See
+[.github/README.md](.github/README.md). The portable generator
 adoption uses an exact `sb3-creator` pin and the electrical profile expansion
 uses an exact `bw-board` pin. The Circuit and interpreter pins retain their
 identities. The existing external BBCSDL

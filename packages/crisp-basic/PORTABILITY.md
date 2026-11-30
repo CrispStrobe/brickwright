@@ -1,7 +1,9 @@
 # Where CrispBASIC runs, and what it can control
 
-CrispBASIC executes BBC BASIC source through the pinned BBCSDL interpreter.
-It currently has native Linux hosts, a shared browser/Node WebAssembly runtime,
+CrispBASIC executes BBC BASIC source through the pinned BBCSDL interpreter
+and independently compiles a documented subset to C99. It has native Linux
+hosts, a shared browser/Node WebAssembly runtime, standalone application
+bundles, real Pico/Uno firmware builds, a separate PicoBB interpreter route
 and a Brickwright adapter that drives verified electrical controller models.
 The portable source converter can also translate a qualified subset between
 BASIC and pseudocode while preserving its CrispBASIC runtime requirement.
@@ -21,7 +23,11 @@ model does not execute BASIC on that controller's emulated CPU.
 | WASM in Node on Linux x64 and Linux ARM64 | Qualified runtime/CLI routes | A new worker and restricted interpreter instance per run; optional deterministic logical-pin host; ARM64 consumes the same built artifact |
 | WASM in the browser | Focused Chromium 158 qualification passed; browser and Brickwright gates exercise this route | The same restricted interpreter, interactive input, Stop/Reset, raw VDU output and a partial canvas preview |
 | WASM CLI on macOS ARM64 and Windows x64 | Qualified at the runtime checkpoint linked below | Real Node CLI execution of the same downloaded WASM artifact used on Linux; no native BASIC executable is needed |
-| Bare-metal MCU firmware or a native interpreter inside a retro CPU simulator | Not implemented by these ports | Requires a separate target runtime, board I/O contract and simulator qualification |
+| Full SDL native / offline web bundles | Separate graphical application qualification | Original source and complete upstream SDL host; see [SDL-BUNDLING.md](SDL-BUNDLING.md) and [SDL-WEB.md](SDL-WEB.md) |
+| Independent C99 compiler | Qualified subset; native and binary64 differential tests | Generated C and runtime, without the interpreter; see [COMPILER.md](COMPILER.md) |
+| Pico / Uno compiled firmware | Actual MCU cross-build and emulator execution fixtures | Real SDK/AVR images, not host logical simulation; see [COMPILING-BOARDS.md](COMPILING-BOARDS.md) |
+| PicoBB on RP2040 | Separate interpreter, source/firmware and machine qualification | Unmodified pinned console firmware plus portable BASIC library; see [docs/picobb.md](docs/picobb.md) |
+| Other bare-metal MCU or retro CPU interpreter ports | Not implied by the routes above | Require their own runtime and execution qualification |
 
 The native builds require Linux, Node 22+, Git and GCC/binutils; x64 additionally
 requires NASM. A suitable ARM64 Linux machine, including a Raspberry Pi running
@@ -34,12 +40,12 @@ The pinned interpreter uses `long double` on native x64 and `double` on native
 ARM targets. Passing the shared corpus does not imply identical results at every
 floating-point precision boundary.
 
-From the Brickwright repository root:
+From this standalone CrispBASIC checkout:
 
 ```sh
-npm --prefix packages/crisp-basic run build:native
-node packages/crisp-basic/bin/crispbasic.mjs packages/crisp-basic/examples/structured.bas --json
-npm --prefix packages/crisp-basic run test:native
+npm run build:native
+node bin/crispbasic.mjs examples/structured.bas --json
+npm run test:native
 ```
 
 [CPU-EMULATION.md](CPU-EMULATION.md) gives cross-build and emulator CLI commands,
@@ -61,10 +67,10 @@ To build the WASM artifact, make Emscripten **3.1.64** available as `emcc`, or s
 `EMCC` to that executable. Run:
 
 ```sh
-npm --prefix packages/crisp-basic run build:wasm
-node packages/crisp-basic/bin/crispbasic.mjs --backend wasm packages/crisp-basic/examples/hello.bas
-node packages/crisp-basic/bin/crispbasic.mjs --backend wasm --capabilities
-npm --prefix packages/crisp-basic run test:wasm
+npm run build:wasm
+node bin/crispbasic.mjs --backend wasm examples/hello.bas
+node bin/crispbasic.mjs --backend wasm --capabilities
+npm run test:wasm
 ```
 
 The generated `.mjs` and `.wasm` files stay together under `.build/wasm/`.
@@ -89,7 +95,7 @@ the integration test counts.
 
 ## Connect BASIC to a Circuit
 
-Build and package the browser runtime from the repository root with
+Build and package the browser runtime from the Brickwright repository root with
 `npm run build:crispbasic`. In the Code tab choose **BAS → BBC BASIC →
 CrispBASIC (browser)**, open a supported circuit, and enable **Connect Circuit**
 before running pin/time calls. The supported-controller list in the BASIC panel
@@ -187,9 +193,9 @@ The standalone WASM CLI can execute the same library against deterministic
 logical pins:
 
 ```sh
-node packages/crisp-basic/bin/crispbasic.mjs --backend wasm \
-  --simulation packages/crisp-basic/examples/simulation.json \
-  packages/crisp-basic/examples/simulation.bas --json
+node bin/crispbasic.mjs --backend wasm \
+  --simulation examples/simulation.json \
+  examples/simulation.bas --json
 ```
 
 That JSON fixture defines logical IDs, scheduled input levels and limits. It
@@ -325,15 +331,21 @@ physical hardware are separate targets.
 
 ## Reproduce and extend the support boundary
 
-After installing the root dependencies and building the required backends:
+After building the required backends, run the standalone checks from this checkout:
 
 ```sh
-npm --prefix packages/crisp-basic test
-npm --prefix packages/crisp-basic run test:native
-npm --prefix packages/crisp-basic run test:wasm
-npm --prefix packages/crisp-basic run test:parity
-npm run test:crispbasic-integration   # from the Brickwright root
+npm test
+npm run test:native
+npm run test:wasm
+npm run test:parity
+npm run test:compiler:parity
+npm run test:compiler:wasm-parity
+npm run audit:corpus
 ```
+
+For the separate GUI, electrical and producer checks, prepare the consumer's
+pinned dependencies and run `npm run test:crispbasic-integration` from the
+Brickwright root.
 
 Runtime-dependent suites fail when an artifact is missing; they do not turn
 missing engines into passing skips. Board-profile additions belong in the

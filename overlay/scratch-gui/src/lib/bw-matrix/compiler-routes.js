@@ -2,7 +2,7 @@
 import {ackRouteAvailable, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
-import {crispBasicAvrAvailable} from '../crispbasic-compiler.js';
+import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
     label: 'Cowgol', machine: label, device,
@@ -31,8 +31,13 @@ export const compilerMatrix = Object.freeze([
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'Raspberry Pi Pico', device: 'pico', execution: 'PicoBB firmware and portable BASIC library',
         available: ({remoteImages}) => remoteImages, requirement: 'PicoBB machine image'},
-    {label: 'CrispBASIC → C99', machine: 'Native computer / Pico / Arduino Uno', execution: 'Generate C for a native build',
-        available: () => true, requirement: 'Compiler built in. Building firmware requires its target toolchain'},
+    ...crispBasicSourceTargets.map(route => ({
+        label: route.compact ? 'CrispBASIC → C89' : 'CrispBASIC → C99', machine: route.label,
+        device: route.devices[0], execution: 'Generate C for a native build', available: () => true,
+        requirement: `Built-in source compiler · crispbasic compile --target ${route.id}`
+    })),
+    {label: 'CrispBASIC → C89', machine: 'CP/M (8080)', device: 'z80', execution: 'Run native .COM',
+        available: () => crispBasicCpmAvailable('z80'), requirement: 'Qualified ACK CP/M C endpoint'},
     {label: 'CrispBASIC → C99', machine: 'Arduino Uno / ATmega328P', device: 'arduino-uno', execution: 'Run AVR firmware',
         available: () => crispBasicAvrAvailable('arduino-uno'), requirement: 'Binary64 AVR compiler (BW_CRISPBASIC_AVR_ENDPOINT)'}
 ]);

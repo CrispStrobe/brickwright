@@ -3,20 +3,25 @@ import {parseArgs} from 'node:util';
 import {basename, dirname, extname, resolve, join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {CompileError, compileSource} from './compiler/index.mjs';
-import {buildCompiledC, resolveCompilerTarget} from './compiler-targets.mjs';
+import {buildCompiledC, listCompilerTargets, resolveCompilerTarget, validateCompilerOutputPaths} from './compiler-targets.mjs';
 import {sourceFromFileBytes} from './file-source.mjs';
 
 const HELP = `Usage: crispbasic compile program.bas [options]
 
-Compile BBC BASIC's supported structured subset to independent C99.
+Compile BBC BASIC's supported subset with CrispBASIC's own C code generators.
 By default write program.c and build a native executable with GCC.
 
-  --target NAME       native (default), pico, or arduino-uno
+  --target NAME       Compilation target (native by default)
+  --list-targets      List compiler targets, toolchains and numeric profiles
   -o, --output PATH    Executable/firmware path; with --emit-c, the C file path
-  --emit-c            Write self-contained C99 without invoking a toolchain
-  --numeric-profile NAME  native-bbcsdl (native default), binary64, or extended
-  --cc PATH           Native GCC or avr-gcc executable (passed without a shell)
+  --emit-c            Write target C without invoking a toolchain
+  --emit-project      Export an Arduino SDK project ZIP without building firmware
+  --numeric-profile NAME  native-bbcsdl, binary64, extended, or portable-integer
+  --cc PATH           Target C compiler executable (passed without a shell)
   --pico-sdk PATH     Pico SDK checkout; also accepts PICO_SDK_PATH
+  --wasi-sysroot PATH WASI libc sysroot; also accepts WASI_SYSROOT
+  --wasm-ld PATH      WebAssembly linker; also accepts WASM_LD
+  --platformio PATH   PlatformIO Core executable for SDK boards
   --build-dir PATH    Board toolchain build directory
   --timeout MS        Toolchain time limit (default 120000)
   --json              Machine-readable result and source diagnostics
@@ -50,11 +55,16 @@ export async function runCompileCli(
             allowPositionals: true,
             options: {
                 target: {type: 'string'},
+                'list-targets': {type: 'boolean'},
                 output: {type: 'string', short: 'o'},
                 'emit-c': {type: 'boolean'},
+                'emit-project': {type: 'boolean'},
                 cc: {type: 'string'},
                 'numeric-profile': {type: 'string'},
                 'pico-sdk': {type: 'string'},
+                'wasi-sysroot': {type: 'string'},
+                'wasm-ld': {type: 'string'},
+                platformio: {type: 'string'},
                 'build-dir': {type: 'string'},
                 timeout: {type: 'string'},
                 json: {type: 'boolean'},
@@ -66,9 +76,17 @@ export async function runCompileCli(
             writeOut(HELP);
             return;
         }
+        if (values['list-targets']) {
+            if (positionals.length) throw new Error('--list-targets does not accept a source file');
+            const result = {schemaVersion: 1, targets: listCompilerTargets()};
+            writeOut(json ? `${JSON.stringify(result)}\n` : result.targets.map(t => `${t.id}\t${t.numericProfile}\t${t.toolchain}`).join('\n') + '\n');
+            return result;
+        }
         if (positionals.length !== 1) throw new Error('Expected one .bas source file. Use compile --help.');
         const filename = resolve(positionals[0]);
         const targetRecord = resolveCompilerTarget(values.target || 'native');
+        if (values['emit-c'] && values['emit-project']) throw new Error('--emit-c and --emit-project are mutually exclusive');
+        if (values['emit-project'] && targetRecord.toolchain !== 'platformio-arduino') throw new Error('--emit-project is supported by Arduino SDK targets');
         const target =
             typeof targetRecord === 'string'
                 ? targetRecord
@@ -78,13 +96,17 @@ export async function runCompileCli(
             throw new Error('--timeout must be an integer from 1 to 3600000');
         }
         const stem = join(dirname(filename), basename(filename, extname(filename)));
-        const suffix = target === 'pico' ? '.uf2' : target === 'arduino-uno' ? '.hex' : '';
+        const suffix = targetRecord.extension || '';
         const output = resolve(values.output || `${stem}${values['emit-c'] ? '.c' : suffix}`);
-        const cPath = values['emit-c'] ? output : `${output.replace(/\.(?:hex|uf2)$/, '')}.c`;
+        const cPath = values['emit-c'] ? output : `${suffix && output.endsWith(suffix) ? output.slice(0, -suffix.length) : output}.c`;
         if (filename === output || filename === cPath)
             throw new Error('Output would overwrite the BASIC source file.');
         if (!values['emit-c'] && output === cPath)
             throw new Error('Executable and C output paths must differ; use --emit-c for a .c output.');
+        await validateCompilerOutputPaths({
+            sourcePath: filename, generatedCPath: cPath, target, output,
+            buildDirectory: values['build-dir'], emitCOnly: !!values['emit-c']
+        });
         const raw = await readFile(filename);
         const source = sourceFromFileBytes(raw);
         if (source instanceof Uint8Array) {
@@ -117,14 +139,19 @@ export async function runCompileCli(
                 output,
                 cc: values.cc,
                 picoSdkPath: values['pico-sdk'],
+                wasiSysroot: values['wasi-sysroot'],
+                wasmLd: values['wasm-ld'],
+                platformio: values.platformio,
+                emitProject: values['emit-project'],
                 buildDirectory: values['build-dir'],
                 timeoutMs
             });
-            result = {...result, ...build, status: 'built', c: cPath};
+            result = {...result, ...build, status: build.status || 'built', c: cPath};
         }
         if (json) writeOut(`${JSON.stringify(result)}\n`);
         else {
-            writeOut(`Wrote C99: ${cPath}\n`);
+            const dialect = compiled.metadata.numericProfile === 'portable-integer' ? 'C89' : 'C99';
+            writeOut(`Wrote ${dialect}: ${cPath}\n`);
             if (result.status === 'built') writeOut(`Built ${target}: ${output}\n`);
         }
         return result;
