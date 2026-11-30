@@ -61,7 +61,7 @@ function defaultCancel(handle) {
 
 /**
  * Create a mirror that polls `videoFn()` and paints the panel widget each frame.
- * Returns `{start, stop, tick, name, running, frameCount}`. `start` schedules a
+ * Returns `{start, stop, tick, widget, name, running, frameCount}`. `start` schedules a
  * loop; `tick` runs one poll→paint (the unit a Node test drives directly).
  *
  * @param {object} opts
@@ -69,6 +69,7 @@ function defaultCancel(handle) {
  * @param {() => (object|null)} opts.videoFn  the machine's `video()` accessor
  * @param {object} [opts.widget]  the widget declaration (name/type/config/layout)
  * @param {string} [opts.name]    widget name, if `widget` is omitted
+ * @param {boolean} [opts.transient] remove a display created by this mirror on stop
  * @param {(cb: Function) => any} [opts.schedule]  scheduler (default rAF/timeout)
  * @param {(h: any) => void} [opts.cancel]  canceller matching `schedule`
  */
@@ -79,6 +80,11 @@ export function createMachineVideoMirror(opts = {}) {
     const name = (decl && isStr(decl.name)) ? decl.name : (isStr(opts.name) ? opts.name : null);
     const schedule = typeof opts.schedule === 'function' ? opts.schedule : defaultSchedule;
     const cancel = typeof opts.cancel === 'function' ? opts.cancel : defaultCancel;
+
+    const tracksWidgets = typeof panel?.getWidget === 'function';
+    let widget = tracksWidgets && name ? panel.getWidget(name) : null;
+    let ownsWidget = false;
+    const attached = () => widget && panel.getWidget(widget.name) === widget;
 
     let running = false;
     let handle = null;
@@ -96,9 +102,9 @@ export function createMachineVideoMirror(opts = {}) {
         // screen renumbers nothing); always paint when it gives no counter.
         if (typeof frame.frame === 'number' && frame.frame === lastFrame) return false;
         if (typeof panel.setVgaFrame !== 'function') return false;
-        // A display can disappear while a runner stays alive. Retry the frame
-        // on the next poll instead of consuming it or breaking the pump.
-        try { panel.setVgaFrame(name, frame); } catch { return false; }
+        // Use the object's current name and leave a same-name replacement alone.
+        if (tracksWidgets && !attached()) return false;
+        try { panel.setVgaFrame(widget?.name ?? name, frame); } catch { return false; }
         lastFrame = typeof frame.frame === 'number' ? frame.frame : lastFrame;
         frames += 1;
         return true;
@@ -107,23 +113,38 @@ export function createMachineVideoMirror(opts = {}) {
     function loop() {
         if (!running) return;
         tick();
-        handle = schedule(loop);
+        if (running) handle = schedule(loop);
     }
 
     return {
-        get name() { return name; },
+        get name() { return widget?.name ?? name; },
+        get widget() { return attached() ? widget : null; },
         get running() { return running; },
         get frameCount() { return frames; },
         tick,
         start() {
             if (running || !name) return;
-            ensureVideoWidget(panel, decl || {name, type: 'simplevga'});
+            if (!widget) {
+                const existing = tracksWidgets ? panel.getWidget(name) : null;
+                if (!existing) ensureVideoWidget(panel, decl || {name, type: 'simplevga'});
+                if (tracksWidgets) {
+                    widget = existing ?? panel.getWidget(name);
+                    ownsWidget = Boolean(opts.transient && !existing && widget);
+                }
+            }
             running = true;
             handle = schedule(loop);
         },
         stop() {
             running = false;
             if (handle != null) { cancel(handle); handle = null; }
+            if (ownsWidget && attached()) {
+                const nameToRemove = widget.name;
+                widget = null;
+                ownsWidget = false;
+                lastFrame = -1;
+                panel.removeWidget(nameToRemove);
+            }
         }
     };
 }
