@@ -1,5 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
-import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ackRouteFor, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
@@ -96,7 +96,8 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     return rows;
 };
 
-const ackRows = ({language, device}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
+const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
+    .filter(route => !route.guest || remoteImages)
     .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
 
 const cowgolRows = ({device}) => {
@@ -175,7 +176,7 @@ const trainerLanguages = {'kosmos-cp1': 'cp1', cardiac: 'cardiac', kim1: 'kim1',
 
 const definitions = {
     pseudocode: {
-        inApp: true, editor: () => true, routes: ({device}) => [
+        inApp: true, editor: device => device !== 'i80386', routes: ({device}) => [
             device ? run('blocks-circuit', 'Blocks / circuit simulation', 'conversion') :
                 run('stage', 'Scratch stage', 'browser')
         ]
@@ -189,7 +190,7 @@ const definitions = {
     cowgol: {inApp: true, editor: (device, context) => cowgolRows(context).length > 0 ||
         (device !== 'i80386' && deviceById(device)?.programmable !== false), routes: cowgolRows},
     ...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([language, {label}]) => [language, {
-        label, inApp: true, editor: device => Boolean(ackRouteFor(language, device)), routes: ackRows
+        label, inApp: true, editor: (_device, context) => ackRows(context).length > 0, routes: ackRows
     }])),
     ...Object.fromEntries(['fe', 'forth', 'tcl'].map(language => [language, {
         label: {fe: 'fe (Lisp)', forth: 'Forth', tcl: 'Tcl'}[language],

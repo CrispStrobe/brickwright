@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {ackActionPrefix, ackAvailableRoutes} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {guestWebMedia} from '../overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const [url, mediaDir, ...filter] = process.argv.slice(2);
+assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with pinned FreeDOS and CWSDPMI media');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+const stage = {device: ''};
+const languages = {c: '🔧 C', pascal: 'Pascal', modula2: 'Modula-2', 'ack-basic': 'ACK BAS'};
+const source = {
+    c: text => `#include <stdio.h>\nint main(void) { puts("${text}"); return 0; }`,
+    pascal: text => `program verify(output); begin writeln('${text}') end.`,
+    modula2: text => `MODULE Verify; FROM InOut IMPORT WriteString, WriteLn;
+BEGIN WriteString('${text}'); WriteLn END Verify.`,
+    'ack-basic': text => `10 PRINT "${text}"\n20 END\n`
+};
+const compactC = text => `#define SCON (*(volatile unsigned char *)0xFF98)
+#define SBUF (*(volatile unsigned char *)0xFF99)
+static void send(unsigned char b) { while (!(SCON & 2)) {} SCON &= 253; SBUF=b; }
+int main(void) {
+    unsigned char i;
+    for (i=0; i<${text.length}; i++) send("${text}"[i]);
+    send(10);
+    return 0;
+}`;
+
+const verify = async ([language, label]) => {
+    const page = await browser.newPage({locale: 'en-US', viewport: {width: 1650, height: 1050}, serviceWorkers: 'block'});
+    page.setDefaultTimeout(45000);
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    if (mediaDir) {
+        for (const [file, hash] of [['freedos-1200.img', guestWebMedia.freedos14.sha256], ['cwsdpmi.zip', guestWebMedia.cwsdpmi.sha256]]) {
+            await page.route(candidate => candidate.protocol === 'https:' && candidate.pathname.endsWith('/' + file),
+                route => route.fulfill({path: `${mediaDir}/${file}`, headers: {
+                    'access-control-allow-origin': '*', 'content-type': 'application/octet-stream', 'x-asset-sha256': hash
+                }}));
+        }
+    }
+    const compilerRequests = [];
+    page.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/compile') compilerRequests.push(request.url());
+    });
+    page.on('dialog', dialog => dialog.accept());
+    let last = {};
+    try {
+        await page.goto(url, {waitUntil: 'domcontentloaded'});
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await selectCodeLanguage(page, label);
+        const machine = page.getByTestId('bw-device-select');
+        const newRoutes = ackAvailableRoutes(language).filter(route => !['cpm', 'msdos86', 'z80bench'].includes(route.platform));
+        for (const route of newRoutes) {
+            for (const selected of [stage, route]) {
+                last = {language, target: route.platform, device: selected.device};
+                if (await machine.inputValue() !== selected.device) {
+                    await machine.selectOption(selected.device);
+                    await page.waitForFunction(device =>
+                        document.querySelector('[data-testid="bw-device-select"]')?.value === device, selected.device);
+                }
+                const testId = `${ackActionPrefix(route, selected.device)}-run`;
+                const text = `ACK ${route.platform} ${selected.device ? 'machine' : 'app'}`;
+                const code = route.flashBytes && route.flashBytes <= 8192 ? compactC(text) : source[language](text);
+                await typeIntoEditor(page, code);
+                const runOptions = page.getByTestId('bw-code-primary-run-options');
+                if (await runOptions.count()) await runOptions.selectOption(testId);
+                const requestsBefore = compilerRequests.length;
+                // Require a new guest before accepting any bytes from the old VGA buffer.
+                await page.evaluate(() => { window.__ackPriorBench = window.__benchTarget; });
+                await page.getByTestId(testId).click();
+                if (route.guest) {
+                    await page.waitForFunction(expected => {
+                        const target = window.__benchTarget;
+                        if (!target || target === window.__ackPriorBench) return false;
+                        const bytes = target.readMem('mem', 0xb8000, 4000);
+                        const textPage = bytes && String.fromCharCode(...bytes.filter((_, offset) => offset % 2 === 0));
+                        return textPage?.includes(expected);
+                    }, text, {timeout: 240000, polling: 200});
+                } else {
+                    await page.getByTestId('bw-serial-console').filter({hasText: text}).first().waitFor();
+                }
+                assert.equal(compilerRequests.length, requestsBefore);
+                assert.equal(await machine.inputValue(), selected.device);
+                console.log(JSON.stringify(last));
+            }
+        }
+    } catch (error) {
+        console.error(last, await page.locator('[data-testid="bw-machine-console"], [data-testid="bw-code-about"]').allTextContents());
+        throw error;
+    } finally { await page.close(); }
+};
+
+try {
+    const entries = Object.entries(languages).filter(([id]) => !filter.length || filter.includes(id));
+    assert.ok(entries.length, 'Pass valid language IDs');
+    for (const entry of entries) await verify(entry);
+} finally { await browser.close(); }

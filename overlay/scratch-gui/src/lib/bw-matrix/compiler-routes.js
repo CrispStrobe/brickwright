@@ -19,14 +19,16 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
         const language = ACK_SOURCE_LANGUAGES[lang]?.language || lang;
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
-            available: () => ackRouteAvailable(lang, machine.device, platform),
-            requirement: ackUsesPackagedCompiler({lang, language, platform}) ? 'Packaged ACK WASM compiler' :
+            available: ({remoteImages} = {}) => (!machine.guest || remoteImages !== false) &&
+                ackRouteAvailable(lang, machine.device, platform),
+            requirement: ackUsesPackagedCompiler({lang, language, platform}) ?
+                (machine.guest ? 'Packaged ACK WASM compiler · FreeDOS and CWSDPMI media' : 'Packaged ACK WASM compiler') :
                 `Qualified ACK endpoint · ${platform}:${language}`
         };
-        const rom = platform === 'z80bench';
+        if (machine.languages && !machine.languages.includes(language)) return [];
         return [
-            {...info, machine: machine.label, device: machine.device, execution: rom ? 'Native ROM' : 'Native .COM'},
-            {...info, machine: 'None / In-app', execution: rom ? machine.label : `${machine.label} console`}
+            {...info, machine: machine.label, device: machine.device, execution: machine.execution},
+            {...info, machine: 'None / In-app', execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label}
         ];
     })
 );

@@ -17,6 +17,8 @@ import {
 import {validateMachineConfig, MACHINE_KINDS} from '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
 import {activateConfig} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
+import {fromMediaManifest} from '../overlay/scratch-gui/src/lib/bw-machines/importers.js';
+import {cpmFileName} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js';
 
 const cpmRow = (loc = 'en') => lessonMachines(loc).find(r => r.config.id === 'lesson-cpm-z80');
 
@@ -109,6 +111,14 @@ test('the CP/M VDP lesson has its own BIOS preset and routes the real boot to Co
 
 const shippedRom = name => readFileSync(new URL(`../overlay/scratch-gui/static/roms/${name}`, import.meta.url));
 
+function stepUntil(system, condition, message) {
+    for (let step = 0; step < 1_000_000; step++) {
+        if (condition()) return;
+        system.step();
+    }
+    assert.fail(message);
+}
+
 for (const vdp of [false, true]) {
     const biosName = vdp ? 'cpm-bios-vdp.bin' : 'cpm-bios.bin';
     test(`${biosName} leaves a working public BIOS vector after cold and warm boots`, () => {
@@ -119,20 +129,122 @@ for (const vdp of [false, true]) {
         const word = (bytes, offset) => bytes[offset] | (bytes[offset + 1] << 8);
         const conin = word(bios, 10);
         const idle = () => system.cpu.pc === conin && system.consoleIdle();
-        const until = (condition, message) => {
-            for (let step = 0; step < 1_000_000; step++) {
-                if (condition()) return;
-                system.step();
-            }
-            assert.fail(message);
-        };
-
-        until(idle, 'cold boot must reach the console');
+        stepUntil(system, idle, 'cold boot must reach the console');
         assert.equal(word(system.machine.mem, 1), 0xfa03);
         system.sendText('REBOOT\r');
-        until(() => system.cpu.pc === 0x0100, 'CP/M must load REBOOT.COM');
-        until(() => system.cpu.pc === 0xfa03, 'JP 0 must reach the WBOOT jump-table entry');
-        until(idle, 'warm boot must return to the console');
+        stepUntil(system, () => system.cpu.pc === 0x0100, 'CP/M must load REBOOT.COM');
+        stepUntil(system, () => system.cpu.pc === 0xfa03, 'JP 0 must reach the WBOOT jump-table entry');
+        stepUntil(system, idle, 'warm boot must return to the console');
         assert.equal(word(system.machine.mem, 1), 0xfa03);
+    });
+}
+
+
+test('the CP/M disk preserves supplied BBC BASIC and fetches the built-in only as a fallback', async () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
+    const start = source.indexOf('            const files = {...bootMedia.cpmFiles};');
+    const end = source.indexOf('            targetOpts.cpmSystem =', start);
+    assert.ok(start >= 0 && end > start);
+    const install = new Function('bootMedia', 'fetchRom', 'resolveMediaImage', 'cpmFileName',
+        `return (async () => { ${source.slice(start, end)} return files; })();`);
+    const program = Uint8Array.of(0xc3, 0, 0);
+    const builtIn = Uint8Array.of(0xc9);
+    const calls = [];
+    const build = media => install(media, async path => {
+        calls.push(path);
+        assert.equal(path, 'static/roms/bbcbasic.com');
+        return builtIn;
+    }, async media => ({bytes: media.bytes}), cpmFileName);
+
+    const mounts = {'BBCBASIC.COM': program, 'NOTES.TXT': Uint8Array.of(0x41)};
+    assert.deepEqual(await build({cpmFiles: mounts, name: 'START.COM', bytes: program}),
+        {...mounts, 'START.COM': program});
+    assert.deepEqual(calls, [], 'an explicit mount prevents the fallback download');
+    assert.deepEqual(await build({name: 'BBCBASIC.COM', bytes: program}), {'BBCBASIC.COM': program});
+    assert.deepEqual(calls, [], 'the primary slot already supplies BBC BASIC');
+    assert.deepEqual(await build({name: 'START.COM', bytes: program}),
+        {'BBCBASIC.COM': builtIn, 'START.COM': program});
+    assert.equal(calls.length, 1);
+});
+
+test('an explicit CP/M system mounts companion files and opens at the command prompt', async () => {
+    const configWith = mount => fromMediaManifest({title: 'CP/M disk', machine: 'z80',
+        slots: {cpmsys: 'bbcbasic.com', com: 'other.com'}, program: {kind: 'cpm', name: 'BBCBASIC.COM'},
+        mount}, {baseUrl: 'static/programs'});
+    const basic = Uint8Array.of(0xc9);
+    const notes = Uint8Array.of(0x41);
+    const fetched = [];
+    const fetcher = async ref => {
+        fetched.push(ref.url);
+        return {bytes: ref.url.endsWith('/bbcbasic.com') ? basic : notes};
+    };
+    const {detail} = await runMachineConfig(configWith({'notes.txt': 'readme.txt?version=2'}), {
+        dispatch () {}, fetcher
+    });
+    assert.deepEqual(fetched, ['static/programs/bbcbasic.com', 'static/programs/readme.txt?version=2']);
+    assert.equal(detail.profile, 'cpm-system');
+    assert.equal(detail.cpmLaunch, undefined);
+    assert.deepEqual(detail.cpmFiles, {'NOTES.TXT': notes});
+
+    await assert.rejects(runMachineConfig(configWith({'bbcbasic.com': 'other.com'}), {
+        fetcher, dispatch: () => assert.fail('an ambiguous disk must never reach the debugger')
+    }), /Conflicting CP\/M disk files named BBCBASIC\.COM/);
+});
+
+test('CP/M refuses conflicting files that resolve to the same disk name before dispatch', async () => {
+    const configWith = mount => fromMediaManifest({title: 'CP/M disk', machine: 'z80',
+        slots: {com: 'lab-demo.com'}, program: {kind: 'cpm'}, mount}, {baseUrl: 'static/programs'});
+    const run = mount => runMachineConfig(configWith(mount), {
+        fetcher: async ref => ({bytes: Uint8Array.of(ref.url.endsWith('/lab-demo.com') ? 0xc9 : 0x41)}),
+        dispatch: () => assert.fail('an ambiguous disk must never reach the debugger')
+    });
+
+    await assert.rejects(run({'Notes.txt': 'lab-demo.com', 'NOTES.TXT': 'other.txt'}),
+        /Conflicting CP\/M disk files named NOTES\.TXT/);
+    await assert.rejects(run({'LABDEMO.COM': 'different.com'}),
+        /Conflicting CP\/M disk files named LABDEMO\.COM/);
+});
+
+test('CP/M keeps byte-identical aliases and separate files with distinct extensions', async () => {
+    const config = fromMediaManifest({title: 'CP/M disk', machine: 'z80',
+        slots: {com: 'lab-demo.com'}, program: {kind: 'cpm'},
+        mount: {'Notes.txt': 'readme.txt', 'NOTES.TXT': 'copy.txt', 'LABDEMO.COM': 'lab-demo.com', 'LABDEMO.DAT': 'data.txt'}
+    }, {baseUrl: 'static/programs'});
+    const {detail} = await runMachineConfig(config, {dispatch () {}, fetcher: async ref => ({
+        bytes: Uint8Array.of(ref.url.endsWith('/lab-demo.com') ? 0xc9 : 0x41)
+    })});
+    assert.equal(detail.cpmLaunch, 'LABDEMO');
+    assert.deepEqual(detail.cpmFiles, {'NOTES.TXT': Uint8Array.of(0x41), 'LABDEMO.COM': Uint8Array.of(0xc9),
+        'LABDEMO.DAT': Uint8Array.of(0x41)});
+});
+
+for (const [url, declaredName] of [
+    ['lab-demo.com', undefined],
+    ['lab_demo.com?version=2#program', undefined],
+    ['release.bin?version=2', 'LAB~DEMO.COM']
+]) {
+    test(`an imported CP/M program launches the same file that is mounted (${url})`, async () => {
+        const manifest = {title: 'CP/M demo', machine: 'z80', slots: {com: url},
+            program: {kind: 'cpm', name: declaredName}, mount: {'NOTES.TXT': 'notes.txt'}};
+        const config = fromMediaManifest(manifest, {baseUrl: 'static/programs'});
+        const com = Uint8Array.of(0xc3, 0x00, 0x00);
+        const {detail} = await runMachineConfig(config, {dispatch () {}, fetcher: async ref => ({
+            bytes: ref.url.endsWith('/notes.txt') ? Uint8Array.of(0x41) : com
+        })});
+        assert.equal(detail.profile, 'cpm-system');
+        const mounted = cpmFileName(detail.name);
+        assert.equal(mounted, detail.cpmLaunch + '.COM');
+        assert.equal(mounted, 'LABDEMO.COM');
+        assert.deepEqual(detail.cpmFiles['NOTES.TXT'], Uint8Array.of(0x41));
+
+        const bios = shippedRom('cpm-bios.bin');
+        const system = createCpmSystem({ccpBdos: shippedRom('cpm22-64k.bin'), bios, Z80Machine, CPM64K,
+            files: {...detail.cpmFiles, [mounted]: detail.bytes}});
+        const conin = bios[10] | bios[11] << 8;
+        const idle = () => system.cpu.pc === conin && system.consoleIdle();
+        stepUntil(system, idle, 'the CP/M command prompt must be ready');
+        system.sendText(detail.cpmLaunch + '\r');
+        stepUntil(system, () => system.cpu.pc === 0x0100, 'CCP must execute the mounted program');
+        stepUntil(system, idle, 'the program must return to the command prompt');
     });
 }

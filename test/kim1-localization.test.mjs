@@ -82,3 +82,20 @@ test('ACE ROM size failures use the caller locale while license names stay intac
     await assert.rejects(api.readAceKimFirmware(), /unexpected ROM size/);
     await assert.rejects(api.readAceKimFirmware('de'), /unerwartete Größe/);
 });
+
+test('CP/M-65 accepts BEDIT prompts only after the editor opens and forgets them on return to the shell', () => {
+    const {createKim1CpmTerminal} = loadFactory('kim1-cpm65.js', {kim1T, createKim1Tty: options => options},
+        ['createKim1CpmTerminal']);
+    const media = {profile: {id: 'sdshield', label: 'Corsham DSK'}};
+    const {commandPrompt} = createKim1CpmTerminal(media);
+    assert.equal(commandPrompt('ASM DEMO.ASM DEMO.COM\r\nParsing...\n\r>'), false);
+    assert.equal(commandPrompt('TYPE HELP.TXT\r\r\nBasic Text Editor\r\n>'), false);
+    assert.equal(commandPrompt('BEDIT\r\r\nBasic Text Editor\r\n50641 bytes free\r\n>'), true);
+    assert.equal(commandPrompt('10 start:\r\r\n*>'), true);
+    assert.equal(commandPrompt('SAVE DEMO.ASM\r\r\nSaving DEMO.ASM\r\n>'), true);
+    assert.equal(createKim1CpmTerminal(media).commandPrompt('Parsing...\n\r>'), false);
+    assert.equal(commandPrompt('QUIT\r\r\n\r\nA>'), true);
+    assert.equal(commandPrompt('Parsing...\n\r>'), false);
+    assert.equal(commandPrompt('DEMO\r\r\nXA>'), true);
+    assert.equal(commandPrompt('unfinished input A>'), false);
+});

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
-import {remoteToolchainsAllowed} from '../distribution-policy.js';
+import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
+import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
@@ -8,10 +9,20 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
     'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'}
 });
 
+const stcPlatform = (device, label, flashBytes, languages) => ({
+    device, label, format: 'ihx', execution: '8051 firmware', flashBytes, languages
+});
+
 export const ACK_PLATFORMS = Object.freeze({
-    cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)'},
-    msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086'},
-    z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM'}
+    cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
+    msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
+    z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
+    msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
+    pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
+    stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
+    stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),
+    stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact C)', 8185, ['c']),
+    stc89: stcPlatform('stc89c52rc', 'STC89C52RC (compact C)', 8192, ['c'])
 });
 
 const metaFor = lang => lang === 'c' ? {language: 'c', label: 'C', suffix: 'c'} : ACK_SOURCE_LANGUAGES[lang];
@@ -25,15 +36,18 @@ const enabled = new Set(profiles.split(',').map(key => key.trim()));
 
 export const isAckSourceLanguage = lang => Object.hasOwn(ACK_SOURCE_LANGUAGES, lang);
 
-export const ackArtifactFormat = route => route.platform === 'z80bench' ? 'bin' : 'com';
+export const ackArtifactFormat = route => ACK_PLATFORMS[route.platform]?.format;
 
-export const ackActionPrefix = (route, device) => device ? (route.platform === 'z80bench' ? 'bw-ack-z80bench' : 'bw-ack') :
-    `bw-ack-in-app-${route.platform}`;
+export const ackActionPrefix = (route, device) => {
+    if (!device) return `bw-ack-in-app-${route.platform}`;
+    return ['pc86', 'z80bench'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
+};
 
 const ackRoutesFor = (lang, device = null) => {
     const meta = metaFor(lang);
     if (!meta) return [];
-    return Object.entries(ACK_PLATFORMS).filter(([, info]) => !device || info.device === device)
+    return Object.entries(ACK_PLATFORMS).filter(([, info]) => (!device || info.device === device) &&
+        (!info.languages || info.languages.includes(meta.language)))
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
 };
 
@@ -50,8 +64,8 @@ export const ackProfileLabel = (route, locale = 'en') => {
     return `ACK (${compiler}) · ${route.label}`;
 };
 
-const enabledRoute = route => ackUsesPackagedCompiler(route) ||
-    Boolean(endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`));
+const enabledRoute = route => (!route.guest || remoteMachineImagesAllowed()) && (ackUsesPackagedCompiler(route) ||
+    Boolean(route.abi && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`)));
 
 export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
 
@@ -76,7 +90,7 @@ export async function compileAck (source, route, options = {}) {
     const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const format = ackArtifactFormat(expected);
-    const limit = format === 'bin' ? 0x8000 : 0xff00;
+    const limit = {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
@@ -92,12 +106,19 @@ export async function compileAck (source, route, options = {}) {
                 !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
+            if (format === 'img' && (artifact.length < 512 || artifact[510] !== 0x55 || artifact[511] !== 0xaa)) {
+                throw new Error('ACK returned a floppy without a valid boot sector.');
+            }
+            if (format === 'exe' && (artifact.length < 64 || artifact[0] !== 0x4d || artifact[1] !== 0x5a)) {
+                throw new Error('ACK returned an invalid DOS executable.');
+            }
+            if (format === 'ihx') ackFirmware(expected, artifact);
             return artifact;
         } finally {
             compiler.dispose();
         }
     }
-    if (!url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
+    if (!abi || !url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
     const response = await fetcher(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
         body: JSON.stringify({source: text, language, platform})
@@ -124,9 +145,25 @@ export async function compileAck (source, route, options = {}) {
     return bytes;
 }
 
+export const ackFirmware = (route, artifact, project) => {
+    const clock = String(project?.device).toLowerCase() === route.device ? Number(project.clock) : 0;
+    const detail = stcAssemblyFirmware({target: route.device, bytes: artifact}, clock || 11059200, route.flashBytes);
+    detail.firmware.focusController = true;
+    return detail;
+};
+
+// ACK emits the used sectors only. The PC bench and exported floppy both
+// need the full 40-cylinder, 2-head, 9-sector disk.
+export function ackDiskImage (artifact) {
+    const image = new Uint8Array(360 * 1024);
+    image.set(artifact);
+    return image;
+}
+
 export const ackMachineConfig = route => {
     const format = ackArtifactFormat(route);
-    const slot = format === 'bin' ? 'rom' : 'com';
+    const slot = {bin: 'rom', com: 'com', img: 'disk'}[format];
+    if (!slot) throw new Error('This ACK target requires the firmware runner.');
     return {
         id: `ack-${route.language}-${route.platform}`, title: `ACK · ${route.label}`,
         machine: route.device, executionMode: 'functional',

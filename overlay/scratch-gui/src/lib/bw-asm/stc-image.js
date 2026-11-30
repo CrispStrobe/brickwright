@@ -9,7 +9,7 @@ export const STC_ASM_TARGETS = new Set([
 export const stcRunFor = target => STC_ASM_TARGETS.has(String(target).toLowerCase());
 
 /** Validate the addressed image before handing it to the native HEX loader. */
-export function validate8051Hex (text) {
+export function validate8051Hex (text, flashBytes = 0x10000) {
     let base = 0;
     let dataBytes = 0;
     let ended = false;
@@ -24,7 +24,9 @@ export function validate8051Hex (text) {
         if (record.reduce((sum, byte) => sum + byte, 0) % 256) throw new Error('Intel HEX checksum error');
         const address = hi * 256 + lo;
         if (type === 0) {
-            if (base + address + count > 0x10000) throw new Error('8051 code exceeds the 16-bit address space');
+            if (base + address + count > flashBytes) {
+                throw new Error(`8051 Intel HEX record exceeds the ${flashBytes}-byte program address space`);
+            }
             dataBytes += count;
         } else if (type === 1 && count === 0 && address === 0) {
             ended = true;
@@ -41,10 +43,10 @@ export function validate8051Hex (text) {
     return dataBytes;
 }
 
-export function stcAssemblyFirmware (out, clockHz = null) {
+export function stcAssemblyFirmware (out, clockHz = null, flashBytes) {
     if (!stcRunFor(out.target)) throw new Error(`No 8051 runner for ${out.target}`);
     const text = new TextDecoder().decode(out.bytes);
-    validate8051Hex(text);
+    validate8051Hex(text, flashBytes);
     return {
         format: 'firmware', kind: 'emulator', target: out.target,
         firmware: {name: 'program.hex', text, bytes: null,
@@ -59,4 +61,20 @@ export function stcFirmwareConfig (project, built) {
         device: built.device || (project && project.device) || 'stc12c5a60s2',
         clock: Number(built.f_cpu) || Number(project && project.clock) || 11059200,
         pins: (project && project.pins) || []};
+}
+
+
+// ccall's string marshalling allocates the whole HEX source on the Wasm stack.
+// A valid 60 KiB image can occupy over 160 KiB of ASCII and exhaust that stack.
+export function load8051Hex (wasm, text) {
+    const bytes = new TextEncoder().encode(text);
+    const ptr = wasm._malloc(bytes.length + 1);
+    if (!ptr) throw new Error('The emulator could not allocate memory for the 8051 image.');
+    try {
+        wasm.HEAPU8.set(bytes, ptr);
+        wasm.HEAPU8[ptr + bytes.length] = 0;
+        return wasm._emu_load_hex(ptr, bytes.length);
+    } finally {
+        wasm._free(ptr);
+    }
 }

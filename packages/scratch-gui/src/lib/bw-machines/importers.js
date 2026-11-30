@@ -202,12 +202,18 @@ export function fromMediaManifest(manifest, opts = {}) {
         (components.length ? components.map(c => c.license).filter(Boolean).join(' + ') : null);
 
     const dosProgram = manifest.program?.kind === 'dos' && manifest.machine === 'i8086';
-    const cpmProgram = manifest.program?.kind === 'cpm' && manifest.machine === 'z80' &&
-        slots.com && Object.keys(manifest.mount || {}).length > 0;
-    const mount = (dosProgram || cpmProgram) ? Object.fromEntries(Object.entries(manifest.mount || {}).map(([name, value]) => [
+    const mounts = Object.entries(manifest.mount || {});
+    const cpmSystem = manifest.machine === 'z80' && Boolean(slots.cpmsys);
+    const cpmProgram = !cpmSystem && manifest.program?.kind === 'cpm' && manifest.machine === 'z80' &&
+        slots.com && mounts.length > 0;
+    const mount = (dosProgram || cpmSystem || cpmProgram) ? Object.fromEntries(mounts.map(([name, value]) => [
         name, typeof value === 'string' ? {url: resolveUrl(value)} : {...value, url: resolveUrl(value.url)}
     ])) : null;
+    let cpmLaunch;
     if (cpmProgram) {
+        const name = manifest.program.name;
+        const path = slots.com.url.split(/[?#]/, 1)[0];
+        cpmLaunch = typeof name === 'string' && /\.com$/i.test(name) ? name : path.split('/').at(-1);
         slots.cpmsys = slots.com;
         delete slots.com;
     }
@@ -224,6 +230,7 @@ export function fromMediaManifest(manifest, opts = {}) {
         // activate/boot path resolves it; the manager does not rewrite it.
         machineConfig: manifest.machineConfig != null ? manifest.machineConfig : null,
         slots,
+        ...(cpmSystem ? {bootOrder: ['cpmsys']} : {}),
         quirks,
         // Hardware the manifest states: a BIOS source (an i80386 config requires
         // one — the free-386 boots the LGPL Bochs BIOS, `{kind:'bochs-lgpl'}`),
@@ -246,7 +253,8 @@ export function fromMediaManifest(manifest, opts = {}) {
             // the manifest.
             program: manifest.program || null,
             ...(dosProgram && mount ? {dosMount: mount} : {}),
-            ...(cpmProgram ? {cpmMount: mount, cpmLaunch: slots.cpmsys.url.split('/').at(-1)} : {}),
+            ...((cpmSystem || cpmProgram) && mounts.length ? {cpmMount: mount} : {}),
+            ...(cpmProgram ? {cpmLaunch} : {}),
             run: manifest.run || null,
             boot: manifest.boot === true
         }

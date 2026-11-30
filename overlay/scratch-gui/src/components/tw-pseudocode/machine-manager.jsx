@@ -484,24 +484,34 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             }
         }
     };
-    const runWiredLesson = lesson => launch(lesson.config.id, async () => {
-        const ref = lesson.config.slots.rom;
-        const {bytes} = await defaultImageFetcher(ref);
-        return onOpenExample(lesson.wiredExample, false, {circuitFirmware: {
-            slotId: 'rom', kind: lesson.config.machine, bytes,
-            name: ref.url.split('/').pop(), machineView: 'controller'
-        }});
+    const launchWired = (id, example, loadFirmware) => launch(id, async () => {
+        const request = new AbortController();
+        mediaLaunch.current = request;
+        const {signal} = request;
+        try {
+            const circuitFirmware = await loadFirmware(signal);
+            signal.throwIfAborted();
+            return await onOpenExample(example, false, {circuitFirmware});
+        } catch (error) {
+            if (signal.aborted) return false;
+            throw error;
+        } finally {
+            if (mediaLaunch.current === request) mediaLaunch.current = null;
+        }
     });
-    const runWiredMedia = item => launch(item.id, async () => {
-        const request = {};
-        controllerRequest.current = request;
-        const config = await openLibraryMedia(item);
-        const {bootMedia, machineConfig, widgets} = await activateConfig(config);
-        if (controllerRequest.current !== request) return false;
-        return onOpenExample(item.wiredExample, false, {circuitFirmware: {
+    const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
+        const ref = lesson.config.slots.rom;
+        const {bytes} = await defaultImageFetcher(ref, {signal});
+        return {slotId: 'rom', kind: lesson.config.machine, bytes,
+            name: ref.url.split('/').pop(), machineView: 'controller'};
+    });
+    const runWiredMedia = item => launchWired(item.id, item.wiredExample, async signal => {
+        const config = await openLibraryMedia(item, {signal});
+        const {bootMedia, machineConfig, widgets} = await activateConfig(config, {signal});
+        return {
             slotId: bootMedia.slot, kind: config.machine, bytes: bootMedia.bytes, name: bootMedia.name,
             machineView: 'controller', widgets, circuitVideo6502: machineConfig
-        }});
+        };
     });
     const dup = async id => { try { await store.duplicate(id); setStatus(t('duped')); await refresh(); } catch (e) { setStatus(e.message); } };
     const del = async id => { try { await store.remove(id); setStatus(t('removed')); await refresh(); } catch (e) { setStatus(e.message); } };
@@ -831,22 +841,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 {detail: {run: item.benchmark}}));
                                                             return true;
                                                         }
-                                                        if (item.aceKim) {
-                                                            const request = {};
-                                                            controllerRequest.current = request;
-                                                            const machine = await createLibraryAceKim(locale);
-                                                            if (controllerRequest.current !== request) return false;
-                                                            onRunAceKim(machine);
-                                                            return true;
-                                                        }
-                                                        if (item.kim1Tape) {
-                                                            const kim1Tape = await readKim1LibraryTape(item);
-                                                            return onOpenExample('kim1-wired-io', false, {kim1Tape});
-                                                        }
-                                                        const build = item.freedosGuest || item.localFloppy || item.kim1Basic || item.code?.compilerTarget === 'i8086-smallc'
-                                                            ? new AbortController() : null;
-                                                        if (build) mediaLaunch.current = build;
+                                                        const build = new AbortController();
+                                                        mediaLaunch.current = build;
                                                         try {
+                                                            if (item.aceKim) {
+                                                                const machine = await createLibraryAceKim(locale, {signal: build.signal});
+                                                                build.signal.throwIfAborted();
+                                                                onRunAceKim(machine);
+                                                                return true;
+                                                            }
+                                                            if (item.kim1Tape) {
+                                                                const kim1Tape = await readKim1LibraryTape(item, {signal: build.signal});
+                                                                build.signal.throwIfAborted();
+                                                                return await onOpenExample('kim1-wired-io', false, {kim1Tape});
+                                                            }
                                                             if (item.kim1Basic) {
                                                                 const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
                                                                 if (build.signal.aborted) {
@@ -890,14 +898,17 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                     : await item.freedosGuest(floppy, build.signal, archive, ...extras);
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
-                                                            const [config, code] = await Promise.all([openLibraryMedia(item), readLibraryCode(item)]);
-                                                            if (build?.signal.aborted) return false;
-                                                            return await onRun(config, {code, signal: build?.signal});
+                                                            const {signal} = build;
+                                                            const [config, code] = await Promise.all([
+                                                                openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
+                                                            ]);
+                                                            signal.throwIfAborted();
+                                                            return await onRun(config, {code, signal});
                                                         } catch (error) {
-                                                            if (build?.signal.aborted) return false;
+                                                            if (build.signal.aborted) return false;
                                                             throw error;
                                                         } finally {
-                                                            if (build && mediaLaunch.current === build) mediaLaunch.current = null;
+                                                            if (mediaLaunch.current === build) mediaLaunch.current = null;
                                                         }
                                                     })}>
                                                     {t('run')}
@@ -991,20 +1002,28 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </select>
                                             <button type="button" style={btn} disabled={launching !== null || !xkimRom}
                                                 onClick={() => launch('kim1-xkim', async () => {
-                                                    const request = {};
-                                                    controllerRequest.current = request;
                                                     if (xkimMediaKind === 'fat' && !xkimMedia[0]) throw new Error(kim('xkimChooseImage'));
-                                                    const media = await readXkimMedia(
-                                                        xkimRom, xkimMediaKind === 'files' ? xkimMedia : [], xkimMediaKind === 'fat' ? xkimMedia[0] : null, locale
-                                                    );
-                                                    if (controllerRequest.current !== request) return false;
-                                                    const session = await createXkimTerminal({...media, timerLine: xkimTimerLine, locale});
-                                                    if (controllerRequest.current !== request) {
-                                                        session.dispose();
-                                                        return false;
+                                                    const request = new AbortController();
+                                                    mediaLaunch.current = request;
+                                                    const {signal} = request;
+                                                    try {
+                                                        const files = xkimMediaKind === 'files' ? xkimMedia : [];
+                                                        const image = xkimMediaKind === 'fat' ? xkimMedia[0] : null;
+                                                        const media = await readXkimMedia(xkimRom, files, image, locale, {signal});
+                                                        signal.throwIfAborted();
+                                                        const session = await createXkimTerminal({...media, timerLine: xkimTimerLine, locale});
+                                                        if (signal.aborted) {
+                                                            session.dispose();
+                                                            return false;
+                                                        }
+                                                        onRunKim1Tty(session);
+                                                        return true;
+                                                    } catch (error) {
+                                                        if (signal.aborted) return false;
+                                                        throw error;
+                                                    } finally {
+                                                        if (mediaLaunch.current === request) mediaLaunch.current = null;
                                                     }
-                                                    onRunKim1Tty(session);
-                                                    return true;
                                                 })}>{t('run')}</button>
                                         </>} />}
                                     {group.examples.length > 0 && <div data-testid="bw-mm-circuit-programs">

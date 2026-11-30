@@ -30,16 +30,18 @@ export function runCpmCom(config, bytes) {
  * @param {object} [opts]
  * @param {(detail: object) => void} [opts.dispatch] emit the media-load event
  *   (default: a `bw-machine-media-load` CustomEvent on the global)
- * @param {(ref: object) => Promise<{bytes: Uint8Array}>} [opts.fetcher] image fetcher
+ * @param {(ref: object, options: {signal?: AbortSignal}) => Promise<{bytes: Uint8Array}>} [opts.fetcher] image fetcher
  * @param {() => boolean} [opts.isCurrent] retain ownership through attachment and queued autostart
  * @param {AbortSignal} [opts.signal] cancel a pending launch, including lazy attachment
  * @returns {Promise<object>} `{mode:'wired', activated}` for a wired machine
  *   (realized in the circuit designer, not booted here), else
  *   `{mode:'functional', activated, detail}` where `detail` is the event payload;
- *   `{mode:'cancelled', activated}` if ownership was revoked before launch.
+ *   `{mode:'cancelled'}` if ownership was revoked before launch, with
+ *   `activated` included if media resolution completed.
  */
 export async function runMachineConfig(config, opts = {}) {
-    opts.signal?.throwIfAborted();
+    const launchSignal = opts.signal;
+    launchSignal?.throwIfAborted();
     const dispatch = typeof opts.dispatch === 'function'
         ? opts.dispatch
         : detail => {
@@ -50,12 +52,15 @@ export async function runMachineConfig(config, opts = {}) {
             globalThis.dispatchEvent(new globalThis.CustomEvent('bw-machine-media-load', {detail}));
         };
 
-    const activated = await activateConfig(config, {
-        fetcher: opts.fetcher || defaultImageFetcher
-    });
+    let activated;
+    try {
+        activated = await activateConfig(config, {fetcher: opts.fetcher, signal: launchSignal});
+    } catch (error) {
+        if (launchSignal?.aborted) return {mode: 'cancelled'};
+        throw error;
+    }
     // The same owner must survive media resolution, the panel's lazy imports,
     // OS ROM loading, and any queued program launch at the guest's prompt.
-    const launchSignal = opts.signal;
     const launchControl = typeof opts.isCurrent === 'function' || launchSignal
         ? {isCurrent: opts.isCurrent, signal: launchSignal, cancelled: false, released: false,
             release (cancelled = false, error = null) {
@@ -108,10 +113,8 @@ export async function runMachineConfig(config, opts = {}) {
     };
     if (launchControl) detail.launchControl = launchControl;
     if (opts.codeRoute) detail.codeRoute = opts.codeRoute;
-    if (bm.cpmLaunch) {
-        detail.cpmLaunch = bm.cpmLaunch;
-        detail.cpmFiles = bm.cpmFiles;
-    }
+    if (bm.cpmLaunch) detail.cpmLaunch = bm.cpmLaunch;
+    if (bm.cpmFiles) detail.cpmFiles = bm.cpmFiles;
     if (bm.spectrum) detail.spectrum = bm.spectrum;
     if (bm.picoWakeOnPrompt) detail.picoWakeOnPrompt = true;
     if (bm.picoBasicConsole) detail.picoBasicConsole = bm.picoBasicConsole;

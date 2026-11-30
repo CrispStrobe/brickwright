@@ -64,6 +64,38 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK C | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK C | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Pascal | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Pascal | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Modula-2 | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Modula-2 | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK BASIC | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK BASIC | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK C | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
+| ACK C | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK Pascal | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK Modula-2 | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK BASIC | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK C | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK C | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK Pascal | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK C | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK C | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK Pascal | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK Modula-2 | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK BASIC | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK C | STC15W408AS (compact C) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
+| ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
@@ -146,6 +178,7 @@ comma-separated list of qualified compiler targets).
 | z80 | Z80 | z80 | z80 [hex,bin,bas] · tier 2a · needs z80-vectors (standing)<br>cpm-z80 [cpm] · tier 2c | eeprom-programmer-webserial [hex,bin] |  |
 | riscv32 | RISC-V | riscv32 | riscv32 [elf,bin] · tier 2c | — |  |
 | i8086 | 8086 | i8086 | i8086 [com,bin] · tier 2a · needs 8086-vectors (standing), elks-image (absent) | export [com,img] |  |
+| i80386 | 80386 | console, not programmable | i80386 [exe,img] · tier 2c | — |  |
 | microbit | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py]<br>daplink-webusb [hex] |  |
 | calliopemini | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py] |  |
 | arcade | Arcade & SAMD51 | samd51 | arcade [ts] · tier 3 | circuitpython-copy [py] (open)<br>uf2-bootsel-download [uf2] (open: L4) |  |

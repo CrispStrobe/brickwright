@@ -20,6 +20,7 @@ import {
     normalizeMachineConfig, validateMachineConfig, usesWiredCircuit
 } from './machine-config.js';
 import {remoteMachineImagesAllowed} from '../distribution-policy.js';
+import {cpmFileName} from '../bw-debug/cpm-z80.js';
 
 /** Machine kind → debug-runner `targetKind`. Same grouping as debug-runner's
  *  `selectDebugTargetKind` (i8086 covers the whole 8086/286 tier; the 386 is
@@ -75,6 +76,7 @@ export async function sha256Hex(bytes) {
  * the slot reference `{url, sha256, geometry}` and returns `{bytes, sha256}`.
  */
 export async function defaultImageFetcher(ref, {signal} = {}) {
+    signal?.throwIfAborted();
     if (!isStr(ref.url)) throw new Error('image reference has no url');
     if (!remoteMachineImagesAllowed() && /^https?:/i.test(ref.url)) {
         throw new Error('this restricted build does not download executable machine images; import a local image instead');
@@ -89,7 +91,9 @@ export async function defaultImageFetcher(ref, {signal} = {}) {
     }
     if (!res.ok) throw new Error(`failed to fetch ${ref.url}: HTTP ${res.status}`);
     const bytes = new Uint8Array(await res.arrayBuffer());
+    signal?.throwIfAborted();
     const hash = await sha256Hex(bytes);
+    signal?.throwIfAborted();
     if (isStr(ref.sha256) && ref.sha256.toLowerCase() !== hash) {
         throw new Error(`sha256 mismatch for ${ref.url}: expected ${ref.sha256}, got ${hash}`);
     }
@@ -99,11 +103,13 @@ export async function defaultImageFetcher(ref, {signal} = {}) {
 /** Resolve one slot ref through the fetcher and (if a sha was fetched AND the
  *  ref declares one) verify it — a stub fetcher that returns no sha is trusted,
  *  which is what tests want. */
-async function resolveSlot(ref, fetcher, slotId) {
+async function resolveSlot(ref, fetcher, slotId, signal) {
+    signal?.throwIfAborted();
     let resolved;
     try {
-        resolved = await fetcher(ref);
+        resolved = await fetcher(ref, {signal});
     } catch (e) {
+        signal?.throwIfAborted();
         // NAME THE SLOT. A sha256 refusal that says only a URL leaves the
         // learner to work out which of a machine's images was wrong; the slot
         // id ('kernel', 'initrd', 'bios') is the word the manifest uses.
@@ -112,6 +118,7 @@ async function resolveSlot(ref, fetcher, slotId) {
         }
         throw e;
     }
+    signal?.throwIfAborted();
     if (!resolved || !(resolved.bytes instanceof Uint8Array)) {
         throw new Error(`fetcher for ${ref.url} returned no bytes`);
     }
@@ -128,8 +135,9 @@ async function resolveSlot(ref, fetcher, slotId) {
  *
  * @param {object} config a machine config (any shape; normalized+validated here)
  * @param {object} [opts]
- * @param {(ref: object) => Promise<{bytes: Uint8Array, sha256?: string}>}
+ * @param {(ref: object, options: {signal?: AbortSignal}) => Promise<{bytes: Uint8Array, sha256?: string}>}
  *   [opts.fetcher=defaultImageFetcher] resolves a slot's `{url, sha256}` → bytes
+ * @param {AbortSignal} [opts.signal] cancel boot and companion media downloads
  * @returns {Promise<object>} an activation descriptor:
  *   - wired:      `{mode:'wired', executionMode, machine, circuit}`
  *   - functional: `{mode:'functional', executionMode, machine, targetKind,
@@ -138,6 +146,8 @@ async function resolveSlot(ref, fetcher, slotId) {
  *     bootMedia}` — the subset of `createDebugRunner`'s options a config decides.
  */
 export async function activateConfig(config, opts = {}) {
+    const {signal} = opts;
+    signal?.throwIfAborted();
     const fetcher = opts.fetcher || defaultImageFetcher;
     const cfg = normalizeMachineConfig(config);
     const {ok, errors} = validateMachineConfig(cfg);
@@ -195,7 +205,7 @@ export async function activateConfig(config, opts = {}) {
     // of three round trips before the first instruction. They are started in
     // declaration order and judged in that order, so the first failing slot is
     // the one reported (by name), and no rejection is left unhandled.
-    const fetches = [bootSlotId, ...extraSlots].map(id => resolveSlot(cfg.slots[id], fetcher, id));
+    const fetches = [bootSlotId, ...extraSlots].map(id => resolveSlot(cfg.slots[id], fetcher, id, signal));
     const settled = await Promise.allSettled(fetches);
     const failed = settled.find(r => r.status === 'rejected');
     if (failed) throw failed.reason;
@@ -234,15 +244,28 @@ export async function activateConfig(config, opts = {}) {
         if (!/^[a-z0-9_~-]{1,8}(?:\.[a-z0-9_~-]{1,3})?$/i.test(name)) {
             throw new Error(`Invalid ${system} mount filename: ${name}`);
         }
-        const file = await resolveSlot(ref, fetcher, name);
+        const file = await resolveSlot(ref, fetcher, name, signal);
         return [name.toUpperCase(), file.bytes];
     }));
-    if (bootSlotId === 'cpmsys' && isStr(cfg.provenance?.cpmLaunch)) {
-        const program = cfg.provenance.cpmLaunch.toUpperCase();
-        if (!/^[A-Z0-9_~-]{1,8}\.COM$/.test(program)) throw new Error('Invalid CP/M program filename');
-        bootMedia.name = program;
-        bootMedia.cpmLaunch = program.slice(0, -4);
-        bootMedia.cpmFiles = Object.fromEntries(await loadMounts(cfg.provenance.cpmMount || {}, 'CP/M'));
+    const {cpmLaunch, cpmMount} = cfg.provenance || {};
+    if (bootSlotId === 'cpmsys' && (isStr(cpmLaunch) || cpmMount)) {
+        if (isStr(cpmLaunch)) {
+            const program = cpmLaunch.toUpperCase();
+            if (!/^[A-Z0-9_~-]{1,8}\.COM$/.test(program)) throw new Error('Invalid CP/M program filename');
+            bootMedia.name = cpmFileName(program);
+            bootMedia.cpmLaunch = bootMedia.name.slice(0, -4);
+        }
+        // Check against the same primary filename the debugger mounts.
+        const primaryName = cpmFileName(bootMedia.name);
+        const files = new Map();
+        for (const [name, bytes] of await loadMounts(cpmMount || {}, 'CP/M')) {
+            const previous = name === primaryName ? bootMedia.bytes : files.get(name);
+            if (previous && (previous.length !== bytes.length || bytes.some((byte, i) => byte !== previous[i]))) {
+                throw new Error(`Conflicting CP/M disk files named ${name}`);
+            }
+            files.set(name, bytes);
+        }
+        bootMedia.cpmFiles = Object.fromEntries(files);
     }
     const dos386 = cfg.machine === 'i80386' && ['dos-service', 'dos-boot'].includes(machinePreset);
     if (dos386) bootMedia.machinePreset = machinePreset;
