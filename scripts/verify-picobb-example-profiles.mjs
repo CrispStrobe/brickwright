@@ -51,8 +51,10 @@ try {
     const gallery = page.getByRole('dialog', {name: 'Examples library'});
     await gallery.getByTestId('bw-catalog-machine-filter').selectOption('pico');
     await gallery.getByTestId('bw-catalog-language-filter').selectOption('basic');
-    const stefan = gallery.getByTestId('bw-catalog-item').filter({hasText: 'A first message'})
-        .filter({hasText: 'Stefan’s BASIC'});
+    const greeting = gallery.getByTestId('bw-catalog-item').filter({hasText: 'A first message'});
+    assert.equal(await greeting.count(), 1);
+    await greeting.click();
+    const stefan = gallery.getByTestId('bw-catalog-variant').filter({hasText: 'Stefan’s BASIC'});
     await stefan.click();
     await page.waitForFunction(() => window.__profileConfirmation?.includes('Stefan’s BASIC'));
     assert.equal(await profile.inputValue(), 'pico-crispbasic');
