@@ -160,11 +160,22 @@ export const editCodeDocument = (document, {lang, code, target, runtime, executi
     requireOptions(generationOptions);
     if (document.revision === Number.MAX_SAFE_INTEGER) fail('source revision limit reached.');
     const inheritedExecution = sourceExecution(document, lang, code);
+    const revision = document.revision + 1;
+    if (document.projections[lang]?.options.inAppDraft) {
+        // An independent editor shares persistence and revision ownership, not
+        // the primary language's source. Rebase unchanged views because editing
+        // this draft does not change the source from which they were generated.
+        return validateCodeDocumentShape({...document, revision, selectedLang: lang,
+            runtime: runtime !== undefined ? runtime : defaultRuntime(lang),
+            projections: Object.fromEntries(Object.entries(document.projections).map(([id, projection]) =>
+                [id, {...projection, sourceRevision: revision, ...(id === lang ?
+                    {code, execution: inheritedExecution || execution || null} : {})}]))});
+    }
     return validateCodeDocumentShape({
         ...document,
         lang,
         code,
-        revision: document.revision + 1,
+        revision,
         selectedLang: lang,
         target: target !== undefined ? normalizeTarget(target) :
             (lang === 'pseudocode' ? codeTargetFromSource(lang, code) : document.target),
@@ -174,7 +185,11 @@ export const editCodeDocument = (document, {lang, code, target, runtime, executi
         // An edit cannot erase the contract merely by deleting its header.
         // Opening a different source creates a new document instead.
         execution: inheritedExecution || execution || null,
-        projections: {}
+        // Independent authored drafts survive a primary edit. Generated views
+        // are invalidated; they must never inherit the new source revision.
+        projections: Object.fromEntries(Object.entries(document.projections)
+            .filter(([id, projection]) => id !== lang && projection.options.inAppDraft)
+            .map(([id, projection]) => [id, {...projection, sourceRevision: revision}]))
     });
 };
 

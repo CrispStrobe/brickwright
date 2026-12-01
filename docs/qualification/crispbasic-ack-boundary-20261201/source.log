@@ -1,0 +1,135 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-lang/ack.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ BBC procedure, graphics and portable runtime errors retain physical and BASIC locations (9.886526ms)
+✔ comments, DATA, quoted text and ACK variable names do not become BBC constructs (0.759759ms)
+✔ ACK single-expression DEF FN remains accepted, including user-owned names matching a helper (1.037318ms)
+✔ ACK array assignments and ON selectors keep ordinary PROC and VDU variable names (0.810494ms)
+✔ BBC procedure and VDU calls remain diagnosed beside expressions and ELSE dispatch (0.670698ms)
+✔ generated CrispBASIC C99 cannot enter ACK through either compiler transport (4.006102ms)
+✔ only the explicitly qualified compact CP/M-8080 C handoff reaches ACK (1.506039ms)
+✔ actual CrispBASIC output retains its C99 or compact C89 profile at the ACK boundary (30.193742ms)
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-matrix/code-languages.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the selected machine exposes its native languages and the separate browser BASIC interpreter (5.512701ms)
+✔ BASIC profiles respect the selected machine and retain a compatible preference (0.6581ms)
+✔ browser BBC availability makes no native interpreter, compiler or downloadable-media claim (0.333ms)
+✔ PicoBB receives a complete numbered listing and one RUN command (1.159118ms)
+✔ machine filtering keeps authored drafts and lets stale generated views regenerate (0.400921ms)
+✔ PiccoloBASIC receives unnumbered lowercase source and keeps labels and string case (0.597009ms)
+✔ Stefan’s BASIC uses numbered lines and respects the UART editor limit (0.281675ms)
+✔ the two standalone Pico editors retain independent drafts across conversions (0.363485ms)
+✔ ACK editors keep their machine targets when no compiler service is configured (0.548228ms)
+(node:19) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/code-example-library.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ loading a Code example replaces the old project title with the localized example title (9.126034ms)
+✔ opening the STM32 C example handles a delayed PA5 bench fetch (install) (11.670534ms)
+✔ opening the STM32 C example handles a delayed PA5 bench fetch (supersede) (5.937207ms)
+✔ selecting a fallback example never changes the active machine when the user cancels (6.256317ms)
+✔ a CP1 example keeps the active trainer even when the underlying document names an STC (5.692537ms)
+✔ a Code target change releases the DOS runner and selects the Pico debugger (6.712239ms)
+✔ unchecking an already unnumbered BASIC draft still allows adding line numbers (5.209535ms)
+✔ Pico Python shows executable MicroPython and preserves active-low GPIO (25.376826ms)
+✔ owned JavaScript is selected explicitly and remains a projection of its untouched author (10.425439ms)
+✔ changing the selected JavaScript mode regenerates its view with owned options only for JavaScript (12.482674ms)
+✔ editing generated owned JavaScript keeps provenance and refuses both reverse routes before a reader runs (9.602197ms)
+✔ generator controls retain authored JavaScript and BASIC instead of regenerating them (12.988534ms)
+✔ BBC BASIC and ACK BASIC keep independent authored source when starting in basic (24.006627ms)
+✔ BBC BASIC and ACK BASIC keep independent authored source when starting in ack-basic (24.369962ms)
+✔ an older supplier cannot silently replace a requested owned JavaScript view with classic output (6.949327ms)
+✔ actual source edits and an undo revoke a pending derivation even when source text returns (7.265063ms)
+✔ Logo and SQL save their own source and machine through Code autosave (24.041037ms)
+✔ authored Python keeps explicit target and runtime through editing, saving and reopening (15.261344ms)
+✔ retargeting Pseudocode while a generated tab is selected changes source and target atomically (8.076308ms)
+✔ oversized live edits remain visible while autosave refuses without replacing the last good record (12.432496ms)
+✔ future autosave versions remain untouched until an explicit authored replacement (5.917448ms)
+✔ From blocks records canonical source, owned JavaScript provenance and retained diagnostics (7.717891ms)
+✔ From blocks with another selected language leaves owned JavaScript lazy (5.943265ms)
+✔ From blocks refuses unsupported owned JavaScript generation and keeps the existing document (5.836618ms)
+✔ From blocks cannot replace a newer edit while its compiler loads (5.885391ms)
+✔ From blocks cannot replace a newer edit-and-undo while its compiler loads (7.47974ms)
+✔ From blocks cannot replace a newer vm while its compiler loads (6.59809ms)
+✔ From blocks cannot replace a newer project while its compiler loads (5.710763ms)
+✔ From blocks cannot replace a newer language while its compiler loads (6.588456ms)
+✔ From blocks cannot replace a newer unmount while its compiler loads (5.540863ms)
+✔ queued From blocks publication rechecks the latest editor when React applies its updater (6.516821ms)
+✔ machine-generated assembly registers a view without replacing an authored document (11.253708ms)
+✔ a guest worksheet keeps the canonical Code document and its own draft (5.759726ms)
+(node:21) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-diagnostic-log.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ an older machine-change confirmation cannot replace a newer example on the original machine (13.31752ms)
+✔ a same-machine profile switch revokes a pending example profile confirmation (8.801586ms)
+✔ a failed catalog download leaves the active machine and trainer alone (9.055341ms)
+✔ a superseded catalog download cannot set its title, circuit or game controls (8.494805ms)
+✔ the catalog controller waits for the matching project compile and respects a late install (8.7096ms)
+✔ the catalog controller waits for the matching project compile and respects a late switch (7.46647ms)
+✔ a delayed bundled example does not replace a newer catalog selection (8.233029ms)
+✔ machine history skips a delayed circuit after the editor moves to another route (5.964508ms)
+✔ the Circuit bench handler refuses a delayed replacement from an earlier request (3.593494ms)
+✔ a late Circuit gallery confirmation cannot start loading a superseded project (3.28537ms)
+✔ a wired example is cancelled if Code switches routes before Circuit reads its board (2.781037ms)
+(node:26) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-diagnostic-log.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ cancelling the actual micro:bit runtime file picker releases the Code build (11.813403ms)
+✔ a late firmware file read cannot populate the cache or save a hex on a replacement machine (8.129196ms)
+✔ a stale micro:bit WebUSB chooser never opens the firmware picker or starts a write (7.475443ms)
+✔ changing STM32 profile aborts its SWD compiler and avoids the probe chooser (8.835997ms)
+✔ a serial port that opens late is closed without flashing the obsolete firmware (7.131977ms)
+✔ USBasp works without Web Serial, and an accepted write can finish without publishing stale feedback (6.489531ms)
+✔ the physical Pico action deploys the visible authored MicroPython listing (8.604196ms)
+✔ an obsolete micro:bit debug compile cannot open the simulator; its replacement carries the current route (11.525709ms)
+✔ micro:bit unload discards late ready and serial events and stops the previous debug session (1.116264ms)
+✔ a micro:bit flash queued for a different simulator page waits for its own frame (0.978372ms)
+✔ a replacement physical flash waits for the accepted write before taking over a probe (14.179961ms)
+(node:27) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-lang/ack.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ACK Pascal can change profiles on the same Z80 while its previous compile resolves (10.62993ms)
+✔ ACK Pascal can change profiles on the same Z80 while its previous compile rejects (9.110683ms)
+✔ Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back (9.022562ms)
+✔ pico-crispbasic keeps its Code run alive until the debugger acknowledges attachment (9.411394ms)
+✔ pico-crispbasic rejects an obsolete media download after a profile round trip (9.08222ms)
+✔ pico-crispbasic invalidates a queued attachment when the machine changes (6.294072ms)
+✔ gwbasic-dos keeps its Code run alive until the debugger acknowledges attachment (8.633518ms)
+✔ gwbasic-dos rejects an obsolete media download after a profile round trip (7.31071ms)
+✔ gwbasic-dos invalidates a queued attachment when the machine changes (6.273182ms)
+✔ Pico BASIC releases its launch when the profile changes during USB serial shutdown (7.211214ms)
+✔ Compiled CrispBASIC ignores a target chooser left open across a profile round trip (7.664401ms)
+✔ Compiled CrispBASIC revokes a queued CP/M attachment after changing profiles and back (10.716538ms)
+(node:28) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/code-source-document.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ legacy source migrates in the editor while archive validation keeps exact legacy data (3.858985ms)
+✔ a selected generated view survives save/reopen without replacing its authored source (3.181387ms)
+✔ editing Python keeps the selected device after the pseudocode projection disappears (0.816273ms)
+✔ independent authored dialect drafts survive source edits and fresh restore without retaining stale generated views (0.794971ms)
+✔ explicit no-device state is durable even if older source still contains a DEVICE line (0.457735ms)
+✔ edit/revert rejects a delayed projection from the earlier identical source (0.438045ms)
+✔ opening an empty target language preserves the source and selected target on reopen (2.479713ms)
+✔ replacement buffers contain only the new document, including a valid empty source (0.375553ms)
+✔ owned-JS provenance survives editing away its generated marker and saving again (0.888039ms)
+✔ opening owned generated JS directly recognizes its declared contract (0.365729ms)
+✔ saved view metadata is copied, not held by reference to conversion options or diagnostics (0.372439ms)
+✔ future versions and invalid projection identities refuse instead of becoming empty editors (2.892752ms)
+✔ projection growth keeps author and generated view visible while persistence refuses the whole envelope (34.607944ms)
+✔ typing past the storage quota retains every source character and later edits remain usable (19.470975ms)
+✔ overlay/packages dual-tracked pairs are identical at HEAD (131.060509ms)
+ℹ tests 99
+ℹ suites 0
+ℹ pass 99
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 764.547551
