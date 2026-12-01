@@ -10,7 +10,7 @@
  * runs is the code that was hashed (the optional-payload rule of the LP1 SDCC
  * package). Under Node the verified file is imported by its file URL.
  *
- * TWO PAYLOADS. `bundled` (Cowgol BSD-2-Clause stages, public-domain zmac,
+ * TWO PAYLOADS. `bundled` (Cowgol BSD-2-Clause stages and assemblers,
  * BSD-2-Clause NASM, runtime headers/objects) ships in the app under
  * static/cowgol-wasm/. `gpl` (djlink, 64tass) is GPL and is never copied into
  * the BSD-3 app: it is an optional download from a separately configured
@@ -132,7 +132,7 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
                     importGlue(new URL(entry.module, base).href, glue), WebAssembly.compile(wasm)]);
                 const factory = mod.default || mod.createCowgolTool;
                 if (typeof factory !== 'function') throw new CowgolWasmUnavailable(`${entry.module} exports no module factory`);
-                return {factory, compiled};
+                return {factory, compiled, explicitMain: pins[payload].stageApi === 'callMain'};
             })();
             promise.catch(() => tools.delete(tool));
             tools.set(tool, promise);
@@ -152,7 +152,7 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
     };
 
     const runTool = async (tool, argv, files, outputs) => {
-        const [{factory, compiled}, rt] = await Promise.all([loadTool(tool), loadRuntimeFiles()]);
+        const [{factory, compiled, explicitMain}, rt] = await Promise.all([loadTool(tool), loadRuntimeFiles()]);
         const stdout = [];
         const stderr = [];
         let status = 0;
@@ -165,7 +165,7 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
             module = await factory({
                 thisProgram: argv[0],
                 arguments: argv.slice(1),
-                noInitialRun: false,
+                noInitialRun: explicitMain,
                 instantiateWasm: (imports, receive) => {
                     WebAssembly.instantiate(compiled, imports).then(instance => receive(instance, compiled));
                     return {};
@@ -185,6 +185,10 @@ export function createCowgolWasmToolchain ({bundledBase, gplBase = null, pins = 
                 quit: (code, toThrow) => { status = code; throw toThrow; },
                 onAbort: why => { aborted = String(why); }
             });
+            if (explicitMain) {
+                status = module.callMain(argv.slice(1));
+                module._fflush(0);
+            }
         } catch (error) {
             if (!aborted && !(error && typeof error === 'object' && 'status' in error)) aborted = String(error?.message || error);
             if (error && typeof error === 'object' && 'status' in error) status = error.status;
