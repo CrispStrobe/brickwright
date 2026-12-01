@@ -105,3 +105,41 @@ already stages the merged `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` supplier;
 the independent [IDE PR #1984](https://github.com/CrispStrobe/brickwright/pull/1984)
 owns the wider editor experience. This change leaves both supplier revisions
 and compiler sources unchanged.
+
+## Continuation review and executable admission controls
+
+The continuation includes main `112388107b3cf63ed4c9938fd82b149ad2ba40a6` and
+repairs two false positives in the initial guard. An ordinary ACK array lvalue
+such as `PROCvalue$(1)="ARRAY"` is an assignment, including multidimensional
+subscripts after `THEN`; a `PROC` prefix does not make it a BBC procedure call.
+Similarly, `PROCvalue%` is a valid selector in ACK `ON ... GOTO/GOSUB`, including
+compact `GOTO50` syntax. The guard now recognizes the balanced assignment list
+and the top-level dispatch before `ELSE`. A BBC `ON 1 PROCfoo ELSE GOTO 40`
+continues to diagnose `PROCfoo`; its fallback must not hide that requirement.
+
+The new source controls and exact guest anchors first failed against the earlier
+guard. At implementation
+`33fe17ec34e6d17c62dd8ddb19925e0d2667f338`, the focused source, persistence,
+editor and route suite passes **99/99**. The admission/execution suite passes
+**10/10**, including two actual compiler/CP-M tests with six fixed output
+anchors. Counts overlap; neither suite has failures or skips. The four added
+guest outputs are exactly `ARRAY\r\n`, `MATRIX\r\n`,
+`ON ARRAY NAME\r\n`, and `COMPACT ON\r\n`, each with exit 0 and empty stderr.
+The runtime `VDU(1)=42` case remains an admission-only control; no numeric-array
+execution claim is made.
+
+These standalone results still use CrispBASIC
+`73ba4b79b676aa1285d38446b62cadff8c2d8be7` and ACK
+`68e4084addf1bed99f559ac32c9795af71c4927a`. A separate exact recheck of
+`DEF FNA(X)=X+1` / `PRINT FNA(41)` prints `TRAP!\r\n` with exit 0 both for that
+ACK supplier and the adoption candidate's newer
+`919090f403c49f2df89ef40c3eafe16fbccf7ced`. Both remain **unqualified** for
+that numeric-function execution. The trap is retained as a limitation in the
+receipt, never as expected successful test output.
+
+The [continuation receipt](qualification/crispbasic-ack-boundary-20261201/receipt.json)
+records exact source identities, commands and complete test-log digests. It also
+retains the failing controls, six successful execution anchors and both numeric
+probe records. Combined adoption qualification belongs to the separate
+[restaging PR #2042](https://github.com/CrispStrobe/brickwright/pull/2042); its newer suppliers do not
+retroactively qualify this standalone branch or a deployed editor.

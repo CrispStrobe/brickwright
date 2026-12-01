@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-01",
+  "validatedCommit": "33fe17ec34e6d17c62dd8ddb19925e0d2667f338",
+  "validatedTree": "f2fedfffc78430e463fd8a09c1135fa9b1af08a5",
+  "mainIncluded": "112388107b3cf63ed4c9938fd82b149ad2ba40a6",
+  "supplier": {
+    "crispbasic": "73ba4b79b676aa1285d38446b62cadff8c2d8be7",
+    "ack": "68e4084addf1bed99f559ac32c9795af71c4927a"
+  },
+  "node": "v24.22.3",
+  "sourceSuite": {
+    "command": "node --test test/ack-source-profile.test.mjs test/code-document-editor-integration.test.mjs test/code-source-document.test.mjs test/code-native-profile-handoff.test.mjs test/code-device-languages.test.mjs test/overlay-packages-pairs.test.mjs test/code-firmware-route-handoff.test.mjs test/code-example-selection-handoff.test.mjs",
+    "passed": 99,
+    "failed": 0,
+    "skipped": 0
+  },
+  "admissionExecutionSuite": {
+    "command": "node --test test/ack-source-profile.test.mjs test/ack-source-profile-execution.test.mjs",
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "executionTests": 2,
+    "exactOutputAnchors": 6
+  },
+  "numericFunction": {
+    "source": "10 DEF FNA(X)=X+1\n20 PRINT FNA(41)\n30 END\n",
+    "standaloneAck": "68e4084addf1bed99f559ac32c9795af71c4927a",
+    "adoptionAck": "919090f403c49f2df89ef40c3eafe16fbccf7ced",
+    "bothResult": "TRAP!\r\n with exit 0 and empty stderr; unqualified"
+  },
+  "logs": {
+    "source.log": "d24c709d132d80ccfe910e09460df2f26a619f8d2d8bc3754bcdb635e339fc87",
+    "admission-execution.log": "8c6a4defe1be8a283c9709b89e81e8ebed254305fc6da85117366c86b172d4d4",
+    "array-before.log": "c45ceba8b0182d4028958ebb57390add477254d1a8b6e1b332cc035efba21b98",
+    "compact-dispatch-before.log": "345d5570eea901a37dcefe333da12dbb82119ed765e91dad5c516cabdf4e67b4",
+    "fallback-before.log": "f5f709243065f3245d959374b1240b83726f25df857e8a5cd6a37fda6c91bb3e",
+    "numeric-standalone.json": "11ed7d94a59771fea97cedf362d8e61e6efc61f92807043ba183fbef941e8f91",
+    "numeric-adoption.json": "5255495b974cc8aa03aa59bb75aee3fa7dfa415dbb43dcda630aefe9fab07bd4"
+  },
+  "numericProbeCommand": "node docs/qualification/crispbasic-ack-boundary-20261201/numeric-probe.mjs <consumer-checkout> <receipt.json>",
+  "numericProbeScriptSha256": "b532f67c1f586e5d79700dbbeed4390018e9ac9830bc9dc6b0fc41f8d127642f"
+}

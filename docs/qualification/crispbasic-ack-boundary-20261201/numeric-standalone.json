@@ -1,0 +1,16 @@
+{
+  "source": "10 DEF FNA(X)=X+1\n20 PRINT FNA(41)\n30 END\n",
+  "supplier": {
+    "changedPaths": [],
+    "dirty": false,
+    "repository": "https://github.com/CrispStrobe/ack",
+    "revision": "68e4084addf1bed99f559ac32c9795af71c4927a",
+    "sourceFileCount": 8102,
+    "sourceTreeSha256": "e6422d4061a6959960cd3f5f0bc4dfd21e1346eda07acf15b9a0fb9db81e6c99"
+  },
+  "artifactBytes": 21219,
+  "artifactSha256": "d3ba8818266807e14eb2cda29681df5718835fc29c07c969fc2498e0d2eb46fc",
+  "exitCode": 0,
+  "stdout": "TRAP!\r\n",
+  "stderr": ""
+}
