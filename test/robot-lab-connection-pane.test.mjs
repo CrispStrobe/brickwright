@@ -499,6 +499,29 @@ test('a pending model build cannot install after a new gallery selection starts'
     assert.equal(pane.session, undefined);
 });
 
+test('a late drawing failure leaves the replacement Robot Lab view and status alone', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    const reading = deferred();
+    let rejectOld;
+    let downloads = 0;
+    pane.lib.fetchModelDrawing = () => {
+        if (downloads++ > 0) return Promise.reject(new Error('Current drawing unavailable'));
+        return new Promise((_resolve, reject) => {
+            rejectOld = reject;
+            reading.resolve();
+        });
+    };
+    const opening = openText.call(pane, 'Old model', 'old.ldr');
+    await reading.promise;
+    await openText.call(pane, 'New model', 'new.ldr');
+    assert.equal(pane.state.message, 'Current drawing unavailable');
+    assert.equal(pane.state.view3d, 'fallback');
+    const currentState = {...pane.state};
+    rejectOld(new Error('Old drawing unavailable'));
+    await opening;
+    assert.deepEqual(pane.state, currentState);
+});
+
 const shippedLoader = fetch => {
     const start = source.indexOf('    async openShipped (');
     const end = source.indexOf('    /** The gallery', start);

@@ -1652,11 +1652,12 @@ class SimLabPane extends React.Component {
         // The worker could not run the scene (no WebAssembly in workers, say): the physics runs
         // here, and later models do not try the worker again.
         if (session.workerError && this.physics && !session.lockstep) { this.physics.terminate(); this.physics = false; }
+        const viewIsCurrent = () => !this.disposed && token === this.loadToken && this.session === session;
         let view3d = 'webgl';
         try {
             // The parts, the decoration (a cable's segments) and the model's own embedded parts.
             const {read} = await fetchModelDrawing(runModel, {withConfig: true});
-            if (token !== this.loadToken || this.disposed) return;
+            if (!viewIsCurrent()) return;
             this.view = createSimView3D({drawingLabel: this.text.drawingPreview,container: this.box.current, model: runModel, mechanism: session.mechanism, read, catalog: CATALOG});
             if (runModel.drawings?.length || runModel.parts.some(part => part.pen)) {
                 this.unsubscribeDrawing = session.onAdvance(() => {
@@ -1691,9 +1692,11 @@ class SimLabPane extends React.Component {
             });
             this.view.render(session.viewSnapshot());
         } catch (error) {
+            if (!viewIsCurrent()) return;
             view3d = 'fallback';
             this.setState({message: this.t('noWebgl', {error: error.message})});
         }
+        if (!viewIsCurrent()) return;
         this.configureMeasurementObservations();
         this.setState({status: 'ready', issues: experimentIssue ? [...issues, experimentIssue] : issues, blockers: insight.blockers, view3d});
     }
