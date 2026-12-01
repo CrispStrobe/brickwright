@@ -277,6 +277,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [launching, setLaunching] = React.useState(null);
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
+    const importRequest = React.useRef(null);
+    React.useEffect(() => () => importRequest.current?.abort(), []);
     const [localDisk, setLocalDisk] = React.useState(null);
     const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
@@ -320,6 +322,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     };
     const closeManager = event => {
         invalidateDosPackage();
+        importRequest.current?.abort();
         mediaLaunch.current?.abort();
         controllerRequest.current = null;
         if (onClose) onClose(event);
@@ -556,6 +559,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const doImport = async () => {
         const src = text.trim();
         if (!src) return;
+        importRequest.current?.abort();
+        const request = new AbortController();
+        importRequest.current = request;
+        const {signal} = request;
         try {
             let cfg;
             if (/^https:\/\//i.test(src)) {
@@ -564,7 +571,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 if (!url.pathname.endsWith('/brickwright-media.json') || url.username || url.password) {
                     throw new Error('Use an HTTPS URL for a brickwright-media.json manifest.');
                 }
-                cfg = fromMediaManifest(await readMediaManifest(url), {source: url.href, baseUrl: new URL('.', url).href});
+                const manifest = await readMediaManifest(url, {signal});
+                signal.throwIfAborted();
+                cfg = fromMediaManifest(manifest, {source: url.href, baseUrl: new URL('.', url).href});
             } else if (/\[(dosbox|cpu|autoexec)\]/i.test(src)) {
                 cfg = fromDosboxConf(src);
             } else {
@@ -577,9 +586,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const v = validateMachineConfig(cfg);
             if (!v.ok) { setStatus(t('badImport') + v.errors.join('; ')); return; }
             await store.put(cfg);
+            signal.throwIfAborted();
             setOpenGroups(current => ({...current, [cfg.machine]: true}));
             setText(''); setStatus(t('imported')); await refresh();
-        } catch (e) { setStatus(t('badImport') + e.message); }
+        } catch (error) {
+            if (!signal.aborted) setStatus(t('badImport') + error.message);
+        } finally {
+            if (importRequest.current === request) importRequest.current = null;
+        }
     };
 
     const doExport = async () => {
@@ -1165,7 +1179,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
 
                 <div style={{borderTop: '1px solid #e2e8f0', padding: '8px 16px'}}>
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
-                        rows={1} value={text} onChange={e => setText(e.target.value)}
+                        rows={1} value={text} onChange={e => {
+                            importRequest.current?.abort();
+                            setText(e.target.value);
+                        }}
                         placeholder={showLocal386 ? t('importL') : 'Paste a manifest URL or machine JSON'} data-testid="bw-mm-import-text"
                         style={{width: '100%', minHeight: 32, maxHeight: 140, marginTop: 2, fontFamily: 'monospace',
                             fontSize: 11, borderRadius: 6, border: '1px solid #cbd5e1', padding: 6,
