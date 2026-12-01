@@ -1242,7 +1242,7 @@ class SimLabPane extends React.Component {
         if (outcome !== 'loaded' && outcome !== 'legacy') return;
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
-        this.setState({instructions: null});
+        this.setState({instructions: null, examplesOpen: false, lessonKey: null});
         if (this.state.status === 'running') this.pause();
         if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
