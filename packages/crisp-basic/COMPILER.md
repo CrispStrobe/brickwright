@@ -81,6 +81,7 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Strings | `ASC`, `CHR$`, `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `STRING$`, `INSTR`, `STR$`, hexadecimal `STR$~`, and `VAL`. Strings carry an explicit byte length. |
 | Maths | `ABS`, `ACS`, `ASN`, `ATN`, `COS`, `DEG`, `EXP`, `INT`, `LN`, `LOG`, `PI`, `RAD`, `SGN`, `SIN`, `SQR`, `TAN`, and `RND`. Seeded random sequences can be compared deterministically. |
 | Time/termination | Read/write numeric `TIME` in centiseconds, `END`, `QUIT` and explicit `ERROR`. Unhandled runtime errors terminate with a line diagnostic. |
+| Interactive graphics (both WASM targets) | `POINT`/`TINT`, `GET`/`GET$`, `INKEY`/`INKEY$`, `MOUSE`, `WAIT`, `SOUND` and `ENVELOPE` through an explicit typed graphics host; exact forms and target boundaries below. |
 | Portable pins | `PROCpinMode`, `PROCdigitalWrite`, `PROCdigitalToggle`, `FNdigitalRead`, `PROCdelay` and `FNmillis`. |
 
 
@@ -91,9 +92,10 @@ can be read as numeric values. Raw `VDU`, `MODE`, `CLS`, `CLG`, `OFF`, `COLOUR`
 `CIRCLE [FILL]`, `ELLIPSE [FILL]` and `RECTANGLE [FILL|SWAP] [... TO ...]` emit
 their BBCSDL byte sequences without text wrapping or advancing `COUNT`; `MODE`
 and `CLS` reset `COUNT`. These commands do not add an independent graphical
-renderer to generated programs. The [shared SDL replay route](GRAPHICS.md)
-renders captured output through the same full SDL host used by interpreter
-bundles. It does not add live input or graphics queries to compiled programs.
+renderer to generated programs. The [shared SDL interface](GRAPHICS.md)
+renders captured or live output through the same full SDL host used by
+interpreter bundles. Both WASM compiler targets additionally support ordered
+interactive requests through that host.
 `GCOL` accepts one or two arguments. `COLOUR n` selects the text colour;
 `COLOUR n,p` maps a logical palette entry; `COLOUR n,r,g,b` defines an RGB
 palette entry. `COLOR` accepts the same three forms. Arguments are evaluated
@@ -103,6 +105,15 @@ colour command. The compact integer profile continues to refuse these graphics
 commands. Empty `VDU`
 is a source error; BBCSDL's optional commas and trailing comma, semicolon and
 vertical-bar forms remain accepted.
+
+On `wasm32-wasi` and `wasm32-brickwright`, `POINT(x,y)`, `TINT(x,y)`, `GET`,
+`GET$`, `INKEY n`, `INKEY$(n)`, `MOUSE x,y,b`, `MOUSE ON [n]`, `MOUSE OFF`,
+`MOUSE TO x,y`, `WAIT [n]`, `SOUND c,a,p,d`, `SOUND OFF`, and fourteen-argument
+`ENVELOPE` use the [compiled graphics ABI](docs/compiled-graphics-abi.md).
+Each request flushes previous output and receives its result before execution
+continues. `MOUSE` samples before assigning its destinations sequentially.
+Other targets explicitly diagnose this syntax as `unsupported-graphics-target`.
+Graphics host availability does not change ordinary `INPUT` or file contracts.
 
 Within `PRINT`, a comma restores the numeric field width and retains the final
 newline, while a final semicolon suppresses it. Hexadecimal mode introduced by
@@ -450,8 +461,9 @@ They are not passing qualification for this compiler. The interpreter and
 bundler file routes retain their existing behavior.
 
 Other syntax outside the table also receives a source diagnostic. Current
-examples include `GOTO`/`GOSUB`, `ON ERROR`, file/graphics/
-sound operations, interpreter formatting-system variables, whole-array
+examples include `GOTO`/`GOSUB`, `ON ERROR`, file operations,
+`WIDTH(string$)`, screen-character `GET(x,y)`, unsupported graphics forms,
+interpreter formatting-system variables, whole-array
 expressions and whole-array `RETURN` parameters. `STOP` is refused because its interpreter
 diagnostic behavior differs from plain program termination; use `END` where
 normal termination is intended. `INPUT` forms with multiple embedded prompt

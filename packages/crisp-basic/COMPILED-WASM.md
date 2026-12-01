@@ -11,7 +11,7 @@ interpreter or Node's WASI implementation.
 | Target discovery | `listCompilerTargets`, `resolveCompilerTarget` | The shared 34-target catalog, aliases, formats and numeric profiles |
 | BASIC compilation | `compileSource` | Independent C99 or compact C89 source and metadata |
 | C compilation and linking | External documented toolchain | WASM, host application, firmware or historical-system application |
-| WASM application execution | `runCompiledWasm` or `createCompiledWasmSession` | Exact console bytes, exit status, optional logical GPIO trace |
+| WASM application execution | `runCompiledWasm` or `createCompiledWasmSession` | Exact console bytes, exit status, optional logical GPIO trace and interactive graphics requests |
 
 The browser compiler emits C for every registered target. Final C compilation
 and linking still require the appropriate GCC, Clang, SDK, ACK, SDCC, cc65 or
@@ -61,6 +61,12 @@ additionally imports the six typed functions `pin_mode`, `digital_write`,
 namespace when the application uses them. Both application targets use fixed
 16 MiB linear memory and a 64 KiB stack by default. Existing native/firmware
 build receipts and their separate build-only classification are unchanged.
+
+Both targets may additionally import `crispbasic_graphics.request` when using
+interactive display/input/timing/sound syntax. This requires an explicit
+`onGraphics` provider. Ordinary VDU-only and console applications retain their
+existing imports. The [graphics ABI](docs/compiled-graphics-abi.md) defines
+every admitted operation and its exact `i32` argument/result contract.
 
 ## Run in a disposable worker
 
@@ -130,6 +136,7 @@ the browser's event loop. Worker callbacks may be asynchronous:
 ```js
 const result = await session.run(wasm, {
     onStdout: bytes => display.write(bytes),
+    onGraphics: (operation, args, context) => display.request(operation, args, context),
     onStderr: bytes => console.error(new TextDecoder('windows-1252').decode(bytes))
 });
 await display.close();
@@ -149,9 +156,11 @@ can terminate a producer waiting on a consumer. These errors retain delivered
 bytes, but cannot recover data still in the application's C stdio buffer.
 
 Output becomes observable when the program's standard I/O implementation
-flushes it. Live display does not change compiled language semantics, provide
-interactive INPUT, enforce source-level animation timing, or implement
-`POINT`, `TINT`, sound or event replies.
+flushes it. Interactive graphics requests flush all preceding C stdout,
+wait for prior SDL commands, and return their results to the worker before
+the program continues. This supports `POINT`/`TINT`, keyboard and mouse
+queries, `WAIT`, `SOUND` and `ENVELOPE`. Ordinary `INPUT` keeps its finite-input
+contract. Browser scheduling still determines frame and audio latency.
 
 ## Direct execution and result contract
 
@@ -194,6 +203,8 @@ inside a worker when it is terminated. No partial output is invented.
 | `args` / `env` | Empty; explicit UTF-8 argument/environment data, at most 1 MiB combined and 1,024 entries each. No ambient environment is inherited. |
 | `maxOutputBytes` | 1 MiB combined stdout/stderr; configurable from zero through 64 MiB. A failure retains the accepted prefix. |
 | `onStdout` / `onStderr` | Optional byte-snapshot consumers. Synchronous in the direct host; optionally asynchronous with bounded backpressure in a worker. |
+| `onGraphics` | Optional typed graphics request callback. Receives `(operation, args)` and returns an exact array of signed 32-bit results; a worker callback may be asynchronous and receives `{signal}` as its third argument. |
+| `maxGraphicsRequests` | Defaults to 100,000; an integer from 1 through 1,000,000. Independent of output and simulation budgets. |
 | `maxMemoryBytes` | 64 MiB host ceiling; a multiple of 64 KiB through 2 GiB. Generated applications still declare their fixed 16 MiB memory. |
 | `simulation` | Optional `{target, fixture}` descriptor; creates and disposes fresh logical board state for each run. |
 | `simulationHost` | Optional caller-owned synchronous host for direct execution only. It is neither reset nor disposed by the runner. |
@@ -243,8 +254,11 @@ compiler's `stm32` target is STM32F103C8. See
 [BOARD-TARGETS.md](BOARD-TARGETS.md) for the exact profile inventory.
 
 VDU bytes remain available in `stdout`. They can be streamed through the
-[live SDL display or captured for replay](GRAPHICS.md), but this host adds no synchronous display readback,
-keyboard, sound or peripheral adapter.
+[live SDL display or captured for replay](GRAPHICS.md). The optional
+`onGraphics` provider supplies display readback, keyboard/mouse state, waits
+and sound independently of logical GPIO. A Brickwright logical `DELAY` still
+advances its simulation clock; graphics `WAIT` uses the selected display host.
+Neither interface implies physical hardware or additional board peripherals.
 
 ## Reproduce qualification
 
@@ -252,6 +266,8 @@ keyboard, sound or peripheral adapter.
 npm run test:compiled-wasm
 npm run verify:compiled-wasm
 npm run test:compiled-wasm:browser
+npm run test:compiler:graphics
+npm run test:sdl-interaction:browser
 ```
 
 The application verifier builds 28 real modules: five console fixtures for

@@ -32,10 +32,17 @@ export const compilerProfiles = [
 
 // These are reviewed language boundaries, not a catch-all for compiler errors.
 // A newly rejected fixture, or a newly accepted boundary, requires review.
+const graphicsFiles = new Map([
+    ['readback', 11], ['keyboard', 3], ['mouse', 4], ['timing', 3], ['sound', 1],
+    ['cancel-get', 2], ['cancel-wait', 2], ['cancel-point', 7], ['cancel-tint', 7], ['cancel-sound', 2],
+    ['escape-inkey', 2]
+].map(([name, line]) => [`examples/compiler/interactive-${name}.bas`, line]));
 const compilerRefusals = new Map([
-    ['interpreter:fixed line input and byte input', {code: 'unsupported-syntax', line: 3, token: 'GET'}],
+    ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
     ['interpreter:handled BASIC errors', {code: 'unsupported-syntax', line: 1, token: 'ON'}],
-    ['file:pico/examples/errors.bas', {code: 'unsupported-syntax', line: 8, token: 'ON'}]
+    ['file:pico/examples/errors.bas', {code: 'unsupported-syntax', line: 8, token: 'ON'}],
+    ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
+        {code: 'unsupported-graphics-target', line, token: 'graphics host'}])
 ]);
 const pinFiles = new Set([
     ...['8051', 'esp8266', 'microbit-breakout', 'microbit', 'nano', 'pico', 'stc15', 'stm32']
@@ -112,6 +119,8 @@ function expectedOutcome(fixture, backend) {
 }
 
 async function referenceRun(fixture, backend, options) {
+    if (graphicsFiles.has(fixture.sourcePath)) return {status: 'unavailable-host-feature',
+        reason: 'Requires the full SDL host; actual compiled and source execution belongs to test-sdl-interaction-browser.mjs.'};
     if (backend === 'native' && fixture.logicalPins) return {status: 'unavailable-host-feature',
         reason: 'The native interpreter has no portable pin bridge; binary64 uses the real WASM interpreter with a logical host.'};
     let host;

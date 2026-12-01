@@ -23,14 +23,15 @@
     "./compiler/catalog": "./src/compiler-target-catalog.mjs",
     "./compiled-wasm": "./src/compiled-wasm.mjs",
     "./compiled-wasm/session": "./src/compiled-wasm-session.mjs",
-    "./graphics/stream": "./src/sdl-stream.mjs"
+    "./graphics/stream": "./src/sdl-stream.mjs",
+    "./graphics/protocol": "./src/graphics-protocol.mjs"
   },
   "bin": {
     "crispbasic": "./bin/crispbasic.mjs"
   },
   "scripts": {
     "build:native": "node scripts/build-native.mjs",
-    "test": "node --test tests/source.test.mjs tests/detokenize.test.mjs tests/file-source.test.mjs tests/cli-options.test.mjs tests/simulation-host.test.mjs tests/simulation-bridge.test.mjs tests/native-targets.test.mjs tests/board-targets.test.mjs tests/board-target-cli.test.mjs tests/board-target-pins.test.mjs tests/stage-release.test.mjs tests/bundle.test.mjs tests/serve-bundle.test.mjs tests/bundle-sdl-web.test.mjs tests/corpus-audit.test.mjs tests/picobb-library.test.mjs tests/external-corpus-audit.test.mjs tests/vdu-replay.test.mjs tests/toolchain-command.test.mjs tests/compiler-browser-catalog.test.mjs tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/sdl-stream.test.mjs tests/compiled-wasm-streaming.test.mjs",
+    "test": "node --test tests/source.test.mjs tests/detokenize.test.mjs tests/file-source.test.mjs tests/cli-options.test.mjs tests/simulation-host.test.mjs tests/simulation-bridge.test.mjs tests/native-targets.test.mjs tests/board-targets.test.mjs tests/board-target-cli.test.mjs tests/board-target-pins.test.mjs tests/stage-release.test.mjs tests/bundle.test.mjs tests/serve-bundle.test.mjs tests/bundle-sdl-web.test.mjs tests/corpus-audit.test.mjs tests/picobb-library.test.mjs tests/external-corpus-audit.test.mjs tests/vdu-replay.test.mjs tests/toolchain-command.test.mjs tests/compiler-browser-catalog.test.mjs tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/sdl-stream.test.mjs tests/compiled-wasm-streaming.test.mjs tests/compiled-graphics.test.mjs tests/compiler-graphics-core.test.mjs tests/sdl-desktop.test.mjs",
     "test:native": "node --test tests/runtime.test.mjs tests/cli.test.mjs tests/file-source-native.test.mjs tests/native-corpus.test.mjs tests/bundle-native.test.mjs tests/parser-native.test.mjs",
     "test:all": "npm test && npm run test:native && npm run test:wasm && npm run test:parity && npm run test:compiler && npm run test:compiler:parity && npm run test:compiler:wasm-parity && npm run test:external-corpus:parity && npm run audit:corpus",
     "start": "node bin/crispbasic.mjs",
@@ -52,11 +53,13 @@
     "audit:corpus": "node scripts/audit-corpus.mjs",
     "test:compiler:avr": "CRISPBASIC_REQUIRE_AVR_TOOLCHAIN=1 node --test tests/compiler-stack.test.mjs",
     "test:compiler:targets": "node --test tests/compiler-target-coverage.test.mjs tests/compiler-extended-targets.test.mjs tests/compiler-freestanding.test.mjs tests/compiler-linux-cross.test.mjs tests/compiler-sdk.test.mjs tests/compiler-sdk-guards.test.mjs tests/compiler-sdk-package.test.mjs tests/compiler-sdk-c99-parity.test.mjs tests/compiler-compact.test.mjs tests/compiler-compact-cross.test.mjs tests/compiler-legacy-targets.test.mjs tests/compiler-dos.test.mjs",
-    "test:compiled-wasm": "node --test tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/compiled-wasm-streaming.test.mjs",
+    "test:compiled-wasm": "node --test tests/compiled-wasm-host.test.mjs tests/compiled-wasm-session.test.mjs tests/compiled-wasm-adversarial.test.mjs tests/compiled-wasm-streaming.test.mjs tests/compiled-graphics.test.mjs",
     "verify:compiled-wasm": "node scripts/verify-compiled-wasm.mjs",
     "test:compiled-wasm:browser": "node scripts/test-compiled-wasm-browser.mjs",
-    "test:sdl-stream": "node --test tests/sdl-stream.test.mjs tests/sdl-stream-transport.test.mjs",
-    "test:sdl-stream:browser": "node scripts/test-sdl-stream-browser.mjs"
+    "test:sdl-stream": "node --test tests/sdl-stream.test.mjs tests/sdl-stream-transport.test.mjs tests/sdl-graphics-cancellation.test.mjs",
+    "test:sdl-stream:browser": "node scripts/test-sdl-stream-browser.mjs",
+    "test:compiler:graphics": "node --test tests/compiler-graphics-core.test.mjs tests/compiler-graphics.test.mjs",
+    "test:sdl-interaction:browser": "node scripts/test-sdl-interaction-browser.mjs"
   },
   "devDependencies": {
     "esbuild": "0.25.12",

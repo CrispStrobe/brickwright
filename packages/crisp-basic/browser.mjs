@@ -9,3 +9,4 @@ export {listCompilerTargets, resolveCompilerTarget} from './src/compiler-target-
 export {runCompiledWasm, CompiledWasmError} from './src/compiled-wasm.mjs';
 export {CompiledWasmSession, createCompiledWasmSession, runCompiledWasmInWorker} from './src/compiled-wasm-session.mjs';
 export {createSDLStream, SDLStreamError} from './src/sdl-stream.mjs';
+export {GRAPHICS_ABI_VERSION, GRAPHICS_OPERATIONS} from './src/graphics-protocol.mjs';

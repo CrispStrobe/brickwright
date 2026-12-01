@@ -202,3 +202,119 @@ test('live SDL invalid capture does not replace the original renderer failure', 
     await stream.dispose();
     assert.deepEqual([...stream.output], []);
 });
+
+function requestFixture({complete = true} = {}) {
+    const f = fixture(), calls = [];
+    let status = 0;
+    Object.assign(f.runtime, {
+        _crisp_sdl_request_buffer: () => 1024,
+        _crisp_sdl_request_state: () => status,
+        _crisp_sdl_request_submit(operation, argsCount, resultCount) {
+            const view = new DataView(f.runtime.HEAPU8.buffer);
+            calls.push({operation, args: Array.from({length: argsCount}, (_, i) => view.getInt32(1024 + i * 4, true)),
+                priorBytes: f.bytes.slice()});
+            for (let i = 0; i < resultCount; ++i) view.setInt32(1088 + i * 4, [7, -8, 3][i], true);
+            status = complete ? 2 : 1;
+            return 1;
+        }
+    });
+    return {...f, calls, finishRequest(value = 2) { status = value; }};
+}
+
+test('SDL graphics requests preserve byte/query order, snapshots and three-value replies', async () => {
+    const f = requestFixture(), stream = await createSDLStream(f.options);
+    assert.equal(stream.supportsRequests, true);
+    const drawing = stream.write(Uint8Array.of(22, 8, 18, 0, 1));
+    const args = [40, -60], request = stream.request(1, args);
+    args.fill(999);
+    const later = stream.write(Uint8Array.of(65));
+    assert.deepEqual(await request, [7]);
+    await Promise.all([drawing, later]);
+    assert.deepEqual(f.calls, [{operation: 1, args: [40, -60], priorBytes: [22, 8, 18, 0, 1]}]);
+    assert.deepEqual(await stream.request(5), [7, -8, 3]);
+    assert.deepEqual(await stream.request(9), []);
+    assert.equal(stream.queuedRequests, 0);
+    assert.deepEqual([...(await stream.close()).output], [22, 8, 18, 0, 1, 65]);
+    await stream.dispose();
+});
+
+test('SDL request admission and queue limits leave already accepted work intact', async () => {
+    const f = requestFixture({complete: false}), stream = await createSDLStream({...f.options, maxQueuedRequests: 1});
+    const pending = stream.request(4);
+    await assert.rejects(stream.request(4), {code: 'queue-limit'});
+    await assert.rejects(stream.request(1, [1]), TypeError);
+    await assert.rejects(stream.request(99), RangeError);
+    await new Promise(resolve => setTimeout(resolve, 3));
+    assert.equal(stream.queuedRequests, 1);
+    f.finishRequest(); assert.deepEqual(await pending, [7]);
+    assert.equal(stream.queuedRequests, 0);
+    await stream.close();
+    await assert.rejects(stream.request(4), {code: 'closed'});
+    await stream.dispose();
+});
+
+test('cancelling an active SDL request releases its wait, queued output and full display lifetime', async () => {
+    const f = requestFixture({complete: false}), stream = await createSDLStream(f.options);
+    const controller = new AbortController();
+    const request = stream.request(4, [], {signal: controller.signal});
+    const writing = stream.write(Uint8Array.of(65)), closing = stream.close();
+    await new Promise(resolve => setTimeout(resolve, 3));
+    controller.abort();
+    await assert.rejects(request, {code: 'cancelled'});
+    await assert.rejects(writing, {code: 'cancelled'});
+    await assert.rejects(closing, {code: 'cancelled'});
+    assert.equal(stream.queuedRequests, 0); assert.equal(stream.queuedBytes, 0);
+    assert.deepEqual(f.lifetime.slice(0, 2), ['dispose', 'terminate']);
+    await stream.dispose();
+});
+
+test('old SDL packs remain one-way compatible and reject interactive requests explicitly', async () => {
+    const f = fixture(), stream = await createSDLStream(f.options);
+    assert.equal(stream.supportsRequests, false);
+    await assert.rejects(stream.request(4), {code: 'unsupported-runtime'});
+    await stream.write(Uint8Array.of(0, 255));
+    assert.deepEqual([...(await stream.close()).output], [0, 255]);
+    await stream.dispose();
+});
+
+test('invalid SDL request memory, submission and completion fail without leaking an active stream', async () => {
+    for (const [name, value] of [['_crisp_sdl_request_buffer', 3], ['_crisp_sdl_request_submit', 0],
+        ['_crisp_sdl_request_state', 4]]) {
+        const f = requestFixture(); f.runtime[name] = () => value;
+        const stream = await createSDLStream(f.options);
+        await assert.rejects(stream.request(1, [1, 2]), {code: 'invalid-runtime'});
+        await assert.rejects(stream.closed, {code: 'invalid-runtime'});
+        assert.deepEqual(f.lifetime.slice(0, 2), ['dispose', 'terminate']);
+        await stream.dispose();
+    }
+});
+
+test('SDL sound reserves the user gesture before asynchronous startup and releases its audio owner', async t => {
+    const events = [], document = new EventTarget();
+    class AudioContext {
+        state = 'suspended';
+        constructor() { events.push('create'); }
+        async resume() { this.state = 'running'; events.push('resume'); }
+        async close() { this.state = 'closed'; events.push('close'); }
+    }
+    const previousAudio = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext');
+    Object.defineProperty(globalThis, 'AudioContext', {configurable: true, writable: true, value: AudioContext});
+    t.after(() => {
+        if (previousAudio) Object.defineProperty(globalThis, 'AudioContext', previousAudio);
+        else delete globalThis.AudioContext;
+    });
+    const f = fixture();
+    const pending = createSDLStream({...f.options, canvas: {...canvas, ownerDocument: document},
+        createModule: async options => {
+            assert.deepEqual(events, ['create', 'resume']);
+            assert.equal(options.SDL2.audioContext.state, 'running');
+            options.preRun[0](f.runtime); return f.runtime;
+        }});
+    assert.deepEqual(events, ['create', 'resume'], 'the audio owner is created before the first await');
+    const stream = await pending;
+    assert.equal(stream.audioState, 'running');
+    await stream.close(); assert.deepEqual(events, ['create', 'resume']);
+    await stream.dispose(); assert.deepEqual(events, ['create', 'resume', 'close']);
+    document.dispatchEvent(new Event('pointerdown'));
+    assert.deepEqual(events, ['create', 'resume', 'close']);
+});

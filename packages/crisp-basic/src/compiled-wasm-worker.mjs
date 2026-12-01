@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Worker-owned command host. No source evaluation or runtime download occurs.
 import {runCompiledWasm} from './compiled-wasm.mjs';
+import {graphicsOperation} from './graphics-protocol.mjs';
 
 const isNode = typeof process !== 'undefined' && Boolean(process.versions?.node);
 const port = isNode ? (await import('node:worker_threads')).parentPort : null;
@@ -45,6 +46,23 @@ function streamingCallbacks(channel, envelope) {
     return {onStdout: bytes => output(1, bytes), onStderr: bytes => output(2, bytes)};
 }
 
+function graphicsCallbacks(channel, envelope) {
+    if (channel === undefined) return {};
+    if (typeof SharedArrayBuffer !== 'function' || !(channel instanceof SharedArrayBuffer) ||
+        channel.byteLength !== 4 * Int32Array.BYTES_PER_ELEMENT)
+        throw new TypeError('Invalid compiled graphics reply channel');
+    const reply = new Int32Array(channel);
+    let sequence = 0;
+    return {onGraphics(operation, args) {
+        const {resultsCount} = graphicsOperation(operation);
+        Atomics.store(reply, 0, 0);
+        send({...envelope, type: 'graphics', sequence: ++sequence, operation, args});
+        while (Atomics.load(reply, 0) === 0) Atomics.wait(reply, 0, 0);
+        if (Atomics.load(reply, 0) !== 1) throw new Error('Graphics host rejected the request');
+        return Array.from(reply.slice(1, 1 + resultsCount));
+    }};
+}
+
 async function execute(message) {
     if (started) return;
     started = true;
@@ -54,11 +72,13 @@ async function execute(message) {
             !Number.isSafeInteger(message.runId) || message.runId < 1 ||
             !message.options || typeof message.options !== 'object' ||
             Object.hasOwn(message.options, 'simulationHost') ||
-            Object.hasOwn(message.options, 'onStdout') || Object.hasOwn(message.options, 'onStderr')) {
+            Object.hasOwn(message.options, 'onStdout') || Object.hasOwn(message.options, 'onStderr') ||
+            Object.hasOwn(message.options, 'onGraphics')) {
             throw new TypeError('Invalid compiled WASM worker start record');
         }
         const result = await runCompiledWasm(message.wasm, {
-            ...message.options, ...streamingCallbacks(message.outputChannel, envelope)
+            ...message.options, ...streamingCallbacks(message.outputChannel, envelope),
+            ...graphicsCallbacks(message.graphicsChannel, envelope)
         });
         send({...envelope, type: 'result', result});
     } catch (error) {

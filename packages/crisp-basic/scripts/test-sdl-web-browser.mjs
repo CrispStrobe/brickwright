@@ -340,9 +340,13 @@ test('compiled VDU replay shares exact offline SDL pixels with source graphics',
     const compiled = await execute(await build(await workspace(t), source, [], 'binary64'));
     assert.equal(compiled.status, 0, compiled.stderr.toString());
     assert.equal(compiled.stderr.length, 0);
-    const anchors = [[500, 100], [80, 470], [300, 421], [450, 421], [40, 271], [80, 351], [250, 311]];
+    // The final VDU 255 glyph must also be on the presented surface. A WebKit
+    // failure showed every shape anchor before this last glyph was visible.
+    // Wait independently for the fixed glyph anchor in BOTH executions, then
+    // still require equality of every RGBA pixel (not only these anchors).
+    const anchors = [[500, 100], [80, 470], [300, 421], [450, 421], [40, 271], [80, 351], [250, 311], [10, 10]];
     const anchorPixels = [[0, 0, 0, 255], [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255],
-        [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255]];
+        [255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 255], [206, 206, 206, 255]];
     const reference = await referenceServer({source});
     const referenceContext = await browser.newContext({viewport: {width: 1280, height: 1000}, deviceScaleFactor: 1});
     let expected;

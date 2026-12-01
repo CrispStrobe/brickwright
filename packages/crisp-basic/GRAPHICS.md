@@ -8,8 +8,10 @@ or a single offline HTML page.
 
 Compiled WASM applications can also send their output **while they run** to a
 full SDL web canvas through `createSDLStream`. The producer runs in its own
-worker and the existing SDL decoder consumes a bounded byte queue. This live
-route and the captured replay route use the same pinned rendering code.
+worker and the existing SDL decoder consumes a bounded byte queue. Compiled
+WASM can also request keyboard/mouse state, timing, sound and synchronous
+`POINT`/`TINT` readback through that same host. The request queue waits for all
+preceding display commands before returning results to the producer.
 
 For captured replay, the BASIC program runs as generated machine code when its output is captured.
 The viewer then runs a small fixed BASIC reader inside the SDL host. It does
@@ -81,9 +83,9 @@ packaging. The normal bundle receipt and license notices remain embedded.
 | --- | --- |
 | Full native SDL interpreter | The pinned BBCSDL renderer, plus its native input, readback, sound and host facilities |
 | Full SDL web interpreter | The same renderer compiled to WASM, with browser-specific input, files and audio constraints |
-| Independent C99 compiler | Emits VDU for its documented graphics subset; `COLOUR`/`COLOR`, `GCOL`, modes, origins, lines, circles, ellipses, rectangles and raw VDU are supported |
-| `render` / `bundleVDU` | Replays captured bytes through a full SDL host; native Linux x64/ARM64/ARMv7 or offline web |
-| `createSDLStream` | Live, byte-preserving output into the full SDL web renderer, including output from either compiled WASM target; asynchronous producer backpressure |
+| Independent C99 compiler | Emits VDU for its documented graphics subset; both WASM targets additionally support the typed interactive graphics ABI |
+| `render` / `bundleVDU` | Replays captured bytes through a full SDL host; Linux x64/ARM64/ARMv7, macOS ARM64/x64, Windows x64 or offline web |
+| `createSDLStream` | Live, byte-preserving output into the full SDL web renderer, plus ordered requests for readback, input, timing and sound; asynchronous browser backpressure |
 | Restricted interpreter sessions | Emit raw bytes; consumers can capture them for replay or supply their own display |
 | Brickwright canvas preview | A separate partial renderer, with the limits in [PORTABILITY.md](PORTABILITY.md); this change does not replace that consumer |
 | Compact C89 and small-device targets | Their documented console/device contracts; the availability of a desktop viewer does not install SDL or graphics hardware on a target |
@@ -124,7 +126,8 @@ const application = createCompiledWasmSession({timeoutMs: 30000});
 try {
     const bytes = new Uint8Array(await (await fetch('/graphics.wasm')).arrayBuffer());
     const result = await application.run(bytes, {
-        onStdout: output => display.write(output)
+        onStdout: output => display.write(output),
+        onGraphics: (operation, args, context) => display.request(operation, args, context)
     });
     await display.close();
     console.log('Application exit:', result.exitCode);
@@ -147,6 +150,8 @@ call `await display.write(bytes)` directly.
 | Operation or limit | Contract |
 | --- | --- |
 | `write(ArrayBuffer or typed-array view)` | Copies the exact supplied byte range before yielding; ordered writes never reinterpret NUL, high bytes, CR/LF or partial VDU commands |
+| `request(operation, args, {signal})` | Executes a typed operation after preceding writes and queries; resolves to an array of signed 32-bit results. The browser remains asynchronous while the compiled worker waits |
+| Request queue | Defaults to 64 outstanding requests; configurable with `maxQueuedRequests` from 1 through 1,024. Argument arrays are copied and limited to the exact operation arity |
 | Backpressure | The SDL ring holds 64 KiB. Each worker output message is at most 64 KiB and waits for the asynchronous consumer; the browser main thread does not block |
 | JavaScript queue | Defaults to 1 MiB, configurable through `maxQueuedBytes` up to 16 MiB. A full queue rejects the new write; await accepted writes before submitting more |
 | `close()` / `closed` | Sends EOF after accepted writes and waits for the renderer's final normal presentation; returns byte count, exit status, and optional capture. Explicitly disabled refresh retains SDL semantics |
@@ -154,6 +159,46 @@ call `await display.write(bytes)` directly.
 | `signal` | An AbortSignal can cancel startup or an active display; the application worker has its own signal, deadline and cancellation API |
 | `capture: true` | Retains a byte-exact decoder tee, limited to 16 MiB. Capture is off by default, so this display-side capture limit does not constrain ordinary streams |
 | Application output limit | The compiled host retains its separate `maxOutputBytes` limit; streaming does not disable that resource contract |
+
+Call `createSDLStream` directly from the application's Start button or another
+user gesture to enable sound. It reserves SDL's audio context before loading
+the runtime asynchronously. `audioState` reports the context state and
+`resumeAudio()` can be called from a later gesture. The display owns this
+context and releases it on disposal; `close()` retains it along with the
+completed canvas.
+
+The compiled host accepts `onGraphics` synchronously in direct execution and
+asynchronously in a worker session. Its separate `maxGraphicsRequests` budget
+defaults to 100,000, with an upper bound of 1,000,000. Requests validate their
+operation, argument/result counts and memory ranges before host effects. Worker
+deadlines and cancellation interrupt even a host callback that never resolves.
+The callback's third argument contains an AbortSignal; pass it to
+`display.request` as in the example so a cancelled application also releases
+an outstanding SDL key, audio or event wait. Cancelling an accepted display
+request cancels that display, including queued writes and requests.
+
+## Interactive compiled language surface
+
+Both `wasm32-wasi` and `wasm32-brickwright` support:
+
+- `POINT(x,y)` and `TINT(x,y)`, using the actual SDL palette and pixel state.
+  In the pinned BBCSDL implementation, `TINT` returns packed RGB, with red in
+  the low byte. Coordinate origin and out-of-range behavior come from SDL.
+- `GET`, `GET$`, `INKEY`, and `INKEY$`, including timed waits and negative key
+  state queries. Byte values and the empty `INKEY$` result remain distinct.
+- `MOUSE x,y,b`, `MOUSE ON`, `MOUSE OFF`, and `MOUSE TO`, with the selected
+  browser host's cursor and pointer behavior.
+- `WAIT` and `WAIT n`; `TIME` and `TIME=` retain the existing compiled
+  monotonic-clock behavior.
+- `SOUND c,a,p,d`, `SOUND OFF`, and the fourteen-argument `ENVELOPE` command,
+  through the original BBCSDL synthesizer.
+
+The [ABI contract](docs/compiled-graphics-abi.md) records exact argument
+conversions, evaluation order, result shapes and target restrictions.
+`GRAPHICS_OPERATIONS` and `GRAPHICS_ABI_VERSION` are exported from the browser
+entry and `@crispstrobe/crispbasic/graphics/protocol` for custom producers.
+Ordinary VDU-only modules acquire no graphics imports. The new interactive
+syntax is explicitly refused on targets without this host ABI.
 
 The supplied canvas is the display target even if it has a custom ID or another
 element uses `id="canvas"`. The runtime maps SDL's legacy canvas selector within
@@ -175,14 +220,17 @@ receipts retain output already delivered before termination.
 ## Live and replay boundaries
 
 Replay preserves display commands and their order. It does not preserve the
-original time between commands, keyboard/mouse input, `SOUND`/`ENVELOPE`, file
-operations, or graphics-query results. `POINT`, `TINT`, `WIDTH(string$)` and
-other readback require a two-way graphics interface; they have not been added
-to the compiler by either bridge. The live stream displays output as the
-producer flushes standard I/O and as SDL/browser scheduling permits. It does
-not promise source-level timing, live keyboard/mouse replies, synchronous
-readback, or compiled `SOUND`/`ENVELOPE`. Incomplete or unsupported VDU sequences retain the
-selected SDL host's behavior rather than being rewritten by a new decoder.
+original time between commands, input events, sound, file operations or query
+results. The interactive WASM route supplies the request services above while
+the original compiled application runs. `WIDTH(string$)`, screen-character
+`GET(x,y)` / `GET$(x,y)`, and file `GET$#` remain outside its compiled subset.
+Ordinary `INPUT` still reads the finite input supplied before execution.
+
+Display updates follow standard-I/O flushes and browser scheduling. Every
+interactive request flushes preceding C stdout and waits for earlier SDL
+commands; this preserves observable query order without promising exact
+frame or audio latency. Incomplete or unsupported VDU sequences retain the
+selected SDL host's behavior.
 
 The full web pack still needs HTTP with cross-origin isolation headers. The
 native packs still require their platform libraries and drivers; ARMv7 full
@@ -207,6 +255,8 @@ npm run test:bundle:sdl-native
 npm run test:bundle:sdl-web
 npm run test:sdl-stream
 npm run test:sdl-stream:browser
+npm run test:compiler:graphics
+npm run test:sdl-interaction:browser
 ```
 
 The live browser gate builds actual applications for both WASM targets,
@@ -216,6 +266,11 @@ It also tests every byte value, fragmented commands, ring wrap, input-buffer
 ownership, EOF and lifecycle cleanup. The C transport stress test crosses
 32-bit counter rollover with independent producer and consumer threads.
 
-Missing runtimes fail these execution suites. The session's
-[qualification record](validation/shared-graphics-platforms-20261130/README.md)
+The interactive browser suite additionally compares keyboard/mouse replies,
+`POINT`/`TINT`, timing and nonzero synthesized PCM with direct full SDL BASIC.
+It covers physical Escape during blocked input/waits and cancellation during
+readback and a full sound queue, retaining source and artifact identities.
+
+Missing runtimes fail these execution suites. The
+[current qualification record](validation/compiled-sdl-interaction-20261130/README.md)
 distinguishes completed executions from pending hosted jobs.

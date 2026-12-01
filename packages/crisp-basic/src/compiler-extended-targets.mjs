@@ -7,6 +7,7 @@ import path from 'node:path';
 import {isEmscriptenCommand, resolveNativeTool, resolveToolCommand} from './toolchain-command.mjs';
 
 import {listExtendedCompilerTargets, resolveExtendedCompilerTarget} from './compiler-target-catalog.mjs';
+import {inspectCompiledWasmDeclarations} from './compiled-wasm.mjs';
 export {listExtendedCompilerTargets, resolveExtendedCompilerTarget};
 
 class ExtendedBuildError extends Error {
@@ -102,7 +103,8 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
     for (const item of imports) {
         const allowed = item.kind === 'function' &&
             ((item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
-             (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)));
+             (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)) ||
+             (item.module === 'crispbasic_graphics' && item.name === 'request'));
         if (!allowed) throw new Error(`Unsupported WebAssembly import ${item.module}.${item.name}`);
     }
     const exports = WebAssembly.Module.exports(module);
@@ -135,6 +137,7 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
         cursor = end;
     }
     if (!memoryFound) throw new Error('WebAssembly command must own its fixed linear memory');
+    inspectCompiledWasmDeclarations(view, memoryBytes);
     return {imports, memoryBytes};
 }
 

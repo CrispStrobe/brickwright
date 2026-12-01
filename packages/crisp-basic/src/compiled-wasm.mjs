@@ -4,6 +4,7 @@
 import {prepareTargetSimulation} from './board-targets.mjs';
 import {SimulationHost} from './simulation-host.mjs';
 import {DEFAULT_SIMULATION_REQUESTS, MAX_SIMULATION_REQUESTS, SIMULATION_MODES} from './simulation-protocol.mjs';
+import {DEFAULT_GRAPHICS_REQUESTS, MAX_GRAPHICS_REQUESTS, graphicsOperation, graphicsValues} from './graphics-protocol.mjs';
 
 const PAGE = 65536;
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
@@ -13,6 +14,7 @@ const MAX_ARGUMENTS = 1024;
 const MAX_IOVECS = 65536;
 const errno = Object.freeze({SUCCESS: 0, BADF: 8, FAULT: 21, INVAL: 28, SPIPE: 70});
 const I32 = 0x7f, I64 = 0x7e;
+const graphicsSignature = [[I32, I32, I32, I32, I32], [I32]];
 const signatures = Object.freeze({
     args_get: [[I32, I32], [I32]], args_sizes_get: [[I32, I32], [I32]],
     environ_get: [[I32, I32], [I32]], environ_sizes_get: [[I32, I32], [I32]],
@@ -117,13 +119,14 @@ function argumentBytes(args, env) {
 function allowedImport(item) {
     return item.kind === 'function' &&
         ((item.module === 'wasi_snapshot_preview1' && Object.hasOwn(signatures, item.name)) ||
-         (item.module === 'crispbasic' && Object.hasOwn(simulationImports, item.name)));
+         (item.module === 'crispbasic' && Object.hasOwn(simulationImports, item.name)) ||
+         (item.module === 'crispbasic_graphics' && item.name === 'request'));
 }
 
 // WebAssembly.Module's reflection API omits function signatures and memory
 // limits. For byte input, inspect those declarations before instantiation.
 // Engine validation still validates all code, indices and section structure.
-function inspectBytes(bytes, maxMemoryBytes) {
+export function inspectCompiledWasmDeclarations(bytes, maxMemoryBytes) {
     let position = 8, limit = bytes.length;
     const types = [], functionTypes = [], imports = [];
     let startType, memoryIndex, memoryFound = false;
@@ -207,7 +210,8 @@ function inspectBytes(bytes, maxMemoryBytes) {
     for (const item of imports) {
         if (!allowedImport({...item, kind: 'function'}))
             fail('invalid-import', `Unsupported compiled WASM import ${item.module}.${item.name}`);
-        const expected = item.module === 'wasi_snapshot_preview1' ? signatures[item.name] : simulationImports[item.name]?.signature;
+        const expected = item.module === 'wasi_snapshot_preview1' ? signatures[item.name] :
+            item.module === 'crispbasic_graphics' ? graphicsSignature : simulationImports[item.name]?.signature;
         if (!expected || !same(types[item.type], expected))
             fail('invalid-abi', `Invalid signature for ${item.module}.${item.name}`);
     }
@@ -236,13 +240,20 @@ export async function runCompiledWasm(wasm, options = {}) {
     try {
         if (!plainObject(options)) fail('invalid-options', 'Compiled WASM options must be an object');
         const allowed = ['input', 'args', 'env', 'maxOutputBytes', 'maxMemoryBytes',
-            'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr'];
+            'simulation', 'simulationHost', 'maxSimulationRequests', 'onStdout', 'onStderr',
+            'onGraphics', 'maxGraphicsRequests'];
         if (Object.keys(options).some(key => !allowed.includes(key))) fail('invalid-options', 'Unknown compiled WASM option');
         // Snapshot callbacks before asynchronous compilation. Each callback
         // receives its own bytes, separate from the retained output record.
         const outputCallbacks = [undefined, options.onStdout, options.onStderr];
         if (outputCallbacks.some(callback => callback !== undefined && typeof callback !== 'function'))
             fail('invalid-options', 'onStdout and onStderr must be functions');
+        const onGraphics = options.onGraphics;
+        if (onGraphics !== undefined && typeof onGraphics !== 'function')
+            fail('invalid-options', 'onGraphics must be a function');
+        const graphicsLimit = integer(options.maxGraphicsRequests ?? DEFAULT_GRAPHICS_REQUESTS,
+            1, MAX_GRAPHICS_REQUESTS, 'maxGraphicsRequests');
+        let graphicsRequests = 0;
         const maxOutputBytes = integer(options.maxOutputBytes ?? 1024 * 1024, 0, MAX_BINARY_BYTES, 'maxOutputBytes');
         const maxMemoryBytes = integer(options.maxMemoryBytes ?? MAX_BINARY_BYTES, PAGE, 2 ** 31, 'maxMemoryBytes');
         if (maxMemoryBytes % PAGE) fail('invalid-options', 'maxMemoryBytes must be a multiple of 64 KiB');
@@ -282,7 +293,7 @@ export async function runCompiledWasm(wasm, options = {}) {
             bytes = bytes.slice();
             try { module = await WebAssembly.compile(bytes); }
             catch (error) { fail('invalid-wasm', errorText(error)); }
-            inspectBytes(bytes, maxMemoryBytes);
+            inspectCompiledWasmDeclarations(bytes, maxMemoryBytes);
         }
         const imports = WebAssembly.Module.imports(module);
         for (const item of imports)
@@ -297,6 +308,8 @@ export async function runCompiledWasm(wasm, options = {}) {
             if (typeof host[simulationImports[item.name].method] !== 'function')
                 fail('invalid-simulation', `Simulation host does not implement ${simulationImports[item.name].method}`);
         }
+        if (imports.some(item => item.module === 'crispbasic_graphics') && !onGraphics)
+            fail('missing-graphics', 'Compiled graphics imports require an onGraphics host callback');
         let inputOffset = 0, lastMonotonicMs = 0;
         const closed = new Set();
         const checkMemory = () => {
@@ -470,8 +483,37 @@ export async function runCompiledWasm(wasm, options = {}) {
             }
             return value;
         };
+        const graphics = {request(operation, argsPointer, argsCount, resultPointer, resultCount) {
+            const view = checkMemory();
+            let shape;
+            try { shape = graphicsOperation(operation); }
+            catch (error) { fail('invalid-graphics', errorText(error)); }
+            argsPointer = asU32(argsPointer); resultPointer = asU32(resultPointer);
+            if (argsCount !== shape.argumentsCount || resultCount !== shape.resultsCount ||
+                !range(argsPointer, argsCount * 4, view) || !range(resultPointer, resultCount * 4, view))
+                fail('invalid-graphics', 'Invalid compiled graphics argument/result memory range or count');
+            if (++graphicsRequests > graphicsLimit)
+                fail('graphics-limit', 'Compiled WASM exceeded its graphics request budget');
+            const args = Array.from({length: argsCount}, (_, index) => view.getInt32(argsPointer + index * 4, true));
+            let result;
+            try { result = onGraphics(operation, args); }
+            catch (error) { fail('graphics-callback', `onGraphics: ${errorText(error)}`); }
+            if (result && typeof result.then === 'function') {
+                Promise.resolve(result).catch(() => {});
+                fail('async-graphics', 'Direct compiled graphics callbacks must return synchronously; use a worker session for asynchronous hosts');
+            }
+            try { result = graphicsValues(result, resultCount, 'graphics results'); }
+            catch (error) { fail('invalid-graphics', errorText(error)); }
+            // A callback may grow a caller-validated module's memory. Refresh
+            // the view before committing any result, including aliased ranges.
+            const destination = checkMemory();
+            for (let index = 0; index < resultCount; ++index)
+                destination.setInt32(resultPointer + index * 4, result[index], true);
+            return 0;
+        }};
         let instance;
-        try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi, crispbasic: callbacks}); }
+        try { instance = await WebAssembly.instantiate(module, {wasi_snapshot_preview1: wasi,
+            crispbasic: callbacks, crispbasic_graphics: graphics}); }
         catch (error) {
             if (error instanceof CompiledWasmError) throw error;
             fail(error instanceof WebAssembly.RuntimeError ? 'wasm-trap' : 'invalid-abi', errorText(error));
