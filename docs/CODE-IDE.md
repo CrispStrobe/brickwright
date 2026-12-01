@@ -7,6 +7,36 @@ its revisions and qualification. The existing
 and [runtime plan](CODE-RUNTIME-AND-GAME-EXPORT.md) retain their acceptance gates.
 An editor language, a compiler target and a debug capability are separate facts.
 
+## Using the first slice
+
+Select the language, machine and existing Run profile above the editor. After
+that route starts a supported machine, Code shows the same session's state and
+enables only its supported commands. Use **Open debugger** for memory, history
+and the existing advanced views. A machine started separately is offered as
+**Control this machine** so that attaching is explicit.
+
+Find, Replace and Go to line use the editor's actual document and selection.
+Keyboard execution commands apply while focus is in the visible source editor:
+
+| Key | Action |
+| --- | --- |
+| F5 | Continue a paused session, or use the selected safe Run action when idle. It does not recompile a running machine or implicitly deploy hardware. |
+| Shift+F5 | Stop the active owned runtime when it provides cancellation. |
+| F10 | Step over when supported; otherwise use the selected supported step size. |
+| F11 / Shift+F11 | Selected step / step out, only when advertised by the paused session. |
+
+**Inspect** captures bounded register/variable values while paused. Continue,
+stepping, source revision changes and owner replacement invalidate the displayed
+capture; Inspect again to refresh. Machine instruction steps do not highlight
+an authored source line without a map. Generated micro:bit Python line steps
+state that the authored-source map is absent. Host workers retain their Stop
+owner, and a legacy main-thread route without interruption does not gain a
+working Stop button merely from the new UI.
+
+**Targets** shows existing Run routes and a separate compiler target catalog.
+Catalog-only and source-export rows remain explicit. Opening it does not fetch
+a toolchain or start a program.
+
 ## Shared architecture
 
 | Responsibility | Owner and contract |

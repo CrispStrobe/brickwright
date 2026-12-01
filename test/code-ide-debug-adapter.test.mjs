@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {createCodeDebugAdapter} from '../overlay/scratch-gui/src/lib/code-ide-debug-adapter.js';
-import {createCodeIdeSession} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
+import {createCodeIdeSession, codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
+import {createRunnerOwnership} from '../overlay/scratch-gui/src/lib/bw-debug/runner-ownership.js';
 
 const runnerSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/lib/bw-debug/debug-runner.js', import.meta.url), 'utf8');
@@ -150,4 +151,83 @@ test('a stale route or replaced owner cannot touch the panel or runner', async (
     assert.equal((await f.bridge.command(f.handle.generation, 'stop', f.route)).code, 'stale-session');
     assert.deepEqual(f.calls, []);
     assert.equal(replacement.isCurrent(), true);
+});
+
+// Exercise the real panel's media delivery and runner registration, replacing
+// only its lazy engine import. The small Z80 image avoids unrelated firmware,
+// video and browser UI assets while retaining both route-identity boundaries.
+const panelSource = readFileSync(new URL(
+    '../overlay/scratch-gui/src/components/tw-pseudocode/debug-panel.jsx', import.meta.url), 'utf8');
+const bootFromMedia = new Function(`return async function (e) ${scopeAfter(panelSource, 'async _bootFromMedia (e)')}`)();
+const createRunnerBody = scopeAfter(panelSource, 'async _createRunner (claim)').replace(
+    /await import\(\s*\/\* webpackChunkName: "bw-debug" \*\/ '\.\.\/\.\.\/lib\/bw-debug\/debug-runner\.js'\)/,
+    'await createRunnerModule()');
+assert.doesNotMatch(createRunnerBody, /await import\(/, 'the engine import must be replaced explicitly');
+
+function panelFixture () {
+    const vm = {runtime: {bwCodeRunRoute: {}}};
+    const panel = {
+        props: {vm},
+        state: {kind: 'z80', ui: {phase: 'idle'}},
+        _runnerOwnership: createRunnerOwnership(),
+        setState (change, done) { Object.assign(this.state, change); done?.(); },
+        _ownsCodeMedia: new Function('detail', scopeAfter(panelSource, '_ownsCodeMedia (detail)')),
+        _teardownRunner () {
+            this._runnerOwnership.release();
+            this._ideDebug?.release();
+            this._ideDebug = null;
+            this._runnerPromise = null;
+        },
+        _mountGuestTerminal () {},
+        _updateHddDownloadSession () {},
+        runner () {
+            if (!this._runnerPromise) this._runnerPromise = this._createRunner(this._runnerOwnership.claim());
+            return this._runnerPromise;
+        },
+        _bootFromMedia: bootFromMedia
+    };
+    const createRunnerModule = () => ({createDebugRunner: options => {
+        let current = {phase: 'ready', session: {}, capabilities: {steps: ['insn']}};
+        return {state: () => current, setFirmware () {},
+            start ({paused}) {
+                current = {...current, phase: paused ? 'paused' : 'running'};
+                options.onChange(current);
+                return {accepted: true};
+            }};
+    }});
+    panel._createRunner = new Function('createRunnerModule', 'ReactDOM', 'codeIdeSessionFor', 'createCodeDebugAdapter',
+        `return async function (claim) ${createRunnerBody}`)(createRunnerModule,
+        {unstable_batchedUpdates: action => action()}, codeIdeSessionFor, createCodeDebugAdapter);
+    return {panel, vm, bridge: codeIdeSessionFor(vm)};
+}
+
+test('real media delivery preserves the exact Code route into the published runner', async () => {
+    const {panel, vm, bridge} = panelFixture();
+    const route = vm.runtime.bwCodeRunRoute;
+    const detail = {bytes: Uint8Array.of(0x18, 0xfe), kind: 'z80', slotId: 'rom', codeRoute: route, startPaused: true};
+    assert.equal(await panel._bootFromMedia({detail}), true);
+    assert.equal(panel._bootMedia.codeRoute, route, 'route identity must not be reduced to a Boolean');
+    assert.equal(bridge.read().route, route);
+    assert.equal(bridge.read().phase, 'paused');
+    assert.deepEqual(bridge.read().steps, ['insn']);
+});
+
+test('unrelated media cannot inherit the prior Code firmware route', async () => {
+    const {panel, vm, bridge} = panelFixture();
+    panel._userFirmware = {name: 'former-code.hex'};
+    panel._codeFirmwareRoute = vm.runtime.bwCodeRunRoute;
+    await panel._bootFromMedia({detail: {bytes: Uint8Array.of(0x18, 0xfe), kind: 'z80', slotId: 'rom'}});
+    assert.equal(bridge.read().route, null);
+    assert.equal(bridge.read().attached, true);
+});
+
+test('firmware route is captured only when its matching firmware is the execution input', async () => {
+    const {panel, vm, bridge} = panelFixture();
+    panel._codeFirmwareRoute = vm.runtime.bwCodeRunRoute;
+    await panel.runner();
+    assert.equal(bridge.read().route, null, 'a stale route without firmware does not own project blocks');
+    panel._teardownRunner();
+    panel._userFirmware = {name: 'code.hex'};
+    await panel.runner();
+    assert.equal(bridge.read().route, vm.runtime.bwCodeRunRoute);
 });

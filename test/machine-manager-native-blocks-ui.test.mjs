@@ -614,6 +614,69 @@ test('an HTTPS media manifest resolves relative ROM paths in the supplied reposi
     }
 });
 
+for (const action of ['close', 'edit']) {
+    test(`an HTTPS import is discarded after a Machines ${action}`, async t => {
+        const MachineManager = await loadManager();
+        const store = createMemoryMachineStore();
+        let finish;
+        let signal;
+        t.mock.method(globalThis, 'fetch', (_url, options) => {
+            signal = options.signal;
+            return new Promise(resolve => {
+                finish = () => resolve(Response.json({machine: 'z80', slots: {rom: 'hello.rom'}}));
+            });
+        });
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {store, locale: 'en', onClose() {}}));
+        });
+        try {
+            const input = renderer.root.findByProps({'data-testid': 'bw-mm-import-text'});
+            const edit = value => act(() => input.props.onChange({target: {value}}));
+            edit('https://example.test/brickwright-media.json');
+            let pending;
+            act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-import'}).props.onClick(); });
+            if (action === 'close') act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+            else edit('{"title":"Another machine"}');
+            await act(async () => { finish(); await pending; });
+            assert.equal((await store.list()).length, 0);
+            assert.equal(signal?.aborted, true);
+            if (action === 'edit') assert.equal(input.props.value, '{"title":"Another machine"}');
+        } finally {
+            renderer.unmount();
+        }
+    });
+}
+
+for (const outcome of ['success', 'failure']) {
+    test(`an older machine-list ${outcome} leaves the newer import visible`, async () => {
+        const MachineManager = await loadManager();
+        const memory = createMemoryMachineStore();
+        let settleInitial;
+        const initial = new Promise((resolve, reject) => {
+            settleInitial = () => outcome === 'success' ? resolve([]) : reject(new Error('Old read failed'));
+        });
+        let reads = 0;
+        const store = {...memory, list: () => reads++ === 0 ? initial : memory.list()};
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {store, locale: 'en', preferredMachine: 'z80'}));
+        });
+        try {
+            const text = JSON.stringify({title: 'Imported Z80', machine: 'z80', slots: {rom: 'hello.rom'}});
+            act(() => renderer.root.findByProps({'data-testid': 'bw-mm-import-text'}).props.onChange({target: {value: text}}));
+            await act(async () => renderer.root.findByProps({'data-testid': 'bw-mm-import'}).props.onClick());
+            const savedRows = () => renderer.root.findAllByProps({'data-testid': 'bw-mm-row'}).length;
+            assert.equal(savedRows(), 1);
+            await act(async () => { settleInitial(); });
+            assert.equal(savedRows(), 1);
+            assert.equal(renderer.root.findByProps({'data-testid': 'bw-mm-status'}).props.children, 'Imported.');
+        } finally {
+            renderer.unmount();
+        }
+    });
+}
+
 test('firmware browsing filters machine-specific media, searches wired presets and opens on the current board', async () => {
     const MachineManager = await loadManager();
     const store = createMemoryMachineStore();

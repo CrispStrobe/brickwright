@@ -277,6 +277,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [launching, setLaunching] = React.useState(null);
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
+    const importRequest = React.useRef(null);
+    React.useEffect(() => () => importRequest.current?.abort(), []);
     const [localDisk, setLocalDisk] = React.useState(null);
     const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
@@ -287,27 +289,42 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     React.useEffect(() => () => mediaLaunch.current?.abort(), []);
-    const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false});
+    const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false,request:null});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
-        return () => {owner.mounted = false; owner.epoch = {};};
+        return () => {
+            owner.mounted = false;
+            owner.epoch = {};
+            owner.request?.abort();
+        };
     }, []);
     const [freeMedia, setFreeMedia] = React.useState({});
     const [freeNativeBlocks, setFreeNativeBlocks] = React.useState(false);
     const t = k => tr(locale, k);
     const kim = key => kim1T(locale, key);
 
+    const listRequest = React.useRef(null);
     const refresh = React.useCallback(async () => {
-        try { setMachines(await store.list()); }
-        catch (e) { setStatus(`${e.message}`); }
+        const request = {};
+        listRequest.current = request;
+        try {
+            const updatedMachines = await store.list();
+            if (listRequest.current === request) setMachines(updatedMachines);
+        } catch (error) {
+            if (listRequest.current === request) setStatus(error.message);
+        }
     }, [store]);
 
-    React.useEffect(() => { refresh(); }, [refresh]);
+    React.useEffect(() => {
+        refresh();
+        return () => { listRequest.current = null; };
+    }, [refresh]);
 
     const invalidateDosPackage = () => {
         const owner = dosPackageOwner.current;
         const pending = owner.busy;
         owner.epoch = {}; owner.busy = false;
+        owner.request?.abort();
         if (owner.mounted) {
             setDosPackageBusy(false);
             if (pending) setStatus('DOS package cancelled by another action');
@@ -315,6 +332,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     };
     const closeManager = event => {
         invalidateDosPackage();
+        importRequest.current?.abort();
         mediaLaunch.current?.abort();
         controllerRequest.current = null;
         if (onClose) onClose(event);
@@ -358,6 +376,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const owner = dosPackageOwner.current;
         if (!owner.mounted) return;
         owner.epoch = {}; owner.file = file; owner.busy = false;
+        owner.request?.abort();
         setDosPackageFile(file); setDosPackageBusy(false);
         setStatus(file ? `Selected DOS package: ${file.name}` : '');
     };
@@ -365,6 +384,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const owner = dosPackageOwner.current, file = owner.file, epoch = owner.epoch;
         if (!owner.mounted || owner.busy || !file) return;
         const current = () => owner.mounted && owner.epoch === epoch && owner.file === file;
+        const request = new AbortController();
+        owner.request = request;
         owner.busy = true; setDosPackageBusy(true);
         setStatus('Checking bounded STORED DOS package…');
         try {
@@ -376,18 +397,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const selected = localDosPackage(entries);
             setStatus(`DOS package: ${selected.selectedConfig} → ${selected.selectedImage}`);
             if (typeof onRun !== 'function') throw new Error('DOS package: machine runner unavailable');
-            await onRun(selected.config, {fetcher: async ref => {
+            const result = await onRun(selected.config, {signal: request.signal, fetcher: async ref => {
                 if (!current()) throw new Error('DOS package selection changed');
                 if (ref.url !== 'local-media:disk') throw new Error('DOS package: no unselected media or network fallback');
                 return {bytes:selected.bytes};
             }});
-            if (!current()) return;
-            if (onClose) onClose();
+            if (!current() || result === false || result?.mode === 'cancelled') return;
         } catch (error) {
             if (current()) setStatus(error.message || String(error));
+            return;
         } finally {
+            if (owner.request === request) owner.request = null;
             if (current()) {owner.busy = false; setDosPackageBusy(false);}
         }
+        onClose?.();
     };
     const runBios = async () => {
         try {
@@ -546,6 +569,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const doImport = async () => {
         const src = text.trim();
         if (!src) return;
+        importRequest.current?.abort();
+        const request = new AbortController();
+        importRequest.current = request;
+        const {signal} = request;
         try {
             let cfg;
             if (/^https:\/\//i.test(src)) {
@@ -554,7 +581,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 if (!url.pathname.endsWith('/brickwright-media.json') || url.username || url.password) {
                     throw new Error('Use an HTTPS URL for a brickwright-media.json manifest.');
                 }
-                cfg = fromMediaManifest(await readMediaManifest(url), {source: url.href, baseUrl: new URL('.', url).href});
+                const manifest = await readMediaManifest(url, {signal});
+                signal.throwIfAborted();
+                cfg = fromMediaManifest(manifest, {source: url.href, baseUrl: new URL('.', url).href});
             } else if (/\[(dosbox|cpu|autoexec)\]/i.test(src)) {
                 cfg = fromDosboxConf(src);
             } else {
@@ -567,9 +596,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const v = validateMachineConfig(cfg);
             if (!v.ok) { setStatus(t('badImport') + v.errors.join('; ')); return; }
             await store.put(cfg);
+            signal.throwIfAborted();
             setOpenGroups(current => ({...current, [cfg.machine]: true}));
             setText(''); setStatus(t('imported')); await refresh();
-        } catch (e) { setStatus(t('badImport') + e.message); }
+        } catch (error) {
+            if (!signal.aborted) setStatus(t('badImport') + error.message);
+        } finally {
+            if (importRequest.current === request) importRequest.current = null;
+        }
     };
 
     const doExport = async () => {
@@ -1155,7 +1189,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
 
                 <div style={{borderTop: '1px solid #e2e8f0', padding: '8px 16px'}}>
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
-                        rows={1} value={text} onChange={e => setText(e.target.value)}
+                        rows={1} value={text} onChange={e => {
+                            importRequest.current?.abort();
+                            setText(e.target.value);
+                        }}
                         placeholder={showLocal386 ? t('importL') : 'Paste a manifest URL or machine JSON'} data-testid="bw-mm-import-text"
                         style={{width: '100%', minHeight: 32, maxHeight: 140, marginTop: 2, fontFamily: 'monospace',
                             fontSize: 11, borderRadius: 6, border: '1px solid #cbd5e1', padding: 6,

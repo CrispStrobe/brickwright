@@ -76,6 +76,16 @@ test('either committed debugger UI copy triggers the focused debugger lane', () 
         'packages/scratch-gui/src/components/tw-pseudocode/debug-*.jsx',
         'overlay/scratch-gui/src/lib/bw-debug/**',
         'packages/scratch-gui/src/lib/bw-debug/**',
+        ...['overlay', 'packages'].flatMap(tree => [
+            `${tree}/scratch-gui/src/lib/code-ide-*.js`,
+            `${tree}/scratch-gui/src/lib/code-editor-state.js`,
+            `${tree}/scratch-gui/src/lib/codemirror-editor.jsx`,
+            `${tree}/scratch-gui/src/components/tw-pseudocode/code-ide-toolbar.jsx`,
+            `${tree}/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx`,
+            `${tree}/scratch-gui/src/components/tw-pseudocode/microbit-sim-pane.jsx`
+        ]),
+        'test/code-ide-*.test.mjs', 'test/code-editor-state.test.mjs',
+        'test/codemirror-*.test.mjs', 'test/microbit-code-ide.test.mjs',
         'test/workflow-trigger-coverage.test.mjs'
     ]);
 });

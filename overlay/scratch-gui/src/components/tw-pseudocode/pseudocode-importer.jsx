@@ -1446,7 +1446,7 @@ class PseudocodeImporter extends React.Component {
             codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
             ideSnapshot: null, ideAttachedGeneration: null, ideAttachedRoute: null, ideAttachedVm: null,
             ideCursor: null, ideEditorReady: false, ideStepKind: null,
-            ideInspection: null, ideError: '', ideHighlightedLine: null, ideHighlightIdentity: null,
+            ideInspection: null, ideInspectionIdentity: null, ideError: '', ideHighlightedLine: null, ideHighlightIdentity: null,
             // Hardware-extension codegen options (see reference/runtime-drivers.md): the emitted
             // driver (shim / remote / on-brick), plus async/await and event-hat switches.
             driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic',
@@ -9001,12 +9001,15 @@ ${document.code}` : document.code;
         const snapshot = session?.read();
         if (!snapshot || !this.codeIdeConnected(snapshot)) return;
         const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        const source = this.ideEditorIdentity();
         const result = await session.inspect(snapshot.generation);
         const ownsResult = () => !this._unmounted && this._ideSession === session &&
             session.read().generation === snapshot.generation && session.read().canInspect &&
-            this.props.vm?.runtime?.bwCodeRunRoute === route && this.codeIdeConnected(session.read());
+            this.props.vm?.runtime?.bwCodeRunRoute === route && this.codeIdeConnected(session.read()) &&
+            this.ideEditorIdentity() === source;
         if (!ownsResult()) return;
         this.setState(() => ownsResult() ? {ideInspection: result.accepted ? result.value : null,
+            ideInspectionIdentity: result.accepted ? source : null,
             ideError: result.accepted ? '' : result.reason || result.code} : null);
     };
 
@@ -9062,7 +9065,9 @@ ${document.code}` : document.code;
         return <CodeIdeToolbar locale={this.props.locale} snapshot={snapshot} connected={connected}
             canAttach={Boolean(snapshot?.attached && !connected && !this.codeIdeHostRunLabel())}
             onAttach={this.attachCodeIde} onCommand={this.codeIdeCommand} onInspect={this.inspectCodeIde}
-            onOpenDebugger={() => showCircuitDebugger()} inspection={connected && snapshot.canInspect ? this.state.ideInspection : null}
+            onOpenDebugger={() => showCircuitDebugger()}
+            inspection={connected && snapshot.canInspect && this.state.ideInspectionIdentity === this.ideEditorIdentity() ?
+                this.state.ideInspection : null}
             error={this.state.ideError} cursor={this.state.ideCursor}
             onEditorCommand={command => this._cmEditor?.runCommand(command)}
             editorReady={this.state.ideEditorReady} readOnly={readOnly} summary={this._ideSummary}

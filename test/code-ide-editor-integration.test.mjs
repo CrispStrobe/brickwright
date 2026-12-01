@@ -57,7 +57,8 @@ function fixture ({vm = {runtime: {bwCodeRunRoute: {}}}, state = {}, policy = {r
     editor.props = {vm, locale: 'en', isVisible: true};
     editor.state = {lang: 'basic', basicProfile: 'bbc', pythonRunProfile: null, buffers: {basic: 'PRINT 1'},
         asmMode: 'source', codeDocument: {}, ideSnapshot: null, ideAttachedGeneration: null,
-        ideAttachedRoute: null, ideInspection: null, ideError: '', ideStepKind: null,
+        ideAttachedRoute: null, ideAttachedVm: null, ideInspection: null, ideInspectionIdentity: null,
+        ideError: '', ideStepKind: null,
         ideEditorReady: false, ideCursor: null, ideHighlightedLine: null, ideHighlightIdentity: null, ...state};
     editor._unmounted = false;
     editor.setState = update => {
@@ -98,6 +99,10 @@ const key = (name, overrides = {}) => ({key: name, target: {closest: () => true}
 test('the actual editor controls its captured route and requires explicit attachment to another machine', async () => {
     const f = fixture(), {editor} = f;
     try {
+        editor.syncCodeRunRoute();
+        const selectedRoute = editor.props.vm.runtime.bwCodeRunRoute;
+        editor.syncCodeRunRoute();
+        assert.equal(editor.props.vm.runtime.bwCodeRunRoute, selectedRoute, 'an unchanged selection retains route identity');
         const own = machine(editor.props.vm);
         assert.equal(editor.codeIdeConnected(), true);
         assert.equal(await editor.codeIdeCommand('step:insn'), true);
@@ -110,7 +115,9 @@ test('the actual editor controls its captured route and requires explicit attach
         assert.equal(editor.codeIdeConnected(), true);
         assert.equal(await editor.codeIdeCommand('step:insn'), true);
         assert.deepEqual(other.calls, ['step:insn']);
-        editor.props.vm.runtime.bwCodeRunRoute = {};
+        editor.setState({lang: 'python'});
+        editor.syncCodeRunRoute();
+        assert.notEqual(editor.props.vm.runtime.bwCodeRunRoute, selectedRoute);
         assert.equal(editor.codeIdeConnected(), false, 'changing the selected Code route revokes manual attachment');
         assert.equal(await editor.codeIdeCommand('stop'), false);
         const replacement = machine(editor.props.vm, {route: {}});
@@ -141,6 +148,34 @@ test('manual attachment and inspection cannot cross VM identity even when genera
         assert.equal(editor.codeIdeConnected(), false);
         assert.equal(editor.state.ideInspection, null);
     } finally { f.close(); }
+});
+
+test('queued subscriber state updates cannot outlive their VM binding or the editor', () => {
+    const first = {runtime: {bwCodeRunRoute: {}}}, second = {runtime: {bwCodeRunRoute: {}}};
+    const f = fixture({vm: first}), {editor} = f;
+    try {
+        const a = machine(first, {target: 'first'}), b = machine(second, {target: 'second'});
+        const applyState = editor.setState, queued = [];
+        editor.setState = update => queued.push(update);
+        a.set({phase: 'running'});
+        assert.equal(queued.length, 1, 'a React state update is pending');
+        const oldUpdate = queued.shift(), stateBeforeRebind = editor.state;
+        editor.props = {...editor.props, vm: second};
+        editor.bindCodeIde();
+        applyState(oldUpdate);
+        assert.equal(editor.state, stateBeforeRebind, 'the old binding returns no patch when React evaluates it later');
+        queued.splice(0).forEach(applyState);
+        assert.equal(editor.state.ideSnapshot.target, 'second');
+        assert.equal(editor.state.ideSnapshot.phase, 'paused');
+        a.set({phase: 'error', message: 'old owner'});
+        assert.equal(queued.length, 0, 'unsubscription blocks new old-VM notifications');
+        b.set({phase: 'running'});
+        assert.equal(queued.length, 1);
+        const stateBeforeUnmount = editor.state;
+        f.close();
+        queued.splice(0).forEach(applyState);
+        assert.equal(editor.state, stateBeforeUnmount, 'an already queued callback cannot update an unmounted editor');
+    } finally { if (!editor._unmounted) f.close(); }
 });
 
 test('host workers take priority over machine controls and Shift+F5 stops the host owner', async () => {
@@ -219,6 +254,44 @@ test('inspection uses paused values and drops late results after a host run star
     } finally { f.close(); }
 });
 
+test('paused inspection follows source revisions while cursor movement preserves visible values', async () => {
+    const f = fixture(), {editor} = f;
+    try {
+        let next = {registers: {pc: 256}, variables: [{name: 'counter', value: 7}]};
+        machine(editor.props.vm, {inspect: () => next});
+        await editor.inspectCodeIde();
+        assert.deepEqual(editor.renderCodeIde(false).props.inspection, next);
+        editor.onCodeIdeCursor({line: 1, column: 2, lines: 1, selectedChars: 0});
+        assert.deepEqual(editor.renderCodeIde(false).props.inspection, next, 'cursor movement does not revise the source');
+        editor.setState({buffers: {basic: 'PRINT 2'}});
+        assert.equal(editor.renderCodeIde(false).props.inspection, null, 'old paused values must disappear after a source edit');
+        editor.setState({buffers: {basic: 'PRINT 1'}});
+        assert.equal(editor.renderCodeIde(false).props.inspection, null, 'restoring old text must not revive its inspection');
+        next = {registers: {pc: 257}, variables: [{name: 'counter', value: 8}]};
+        await editor.inspectCodeIde();
+        assert.deepEqual(editor.renderCodeIde(false).props.inspection, next, 'an explicit new inspection binds to the current source revision');
+    } finally { f.close(); }
+});
+
+test('pending inspection cannot publish after authored source is edited and reverted on the same route', async () => {
+    const f = fixture(), {editor} = f, completion = deferred();
+    try {
+        const m = machine(editor.props.vm, {inspect: () => completion.promise});
+        const route = editor.props.vm.runtime.bwCodeRunRoute;
+        const inspecting = editor.inspectCodeIde();
+        editor.setState({buffers: {basic: 'PRINT 2'}});
+        editor.renderCodeIde(false);
+        editor.setState({buffers: {basic: 'PRINT 1'}});
+        editor.renderCodeIde(false);
+        assert.equal(editor.props.vm.runtime.bwCodeRunRoute, route);
+        assert.equal(m.session.read().canInspect, true, 'the paused execution owner itself has not changed');
+        completion.resolve({registers: {pc: 256}});
+        await inspecting;
+        assert.equal(editor.state.ideInspection, null, 'a stale async result must not be stored for the revised source');
+        assert.equal(editor.renderCodeIde(false).props.inspection, null);
+    } finally { completion.resolve(null); f.close(); }
+});
+
 test('keyboard commands respect editor focus, modifiers, capability and the committed Run route', async () => {
     const f = fixture(), {editor} = f;
     try {
@@ -266,6 +339,34 @@ test('keyboard commands respect editor focus, modifiers, capability and the comm
         assert.equal(explicit.prevents, 0);
         assert.equal(runs, 1, 'physical/deployment actions still require their explicit control');
     } finally { f.close(); }
+});
+
+test('F5 cannot restart an active connected machine or bypass its pending command', async () => {
+    const f = fixture(), {editor} = f, completion = deferred();
+    try {
+        let runs = 0;
+        editor._committedCodeRun = {language: 'basic', device: null,
+            choice: {id: 'real-run', disabled: false, action: () => runs++}};
+        const m = machine(editor.props.vm, {execute: () => completion.promise});
+        for (const phase of ['building', 'attaching', 'running', 'stepping', 'paused']) {
+            m.set({phase, controls: {pause: true, continue: false, stop: true}});
+            assert.equal(editor.codeIdeConnected(), true);
+            const event = key('F5');
+            editor.onCodeIdeKeyDown(event);
+            assert.equal(event.prevents, 0, `${phase} has no available Continue command`);
+            assert.equal(runs, 0, `${phase} must not fall through to a fresh Run action`);
+        }
+        m.set({phase: 'paused', controls: {pause: true, continue: true, stop: true}});
+        const stepping = editor.codeIdeCommand('step:insn');
+        assert.equal(m.session.read().pending, true);
+        const pending = key('F5');
+        editor.onCodeIdeKeyDown(pending);
+        assert.equal(pending.prevents, 0);
+        assert.equal(runs, 0, 'the command owner must finish before another Run can start');
+        assert.deepEqual(m.calls, ['step:insn']);
+        completion.resolve({accepted: true});
+        assert.equal(await stepping, true);
+    } finally { completion.resolve({accepted: false}); f.close(); }
 });
 
 test('source identity tracks revisions and cannot revive an old highlight after edit-and-revert', () => {

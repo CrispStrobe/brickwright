@@ -4,6 +4,8 @@
   "bw-matrix-schema.test.mjs",
   "bw-matrix-conformance.test.mjs",
   "bw-matrix-doc.test.mjs",
+  "code-editor-state.test.mjs",
+  "code-ide-session.test.mjs",
   "connection-modal-attribution.test.mjs",
   "gearmotor-slug-closeout.test.mjs",
   "i8086-absent-hardware.test.mjs",
