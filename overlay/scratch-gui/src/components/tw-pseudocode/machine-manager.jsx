@@ -303,12 +303,22 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const t = k => tr(locale, k);
     const kim = key => kim1T(locale, key);
 
+    const listRequest = React.useRef(null);
     const refresh = React.useCallback(async () => {
-        try { setMachines(await store.list()); }
-        catch (e) { setStatus(`${e.message}`); }
+        const request = {};
+        listRequest.current = request;
+        try {
+            const updatedMachines = await store.list();
+            if (listRequest.current === request) setMachines(updatedMachines);
+        } catch (error) {
+            if (listRequest.current === request) setStatus(error.message);
+        }
     }, [store]);
 
-    React.useEffect(() => { refresh(); }, [refresh]);
+    React.useEffect(() => {
+        refresh();
+        return () => { listRequest.current = null; };
+    }, [refresh]);
 
     const invalidateDosPackage = () => {
         const owner = dosPackageOwner.current;
