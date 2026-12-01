@@ -2949,9 +2949,9 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
             // Bound the 8086's work inside one browser callback. The session
             // carries unspent PROGRAM time forward, so this protects input and
             // paint latency without changing timer/wait semantics.
-            ...((targetKind === 'i8086' || bootMedia?.machinePreset === 'xv6-4m') ?
-                {wallBudgetMs: 8, maxQuantumNs: 1_000_000,
+            ...(targetKind === 'i8086' ? {wallBudgetMs: 8, maxQuantumNs: 1_000_000,
                 ...(bootMedia?.dosFastStart ? {speed: 16} : {})} : {}),
+            ...(bootMedia?.machinePreset === 'xv6-4m' ? {wallBudgetMs: 8, maxQuantumNs: 1_000_000} : {}),
             // createDebugSession reports through onChange ONLY. This bench
             // once passed onHalt/onRun, which the session never calls: a
             // breakpoint hit halted the target and stopped the pump, but no
