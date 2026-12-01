@@ -16,7 +16,7 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {packageSourceRoot} from './helpers/package-source.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
-import {asmTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-asm/assemble-route.js';
+import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 
 // Inspect the actual JSX button, including its enclosing availability condition.
 // The menu and toolbar share a renderer; evaluate both IDs and the real gate
@@ -49,13 +49,14 @@ function renderedRunButton (source, handler) {
     assert.ok(button.node.start >= condition.node.consequent.start &&
         button.node.end <= condition.node.consequent.end, handler + ': button belongs in the admitted branch');
     const gate = condition.node.test;
-    const offered = new Function('asmTargetForDevice',
-        'return function () { return (' + source.slice(gate.start, gate.end) + '); };')(asmTargetForDevice);
+    const offered = new Function('hasCProfile', 'return (' + source.slice(gate.start, gate.end) + ');');
     return {
         testId: readId,
-        offered: (lang, device, libraryProgram = null) => Boolean(offered.call({
-            state: {lang, libraryProgram}, currentDevice: () => device
-        }))
+        offered: (lang, device, libraryProgram = null, remoteToolchains = true) => {
+            const profiles = lang === 'c' ? codeLanguageRoutes('c', device, {remoteToolchains}) : [];
+            const hasCProfile = id => profiles.some(profile => profile.id === id && profile.available !== false);
+            return Boolean(offered.call({state: {lang, libraryProgram}}, hasCProfile));
+        }
     };
 }
 
@@ -105,6 +106,7 @@ test('the C tab offers ▶ Run C on Z80, compiled by the one hosted compile', ()
             assert.equal(button.offered(lang, device), false, device + ': wrong source language ' + lang);
         }
     }
+    assert.equal(button.offered('c', 'z80', null, false), false, 'SDCC needs the hosted-toolchain profile');
     for (const device of [null, 'i8086', 'pico', 'z80-extra']) {
         assert.equal(button.offered('c', device), false, String(device) + ': not a Z80 target');
     }
