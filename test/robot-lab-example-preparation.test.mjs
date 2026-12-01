@@ -54,6 +54,31 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
+    test(`a Robot Lab route change preserves the ${outcome}`, () => {
+        const start = source.indexOf('    setRoute (');
+        const code = source.slice(start, source.indexOf('\n    /**', start));
+        const setRoute = new Function(`return ({${code}}).setRoute;`)();
+        const reloaded = [];
+        let finish;
+        const pane = {
+            opened: {text: 'original model', name: 'original.ldr'},
+            state: {route: 'scratch', shipped: 'original'},
+            setState(update, callback) { Object.assign(this.state, update); finish = callback; },
+            openText: (...args) => { reloaded.push(args); }
+        };
+        setRoute.call(pane, 'firmware');
+        if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
+        if (outcome === 'newer model') {
+            pane.opened = {text: 'new model', name: 'new.ldr'};
+            pane.state.shipped = 'new';
+        }
+        if (outcome === 'newer route') pane.state.route = 'scratch';
+        finish();
+        assert.deepEqual(reloaded, outcome === 'current model' ? [['original model', 'original.ldr', 'original']] : []);
+    });
+}
+
 for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current scene']) {
     test(`a Robot Lab mat change keeps a ${outcome} intact`, async () => {
         const start = source.indexOf('    async setMat (');
