@@ -85,6 +85,21 @@ const assignmentAt = (tokens, index) => {
     return tokens[at]?.value === '=' ? at : -1;
 };
 
+const onUsesAckDispatch = tokens => {
+    let depth = 0;
+    for (let index = 1; index < tokens.length; index++) {
+        const value = tokens[index].value;
+        if (value === '(') depth++;
+        else if (value === ')') depth--;
+        if (depth !== 0) continue;
+        // A BBC ON ... PROC may have an ELSE GOTO/GOSUB fallback. It must
+        // not turn the preceding PROC dispatch into an ACK selector.
+        if (value === 'ELSE') return false;
+        if (/^GO(?:TO|SUB)(?:\d|$)/.test(value)) return true;
+    }
+    return false;
+};
+
 export function ackBasicSourceDiagnostic (source, {filename = 'editor.bas'} = {}) {
     const rows = statements(source);
     const ownFunctions = new Set();
@@ -99,8 +114,7 @@ export function ackBasicSourceDiagnostic (source, {filename = 'editor.bas'} = {}
         // ACK's ON ... GOTO/GOSUB selectors may use PROC-prefixed variables.
         // Their expression syntax remains the compiler's responsibility;
         // they are distinct from BBC's ON ... PROC dispatch list.
-        const onProcedures = tokens[0]?.value === 'ON' &&
-            !tokens.some(token => ['GOTO', 'GOSUB'].includes(token.value));
+        const onProcedures = tokens[0]?.value === 'ON' && !onUsesAckDispatch(tokens);
         for (let index = 0; index < tokens.length; index++) {
             const token = tokens[index];
             const previous = tokens[index - 1]?.value;

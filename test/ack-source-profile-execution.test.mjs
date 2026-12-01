@@ -40,7 +40,9 @@ test('legal ACK PROC-prefixed arrays and ON selectors execute after profile admi
         ['THEN matrix assignment', '10 DIM PROCvalue$(1,2)\n20 IF 1 THEN PROCvalue$(1,2)="MATRIX"\n30 PRINT PROCvalue$(1,2)\n40 END\n',
             'MATRIX\r\n'],
         ['ON selector', '10 PROCvalue%=1\n20 ON PROCvalue% GOTO 50,60\n30 PRINT "FAIL"\n40 END\n50 PRINT "ON ARRAY NAME":END\n60 PRINT "FAIL":END\n',
-            'ON ARRAY NAME\r\n']
+            'ON ARRAY NAME\r\n'],
+        ['compact ON selector', '10 PROCvalue%=0\n20 ON 1+PROCvalue% GOTO50,60\n30 PRINT "FAIL"\n40 END\n50 PRINT "COMPACT ON":END\n60 PRINT "FAIL":END\n',
+            'COMPACT ON\r\n']
     ]) {
         const artifact = await compileAck(source, ackRouteFor('ack-basic', 'z80', 'cpm'), {
             loadCompiler: () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs'),

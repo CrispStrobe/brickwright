@@ -84,16 +84,22 @@ test('ACK array assignments and ON selectors keep ordinary PROC and VDU variable
         '10 IF 1 THEN VDU(SQR(4))=42',
         '10 ON PROCvalue% GOTO 20,30',
         '10 ON 1+PROCvalue% GOSUB 20,30',
-        '10 ON PROCvalue%(1) GOTO 20,30'
+        '10 ON PROCvalue%(1) GOTO 20,30',
+        '10 ON 1+PROCvalue% GOTO20,30',
+        '10 ON 1+PROCvalue% GOSUB20,30'
     ]) assert.equal(ackBasicSourceDiagnostic(source), null, source);
+});
 
+test('BBC procedure and VDU calls remain diagnosed beside expressions and ELSE dispatch', () => {
     for (const [source, feature] of [
         ['10 PROCvalue(1=1)', 'PROCVALUE'],
         ['10 PROCvalue((1)', 'PROCVALUE'],
         ['10 DEF PROCvalue(1)=42', 'PROCVALUE'],
         ['10 VDU(1)', 'VDU'],
         ['10 IF 1 THEN PROCvalue(1,2)', 'PROCVALUE'],
-        ['10 ON PROCvalue% PROCfirst,PROCsecond', 'PROCFIRST']
+        ['10 ON PROCvalue% PROCfirst,PROCsecond', 'PROCFIRST'],
+        ['10 ON 1 PROCfirst ELSE GOTO 40', 'PROCFIRST'],
+        ['10 ON 1 PROCfirst ELSE GOSUB40', 'PROCFIRST']
     ]) assert.equal(ackBasicSourceDiagnostic(source)?.feature, feature, source);
 });
 
