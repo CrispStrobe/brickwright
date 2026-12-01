@@ -27,7 +27,7 @@ import {
     ensureVideoWidget, createMachineVideoMirror
 } from '../overlay/scratch-gui/src/lib/bw-machines/video-mirror.js';
 import {
-    runMachineConfig
+    runCpmCom, runMachineConfig
 } from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {
     asciiToScancodes, createKeyboardSteer
@@ -671,6 +671,28 @@ test('cancelling a machine launch aborts its boot and companion downloads', asyn
     assert.equal((await run).mode, 'cancelled');
     assert.deepEqual(requests, ['/freedos-hd.img', '/bochs-bios.bin', '/seavgabios.bin']
         .map(url => ({url, cancellable: true})));
+});
+
+test('a compiled CP/M program forwards its launch owner to the machine media', async t => {
+    const config = fromMediaManifest({machine: 'z80', slots: {cpmsys: '/boot.sys'}});
+    const controller = new AbortController();
+    const codeRoute = {machine: 'z80', lang: 'c'};
+    let current = true;
+    const dispatches = [];
+    t.mock.method(globalThis, 'fetch', async (_url, options) => {
+        assert.equal(options.signal, controller.signal);
+        return new Response(Uint8Array.of(0xc9));
+    });
+    const options = {signal: controller.signal, isCurrent: () => current, codeRoute,
+        dispatch: detail => dispatches.push(detail)};
+    await runCpmCom(config, Uint8Array.of(0xc9), options);
+    assert.equal(dispatches.length, 1);
+    assert.equal(dispatches[0].codeRoute, codeRoute);
+    assert.equal(dispatches[0].launchControl.isCurrent(), true);
+    current = false;
+    assert.equal(dispatches[0].launchControl.isCurrent(), false);
+    assert.equal((await runCpmCom(config, Uint8Array.of(0xc9), options)).mode, 'cancelled');
+    assert.equal(dispatches.length, 1);
 });
 
 test('cancelling media activation preserves the abort reason while loading a mounted file', async () => {
