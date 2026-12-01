@@ -311,9 +311,19 @@ The next ACK Code paths are those that the compiler can now build for
 Fortran, Occam, and Algol 68S. Add each language's editor and file handling
 before enabling it. For each target, qualify its examples and artifact
 format. Add Run only after an exact output or hardware-state check in
-the matching Brickwright runtime. Check the restricted monitor-call
-contract when testing the three EM consoles. Use the same compiler pin
-for both Run and Download.
+the matching Brickwright runtime. Use the same compiler pin for both
+Run and Download.
+
+The next EM console tests have concrete starting points. Native ACK
+fixtures for Occam printed `ACK` in the checked 2/2, 2/4, and 4/4
+interpreters. The Algol 68S greeting passed on 2/4 and 4/4. Verify these
+through the packaged compiler at both optimization levels, then test
+Occam channels and the longer Algol runtime fixture before exposing
+either Run profile. Fortran's greeting reaches monitor call 19
+(`lseek`) during terminal initialization on all three models. Qualify
+the runtime's expected seek failure for a standard console descriptor,
+then add a regression for formatted console output and a separate
+control that attempts file access.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly
