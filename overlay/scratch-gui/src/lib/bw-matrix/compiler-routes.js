@@ -22,7 +22,8 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
             available: ({remoteImages} = {}) => (!machine.guest || remoteImages !== false) &&
                 ackRouteAvailable(lang, machine.device, platform),
             requirement: ackUsesPackagedCompiler({lang, language, platform}) ?
-                (machine.guest ? 'Packaged ACK WASM compiler · FreeDOS and CWSDPMI media' : 'Packaged ACK WASM compiler') :
+                ['Packaged ACK WASM compiler', machine.guest ? 'FreeDOS and CWSDPMI media' : machine.media]
+                    .filter(Boolean).join(' · ') :
                 `Qualified ACK endpoint · ${platform}:${language}`
         };
         if (machine.languages && !machine.languages.includes(language)) return [];

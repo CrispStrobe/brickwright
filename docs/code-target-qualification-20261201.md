@@ -11,8 +11,9 @@ packaged compiler and passed the format gates. See
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/dcd315fa89833e6e5ff27c50e789e87a4f137667/wasm/targets.json).
-Brickwright has 36 Run pairs, including the four generic 8052 routes.
-Another 38 pairs are download-only, and 74 candidates have no enabled route.
+Brickwright has 39 Run pairs, including four generic 8052 routes and three
+PDP-11 UNIX V7 routes. Another 35 pairs are download-only, and 74 candidates
+have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need
 the wider compiler package, matching execution support, or both. BASIC in
@@ -36,7 +37,7 @@ this table means ACK BASIC.
 | `osx386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `osxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `pc86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
-| `pdpv7` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `pdpv7` | C, Pascal, Modula-2 | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `rpi` | — | C, BASIC | Pascal, Modula-2, Fortran, Occam |
 | `stc12` | C, Pascal | — | Modula-2, BASIC, Fortran, Occam |
 | `stc15` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
@@ -49,14 +50,11 @@ integer ACK BASIC listings on a standard 8052 console core with 32 KiB XDATA.
 Unit tests run both optimization levels. The Code test checks UART output,
 Stop, target switching and downloading the firmware. See the
 [8052 build notes](../scripts/patches/emu8052-console.md).
-For PDP-11 V7, the pinned Open SIMH browser worker already boots a
-10 MiB RL02 image. The consumer still needs a reviewed boot image and a
-validated step to install each compiler result in a fresh image before
-boot. A preflight placed a newly compiled 16,406-byte ACK C artifact in a
-test copy of the RL02 image. The pinned Open SIMH Wasm guest printed
-`PDP-11 Code batch 42` and exited zero. Qualify the Code entry point with C,
-Pascal and Modula-2. Keep BASIC pending until the guest's illegal-instruction
-failure is fixed.
+For PDP-11 V7, Code stages the executable in a fresh copy of the user's
+verified RL02 disk and boots it with the packaged Open SIMH worker. C,
+Pascal and Modula-2 each have a runnable example. ACK BASIC still exits 132
+(illegal instruction) on the upstream fixtures and remains download-only.
+See [PDP-11 instructions and tests](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 For EM22 and EMVM, integrate the matching interpreter
 and compare console bytes and traps with the supplier oracle. For

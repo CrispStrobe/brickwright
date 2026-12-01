@@ -14,6 +14,7 @@ and witnessed guest output.
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
+| `pdpv7` | PDP-11/45 UNIX V7 with Open SIMH and a local RL02 image | C, Pascal, Modula-2 |
 | `mcs51` | Generic 8052, 32 KiB external XDATA, UART output in Controller | C, Pascal, Modula-2, integer ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
@@ -39,6 +40,35 @@ language. Scratch stage continues to offer the Intel HEX download. The
 [8052 core build notes](../scripts/patches/emu8052-console.md) record the
 UART patch and execution scope.
 
+## PDP-11 UNIX V7
+
+Select **PDP-11 UNIX V7**, then **C**, **Pascal** or **Modula-2** and open
+**Print 42 on UNIX V7** from Examples. The first Run asks for
+`unix_v7_rl.dsk`. Review the license in the
+[SIMH UNIX V7 kit](https://simh.trailing-edge.com/kits/uv7swre.zip) and extract
+that file. Brickwright checks the 10 MiB image against SHA-256
+`235426852d2fdc2b7b3432f46bb2174d579a6e730f84d66f1464a2ae564a1c81`.
+The app keeps the chosen disk in memory. Every run replaces the alternate
+RK kernel slot in a disposable copy with a 0407 executable up to 50,990
+bytes and boots the preserved RL kernel. The source disk stays intact.
+
+The Controller shows captured console output at completion. The
+non-interactive runner caps console output at 256 KiB and has a 15-second
+deadline. Stop or changing routes releases the guest worker. The machine
+profile also downloads `ack-pdpv7.out`; Scratch stage offers the wider
+artifact export including ACK BASIC. BASIC execution still exits 132 with
+the supplier's hello and arithmetic fixtures under native and Wasm Open SIMH.
+
+```sh
+BW_PDP11_V7_DISK=/absolute/path/unix_v7_rl.dsk node --test test/ack-pdp11.test.mjs
+node scripts/verify-code-ack-pdp11.mjs http://localhost:8601/ /absolute/path/unix_v7_rl.dsk
+```
+
+Unit tests compile and boot all three Code examples at both optimization
+levels from the pristine disk and check its hash after execution. The
+browser script checks the selector, examples, Controller, downloads,
+incorrect media, Stop, route switching and local-only compilation.
+
 ## Other packaged targets
 
 Under Scratch stage, Code can now download supported artifacts for
@@ -54,7 +84,7 @@ The table below gives the remaining runtime requirements.
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
-| `pdpv7` | A PDP-11 UNIX V7 guest. |
+| `pdpv7` (ACK BASIC) | Trace and repair the V7 runtime illegal instruction, then qualify hello and arithmetic at both optimization levels. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
 ## Repeat the checks

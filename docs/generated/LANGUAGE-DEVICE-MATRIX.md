@@ -64,6 +64,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK C | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK Pascal | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
@@ -80,6 +84,13 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK BASIC | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK C | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK Pascal | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK Modula-2 | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK BASIC | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
+| ACK C | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
+| ACK Pascal | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
+| ACK Modula-2 | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
 | ACK C | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK Pascal | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
@@ -96,6 +107,48 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| ACK C | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Generic 8052 with external RAM | Download .IHX for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | MINIX m68k | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Mac OS X i386 | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK C | Raspberry Pi VideoCore IV GPU | Download .BIN for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Generic 8052 with external RAM | Download .IHX for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | MINIX m68k | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Mac OS X i386 | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Generic 8052 with external RAM | Download .IHX for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | MINIX m68k | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Mac OS X i386 | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Generic 8052 with external RAM | Download .IHX for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | MINIX m68k | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Mac OS X i386 | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| ACK BASIC | Raspberry Pi VideoCore IV GPU | Download .BIN for an external runtime | Packaged ACK Wasm compiler |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
@@ -157,6 +210,8 @@ comma-separated list of qualified compiler targets).
 
 | device | group | family | simulator runs | silicon accepts | overrides |
 | --- | --- | --- | --- | --- | --- |
+| generic-8052 | 8052 | profile or console routes | emu8052 [ihx] · tier 2c | — |  |
+| pdp11-v7 | PDP-11 | profile or console routes | simh-pdp11 [out] · tier 2c | — |  |
 | stc12c5a60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc12c5a16s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc15f2k60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
@@ -170,7 +225,7 @@ comma-separated list of qualified compiler targets).
 | atmega168p | Arduino (AVR) | avr | avr8js [hex] · tier 2c | stk500v1-webserial [hex] |  |
 | attiny88 | Arduino (AVR) | avr | attiny88 [hex] · tier 2c | usbasp-webusb [hex] |  |
 | attiny85 | Arduino (AVR) | avr | attiny85 [hex] · tier 2c | usbasp-webusb [hex] |  |
-| arduboy | Arduino (AVR) | console, not programmable | arduboy [hex] · tier 2c | — |  |
+| arduboy | Arduino (AVR) | profile or console routes | arduboy [hex] · tier 2c | — |  |
 | pico | Raspberry Pi | rp2040 | rp2040js [hex,bin,uf2,py,bas] · tier 2c | micropython-raw-repl [py]<br>uf2-bootsel-download [uf2] |  |
 | stm32f030 | STM32 (ARM) | stm32 | stm32f0 [bin,hex] · tier 2a · needs labwired-wasm (absent) | stm32-uart-bootloader-webserial [bin,hex]<br>cmsis-dap-swd-webusb [bin] |  |
 | esp8266 | ESP8266 | esp8266 | esp8266 [bin] · tier 2c | — |  |
@@ -178,7 +233,7 @@ comma-separated list of qualified compiler targets).
 | z80 | Z80 | z80 | z80 [hex,bin,bas] · tier 2a · needs z80-vectors (standing)<br>cpm-z80 [cpm] · tier 2c | eeprom-programmer-webserial [hex,bin] |  |
 | riscv32 | RISC-V | riscv32 | riscv32 [elf,bin] · tier 2c | — |  |
 | i8086 | 8086 | i8086 | i8086 [com,bin] · tier 2a · needs 8086-vectors (standing), elks-image (absent) | export [com,img] |  |
-| i80386 | 80386 | console, not programmable | i80386 [exe,img] · tier 2c | — |  |
+| i80386 | 80386 | profile or console routes | i80386 [exe,img] · tier 2c | — |  |
 | microbit | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py]<br>daplink-webusb [hex] |  |
 | calliopemini | MicroPython | microbit | microbit-sim [py] · tier 2a | hex-append-download [py] |  |
 | arcade | Arcade & SAMD51 | samd51 | arcade [ts] · tier 3 | circuitpython-copy [py] (open)<br>uf2-bootsel-download [uf2] (open: L4) |  |

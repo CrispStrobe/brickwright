@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
+import {PDP11_DEVICE, PDP11_LABEL, PDP11_PROGRAM_MAX_BYTES} from './ack-pdp11.js';
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
 import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
@@ -23,6 +24,9 @@ export const ACK_PLATFORMS = Object.freeze({
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
     mcs51: {device: ACK_8052_DEVICE, label: ACK_8052_LABEL, format: 'ihx',
         execution: 'Standard 8052 UART console', requiresMachine: true},
+    pdpv7: {device: PDP11_DEVICE, label: PDP11_LABEL, format: 'out', maxBytes: PDP11_PROGRAM_MAX_BYTES,
+        languages: ['c', 'pascal', 'modula2'], execution: 'Open SIMH · RL02 guest console',
+        media: 'Local UNIX V7 RL02 disk (unix_v7_rl.dsk)', requiresMachine: true},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
     stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),
     stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact C)', 8185, ['c']),
@@ -148,7 +152,7 @@ export async function compileAck (source, route, options = {}) {
                 !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
-            if (expected.exportOnly) {
+            if (expected.exportOnly || platform === 'pdpv7') {
                 checkExportArtifact(expected, artifact);
                 return artifact;
             }

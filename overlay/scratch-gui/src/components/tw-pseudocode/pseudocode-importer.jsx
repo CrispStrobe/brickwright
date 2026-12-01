@@ -52,6 +52,7 @@ import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
+import {PDP11_DEVICE, PDP11_KIT_URL, PDP11_LABEL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
@@ -6797,7 +6798,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
-        this._ack8052Run?.build.abort();
+        this._ackConsoleRun?.build.abort();
         this.stopCrispBasicWasmBuild();
         this.stopCowgolWasmBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -6811,15 +6812,15 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
-        const ack8052 = this._ack8052Run;
-        this._ack8052Run = null;
-        ack8052?.build.abort();
-        ack8052?.unmirror?.();
+        const ackConsole = this._ackConsoleRun;
+        this._ackConsoleRun = null;
+        ackConsole?.build.abort();
+        ackConsole?.unmirror?.();
         this.stopCrispBasicWasmBuild();
         this.stopCowgolWasmBuild();
         const retro = this._retroBasicRun;
         const sdl = this._crispSdlRun;
-        const owned = this._codeRunRequest || this._codeSession || retro || sdl || ack8052;
+        const owned = this._codeRunRequest || this._codeSession || retro || sdl || ackConsole;
         const session = this._codeSession;
         // Revoke the component owner BEFORE cleanup callbacks or lazy loads can
         // publish. A subsequent run must not inherit this run's final output.
@@ -7433,6 +7434,23 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    async loadPdp11Disk (file) {
+        const request = this._pdp11DiskRequest;
+        this._pdp11DiskRequest = null;
+        if (!file || !request || this.codeDevice() !== PDP11_DEVICE) return;
+        try {
+            const disk = await readPdp11Disk(file);
+            if (this._unmounted || this._codeRunRoute !== request.selection || this.activeCode() !== request.source) return;
+            this._pdp11Disk = disk;
+            recordDiagnostic('ack', 'PDP-11 disk verified', {bytes: disk.length});
+            await this.runAck(false, PDP11_DEVICE, 'pdpv7');
+        } catch (error) {
+            if (!this._unmounted && this._codeRunRoute === request.selection) {
+                this.setState({status: this.L.stError(error.message)});
+            }
+        }
+    }
+
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
@@ -7442,17 +7460,24 @@ ${pseudo}`;
             ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform) :
             download && !device && !compilerDevice && ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform);
         if (!route) return;
-        const uart = !download && route.platform === 'mcs51';
-        if (uart) this.disposeCodeRun();
+        const pdp11 = !download && route.platform === 'pdpv7';
+        if (pdp11 && !this._pdp11Disk) {
+            this._pdp11DiskRequest = {selection: this._codeRunRoute, source};
+            this.setState({status: 'Choose unix_v7_rl.dsk to run on PDP-11 UNIX V7.'});
+            this.pdp11DiskPicker?.click();
+            return;
+        }
+        const consoleRun = !download && (route.platform === 'mcs51' || pdp11);
+        if (consoleRun) this.disposeCodeRun();
         const selection = this._codeRunRoute;
         const build = new AbortController();
-        const job = uart ? {build} : null;
+        const job = consoleRun ? {build} : null;
         this._libraryBuild = build;
-        if (job) this._ack8052Run = job;
+        if (job) this._ackConsoleRun = job;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === selection &&
             this.state.lang === lang && this.codeDevice() === device && this.activeCode() === source;
         this.setState({busy: true, status: `ACK · ${route.label}…`,
-            ...(uart && {running: true, codeSessionRunning: true, output: null, codeRunLabel: route.label})});
+            ...(consoleRun && {running: true, codeSessionRunning: true, output: null, codeRunLabel: route.label})});
         try {
             const bytes = await compileAck(source, route, {signal: build.signal});
             if (!current()) return;
@@ -7461,7 +7486,7 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (job) {
-                await this.runAck8052Console(job, image, current);
+                await this.runAckConsole(job, image, current, pdp11);
             } else if (route.platform === 'linux68k') {
                 const {runLinux68kWorker} = await import('../../lib/bw-lang/musashi.js');
                 if (!current()) return;
@@ -7489,33 +7514,44 @@ ${pseudo}`;
             if (this._libraryBuild === build) {
                 this._libraryBuild = null;
                 if (!this._unmounted) this.setState({busy: false,
-                    ...(uart && {running: false, codeSessionRunning: false, codeRunLabel: '',
-                        ...(this._ack8052Run === job && build.signal.aborted && {status: this.L.codeStopped})})});
+                    ...(consoleRun && {running: false, codeSessionRunning: false, codeRunLabel: '',
+                        ...(this._ackConsoleRun === job && build.signal.aborted && {status: this.L.codeStopped})})});
             }
         }
     }
 
-    async runAck8052Console (job, image, current) {
+    async runAckConsole (job, image, current, pdp11) {
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
         setCircuitView({fullWidth: false, dock: 'controller'});
         job.unmirror = window.bwMirrorMachineTerminal?.({
-            title: 'Generic 8052 · UART',
+            title: pdp11 ? PDP11_LABEL : 'Generic 8052 · UART',
             subscribe: listener => {
                 listeners.add(listener);
                 listener(output);
                 return () => listeners.delete(listener);
             }
         }, true);
+        const publish = text => {
+            output += text;
+            for (const listener of listeners) listener(output);
+        };
+        if (pdp11) {
+            const operation = recordDiagnostic('ack', 'PDP-11 guest starting', {bytes: image.length, language: this.state.lang});
+            const {stdout, exitCode} = await runAckPdp11(this._pdp11Disk, image, {signal: job.build.signal});
+            if (!current()) return;
+            recordDiagnostic('ack', 'PDP-11 guest exited', {operation, exitCode});
+            publish(stdout);
+            if (exitCode !== 0) throw new Error(`PDP-11 UNIX V7 exited with status ${exitCode}.`);
+            return;
+        }
         const status = await runAck8052Worker(image, {signal: job.build.signal, onOutput: bytes => {
             if (!current()) return;
-            output += decoder.decode(bytes, {stream: true});
-            for (const listener of listeners) listener(output);
+            publish(decoder.decode(bytes, {stream: true}));
         }});
         if (!current()) return;
-        output += decoder.decode();
-        for (const listener of listeners) listener(output);
+        publish(decoder.decode());
         if (status !== 0) throw new Error(`ACK 8052 exited with UART status 0x${status.toString(16).padStart(2, '0')}.`);
     }
 
@@ -9908,6 +9944,15 @@ ${document.code}` : document.code;
                             trigger?.focus();
                         }}>×</button>
                 </div>
+                {this.codeDevice() === PDP11_DEVICE && <section>
+                    <p>{local(
+                        'Run asks for unix_v7_rl.dsk from the UNIX V7 kit. Extract the disk from the ZIP after reviewing its license. Program output appears in Controller when the run finishes.',
+                        'Ausführen fragt nach unix_v7_rl.dsk aus dem UNIX-V7-Paket. Nach dem Lesen der Lizenz das Abbild aus der ZIP-Datei entpacken. Nach dem Lauf erscheint die Programmausgabe im Controller.'
+                    )}</p>
+                    <a href={PDP11_KIT_URL} target="_blank" rel="noopener noreferrer">
+                        {local('UNIX V7 RL02 kit', 'UNIX-V7-RL02-Paket')}
+                    </a>
+                </section>}
                 {codeNotices.length > 0 && <section aria-label={local('Notices', 'Meldungen')}
                     data-testid="bw-code-notices" style={{display: 'grid', gap: 5}}>
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
@@ -11950,6 +11995,13 @@ ${document.code}` : document.code;
                     </div>
                 ) : null}
 
+                {codeDevice === PDP11_DEVICE && <input type="file" hidden accept=".dsk"
+                    data-testid="bw-pdp11-disk-file" ref={input => { this.pdp11DiskPicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.loadPdp11Disk(file);
+                    }} />}
                 {this.state.lang === 'cowgol' && !codeDevice && <input type="file" hidden accept=".wasm,application/wasm"
                     data-testid="bw-cowgol-wasm-file" ref={input => { this.cowgolWasmPicker = input; }}
                     onChange={event => {

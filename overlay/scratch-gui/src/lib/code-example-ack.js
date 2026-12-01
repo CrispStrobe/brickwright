@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {PDP11_DEVICE} from './bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from './bw-lang/ack-8052.js';
 import {ackActionPrefix, ackAvailableRoutes, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 
@@ -136,6 +137,33 @@ END Bench.`,
     }
 };
 
-export default [...shared, ...Object.keys(generic8052.programs).flatMap(language =>
-    ackAvailableRoutes(language, ACK_8052_DEVICE).filter(ackUsesPackagedCompiler)
-        .map(route => example(generic8052, language, route, ACK_8052_DEVICE)))];
+const pdp11 = {
+    id: 'check-v7-console',
+    title: {en: 'Print 42 on UNIX V7', de: '42 unter UNIX V7 ausgeben'},
+    programs: {
+        c: `#include <stdio.h>
+int main(void) {
+    unsigned value = 6;
+    printf("UNIX V7 %u\\n", value * 7);
+    return 0;
+}`,
+        pascal: `program Bench(output);
+var value: integer;
+begin
+  value := 6;
+  writeln('UNIX V7 ', value * 7:2)
+end.`,
+        modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteInt, WriteLn;
+VAR value: INTEGER;
+BEGIN
+  value := 6;
+  WriteString("UNIX V7 "); WriteInt(value * 7, 2); WriteLn
+END Bench.`
+    }
+};
+
+const machineLessons = [[generic8052, ACK_8052_DEVICE], [pdp11, PDP11_DEVICE]];
+export default [...shared, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
+    ackAvailableRoutes(language, machine).filter(ackUsesPackagedCompiler)
+        .map(route => example(lesson, language, route, machine))))];

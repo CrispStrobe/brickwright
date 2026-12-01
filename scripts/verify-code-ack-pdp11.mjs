@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {chromium} from 'playwright';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const [url, disk] = process.argv.slice(2);
+assert.ok(url && disk, 'Pass the assembled Brickwright URL and original unix_v7_rl.dsk');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+    const origin = new URL(url).origin;
+    const external = [];
+    await page.route('**/*', route => {
+        if (new URL(route.request().url()).origin === origin) return route.continue();
+        external.push(route.request().url());
+        return route.abort();
+    });
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    const posts = [];
+    page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
+    const picker = page.getByTestId('bw-device-select');
+    const serial = page.getByTestId('bw-serial-console').and(page.getByLabel('PDP-11 UNIX V7', {exact: true}));
+    const run = page.getByTestId('bw-ack-run');
+    const awaitEnabled = async () => page.locator('[data-testid="bw-ack-run"]:enabled').waitFor();
+    await page.goto(url);
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    await selectCodeLanguage(page, '🔧 C');
+    await picker.selectOption('pdp11-v7');
+    for (const [index, language] of ['🔧 C', 'Pascal', 'Modula-2'].entries()) {
+        await selectCodeLanguage(page, language);
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const examples = page.getByTestId('bw-code-examples-picker');
+        await examples.getByRole('button', {name: 'Print 42 on UNIX V7', exact: true}).click();
+        await examples.waitFor({state: 'hidden'});
+        if (await page.getByTestId('bw-code-primary-run-options').count()) {
+            await page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-run');
+        }
+        if (index === 0) {
+            const clickRun = () => Promise.all([page.waitForEvent('filechooser'), run.click()]);
+            const [invalid] = await clickRun();
+            await invalid.setFiles({name: 'wrong.dsk', mimeType: 'application/octet-stream',
+                buffer: Buffer.alloc(32)});
+            await page.getByTestId('bw-code-info').click();
+            await page.getByText(/Choose the original UNIX V7 RL02 image/).waitFor();
+            await page.getByTestId('bw-code-info').click();
+            const [choose] = await clickRun();
+            await choose.setFiles(disk);
+        } else {
+            await run.click();
+        }
+        await serial.getByText('UNIX V7 42', {exact: true}).waitFor();
+        await awaitEnabled();
+        assert.equal(await picker.inputValue(), 'pdp11-v7');
+        const downloads = page.getByTestId('bw-code-primary-download-options');
+        if (await downloads.count()) await downloads.selectOption('bw-ack-download');
+        const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()]);
+        assert.equal(download.suggestedFilename(), 'ack-pdpv7.out');
+        assert.deepEqual((await readFile(await download.path())).subarray(0, 2), Buffer.of(7, 1));
+        await awaitEnabled();
+        console.log(`${language}: Code example executed on V7 and downloaded a 0407 executable.`);
+    }
+
+    await selectCodeLanguage(page, '🔧 C');
+    await typeIntoEditor(page, '#include <stdio.h>\nint main(void) { puts("Exiting V7"); return 7; }');
+    await run.click();
+    await serial.getByText('Exiting V7', {exact: true}).waitFor();
+    await awaitEnabled();
+    await page.getByTestId('bw-code-info').click();
+    await page.getByText(/PDP-11 UNIX V7 exited with status 7/).waitFor();
+    await page.getByTestId('bw-code-info').click();
+    await typeIntoEditor(page, 'int main(void) { volatile unsigned x=0; while (1) x++; }');
+    const isPdp11 = worker => worker.url().endsWith('/pdp11/v7-worker.mjs');
+    const start = () => Promise.all([page.waitForEvent('worker', isPdp11), run.click()]);
+    const awaitTerminate = async () => {
+        const deadline = Date.now() + 5000;
+        while (page.workers().some(isPdp11) && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        assert.ok(!page.workers().some(isPdp11));
+    };
+    await start();
+    await page.getByTestId('bw-code-stop').click();
+    await awaitEnabled();
+    await awaitTerminate();
+    await start();
+    await picker.selectOption('');
+    await serial.waitFor({state: 'detached'});
+    await awaitTerminate();
+    assert.deepEqual(posts, []);
+    assert.deepEqual(external.filter(request => request.includes('/pdp11/') || request.includes('ack')), []);
+    console.log('Invalid disk was rejected. Stop and machine replacement released the worker. ACK and V7 used local assets.');
+} finally {
+    await browser.close();
+}

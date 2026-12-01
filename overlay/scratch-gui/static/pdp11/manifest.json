@@ -1,0 +1,58 @@
+{
+  "source": "8eb3e20b4ce734842f2d7f4f189f4cc1c33f1528",
+  "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
+  "files": {
+    "Emscripten-AUTHORS.txt": {
+      "bytes": 29088,
+      "sha256": "b4327722c18c1445f73eb02d13160ed2fd8f71fdc1340b6ef4f55d0b3ca040dc"
+    },
+    "Emscripten-LICENSE.txt": {
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    "LICENSE.txt": {
+      "bytes": 1225,
+      "sha256": "ad0a1a10f2f70242b8558be463c36b3a048bf49ab229c396baa33ef5b52e9afa"
+    },
+    "MUSL-COPYRIGHT.txt": {
+      "bytes": 6196,
+      "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+    },
+    "SOURCE-NOTICES.txt": {
+      "bytes": 276002,
+      "sha256": "7520f0736987839a1198cb5c2972a73e8276c840866335c6be279c021148ec4d"
+    },
+    "compiler-rt-LICENSE.txt": {
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    "llvm-libc-LICENSE.txt": {
+      "bytes": 15140,
+      "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+    },
+    "pdp11.mjs": {
+      "bytes": 196720,
+      "sha256": "996fa59b4fe44a65dc0685bca4fc35696993bc8a9e999aaa5e60279fa0c8901c"
+    },
+    "pdp11.wasm": {
+      "bytes": 1723320,
+      "sha256": "61d5c3c1862d1c4356f834cca558c5b9ea4ef4adf386eca2e673ce5240221f2e"
+    },
+    "qualification.json": {
+      "bytes": 4656,
+      "sha256": "3b9380ab1882c609b5a49313dc8a4c7653ec88d2531f2d63a0ed50519a9bc04c"
+    },
+    "v7-browser.mjs": {
+      "bytes": 1311,
+      "sha256": "e30e58367e922102251ef255f72a55603017c24a8714f4ec79a8e9ec3f5971c8"
+    },
+    "v7-worker.mjs": {
+      "bytes": 235,
+      "sha256": "4027c50b2bd1f9fb73082084307ec6720da88891431eebe89640d57d3d6025d8"
+    },
+    "v7.mjs": {
+      "bytes": 2360,
+      "sha256": "17acbe5c7f8beac5b3ceb5ee403eecb074efc94682c79d53becd38b8eec42f05"
+    }
+  }
+}

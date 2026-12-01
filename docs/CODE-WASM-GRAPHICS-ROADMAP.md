@@ -294,8 +294,11 @@ i51 coverage on the new bundle, then Fortran/Occam/Algol cases on qualified
 hosts, then PDP-11 V7, EM22/24/44/EMVM, Linux i386/MIPS/PPC, Minix 68K, legacy
 Mac and VideoCore IV. Use Musashi for the existing verified Linux 68K
 contract. Treat guest media availability, 8051 RAM/serial and Algol data
-models as explicit per-pair constraints. PDP-11 starts with the existing
-C/Pascal/Modula-2 V7 harness; retest ACK BASIC independently.
+models as explicit per-pair constraints. The PDP-11 C, Pascal and Modula-2
+Code routes now use the local RL02 disk and packaged Open SIMH worker. ACK
+BASIC stays download-only. Trace the exit 132 with the existing native and
+Wasm fixtures, fix the compiler/runtime, then rerun the documented gates
+before adding its Run route. See [the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly

@@ -1,3 +1,4 @@
+import {PDP11_DEVICE, PDP11_LABEL} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from '../bw-lang/ack-8052.js';
 /**
  * The language x device matrix — one table, read by the GUI and the docs.
@@ -89,11 +90,13 @@ export const REASONS = Object.freeze({
 /** Artefact kinds. A device's engines and transports name what they take. */
 export const ARTEFACTS = Object.freeze([
     'hex', // Intel HEX or a raw firmware image for an MCU
+    'ihx', // Intel HEX executable from ACK
     'bin', // raw binary image (ROM, ARM flash)
     'uf2', // RP2040 / SAMD UF2 container
     'py', // MicroPython / CircuitPython source
     'bas', // BASIC text typed into a ROM interpreter
     'com', // DOS .COM program
+    'out', // Unix V7 a.out executable
     'exe', // DOS MZ executable
     'cpm', // CP/M-80 (Z80) .COM program, run on the CP/M BDOS service layer
     'elf', // RISC-V ELF object/executable, loaded + relocated by the rv32 ELF loader
@@ -202,6 +205,7 @@ const avr8 = {pickerCompile: true, pickerEmulator: 'avr8js', sim: [eng('avr8js',
  */
 export const DEVICE_GROUP_CORE = Object.freeze({
     '8052': '8052',
+    'PDP-11': 'pdp11',
     'STC12 (8051)': '8051',
     'Arduino (AVR)': 'arduino',
     'Raspberry Pi': 'rp2040',
@@ -217,8 +221,12 @@ export const DEVICE_GROUP_CORE = Object.freeze({
 });
 
 export const DEVICES = Object.freeze([
+    // Profile-specific benches are listed in the compiler matrix below the dialect matrix.
     dev(ACK_8052_DEVICE, ACK_8052_LABEL, '8052', '8052-console', {
-        pickerEmulator: 'emu8052', sim: [eng('emu8052', ['ihx'])]
+        programmable: false, pickerEmulator: 'emu8052', sim: [eng('emu8052', ['ihx'])], silicon: []
+    }),
+    dev(PDP11_DEVICE, PDP11_LABEL, 'PDP-11', 'pdp11-v7', {
+        programmable: false, pickerEmulator: 'simh-pdp11', sim: [eng('simh-pdp11', ['out'])], silicon: []
     }),
     ...STC_IDS.map(id => dev(id, id.toUpperCase(), 'STC12 (8051)', '8051', {
         pickerCompile: true,

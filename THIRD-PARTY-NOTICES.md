@@ -1656,6 +1656,16 @@ Emscripten's runtime glue (MIT / University of Illinois).
   local UART patch and build command are recorded in
   [the 8052 build notes](scripts/patches/emu8052-console.md).
 
+## Open SIMH for the PDP-11
+
+The WebAssembly runtime, worker, license and toolchain notices in
+`overlay/scratch-gui/static/pdp11/` come from
+[CrispStrobe/simh package 88815e0](https://github.com/CrispStrobe/simh/tree/88815e0a9658974c76a9c02d2d250f74f4120736/dist/pdp11),
+built from `8eb3e20b4ce734842f2d7f4f189f4cc1c33f1528`. The shipped directory
+includes the package manifest and qualification receipt. The UNIX V7 RL02
+image is user-supplied. Its terms are included with the
+[SIMH UNIX V7 software kit](https://simh.trailing-edge.com/kits/uv7swre.zip).
+
 ## MicroPython for RP2040 (Raspberry Pi Pico firmware) — MIT
 
 **MicroPython** (https://micropython.org/) — the RP2040 port's UF2 firmware — boots the
