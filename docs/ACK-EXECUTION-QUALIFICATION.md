@@ -153,8 +153,12 @@ Set `BW_ACK_FREEDOS_MEDIA` to a directory containing the pinned
 ```sh
 node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-execution-qualification.test.mjs
 node scripts/verify-code-ack-execution.mjs http://localhost:8601/ "$BW_ACK_FREEDOS_MEDIA"
-node scripts/verify-code-in-app-compilers.mjs http://localhost:8601/
+node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://localhost:8601/
 ```
+
+CI passes `--ack-cowgol-only` to run the bundled Cowgol and ACK profiles.
+Run without that flag against a build with the CrispBASIC interpreter assets
+to include the CrispBASIC interpreter and compiled CP/M example.
 
 The execution unit tests use the bundled compiler workers, the production disk
 and firmware loaders, and actual CPU emulators. The editor tests use the Code

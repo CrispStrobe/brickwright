@@ -68,6 +68,24 @@ const KNOWN_UNWIRED = {
         + "Requires a served editor, Chromium and the original user-supplied UNIX V7 RL02 disk. "
         + "Run `node scripts/verify-code-ack-pdp11.mjs <served-editor-url> <unix_v7_rl.dsk>`. "
         + "See docs/ACK-EXECUTION-QUALIFICATION.md.",
+    'verify-code-ack-execution.mjs': "manual/local: ACK firmware, console and DOS guest routes. "
+        + "Requires a served editor, Chromium and the pinned FreeDOS and CWSDPMI media. Current qualification needs separate setup for machine-required routes. "
+        + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-ack-execution.mjs <url> <media-dir>`.",
+    'verify-code-crispbasic-cpm.mjs': "manual/local: CrispBASIC C89 array initialization, ACK CP/M execution and editor source retention. "
+        + "Requires a served editor built with an ACK CP/M service endpoint because the script checks its POST response. "
+        + "Run `node scripts/verify-code-crispbasic-cpm.mjs <served-editor-url>`.",
+    'verify-cowgol-nano-example.mjs': "manual/local: Cowgol examples, AVR execution and cancellation on Arduino Nano. "
+        + "Requires a served editor configured with an AVR Cowgol service because the script checks the Nano POST binding. "
+        + "Run `node scripts/verify-cowgol-nano-example.mjs <served-editor-url>`.",
+    'verify-direct-freedos-media.mjs': "manual/local: original FreeDOS floppy downloads and command output on XT and AT. "
+        + "Requires a served editor, Chromium and live access to the pinned GitHub disk downloads. "
+        + "Run `node scripts/verify-direct-freedos-media.mjs <served-editor-url> [xt|at]`.",
+    'verify-kim1-cpm65-editor.mjs': "manual/local: CP/M-65 text editing, assembly, file listing and execution. "
+        + "Requires the original pinned kim-1-sdshield.zip media. "
+        + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-kim1-cpm65-editor.mjs <kim-1-sdshield.zip>`.",
+    'verify-kim1-tiny-basic.mjs': "manual/local: KIM-1 Tiny BASIC firmware launch, keyboard input, fullscreen and Stop. "
+        + "Requires a served editor, Chromium and access to the remote firmware used by the Machines catalog. "
+        + "Run `node scripts/verify-kim1-tiny-basic.mjs <served-editor-url>`.",
     'verify-code-arduboy-python.mjs': "manual/local: Arduboy conversion, language/menu behavior and inline Python execution. "
         + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:128. "
@@ -329,7 +347,7 @@ const shellQuote = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const WRAPPERS = '(?:xvfb-run|dbus-run-session|timeout|env|nice|stdbuf|setsid|--|-{1,2}[A-Za-z0-9-]+|\\d+[smh]?)';
 // Node's module preload precedes the entry script; it does not replace it.
 const NODE_IMPORTS = `(?:--import(?:=|\\s+)(?:"[^"]+"|'[^']+'|[^\\s]+)\\s+)*`;
-const runInvokesGate = (run, gate) => new RegExp(
+const runInvokesGate = (run, gate) => run.includes(`scripts/${gate}`) && new RegExp(
     `(?:^|[;&|]\\s*)\\s*(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\\s]+)\\s+)*` +
     `(?:${WRAPPERS}\\s+)*` +
     `node\\s+${NODE_IMPORTS}(?:\\./)?scripts/${shellQuote(gate)}(?=\\s|$)`,
@@ -358,8 +376,8 @@ const testSources = readdirSync(path.join(ROOT, 'test'))
 // green when it should be red; this is the MIRROR, an inventory reporting orphaned when the thing
 // is running, and it wastes the reader on work already done.
 const packageScripts = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')).scripts || {};
-const aliasInvokes = (run, gate, scripts = packageScripts) => Object.entries(scripts)
-    .filter(([, body]) => runInvokesGate(body, gate))
+const aliasInvokes = (run, gate, scripts = packageScripts) => run.includes('npm') && Object.entries(scripts)
+    .filter(([alias, body]) => run.includes(alias) && runInvokesGate(body, gate))
     .some(([alias]) => new RegExp(
         // THE SAME ENV-PREFIX CLAUSE runInvokesGate has carried all along, and its
         // absence here was a real asymmetry: `PROOF_URL=… node scripts/x.mjs`
@@ -399,8 +417,6 @@ const aliasInvokes = (run, gate, scripts = packageScripts) => Object.entries(scr
  * Imported function identity, shadowing, reassignment and Node's argument
  * position are checked; unsupported call forms fail closed.
  */
-const runByWorkflow = gate => workflowRuns.some(run =>
-    runInvokesGate(run, gate) || aliasInvokes(run, gate));
 /**
  * IMPORTING A GATE EXERCISES IT, and leaving that out was my first cut's error.
  * `test/oracle-trace.test.mjs` imports compareTraces, normalizeTrace,
@@ -436,6 +452,7 @@ const referencesGatePath = (text, gate) => {
         new RegExp(`['"]scripts['"][\\s\\S]*?['"]${name}['"]`).test(statement));
 };
 const exercisedIn = ({text, raw}, gate) => {
+    if (!(raw || text).includes(gate)) return false;
     // Never let an unrelated direct call credit this promisified path.
     if (/\bpromisify\s*\(\s*execFile\s*\)/.test(raw || '') && raw.includes(`scripts/${gate}`)) {
         return directlyExecutesPromisifiedGate(raw, gate);

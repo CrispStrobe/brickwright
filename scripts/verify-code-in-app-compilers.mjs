@@ -5,8 +5,10 @@ import {ackAvailableRoutes} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js'
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
-const url = process.argv[2];
+const [url, ...args] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview with the ACK DOS and CP/M profiles enabled');
+assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--ack-cowgol-only'), 'Unknown compiler gate option');
+const includeCrispBasic = args.length === 0;
 const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const verify = async (language, source, runs, setup, verifyMachines = false) => {
     const page = await browser.newPage({locale: 'en-US', viewport: {width: 1650, height: 1050}, serviceWorkers: 'block'});
@@ -34,7 +36,8 @@ const verify = async (language, source, runs, setup, verifyMachines = false) => 
             const picker = page.getByTestId('bw-code-target-dialog');
             const choices = picker.getByRole('combobox');
             const ids = await choices.locator('option:not([disabled])').evaluateAll(options => options.map(option => option.value));
-            assert.deepEqual(ids.sort(), [...new Set(['', ...ackAvailableRoutes('pascal').map(route => route.device)])].sort());
+            const expected = new Set(['', ...ackAvailableRoutes('pascal').map(route => route.device ?? '')]);
+            assert.deepEqual(ids.sort(), [...expected].sort());
             await choices.selectOption({label: 'None / In-app (Scratch stage)'});
             await picker.getByRole('button', {name: 'Continue'}).click();
             await page.waitForFunction(() =>
@@ -99,13 +102,16 @@ try {
     await verify('Modula-2', output => `MODULE hello;\nFROM InOut IMPORT WriteString, WriteLn;\nBEGIN\n  WriteString('${output}'); WriteLn\nEND hello.`,
         ackRuns('Modula-2'));
     await verify('ACK BAS', output => `10 PRINT "${output}"\n20 END`, ackRuns('BASIC'));
-    await verify('📺 BAS', output => [
-        'DIM numbers%(1)', 'numbers%()=3,4',
-        `IF DIM(numbers%(),1)=1 AND SUM(numbers%())=7 THEN PRINT "${output}"`, 'END'
-    ].join('\n'),
+    if (includeCrispBasic) {
+        await verify('📺 BAS', output => [
+            'DIM numbers%(1)', 'numbers%()=3,4',
+            `IF DIM(numbers%(),1)=1 AND SUM(numbers%())=7 THEN PRINT "${output}"`, 'END'
+        ].join('\n'),
         [['bw-basic-run', 'CrispBASIC interpreter'], ['bw-basic-cpm-compiled-run', 'CrispBASIC compiled']],
         page => page.getByTestId('bw-basic-profile').selectOption('crispbasic'));
-    console.log('Cowgol, ACK, and CrispBASIC executed with the Code machine selector left at None / In-app.');
+    }
+    const tested = includeCrispBasic ? 'Cowgol, ACK, and CrispBASIC' : 'Cowgol and ACK';
+    console.log(`${tested} executed with the Code machine selector left at None / In-app.`);
 } finally {
     await browser.close();
 }

@@ -52,7 +52,14 @@ try {
         const board = window.__circuit?.board;
         return board?.getPinState('PB0')?.driveHigh === false && board.partTemperature('NTC_thermistor') > 26;
     });
-    await page.waitForFunction(() => window.__circuit?.board?.getPinState('PB0')?.driveHigh === true);
+    // Cooling follows the circuit clock, which can run slower than wall time in a loaded browser.
+    const heaterOffAt = await page.evaluate(() => Number(window.__circuit.board.timeNs));
+    const restart = await page.waitForFunction(at => {
+        const board = window.__circuit.board;
+        if (Number(board.timeNs) - at > 10e9) return 'cooling deadline';
+        return board.getPinState('PB0')?.driveHigh === true;
+    }, heaterOffAt, {timeout: 120000});
+    assert.equal(await restart.jsonValue(), true, 'Heater restarted within ten simulated seconds');
     await designer.click();
     await page.waitForFunction(() => {
         const board = window.__circuit?.board;

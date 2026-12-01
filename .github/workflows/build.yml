@@ -4493,6 +4493,52 @@ jobs:
             wait-report.json
           if-no-files-found: warn
 
+      - name: Browser gate — Code machine consent, history and undo
+        id: bw_browser_code_history
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-machine-history.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Cowgol CP/M machine profiles
+        id: bw_browser_cowgol_cpm
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-cowgol-cpm.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Cowgol Code panes and CP/M downloads
+        id: bw_browser_cowgol_code_panes
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-cowgol-code-panes.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Editor diagnostic log lifecycle
+        id: bw_browser_code_debug_log
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-debug-log.mjs http://127.0.0.1:8617/
+      - name: Browser gate — PicoBB example profiles and plain output
+        id: bw_browser_picobb_example_profiles
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-picobb-example-profiles.mjs http://127.0.0.1:8617/
+      - name: Browser gate — C execution and CP1 Code controls
+        id: bw_browser_code_c_cp1_routes
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-c-cp1-routes.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Code example grouping and profile selection
+        id: bw_browser_code_example_profiles
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-example-profile-picker.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Packaged ACK and Cowgol in-app execution
+        id: bw_browser_code_in_app_compilers
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-in-app-compilers.mjs http://127.0.0.1:8617/ --ack-cowgol-only
+      - name: Browser gate — ATtiny88 thermostat and Arduboy examples
+        id: bw_browser_thermostat_arduboy
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-thermostat-arduboy.mjs http://127.0.0.1:8617/
+
       # A GREEN JOB MUST NOT HIDE A SKIPPED GATE. Twice on 2026-09-05 a job
       # reported success while a browser gate inside it was `skipped` — once an
       # `if:` naming a status function silenced the 17 steps after it, once a
@@ -4854,6 +4900,15 @@ jobs:
             bw_browser_audit_0240	${{ steps['bw_browser_audit_0240'].outcome }}	${{ steps['bw_browser_audit_0240'].conclusion }}
             waits	${{ steps['waits'].outcome }}	${{ steps['waits'].conclusion }}
             bw_browser_audit_0242	${{ steps['bw_browser_audit_0242'].outcome }}	${{ steps['bw_browser_audit_0242'].conclusion }}
+            bw_browser_code_history	${{ steps['bw_browser_code_history'].outcome }}	${{ steps['bw_browser_code_history'].conclusion }}
+            bw_browser_cowgol_cpm	${{ steps['bw_browser_cowgol_cpm'].outcome }}	${{ steps['bw_browser_cowgol_cpm'].conclusion }}
+            bw_browser_cowgol_code_panes	${{ steps['bw_browser_cowgol_code_panes'].outcome }}	${{ steps['bw_browser_cowgol_code_panes'].conclusion }}
+            bw_browser_code_debug_log	${{ steps['bw_browser_code_debug_log'].outcome }}	${{ steps['bw_browser_code_debug_log'].conclusion }}
+            bw_browser_picobb_example_profiles	${{ steps['bw_browser_picobb_example_profiles'].outcome }}	${{ steps['bw_browser_picobb_example_profiles'].conclusion }}
+            bw_browser_code_c_cp1_routes	${{ steps['bw_browser_code_c_cp1_routes'].outcome }}	${{ steps['bw_browser_code_c_cp1_routes'].conclusion }}
+            bw_browser_code_example_profiles	${{ steps['bw_browser_code_example_profiles'].outcome }}	${{ steps['bw_browser_code_example_profiles'].conclusion }}
+            bw_browser_code_in_app_compilers	${{ steps['bw_browser_code_in_app_compilers'].outcome }}	${{ steps['bw_browser_code_in_app_compilers'].conclusion }}
+            bw_browser_thermostat_arduboy	${{ steps['bw_browser_thermostat_arduboy'].outcome }}	${{ steps['bw_browser_thermostat_arduboy'].conclusion }}
         run: node scripts/audit-job-steps.mjs --shard ${{ matrix.shard }} --runner-terminals-v1
 
   corpus:
