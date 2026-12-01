@@ -217,3 +217,26 @@ test('a refused bundle leaves the currently selected CARDIAC machine intact', ()
     assert.equal(fixture.browser.__bwMachineExtracted, current);
     assert.equal(fixture.host.applied.length, 0);
 });
+
+test('the Controller hides a saved CARDIAC face until its workspace is active again', () => {
+    const view = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/controller-panel-view.jsx',
+        import.meta.url), 'utf8');
+    const renderSetup = view.match(/^    render\(\) \{\n(        const panel = this\._getPanel\(\);[\s\S]*?^        const cardiacWidget = widgets\.find\(isCardiacFace\);)/m)?.[1];
+    assert.ok(renderSetup, 'read the production Controller render setup');
+    const visibleWidgets = new Function('isCardiacFace',
+        `return function () { ${renderSetup}\n return {widgets, cardiacWidget}; }`)(isCardiacFace);
+
+    const panel = new ControllerPanel();
+    const cardiac = addCardiacFace(panel);
+    const button = panel.addWidget('Other control', 'button');
+    assert.ok(cardiac && button);
+    const context = {_getPanel: () => panel, props: {cardiacWidgetSlot: null}};
+    const hidden = visibleWidgets.call(context);
+    assert.deepEqual(hidden.widgets.map(widget => widget.id), [button.id]);
+    assert.equal(hidden.cardiacWidget, undefined);
+
+    context.props.cardiacWidgetSlot = {partId: 'cardiac'};
+    const restored = visibleWidgets.call(context);
+    assert.deepEqual(restored.widgets.map(widget => widget.id), [cardiac.id, button.id]);
+    assert.equal(restored.cardiacWidget.id, cardiac.id);
+});
