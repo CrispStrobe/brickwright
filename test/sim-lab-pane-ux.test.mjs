@@ -10,7 +10,7 @@ globalThis.window = document.defaultView; globalThis.document = document;
 Object.defineProperty(globalThis, 'navigator', {value: window.navigator, configurable: true});
 window.requestAnimationFrame = cb => setTimeout(cb, 0); window.cancelAnimationFrame = clearTimeout;
 const channel = globalThis.MessageChannel; globalThis.MessageChannel = undefined;
-const ReactDOM = gui('react-dom'), {act} = gui('react-dom/test-utils'); globalThis.MessageChannel = channel;
+const ReactDOM = gui('react-dom'), {act, Simulate} = gui('react-dom/test-utils'); globalThis.MessageChannel = channel;
 let Notice = load('sim-lab-notice.jsx').default, Pane = paneClass(React, Notice);
 after(() => window.close());
 const sessionValues = new Map();
@@ -53,8 +53,11 @@ test('English close label and native focusable close control', () => {
         assert.equal(document.activeElement, close); assert.equal(close.tabIndex, 0); assert.equal(close.getAttribute('aria-label'), 'Close: Notes about this model');
     } finally {v.close();}
 });
-test('the Robot Lab results can receive keyboard focus and append cards as they scroll', async () => {
-    const models = Array.from({length: 25}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
+test('the Robot Lab gallery appends cards without losing focus and resets scrolling on filter changes', async () => {
+    const models = Array.from({length: 26}, (_, index) => ({
+        id: `model-${index}`,
+        title: {en: index === 0 ? 'Alpha' : index === 25 ? 'Beta' : `Alpha Beta ${index}`}
+    }));
     const details = Object.fromEntries(models.map(({id}) => [id, {
         topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
     }]));
@@ -86,9 +89,28 @@ test('the Robot Lab results can receive keyboard focus and append cards as they 
         assert.equal(cards().length, 24);
         const firstCard = cards()[0];
         act(() => observe([{isIntersecting: true}]));
-        assert.equal(cards().length, 25);
+        assert.equal(cards().length, 26);
         assert.equal(cards()[0], firstCard);
         assert.equal(document.activeElement, scroll);
+
+        const search = box.querySelector('input[type="search"]');
+        const filter = value => act(() => {
+            search.value = value;
+            Simulate.change(search);
+        });
+        filter('Alpha');
+        const beforeFilterChange = observe;
+        assert.equal(cards().length, 24);
+        scroll.scrollTop = 500;
+        filter('Beta');
+        assert.equal(scroll.scrollTop, 0);
+        assert.equal(cards()[0].getAttribute('data-model'), 'model-1');
+        assert.equal(cards().length, 24);
+        act(() => beforeFilterChange([{isIntersecting: true}]));
+        assert.equal(cards().length, 24, 'a queued callback from the previous filter is ignored');
+        act(() => observe([{isIntersecting: true}]));
+        assert.equal(cards().length, 25);
+        assert.equal(cards().at(-1).getAttribute('data-model'), 'model-25');
     } finally {
         act(() => { ReactDOM.unmountComponentAtNode(box); });
         box.remove();
