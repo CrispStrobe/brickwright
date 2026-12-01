@@ -35,3 +35,9 @@ The subsequent hosted run mounted and passed both Compile BASIC cases.
 Run BASIC still stopped at a missing diagnostic import in the test shell.
 A focused test now calls the production Run handler and observes its
 interpreter dispatch with the real diagnostic binding.
+
+The retained screenshot from production run 46588228523 shows that opening the
+authored BASIC listing cleared the prior document's portable mode. The test
+now enables portable mode after opening the new document and checks that it
+remains active before conversion. All 110 focused BASIC, Code and CP1 controls
+passed locally. The rendered round trip awaits the next exact hosted run.

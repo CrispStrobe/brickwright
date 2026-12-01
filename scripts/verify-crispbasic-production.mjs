@@ -530,8 +530,6 @@ scenario('production portable source round trip survives reopening and preserves
         assert.ok(record.controllers.some(label => /STC15/.test(label)));
         await controllers.locator('summary').click();
         await page.getByRole('button', {name: 'Close Code help', exact: true}).click();
-        await page.getByTestId('bw-basic-portable-library').check();
-        await page.getByTestId('bw-crispbasic-connect-circuit').check();
         const original = `REM @bw device arduino-uno
 REM @bw pin lamp D13 output
 PROCpinMode(13,"output")
@@ -562,11 +560,16 @@ END
         const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
         const readVdu = () => canvas.evaluate(node => window.bwProofReadVdu(node));
         await openCodeFile(page, 'roundtrip.bas', original);
+        const portable = page.getByTestId('bw-basic-portable-library');
+        assert.equal(await portable.isChecked(), false, 'a newly opened BASIC listing starts in its authored mode');
+        await portable.check();
+        await page.getByTestId('bw-crispbasic-connect-circuit').check();
         await page.getByTestId('bw-basic-run').click();
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
         const originalOutput = await readVdu();
         assert.equal(originalOutput.text, '         2');
+        assert.equal(await portable.isChecked(), true, 'the authored document retains its selected portable mode');
         await selectCodeLanguage(page, '🧩 Pseudo');
         await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"] .cm-content')
             ?.innerText.startsWith('# @crispbasic-portable 1'));
