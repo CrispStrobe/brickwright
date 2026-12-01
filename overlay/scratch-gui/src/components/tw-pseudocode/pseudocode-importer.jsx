@@ -54,7 +54,7 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
-    ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+    ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -357,6 +357,7 @@ const L10N = {
         eventsLabel: 'events', eventsTitle: 'turn extension event hats (when button pressed …) into driver callbacks',
         stConverting: to => `Converting to ${to}…`, stCantShow: (to, e) => `Can't show as ${to}: ${e}`,
         openEmptyTab: to => `Open an empty ${to} editor`,
+        ackLoading: 'Preparing the compiler…',
         stRegen: 'Regenerating…', stCompiling: 'Compiling…', stReading: 'Reading current project…',
         stLoadingPy: 'Loading Python (Skulpt)…', stError: e => `Error: ${e}`,
         deployPico: '🔌 Deploy to Pico',
@@ -765,6 +766,7 @@ const L10N = {
         eventsLabel: 'events', eventsTitle: 'Extension-Event-Hats (wenn Knopf gedrückt …) in Treiber-Callbacks umwandeln',
         stConverting: to => `Wird zu ${to} umgewandelt…`, stCantShow: (to, e) => `Kann nicht als ${to} angezeigt werden: ${e}`,
         openEmptyTab: to => `Leeren ${to}-Editor öffnen`,
+        ackLoading: 'Compiler wird vorbereitet…',
         stRegen: 'Wird neu erzeugt…', stCompiling: 'Wird kompiliert…', stReading: 'Aktuelles Projekt wird gelesen…',
         stLoadingPy: 'Python wird geladen (Skulpt)…', stError: e => `Fehler: ${e}`,
         deployPico: '🔌 Auf Pico übertragen',
@@ -1980,6 +1982,7 @@ class PseudocodeImporter extends React.Component {
         const picoBasicMachine = lang === 'basic' && device === 'pico' ? this.selectedPicoBasicMachine() : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
+        if (this._libraryBuild?.matchesSource?.() === false) this.cancelLibraryBuild();
         if (before && before.machine === machine && before.lang === lang && before.profile === profile &&
             before.action === action && before.cToolchain === cToolchain && before.usbTransport === usbTransport &&
             before.picoBasicMachine === picoBasicMachine && before.vm === vm) return;
@@ -7734,13 +7737,24 @@ ${pseudo}`;
             this.state.busy || this.state.running || !source.trim()) return;
         const route = ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform);
         const selection = this._codeRunRoute;
-        const build = new AbortController();
+        const vm = this.props.vm;
+        const buffers = this.state.buffers;
+        const controller = new AbortController();
+        const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
+            state.lang === lang;
+        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource};
         this._libraryBuild = build;
-        const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === selection &&
-            this.state.lang === lang && this.codeDevice() === device && this.activeCode() === source;
-        this.setState({busy: true, status: `ACK · ${route.label}…`});
+        const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
+            this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
+        const status = `ACK · ${route.label}`;
+        const starting = ackUsesPackagedCompiler(route) ? this.L.ackLoading : this.L.stCompiling;
+        this.setState({busy: true, output: null, status: `${status} · ${starting}`});
         try {
-            const bytes = await compileAck(source, route, {signal: build.signal});
+            const bytes = await compileAck(source, route, {signal: build.signal, onProgress: progress => {
+                if (progress?.event !== 'start' || progress.index !== 0 || !current()) return;
+                this.setState(state => this._libraryBuild === build && current(state) ?
+                    {status: `${status} · ${this.L.stCompiling}`} : null);
+            }});
             if (!current()) return;
             const format = ackArtifactFormat(route);
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;

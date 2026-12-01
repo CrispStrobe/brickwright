@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactFormat, ackMachineConfig, ackRouteFor} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -28,12 +28,13 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
+        ackAvailableRoutes, ackRouteAvailable, ackUsesPackagedCompiler,
         ...bindings
     });
     const editor = new Editor();
     editor.props = {vm: {runtime: {}}};
     editor.state = {lang, libraryTarget: device, buffers: {[lang]: text}, ...state};
-    editor.L = {basicLoading: 'Loading', basicC99Compiling: 'Compiling BASIC', stError: message => `Error: ${message}`};
+    editor.L = {ackLoading: 'Preparing compiler', stCompiling: 'Compiling', basicLoading: 'Loading', basicC99Compiling: 'Compiling BASIC', stError: message => `Error: ${message}`};
     editor.activeCode = () => editor.state.buffers[editor.state.lang];
     editor.setState = update => {
         Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
@@ -84,6 +85,32 @@ for (const outcome of ['resolves', 'rejects']) {
         assert.equal(editor.state.status, '');
     });
 }
+
+test('an ACK compile reports initialization and current progress, then aborts on a same-route edit', async () => {
+    const job = deferred();
+    const boots = [];
+    let pending;
+    const c = 'int main(void) { return 0; }';
+    const editor = editorFor('z80', 'c', c, {
+        ackArtifactFormat, ackMachineConfig,
+        compileAck: (_text, _route, options) => { pending = options; return job.promise; },
+        runMachineConfig: async config => boots.push(config)
+    }, {output: 'old output'});
+    const run = editor.runAck(false, 'z80', 'cpm');
+    assert.match(editor.state.status, /Preparing compiler/);
+    assert.equal(editor.state.output, null);
+    pending.onProgress({event: 'start', index: 0});
+    assert.match(editor.state.status, /Compiling/);
+    editor.setState({buffers: {c: 'int main(void) { return 1; }'}});
+    assert.equal(pending.signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    editor.setState({buffers: {c}, status: 'new document'});
+    pending.onProgress({event: 'start', index: 0});
+    job.resolve(Uint8Array.of(1));
+    await run;
+    assert.equal(editor.state.status, 'new document');
+    assert.deepEqual(boots, []);
+});
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
     const editor = editorFor(null, 'cowgol', 'include "cowgol.coh";', {
