@@ -3092,3 +3092,9 @@ built from revision `8eb3e20b4ce734842f2d7f4f189f4cc1c33f1528`.
 The source revision, licenses, source notices, and file hashes ship in
 `overlay/scratch-gui/static/pdp11/`. The UNIX V7 kit is supplied as local
 media by the user.
+
+### CPCBasic
+
+The in-app Locomotive BASIC profile uses CPCBasic from Marco Vieth under the
+MIT license. The pinned source revision, file hashes, and license are in
+`overlay/scratch-gui/static/cpcbasic/`.

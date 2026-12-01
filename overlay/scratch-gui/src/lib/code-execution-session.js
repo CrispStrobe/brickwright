@@ -37,13 +37,14 @@ const createBlobWorker = source => {
  * cancellation during loading prevents worker creation even if the load resolves.
  * onOutput receives bounded cumulative output (at most once per flushIntervalMs,
  * plus input/reset/final flushes). onInput receives a request or null to clear it.
+ * onFrame optionally receives a bounded RGBA display frame.
  * Call replyToInput(requestId, string) for the current request only.
  *
  * Wire protocol: every message carries runId. Host sends run/code/maxOutputChars
  * and input-reply/requestId/value. During input, input-ping/requestId/probeId
  * requires a matching input-pong. Worker sends out/text, done, error/text,
  * input/requestId/prompt/pauseBudget, input-state/requestId/pauseBudget,
- * output-reset, or output-limit. Request IDs are distinct
+ * frame/width/height/pixels, output-reset, or output-limit. Request IDs are distinct
  * short strings or non-negative safe integers. One input may be pending at a time.
  *
  * The execution timeout starts when code is dispatched. Input pauses it unless
@@ -80,6 +81,7 @@ export const createCodeExecutionSession = ({
     onInput = () => {},
     debug = null,
     onDebugStop = () => {},
+    onFrame,
     createWorker = createBlobWorker,
     clock = defaultClock
 }) => {
@@ -232,6 +234,12 @@ export const createCodeExecutionSession = ({
                     if (!settled) notifyOutput();
                 }, flushIntervalMs);
             }
+        } else if (data.type === 'frame' && onFrame) {
+            const {width, height, pixels} = data;
+            if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+                width * height > 640 * 400 || !(pixels instanceof Uint8ClampedArray) ||
+                pixels.length !== width * height * 4) return failProtocol('Invalid worker display frame.');
+            try { onFrame({width, height, pixels}); } catch (error) { finish('error', {error: messageFor(error)}); }
         } else if (data.type === 'output-reset') {
             output = '';
             outputDirty = true;
