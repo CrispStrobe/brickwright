@@ -4,7 +4,7 @@
  * Vendor the CI-built offline Cowgol payload and regenerate its pins.
  *
  *   node scripts/package-cowgol-wasm.mjs --from DIR [--gpl-manifest FILE]
- *       DIR is the output of scripts/build-cowgol-cpm-wasm.sh. The optional
+ *       DIR is the output of scripts/stage-cowgol-cpm-upstream.py. The optional
  *       GPL manifest is from a separately distributed toolchain. Every file is
  *       checked against its manifest before anything is written; the permissive
  *       payload replaces overlay/scratch-gui/src/lib/cowgol-wasm/dist and
@@ -45,6 +45,9 @@ export function pinsFromManifest (manifest, payload) {
         !/^[0-9a-f]{40}$/.test(manifest.cowgolCommit || '')) {
         throw new Error(`Not a ${payload} Cowgol WASM manifest.`);
     }
+    if (manifest.stageApi !== undefined && manifest.stageApi !== 'callMain') {
+        throw new Error('Unsupported Cowgol WASM stage API.');
+    }
     const tools = {};
     for (const [name, tool] of Object.entries(manifest.tools).sort()) {
         if ((payload === 'bundled') === GPL_TOOLS.includes(name)) throw new Error(`Tool ${name} is in the wrong payload.`);
@@ -60,7 +63,7 @@ export function pinsFromManifest (manifest, payload) {
         files[file] = {bytes: entry.bytes, sha256: entry.sha256};
     }
     return {payload, cowgolCommit: manifest.cowgolCommit, serviceCommit: manifest.serviceCommit,
-        compiler: manifest.compiler, tools, files};
+        compiler: manifest.compiler, ...(manifest.stageApi && {stageApi: manifest.stageApi}), tools, files};
 }
 
 export async function verifyPayload (directory, manifest, {extra = ['manifest.json']} = {}) {

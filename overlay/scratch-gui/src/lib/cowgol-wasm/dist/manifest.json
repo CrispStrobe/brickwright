@@ -2,10 +2,27 @@
   "schemaVersion": 1,
   "format": "brickwright-cowgol-wasm",
   "payload": "bundled",
-  "cowgolCommit": "79fae512b5c81133bad9243e3e72d100e1135bbf",
+  "stageApi": "callMain",
+  "cowgolCommit": "a56c9ee3f8900d46adbe5abdb56e2fb603242384",
   "serviceCommit": "b6eb7a33298c79c550a5ac50fefcd632e0bf7144",
-  "compiler": "Emscripten 6.0.2",
+  "compiler": "Emscripten 3.1.64",
+  "upstreamArchiveSha256": "25c8e0a26cb10b2b0b33d34337251bc88b9028c71c19108fc847b403a2af4ba4",
   "tools": {
+    "cowasm-8080": {
+      "module": "cowasm-8080.mjs",
+      "wasm": "cowasm-8080.wasm",
+      "license": "BSD-2-Clause"
+    },
+    "cowasm-z80": {
+      "module": "cowasm-z80.mjs",
+      "wasm": "cowasm-z80.wasm",
+      "license": "BSD-2-Clause"
+    },
+    "cowfe-16bit": {
+      "module": "cowfe-16bit.mjs",
+      "wasm": "cowfe-16bit.wasm",
+      "license": "BSD-2-Clause"
+    },
     "cowbe-8080": {
       "module": "cowbe-8080.mjs",
       "wasm": "cowbe-8080.wasm",
@@ -14,11 +31,6 @@
     "cowbe-z80": {
       "module": "cowbe-z80.mjs",
       "wasm": "cowbe-z80.wasm",
-      "license": "BSD-2-Clause"
-    },
-    "cowfe-16bit": {
-      "module": "cowfe-16bit.mjs",
-      "wasm": "cowfe-16bit.wasm",
       "license": "BSD-2-Clause"
     },
     "cowlink-ncpm": {
@@ -30,53 +42,64 @@
       "module": "cowlink-ncpmz.mjs",
       "wasm": "cowlink-ncpmz.wasm",
       "license": "BSD-2-Clause"
-    },
-    "zmac": {
-      "module": "zmac.mjs",
-      "wasm": "zmac.wasm",
-      "license": "public domain"
     }
   },
   "files": {
+    "cowasm-8080.mjs": {
+      "bytes": 60917,
+      "sha256": "02d8cb665e8d753477f9882c542b919de416ce6cd1c787949893fef6bff3ca53"
+    },
+    "cowasm-8080.wasm": {
+      "bytes": 51913,
+      "sha256": "fa408683a9f55c800bcfc5695dbcf390f15bdf0b79892c4a51a3b455766b4032"
+    },
+    "cowasm-z80.mjs": {
+      "bytes": 60915,
+      "sha256": "e06d11b45902aa6eccb291c93f8c6d7b3477b79edbce309958e184eefd7ddeb2"
+    },
+    "cowasm-z80.wasm": {
+      "bytes": 67545,
+      "sha256": "b6b6424d4cc91834bbbf8cba8905c0e5e204deb86be6ead46f299390a3749767"
+    },
     "cowbe-8080.mjs": {
-      "bytes": 56584,
-      "sha256": "adeb5654779390b0241d552ac225f6900a80f9453f79afc3fa06abcb21f31ba6"
+      "bytes": 60915,
+      "sha256": "cc9242effb89d6402cd2fcefab9ecba8773c54762f0acb4ae602c37fe09f777a"
     },
     "cowbe-8080.wasm": {
-      "bytes": 103734,
-      "sha256": "98ab15a6729c62a380e338cc4ac4b36fccdb3eeac250d53dea7eaf232a7421ea"
+      "bytes": 103494,
+      "sha256": "7e1580d1401d7f93ce3d6f356bcf626cc1b2b5784fff93cf1df63308f9111585"
     },
     "cowbe-z80.mjs": {
-      "bytes": 56582,
-      "sha256": "068e8a4af2a2c4920ae7b1e747a80b24bcf255c37d9fafb201773dd8c9f3aa60"
+      "bytes": 60913,
+      "sha256": "043d1e2354dc688e8d85ab5182dcb5ff645b103b08911c1149a4791b2733da51"
     },
     "cowbe-z80.wasm": {
-      "bytes": 120108,
-      "sha256": "a838627c2759f1a1d2d5b7663ff97959989b50bc8c88ad64f11e76112399c32b"
+      "bytes": 119903,
+      "sha256": "11079083cf3509088065e6f9ba109a2f10c37b0f775b78a98967b904c8a8ea0f"
     },
     "cowfe-16bit.mjs": {
-      "bytes": 56586,
-      "sha256": "4ac97a6c6b4054d037f3cb04160dfb9171faf41c071dd25b659201b80be74baf"
+      "bytes": 60917,
+      "sha256": "dddd863b54538849d8a3451106e325a8afaed0d6042621fa5780fc586949dc40"
     },
     "cowfe-16bit.wasm": {
-      "bytes": 130044,
-      "sha256": "c8f3a52c748beb781d1233bd740fc9b3729757f65d3f4bc188180d87548c9286"
+      "bytes": 130650,
+      "sha256": "d7aa2831b7fde4721cfc6232da9f6d07285e2b3602cde97590156fe32a4410cf"
     },
     "cowlink-ncpm.mjs": {
-      "bytes": 56588,
-      "sha256": "a9a796db9042445bc8c7c809cd72addfa3784041915bb7c9aa8cbada0d3d04fe"
+      "bytes": 60919,
+      "sha256": "952b69257ddc7775efbb6fdf2c0e29c5c59d7bf6e7c3edf2e5be9fd349414a7b"
     },
     "cowlink-ncpm.wasm": {
-      "bytes": 34763,
-      "sha256": "6d8bf76f7e719db18a03d24859eab85455e992dcd5bbd473a5e159fe3da14771"
+      "bytes": 33015,
+      "sha256": "5bede136e7f995b70c69bf7eb6a674479e89ccfbdbbf33982298aadfd70f4f72"
     },
     "cowlink-ncpmz.mjs": {
-      "bytes": 56590,
-      "sha256": "1f20adc23452c54b2c7dca481718dcbda35ebd5a2ae5aba248909aa7192ba4dc"
+      "bytes": 60921,
+      "sha256": "15736af92abf4c530f8a76a8118ff8cec3d4ac1df2fa18ed68920e04071cd0d7"
     },
     "cowlink-ncpmz.wasm": {
-      "bytes": 34763,
-      "sha256": "658c500ea90fb715f8aaf05152d691f127cde36402b461258c895a4e0614cda5"
+      "bytes": 33015,
+      "sha256": "fd106c86f17f6cdfa30fbb0062296562a60a1cb04518c78985fc5da102f6aa32"
     },
     "licenses/COMPILER-RT-LICENSE.txt": {
       "bytes": 16708,
@@ -86,9 +109,9 @@
       "bytes": 1301,
       "sha256": "d078e4ca270267d3e9354fdcf86ab72bc87ec5fb6aa8206754e31a557833c8b4"
     },
-    "licenses/EMSCRIPTEN-AUTHORS.txt": {
-      "bytes": 29088,
-      "sha256": "b4327722c18c1445f73eb02d13160ed2fd8f71fdc1340b6ef4f55d0b3ca040dc"
+    "licenses/Cowgol-Brickwright-BSD-3-Clause.txt": {
+      "bytes": 1698,
+      "sha256": "35f59742bfd31757a93484a451a1a6594f33b5bbd159024710023ed80e75c77e"
     },
     "licenses/EMSCRIPTEN-LICENSE.txt": {
       "bytes": 5093,
@@ -103,12 +126,8 @@
       "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
     },
     "licenses/MUSL-COPYRIGHT.txt": {
-      "bytes": 6196,
-      "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
-    },
-    "licenses/zmac-public-domain.txt": {
-      "bytes": 3474,
-      "sha256": "cca74d13baef37e94533c23dbd973f41f5ca52e6b422fc1f7ede7a7012d098ad"
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
     },
     "rt/brickwright-console.coh": {
       "bytes": 669,
@@ -139,8 +158,8 @@
       "sha256": "9a399442cb2c81fe69364464bb6c1a2daea6061484a54c607292e6b3d71cfc65"
     },
     "rt/cpm/file.coh": {
-      "bytes": 4173,
-      "sha256": "5253b89949b4b23b66db0f60d901321c67e532200410b7d83248a064a2677371"
+      "bytes": 4668,
+      "sha256": "d7898e0888f8e765e8acbd5d0d7e8592fd06b6639df10ee16400bcf114b82f4a"
     },
     "rt/cpmz/argv.coh": {
       "bytes": 843,
@@ -159,8 +178,8 @@
       "sha256": "f875590c436c6f6897ea1d2aade261a11831074f865a3042acb85b5084c9f85e"
     },
     "rt/cpmz/file.coh": {
-      "bytes": 4163,
-      "sha256": "89d28982bbfbd4088d33b1058676d2ac3cbc2d5e6b10d67e2ea6dee69c46f0a7"
+      "bytes": 4667,
+      "sha256": "d43c380c9cef454ca26b2bf232f8c2bdb0182b04fac2baf2520144ddab843fde"
     },
     "rt/fileio.coh": {
       "bytes": 2769,
@@ -173,14 +192,6 @@
     "rt/strings.coh": {
       "bytes": 1334,
       "sha256": "a756df674763e8481c3e211b3c23bfd330ac970d4f7b59477e63ba7e041cd287"
-    },
-    "zmac.mjs": {
-      "bytes": 159947,
-      "sha256": "cc59c3d8a5c3cf7c560e2ebb616f0dff1303187d8f0db425b3e57c3e406de687"
-    },
-    "zmac.wasm": {
-      "bytes": 190147,
-      "sha256": "c264fe9d8c484878a2f6bdcccb5932c04fa2504f2c43646f0ce4dfdbeb40f2df"
     }
   }
 }

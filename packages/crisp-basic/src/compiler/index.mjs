@@ -421,7 +421,7 @@ function expressionTypes(node, functionTypes = null) {
     if (node.kind === 'array-query') return NUMBER_RESULT;
     if (node.kind === 'array-reduce')
         return node.name === 'SUM' && node.variable.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
-    if (['builtin', 'variable'].includes(node.kind))
+    if (['builtin', 'variable', 'graphics-value'].includes(node.kind))
         return node.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
     if (node.kind === 'call') {
         if (functionTypes?.has(node.name)) return functionTypes.get(node.name);
@@ -498,6 +498,8 @@ class Parser {
         this.numericDataRead = false;
         this.localizedArrays = new Set();
         this.parameterArrays = new Set();
+        this.hasReturnParameters = false;
+        this.graphicsToken = null;
         this.context = null;
         this.statementLevel = 0;
         this.inInlineIf = false;
@@ -587,7 +589,14 @@ class Parser {
             this.i += 3;
             return {kind: 'array-ref', name: t.value, indices: [], endLine: close.line, t};
         }
-        return this.expression();
+        const argument = this.expression();
+        // RETURN actuals are writable names (possibly subscripted), not
+        // arbitrary expressions that happen to reduce to a variable node.
+        return {...argument, callLvalue: argument.kind === 'variable' && argument.t === t,
+            callEndLine: this.tokens[this.i - 1].line};
+    }
+    graphics(t) {
+        this.graphicsToken ??= t;
     }
     primary(arrayInitializer = false) {
         const t = this.token;
@@ -619,6 +628,29 @@ class Parser {
         if (this.take('WIDTH')) {
             if (this.is('(')) this.error('WIDTH(string$) requires graphics and is outside the compiled subset', t);
             return {kind: 'constant', value: 'WIDTH', t};
+        }
+        if (this.take('POINT') || this.take('TINT')) {
+            this.graphics(t);
+            this.expect('(');
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            const end = this.expect(')');
+            return {kind: 'graphics-value', name: t.value, operation: t.value === 'POINT' ? 1 : 2,
+                args: [x, y], endLine: end.line, t};
+        }
+        if (this.take('GET') || this.take('GET$')) {
+            this.graphics(t);
+            if (this.is('(') || this.is('#'))
+                this.error('compiled GET and GET$ support keyboard input only; screen and file forms are outside this interface', t,
+                    'unsupported-graphics-form');
+            return {kind: 'graphics-value', name: t.value, operation: 4, args: [], endLine: t.line, t};
+        }
+        if (this.take('INKEY') || this.take('INKEY$')) {
+            this.graphics(t);
+            const argument = this.primary();
+            return {kind: 'graphics-value', name: t.value, operation: 3, args: [argument],
+                endLine: this.tokens[this.i - 1].line, t};
         }
         if (this.take('DIM')) return this.arrayDimension(t);
         if (this.take('SUM')) {
@@ -779,8 +811,16 @@ class Parser {
             this.error('DEF requires a PROC or FN name', name, 'syntax');
         this.i++;
         const params = this.take('(') ? this.list(')', () => {
+            const returnToken = this.take('RETURN');
             const start = this.i;
             const parameter = this.variable(false, true);
+            if (returnToken) {
+                parameter.returnParameter = true;
+                this.hasReturnParameters = true;
+                if (parameter.indices !== null)
+                    this.error('RETURN array parameters are outside the compiled subset', returnToken,
+                        'unsupported-return-array-parameter');
+            }
             if (parameter.indices?.length)
                 this.error('array parameters require empty ()', parameter.t, 'unsupported-array-parameter');
             if (parameter.indices !== null) {
@@ -802,7 +842,7 @@ class Parser {
         } else {
             this.separators();
             def.body = this.sequence(name.value.startsWith('PROC') ? ['ENDPROC'] : ['DEF']);
-            if (name.value.startsWith('PROC')) this.expect('ENDPROC');
+            if (name.value.startsWith('PROC')) def.endLine = this.expect('ENDPROC').line;
         }
         this.context = null;
         if (this.definitions.some((d) => d.name === def.name))
@@ -886,11 +926,57 @@ class Parser {
             const line = this.endStatement() ? null : this.expression();
             return {kind: 'restore', line, t};
         }
+        if (this.take('WAIT')) {
+            this.graphics(t);
+            const argument = this.endStatement() ? {kind: 'number', value: '-1', t} : this.expression();
+            return {kind: 'graphics-command', operation: 6, args: [argument], t};
+        }
+        if (this.take('SOUND') || this.take('ENVELOPE')) {
+            this.graphics(t);
+            if (t.value === 'SOUND' && this.take('OFF'))
+                return {kind: 'graphics-command', operation: 9, args: [], t};
+            const count = t.value === 'SOUND' ? 4 : 14, args = [];
+            for (let i = 0; i < count; ++i) {
+                if (i) this.expect(',');
+                args.push(this.expression());
+            }
+            return {kind: 'graphics-command', operation: t.value === 'SOUND' ? 7 : 8, args, t};
+        }
+        if (this.take('MOUSE')) {
+            this.graphics(t);
+            if (this.take('ON')) {
+                const argument = this.endStatement() ? {kind: 'number', value: '0', t} : this.expression();
+                return {kind: 'graphics-command', operation: 10, args: [argument], t};
+            }
+            if (this.take('OFF')) return {kind: 'graphics-command', operation: 11, args: [], t};
+            if (this.take('TO')) {
+                const x = this.expression();
+                this.expect(',');
+                const y = this.expression();
+                return {kind: 'graphics-command', operation: 12, args: [x, y], t};
+            }
+            const variables = [];
+            for (let i = 0; i < 3; ++i) {
+                if (i) this.expect(',');
+                const variable = this.variable();
+                if (variable.name.endsWith('$'))
+                    this.error('MOUSE destinations must be numeric variables or array elements', variable.t, 'type');
+                variables.push(variable);
+            }
+            return {kind: 'graphics-mouse', variables, t};
+        }
         if (this.take('CLS')) return {kind: 'vdu-bytes', bytes: [12], resetCol: true, t};
         if (this.take('CLG')) return {kind: 'vdu-bytes', bytes: [16], t};
         if (this.take('OFF')) return {kind: 'vdu-bytes', bytes: [23, 1, 0, 0, 0, 0, 0, 0, 0, 0], t};
         if (this.take('MODE')) return {kind: 'vdu-mode', mode: this.expression(), t};
         if (this.take('WIDTH')) return {kind: 'vdu-width', width: this.expression(), t};
+        if (this.take('COLOUR') || this.take('COLOR')) {
+            const args = [this.expression()];
+            while (this.take(',')) args.push(this.expression());
+            if (![1, 2, 4].includes(args.length))
+                this.error('COLOUR accepts one, two or four arguments in the compiled subset', t, 'arity');
+            return {kind: 'vdu-colour', args, t};
+        }
         if (this.take('GCOL')) {
             const args = [this.expression()];
             while (this.take(',')) args.push(this.expression());
@@ -1392,6 +1478,29 @@ class Generator {
         }
         return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteString(value, seen));
     }
+    mayWriteScalar(node, name, seen = new Set()) {
+        if (!node || typeof node !== 'object') return false;
+        if (Array.isArray(node)) return node.some(value => this.mayWriteScalar(value, name, seen));
+        const same = variable => variable?.name === name && variable.indices === null;
+        const writes = ['assign', 'array-assign'].includes(node.kind) ? [node.variable]
+            : node.kind === 'slice-assign' ? [node.target]
+            : node.kind === 'swap' ? [node.left, node.right]
+            : ['local', 'read', 'input', 'graphics-mouse'].includes(node.kind) ? node.variables : [];
+        if (writes.some(same)) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
+            const definition = this.parser.definitions.find(def => def.name === node.name);
+            if (definition) {
+                // Binding and RETURN copyback can also change a dynamically
+                // visible name. Follow known helper calls conservatively.
+                if (definition.params.some((parameter, index) => same(parameter) ||
+                    (parameter.returnParameter && same(node.args[index])))) return true;
+                const next = new Set(seen);
+                next.add(node.name);
+                if (this.mayWriteScalar(definition.body, name, next)) return true;
+            }
+        }
+        return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteScalar(value, name, seen));
+    }
     numeric(value) {
         const v = this.expression(value);
         const n = this.fresh('n');
@@ -1399,7 +1508,7 @@ class Generator {
         this.emit(`cb_release(${v});`);
         return n;
     }
-    pointer(variable) {
+    pointer(variable, owners = null) {
         const name = this.name(variable);
         if (variable.indices === null) return `&${name}`;
         if (!variable.indices.length) this.error('whole-array value is unsupported', variable.t);
@@ -1407,6 +1516,10 @@ class Generator {
         // SWAP global arrays; its caller still addresses the original storage.
         const arr = this.fresh('array'), index = this.fresh('index');
         this.emit(`cb_array ${arr} = cb_array_snapshot(&${name});`);
+        if (owners) {
+            this.emit(`${arr} = cb_copy_array(&${arr});`);
+            owners.push(arr);
+        }
         this.emit(`size_t ${index} = 0;`);
         variable.indices.forEach((expression, dimension) => {
             // The interpreter stops before evaluating an extra dimension or
@@ -1418,6 +1531,30 @@ class Generator {
         const p = this.fresh('element');
         this.emit(`cb_var *${p} = cb_element(&${arr}, ${variable.indices.length}, ${index});`);
         return p;
+    }
+    graphicsRequest(operation, args, resultCount, t, endLine = t.line) {
+        // Each expression is evaluated and converted before the following
+        // expression. The request starts only after all conversions succeed.
+        const arguments_ = this.fresh('graphics_args'), results = this.fresh('graphics_results');
+        if (args.length) this.emit(`int32_t ${arguments_}[${args.length}];`);
+        if (resultCount) this.emit(`int32_t ${results}[${resultCount}] = {0};`);
+        args.forEach((argument, index) => {
+            const value = this.expression(argument), converted = this.fresh('graphics_arg');
+            this.emit(`int32_t ${converted} = cb_as_int32(${value});`);
+            this.emit(`cb_release(${value});`);
+            // SOUND and ENVELOPE store narrowed values during their original
+            // left-to-right argument walk. Keep signed conversions defined.
+            if (operation === 7 && index === 0)
+                this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 65535u); if (${converted} > 32767) ${converted} -= 65536;`);
+            else if (operation === 8 || (operation === 7 && index === 1))
+                this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 255u); if (${converted} > 127) ${converted} -= 256;`);
+            else if (operation === 7)
+                this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 255u);`);
+            this.emit(`${arguments_}[${index}] = ${converted};`);
+        });
+        this.emit(`cb_line = ${this.parser.hasContinuations ? endLine : t.line};`);
+        this.emit(`cb_platform_graphics_request(${operation}, ${args.length ? arguments_ : 'NULL'}, ${args.length}, ${resultCount ? results : 'NULL'}, ${resultCount});`);
+        return results;
     }
     expression(e) {
         if (this.parser.hasContinuations) this.emit(`cb_line = ${e.t.line};`);
@@ -1454,6 +1591,14 @@ class Generator {
                 );
             case 'variable':
                 return this.temp(`cb_get(${this.pointer(e)})`);
+            case 'graphics-value': {
+                const result = this.graphicsRequest(e.operation, e.args, 1, e.t, e.endLine);
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+                if (!e.name.endsWith('$')) return this.temp(`cb_integer_value(${result}[0])`);
+                const byte = this.fresh('graphics_key');
+                this.emit(`unsigned char ${byte} = (unsigned char)${result}[0];`);
+                return this.temp(`cb_string_value(&${byte}, ${e.operation === 3 ? `${result}[0] == -1 ? 0u : 1u` : '1u'})`);
+            }
             case 'array-query': {
                 const array = this.fresh('array'), name = this.name(e.variable);
                 if (this.parser.hasContinuations) {
@@ -1539,12 +1684,31 @@ class Generator {
         if (!def && !builtin) this.error(`undefined ${e.name}`, e.t, 'undefined-procedure');
         const count = def ? def.params.length : builtin[0];
         if (e.args.length !== count) this.error(`${e.name} expects ${count} argument(s)`, e.t, 'arity');
+        const hasReturns = def?.params.some(parameter => parameter.returnParameter);
+        if (hasReturns) {
+            // BBCSDL diagnoses moved formal strings but preserves in-place
+            // edits of their saved allocation. Value-owned compiled strings
+            // cannot reproduce that pointer-sensitive distinction. Refuse
+            // these calls explicitly, while allowing side effects on other
+            // strings (including the already captured actual destination).
+            const strings = def.params.filter(parameter => !parameter.array && parameter.name.endsWith('$'));
+            for (const argument of e.args) if (strings.some(parameter => this.mayWriteScalar(argument, parameter.name)))
+                this.error('argument-side mutation of a scalar string formal in a RETURN call is outside the compiled subset',
+                    argument.t, 'unsupported-return-string-side-effect');
+        }
+        const returned = new Map(), owners = [];
         let scope;
         if (def) {
             scope = this.fresh('parameters');
             this.emit(`cb_scope_record *${scope} = NULL;`);
-            for (const parameter of def.params)
-                this.emit(`${parameter.array ? 'cb_capture_array' : 'cb_capture'}(&${scope}, &${this.name(parameter)});`);
+            for (const parameter of def.params) {
+                const name = this.name(parameter);
+                // Formal discovery creates scalar bindings before any actual
+                // is resolved. This matters for previously undefined RETURN
+                // destinations, including crossed actual/formal names.
+                if (hasReturns && !parameter.array) this.emit(`cb_ensure(&${name});`);
+                this.emit(`${parameter.array ? 'cb_capture_array' : 'cb_capture'}(&${scope}, &${name});`);
+            }
         }
         const values = e.args.map((argument, index) => {
             const parameter = def?.params[index];
@@ -1561,21 +1725,51 @@ class Generator {
             }
             if (argument.kind === 'array-ref')
                 this.error('whole arrays require an array parameter', argument.t, 'unsupported-array-argument');
-            const value = this.expression(argument);
+            let value;
+            if (parameter?.returnParameter) {
+                if (argument.kind !== 'variable' || !argument.callLvalue)
+                    this.error('RETURN parameters require an unparenthesized scalar variable or array element',
+                        argument.t, 'unsupported-return-argument');
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
+                const pointer = this.pointer(argument, owners), target = this.fresh('return_target');
+                this.emit(`cb_var *${target} = ${pointer};`);
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.callEndLine};`);
+                this.emit(`cb_ensure(${target});`);
+                value = this.temp(`cb_get(${target})`);
+                returned.set(index, target);
+            } else value = this.expression(argument);
             // The reference checks scalar argument types during evaluation,
             // before later array or scalar arguments can have side effects.
             if (parameter) this.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value});`);
             return value;
         });
         if (def && this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
-        const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...values] : values).join(', ')})`;
+        const arguments_ = values.flatMap((value, index) => returned.has(index) ? [value, returned.get(index)] : [value]);
+        const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...arguments_] : values).join(', ')})`;
         if (e.kind === 'procedure') {
             this.emit(`${call};`);
+            for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
             return null;
         }
         const result = this.temp(call);
+        for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
         this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
         return result;
+    }
+    restoreCall() {
+        const parameters = this.definition?.params ?? [];
+        const returned = parameters.map((parameter, index) => ({parameter, index}))
+            .filter(({parameter}) => parameter.returnParameter);
+        if (returned.length) {
+            // LOCALs declared by the body expire before RETURN values are
+            // read. Stage every value before copyback so crossed names and
+            // duplicate destinations cannot alter a later source value.
+            this.emit('cb_restore_to(&cb_scope, cb_parameter_scope);');
+            const values = returned.map(({parameter, index}) => ({index,
+                value: this.temp(`cb_get(&${this.name(parameter)})`)}));
+            for (const {index, value} of values.reverse()) this.emit(`cb_set(cb_return_${index}, ${value});`);
+        }
+        this.emit('cb_restore(&cb_scope);');
     }
     block(body) {
         for (const s of body) {
@@ -1592,6 +1786,20 @@ class Generator {
         switch (s.kind) {
             case 'noop':
                 break;
+            case 'graphics-command':
+                this.graphicsRequest(s.operation, s.args, 0, s.t);
+                break;
+            case 'graphics-mouse': {
+                // The pinned host samples before resolving the first target.
+                // Assign sequentially: an earlier destination may be an index
+                // used when the following destination is resolved.
+                const result = this.graphicsRequest(5, [], 3, s.t);
+                s.variables.forEach((variable, index) => {
+                    const pointer = this.pointer(variable);
+                    this.emit(`cb_set(${pointer}, cb_integer_value(${result}[${index}]));`);
+                });
+                break;
+            }
             case 'assign': {
                 const time = s.variable.kind === 'time';
                 const p = time ? null : this.pointer(s.variable);
@@ -1651,6 +1859,21 @@ class Generator {
             case 'vdu-width':
                 this.emit(`cb_width = (unsigned char)cb_as_int64(${this.expression(s.width)});`);
                 break;
+            case 'vdu-colour': {
+                // The interpreter converts every expression before emitting a
+                // complete colour command. Function output and failures must
+                // not appear inside its byte sequence.
+                const args = s.args.map(argument => {
+                    const value = this.fresh('colour');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                const bytes = args.length === 1 ? [17, args[0]] : args.length === 2
+                    ? [19, args[0], args[1], 0, 0, 0]
+                    : [19, args[0], 16, ...args.slice(1)];
+                for (const byte of bytes) this.emit(`cb_raw((unsigned char)${byte});`);
+                break;
+            }
             case 'vdu-gcol': {
                 // BBCSDL evaluates and converts all arguments before issuing
                 // any command bytes. Preserve function output and failures.
@@ -2001,7 +2224,7 @@ class Generator {
             case 'return': {
                 const value = s.value ? this.expression(s.value) : null;
                 for (const item of this.caseValues) this.emit(`cb_release(${item.name});`);
-                this.emit('cb_restore(&cb_scope);');
+                this.restoreCall();
                 this.emit(value ? `return ${value};` : 'return;');
                 break;
             }
@@ -2048,9 +2271,14 @@ class Generator {
             this.definition = def;
             const isFn = def.name.startsWith('FN');
             this.emit(
-                `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.map((p, j) => `${p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`)].join(', ')}) {`
+                `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.flatMap((p, j) => [
+                    `${p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`,
+                    ...(p.returnParameter ? [`cb_var *cb_return_${j}`] : [])
+                ])].join(', ')}) {`
             );
             this.indent++;
+            if (def.params.some(parameter => parameter.returnParameter))
+                this.emit('cb_scope_record *cb_parameter_scope = cb_scope;');
             // Actual values are staged left-to-right, then transferred in the
             // reference's reverse order. Scalar and array names are distinct.
             for (let j = def.params.length - 1; j >= 0; j--) {
@@ -2058,8 +2286,14 @@ class Generator {
                 const n = this.name(p);
                 this.emit(`${p.array ? 'cb_bind_array' : 'cb_set'}(&${n}, cb_arg_${j});`);
             }
+            def.params.forEach((parameter, index) => {
+                if (parameter.returnParameter)
+                    this.emit(`cb_preserve_return_target(cb_scope, cb_return_${index});`);
+            });
             this.block(def.body);
-            this.emit('cb_restore(&cb_scope);');
+            if (def.endLine !== undefined && def.params.some(parameter => parameter.returnParameter))
+                this.emit(`cb_line = ${def.endLine};`);
+            this.restoreCall();
             if (isFn) {
                 this.emit('cb_fail("function reached its end without a result");');
                 this.emit('return cb_number_value(0);');
@@ -2129,7 +2363,9 @@ class Generator {
             'static void cb_restore_line(uint16_t target);');
         const prototypes = this.parser.definitions.map(
             (d, i) =>
-                `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.map(p => p.array ? 'cb_array' : 'cb_value')].join(', ')});`
+                `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.flatMap(p => [
+                    p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? ['cb_var *'] : [])
+                ])].join(', ')});`
         );
         return [
             ...declarations,
@@ -2174,7 +2410,13 @@ export function compileSource(
         numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64'
     } = {}
 ) {
-    if (numericProfile === 'portable-integer') return generateCompactC({...parseCompilerSource(source, {filename}), target, numericProfile});
+    if (numericProfile === 'portable-integer') {
+        const parsed = parseCompilerSource(source, {filename});
+        if (parsed.parser.graphicsToken)
+            parsed.parser.error('interactive graphics require a wasm32-wasi or wasm32-brickwright application and a graphics host',
+                parsed.parser.graphicsToken, 'unsupported-graphics-target');
+        return generateCompactC({...parsed, target, numericProfile});
+    }
     if (isCompactTarget(target)) throw new TypeError(`${target} requires the explicitly bounded portable-integer numeric profile`);
     const platform = compilerPlatform(target);
     if (!['native-bbcsdl', 'binary64', 'extended'].includes(numericProfile))
@@ -2182,10 +2424,25 @@ export function compileSource(
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
     const {prepared, parser, main} = parseCompilerSource(source, {filename});
+    if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target))
+        parser.error('interactive graphics require a wasm32-wasi or wasm32-brickwright application and a graphics host',
+            parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile),
         body = generator.build(main);
-    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\nstatic unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${parser.parameterArrays.size ? '#define CB_ARRAY_REFERENCES 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    // MinGW can default to UCRT stdio even with -std=c99. The profiles that
+    // pass real long doubles must select its matching formatter before headers.
+    // Explicit binary64 retains its existing stdio contract.
+    const mingwStdio = numericProfile === 'binary64' ? '' : [
+        '#if defined(__MINGW32__)' + (numericProfile === 'native-bbcsdl'
+            ? ' && !defined(__arm__) && !defined(__aarch64__) && !defined(__EMSCRIPTEN__)' : ''),
+        '#ifndef __USE_MINGW_ANSI_STDIO',
+        '#define __USE_MINGW_ANSI_STDIO 1',
+        '#elif (__USE_MINGW_ANSI_STDIO + 0) == 0',
+        '#error "CrispBASIC long double profiles require MinGW ANSI stdio; do not disable __USE_MINGW_ANSI_STDIO"',
+        '#endif', '#endif', ''
+    ].join('\n');
+    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\nstatic unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
+    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
@@ -2215,6 +2472,7 @@ typedef long double cb_real;
             independentImplementation: true,
             interpreterEmbedded: false,
             numericProfile,
+            ...(parser.graphicsToken ? {graphicsHostABI: 1} : {}),
             variables: generator.variables.size,
             arrays: generator.arrays.size,
             procedures: parser.definitions.length

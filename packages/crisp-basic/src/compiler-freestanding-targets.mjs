@@ -7,32 +7,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const supportRoot = fileURLToPath(new URL('../compiler-platforms/', import.meta.url));
-export const FREESTANDING_COMPILER_TARGETS = Object.freeze([
-    {id: 'rp2040-sram', aliases: ['rp2040-sram-loader'], toolchain: 'arm-none-eabi-gcc', format: 'elf',
-        machine: 40, endian: 1, origin: 0x20000000, memoryEnd: 0x20042000, stackBytes: 16384,
-        flags: ['-mcpu=cortex-m0plus', '-mthumb', '-mfloat-abi=soft'], bareMetal: true},
-    {id: 'riscv32', aliases: ['rv32', 'rv32imac'], toolchain: 'riscv64-unknown-elf-gcc', format: 'elf',
-        machine: 243, endian: 1, origin: 0x1000, memoryEnd: 0x400000, stackBytes: 32768,
-        flags: ['-march=rv32imac', '-mabi=ilp32', '-msmall-data-limit=0'], bareMetal: true},
-    {id: 'lx386', aliases: ['linux-i386', 'linux-x86'], toolchain: 'i686-linux-gnu-gcc', format: 'elf',
-        machine: 3, endian: 1, flags: ['-m32', '-march=i386'], bareMetal: false},
-    {id: 'lxthumb2', aliases: ['linux-armv7', 'linux-armhf'], toolchain: 'arm-linux-gnueabihf-gcc', format: 'elf',
-        machine: 40, endian: 1, flags: ['-march=armv7-a', '-mthumb', '-mfloat-abi=hard', '-mfpu=vfpv3-d16'], bareMetal: false},
-    {id: 'lxppc', aliases: ['linux-ppc', 'linux-powerpc'], toolchain: 'powerpc-linux-gnu-gcc', format: 'elf',
-        machine: 20, endian: 2, flags: ['-m32', '-mbig-endian'], bareMetal: false},
-    {id: 'lx68k', aliases: ['linux-m68k'], toolchain: 'm68k-linux-gnu-gcc', format: 'elf',
-        // Linux m68k libc uses FP0 for floating return values. A soft-float
-        // caller silently misreads those returns even when linking succeeds.
-        machine: 4, endian: 2, flags: ['-m68020', '-m68881'], bareMetal: false}
-].map(target => Object.freeze({...target, numericProfile: 'binary64', extension: '.elf',
-    artifactExtensions: Object.freeze(target.bareMetal ? ['.image.json', '.bin'] : ['.image.json']),
-    aliases: Object.freeze(target.aliases), flags: Object.freeze(target.flags)})));
-
-export function resolveFreestandingTarget(name) {
-    if (typeof name !== 'string') return null;
-    const normalized = name.toLowerCase();
-    return FREESTANDING_COMPILER_TARGETS.find(target => target.id === normalized || target.aliases.includes(normalized)) || null;
-}
+import {FREESTANDING_COMPILER_TARGETS, resolveFreestandingTarget} from './compiler-target-catalog.mjs';
+export {FREESTANDING_COMPILER_TARGETS, resolveFreestandingTarget};
 
 export class FreestandingBuildError extends Error {
     constructor(code, message, details = {}) {

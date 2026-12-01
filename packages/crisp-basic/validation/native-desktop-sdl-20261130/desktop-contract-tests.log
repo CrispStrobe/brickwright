@@ -1,0 +1,36 @@
+✔ release event policy: branch push (2.178019ms)
+✔ release event policy: release tag push (0.857588ms)
+✔ release event policy: pull request (0.748527ms)
+✔ release event policy: other event on a tag (0.753624ms)
+✔ release event policy: dispatch on branch, input omitted (0.96773ms)
+✔ release event policy: dispatch on branch, dry run false (2.94949ms)
+✔ release event policy: dispatch on branch, dry run true (1.40054ms)
+✔ release event policy: dispatch on tag, input omitted (1.425267ms)
+✔ release event policy: dispatch on tag, dry run false (1.470995ms)
+✔ release event policy: dispatch on tag, dry run true (1.585684ms)
+✔ qualification labels select every host job and its WASM prerequisite (154.225306ms)
+✔ one full label selects all direct and compact targets and persists across updates (136.245164ms)
+✔ ARM and SDL tiers follow compiler and full updates without running on drafts (36.046511ms)
+✔ SDL qualification requires all three real browser engines and preserves their complete receipts (0.504966ms)
+✔ every selected tier receives new commits and ready-for-review events (1.093376ms)
+✔ unrelated labels cannot cancel full, family, source or manual qualification (97.599606ms)
+✔ host qualification covers both macOS CPUs and both Windows CLI CPUs (0.573087ms)
+✔ Pico qualification requires the separate RP2040 SRAM route and retains its actual CPU images (0.350509ms)
+✔ Windows ARM64 compiler gate executes actual native images using the pinned toolchain (0.310259ms)
+✔ native desktop SDL requires both macOS CPUs and actual Windows runtime execution (0.160407ms)
+✔ full SDL targets distinguish native packages from the headless interpreter catalog (2.589067ms)
+✔ Windows resources reject device aliases, streams and normalization collisions (0.664182ms)
+✔ stored app ZIP has independent CRC anchor and executable POSIX mode (0.601489ms)
+✔ macos-x64 packages intact Mach-O files as a relocatable app archive (79.352223ms)
+✔ macos-arm64 packages intact Mach-O files as a relocatable app archive (76.934009ms)
+✔ Windows package preserves complete PE launcher and its exact binary resources (8.546112ms)
+✔ desktop packs refuse altered launchers and incomplete static dependencies before output (3.533913ms)
+✔ desktop pack rejects case-folding resource aliases before writing a package (8.401088ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 535.906953

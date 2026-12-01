@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {prepareSource} from '../src/source.mjs';
-import {hostNativeTarget} from './native-targets.mjs';
+import {hostSDLTarget, sdlNativeTarget} from './sdl-native-targets.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 if (!args.length || args[0] === '--help') {
@@ -17,7 +17,7 @@ if (!args.length || args[0] === '--help') {
 } else {
     const filename = resolve(args.shift());
     const source = prepareSource(await readFile(filename, 'utf8'), {filename});
-    const pack = resolve(process.env.CRISP_BASIC_SDL_RUNTIME_PACK || join(root, '.build/sdl/native', process.env.CRISP_BASIC_TARGET || hostNativeTarget(), 'runtime'));
+    const pack = resolve(process.env.CRISP_BASIC_SDL_RUNTIME_PACK || join(root, '.build/sdl/native', process.env.CRISP_BASIC_TARGET || hostSDLTarget(), 'runtime'));
     const runner = process.env.CRISP_BASIC_SDL_RUNNER ? JSON.parse(process.env.CRISP_BASIC_SDL_RUNNER) : undefined;
     if (runner && (typeof runner.executable !== 'string' || !runner.executable ||
         (runner.args !== undefined && (!Array.isArray(runner.args) || runner.args.some(arg => typeof arg !== 'string'))))) {
@@ -27,7 +27,7 @@ if (!args.length || args[0] === '--help') {
     const numbered = join(directory, 'source.bas');
     try {
         await writeFile(numbered, source.numberedSource, 'latin1');
-        const executable = join(pack, 'bbcsdl');
+        const executable = join(pack, sdlNativeTarget(process.env.CRISP_BASIC_TARGET || hostSDLTarget()).runtime);
         const child = spawn(runner?.executable || executable, runner ? [...(runner.args || []), executable, filename, ...args] : [filename, ...args], {stdio: 'inherit', env: {...process.env,
             LD_LIBRARY_PATH: pack + (process.env.LD_LIBRARY_PATH ? ':' + process.env.LD_LIBRARY_PATH : ''),
             CRISP_BASIC_SOURCE: numbered, CRISP_BASIC_PROGRAM_PATH: filename,

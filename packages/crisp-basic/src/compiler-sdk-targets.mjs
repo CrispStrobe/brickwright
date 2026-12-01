@@ -4,11 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {SDK_BOARDS} from './compiler/sdk-platform.mjs';
 
-export const SDK_COMPILER_TARGETS = Object.freeze(Object.values(SDK_BOARDS).map(board => Object.freeze({
-    id: board.id, aliases: [], backend: 'crispbasic-c99', numericProfile: 'binary64',
-    toolchain: 'platformio-arduino', format: 'firmware-zip', extension: '.zip',
-    artifactExtensions: ['.elf', '.project.zip', '.board.json'], platform: board.platform, board: board.board
-})));
+export {SDK_COMPILER_TARGETS} from './compiler-target-catalog.mjs';
 
 export async function buildSdkC({sourcePath, target, output, timeoutMs = 600000, signal,
     platformio = process.env.PLATFORMIO, python = process.env.PYTHON || 'python3', emitProject = false}) {

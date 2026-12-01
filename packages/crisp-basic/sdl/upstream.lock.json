@@ -132,6 +132,10 @@
       {
         "path": "bin/wasm/bbcsdl.h",
         "sha256": "ff4be4ddcc4d30f81f32827224bca450c217e8fe7f61eadd4777219807653e62"
+      },
+      {
+        "path": "src/bbctmp.m",
+        "sha256": "e2bbe52531f4f6fbbd8e548c72aadcde0bcc7f0dccaf1c3a5898cf9a0c9cb5cb"
       }
     ]
   }
