@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {codeDocumentEditorClass} from './helpers/code-document-editor.mjs';
+import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
@@ -36,8 +36,10 @@ test('pseudocode-importer has micropython buffer and tab', () => {
         'Calliope retarget hides the generated MicroPython tab');
     assert.match(src, /this\.currentDevice\(\) === 'calliopemini' \? '🤖 Calliope'/,
         'Calliope generated-code tab keeps the micro:bit identity');
-    const setDevice = scopeAfter(src, 'async setDevice (deviceId)');
-    assert.match(setDevice, /\.\.\.this\.retargetCodeState\(result\.pseudocode\)/,
+    const setDevice = codeEditorMethod(src,
+        'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
+        '        keepPythonDraft = false} = {}) {');
+    assert.match(setDevice, /let pseudocode = result\.pseudocode;[\s\S]*\.\.\.this\.retargetCodeState\(pseudocode\)/,
         'retargeting must atomically replace the source and its generated views');
     const Editor = codeDocumentEditorClass(src, '');
     const editor = new Editor();
@@ -55,8 +57,9 @@ test('pseudocode-importer has micropython buffer and tab', () => {
     assert.equal(retargeted.buffers.micropython, '',
         'retargeting must clear MicroPython generated for the previous device/source');
     assert.deepEqual(retargeted.codeDocument.projections, {});
-    const pinlessCommit = setDevice.indexOf('await new Promise(resolve => this.setState');
-    const pinlessCompile = setDevice.indexOf('await this.compile({pseudocode: nextSource})');
+    const pinless = setDevice.slice(setDevice.indexOf("let nextSource = '';"));
+    const pinlessCommit = pinless.indexOf('await new Promise(resolve => this.setState');
+    const pinlessCompile = pinless.indexOf('await compile(nextSource)');
     assert.ok(pinlessCommit >= 0 && pinlessCompile >= 0,
         'pinless retarget must await both its source commit and compilation');
     assert.ok(pinlessCommit < pinlessCompile,
@@ -75,7 +78,9 @@ test('global Run and simulator Play both request the current MicroPython program
     assert.match(importer, /addEventListener\('bw-microbit-run-request'/);
     assert.match(pane, /case 'request_flash':[\s\S]{0,500}bw-microbit-run-request/);
     const readyCase = pane.slice(pane.indexOf("case 'ready':"), pane.indexOf("case 'request_flash':"));
-    assert.match(readyCase, /this\._autostart[\s\S]*this\._flash/);
+    assert.match(readyCase, /this\._autostart[\s\S]*this\._flushPendingFlash/);
+    const flush = scopeAfter(pane, '_flushPendingFlash ()');
+    assert.match(flush, /this\._flash\(this\._pendingCode, this\._pendingDebug\)/);
 });
 
 test('host Run can start muted before the simulator audio gesture', () => {
