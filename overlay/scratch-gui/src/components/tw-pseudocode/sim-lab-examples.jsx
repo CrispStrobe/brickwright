@@ -10,12 +10,12 @@ const EXAMPLE_DETAILS = Object.freeze({...MODEL_LESSONS, ...EXPERIMENTAL_MODEL_D
 const EXAMPLES_BATCH_SIZE = 24;
 
 export const EXAMPLES_TEXT = {
-    en: {title: 'Robot Lab examples', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
+    en: {title: 'Robot Lab examples', results: 'Example results', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
         size: 'Model size', anySize: 'Any piece count', large: 'More than 50 pieces', small: 'Up to 50 pieces',
         close: 'Close examples', open: 'Open model', program: 'Open model + program', pieces: 'pieces', motors: 'motors',
         lesson: 'Read lesson', count: '{n} models', empty: 'No models match these filters.', loading: 'Opening…',
         hint: 'Open an example to replace the model and code. Press Run to start.'},
-    de: {title: 'Beispiele im Roboter-Labor', search: 'Modelle und Physik suchen', topics: 'Physikthema', all: 'Alle Themen',
+    de: {title: 'Beispiele im Roboter-Labor', results: 'Gefundene Beispiele', search: 'Modelle und Physik suchen', topics: 'Physikthema', all: 'Alle Themen',
         size: 'Modellgröße', anySize: 'Beliebige Teilezahl', large: 'Mehr als 50 Teile', small: 'Bis zu 50 Teile',
         close: 'Beispiele schließen', open: 'Modell öffnen', program: 'Modell + Programm öffnen', pieces: 'Teile', motors: 'Motoren',
         lesson: 'Lektion lesen', count: '{n} Modelle', empty: 'Keine Modelle passen zu diesen Filtern.', loading: 'Wird geöffnet…',
@@ -54,7 +54,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const keyboard = e => {
         if (e.key === 'Escape') { e.stopPropagation(); if (!pending) onClose(); }
         if (e.key !== 'Tab') return;
-        const nodes = [...dialog.current.querySelectorAll('button:not(:disabled), input, select, a[href]')];
+        const nodes = [...dialog.current.querySelectorAll('button:not(:disabled), input, select, a[href], [tabindex="0"]')];
         const first = nodes[0]; const last = nodes.at(-1);
         if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
@@ -112,7 +112,8 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
                 <p style={{fontSize: 12, color: '#475569', padding: '0 12px', margin: '0 0 10px'}}>{T.hint}</p>
                 <div role="status" style={{padding: '0 12px 8px', fontSize: 13}}>{T.count.replace('{n}', filtered.length)}</div>
                 {error && <div role="alert" style={{padding: 12, color: '#b91c1c'}}>{error}</div>}
-                <div ref={scrollArea} data-testid="bw-sim-example-scroll" style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
+                <div ref={scrollArea} data-testid="bw-sim-example-scroll" role="region" aria-label={T.results}
+                    tabIndex={visible.length ? 0 : undefined} style={{overflow: 'auto', minHeight: 0, padding: '0 12px 12px'}}>
                     {!filtered.length && <p>{T.empty}</p>}
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: 12}}>
                         {visible.map(entry => {
