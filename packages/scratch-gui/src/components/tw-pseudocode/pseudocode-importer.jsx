@@ -1989,11 +1989,14 @@ class PseudocodeImporter extends React.Component {
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
             lang === 'asm' ? this.state.asmDialect || 'auto' : lang === 'javascript' ? this.state.jsExecution : action;
         const cToolchain = lang === 'c' && device === 'riscv32' ? this.state.riscvCRoute : null;
+        const usbTransport = lang === 'pseudocode' && device === 'spike' ? this.state.spikeUsbRoute : null;
+        const picoBasicMachine = lang === 'basic' && device === 'pico' ? this.selectedPicoBasicMachine() : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
         if (before && before.machine === machine && before.lang === lang && before.profile === profile &&
-            before.action === action && before.cToolchain === cToolchain && before.vm === vm) return;
-        this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, vm};
+            before.action === action && before.cToolchain === cToolchain && before.usbTransport === usbTransport &&
+            before.picoBasicMachine === picoBasicMachine && before.vm === vm) return;
+        this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, usbTransport, picoBasicMachine, vm};
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
@@ -2006,6 +2009,9 @@ class PseudocodeImporter extends React.Component {
         const build = this._codeBuild;
         this._codeBuild = null;
         build?.controller?.abort();
+        const hardware = this._picoBasicHardware;
+        if (hardware && (before.vm !== vm || lang !== 'basic' || before.machine !== machine ||
+            this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
@@ -2044,9 +2050,6 @@ class PseudocodeImporter extends React.Component {
         if (this.props.academyRequest && this.props.academyRequest !== prevProps.academyRequest) {
             this.openAcademyRequest(this.props.academyRequest);
         }
-        const hardware = this._picoBasicHardware;
-        if (hardware && (prevProps.vm !== this.props.vm || this.state.lang !== 'basic' ||
-            this.selectedBasicProfile()?.id !== hardware.profile.id)) this.closePicoBasicHardware();
         if ((prevState.lang !== this.state.lang || prevState.libraryTarget !== this.state.libraryTarget ||
             prevState.buffers.pseudocode !== this.state.buffers.pseudocode) &&
             !this.selectedPicoBasicMachine() && !this.allowsCodeLanguage(this.state.lang)) {
@@ -6360,100 +6363,120 @@ ${pseudo}`;
     // main.py with a hint at Thonny / `bw flash`. The protocol core lives
     // in pico-repl.js (vendored from sb3-creator, tested against a mock).
     async runSpikeUsb (probeOnly = false) {
-        const source = probeOnly ? '' : (this.state.buffers.pseudocode || '');
-        if (!probeOnly && !source.trim()) return;
+        const {spikeUsbRoute: route, spikeUsbBridgeUrl: url, spikeUsbBridgeToken: token} = this.state;
+        const readSource = () => probeOnly ? '' : (this.state.buffers.pseudocode || '');
+        const source = readSource();
+        if (this.state.busy || (!probeOnly && !source.trim())) return;
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
+        const current = () => build.current() && this.state.spikeUsbRoute === route &&
+            (route !== 'bridge' || (this.state.spikeUsbBridgeUrl === url && this.state.spikeUsbBridgeToken === token));
         this.setState({busy: true, status: probeOnly ? this.L.spikeUsbProbing : this.L.spikeUsbRunning, output: ''});
+        let status = '';
         try {
             const usb = await import(/* webpackChunkName: "spike-usb-stream" */ '../../lib/spike-usb-stream.js');
+            if (!current()) return;
             let result;
-            if (this.state.spikeUsbRoute === 'bridge') {
-                if (!this.state.spikeUsbBridgeUrl || !this.state.spikeUsbBridgeToken) {
-                    throw new Error('Enter the Mac bridge URL and token');
-                }
-                result = await usb.runSpikeUsbBridge(source,
-                    this.state.spikeUsbBridgeUrl, this.state.spikeUsbBridgeToken);
+            if (route === 'bridge') {
+                if (!url || !token) throw new Error('Enter the Mac bridge URL and token');
+                result = await usb.runSpikeUsbBridge(source, url, token, {signal: build.signal});
+                if (!current()) return;
                 this.setState({output: result.lines.join('\n')});
             } else {
                 const lines = [];
-                result = await usb.runSpikeUsbDirect(source, {onLine: line => {
+                result = await usb.runSpikeUsbDirect(source, {signal: build.signal, onLine: line => {
+                    if (!current()) return;
                     lines.push(line);
                     this.setState({output: lines.join('\n')});
                 }});
+                if (!current()) return;
             }
-            const ports = Object.entries(result.ports).map(([p, type]) =>
-                `${p}: ${usb.SPIKE_USB_NAMES[type] || 'empty'}`).join(' · ');
-            this.setState({busy: false, status: this.L.spikeUsbDone(result.firmware, ports)});
+            const ports = Object.entries(result.ports).map(([port, type]) =>
+                `${port}: ${usb.SPIKE_USB_NAMES[type] || 'empty'}`).join(' · ');
+            status = this.L.spikeUsbDone(result.firmware, ports);
         } catch (error) {
-            const cancelled = error && error.name === 'NotFoundError';
-            this.setState({busy: false, status: cancelled ? '' : this.L.spikeUsbFail(error.message)});
+            if (error.name !== 'NotFoundError') status = this.L.spikeUsbFail(error.message);
+        } finally {
+            const accepted = current();
+            if (build.finish()) this.setState({busy: false, status: accepted ? status : ''});
         }
     }
 
     async deployToPico (pythonSource = null) {
-        if (this._picoBasicHardware) await this.closePicoBasicHardware();
         const authoredPython = typeof pythonSource === 'string';
-        const src = authoredPython ? pythonSource : this.state.buffers.pseudocode || '';
-        if (!src.trim()) return;
+        const readSource = () => authoredPython ? (this.state.buffers[this.state.lang] || '') :
+            (this.state.buffers.pseudocode || '');
+        const src = authoredPython ? pythonSource : readSource();
+        if (!src.trim() || this.state.busy) return;
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
         this.setState({busy: true, status: ''});
+        let status = '';
+        let transport;
         try {
+            const closing = this.closePicoBasicHardware();
+            if (closing) await closing;
+            if (!build.current()) return;
             let py = src;
             if (!authoredPython) {
                 const SB3Creator = (await this.lib()).default;
+                if (!build.current()) return;
                 const creator = new SB3Creator();
                 creator.parse(src);
-                const r = creator.generateMicroPython();
-                if (!r.ok) {
-                    this.setState({busy: false,
-                        status: this.L.deployPicoFail((r.reasons || []).join('; ') || 'not expressible in MicroPython')});
+                const result = creator.generateMicroPython();
+                if (!result.ok) {
+                    status = this.L.deployPicoFail((result.reasons || []).join('; ') || 'not expressible in MicroPython');
                     return;
                 }
-                py = r.py;
+                py = result.py;
             }
             const tauri = await import(
                 /* webpackChunkName: "pico-repl" */ '../../lib/pico-tauri-transport.js');
+            if (!build.current()) return;
             if (tauri.available()) {
-                // Desktop app: native serial through the Rust commands —
-                // works in Safari-engine webviews and driverless on Windows.
                 const ports = await tauri.listPorts();
+                if (!build.current()) return;
                 if (!ports.length) {
                     const inBootsel = await tauri.bootselVolume().catch(() => false);
-                    this.setState({busy: false, status: inBootsel
-                        ? this.L.deployPicoBootsel
-                        : this.L.deployPicoNoPort});
+                    status = inBootsel ? this.L.deployPicoBootsel : this.L.deployPicoNoPort;
                     return;
                 }
                 const path = ports.find(p => /usbmodem|ttyACM/i.test(p)) || ports[0];
                 const {createPicoRepl} = await import(
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
-                const transport = await tauri.openTransport(path);
-                try {
-                    await createPicoRepl(transport).deployMainPy(py);
-                    this.setState({busy: false, status: this.L.deployPicoDone});
-                } finally {
-                    await transport.close().catch(() => {});
-                }
+                if (!build.current()) return;
+                transport = await tauri.openTransport(path, undefined, {signal: build.signal});
+                if (!build.current()) return;
+                // Let an accepted main.py write finish so a profile switch does
+                // not leave a partially written program on the board.
+                await createPicoRepl(transport).deployMainPy(py);
+                status = this.L.deployPicoDone;
             } else if (typeof navigator !== 'undefined' && navigator.serial) {
-                // Chromium: straight onto the board. 0x2e8a = Raspberry Pi.
                 const port = await navigator.serial.requestPort({filters: [{usbVendorId: 0x2e8a}]});
-                await port.open({baudRate: 115200});
+                if (!build.current()) return;
                 const {webSerialTransport, createPicoRepl} = await import(
                     /* webpackChunkName: "pico-repl" */ '../../lib/pico-repl.js');
-                const transport = webSerialTransport(port);
+                if (!build.current()) return;
+                await port.open({baudRate: 115200});
                 try {
-                    await createPicoRepl(transport).deployMainPy(py);
-                    this.setState({busy: false, status: this.L.deployPicoDone});
+                    if (!build.current()) return;
+                    transport = webSerialTransport(port);
                 } finally {
-                    await transport.close().catch(() => {});
+                    if (!transport) await port.close().catch(() => {});
                 }
+                await createPicoRepl(transport).deployMainPy(py);
+                status = this.L.deployPicoDone;
             } else {
-                // Safari & friends: hand over main.py and say why.
                 await downloadBlob('main.py', new Blob([py], {type: 'text/x-python'}));
-                this.setState({busy: false, status: this.L.deployPicoSaved});
+                status = this.L.deployPicoSaved;
             }
-        } catch (e) {
-            // A cancelled port picker is a choice, not an error.
-            const cancelled = e && (e.name === 'NotFoundError' || /No port selected/i.test(e.message));
-            this.setState({busy: false, status: cancelled ? '' : this.L.deployPicoFail(e.message)});
+        } catch (error) {
+            if (error.name !== 'NotFoundError' && !/No port selected/i.test(error.message)) {
+                status = this.L.deployPicoFail(error.message);
+            }
+        } finally {
+            if (transport) await transport.close().catch(() => {});
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -6532,9 +6555,10 @@ ${pseudo}`;
      * @param {string} [language] 'c' (the default), or 'arduino' for a sketch
      *     compiled as C++ against the Arduino core (runSketchOnAvr)
      * @param {object} [extra] further request fields, e.g. {symbols: true}
+     * @param {AbortSignal} [signal] cancel the compiler request
      * @returns {Promise<object>} the service's successful response
      */
-    async hostedCompileC (code, target, format, language = 'c', extra = {}) {
+    async hostedCompileC (code, target, format, language = 'c', extra = {}, signal) {
         assertCompiledBasicRoute(code, target, language);
         const unoBasic = compiledBasicTarget(code) === 'arduino-uno';
         if (unoBasic) {
@@ -6544,7 +6568,7 @@ ${pseudo}`;
         }
         const res = await fetch(unoBasic ? crispBasicAvrEndpoint : 'https://stc-compiler.vercel.app/compile', {
             method: 'POST', headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({code, language, target, format, ...extra})
+            body: JSON.stringify({code, language, target, format, ...extra}), signal
         });
         const out = await res.json();
         if (!out.success) {
@@ -6556,23 +6580,31 @@ ${pseudo}`;
     }
 
     async deployPicoUf2 () {
-        const cSrc = this.state.buffers.c;
-        if (!cSrc || !cSrc.trim()) { this.setState({status: this.L.deployPicoNoC}); return; }
+        const readSource = () => this.state.buffers.c || '';
+        const source = readSource();
+        if (this.state.busy) return;
+        if (!source.trim()) { this.setState({status: this.L.deployPicoNoC}); return; }
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
         this.setState({busy: true, status: this.L.flashCompiling});
+        let status;
         try {
-            const cout = await this.hostedCompileC(cSrc, 'rp2040', 'bin');
-            const ures = await fetch('https://stc-compiler.vercel.app/uf2', {
+            const compiled = await this.hostedCompileC(source, 'rp2040', 'bin', 'c', {}, build.signal);
+            if (!build.current()) return;
+            const response = await fetch('https://stc-compiler.vercel.app/uf2', {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({base64: cout.base64, origin: 0x20000000})
+                body: JSON.stringify({base64: compiled.base64, origin: 0x20000000}), signal: build.signal
             });
-            const uout = await ures.json();
-            if (!uout.success) throw new Error(uout.error || 'UF2 conversion failed');
-            const uf2 = Uint8Array.from(atob(uout.base64), c => c.charCodeAt(0));
-            await downloadBlob(uout.filename || 'firmware.uf2',
-                new Blob([uf2], {type: 'application/octet-stream'}));
-            this.setState({busy: false, status: this.L.deployPicoUf2Done});
-        } catch (e) {
-            this.setState({busy: false, status: this.L.deployPicoUf2Fail(e.message)});
+            const result = await response.json();
+            if (!build.current()) return;
+            if (!result.success) throw new Error(result.error || 'UF2 conversion failed');
+            const uf2 = Uint8Array.from(atob(result.base64), char => char.charCodeAt(0));
+            await downloadBlob(result.filename || 'firmware.uf2', new Blob([uf2], {type: 'application/octet-stream'}));
+            status = this.L.deployPicoUf2Done;
+        } catch (error) {
+            status = this.L.deployPicoUf2Fail(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -8184,16 +8216,19 @@ ${document.code}` : document.code;
 
     async downloadPicoBasicFirmware (profile) {
         if (this.state.busy) return;
+        const build = this.beginCodeBuild(() => this.selectedBasicProfile()?.id);
+        if (!build) return;
         this.setState({busy: true});
+        let status;
         try {
-            const bytes = await loadPicoBasicFirmware(profile);
-            if (this._unmounted) return;
+            const bytes = await loadPicoBasicFirmware(profile, {signal: build.signal});
+            if (!build.current()) return;
             await downloadBlob(`${profile.media}.uf2`, new Blob([bytes], {type: 'application/octet-stream'}));
-            if (!this._unmounted) this.setState({status: this.picoBasicHardwareText('firmware')});
+            status = this.picoBasicHardwareText('firmware');
         } catch (error) {
-            if (!this._unmounted) this.setState({status: error.message});
+            status = error.message;
         } finally {
-            if (!this._unmounted) this.setState({busy: false});
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -8201,6 +8236,7 @@ ${document.code}` : document.code;
         const job = this._picoBasicHardware;
         if (!job) return this._picoBasicClosing;
         this._picoBasicHardware = null;
+        job.controller.abort();
         job.unmirror?.();
         window.removeEventListener('bw-machine-media-load', job.mediaChanged);
         const close = job.session ? () => job.session.close() : () => job.transport?.close();
@@ -8208,7 +8244,9 @@ ${document.code}` : document.code;
             if (this._picoBasicClosing === closing) this._picoBasicClosing = null;
         });
         this._picoBasicClosing = closing;
-        if (!this._unmounted) this.setState({picoBasicConnected: false, status: error ? String(error.message || error) : ''});
+        if (!this._unmounted) this.setState({
+            picoBasicConnected: false, status: error ? String(error.message || error) : '', ...(job.sending && {busy: false})
+        });
         return closing;
     };
 
@@ -8223,7 +8261,8 @@ ${document.code}` : document.code;
         }
         const existing = this._picoBasicHardware;
         if (existing && existing.profile.id !== profile.id) return;
-        const job = existing || {profile, mediaChanged: () => this.closePicoBasicHardware()};
+        const job = existing || {profile, controller: new AbortController(), mediaChanged: () => this.closePicoBasicHardware()};
+        job.sending = true;
         this._picoBasicHardware = job;
         const owns = () => !this._unmounted && this._picoBasicHardware === job;
         this.setState({busy: true, status: '', output: null});
@@ -8231,6 +8270,7 @@ ${document.code}` : document.code;
             if (!existing) {
                 // Invoke the browser chooser before any asynchronous module loading.
                 const port = !window.__TAURI__?.core ? await navigator.serial.requestPort() : null;
+                if (!owns()) return;
                 const [{createPicoBasicConsole}, {Terminal}, tauri, {webSerialTransport}] = await Promise.all([
                     import('../../lib/bw-machines/pico-basic-console.js'),
                     import(/* webpackChunkName: "bw-xterm" */ '@xterm/xterm'),
@@ -8242,20 +8282,21 @@ ${document.code}` : document.code;
                 if (port) {
                     await port.open({baudRate});
                     try {
+                        if (!owns()) return;
                         job.transport = webSerialTransport(port, {throwOnEof: true});
-                    } catch (error) {
-                        await port.close();
-                        throw error;
+                    } finally {
+                        if (!job.transport) await port.close().catch(() => {});
                     }
                 } else {
                     const ports = await tauri.listPorts();
+                    if (!owns()) return;
                     if (!ports.length) throw new Error(this.picoBasicHardwareText('noPort'));
                     const choices = ports.map((path, i) => `${i + 1}. ${path}`).join('\n');
                     const choice = await promptAsync(`${this.picoBasicHardwareText('port')}\n${choices}`, ports.length === 1 ? '1' : '');
                     if (choice === null || !owns()) return;
                     const path = ports[Number(choice) - 1];
                     if (!path) throw new Error(this.picoBasicHardwareText('badPort'));
-                    job.transport = await tauri.openTransport(path, baudRate);
+                    job.transport = await tauri.openTransport(path, baudRate, {signal: job.controller.signal});
                 }
                 if (!owns()) {
                     await job.transport.close();
@@ -8278,8 +8319,13 @@ ${document.code}` : document.code;
         } catch (error) {
             if (owns()) await this.closePicoBasicHardware(error.name === 'NotFoundError' ? null : error);
         } finally {
-            if (owns() && !job.session) this.closePicoBasicHardware();
-            if (!this._unmounted) this.setState({busy: false});
+            if (owns()) {
+                if (!job.session) this.closePicoBasicHardware();
+                else {
+                    job.sending = false;
+                    this.setState({busy: false});
+                }
+            }
         }
     }
 
