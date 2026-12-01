@@ -26,7 +26,7 @@ try {
     const action = 'bw-ack-in-app-linux68k-run';
     const run = page.getByTestId(action);
     const ready = () => page.locator('[data-testid="' + action + '"]:enabled').waitFor();
-    for (const [language, label] of [['fortran', 'Fortran'], ['occam', 'Occam'], ['algol68', 'Algol 68S']]) {
+    for (const [language, label] of [['algol68', 'Algol 68S'], ['fortran', 'Fortran'], ['occam', 'Occam']]) {
         await selectCodeLanguage(page, label);
         const transcript = text => language === 'algol68' ?
             `STARTING ...\n${text}\n\n ... AND YET ANOTHER ALGOL68 PROGRAM RUNS TO COMPLETION\n` : `${text}\n`;

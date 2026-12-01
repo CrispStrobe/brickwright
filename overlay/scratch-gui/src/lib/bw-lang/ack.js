@@ -154,7 +154,7 @@ export async function compileAck (source, route, options = {}) {
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
     // These frontends consume line endings as source tokens.
-    const text = ['basic', 'fortran', 'occam'].includes(language) && !source.endsWith('\n') ? `${source}\n` : source;
+    const text = ['basic', 'fortran', 'occam', 'algol68'].includes(language) && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     assertAckSourceProfile(source, expected, {filename: options.filename});
     const format = ackArtifactFormat(expected);
