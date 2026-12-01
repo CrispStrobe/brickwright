@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
+import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../../static/ack-em22/runtime.mjs';
 import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
 import {assertAckSourceProfile} from './ack-source-profile.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
+
+const emTargets = Object.keys(ACK_EM_MODELS);
+export const isAckFullEm = platform => Object.hasOwn(ACK_EM_MODELS, platform);
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
     modula2: {label: 'Modula-2', suffix: 'mod', language: 'modula2'},
     'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
-    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86']},
-    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86']}
+    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', ...emTargets]},
+    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', ...emTargets]},
+    algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44']}
 });
 
 const stcPlatform = (device, label, flashBytes, languages) => ({
@@ -20,6 +25,10 @@ export const ACK_PLATFORMS = Object.freeze({
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
+    ...Object.fromEntries(emTargets.map(platform => [platform, {
+        device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
+        execution: 'ACK EM interpreter with floating point', languages: ackWasmLanguagesByTarget[platform]
+    }])),
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
@@ -55,8 +64,10 @@ const ackRoutesFor = (lang, device = null) => {
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
 };
 
-export const ackRouteFor = (lang, device, platform) => device ?
-    (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) : null;
+export const ackRouteFor = (lang, device, platform) => {
+    if (!device && !platform) return null;
+    return ackRoutesFor(lang, device).find(route => route.device === device && (!platform || route.platform === platform)) || null;
+};
 
 export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&
     metaFor(route.lang)?.language === route.language;
@@ -74,7 +85,7 @@ const enabledRoute = route => (!route.guest || remoteMachineImagesAllowed()) && 
 export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
 
 export const ackRouteAvailable = (lang, device, platform) =>
-    Boolean(device && ackAvailableRoutes(lang, device).some(route => !platform || route.platform === platform));
+    ackAvailableRoutes(lang, device).some(route => route.device === device && (!platform || route.platform === platform));
 
 export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
     .sort((left, right) => Number(ackUsesPackagedCompiler(right)) - Number(ackUsesPackagedCompiler(left)));
@@ -98,7 +109,7 @@ export async function compileAck (source, route, options = {}) {
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     assertAckSourceProfile(source, expected, {filename: options.filename});
     const format = ackArtifactFormat(expected);
-    const limit = {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
+    const limit = expected.maxBytes || {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
@@ -114,6 +125,7 @@ export async function compileAck (source, route, options = {}) {
                 !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
+            if (isAckFullEm(platform)) validateAckEmImage(artifact, platform);
             if (format === 'img' && (artifact.length < 512 || artifact[510] !== 0x55 || artifact[511] !== 0xaa)) {
                 throw new Error('ACK returned a floppy without a valid boot sector.');
             }

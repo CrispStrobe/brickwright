@@ -13,6 +13,9 @@ machine loaders and guest emulators.
 | --- | --- | --- |
 | `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `em22` | Scratch Stage console, 2-byte words and 2-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `em24` | Scratch Stage console, 2-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
+| `em44` | Scratch Stage console, 4-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
@@ -24,6 +27,19 @@ machine loaders and guest emulators.
 Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
 gallery offers a greeting and a sum-of-squares program for both CP/M and
 DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
+
+For an EM example, select **Scratch Stage** in Code and open **Print 42
+in EM22**, **EM24**, or **EM44** from Examples. The selected model compiles
+and runs offline. Output streams to Controller and stays available in Code
+after completion. The Download action saves the linked `.out` image. The
+console treats input as end-of-file and denies guest file access. **Stop**
+handles both compilation and execution.
+
+The EM console interpreter is built from ACK revision
+`919090f403c49f2df89ef40c3eafe16fbccf7ced` with the console patch in this repo.
+`python3 scripts/package-ack-em22.py --check` verifies the shipped assets.
+The Node regression suite exercises all gallery language and model pairs at
+both optimization levels.
 
 PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
@@ -42,7 +58,7 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
 | `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
-| `em22`, `em24`, `em44`, `emvm` | An ACK EM bytecode interpreter integrated into the app. |
+| `emvm` | The compact integer-only EMVM runtime integrated into the app. |
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |

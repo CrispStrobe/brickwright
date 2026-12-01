@@ -54,7 +54,8 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
-    ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+    ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckFullEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -1121,6 +1122,7 @@ const CODE_FILES = {
     'ack-basic': {ext: 'bas', mime: 'text/plain', base: 'program'},
     fortran:     {ext: 'f',   mime: 'text/plain', base: 'program'},
     occam:       {ext: 'ocm', mime: 'text/plain', base: 'program'},
+    algol68:     {ext: 'a68', mime: 'text/plain', base: 'program'},
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
@@ -1135,7 +1137,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC'],
-    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam']];
+    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -7078,6 +7080,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        this._ackEmUnmirror?.();
         const retro = this._retroBasicRun;
         const owned = this._codeRunRequest || this._codeSession || retro;
         const session = this._codeSession;
@@ -7750,7 +7753,10 @@ ${pseudo}`;
         const source = this.activeCode();
         if ((device && device !== compilerDevice) || !ackRouteAvailable(lang, compilerDevice, platform) ||
             this.state.busy || this.state.running || !source.trim()) return;
-        const route = ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform);
+        const route = compilerDevice ? ackAvailableRoutes(lang, compilerDevice)
+            .find(candidate => !platform || candidate.platform === platform) : ackRouteFor(lang, null, platform);
+        if (!route) return;
+        if (!download) this._ackEmUnmirror?.();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
         const buffers = this.state.buffers;
@@ -7775,6 +7781,8 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
+            } else if (isAckFullEm(route.platform)) {
+                await this.runAckEmConsole(route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
                 const {downloadAckFreedosGuest} = await import('../../lib/bw-lang/ack-freedos.js');
@@ -7793,6 +7801,48 @@ ${pseudo}`;
             if (current()) this.setState({status: this.L.stError(error.message)});
         } finally {
             this.finishLibraryBuild(build, current);
+        }
+    }
+
+    async runAckEmConsole (route, image, signal, current) {
+        const decoder = new TextDecoder();
+        const listeners = new Set();
+        let output = '';
+        const unmirror = window.bwMirrorMachineTerminal?.({
+            title: route.label,
+            focusOnOpen: true,
+            subscribe: listener => {
+                listeners.add(listener);
+                listener(output);
+                return () => listeners.delete(listener);
+            }
+        }, true);
+        const clear = () => {
+            if (this._ackEmUnmirror !== clear) return;
+            this._ackEmUnmirror = null;
+            unmirror?.();
+            listeners.clear();
+        };
+        this._ackEmUnmirror = clear;
+        signal.addEventListener('abort', clear, {once: true});
+        const publish = text => {
+            if (!text || !current()) return;
+            output += text;
+            for (const listener of listeners) listener(output);
+        };
+        this.setState({status: route.label});
+        try {
+            const status = await runAckEmWorker(route.platform, image, {signal,
+                onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))});
+            if (!current()) return;
+            publish(decoder.decode());
+            if (status !== 0) throw new Error(`${route.label} exited with status ${status}.`);
+            this.setState({output: output || this.L.codeNoOutput});
+        } catch (error) {
+            if (current() && output) this.setState({output});
+            throw error;
+        } finally {
+            signal.removeEventListener('abort', clear);
         }
     }
 

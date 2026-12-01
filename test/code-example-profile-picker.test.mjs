@@ -66,7 +66,8 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
         'powers-of-two': ['1', '2', '4', '8', '16', '32'],
         swap: ['25', '14']
     };
-    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}));
+    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}) &&
+        example.routes?.includes('ack:cpm'));
     assert.equal(examples.length, Object.keys(expected).length);
     const route = ackRouteFor('c', 'z80', 'cpm');
     for (const example of examples) {
