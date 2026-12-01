@@ -1,5 +1,15 @@
 # Brickwright improvement plan
 
+## Code execution, Wasm graphics and standalone export
+
+See the [implementation plan](docs/CODE-WASM-GRAPHICS-ROADMAP.md) for immutable
+supplier inputs, source and file ownership, per-route tests and definitions of
+done. Start with the CrispBASIC SDL Code profile and a visible live drawing.
+Then qualify generated Wasm, standalone export, Cowgol application Wasm and
+the wider ACK/Cowgol/CrispBASIC target catalogs. Keep compiler, guest and
+display evidence separate in the Code matrix. Track missing examples alongside
+the routes they exercise.
+
 ## Bill Shen standalone retrocomputers — independent implementation — 2026-11-29
 
 Status: **planned, unclaimed; documentation only**. Owner decision: do what we

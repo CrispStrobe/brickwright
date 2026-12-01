@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/CrispStrobe/crispbasic.git",
-  "commit": "d2af4d294496a5ed083b7bbf5690d61543eae0f7",
+  "commit": "f4307b7a44b7e0ec54f5dd2de6c245ded030c56c",
   "files": {
     "src/compiler/index.mjs": {
       "bytes": 119849,

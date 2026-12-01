@@ -1,5 +1,19 @@
 # Brickwright roadmap
 
+## Code execution, Wasm graphics and standalone export
+
+The [scoped roadmap](docs/CODE-WASM-GRAPHICS-ROADMAP.md) defines inputs,
+dependencies and behavioral acceptance for each item.
+
+| Item | Deliverable |
+| --- | --- |
+| BWX-0 / BWX-1 | Immutable supplier intake, route identity and qualified example coverage |
+| BWX-2 | In-app CrispBASIC SDL screen from authored BASIC |
+| BWX-3 / BWX-4 | Compiled Wasm and live SDL, standalone BASIC ZIP, bounded Pseudocode → BASIC game export |
+| BWX-5 | Cowgol CP/M refresh, direct application Wasm and the 23-target inventory |
+| BWX-6 | ACK runtime qualification against all 148 candidate pairs, plus upstream Wasm application feasibility |
+| BWX-7 | Shared display integration and explicit per-target execution, export and graphics evidence |
+
 ## Bill Shen retrocomputers — independent compatibility — 2026-11-29
 
 **Planned, implementation unclaimed.** Owner scope: independently implement
