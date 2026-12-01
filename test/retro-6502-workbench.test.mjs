@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
 import {BoardImpl} from 'bw-board/board.js';
 import {inferNetlist, checkWiring} from 'bw-board/infer-netlist.js';
 import {getDevice} from 'bw-board/devices.js';
@@ -14,6 +15,7 @@ import {extract6502Machine} from 'bw-board/m6502-extract.js';
 import {createI8086Adapter} from 'bw-board/i8086-adapter.js';
 import {extract8086Machine} from 'bw-board/i8086-extract.js';
 import {BLINK8086} from 'bw-board/i8086-machine.js';
+import {checkZ80Bench} from '../scripts/lib/circuit-retro-lessons.mjs';
 import {warningsBadge, warningsView} from '../overlay/scratch-gui/src/lib/circuit-panels-model.js';
 import {boardAtClockOrigin} from '../overlay/scratch-gui/src/lib/bw-debug/board-clock-origin.js';
 
@@ -317,6 +319,13 @@ test('virtual 8086 GPIO lamps show only firmware-driven outputs', () => {
     }
 });
 
+function assertSeated(circuit, id, terminals) {
+    const {boardId, leadMap} = circuit.getPart(id)?.seat ?? {};
+    assert.equal(circuit.getPart(boardId)?.kind, 'breadboard', `${id} is mounted on a breadboard`);
+    assert.deepEqual(Object.keys(leadMap).sort(), terminals.slice().sort(), `${id} has a hole for each pin`);
+    assert.equal(new Set(Object.values(leadMap)).size, terminals.length, `${id} has distinct holes`);
+}
+
 test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     const {files} = index.find(item => item.id === 'i8086-blink');
     for (const kind of ['i8255', '74hc138', '74hc04']) {
@@ -325,6 +334,10 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     const circuit = Circuit.fromJSON(json(examples, files.circuit));
     assert.equal(circuit.netlistError, null);
     assert.ok(circuit.getPart('ppi86').seat);
+    for (let bit = 0; bit < 8; bit++) {
+        assertSeated(circuit, `led${bit}`, ['anode', 'cathode']);
+        assertSeated(circuit, `rl${bit}`, ['a', 'b']);
+    }
     const config = extract8086Machine({parts: circuit.parts, wires: circuit.wires.map(flatWire)});
     assert.ok(config.ok, config.reasons.join(', '));
     const rom = readFileSync(new URL(files.rom, examples));
@@ -364,6 +377,25 @@ test('the extracted 8086 drives the seated LEDs on the physical board', () => {
     assert.equal(panel.getWidget('PC GPIO').state.value, 42, 'cleanup preserves the replacement');
 });
 
+test('the shipped Z80 USB-FIFO bench seats the DIP and every LED leg and runs both ROM paths', async () => {
+    const id = 'z80-pd-bench';
+    const {files} = index.find(item => item.id === id);
+    for (const kind of ['74hc32', '74hc374', '74hc244', 'dip_switch']) {
+        const sidecar = new URL(`./parts-data/${kind}.json`, cui);
+        registerSidecar(JSON.parse(readFileSync(sidecar)));
+    }
+    const circuit = Circuit.fromJSON(json(examples, files.circuit));
+    assert.equal(circuit.netlistError, null);
+    for (let bit = 0; bit < 8; bit++) {
+        assertSeated(circuit, `led${bit}`, ['anode', 'cathode']);
+        assertSeated(circuit, `lr${bit}`, ['a', 'b']);
+    }
+    assertSeated(circuit, 'dip1', Array.from({length: 4}, (_, bit) => [`s${bit}_a`, `s${bit}_b`]).flat());
+    circuit.setPower(true);
+    const result = await checkZ80Bench({id, rom: files.rom}, circuit, fileURLToPath(examples));
+    assert.equal(result.status, 'pass', JSON.stringify(result.checks));
+});
+
 test('the actual display bench selects the four-bit ROM and mirrors physical LCD text into Controller', () => {
     const {files, circuit, config} = bench('eater6502-full-build');
     const lcd = find6502LcdWiring(circuit.parts, circuit.wires, config.chips);
@@ -378,6 +410,8 @@ test('the actual display bench selects the four-bit ROM and mirrors physical LCD
     adapter.attachBoard(boardAtClockOrigin(circuit.board));
     const binding = bindPanelToBoard(panel, circuit.board);
     try {
+        binding.pumpDisplays();
+        assert.doesNotMatch(String(panel.getWidget('LCD').state.text ?? ''), /HI BRICKWRIGHT/);
         adapter.advanceNs(41_000_000);
         binding.pumpDisplays();
         assert.match(circuit.board.getDeviceState('lcd').text[0], /HI BRICKWRIGHT/);
@@ -406,6 +440,8 @@ for (const [id, widgetName, partId, width, height] of [
         const binding = bindPanelToBoard(panel, board);
         const hasPicture = () => widget.state.signal && widget.state.rgba?.some((value, i) => i % 4 !== 3 && value > 30);
         try {
+            binding.pumpDisplays();
+            assert.ok(!hasPicture(), 'the Controller should stay blank before the ROM runs');
             for (let frame = 0; frame < 75 && !hasPicture(); frame++) {
                 adapter.advanceNs(20_000_000);
                 binding.pumpDisplays();
