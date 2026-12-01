@@ -10,6 +10,7 @@ assert.ok(url && disk, 'Pass the assembled Brickwright URL and original unix_v7_
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+    page.on('dialog', dialog => dialog.accept());
     const origin = new URL(url).origin;
     const external = [];
     await page.route('**/*', route => {
@@ -20,6 +21,7 @@ try {
     await page.addInitScript(() => {
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-debug-dock', 'controller');
+        localStorage.setItem('bw-right-pane-hidden', '0');
         localStorage.setItem('bw-ctl-widgets', JSON.stringify({
             version: 1,
             mode: 'play',
@@ -36,12 +38,25 @@ try {
     const run = page.getByTestId('bw-ack-run');
     const awaitEnabled = async () => page.locator('[data-testid="bw-ack-run"]:enabled').waitFor();
     await page.goto(url);
-    const controller = page.getByTestId('bw-controller-canvas');
-    await controller.waitFor();
-    assert.equal(await page.getByTestId('bw-ctl-machine-header-cardiac').count(), 0);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    const controller = page.getByTestId('bw-controller-canvas');
+    const cardiac = page.getByTestId('bw-ctl-machine-header-cardiac');
+    if (!await controller.isVisible()) {
+        const view = page.getByTestId('bw-right-pane-view');
+        if (await view.isVisible()) await view.selectOption('controller');
+        else await page.getByTitle('Controller', {exact: true}).click();
+    }
+    await controller.waitFor();
+    await controller.getByText('No widgets yet.', {exact: false}).waitFor();
+    assert.equal(await cardiac.count(), 0);
     await selectCodeLanguage(page, '🔧 C');
+    await picker.selectOption('cardiac');
+    await cardiac.waitFor();
+    if (await picker.locator('option[value="pdp11-v7"]').isDisabled()) {
+        await picker.selectOption('__all_machines__');
+    }
     await picker.selectOption('pdp11-v7');
+    await cardiac.waitFor({state: 'detached'});
     for (const [index, language] of ['🔧 C', 'Pascal', 'Modula-2', 'ACK BAS'].entries()) {
         await selectCodeLanguage(page, language);
         await page.getByTestId('bw-code-examples-trigger').click();

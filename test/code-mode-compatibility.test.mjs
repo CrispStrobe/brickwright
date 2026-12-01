@@ -10,7 +10,7 @@ import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const methods = ['codeModeSupported (lang, device) {', 'machinePermitsEditorMode (device) {',
-    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'selectBasicProfile (id) {'];
+    'chooseEditorMachine (device) {', 'activeTrainer () {', 'activeCodeMachine () {', 'async chooseEditorLanguage (lang) {', 'async selectBasicProfile (id) {'];
 const editorType = new Function('isDosSourceLanguage', 'codeLanguageAvailable', 'remoteMachineImagesAllowed',
     'remoteToolchainsAllowed', 'RISCV_CC_ENDPOINT', 'basicProfileChoices', 'basicProfileCompatible',
     'pickLocale', 'DEVICE_GROUPS', 'recordDiagnostic', 'codeRunsInApp', 'basicProfileAvailable', `return class { ${methods.map(method => codeEditorMethod(importer, method)).join('\n')} }`);

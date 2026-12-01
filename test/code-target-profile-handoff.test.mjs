@@ -24,7 +24,7 @@ const signatures = [
     'async assembleAndRun (chosenMachine) {',
     'deliverAssembly (detail, blink, status) {',
     'runLibraryProgram = async () => {',
-    'selectBasicProfile (id) {',
+    'async selectBasicProfile (id) {',
     'async runBasicOn8086 (code) {',
     'async runBasicOnRealDos (code) {',
     'async runBasicOnDosInterp (code) {',

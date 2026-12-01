@@ -65,6 +65,8 @@ const adapterSignatures = [
     'codeActionPreference (key) {',
     'cancelLibraryBuild () {',
     'finishLibraryBuild (build, isCurrent, completion = {}) {',
+    'stopCrispBasicWasmBuild () {',
+    'stopCowgolWasmBuild () {',
     'cancelLibraryProgramRun () {',
     'activeTrainer () {',
     'activeCodeMachine () {',
