@@ -94,6 +94,40 @@ int main(void) { return value == 0.0; }`));
     assert.match(unordered.output, /does not support unordered floating-point comparison/);
 });
 
+test('standard console streams report seek errors without exposing other descriptors', async () => {
+    const source = `#include <errno.h>
+#include <stdio.h>
+#include <unistd.h>
+int main(void) {
+    if (lseek(1, 0, SEEK_CUR) != -1 || errno != ESPIPE) return 7;
+    if (lseek(3, 0, SEEK_CUR) != -1 || errno != EBADF) return 8;
+    puts("console is a stream");
+    return 0;
+}`;
+    assert.deepEqual(await run(await compile('c', source)), {status: 0, output: 'console is a stream\n'});
+});
+
+for (const platform of Object.keys(ACK_EM_MODELS)) {
+    test(`formats Fortran console output on ${platform} at both optimization levels`, async () => {
+        const compiler = createCompiler({timeoutMs: 120000});
+        try {
+            const source = `      PROGRAM SUM
+      INTEGER N
+      N = 6 * 7
+      WRITE (*, '(A,I3)') 'Fortran:', N
+      END
+`;
+            for (const optimize of [0, 1]) {
+                const {artifact} = await compiler.compile({target: platform, language: 'fortran', optimize,
+                    files: {'main.f': source}, entrypoints: ['main.f'], output: 'program.out'});
+                assert.deepEqual(await run(artifact, platform), {status: 0, output: 'Fortran: 42\n'});
+            }
+        } finally {
+            compiler.dispose();
+        }
+    });
+}
+
 test('bounds console output and initializes fresh interpreter state for the next run', async () => {
     const noisy = await compile('c', `#include <stdio.h>
 int main(void) {

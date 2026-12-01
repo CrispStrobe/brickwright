@@ -21,7 +21,7 @@ index 0f9efc229..a800c63ac 100644
 @@ -30 +30 @@ extern int fd_limit; /* from io.c */
 -#define good_fd(fd) (fd >= 0 && fd < fd_limit ? 1 : (errno = EBADF, 0))
 +#define good_fd(fd) (fd >= 0 && fd <= 2 ? 1 : (errno = EBADF, 0))
-@@ -196 +196,19 @@ void moncall(void)
+@@ -196 +196,20 @@ void moncall(void)
 -	switch (pop_int())
 +	int monitor = pop_int();
 +	switch (monitor)
@@ -30,6 +30,7 @@ index 0f9efc229..a800c63ac 100644
 +		case 3: /* read */
 +		case 4: /* write */
 +		case 6: /* close */
++		case 19: /* lseek on a standard stream */
 +		case 20: /* getpid */
 +		case 28: /* fstat */
 +		case 48: /* sigtrp */

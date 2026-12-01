@@ -314,16 +314,19 @@ format. Add Run only after an exact output or hardware-state check in
 the matching Brickwright runtime. Use the same compiler pin for both
 Run and Download.
 
-The next EM console tests have concrete starting points. Native ACK
-fixtures for Occam printed `ACK` in the checked 2/2, 2/4, and 4/4
-interpreters. The Algol 68S greeting passed on 2/4 and 4/4. Verify these
-through the packaged compiler at both optimization levels, then test
-Occam channels and the longer Algol runtime fixture before exposing
-either Run profile. Fortran's greeting reaches monitor call 19
-(`lseek`) during terminal initialization on all three models. Qualify
-the runtime's expected seek failure for a standard console descriptor,
-then add a regression for formatted console output and a separate
-control that attempts file access.
+The packaged compiler and EM interpreter now pass both optimization
+levels for the pinned ACK greeting and channel fixtures in Occam on
+EM22, EM24, and EM44. The Algol 68S greeting and 18-check runtime fixture
+pass on EM24 and EM44. The standard-stream seek fix in the EM interpreter
+allows the Fortran greeting and multi-file integer fixture to pass on
+all three models. The runtime tests check formatted output, seek errors
+for standard and out-of-range descriptors, and denial of file opens.
+Wire each new editor language to these exact tested EM models, with
+source import and export, one runnable gallery example per model,
+the appropriate profile, and matching Run and Download menu entries.
+Verify each profile through Code in Chromium and macOS WebKit before
+marking it qualified. Test Stop and machine changes against an active
+worker. Keep other machine runs gated by their own execution evidence.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly
