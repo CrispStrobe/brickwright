@@ -56,8 +56,20 @@ The Controller shows captured console output at completion. The
 non-interactive runner caps console output at 256 KiB and has a 15-second
 deadline. Stop or changing routes releases the guest worker. The machine
 profile also downloads `ack-pdpv7.out`; Scratch stage offers the wider
-artifact export including ACK BASIC. BASIC execution still exits 132 with
-the supplier's hello and arithmetic fixtures under native and Wasm Open SIMH.
+artifact export including ACK BASIC.
+
+The current app compiler carries the older PDP-11 signal wrapper. When V7
+rejects a signal registration during BASIC startup, the wrapper returns
+with an extra stack word. The bad return lands outside the program text.
+The supplier fixtures reported exit 132, and a fresh disposable image
+reproduced the fault with exit 139. Native SIMH instruction history showed
+a failed `signal` syscall followed by the bad return.
+[ACK PR #97](https://github.com/CrispStrobe/ack/pull/97) restores the old
+handler and unwinds the stack. The rebuilt native ACK compiler's C
+regression fixture and BASIC greeting and arithmetic fixtures all passed
+under the pinned Open SIMH Wasm engine at `-O0` and `-O1`. Enable BASIC
+Run once the fix is in the multi-target Wasm package and the Code example
+passes the same editor-to-Controller test.
 
 ```sh
 BW_PDP11_V7_DISK=/absolute/path/unix_v7_rl.dsk node --test test/ack-pdp11.test.mjs
@@ -84,7 +96,7 @@ The table below gives the remaining runtime requirements.
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
-| `pdpv7` (ACK BASIC) | Trace and repair the V7 runtime illegal instruction, then qualify hello and arithmetic at both optimization levels. |
+| `pdpv7` (ACK BASIC) | Adopt the signal fix from ACK #97 in the multi-target Wasm package, then qualify hello and arithmetic at both optimization levels and through Code. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
 ## Repeat the checks

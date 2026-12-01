@@ -52,8 +52,9 @@ Stop, target switching and downloading the firmware. See the
 [8052 build notes](../scripts/patches/emu8052-console.md).
 For PDP-11 V7, Code stages the executable in a fresh copy of the user's
 verified RL02 disk and boots it with the packaged Open SIMH worker. C,
-Pascal and Modula-2 each have a runnable example. ACK BASIC still exits 132
-(illegal instruction) on the upstream fixtures and remains download-only.
+Pascal and Modula-2 each have a runnable example. ACK BASIC remains
+download-only in the app while the multi-target Wasm compiler awaits
+the [signal-wrapper fix](https://github.com/CrispStrobe/ack/pull/97).
 See [PDP-11 instructions and tests](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 For EM22 and EMVM, integrate the matching interpreter

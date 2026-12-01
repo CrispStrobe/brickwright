@@ -296,9 +296,13 @@ Mac and VideoCore IV. Use Musashi for the existing verified Linux 68K
 contract. Treat guest media availability, 8051 RAM/serial and Algol data
 models as explicit per-pair constraints. The PDP-11 C, Pascal and Modula-2
 Code routes now use the local RL02 disk and packaged Open SIMH worker. ACK
-BASIC stays download-only. Trace the exit 132 with the existing native and
-Wasm fixtures, fix the compiler/runtime, then rerun the documented gates
-before adding its Run route. See [the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
+BASIC stays download-only until the runtime fix in
+[ACK #97](https://github.com/CrispStrobe/ack/pull/97) is in the multi-target
+Wasm package. Compile `tests/wasm/basic/{hello,integers}.bas` with that
+package at `-O0` and `-O1`, boot each artifact on a fresh copy of the
+pristine image, and check the exact output and exit zero. Add the BASIC
+Code profile and example, regenerate the matrix, and exercise the real
+editor, Controller, Download, Stop and machine switch. See [the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly
