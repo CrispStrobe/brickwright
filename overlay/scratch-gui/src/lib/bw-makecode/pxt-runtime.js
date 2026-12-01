@@ -426,7 +426,8 @@ export class MakeCodeError extends Error {
  * previous project, including failed installations, must not affect this one.
  * The browser's HTTP cache still supplies the immutable target/runtime assets.
  */
-function workerFor (base) {
+function workerFor (base, signal) {
+    signal?.throwIfAborted();
     const url = URL.createObjectURL(new Blob([WORKER_JS], {type: 'application/javascript'}));
     let worker;
     try {worker = new Worker(url);} catch (error) {URL.revokeObjectURL(url);throw error;}
@@ -452,12 +453,21 @@ function workerFor (base) {
         pending.set(id, {resolve, reject});
         worker.postMessage(Object.assign({id, base}, msg));
     });
-    return {call, ready: call({op: 'init'}), dispose() {
+    let disposed = false;
+    const abort = () => dispose(signal.reason);
+    function dispose (reason = new MakeCodeError('MakeCode worker disposed', 'COMPILE')) {
+        if (disposed) return;
+        disposed = true;
+        signal?.removeEventListener('abort', abort);
         worker.terminate();
         URL.revokeObjectURL(url);
-        for (const p of pending.values()) p.reject(new MakeCodeError('MakeCode worker disposed', 'COMPILE'));
+        for (const p of pending.values()) p.reject(reason);
         pending.clear();
-    }};
+    }
+    const ready = call({op: 'init'});
+    signal?.addEventListener('abort', abort, {once: true});
+    if (signal?.aborted) abort();
+    return {call, ready, dispose};
 }
 
 /**
@@ -477,17 +487,18 @@ function workerFor (base) {
  *   fetchedExtensions: object[]}>} `fetchedExtensions`: what was fetched, with its licence
  */
 export async function compileMakeCode ({target, files, native = false, embedSource = null, hwVariant = '', baseUrl,
-    fetchExtensions = remoteExtensionsAllowed(), fetch, fetchOptions} = {}) {
+    fetchExtensions = remoteExtensionsAllowed(), fetch, fetchOptions, signal} = {}) {
     if (!MAKECODE_TARGETS.includes(target)) {
         throw new MakeCodeError(`MakeCode ${target || 'unknown'} is not a target this build carries ` +
             `(${MAKECODE_TARGETS.join(', ')})`, 'UNSUPPORTED_TARGET');
     }
     if (!files || !files['pxt.json']) throw new MakeCodeError('a MakeCode project needs its pxt.json', 'COMPILE');
-    const extensions = await onDemandExtensions(target, files, fetchExtensions, fetch, fetchOptions);
+    const extensions = await onDemandExtensions(target, files, fetchExtensions, fetch, fetchOptions, signal);
     const base = new URL(runtimeBase(target), baseUrl || document.baseURI).href;
-    const w = workerFor(base);
+    const w = workerFor(base, signal);
     try {
         await w.ready;
+        signal?.throwIfAborted();
         return withFetched(await callWithExtensions(w, {op: 'compile', files, native, embedSource, hwVariant}, extensions), extensions);
     } catch (error) {retainExtensionFailure(error,extensions);throw error;}
     finally { w.dispose(); }
@@ -516,12 +527,23 @@ export async function resolveProjectInputsMakeCode({target,files,baseUrl,
  * fetched (extension-fetch.js) unless fetching is off. Refusals are kept so a
  * missing extension's error can say why it could not be fetched.
  */
-export async function onDemandExtensions (target, files, enabled, fetch, fetchOptions) {
+export async function onDemandExtensions (target, files, enabled, fetch, fetchOptions, signal) {
+    signal?.throwIfAborted();
     let deps;
     try { deps = JSON.parse(files['pxt.json']).dependencies || {}; } catch { return {extensions: [], refused: []}; }
     if (!unresolvedGithubDependencies(deps, target, EXTENSION_TABLE).length) return {extensions: [], refused: []};
     if (!enabled) return {extensions: [], refused: [], disabled: true};
-    return fetchMakeCodeExtensions({dependencies: deps, target, table: EXTENSION_TABLE, ...(fetch ? {fetch} : {}), ...(fetchOptions || {})});
+    const options = {...(fetch ? {fetch} : {}), ...fetchOptions};
+    if (signal) {
+        const fetcher = options.fetch || ((url, opts) => globalThis.fetch(url, opts));
+        options.fetch = url => {
+            signal.throwIfAborted();
+            return fetcher(url, {signal});
+        };
+    }
+    const extensions = await fetchMakeCodeExtensions({dependencies: deps, target, table: EXTENSION_TABLE, ...options});
+    signal?.throwIfAborted();
+    return extensions;
 }
 
 function retainExtensionFailure(error,onDemand) {
@@ -575,16 +597,17 @@ export const EMULATOR_CLEAN_BASES = Object.freeze(Object.keys(BASE_LICENCES).fil
  * NO_BASE_HEX, as for a download. The result's outfiles['binary.hex'] is a plain
  * (not universal) V2 image with its vector table at 0.
  */
-export async function compileMakeCodeForEmulator ({target = 'microbit', files, baseUrl, fetchExtensions = remoteExtensionsAllowed(), fetch, fetchOptions} = {}) {
+export async function compileMakeCodeForEmulator ({target = 'microbit', files, baseUrl, fetchExtensions = remoteExtensionsAllowed(), fetch, fetchOptions, signal} = {}) {
     if (target !== 'microbit') {
         throw new MakeCodeError(`MakeCode ${target} has no emulator firmware bases (only the micro:bit V2 does)`, 'UNSUPPORTED_TARGET');
     }
     if (!files || !files['pxt.json']) throw new MakeCodeError('a MakeCode project needs its pxt.json', 'COMPILE');
-    const extensions = await onDemandExtensions(target, files, fetchExtensions, fetch, fetchOptions);
+    const extensions = await onDemandExtensions(target, files, fetchExtensions, fetch, fetchOptions, signal);
     const base = new URL(runtimeBase(target), baseUrl || document.baseURI).href;
-    const w = workerFor(base);
+    const w = workerFor(base, signal);
     try {
         await w.ready;
+        signal?.throwIfAborted();
         return withFetched(await callWithExtensions(w, {op: 'compile', files, native: true, appVariant: 'mbcodal', emulator: true, cleanBases: EMULATOR_CLEAN_BASES}, extensions), extensions);
     } catch (e) {
         if (e && e.code === 'BASE_REFUSED') assertEmulatorBase(e.baseSha256);

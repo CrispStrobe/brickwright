@@ -4,20 +4,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {pathToFileURL,fileURLToPath} from 'node:url';
+import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
+import {spikeCodeMethod} from './helpers/spike-code-dispatcher.mjs';
 const sourceRoot=fileURLToPath(new URL('..',import.meta.url));
 const original=readFileSync(resolve(sourceRoot,'overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'),'utf8');
-const body=original.slice(original.indexOf('    async runOnNuttxPython () {'),original.indexOf('    // New MicroPython execution glue:',original.indexOf('    async runOnNuttxPython () {')));
-const {createCodeRunFeedback}=await import(pathToFileURL(resolve(sourceRoot,'overlay/scratch-gui/src/lib/spike-arena/code-run-feedback.js')));
-const stopBody=original.slice(original.indexOf('    stopSpike3 () {'),original.indexOf('    _onMicrobitRunRequest (event) {'));
-const Dispatcher=new Function('createCodeRunFeedback',`return class {${body}${stopBody}}`)(createCodeRunFeedback);
+const runMethod = () => spikeCodeMethod(original, 'runOnNuttxPython', globalThis.window);
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};};
 function fixture(){
  const calls=[];const pane={bridge:{},state:{},firmwareSession:{},setState(patch,done){Object.assign(this.state,patch);done?.();},stopCalls:0,async stopProgram(){this.stopCalls++;},
- startFirmware(program,options){const gate=deferred();calls.push({options,gate});options.onStarting('uploading');return gate.promise;}};
+ startFirmware(program,options){const gate=deferred();calls.push({options,gate});options.onStopReady(() => this.stopProgram());options.onStarting('uploading');return gate.promise;}};
  globalThis.window={__bwSpikeArena:{bridge:pane.bridge,_pane:pane}};
- const editor=new Dispatcher();Object.assign(editor,{state:{spike3Log:[]},L:{spike3Stopped:'Stopped.'},openSpikeArena(){},source:'print(1)',activeCode(){return this.source;},setState(patch){Object.assign(this.state,patch);}});
+ const editor={state:{spike3Log:[]},L:{spike3Stopped:'Stopped.'},openSpikeArena(){},source:'print(1)',activeCode(){return this.source;},setState(patch){Object.assign(this.state,typeof patch==='function'?patch(this.state):patch);}};
+ editor.runOnNuttxPython=runMethod();
  return {calls,editor,pane};
 }
 const turn=()=>new Promise(resolve=>setImmediate(resolve));

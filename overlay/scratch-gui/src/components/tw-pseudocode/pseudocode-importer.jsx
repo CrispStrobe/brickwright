@@ -2000,6 +2000,8 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.disposeCodeRun();
         this.cancelLibraryBuild();
         this.cancelLibraryProgramRun();
@@ -3488,14 +3490,15 @@ class PseudocodeImporter extends React.Component {
         if (imported && imported.files && !(builtFromImport && original.status === 'stale')) return imported;
         if (original.status === 'current') return {files: original.files, name: original.name, target: original.target};
         const source = this.state.buffers.pseudocode || '';
-        if (!['microbit', 'calliopemini'].includes(this.currentDevice()) || !source.trim()) return null;
+        const device = this.currentDevice();
+        if (!['microbit', 'calliopemini'].includes(device) || !source.trim()) return null;
         const SB3Creator = (await this.lib()).default;
         const project = new SB3Creator().parse(source);
         const {exportToMakeCode} = await import(
             /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/index.js');
         const name = ((source.match(/^#\s*(.+)$/m) || [])[1] || 'brickwright').trim().slice(0, 40);
         const files = exportToMakeCode(project, {name}).files;
-        if (this.currentDevice() === 'calliopemini') {
+        if (device === 'calliopemini') {
             // The Calliope's API is the micro:bit's for everything the export
             // writes; its firmware base is for MakeCode's Calliope default set.
             const cfg = JSON.parse(files['pxt.json']);
@@ -3592,33 +3595,42 @@ class PseudocodeImporter extends React.Component {
      * is saved, so a failing board leaves no half set to flash.
      */
     async downloadBoardsFirmware (source) {
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        let status;
         this.setState({busy: true, status: this.L.mcBoardsFirmwareBuilding((source.match(/^DEVICE\s+[\w-]+\s+AS\s+/gim) || []).length)});
         try {
             const {name, subjects} = await this.boardSubjects(source);
+            if (!build.current()) return;
             const {compileMakeCode, firmwareFile} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
+            if (!build.current()) return;
             const slug = t => String(t).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
             const built = [];
             for (const subject of subjects) {
                 const ext = MAKECODE_FIRMWARE[subject.target];
                 const title = `${name} — ${subject.name}`;
-                const out = await compileMakeCode({target: subject.target, files: subject.files, native: true, hwVariant: '',
+                const out = await compileMakeCode({target: subject.target, files: subject.files, native: true, signal: build.signal, hwVariant: '',
                     embedSource: {files: subject.files, name: title, editorUrl: MAKECODE_EDITOR[subject.target]}});
+                if (!build.current()) return;
                 const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles[`binary.${ext}`]}) : null;
                 if (!fw) {
                     const d = out.diagnostics[0];
-                    this.setState({busy: false, status: this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
-                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '')});
+                    status = this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
+                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '');
                     return;
                 }
                 built.push({filename: `${[subject.target, slug(name) || 'program', slug(subject.name) || 'board'].join('-')}.${ext}`, bytes: fw.bytes});
             }
             for (const file of built) {
+                if (!build.current()) return;
                 await downloadBlob(file.filename, new Blob([file.bytes], {type: 'application/octet-stream'}));
             }
-            this.setState({busy: false, status: this.L.mcBoardsFirmwareDone(built.map(f => f.filename))});
+            status = this.L.mcBoardsFirmwareDone(built.map(f => f.filename));
         } catch (err) {
-            this.setState({busy: false, status: this.boardsFailure(err)});
+            status = this.boardsFailure(err);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3643,65 +3655,104 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
+    beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || '') {
+        if (this.state.busy) return null;
+        const project = this._makeCodeProject;
+        return this.beginCodeBuild(() => this._makeCodeProject === project ? readSource() : null);
+    }
+
+    publishMakeCodeProgram (program) {
+        program = {...program, codeRoute: this._codeRunRoute};
+        this._activeMakeCodeProgram = program;
+        window.__bwMakeCodePending = program;
+        try {
+            localStorage.setItem('bw-stage-circuit', '1');
+            localStorage.setItem('bw-debug-dock', 'makecode');
+            localStorage.setItem('bw-right-pane-hidden', '0');
+        } catch { /* the dock also receives settings events */ }
+        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
+        window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
+    }
+
+    clearCodeMakeCodeProgram () {
+        const program = this._activeMakeCodeProgram;
+        this._activeMakeCodeProgram = null;
+        if (!this._unmounted && this.state.conversionReport?.operation === 'run') this.setState({conversionReport: null});
+        if (window.__bwMakeCodePending === program) delete window.__bwMakeCodePending;
+        window.dispatchEvent(new CustomEvent('bw-makecode-unload', {detail: program}));
+        let dock;
+        try {
+            dock = localStorage.getItem('bw-debug-dock');
+            if (dock === 'makecode') localStorage.setItem('bw-debug-dock', 'right');
+        } catch { /* use the current dock when storage is unavailable */ }
+        if (dock === 'makecode') window.dispatchEvent(new CustomEvent('bw-settings-change', {
+            detail: {key: 'bw-debug-dock', value: 'right'}
+        }));
+    }
+
     async runBoardsInMakeCode (source) {
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
         this.setState({busy: true, status: this.L.mcBoardsCompiling((source.match(/^DEVICE\s+[\w-]+\s+AS\s+/gim) || []).length)});
+        let status;
         try {
             const {name, subjects} = await this.boardSubjects(source);
+            if (!build.current()) return;
             const {compileMakeCode} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
+            if (!build.current()) return;
             const boards = [];
             for (const subject of subjects) {
-                const out = await compileMakeCode({target: subject.target, files: subject.files});
+                const out = await compileMakeCode({target: subject.target, files: subject.files, signal: build.signal});
+                if (!build.current()) return;
                 if (!out.success) {
                     const d = out.diagnostics[0];
-                    this.setState({busy: false, status: this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
-                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '')});
+                    status = this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
+                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '');
                     return;
                 }
                 boards.push({name: subject.name, target: subject.target, js: out.outfiles['binary.js']});
             }
-            const program = {boards, name};
-            window.__bwMakeCodePending = program;
-            localStorage.setItem('bw-stage-circuit', '1');
-            localStorage.setItem('bw-debug-dock', 'makecode');
-            localStorage.setItem('bw-right-pane-hidden', '0');
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
-            window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
-            this.setState({busy: false, status: this.L.mcBoardsStarted(boards.map(b => b.name))});
+            this.publishMakeCodeProgram({boards, name});
+            status = this.L.mcBoardsStarted(boards.map(b => b.name));
         } catch (err) {
-            this.setState({busy: false, status: this.boardsFailure(err)});
+            status = this.boardsFailure(err);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
     async runInMakeCode () {
         const boardSource = this.state.buffers.pseudocode || '';
         if (this.hasBoards(boardSource)) { await this.runBoardsInMakeCode(boardSource); return; }
-        const subject = await this.makeCodeSubject().catch(() => null);
-        if (!subject) { this.setState({status: this.L.mcNothingToRun}); return; }
-        const target = subject.target;
-        this.setState({busy: true, status: this.L.mcRunCompiling(subject.name)});
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let target, status;
         try {
+            const subject = await this.makeCodeSubject().catch(() => null);
+            if (!build.current()) return;
+            if (!subject) { status = this.L.mcNothingToRun; return; }
+            target = subject.target;
+            this.setState({status: this.L.mcRunCompiling(subject.name)});
             const {compileMakeCode} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const out = await compileMakeCode({target, files: subject.files});
+            if (!build.current()) return;
+            const out = await compileMakeCode({target, files: subject.files, signal: build.signal});
+            if (!build.current()) return;
             if (!out.success) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
-                this.setState({busy: false, status: this.L.mcCompileErrors(out.diagnostics.length, first)});
+                status = this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
-            const program = {target, js: out.outfiles['binary.js'], name: subject.name};
-            window.__bwMakeCodePending = program;
-            localStorage.setItem('bw-stage-circuit', '1');
-            localStorage.setItem('bw-debug-dock', 'makecode');
-            localStorage.setItem('bw-right-pane-hidden', '0');
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
-            window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
-            this.setState({busy: false, status: this.L.mcRunStarted(subject.name, target) + this.fetchedNote(out)});
+            this.publishMakeCodeProgram({target, js: out.outfiles['binary.js'], name: subject.name});
+            status = this.L.mcRunStarted(subject.name, target) + this.fetchedNote(out);
         } catch (err) {
-            this.setState({busy: false, status: err && err.code === 'UNSUPPORTED_TARGET' ?
-                this.L.mcUnsupportedTarget(target) : this.makeCodeFailure(err, target)});
+            status = err && err.code === 'UNSUPPORTED_TARGET' ?
+                this.L.mcUnsupportedTarget(target) : this.makeCodeFailure(err, target);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3714,40 +3765,50 @@ class PseudocodeImporter extends React.Component {
      * ELF, so the plain V2 .hex becomes one where its records say (vector table at 0).
      */
     async runOnEmulatedMicrobit () {
-        const subject = await this.makeCodeSubject().catch(() => null);
-        if (!subject || subject.target !== 'microbit') { this.setState({status: this.L.mcNothingToRun}); return; }
-        this.setState({busy: true, status: this.L.mcEmulateBuilding(subject.name)});
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let status;
         try {
+            const subject = await this.makeCodeSubject().catch(() => null);
+            if (!build.current()) return;
+            if (!subject || subject.target !== 'microbit') { status = this.L.mcNothingToRun; return; }
+            this.setState({status: this.L.mcEmulateBuilding(subject.name)});
             const {compileMakeCodeForEmulator, firmwareFile} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const out = await compileMakeCodeForEmulator({target: 'microbit', files: subject.files});
+            if (!build.current()) return;
+            const out = await compileMakeCodeForEmulator({target: 'microbit', files: subject.files, signal: build.signal});
+            if (!build.current()) return;
             const fw = out.success ? firmwareFile({'binary.hex': out.outfiles['binary.hex']}) : null;
             if (!out.success || !fw) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
-                this.setState({busy: false, status: out.success ? this.L.mcEmulateNoBases : this.L.mcCompileErrors(out.diagnostics.length, first)});
+                status = out.success ? this.L.mcEmulateNoBases : this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
             const [{hexToSegments}, {binToElf}] = await Promise.all([
                 import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/hex-app-region.js'),
                 import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/bin-to-elf.js')]);
+            if (!build.current()) return;
             const [first, ...rest] = hexToSegments(new TextDecoder().decode(fw.bytes));
             if (!first || first.addr !== 0) throw new Error('the emulator image has no vector table at 0');
             const elf = binToElf(first.data, {loadAddress: 0, extraSegments: rest.map(r => ({address: r.addr, bytes: r.data}))});
             const slug = String(subject.name).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'program';
             const detail = {format: 'firmware', kind: 'labwired', labwiredChip: 'board:microbit-v2', target: 'microbit',
                 firmware: {name: `${slug}-microbit-v2-emu.elf`, bytes: elf, text: null, fCpu: null},
-                rom: null, image: null, listing: null};
+                rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
             // The Debug pane must be on screen to receive the image: a 'top' or
             // device dock, or a hidden stage circuit, leaves it in the Circuit tab.
             showDebuggerOnStage({storage: localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            if (!build.current()) return;
             window.__bwPendingMedia = {type: 'asm', detail};
             window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
-            this.setState({busy: false, status: this.L.mcEmulateStarted(subject.name) + this.fetchedNote(out)});
+            status = this.L.mcEmulateStarted(subject.name) + this.fetchedNote(out);
         } catch (err) {
-            if (err && err.code === 'NO_BASE_HEX') { this.setState({busy: false, status: this.L.mcEmulateNoBases}); return; }
-            if (err && /BASE$/.test(String(err.code || ''))) { this.setState({busy: false, status: this.L.mcEmulateRefused(err.message)}); return; }
-            this.setState({busy: false, status: this.makeCodeFailure(err, 'microbit')});
+            status = err?.code === 'NO_BASE_HEX' ? this.L.mcEmulateNoBases : /BASE$/.test(String(err?.code || '')) ?
+                this.L.mcEmulateRefused(err.message) : this.makeCodeFailure(err, 'microbit');
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3774,39 +3835,46 @@ class PseudocodeImporter extends React.Component {
     async downloadMakeCodeFirmware () {
         const boardSource = this.state.buffers.pseudocode || '';
         if (this.hasBoards(boardSource)) { await this.downloadBoardsFirmware(boardSource); return; }
-        const subject = await this.makeCodeSubject().catch(() => null);
-        let board = null;
-        if (subject && subject.target === 'arcade') {
-            board = (this.state.arcadeBoards || []).find(b => arcadeBoardKey(b) === this.state.arcadeBoard) || null;
-            if (!board) { this.setState({status: this.L.mcBoardNone}); return; }
-        }
-        const ext = board ? board.ext : subject && MAKECODE_FIRMWARE[subject.target];
-        if (!ext) {
-            this.setState({status: this.L.mcNothingToRun});
-            return;
-        }
-        this.setState({busy: true, status: this.L.mcFirmwareBuilding(subject.name)});
+        const boardKey = this.state.arcadeBoard;
+        const build = this.beginMakeCodeBuild(() => this.state.arcadeBoard === boardKey ?
+            (this.state.buffers.pseudocode || '') : null);
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let target, status;
         try {
+            const subject = await this.makeCodeSubject().catch(() => null);
+            if (!build.current()) return;
+            target = subject?.target;
+            const board = target === 'arcade' ?
+                (this.state.arcadeBoards || []).find(item => arcadeBoardKey(item) === boardKey) : null;
+            if (target === 'arcade' && !board) { status = this.L.mcBoardNone; return; }
+            const ext = board ? board.ext : MAKECODE_FIRMWARE[target];
+            if (!ext) { status = this.L.mcNothingToRun; return; }
+            this.setState({status: this.L.mcFirmwareBuilding(subject.name)});
             const {compileMakeCode, firmwareFile} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const out = await compileMakeCode({target: subject.target, files: subject.files, native: true,
+            if (!build.current()) return;
+            const out = await compileMakeCode({target, files: subject.files, native: true, signal: build.signal,
                 hwVariant: board ? board.variant : '',
                 embedSource: {files: subject.files, name: subject.name, editorUrl: MAKECODE_EDITOR[subject.target]}});
+            if (!build.current()) return;
             // pxt returns a .uf2 as BASE64 (measured: 'VUYyCl…' = "UF2\n"), a .hex as
             // text; firmwareFile gives the bytes either way. Decoding a .uf2 as a
             // binary string would write a corrupt file.
             const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles[`binary.${ext}`]}) : null;
             if (!fw) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
-                this.setState({busy: false, status: this.L.mcCompileErrors(out.diagnostics.length, first)});
+                status = this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
             const slug = t => String(t).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
             const filename = `${[subject.target, slug(subject.name) || 'program', board && slug(board.name)].filter(Boolean).join('-')}.${ext}`;
             await downloadBlob(filename, new Blob([fw.bytes], {type: 'application/octet-stream'}));
-            this.setState({busy: false, status: (board ? this.L.mcBoardFirmwareDone(filename, board.name) : this.L.mcFirmwareDone(filename)) + this.fetchedNote(out)});
+            status = (board ? this.L.mcBoardFirmwareDone(filename, board.name) : this.L.mcFirmwareDone(filename)) + this.fetchedNote(out);
         } catch (err) {
-            this.setState({busy: false, status: this.makeCodeFailure(err, subject.target)});
+            status = this.makeCodeFailure(err, target);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3892,7 +3960,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     beginArcadeReport () {
-        const request = {vm: this.props.vm, revision: this._arcadeReportRevision || 0};
+        const request = {vm: this.props.vm, route: this._codeRunRoute, revision: this._arcadeReportRevision || 0};
         this._arcadeReportRequest = request;
         return request;
     }
@@ -3900,12 +3968,12 @@ class PseudocodeImporter extends React.Component {
     publishArcadeReport (request, out, operation, outcome) {
         // Report ownership only. This does not alter download, compilation,
         // player publication, asset collection or their original errors.
-        if (this._unmounted || this._arcadeReportRequest !== request || request.vm !== this.props.vm ||
-            request.revision !== (this._arcadeReportRevision || 0)) return;
+        const current = () => !this._unmounted && this._arcadeReportRequest === request && request.vm === this.props.vm &&
+            request.route === this._codeRunRoute && request.revision === (this._arcadeReportRevision || 0);
+        if (!current()) return;
         try {
             this.setState(() => {
-                if (this._unmounted || this._arcadeReportRequest !== request || request.vm !== this.props.vm ||
-                    request.revision !== (this._arcadeReportRevision || 0)) return null;
+                if (!current()) return null;
                 try {
                     let observation=null;
                     try {
@@ -3922,33 +3990,34 @@ class PseudocodeImporter extends React.Component {
     }
 
     async runAsArcade () {
+        const build = this.beginMakeCodeBuild(() => this._arcadeReportRevision || 0);
+        if (!build) return;
         const request = this.beginArcadeReport();
         this.setState({busy: true, status: this.L.mcRunCompiling('Arcade'), conversionReport: null});
-        let out;
+        let out, status;
         try {
             out = await this.arcadeFromStage();
+            if (!build.current()) return;
             const {compileMakeCode} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const built = await compileMakeCode({target: 'arcade', files: out.files});
+            if (!build.current()) return;
+            const built = await compileMakeCode({target: 'arcade', files: out.files, signal: build.signal});
+            if (!build.current()) return;
             if (!built.success) {
                 this.publishArcadeReport(request, out, 'run', 'The compiler rejected the generated Arcade source.');
                 const d = built.diagnostics[0] || {};
-                this.setState({busy: false, status: this.L.mcCompileErrors(built.diagnostics.length, `${d.file}:${(d.line || 0) + 1} ${d.message || ''}`)});
+                status = this.L.mcCompileErrors(built.diagnostics.length, `${d.file}:${(d.line || 0) + 1} ${d.message || ''}`);
                 return;
             }
-            const program = {target: 'arcade', js: built.outfiles['binary.js'], name: 'Arcade'};
-            window.__bwMakeCodePending = program;
-            localStorage.setItem('bw-stage-circuit', '1');
-            localStorage.setItem('bw-debug-dock', 'makecode');
-            localStorage.setItem('bw-right-pane-hidden', '0');
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
-            window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
+            this.publishMakeCodeProgram({target: 'arcade', js: built.outfiles['binary.js'], name: 'Arcade'});
             this.publishArcadeReport(request, out, 'run', 'Arcade source compiled and sent to the player; behavior is not verified.');
-            this.setState({busy: false, status: this.L.arcStarted(out.unsupported.length)});
+            status = this.L.arcStarted(out.unsupported.length);
         } catch (err) {
-            if (out) this.publishArcadeReport(request, out, 'run', 'Arcade run failed; the original error is shown in the status.');
-            this.setState({busy: false, status: this.makeCodeFailure(err, 'arcade')});
+            if (out && build.current()) this.publishArcadeReport(request, out, 'run',
+                'Arcade run failed; the original error is shown in the status.');
+            status = this.makeCodeFailure(err, 'arcade');
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -4028,6 +4097,8 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this._codeBuild?.controller?.abort();
         if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
@@ -7222,151 +7293,206 @@ ${pseudo}`;
         });
     }
 
-    /**
-     * LEGO SPIKE App 3 Python: read it into SPIKE blocks (the vendored reader,
-     * through compile()), then run those blocks on the virtual SPIKE hub —
-     * the one hub the arena, the word blocks and the panel share. print()
-     * lands in the console below via the VM's say events; what the reader could
-     * not express, and what it approximated, is listed there too.
-     */
-    async runOnNuttxPython () {
-        const caller = {cancelled: false};
-        this._nuttxCodeCaller = caller;
-        const owns = () => this._nuttxCodeCaller === caller;
-        const active = () => owns() && !caller.cancelled;
-        const publish = state => { if (owns()) this.setState(state); };
-        let pane = null;
-        this.openSpikeArena();
-        if (!owns()) return;
-        publish({busy: true});
-        const feedback = createCodeRunFeedback(publish, {
-            running: 'Python running in full NuttX firmware.', completed: 'Python firmware program completed.', stopped: this.L.spike3Stopped});
-        if (!owns()) return;
-        // Install cancellation before waiting for the arena or its state callback.
-        this._spike3Stop = () => {
-            if (!owns()) return;
-            caller.cancelled = true;
-            feedback.requestStop();
-            const stoppedPane = pane;
-            return Promise.resolve().then(() => {
-                if (!owns() || !stoppedPane || stoppedPane.disposed || window.__bwSpikeArena?._pane !== stoppedPane) return;
-                return stoppedPane.stopProgram();
-            }).catch(error => {
-                // The shared Stop handler has an unscoped async catch. Keep the
-                // error here so a former caller cannot publish into a new run.
-                publish({status: error.message});
-            });
+    beginSpikeCodeRun () {
+        const route = this._codeRunRoute;
+        const previous = this._spikeCodeRun;
+        previous?.cancelConversion();
+        if (previous?.stopBeforeReplacement) {
+            try { previous.stop(); } catch { /* the old VM may already be disposed */ }
+        }
+        const run = {cancelled: false, pending: true};
+        this._spikeCodeRun = run;
+        const owns = () => !this._unmounted && this._spikeCodeRun === run && this._codeRunRoute === route;
+        run.current = () => owns() && !run.cancelled;
+        run.publish = patch => { if (owns()) this.setState(() => owns() ? patch : null); };
+        run.finish = () => {
+            if (!run.pending) return;
+            run.pending = false;
+            run.publish({busy: false});
         };
-        try {
-            const source = this.activeCode();
-            const deadline = Date.now() + 15000;
-            while (active() && !window.__bwSpikeArena?.bridge && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-            if (!active()) return;
-            pane = window.__bwSpikeArena?._pane;
-            if (!pane?.bridge || pane.disposed) throw new Error('Open the SPIKE arena before running firmware');
-            await new Promise(resolve => pane.setState({execution: 'nuttx'}, resolve));
-            if (!active()) return;
-            if (pane.disposed || window.__bwSpikeArena?._pane !== pane) {
-                caller.cancelled = true; feedback.requestStop(); return;
+        run.cancelConversion = () => {
+            if (!run.conversion) return;
+            if (this._conversionRequest === run.conversion) this._conversionRequest = null;
+            if (this._conversionProjectLoad === run.conversion) this._conversionProjectLoad = null;
+        };
+        run.onStopReady = (stop, stopBeforeReplacement = false) => {
+            if (run.current()) Object.assign(run, {stop, stopBeforeReplacement});
+        };
+        this._spike3Stop = async () => {
+            if (!run.current()) return;
+            run.cancelled = true;
+            run.cancelConversion();
+            run.finish();
+            run.publish({spike3Running: false, status: this.L.spike3Stopped});
+            try {
+                await Promise.resolve();
+                if (owns()) await run.stop?.();
+            } catch (error) {
+                run.publish({status: error.message});
             }
-            const callbacks = Object.fromEntries(Object.entries(feedback.callbacks).map(([name, callback]) =>
-                [name, (...args) => { if (active()) return callback(...args); }]));
-            await pane.startFirmware(null, {source, ...callbacks,
-                onOutput: output => {
-                    if (active()) publish({spike3Log: [{kind: 'out', text: output.text + (output.truncated ? '\n… output truncated' : '')}]});
-                }});
-            if (!active()) return;
-            if (!pane.firmwareSession) throw new Error(pane.state.message || 'Full NuttX firmware could not start');
-            feedback.started();
-        } catch (error) { if (owns() && !feedback.cancelled) publish({status: error.message}); }
-        finally { publish({busy: false}); }
+        };
+        run.publish({busy: true, spike3Running: false, spike3Log: []});
+        return run;
+    }
+
+    cancelSpikeCodeRun () {
+        const run = this._spikeCodeRun;
+        this._spikeCodeRun = null;
+        this._spike3Stop = null;
+        run.cancelConversion();
+        // The registered stop belongs to the exact session that the old run acquired.
+        try { Promise.resolve(run.stop?.()).catch(() => {}); } catch { /* the old session may already be disposed */ }
+        if (!this._unmounted) this.setState({
+            ...(run.pending && {busy: false}), spike3Running: false, spike3Log: [], status: ''
+        });
+    }
+
+    async spikeCodeArena (run, name) {
+        const deadline = Date.now() + 15000;
+        while (run.current() && !window.__bwSpikeArena?.bridge && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        if (!run.current()) return null;
+        const pane = window.__bwSpikeArena?._pane;
+        if (!pane?.bridge || pane.disposed) throw new Error(`Open the SPIKE arena before running ${name}`);
+        return pane;
+    }
+
+    async startSpikeCodeFirmware (run, pane, {source = null, running, completed, failure}) {
+        const current = () => run.current() && !pane.disposed && window.__bwSpikeArena?._pane === pane;
+        if (!current()) return;
+        const feedback = createCodeRunFeedback(run.publish, {running, completed, stopped: this.L.spike3Stopped});
+        const callbacks = Object.fromEntries(Object.entries(feedback.callbacks).map(([name, callback]) =>
+            [name, (...args) => { if (current()) return callback(...args); }]));
+        const started = await pane.startFirmware(null, {source, ...callbacks, isCurrent: current, onStopReady: run.onStopReady,
+            onOutput: output => {
+                if (current()) run.publish({spike3Log: [{kind: 'out', text: output.text + (output.truncated ? '\n… output truncated' : '')}]});
+            }});
+        if (!current()) return;
+        if (started === false) { feedback.requestStop(); return; }
+        if (!pane.firmwareSession) throw new Error(pane.state.message || failure);
+        feedback.started();
+    }
+
+    async runOnNuttxPython () {
+        const source = this.activeCode();
+        const run = this.beginSpikeCodeRun();
+        try {
+            this.openSpikeArena();
+            const pane = await this.spikeCodeArena(run, 'firmware');
+            if (!pane || !run.current()) return;
+            await new Promise(resolve => pane.setState({execution: 'nuttx'}, resolve));
+            await this.startSpikeCodeFirmware(run, pane, {source,
+                running: 'Python running in full NuttX firmware.', completed: 'Python firmware program completed.',
+                failure: 'Full NuttX firmware could not start'});
+        } catch (error) {
+            if (run.current()) run.publish({spike3Running: false, status: error.message});
+        } finally {
+            run.finish();
+        }
     }
 
     // New MicroPython execution glue: BSD-3-Clause, (c) 2026 Brickwright contributors.
     async runOnMicroPythonImage () {
-        this.openSpikeArena();
-        this.setState({busy: true});
-        const feedback = createCodeRunFeedback(state => this.setState(state), {
-            running: 'Python running in the local MicroPython image.', completed: 'MicroPython program completed.', stopped: this.L.spike3Stopped});
+        const source = this.activeCode();
+        const run = this.beginSpikeCodeRun();
         try {
-            const source = this.activeCode();
+            this.openSpikeArena();
             const {encodeSource} = await import('../../lib/spike-micropython/raw-repl.js');
+            if (!run.current()) return;
             encodeSource(source);
-            const deadline = Date.now() + 15000;
-            while (!window.__bwSpikeArena?.bridge && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-            const pane = window.__bwSpikeArena?._pane;
-            if (!pane?.bridge || pane.disposed) throw new Error('Open the SPIKE arena before running MicroPython');
+            const pane = await this.spikeCodeArena(run, 'MicroPython');
+            if (!pane || !run.current()) return;
             await pane.stopProgram();
-            await new Promise(resolve => pane.setState({execution: 'micropython', topology: pane.state.sandbox && pane.state.topology === 'six-motors' ? 'six-motors' : 'default'}, resolve));
-            if (!pane.state.microImageSelected && !await pane.chooseMicroPythonImage()) {
-                this.setState({status: 'Image selection cancelled.'});
+            if (!run.current() || pane.disposed || window.__bwSpikeArena?._pane !== pane) return;
+            await new Promise(resolve => pane.setState({execution: 'micropython',
+                topology: pane.state.sandbox && pane.state.topology === 'six-motors' ? 'six-motors' : 'default'}, resolve));
+            const current = () => run.current() && !pane.disposed && window.__bwSpikeArena?._pane === pane;
+            if (!current()) return;
+            if (!pane.state.microImageSelected && !await pane.chooseMicroPythonImage({isCurrent: current})) {
+                if (current()) run.publish({status: 'Image selection cancelled.'});
                 return;
             }
-            this._spike3Stop = () => { feedback.requestStop(); return pane.stopProgram(); };
-            this.setState({spike3Running: true, spike3Log: [], status: 'Python running in the local MicroPython image.'});
-            await pane.startFirmware(null, {source, ...feedback.callbacks,
-                onOutput: output => this.setState({spike3Log: [{kind: 'out', text: output.text + (output.truncated ? '\n… output truncated' : '')}]})});
-            if (!pane.firmwareSession && pane.state.status === 'failed') throw new Error(pane.state.message || 'MicroPython could not start');
-        } catch (error) { if (!feedback.cancelled) this.setState({spike3Running: false, status: error.message}); }
-        finally { this.setState({busy: false}); }
+            await this.startSpikeCodeFirmware(run, pane, {source,
+                running: 'Python running in the local MicroPython image.', completed: 'MicroPython program completed.',
+                failure: 'MicroPython could not start'});
+        } catch (error) {
+            if (run.current()) run.publish({spike3Running: false, status: error.message});
+        } finally {
+            run.finish();
+        }
     }
 
     async runOnSpikeFirmware () {
-        this.openSpikeArena();
-        this.setState({busy: true});
-        const feedback = createCodeRunFeedback(state => this.setState(state), {
-            running: 'Code program running in ARM firmware.', completed: 'Firmware program completed.', stopped: this.L.spike3Stopped});
+        const run = this.beginSpikeCodeRun();
         try {
-            await this.compile({strict: true});
-            const deadline = Date.now() + 15000;
-            while (!window.__bwSpikeArena?.bridge && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-            const pane = window.__bwSpikeArena?._pane;
-            if (!pane?.bridge) throw new Error('Open the SPIKE arena before running firmware');
+            this.openSpikeArena();
+            const compilation = this.compile({strict: true});
+            run.conversion = this._conversionRequest;
+            const applied = await compilation;
+            if (!run.current() || !applied?.isCurrent()) return;
+            run.publish({busy: true});
+            const pane = await this.spikeCodeArena(run, 'firmware');
+            if (!pane || !run.current() || !applied.isCurrent()) return;
             await new Promise(resolve => pane.setState({execution: pane.state.execution === 'nuttx' ? 'nuttx' : 'program'}, resolve));
-            this._spike3Stop = () => { feedback.requestStop(); return pane.stopProgram(); };
-            await pane.startFirmware(null, feedback.callbacks);
-            if (!pane.firmwareSession) throw new Error(pane.state.message || 'Firmware could not start');
-            feedback.started();
-        } catch (error) { if (!feedback.cancelled) this.setState({status: error.message}); }
-        finally { this.setState({busy: false}); }
+            if (!applied.isCurrent()) return;
+            await this.startSpikeCodeFirmware(run, pane, {
+                running: 'Code program running in ARM firmware.', completed: 'Firmware program completed.',
+                failure: 'Firmware could not start'});
+        } catch (error) {
+            if (run.current()) run.publish({spike3Running: false, status: error.message});
+        } finally {
+            run.finish();
+        }
     }
 
     async runOnSpike3 () {
         const code = this.activeCode();
         if (!isSpike3Program(code)) return;
+        const run = this.beginSpikeCodeRun();
         const log = [];
-        const push = (kind, text) => { log.push({kind, text}); this.setState({spike3Log: log.slice()}); };
-        this.setState({spike3Log: [], spike3Running: false});
-        let report = null;
+        const push = (kind, text) => {
+            if (!run.current()) return;
+            log.push({kind, text});
+            run.publish({spike3Log: log.slice()});
+        };
         try {
-            report = (await import(/* webpackChunkName: "sb3-creator-readers" */ '../../lib/robot-lab-pseudocode.js')).readPython(code);
-        } catch (e) {
-            push('err', `${this.L.spike3Error}: ${e.message}`);
-            return;
+            const {readPython} = await import(/* webpackChunkName: "sb3-creator-readers" */ '../../lib/robot-lab-pseudocode.js');
+            if (!run.current()) return;
+            const report = readPython(code);
+            if (report.unsupported?.length) push('err', this.L.spike3Unsupported(report.unsupported.length));
+            (report.unsupported || []).forEach(item => push('err', `# unsupported: ${item}`));
+            (report.notes || []).forEach(note => push('note', `${this.L.spike3Note}: ${note}`));
+            const compilation = this.compile({strict: ['program', 'nuttx'].includes(window.__bwSpikeArena?._pane?.state.execution)});
+            run.conversion = this._conversionRequest;
+            const applied = await compilation;
+            if (!run.current() || !applied?.isCurrent()) return;
+            run.publish({busy: true});
+            let completed = false;
+            const result = await runSpike3OnVirtualHub(this.props.vm, {
+                isCurrent: () => run.current() && applied.isCurrent(), onStopReady: run.onStopReady,
+                onPrint: text => push('out', String(text)),
+                onCompleted: () => {
+                    completed = true;
+                    if (run.current()) run.publish({spike3Running: false, status: 'Firmware program completed.'});
+                }
+            });
+            if (!run.current() || result.reason === 'cancelled') return;
+            if (!result.ok) {
+                push('err', result.reason === 'firmware' ? result.detail : result.reason === 'no-hub' ?
+                    this.L.spike3NoHub : `${this.L.spike3NoConnect} ${result.detail || ''}`.trim());
+                return;
+            }
+            if (!completed) run.publish({spike3Running: true, status: this.L.spike3Running});
+        } catch (error) {
+            push('err', error.message);
+        } finally {
+            run.finish();
         }
-        if (report.unsupported && report.unsupported.length) push('err', this.L.spike3Unsupported(report.unsupported.length));
-        (report.unsupported || []).forEach(u => push('err', `# unsupported: ${u}`));
-        (report.notes || []).forEach(n => push('note', `${this.L.spike3Note}: ${n}`));
-        try { await this.compile({strict: ['program', 'nuttx'].includes(window.__bwSpikeArena?._pane?.state.execution)}); }
-        catch (error) { push('err', error.message); return; }
-        const result = await runSpike3OnVirtualHub(this.props.vm, {
-            onPrint: text => push('out', String(text)),
-            onCompleted: () => this.setState({spike3Running: false, status: 'Firmware program completed.'})
-        });
-        if (!result.ok) {
-            push('err', result.reason === 'firmware' ? result.detail : result.reason === 'no-hub' ? this.L.spike3NoHub : `${this.L.spike3NoConnect} ${result.detail || ''}`.trim());
-            return;
-        }
-        this._spike3Stop = result.stop;
-        this.setState({spike3Running: true, status: this.L.spike3Running});
     }
 
     stopSpike3 () {
-        if (this._spike3Stop) {
-            try { Promise.resolve(this._spike3Stop()).catch(error => this.setState({status: error.message})); } catch { /* teardown must not throw at the user */ }
-            this._spike3Stop = null;
-        }
-        this.setState({spike3Running: false, status: this.L.spike3Stopped});
+        this._spike3Stop?.();
     }
 
     _onMicrobitRunRequest (event) {
@@ -10340,6 +10466,8 @@ ${document.code}` : document.code;
         this.cancelLibraryBuild();
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.stopCodeRun();
         this.disposeCodeRun();
         this.disposeCrispBasic().catch(() => {});
@@ -11067,7 +11195,7 @@ ${document.code}` : document.code;
                                 {this.L.runOnSpike3}
                             </button>
                         ) : null}
-                        {this.state.spike3Running ? (
+                        {(this.state.spike3Running || this._spikeCodeRun?.pending) ? (
                             <button data-code-action="stop" onClick={() => this.stopSpike3()} data-testid={menu ? "bw-spike3-stop-menu" : "bw-spike3-stop"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}>
                                 {this.L.spike3Stop}
