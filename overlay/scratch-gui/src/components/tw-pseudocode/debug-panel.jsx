@@ -412,7 +412,7 @@ class DebugPanel extends React.Component {
         // Its post-boot snapshot (the lesson's default Run), likewise.
         const {linuxSnapshot} = e.detail || {};
         const {nativeBlocks, machinePreset, i80386Media, machineConfig6502, machineConfig8086} = e.detail || {};
-        const {i8086Assembly, i80386HddGeometry} = e.detail || {};
+        const {i8086Assembly, i8086Bios, i80386HddGeometry} = e.detail || {};
         const {dosArgs, dosFiles, dosVariant, x86Variant, spectrum, dosFastStart, cpmLaunch, cpmFiles, picoWakeOnPrompt, picoBasicConsole, picoBasicCommands, picoFlashStorage} = e.detail || {};
         if (!bytes && !riscvImage) return;
         if (!ownsLaunch()) return cancelLaunch();
@@ -484,7 +484,9 @@ class DebugPanel extends React.Component {
             machineConfig8086,
             name: name || null,
             nativeBlocks: kind === 'i80386' && nativeBlocks === true,
-            machinePreset: kind === 'i80386' || kind === 'z80' ? machinePreset || null : null,
+            machinePreset: kind === 'i80386' || kind === 'z80' ||
+                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ? machinePreset || null : null,
+            i8086Bios: kind === 'i8086' && slotId === 'floppy' ? i8086Bios || null : null,
             i80386Media: kind === 'i80386' ? i80386Media || null : null,
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
             machineConfig6502: kind === 'eater6502' ? machineConfig6502 || null : null,

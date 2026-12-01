@@ -150,6 +150,9 @@ export async function runMachineConfig(config, opts = {}) {
     if (activated.media && activated.media.snapshot && activated.media.snapshot.bytes) {
         detail.linuxSnapshot = activated.media.snapshot.bytes;
     }
+    if (activated.targetKind === 'i8086' && activated.machinePreset === 'PCXT8086_FIRMWARE') {
+        detail.i8086Bios = activated.media.bios.bytes;
+    }
     if (activated.targetKind === 'i80386') {
         for (const slot of ['bios', 'vga-rom', 'hdd', 'floppy']) {
             const bytes = activated.media?.[slot]?.bytes;

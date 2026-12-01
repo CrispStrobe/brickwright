@@ -116,6 +116,11 @@ const msdos40Floppy = (file, cylinders, sectors, sha256) => ({
     name: file, file, url: new URL(file, mediaDirectory(msdos40)).href, cylinders, sectors, sha256
 });
 
+const glabiosFirmware = {project: 'glabios-xt', revision: 'cf72aabf6e174d1027df29a2af946c43886ee61f',
+    file: 'glabios-xt.rom', sha256: 'c2bc9ec1893c0ea4098433c862b97e546c4877c6a21c5bc23792ea2b6639c7d4'};
+const msdos40XtFloppy = msdos40Floppy('msdos40.img', 40, 9,
+    '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a');
+
 const edrDos = {
     project: 'edr-dos', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c',
     license: 'DRDOS redistribution grant and GPL-2.0-or-later components', licenseFile: 'README.md',
@@ -177,7 +182,11 @@ export const libraryMedia = [
         localFloppy: {name: 'freedos-720.img', file: guestWebMedia.freedos720.file, url: guestWebMedia.freedos720.url,
             cylinders: 80, sha256: guestWebMedia.freedos720.sha256}},
     {...msdos40, id: 'ms-dos-4.00', title: 'MS-DOS 4.00 (PC/XT)', machine: 'i8086',
-        localFloppy: msdos40Floppy('msdos40.img', 40, 9, '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a')},
+        localFloppy: msdos40XtFloppy},
+    {...msdos40, id: 'glabios-dos-xt', title: 'GLaBIOS XT + MS-DOS 4.00', machine: 'i8086',
+        xtFirmware: glabiosFirmware,
+        supportSource: {title: 'GLaBIOS source (GPL-3.0-or-later)',
+            url: new URL('glabios-xt-source.zip', mediaDirectory(glabiosFirmware)).href}},
     {...edrDos, id: 'edr-dos-xt', title: 'EDR-DOS 20260309 (XT)', machine: 'i8086'},
     {...pdos86, id: 'pdos86', title: 'PDOS/86', machine: 'i8086', infoKey: 'pdos86'},
     {id: 'berkeley-logo-dos', title: 'Berkeley Logo 3.6 (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
@@ -334,6 +343,19 @@ export async function openLibraryMedia (item, {signal} = {}) {
         throw new Error('Media manifest differs from the reviewed catalog entry.');
     }
     let launchManifest = manifest;
+    if (item.xtFirmware) {
+        const {file, sha256} = item.xtFirmware;
+        const floppy = msdos40XtFloppy;
+        if (manifest.slots?.floppy !== floppy.file || manifest.floppy?.sha256 !== floppy.sha256) {
+            throw new Error('DOS floppy differs from the reviewed XT image.');
+        }
+        launchManifest = {...manifest, title: item.title, machineConfig: 'PCXT8086_FIRMWARE',
+            slots: {
+                floppy: {url: floppy.url, sha256: floppy.sha256},
+                bios: {url: new URL(file, mediaDirectory(item.xtFirmware)).href, sha256}
+            },
+            widgets: [{name: 'PC CGA', type: 'simplevga', source: 'video', config: {width: 720, height: 400}}]};
+    }
     if (item.sample) {
         const sample = manifest.programs?.find(program => program.language === item.sample.language);
         if (sample?.slots?.com !== item.sample.file || sample.program?.kind !== 'dos') {

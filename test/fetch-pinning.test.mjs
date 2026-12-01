@@ -1026,6 +1026,20 @@ const CENSUS = [
            + 'unpacked or mounted. A moved tag or replaced asset fails closed.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${corshamDevelopmentRevision}/projects/kim1-cpm65/corsham-development.zip',
+        class: 'sha-const',
+        why: 'The Corsham development archive is tied to a full commit and a reviewed file digest.'
+    },
+    {
+        file: 'test/minix17-machines.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/minix-1.7/',
+        class: 'sha-const',
+        why: 'The test asserts the exact pinned MINIX download URL without fetching it.'
+    },
+    {
         file: 'test/dos-forth-library.test.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/forth/test/8482c3a6fdfb273851c177e46f1f568b65e223a7/',
@@ -1071,6 +1085,8 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const freedosBootRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const spiMediaRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const floppyMediaRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const corshamDevelopmentRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const glabiosFirmware = .*revision: '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];
