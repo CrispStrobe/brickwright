@@ -5922,10 +5922,11 @@ ${pseudo}`;
             this.codeDevice() !== 'z80' || this.state.lang !== 'forth') return;
         const codeRoute = this._codeRunRoute;
         const item = libraryMedia.find(entry => entry.id === 'forth-cpm');
-        const build = new AbortController();
-        const {signal} = build;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const build = {stopOnCodeStop: true, signal, abort: () => controller.abort(),
+            matchesSource: () => this.activeCode() === source};
         this._libraryBuild = build;
-        build.matchesSource = () => this.activeCode() === source;
         const current = () => !this._unmounted && !signal.aborted && this._codeRunRoute === codeRoute &&
             this.state.lang === 'forth' && this.codeDevice() === 'z80' && build.matchesSource();
         this.setState({busy: true, status: this.L.forthCpmRunning, output: null});
@@ -7104,7 +7105,7 @@ ${pseudo}`;
 
     stopCodeRun () {
         this._pdp11DiskRequest = null;
-        if (this._libraryBuild?.ackRun) this.cancelLibraryBuild();
+        if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -7836,7 +7837,7 @@ ${pseudo}`;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
             state.lang === lang;
-        const build = {ackRun: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const build = {stopOnCodeStop: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
@@ -10955,7 +10956,7 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
-                        {this.state.codeSessionRunning || this._libraryBuild?.ackRun ? (
+                        {this.state.codeSessionRunning || this._libraryBuild?.stopOnCodeStop ? (
                             <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
