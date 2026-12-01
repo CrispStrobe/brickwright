@@ -90,6 +90,35 @@ function initialRenderBindings (editor, source = generated) {
     return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, basicMicrobitSource, showBasicVdu};').call(editor);
 }
 
+test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {
+    const output = generated.slice(generated.indexOf('        return <main>'));
+    assert.match(output, /showBasicVdu/);
+    assert.match(output, /bw-crispbasic-input-form/);
+    assert.match(output, /bw-crispbasic-diagnostic/);
+    assert.match(output, /this\.state\.output != null/);
+    assert.doesNotMatch(output, /arduboySourceMismatch|bw-code-source-target-mismatch/);
+});
+
+test('unmount aborts both source-owned library operations in the generated BASIC shell', () => {
+    const editor = shell();
+    const libraryBuild = new AbortController();
+    const libraryRun = new AbortController();
+    editor._libraryBuild = libraryBuild;
+    editor._libraryProgramRun = libraryRun;
+    const window = globalThis.window;
+    try {
+        globalThis.window = new EventTarget();
+        editor.componentWillUnmount();
+        assert.equal(libraryBuild.signal.aborted, true);
+        assert.equal(libraryRun.signal.aborted, true);
+        assert.equal(editor._libraryBuild, null);
+        assert.equal(editor._libraryProgramRun, null);
+    } finally {
+        if (window === undefined) delete globalThis.window;
+        else globalThis.window = window;
+    }
+});
+
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
     const editor = shell();
     for (const program of [undefined, {}, {basicProfile: 'mikeos'}, {basicProfile: 'gwbasic-dos'}]) {
