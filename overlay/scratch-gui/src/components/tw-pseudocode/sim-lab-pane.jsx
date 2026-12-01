@@ -1509,24 +1509,35 @@ class SimLabPane extends React.Component {
         const f = event.target.files && event.target.files[0];
         event.target.value = '';
         if (!f) return;
+        this.shippedRequest?.abort();
+        this.programRequest?.abort();
+        const request = this.shippedRequest = new AbortController();
+        const current = () => !this.disposed && this.shippedRequest === request;
         let opened;
         try {
             const bytes = new Uint8Array(await f.arrayBuffer());
-            const ldconfig = /\.lxf$/i.test(f.name) ?
-                (await this.lib.fetchLDrawClosure([], {withConfig: true})).read('ldconfig.ldr') || '' : '';
+            if (!current()) return;
+            let ldconfig = '';
+            if (/\.lxf$/i.test(f.name)) {
+                const closure = await this.lib.fetchLDrawClosure([], {withConfig: true});
+                if (!current()) return;
+                ldconfig = closure.read('ldconfig.ldr') || '';
+            }
             // An LDD file names its parts by design number: those the catalogue lacks are derived first, so
             // the import can place them by their connections (lib/bw-sim/model/ldd-snap.js).
             const prepareCatalog = parts => this.lib.catalogFor(parts.map(p => `1 16 0 0 0 1 0 0 0 1 0 0 0 1 ${p}`).join('\n'));
             opened = await this.lib.openModelFile(f.name, bytes, {ldconfig, title: MODEL_TITLE, catalog: this.lib.CATALOG, prepareCatalog});
         } catch (error) {
             const reason = (error && this.text.fileErrors[error.code]) || (error && error.message) || String(error);
-            if (!this.disposed) this.setState({message: this.t('fileFailed', {name: f.name, error: reason})});
+            if (current()) this.setState({message: this.t('fileFailed', {name: f.name, error: reason})});
             return;
         }
-        if (this.disposed) return;
+        if (!current()) return;
         this.lastText = opened.text;
-        await this.openText(opened.text, opened.name, this.state.shipped);
-        if (opened.refusals.length && !this.disposed) {
+        const opening = this.openText(opened.text, opened.name, null, {shippedRequest: request});
+        const token = this.loadToken;
+        await opening;
+        if (opened.refusals.length && current() && token === this.loadToken) {
             this.setState(s => ({issues: this.lib.mergeImportIssues(opened.refusals, s.issues)}));
         }
     }
