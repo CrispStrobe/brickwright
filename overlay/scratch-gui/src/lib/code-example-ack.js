@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {ACK_EM_MODELS} from '../../static/ack-em22/runtime.mjs';
 import {PDP11_DEVICE} from './bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from './bw-lang/ack-8052.js';
 import {ackActionPrefix, ackAvailableRoutes, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
@@ -195,23 +196,20 @@ END Bench.`,
     }
 };
 
-const em22 = {
-    id: 'check-em22-console',
-    title: {en: 'Print 42 in EM22', de: '42 in EM22 ausgeben'},
-    programs: {
-        c: `#include <stdio.h>
+const emPrograms = {
+    c: `#include <stdio.h>
 int main(void) {
     double value = 10.5;
     printf("EM22 %d\\n", (int)(value * 4.0));
     return 0;
 }`,
-        pascal: `program Bench(output);
+    pascal: `program Bench(output);
 var value: real;
 begin
   value := 10.5;
   writeln('EM22 ', trunc(value * 4.0):2)
 end.`,
-        modula2: `MODULE Bench;
+    modula2: `MODULE Bench;
 FROM InOut IMPORT WriteString, WriteInt, WriteLn;
 VAR value: REAL;
 BEGIN
@@ -220,13 +218,20 @@ BEGIN
     WriteString("EM22 "); WriteInt(42, 2); WriteLn
   END
 END Bench.`,
-        'ack-basic': `10 LET N=10.5
+    'ack-basic': `10 LET N=10.5
 20 IF N*4.0=42 THEN PRINT "EM22 42"
 30 END`
-    }
 };
 
-const inAppLessons = [[emvm, 'emvm'], [em22, 'em22']];
+const inAppLessons = [[emvm, 'emvm'], ...Object.keys(ACK_EM_MODELS).map(platform => {
+    const label = platform.toUpperCase();
+    return [{
+        id: `check-${platform}-console`,
+        title: {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`},
+        programs: Object.fromEntries(Object.entries(emPrograms)
+            .map(([lang, program]) => [lang, program.replaceAll('EM22', label)]))
+    }, platform];
+})];
 const inAppExamples = inAppLessons.flatMap(([lesson, platform]) => Object.keys(lesson.programs).flatMap(language =>
     ackInAppRoutes(language).filter(route => route.platform === platform && ackUsesPackagedCompiler(route))
         .map(route => example(lesson, language, route, null))));

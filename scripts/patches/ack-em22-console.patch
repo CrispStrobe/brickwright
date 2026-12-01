@@ -10,7 +10,7 @@ index 2042b4bba..dc9ec0543 100644
 @@ -40,0 +44,6 @@ void DoCMF(size l)
 +	if (t != t || s != s)
 +	{
-+		fprintf(stderr, "EM22 console does not support unordered floating-point comparison.\n");
++		fprintf(stderr, "ACK EM console does not support unordered floating-point comparison.\n");
 +		close_down(1);
 +		return;
 +	}
@@ -36,7 +36,7 @@ index 0f9efc229..a800c63ac 100644
 +		case 54: /* ioctl */
 +			break;
 +		default:
-+			fprintf(stderr, "EM22 console does not support monitor call %d.\n", monitor);
++			fprintf(stderr, "ACK EM console does not support monitor call %d.\n", monitor);
 +			close_down(1);
 +			return;
 +	}

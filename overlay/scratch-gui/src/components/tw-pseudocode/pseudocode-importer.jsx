@@ -54,9 +54,9 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {PDP11_DEVICE, PDP11_KIT_URL, PDP11_LABEL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
-import {ACK_EM22_LABEL, ACK_EMVM_LABEL, runAckEm22Worker, runAckEmvmWorker} from '../../lib/bw-lang/ack-emvm.js';
+import {ackEmConsoleLabel, runAckFullEmWorker, runAckEmvmWorker} from '../../lib/bw-lang/ack-emvm.js';
 import {runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, isAckFullEm, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {buildCowgolApplication, cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS}
     from '../../lib/bw-lang/cowgol-wasm-application.js';
@@ -7733,7 +7733,7 @@ ${pseudo}`;
                 'Load unix_v7_rl.dsk with the UNIX V7 disk button before running.'});
             return;
         }
-        const consoleRun = !download && (['mcs51', 'emvm', 'em22'].includes(route.platform) || pdp11);
+        const consoleRun = !download && (['mcs51', 'emvm'].includes(route.platform) || isAckFullEm(route.platform) || pdp11);
         if (consoleRun) this.disposeCodeRun();
         const selection = this._codeRunRoute;
         const build = new AbortController();
@@ -7790,7 +7790,8 @@ ${pseudo}`;
         let output = '';
         setCircuitView({fullWidth: false, dock: 'controller'});
         job.unmirror = window.bwMirrorMachineTerminal?.({
-            title: {pdpv7: PDP11_LABEL, emvm: ACK_EMVM_LABEL, em22: ACK_EM22_LABEL, mcs51: 'Generic 8052 · UART'}[platform],
+            title: platform === 'pdpv7' ? PDP11_LABEL : platform === 'mcs51' ? 'Generic 8052 · UART' :
+                ackEmConsoleLabel(platform),
             subscribe: listener => {
                 listeners.add(listener);
                 listener(output);
@@ -7810,19 +7811,19 @@ ${pseudo}`;
             if (exitCode !== 0) throw new Error(`PDP-11 UNIX V7 exited with status ${exitCode}.`);
             return;
         }
-        const em = platform === 'emvm' ? {name: 'EMVM', run: runAckEmvmWorker} :
-            platform === 'em22' ? {name: 'EM22', run: runAckEm22Worker} : null;
-        const operation = em && recordDiagnostic('ack', `${em.name} starting`, {bytes: image.length, language: this.state.lang});
-        const run = em?.run || runAck8052Worker;
-        const status = await run(image, {signal: job.build.signal, onOutput: bytes => {
+        const em = platform === 'mcs51' ? null : platform.toUpperCase();
+        const operation = em && recordDiagnostic('ack', `${em} starting`, {bytes: image.length, language: this.state.lang});
+        const options = {signal: job.build.signal, onOutput: bytes => {
             if (!current()) return;
             publish(decoder.decode(bytes, {stream: true}));
-        }});
+        }};
+        const status = await (platform === 'emvm' ? runAckEmvmWorker(image, options) :
+            em ? runAckFullEmWorker(platform, image, options) : runAck8052Worker(image, options));
         if (!current()) return;
         publish(decoder.decode());
         if (em) {
-            recordDiagnostic('ack', `${em.name} exited`, {operation, exitCode: status});
-            if (status !== 0) throw new Error(`${em.name} exited with status ${status}.`);
+            recordDiagnostic('ack', `${em} exited`, {operation, exitCode: status});
+            if (status !== 0) throw new Error(`${em} exited with status ${status}.`);
             return;
         }
         if (status !== 0) throw new Error(`ACK 8052 exited with UART status 0x${status.toString(16).padStart(2, '0')}.`);
@@ -10260,8 +10261,8 @@ ${document.code}` : document.code;
                     'EMVM führt 16-Bit-Ganzzahlprogramme in der App aus. Die Konsole zeigt Text an und jede Eingabe ergibt ein Dateiende.'
                 )}</p>}
                 {!this.codeDevice() && ackRouteAvailable(lang, null, 'em22') && <p>{local(
-                    'EM22 runs 16-bit integer and floating-point programs in the app. It supports text output and treats input as end of file.',
-                    'EM22 führt 16-Bit-Programme mit Ganz- und Fließkommazahlen in der App aus. Die Konsole zeigt Text an und jede Eingabe ergibt ein Dateiende.'
+                    'ACK EM console profiles use their own word and pointer widths. They support floating-point arithmetic and text output, and treat input as end of file.',
+                    'Die ACK-EM-Konsolenprofile verwenden eigene Wort- und Zeigerbreiten. Sie unterstützen Fließkommaarithmetik und Textausgabe. Jede Eingabe ergibt ein Dateiende.'
                 )}</p>}
                 {this.codeDevice() === PDP11_DEVICE && <section>
                     <p>{local(

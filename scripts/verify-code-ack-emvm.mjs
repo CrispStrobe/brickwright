@@ -6,13 +6,13 @@ import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
 import {validateEmvmImage} from '../overlay/scratch-gui/static/ack-emvm/runtime.mjs';
 
-import {validateEm22Image} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
+import {ACK_EM_MODELS, validateAckEmImage} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const [url, platform = 'emvm'] = process.argv.slice(2);
-assert.ok(['emvm', 'em22'].includes(platform));
+assert.ok(platform === 'emvm' || Object.hasOwn(ACK_EM_MODELS, platform));
 const name = platform.toUpperCase();
 const action = `bw-ack-in-app-${platform}-run`;
-const validateImage = platform === 'emvm' ? validateEmvmImage : validateEm22Image;
+const validateImage = platform === 'emvm' ? validateEmvmImage : image => validateAckEmImage(image, platform);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
@@ -72,13 +72,13 @@ try {
     if (platform === 'emvm') {
         await page.getByText(/EMVM trap 6 at PC/).waitFor();
     } else {
-        await page.getByText(/EM22 exited with status 1/).waitFor();
-        await serial.getByText(/EM22 console does not support monitor call 5/).waitFor();
+        await page.getByText(`Error: ${name} exited with status 1.`, {exact: true}).waitFor();
+        await serial.getByText(/ACK EM console does not support monitor call 5/).waitFor();
     }
     await page.getByTestId('bw-code-info').click();
 
     await typeIntoEditor(page, '#include <stdio.h>\nint main(void) { volatile unsigned x=0; puts("Still running"); fflush(stdout); while (1) x++; }');
-    const isInterpreter = worker => worker.url().endsWith(`/ack-${platform}/worker.mjs`);
+    const isInterpreter = worker => worker.url().endsWith(`/ack-${platform === 'emvm' ? 'emvm' : 'em22'}/worker.mjs`);
     const start = () => Promise.all([page.waitForEvent('worker', isInterpreter), run.click()]);
     const awaitTerminate = async () => {
         const deadline = Date.now() + 5000;
@@ -98,7 +98,7 @@ try {
         await awaitEnabled();
         await awaitTerminate();
         await page.getByTestId('bw-code-info').click();
-        await page.getByText(/EM22 execution timed out/).waitFor();
+        await page.getByText(`Error: ${name} execution timed out.`, {exact: true}).waitFor();
         await page.getByTestId('bw-code-info').click();
     }
     await start();

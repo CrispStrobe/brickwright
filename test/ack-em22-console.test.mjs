@@ -2,23 +2,23 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
-import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackRouteAvailable, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import examples from '../overlay/scratch-gui/src/lib/code-example-ack.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {createCompiler} from '../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs';
-import {executeEm22, validateEm22Image} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
+import {ACK_EM_MODELS, executeAckEm, executeEm22, validateAckEmImage, validateEm22Image} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
 const directory = new URL('../overlay/scratch-gui/static/ack-em22/', import.meta.url);
 const {default: createModule} = await import(new URL('stage-em-int.mjs', directory));
 const binary = await readFile(new URL('stage-em-int.wasm', directory));
 const loadCompiler = async () => ({createCompiler: () => createCompiler({timeoutMs: 120000})});
-const compile = (lang, source, optimize = 1) => {
-    const route = ackRouteFor(lang, null, 'em22');
+const compile = (lang, source, optimize = 1, platform = 'em22') => {
+    const route = ackRouteFor(lang, null, platform);
     return compileAck(source, route, {loadCompiler, optimize});
 };
-const run = async image => {
+const run = async (image, platform = 'em22') => {
     const chunks = [];
-    const status = await executeEm22(createModule, binary, image, chunk => chunks.push(chunk));
+    const status = await executeAckEm(createModule, binary, image, platform, chunk => chunks.push(chunk));
     return {status, output: Buffer.concat(chunks).toString()};
 };
 
@@ -34,6 +34,17 @@ test('accepts only a linked EM22 image with the qualified word and pointer width
     assert.throws(() => validateEm22Image(unresolved), /linked/);
 });
 
+test('validates each EM model separately', () => {
+    for (const [platform, {word, pointer}] of Object.entries(ACK_EM_MODELS)) {
+        const image = new Uint8Array(16 + 8 * pointer);
+        image.set([0xad, 0x0e, 0, 0, 0, 0, 3, 0, word, 0, pointer, 0]);
+        assert.doesNotThrow(() => validateAckEmImage(image, platform));
+        for (const other of Object.keys(ACK_EM_MODELS).filter(key => key !== platform)) {
+            assert.throws(() => validateAckEmImage(image, other), /data model|size/);
+        }
+    }
+});
+
 const floats = `#include <math.h>
 #include <stdio.h>
 static volatile double value = 1.5;
@@ -47,18 +58,24 @@ int main(void) {
     puts("EM22 42");
     return 0;
 }`;
-for (const language of ['c', 'pascal', 'modula2', 'ack-basic']) {
-    test(`runs the ACK ${language} example at both optimization levels`, async () => {
-        assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === 'ack:em22').length, 1);
-        assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === 'ack:em22').length, 0);
-        const matching = examples.filter(example => example.language === language && example.routes.includes('ack:em22'));
-        assert.equal(matching.length, 1);
-        for (const optimize of [0, 1]) {
-            assert.deepEqual(await run(await compile(language, matching[0].source, optimize)),
-                {status: 0, output: 'EM22 42\n'});
-        }
-    });
+for (const platform of Object.keys(ACK_EM_MODELS)) {
+    for (const language of ['c', 'pascal', 'modula2', 'ack-basic']) {
+        test(`runs the ACK ${language} example on ${platform} at both optimization levels`, {
+            skip: !ackRouteAvailable(language, null, platform) && 'Requires the successor ACK compiler package.'
+        }, async () => {
+            assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === `ack:${platform}`).length, 1);
+            assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === `ack:${platform}`).length, 0);
+            const matching = examples.filter(example => example.language === language &&
+                example.routes.includes(`ack:${platform}`));
+            assert.equal(matching.length, 1);
+            for (const optimize of [0, 1]) {
+                const artifact = await compile(language, matching[0].source, optimize, platform);
+                assert.deepEqual(await run(artifact, platform), {status: 0, output: `${platform.toUpperCase()} 42\n`});
+            }
+        });
+    }
 }
+
 
 test('loads infinity and quiet NaN initializers and executes finite arithmetic', async () => {
     for (const optimize of [0, 1]) {
