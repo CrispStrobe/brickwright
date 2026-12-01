@@ -24,6 +24,29 @@ export function runCpmCom(config, bytes, opts = {}) {
     });
 }
 
+/** Boot the reviewed interpreter with the editor worksheet as a CP/M disk file. */
+export function runCpmForth(config, source, opts = {}) {
+    const provenance = config.provenance;
+    if (config.machine !== 'z80' || provenance?.cpmLaunch !== 'FORTH.COM' ||
+        !provenance.cpmMount?.['PROG.FTH']) {
+        throw new Error('This machine does not declare a CP/M Forth worksheet.');
+    }
+    // CP/M zForth discards CR and reserves byte 0x1A for record padding.
+    // Its 128-byte line buffer silently drops bytes on longer lines.
+    const normalized = source.replace(/\r\n?/g, '\n');
+    if (/[^\t\n\x20-\x7e]/.test(normalized)) throw new Error('CP/M Forth requires ASCII source.');
+    const longLine = normalized.split('\n').findIndex(line => line.length > 127);
+    if (longLine !== -1) throw new Error(`CP/M Forth line ${longLine + 1} exceeds 127 bytes.`);
+    const url = 'local-media:PROG.FTH';
+    const worksheet = {...config, provenance: {...provenance,
+        cpmMount: {...provenance.cpmMount, 'PROG.FTH': {url}}}};
+    const bytes = new TextEncoder().encode(normalized);
+    return runMachineConfig(worksheet, {
+        ...opts,
+        fetcher: (ref, options) => ref.url === url ? {bytes} : (opts.fetcher || defaultImageFetcher)(ref, options)
+    });
+}
+
 /**
  * Boot a machine config.
  *
@@ -175,7 +198,7 @@ export async function runMachineConfig(config, opts = {}) {
     // failed ROM/media load remains visible in Machine Manager. Injected
     // dispatchers keep the old synchronous contract unless a test opts in.
     const serialMachine = ['z80', 'rp2040js', 'eater6502', 'riscv32'].includes(activated.targetKind);
-    if (serialMachine) detail.machineView = activated.videoWidget ? 'controller' : 'debugger';
+    if (serialMachine) detail.machineView = activated.videoWidget || opts.controllerConsole ? 'controller' : 'debugger';
     const awaitBoot = (activated.machinePreset === 'freedos-vga' || serialMachine ||
         (activated.targetKind === 'i80386' && ['dos-service', 'dos-boot'].includes(activated.machinePreset)) ||
         (activated.targetKind === 'i80386' && ['bios', 'floppy', 'hdd'].includes(bm.slot)) ||

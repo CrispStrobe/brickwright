@@ -109,7 +109,10 @@ const cowgolRows = ({device}) => {
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
 };
 
-const retroRows = ({language, device, riscvHosted}) => {
+const retroRows = ({language, device, riscvHosted, remoteImages}) => {
+    if (language === 'forth' && device === 'z80') {
+        return [run('forth-cpm', 'Forth · CP/M', 'guest', remoteImages)];
+    }
     const target = retroCodeTarget(device, riscvHosted);
     return target ? [run(target, `${language} · ${target === 'dos' ? 'DOS' : 'RISC-V'}`)] : [];
 };
