@@ -6,13 +6,38 @@ the exported interpreter package and the separately locked compiler. This lane
 verified those exact sources and prepared both static packages. It does not
 change the supplier revision or copy newer unmerged compiler work into that pin.
 
-The validated consumer source is `57e5e2400f412538588bd0de1975e5ad804d303a`, tree
+The initial complete validation used consumer source `57e5e2400f412538588bd0de1975e5ad804d303a`, tree
 `198ae8305729e780eb023dd43a75f8e15050e7b5`, on the separate
 `validation/crispbasic-restage-20261201` branch. It includes the current #1974
-head `640756827e45f7a1cde5d7f02c859b8d6ba6350d` and the small qualification
+head at that time, `640756827e45f7a1cde5d7f02c859b8d6ba6350d`, and the small qualification
 repair below. Initial verification used its predecessor
 `94048c99044ab3b7dcc246e617dfe38e98dbada0`; both test groups were rerun after
 incorporating the newer adoption head. The existing adoption branch was not edited.
+
+## Subsequent adoption-branch reconciliation
+
+The adoption branch subsequently advanced to
+`0f98f280ed4c047ebe459aab4d0c3404fe8ed5d3`. This lane incorporated that head
+without conflicts as `1b0d118d76d57b3471f490ac0352fe84cd9415aa`, tree
+`fddb913efc552bc099462cd416e3e19017bbcce6`. Its new changes cover firmware-route
+ownership, ACK console data models and unrelated verification scripts; the
+supplier pins and the three qualification-repair files were unchanged.
+
+The **210 editor/host/compiler checks plus 11 firmware-route checks were rerun:
+221 passed, with no failures or skips**. Both package checks passed again with
+identical manifests. A comparison confirmed that the runtime supplier, package
+recipes, runtime/CAD tests and fixtures, dependency locks and shipped CAD assets
+were unchanged. The earlier **148 runtime/CAD results remain explicitly tied to
+the initial validated snapshot above**; they were not relabelled as a new run.
+The [reconciliation receipt](qualification/crispbasic-restage-20261201/reconciliation-0f98f280.json)
+and [complete new test log](qualification/crispbasic-restage-20261201/editor-reconciliation-0f98f280.log)
+record the current source identity and exact checks.
+
+An adjacent [rendering-harness lane, #2043](https://github.com/CrispStrobe/brickwright/pull/2043),
+owns `fix/crispbasic-output-boundary`: excluding an unrelated Arduboy source
+mismatch notice from the BASIC-only extracted JSX. This lane preserves that
+ownership and does not duplicate its implementation. Browser and production
+qualification remain pending; Node method checks do not prove JSX rendering.
 
 ## Qualification repair
 
