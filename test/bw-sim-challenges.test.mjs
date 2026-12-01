@@ -7,6 +7,8 @@
 // ways it names; a result, once in, stays.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {balancedAfter} from './helpers/js-scope.mjs';
 import {CHALLENGES, challengesFor, createChallengeRun, betterResult} from '../overlay/scratch-gui/src/lib/bw-sim/world/challenges.js';
 import {LINE_OVAL, MATS, WALL, ovalCentreAt} from '../overlay/scratch-gui/src/lib/bw-sim/world/mats.js';
 
@@ -132,4 +134,92 @@ test('a better result has more stars, then the lower measure', () => {
     assert.ok(betterResult({stars: 2, value: 10}, {stars: 2, value: 20}));
     assert.ok(!betterResult({stars: 2, value: 30}, {stars: 2, value: 20}));
     assert.ok(betterResult({stars: 1, value: 1}, null));
+});
+
+test('a challenge still advances its timeout while no robot outline is available', () => {
+    const run = createChallengeRun('sumo-stay');
+    const before = run.step({tS: 1, points: robotAt([0, 0]), touching: {}});
+    const missing = run.step({tS: 2, points: []});
+    assert.equal(missing.timeS, 2);
+    assert.equal(missing.progress, before.progress);
+    const expired = run.step({tS: run.challenge.timeLimitS});
+    assert.deepEqual(expired, {status: 'failed', progress: before.progress, timeS: run.challenge.timeLimitS, why: 'timeUp'});
+    assert.equal(run.step({tS: run.challenge.timeLimitS + 1, points: robotAt([0, 0])}), expired);
+});
+
+const paneSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
+const readBestSource = paneSource.slice(paneSource.indexOf('const CHALLENGE_BEST_KEY'), paneSource.indexOf('/** The real-time factor'));
+const methodsSource = ['judgeChallenge ()', 'keepBest (challenge, r)'].map(signature =>
+    `${signature} ${balancedAfter(paneSource, `    ${signature} {`, '{', '}')}`).join(',\n');
+const paneMethods = new Function('localStorage', 'CHALLENGE_STEP_MS', `${readBestSource}
+return {readBest, ${methodsSource}};`);
+
+test('a malformed saved challenge record cannot suppress valid records or crash the panel', () => {
+    const valid = {stars: 3, value: 10.5};
+    const stored = {valid, badStars: {stars: 5, value: 1}, negative: {stars: 1, value: -1},
+        string: {stars: 2, value: 'nan'}, absent: null, incomplete: {stars: 2}};
+    const storage = {getItem: () => JSON.stringify(stored)};
+    assert.deepEqual(paneMethods(storage).readBest(), {valid});
+    for (const value of ['[]', 'null', 'true', 'corrupted']) {
+        assert.deepEqual(paneMethods({getItem: () => value}).readBest(), {});
+    }
+});
+
+test('best scores survive blocked storage and merge with other scores when storage returns', () => {
+    let saved = null;
+    let blocked = true;
+    const storage = {
+        getItem: () => saved,
+        setItem(_key, value) { if (blocked) throw new Error('Storage disabled'); saved = value; }
+    };
+    const {keepBest} = paneMethods(storage);
+    const p = {lib: {betterResult}, state: {challengeBest: {}}, setState(update, done) {
+        this.state = {...this.state, ...update(this.state)};
+        done();
+    }};
+    const record = (id, stars, value) => keepBest.call(p, {id}, {stars, value});
+    record('oval-lap', 3, 10);
+    record('oval-lap', 2, 20);
+    record('wall-stop', 2, 0.05);
+    assert.deepEqual(p.state.challengeBest, {'oval-lap': {stars: 3, value: 10}, 'wall-stop': {stars: 2, value: 0.05}});
+    blocked = false;
+    saved = JSON.stringify({'oval-lap': {stars: 3, value: 8}, 'sumo-stay': {stars: 1, value: 30}});
+    record('wall-stop', 3, 0.01);
+    assert.deepEqual(JSON.parse(saved), {
+        'oval-lap': {stars: 3, value: 8}, 'sumo-stay': {stars: 1, value: 30}, 'wall-stop': {stars: 3, value: 0.01}
+    });
+});
+
+test('a backwards simulation clock starts a fresh judge immediately without inheriting elapsed progress', () => {
+    const samples = [];
+    const make = id => {
+        let result = {status: 'running', progress: 0, timeS: 0};
+        return {challenge: {id}, get result() { return result; }, step(tS) {
+            samples.push([id, tS]);
+            result = {...result, timeS: tS};
+            return result;
+        }};
+    };
+    const previous = make('oval-lap');
+    const p = {challengeRun: previous, challengeFrom: 0, challengeLast: 5_000, session: {time: 1_000},
+        lib: {createChallengeRun: make}, challengeObservation: t => t, state: {challengeResult: {progress: 0.8}},
+        setState(update) { Object.assign(this.state, update); }};
+    const {judgeChallenge} = paneMethods(null, 100);
+    judgeChallenge.call(p);
+    assert.notEqual(p.challengeRun, previous);
+    assert.deepEqual(p.state.challengeResult, {status: 'running', progress: 0, timeS: 0});
+    p.session.time = 1_050;
+    judgeChallenge.call(p);
+    p.session.time = 1_100;
+    judgeChallenge.call(p);
+    assert.deepEqual(samples, [['oval-lap', 0], ['oval-lap', 0.1]]);
+});
+
+test('a progress change is published even when elapsed time rounds to the same tenth', () => {
+    const previous = {status: 'running', progress: 0.1, timeS: 0};
+    const next = {...previous, progress: 0.6};
+    const p = {challengeRun: {result: previous, step: () => next}, session: {time: 2},
+        challengeObservation: () => ({}), setState(update) { this.rendered = update.challengeResult; }};
+    paneMethods(null, 100).judgeChallenge.call(p);
+    assert.equal(p.rendered, next);
 });
