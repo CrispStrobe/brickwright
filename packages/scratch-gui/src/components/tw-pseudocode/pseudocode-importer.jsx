@@ -1945,10 +1945,12 @@ class PseudocodeImporter extends React.Component {
         const machine = trainer || device;
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
             lang === 'c' ? this.codeActionPreference(`run:c:${device || ''}`) : null;
+        const cToolchain = lang === 'c' && device === 'riscv32' ? this.state.riscvCRoute : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
-        if (before && before.machine === machine && before.lang === lang && before.profile === profile && before.vm === vm) return;
-        this._codeRunRoute = {device, machine, lang, profile, vm};
+        if (before && before.machine === machine && before.lang === lang && before.profile === profile &&
+            before.cToolchain === cToolchain && before.vm === vm) return;
+        this._codeRunRoute = {device, machine, lang, profile, cToolchain, vm};
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
@@ -1957,12 +1959,13 @@ class PseudocodeImporter extends React.Component {
         const cBuild = this._codeCBuild;
         this._codeCBuild = null;
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
-        const cProfileChanged = lang === 'c' && profile !== before.profile;
+        const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
             const patch = {};
             if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
             if (cProfileChanged || cBuild) patch.status = '';
             if (cBuild) patch.busy = false;
+            if (state.riscvCanRetryServer) patch.riscvCanRetryServer = false;
             return Object.keys(patch).length ? patch : null;
         });
         if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
@@ -5294,6 +5297,8 @@ ${pseudo}`;
             this.setState({status: this.L.runC8086Empty});
             return;
         }
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         const device = this.currentDevice();
         const routeName = cRouteFor(device) === 'local'
             ? this.L.runC8086Route : this.L.asmRouteHosted;
@@ -5306,13 +5311,15 @@ ${pseudo}`;
             // recurring defect.
             out = await requestCBuild({source, device});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, status: e.reason === 'source'
                 ? this.L.runC8086Refused(routeName, e.message)
                 : this.L.runC8086Failed(routeName, e.message)});
             return;
         }
+        if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5337,16 +5344,8 @@ ${pseudo}`;
 
     // Jim Tcl the same way (bw-lang/tcl-target-c.js); its 650 KB source is
     // fetched on demand and checked against the pinned hash, never bundled.
-    async runTclOnRiscv () {
-        if (!this.activeCode().trim()) return;
-        let source;
-        try {
-            source = await fetchTclProgramC(this.activeCode());
-        } catch (e) {
-            this.setState({status: this.L.runCRiscvUnavailable(e.message)});
-            return;
-        }
-        return this.runCOnRiscv('server', source);
+    runTclOnRiscv () {
+        return this.runCOnRiscv('server', fetchTclProgramC);
     }
 
     // zForth the same way (bw-lang/forth-target-c.js).
@@ -5356,17 +5355,23 @@ ${pseudo}`;
     }
 
     async runCOnRiscv (forceRoute, sourceOverride) {
-        const source = typeof sourceOverride === 'string' ? sourceOverride : (this.state.buffers.c || '');
-        if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
+        const editorSource = readSource();
+        if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const build = this.beginCodeCBuild(readSource);
+        if (!build) return;
         // `forceRoute` (from the "try the server" hint) overrides the picker.
         const route = typeof forceRoute === 'string' ? forceRoute : this.state.riscvCRoute;
         this.setState({busy: true, status: this.L.runCRiscvBuilding, output: null,
             riscvCanRetryServer: false});
         let out;
         try {
+            const source = typeof sourceOverride === 'function' ? await sourceOverride(editorSource) : sourceOverride ?? editorSource;
+            if (!build.current()) { build.finish(); return; }
             // 'browser' = shecc.wasm (subset, no server); 'server' = hosted full C.
             out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc'});
         } catch (e) {
+            if (!build.finish()) return;
             // 'transport' is the missing/unreachable service (not the user's
             // fault); 'source' is a compile error naming the line. When the
             // BROWSER (subset) compiler rejects a program, the full compiler on
@@ -5379,8 +5384,9 @@ ${pseudo}`;
                     : this.L.runCRiscvUnavailable(e.message)});
             return;
         }
+        if (!build.finish()) return;
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
-            slotId: 'riscv', profile: 'riscv', format: 'riscv'};
+            slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5415,16 +5421,23 @@ ${pseudo}`;
         return device !== 'arduboy' && isArduboySketch(source);
     }
 
-    beginCodeCBuild (source) {
+    beginCodeCBuild (readSource = () => this.state.buffers.c || '') {
         if (this._codeCBuild) return null;
+        const source = readSource();
+        if (this.state.lang === 'c' && this.arduboySourceMismatch(source, this.codeDevice())) {
+            this.setState({status: this.L.arduboySourceTarget, output: null});
+            return null;
+        }
         const request = this._codeCBuild = {vm: this.props.vm, route: this._codeRunRoute};
-        return () => {
-            if (this._unmounted || this._codeCBuild !== request) return false;
+        const owns = () => !this._unmounted && this._codeCBuild === request;
+        const current = () => owns() && this.props.vm === request.vm && this._codeRunRoute === request.route && readSource() === source;
+        return {current, finish: () => {
+            if (!owns()) return false;
+            const accepted = current();
             this._codeCBuild = null;
-            if (this.props.vm === request.vm && this._codeRunRoute === request.route && this.state.buffers.c === source) return true;
-            this.setState({busy: false, status: ''});
-            return false;
-        };
+            if (!accepted) this.setState({busy: false, status: ''});
+            return accepted;
+        }};
     }
 
     /**
@@ -5440,25 +5453,21 @@ ${pseudo}`;
     async runCOnZ80 () {
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
-        if (this.arduboySourceMismatch(source, this.codeDevice())) {
-            this.setState({status: this.L.arduboySourceTarget, output: null});
-            return;
-        }
-        const finish = this.beginCodeCBuild(source);
-        if (!finish) return;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out;
         try {
             out = await this.hostedCompileC(source, 'z80', 'bin');
         } catch (e) {
-            if (!finish()) return;
+            if (!build.finish()) return;
             const message = e && e.message ? e.message : String(e);
             const transport = (e && e.name === 'TypeError') || /failed to fetch|network/i.test(message);
             this.setState({busy: false, output: (e && e.log) || null,
                 status: transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message)});
             return;
         }
-        if (!finish()) return;
+        if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
         const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
             codeRoute: this._codeRunRoute};
@@ -5489,12 +5498,8 @@ ${pseudo}`;
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
-        if (this.arduboySourceMismatch(source, device)) {
-            this.setState({status: this.L.arduboySourceTarget, output: null});
-            return;
-        }
-        const finish = this.beginCodeCBuild(source);
-        if (!finish) return;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
         let built;
         try {
@@ -5504,7 +5509,7 @@ ${pseudo}`;
                     await this.hostedCompileC(code, target, format, language, extra)
             });
         } catch (e) {
-            if (!finish()) return;
+            if (!build.finish()) return;
             // A refusal is the sketch's, and the compiler's own words name
             // the line (`main.ino:12: error: ...`); a transport failure is
             // not something an edit fixes. The full log goes to the output
@@ -5515,7 +5520,7 @@ ${pseudo}`;
                     : this.L.runSketchUnavailable(e && e.message ? e.message : String(e))});
             return;
         }
-        if (!finish()) return;
+        if (!build.finish()) return;
         if (built.kind === 'arduboy') {
             // The Arduboy's engine is its console: the same hand-off a picked
             // Arduboy .hex takes, screen and buttons included.

@@ -14,7 +14,10 @@ const signatures = [
     'syncCodeRunRoute () {',
     'setCodeActionPreference (key, selected) {',
     'arduboySourceMismatch (source, device) {',
-    'beginCodeCBuild (source) {',
+    "beginCodeCBuild (readSource = () => this.state.buffers.c || '') {",
+    'async runCOn8086 () {',
+    'async runCOnRiscv (forceRoute, sourceOverride) {',
+    'runTclOnRiscv () {',
     'async runCOnZ80 () {',
     'async runSketchOnAvr () {'
 ];
@@ -22,7 +25,15 @@ const methods = signatures.map(signature => codeEditorMethod(source, signature))
 const sketch = '#include <Arduboy2.h>\nArduboy2 console;\nvoid setup() {}\nvoid loop() {}\n';
 const c = 'int main(void) { return 0; }\n';
 
-function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy'} = {}) {
+const byteImage = Uint8Array.of(0, 1, 2);
+const finished = {
+    arduboy: {base64: 'AAEC'}, z80: {base64: 'AAEC'},
+    i8086: {bytes: byteImage, target: 'i8086', slotId: 'rom', profile: null, format: 'rom', warnings: [], asm: 'hlt'},
+    riscv32: {image: {segments: [{bytes: byteImage}], entry: 0}, route: 'local-wasm'}
+};
+const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
+
+function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', compile, translate = async () => c} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const window = {
@@ -31,7 +42,14 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy'} = {}) {
     };
     const vm = {runtime: {stc: {device: 'arduboy'}, bwDeviceId: 'arduboy'}, stopAll() {}};
     const Editor = codeDocumentEditorClass(source, methods, {
-        isArduboySketch, DEVICE_BY_ID: {arduboy: {label: 'Arduboy', core: 'avr'}, z80: {label: 'Z80 bench', core: 'z80'}},
+        isArduboySketch, DEVICE_BY_ID: {
+            arduboy: {label: 'Arduboy', core: 'avr'}, z80: {label: 'Z80 bench', core: 'z80'},
+            i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}
+        },
+        cRouteFor: () => 'local', RISCV_CC_ENDPOINT: 'example',
+        fetchTclProgramC: translate,
+        requestCBuild: options => compile?.('i8086', options) ?? finished.i8086,
+        requestRiscvCBuild: options => compile?.('riscv32', options) ?? finished.riscv32,
         pickLocale: () => 'en', window,
         localStorage: {getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value)},
         CustomEvent: class { constructor(type, {detail}) { Object.assign(this, {type, detail}); } },
@@ -45,8 +63,10 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy'} = {}) {
     editor.L = {noChips: 'Stage', arduboySourceTarget: 'Select Arduboy or open C for this machine.',
         runCZ80Building: 'Building Z80', runCZ80Built: bytes => `Built ${bytes}`,
         runCZ80Refused: String, runCZ80Unavailable: String, runSketchBuilding: 'Building sketch',
-        runSketchBuiltArduboy: () => 'Running Arduboy'};
-    editor.state = {lang: 'c', buffers: {c: ''}};
+        runSketchBuiltArduboy: () => 'Running Arduboy', runSketchRefused: String, runSketchUnavailable: String,
+        runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', runC8086Refused: String, runC8086Failed: String,
+        runCRiscvBuilding: 'Building RISC-V', runCRiscvBuilt: () => 'Built RISC-V', runCRiscvRefused: String, runCRiscvUnavailable: String};
+    editor.state = {lang: 'c', buffers: {c: ''}, riscvCRoute: 'browser'};
     Object.assign(editor.state, editor.authoredCodeState('c', code, device));
     editor.setState = (patch, done) => {
         Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch);
@@ -57,7 +77,11 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy'} = {}) {
     editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
     editor.recordMachineHistory = (...args) => history.push(args);
     editor.loadCatalog = editor.stopCodeRun = () => {};
-    editor.hostedCompileC = async (...args) => { builds.push(args); return {base64: 'AAEC'}; };
+    editor.activeCode = () => editor.state.buffers[editor.state.lang] || '';
+    editor.hostedCompileC = async (...args) => {
+        builds.push(args);
+        return compile?.(args[1], {source: args[0]}) ?? finished[args[1]];
+    };
     editor.runArduboyProgram = (...args) => launches.push(args);
     editor.syncCodeRunRoute();
     return {editor, vm, window, storage, events, builds, launches, history};
@@ -148,5 +172,81 @@ test('editing the C buffer while its build runs suppresses the obsolete binary a
     await run;
     assert.equal(f.editor.state.busy, false);
     assert.equal(f.editor.state.status, '');
+    assert.equal(f.window.__bwPendingMedia, undefined);
+});
+
+for (const [from, launcher] of Object.entries(launchers)) {
+    const code = from === 'arduboy' ? sketch : c;
+    for (const to of Object.keys(launchers).filter(device => device !== from)) {
+        for (const outcome of ['success', 'failure']) {
+            test(`${from} → ${to} ignores a late ${outcome} from the old C build`, async () => {
+                const pending = Promise.withResolvers();
+                const f = fixture({device: from, code, dock: 'right', compile: () => pending.promise});
+                const run = f.editor[launcher]();
+                assert.equal(f.editor.state.busy, true);
+                await f.editor.chooseEditorMachine(to);
+                assert.equal(f.editor.codeDevice(), to);
+                assert.equal(f.editor.state.buffers.c, code);
+                assert.equal(f.editor.state.busy, false);
+                const eventCount = f.events.length;
+                if (outcome === 'success') pending.resolve(finished[from]);
+                else pending.reject(Object.assign(new Error('late build error'), {reason: 'source'}));
+                await run;
+                assert.equal(f.events.length, eventCount);
+                assert.equal(f.window.__bwPendingMedia, undefined);
+                assert.deepEqual(f.launches, []);
+                assert.equal(f.editor.state.output, null);
+                assert.equal(f.editor.state.status, '');
+            });
+        }
+    }
+}
+
+for (const [device, launcher] of [['i8086', 'runCOn8086'], ['riscv32', 'runCOnRiscv']]) {
+    test(`${device} still publishes on the unchanged route and retires its queued media on a profile switch`, async () => {
+        const f = fixture({device, code: c, dock: 'controller'});
+        await f.editor[launcher]();
+        assert.equal(f.window.__bwPendingMedia.detail.target, device);
+        assert.equal(f.window.__bwPendingMedia.detail.codeRoute, f.vm.runtime.bwCodeRunRoute);
+        assert.equal(f.events.filter(event => event.type === 'bw-asm-rom-ready').length, 1);
+        assert.equal(f.editor.state.busy, false);
+        f.editor.setCodeActionPreference(`run:c:${device}`, 'bw-ack-in-app-cpm-run');
+        assert.equal(f.window.__bwPendingMedia, undefined);
+        assert.equal(f.storage.get('bw-debug-dock'), 'controller');
+    });
+}
+
+test('changing the RISC-V compiler during a build keeps the newer build busy and owns its image', async () => {
+    const browser = Promise.withResolvers(), server = Promise.withResolvers();
+    const f = fixture({device: 'riscv32', code: c, dock: 'controller',
+        compile: (_device, {route}) => route === 'browser' ? browser.promise : server.promise});
+    const old = f.editor.runCOnRiscv();
+    f.editor.setState({riscvCRoute: 'server'});
+    assert.equal(f.editor.state.busy, false);
+    const next = f.editor.runCOnRiscv();
+    browser.reject(Object.assign(new Error('late browser refusal'), {reason: 'source'}));
+    await old;
+    assert.equal(f.editor.state.riscvCanRetryServer, false);
+    assert.equal(f.editor.state.busy, true);
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    server.resolve({...finished.riscv32, route: 'hosted'});
+    await next;
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.window.__bwPendingMedia.detail.codeRoute.cToolchain, 'server');
+});
+
+test('a Tcl source download that settles after a machine change cannot start a RISC-V build', async () => {
+    const pending = Promise.withResolvers();
+    const seen = [];
+    const f = fixture({device: 'riscv32', code: c, dock: 'right', translate: () => pending.promise,
+        compile: (...args) => seen.push(args)});
+    f.editor.setState(f.editor.authoredCodeState('tcl', 'puts hello', 'riscv32'));
+    const run = f.editor.runTclOnRiscv();
+    assert.equal(f.editor.state.busy, true);
+    await f.editor.chooseEditorMachine('z80');
+    pending.resolve(c);
+    await run;
+    assert.equal(f.editor.state.busy, false);
+    assert.deepEqual(seen, []);
     assert.equal(f.window.__bwPendingMedia, undefined);
 });
