@@ -1,0 +1,101 @@
+# CrispBASIC downstream restaging qualification — 2026-12-01
+
+The existing supplier-adoption PR [#1974](https://github.com/CrispStrobe/brickwright/pull/1974)
+already selects CrispBASIC `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` for both
+the exported interpreter package and the separately locked compiler. This lane
+verified those exact sources and prepared both static packages. It does not
+change the supplier revision or copy newer unmerged compiler work into that pin.
+
+The validated consumer source is `57e5e2400f412538588bd0de1975e5ad804d303a`, tree
+`198ae8305729e780eb023dd43a75f8e15050e7b5`, on the separate
+`validation/crispbasic-restage-20261201` branch. It includes the current #1974
+head `640756827e45f7a1cde5d7f02c859b8d6ba6350d` and the small qualification
+repair below. Initial verification used its predecessor
+`94048c99044ab3b7dcc246e617dfe38e98dbada0`; both test groups were rerun after
+incorporating the newer adoption head. The existing adoption branch was not edited.
+
+## Qualification repair
+
+The focused editor harness still looked for `runCrispBasic(code)`. The real
+method now accepts `runCrispBasic(code, display = null)`, so the harness and its
+Node lifecycle tests stopped before exercising the editor. Extraction now uses
+the method name and retains its full actual signature and body. A regression
+executes that extracted method with the display argument, checks the exact raw
+VDU bytes delivered to the display, and verifies that this display route does
+not acquire Circuit even when the editor preference is enabled.
+
+Two expectations also lagged the real controls: the Run label now recognizes an
+in-app profile, and the VDU predicate consults the standalone profile so an SDL
+view owns its output. The tests now evaluate those production expressions with
+the actual profile methods and verify SDL's exclusion from the inline VDU.
+No application methods, supplier files or compiler semantics were changed in
+this lane. The original boundary failure and these stale expectations were
+observed before the repair.
+
+## Results
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Exact supplier export | Passed, 680 files | `sync-crispbasic --check` against the immutable f4307b7a source |
+| Restricted runtime staging | Passed, 40 payload assets plus manifest | `package:crispbasic` and `package:crispbasic:check` authenticate source/build/licence digests and WASM imports |
+| Independent compiler staging | Passed, 11 source/licence assets plus manifest | Locked f4307b7a source, `package:crispbasic:compiler` and `:check` |
+| Runtime, packaging, round trips, electrical and CAD | 148 tests passed; no failures or skips | Actual restricted C/WASM interpreter, generated programs, real electrical solver and shipped CAD/Jolt worker |
+| Editor, harness, host, ownership and compiler | 210 tests passed; no failures or skips | Actual extracted editor methods, profile state, exact compiler routing, worker lifetime and retained AVR debugger exclusion |
+| Focused Chromium page execution | Environment blocked before opening a page | Native Chromium failed at `socket()` with `Operation not permitted`; no page assertions ran |
+| Full production GUI and emitted assets | Pending | No production bundle, production Chromium result or deployment is claimed |
+
+The 148 runtime checks include exact text and binary VDU output, portable pin
+traces, original/regenerated source equivalence, a saved Scout rover driven by
+real BASIC through the electrical solver into the shipped CAD worker, reversed
+motor polarity, reacquiring the paused physics world, and cancellation after a
+submitted actuator command. The source/editor checks use controlled lifecycle
+edges where declared by their fixtures; they are not rendered browser evidence.
+
+The dependency sources match the adoption checkout's locks:
+`bw-board@ebeadbb39dd1bdf518aa560e4d251a37a8fa459d`,
+`bw-circuit-ui@a1f737d362e90371f43415544d0c44de6038e01c`, and
+`avr8js@feea84c43e36e578841b5fce640202823b69b7f7`. The test uses the committed
+CAD SDK `1c216663a28a7bc8adea8999a01be0555be8ec28`, checks its clean-source
+manifest and every recorded asset digest, then runs its actual worker. Node was
+v24.22.3. The supporting package versions are recorded in the receipt.
+
+## Staged byte identities and reproduction
+
+The static runtime was staged from an existing build of this exact supplier
+using the locked Emscripten 3.1.64 toolchain. Before copying any payload, the
+packager authenticated the local source-input record, upstream lock, toolchain
+record, generated JavaScript and WASM hashes, imports, and licence digests.
+The subsequent check compared every staged asset and the manifest. This is
+reuse of an authenticated build, not a claim that this consumer lane rebuilt it.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Restricted runtime module | `66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92` |
+| Restricted runtime WASM | `0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031` |
+| Runtime static manifest | `bcebf7cd844a6d7a954c2dfadd3fe2f97d17fab11628e64e1f015b5054c46168` |
+| Compiler static manifest | `82ebb38fca637f1bc53c32cdd99219cab4faddf1727721b28799cec49bb9ba70` |
+
+The [machine-readable receipt](qualification/crispbasic-restage-20261201/receipt.json)
+records exact commands, source identities, counts and log digests. The directory
+also retains both complete static manifests, the authenticated WASM build record,
+and the full [runtime/CAD](qualification/crispbasic-restage-20261201/runtime-cad.log)
+and [editor](qualification/crispbasic-restage-20261201/editor.log) test outputs.
+Generated static payloads remain build outputs; reproduce them from the committed
+supplier and toolchain using `npm run build:crispbasic`, followed by the two
+package checks. Compile assets can be prepared with
+`npm run package:crispbasic:compiler` directly from the immutable compiler lock.
+
+## Remaining adoption gates
+
+The existing `.github/workflows/crispbasic.yml` owns the focused staged-asset
+Chromium gate and the full production webpack/editor/Circuit gates. Those
+results must be attached to the final adoption candidate; this local record
+does not substitute for them or for deployed-route evidence. The larger #1974
+integration remains a separate review with its own unrelated ACK/Musashi work.
+
+The authored BBC/ACK draft persistence and ACK dialect-admission work is in
+[#2039](https://github.com/CrispStrobe/brickwright/pull/2039). It is deliberately
+not part of this staging tree. Both lanes need ordinary integration before a
+consumer release. Any later supplier revision requires a fresh exact export,
+compiler lock, runtime build, static manifests and qualification; these results
+apply only to the source revisions above.
