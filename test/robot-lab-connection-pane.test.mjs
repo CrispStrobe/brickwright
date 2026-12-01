@@ -381,6 +381,21 @@ test('the actual API loader carries caller preservation through shipped and inli
         ['0 inline model', 'my-model.ldr', null, {preserveProgram: true}]]);
 });
 
+test('a replaced Robot Lab API load cannot report the replacement model as its own success', async () => {
+    const begin = source.indexOf('    async apiLoadModel (');
+    const end = source.indexOf('    /** start from a block:', begin);
+    const load = new Function('modelKey', `return ({${source.slice(begin, end)}}).apiLoadModel`)(entry => entry.id);
+    const pending = deferred();
+    const pane = {
+        lib: {MODELS: [{id: 'original'}]}, state: {status: 'ready', issues: []}, session: {},
+        openShipped() { this.shippedRequest = new AbortController(); return pending.promise; }
+    };
+    const opening = load.call(pane, 'original');
+    pane.shippedRequest = new AbortController();
+    pending.resolve();
+    assert.deepEqual(await opening, {ok: false, code: 'superseded'});
+});
+
 test('actual pane teardown forwards caller preservation and still disposes old world resources', () => {
     const {pane, events} = fixture();
     pane.teardown = method('teardown', '    /** Opens a MODELS entry', {}, {});
