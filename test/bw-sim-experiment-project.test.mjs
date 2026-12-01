@@ -13,7 +13,7 @@ import {measurementModelContext} from '../overlay/scratch-gui/src/lib/bw-sim/mea
 import {simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-persist.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
-const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()'];
+const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'endChallenge ()'];
 const methods = signatures.map(signature => `${signature} ${balancedAfter(source, `    ${signature} {`, '{', '}')}`).join(',\n');
 const api = Function('createMeasurementRecorder', 'measurementModelContext', 'simLabRecordFromText', 'readSimLabStorage', 'isStorableName',
     'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
@@ -106,6 +106,25 @@ test('a loaded project dismisses the previous project’s gallery and lesson', a
     await p.onBundleLoaded({detail: {outcome: 'loaded'}});
     assert.equal(p.state.examplesOpen, false);
     assert.equal(p.state.lessonKey, null);
+});
+test('a project switch cancels the previous challenge before restoring its model', async () => {
+    for (const outcome of ['loaded', 'legacy']) {
+        const p = pane();
+        Object.assign(p.state, {challenge: 'oval-lap', challengesOpen: true, challengeResult: {status: 'running'}});
+        p.challengeStart = {};
+        p.challengeRun = {};
+        p.openStored = async () => {
+            assert.equal(p.state.challenge, null);
+            assert.equal(p.state.challengesOpen, false);
+            assert.equal(p.state.challengeResult, null);
+            assert.equal(p.challengeStart, null);
+            assert.equal(p.challengeRun, null);
+        };
+        await p.onBundleLoaded({detail: {outcome: 'failed'}});
+        assert.equal(p.state.challenge, 'oval-lap');
+        assert.ok(p.challengeRun);
+        await p.onBundleLoaded({detail: {outcome}});
+    }
 });
 test('actual stored-open hook forwards admitted history and legacy projects open without it', async () => browser(async values => {
     const p = pane(); const record = p.currentRecord();

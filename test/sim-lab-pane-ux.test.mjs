@@ -307,3 +307,32 @@ test('unavailable session storage preserves in-memory dismissal history', () => 
         v.close(); Object.defineProperty(window, 'sessionStorage', {configurable: true, value: storage});
     }
 });
+
+test('the challenges pane exposes progress and announces a result in the existing status region', () => {
+    const Challenges = load('sim-lab-challenges.jsx').default;
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const challenge = {id: 'oval-lap', title: 'One lap', goal: 'Follow the line'};
+    const text = {challengesTitle: 'Challenges', challengeProgress: 'Challenge progress',
+        challengeStars: '{n} of 3 stars', challengeTime: '{s} s', challengeWhy: {timeUp: 'Time is up.'}};
+    const render = result => act(() => { ReactDOM.render(React.createElement(Challenges, {text, challenges: [challenge],
+        active: {id: challenge.id, result, measureText: '12.3 s'}, onClose() {}, onStart() {}}), box); });
+    try {
+        render({status: 'running', progress: 0.42, timeS: 8});
+        const progress = box.querySelector('[role="progressbar"]');
+        assert.equal(progress.getAttribute('aria-valuenow'), '42');
+        assert.equal(progress.getAttribute('aria-label'), 'Challenge progress');
+        const status = box.querySelector('[role="status"]');
+        assert.equal(status.textContent, '');
+        render({status: 'done', progress: 1, stars: 3});
+        assert.equal(box.querySelector('[role="progressbar"]'), null);
+        assert.equal(box.querySelector('[role="status"]'), status);
+        assert.equal(status.querySelector('[role="img"]').getAttribute('aria-label'), '3 of 3 stars');
+        assert.match(status.textContent, /12.3 s/);
+        render({status: 'failed', why: 'timeUp'});
+        assert.equal(status.textContent, 'Time is up.');
+    } finally {
+        act(() => { ReactDOM.unmountComponentAtNode(box); });
+        box.remove();
+    }
+});

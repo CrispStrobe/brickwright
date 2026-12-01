@@ -199,8 +199,7 @@ export const createChallengeRun = id => {
         get result () { return result; },
         step (obs) {
             if (result.status !== 'running') return result;
-            if (!obs.points || !obs.points.length) return result;
-            const r = judge(obs);
+            const r = obs.points?.length ? judge(obs) : {status: 'running', progress: result.progress};
             if (r.status === 'done') {
                 result = {status: 'done', progress: 1, timeS: obs.tS, value: r.value, stars: starsFor(r.value, challenge.stars)};
             } else if (r.status === 'failed') {

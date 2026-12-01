@@ -25,6 +25,7 @@ const SimLabChallenges = ({text: T, challenges, active, onStart, onClose}) => {
     const button = {padding: '3px 10px', borderRadius: 6, border: '1px solid #2563eb', background: '#2563eb', color: '#fff', cursor: 'pointer', font: 'inherit'};
     const current = active && challenges.find(c => c.id === active.id);
     const r = active && active.result;
+    const progress = Math.round((r?.progress ?? 0) * 100);
     return (
         <section data-testid="bw-sim-lab-challenges-panel" aria-label={T.challengesTitle}
             style={{position: 'absolute', top: 8, left: 8, zIndex: 6, width: 300, maxWidth: 'calc(100% - 16px)', maxHeight: 'calc(100% - 16px)',
@@ -40,23 +41,26 @@ const SimLabChallenges = ({text: T, challenges, active, onStart, onClose}) => {
                     <div style={{marginBottom: 6}}>{current.goal}</div>
                     {(!r || r.status === 'running') && (
                         <React.Fragment>
-                            <div style={{height: 6, borderRadius: 3, background: '#e2e8f0', overflow: 'hidden'}}>
-                                <div style={{width: `${Math.round((r ? r.progress : 0) * 100)}%`, height: '100%', background: '#4f46e5'}} />
+                            <div role="progressbar" aria-label={T.challengeProgress} aria-valuenow={progress}
+                                style={{height: 6, borderRadius: 3, background: '#e2e8f0', overflow: 'hidden'}}>
+                                <div style={{width: `${progress}%`, height: '100%', background: '#4f46e5'}} />
                             </div>
                             <div style={{color: '#64748b', marginTop: 4, fontVariantNumeric: 'tabular-nums'}}>
                                 {r && r.timeS > 0 ? fill(T.challengeTime, {s: r.timeS.toFixed(1)}) : T.challengeReady}
                             </div>
                         </React.Fragment>
                     )}
-                    {r && r.status === 'done' && (
-                        <div data-testid="bw-sim-lab-challenge-result" style={{display: 'flex', alignItems: 'center', gap: 8}}>
-                            <Stars n={r.stars} label={fill(T.challengeStars, {n: r.stars})} />
-                            <span>{active.measureText}</span>
-                        </div>
-                    )}
-                    {r && r.status === 'failed' && (
-                        <div data-testid="bw-sim-lab-challenge-result" style={{color: '#b91c1c'}}>{T.challengeWhy[r.why] || r.why}</div>
-                    )}
+                    <div role="status">
+                        {r?.status === 'done' && (
+                            <div data-testid="bw-sim-lab-challenge-result" style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                                <Stars n={r.stars} label={fill(T.challengeStars, {n: r.stars})} />
+                                <span>{active.measureText}</span>
+                            </div>
+                        )}
+                        {r?.status === 'failed' && (
+                            <div data-testid="bw-sim-lab-challenge-result" style={{color: '#b91c1c'}}>{T.challengeWhy[r.why] || r.why}</div>
+                        )}
+                    </div>
                     <div style={{display: 'flex', gap: 6, marginTop: 8}}>
                         <button type="button" data-testid={`bw-sim-lab-challenge-start-${current.id}`} onClick={() => onStart(current.id)} style={button}>
                             {r && r.status !== 'running' ? T.challengeAgain : T.challengeRestart}
