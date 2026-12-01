@@ -902,6 +902,7 @@ class SimLabPane extends React.Component {
         if (this.resizer) this.resizer.disconnect();
         if (this.coarseQuery && this.coarseQuery.removeEventListener) this.coarseQuery.removeEventListener('change', this.onPointerKind);
         this.disposed = true;
+        this.shippedRequest?.abort();
         cancelAnimationFrame(this.raf);
         this.stopClock();
         this.teardown();
@@ -1323,7 +1324,10 @@ class SimLabPane extends React.Component {
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
-    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, request = {}} = {}) {
+    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false,
+        request = new AbortController()} = {}) {
+        if (this.disposed) return;
+        if (this.shippedRequest !== request) this.shippedRequest?.abort();
         this.shippedRequest = request;
         this.programRequest = null;
         if (includeProgram && this.session) this.pause();
@@ -1331,14 +1335,22 @@ class SimLabPane extends React.Component {
         if (!entry) return;
         if (entry.blocked) { this.setState({message: entry.intro[this.locale] || entry.intro.en}); return; }
         const file = entry.file;
-        const response = await fetch(`${this.lib.MODELS_BASE}${file}`);
-        if (this.disposed || this.shippedRequest !== request) return;
-        if (!response.ok) {
-            this.setState({status: 'failed', message: this.t('failed', {error: `HTTP ${response.status}`})});
-            return;
+        const {signal} = request;
+        const current = () => !this.disposed && !signal.aborted && this.shippedRequest === request;
+        let text;
+        try {
+            const response = await fetch(`${this.lib.MODELS_BASE}${file}`, {signal});
+            if (!current()) return;
+            if (!response.ok) {
+                this.setState({status: 'failed', message: this.t('failed', {error: `HTTP ${response.status}`})});
+                return;
+            }
+            text = await response.text();
+        } catch (error) {
+            if (!current()) return;
+            throw error;
         }
-        const text = await response.text();
-        if (this.disposed || this.shippedRequest !== request) return;
+        if (!current()) return;
         // A dropdown selection loads its program automatically, just like the
         // gallery. Prepare its mat first, so importing Blocks cannot trigger a
         // second model build and replace the worker after it appeared ready.
@@ -1365,7 +1377,8 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) throw new Error(this.text.failed);
         if (entry.blocked) throw new Error(entry.intro[this.locale] || entry.intro.en);
-        const request = this.shippedRequest = {};
+        this.shippedRequest?.abort();
+        const request = this.shippedRequest = new AbortController();
         const current = () => !this.disposed && this.shippedRequest === request;
         try {
             if (this.state.status === 'running') this.pause();
@@ -1515,6 +1528,7 @@ class SimLabPane extends React.Component {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
+        if (shippedRequest === null) this.shippedRequest?.abort();
         this.shippedRequest = shippedRequest;
         try { this.rememberMeasurementHistory(); } catch (error) {
             this.setState({message: error.message});
