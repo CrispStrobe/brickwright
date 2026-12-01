@@ -6,6 +6,47 @@ records the starting gaps. The [execution qualification](brickwright-execution-q
 records the older app execution receipts. Keep Code IDE UI and Debugger work
 coordinated with [the Code IDE lane](../lanes/2026-12-01-code-ide.md).
 
+## Current implementation checkpoint
+
+- **BWX-2 web:** Code → BASIC → CrispBASIC · SDL opens a top-level isolated
+  viewer. Run the listing there with Start. Code Stop cancels it, and an
+  ordinary completion retains its final image. The hosted headers are scoped
+  to SDL assets. Chromium verified drawing, Stop and recovery. Tauri and
+  other WebViews still require their own delivery and execution checks.
+- **BWX-3 artifact execution:** Choose Open compiled Wasm from the SDL
+  profile's Run options. The viewer executes selected CrispBASIC Wasm bytes
+  in a disposable worker and uses the supplier's ordered SDL transport.
+  Fresh files from both supplier compiler targets rendered the expected RGB
+  values. The test drawing emits identical bytes for both targets because it
+  uses no GPIO imports. The application's source-to-Wasm link step and GPIO-bound Wasm
+  needs a Circuit/board adapter and a separate target test.
+- **BWX-4 first slice:** BASIC downloads standalone SDL HTML. Pseudocode
+  downloads an SDL pen drawing for one green-flag sprite with supported
+  pen, motion, constant repeats and waits. The export reads the current
+  editor and preserves it. Offline execution of both outputs was tested.
+  The broader game exporter still needs keyboard, sprite assets, runtime
+  semantics and trace comparisons.
+- **BWX-5b console:** From Cowgol on Scratch stage, Open Cowgol Wasm console
+  loads a user-selected binary through the pinned Cowgol main application
+  host. File size, memory, output and worker duration are bounded. The
+  offline WASI and Brickwright print-only binaries were rebuilt from Cowgol
+  main and tested in Code, along with invalid input. Cowgol already defines
+  canvas and turtle callbacks in its Brickwright ABI. The next display
+  increment should implement those existing callbacks and qualify a real
+  Cowgol graphics producer. The console host supplies only print callbacks.
+- **BWX-5a/BWX-6:** Cowgol's existing transitional CP/M payload remains
+  pinned. The A02 archive's own manifest still marks its payload attribution
+  policy unresolved. ACK #68's broad candidate and the larger target matrix
+  remain separate source and execution qualification work. At this checkpoint
+  [ACK #68](https://github.com/CrispStrobe/ack/pull/68) had advanced to
+  `8d1a20dc2e487d71fd5d9c4bb9aa2731ded4eaa4` with its exact-head jobs pending.
+
+Browser probes are `scripts/verify-code-crispbasic-sdl.mjs` (built directory
+and optional supplier SDL live-applications directory) and
+`scripts/verify-code-cowgol-application.mjs` (served URL and supplier WASI
+`program.wasm`). The SDL asset integrity receipt comes from
+[CrispBASIC full SDL CI](https://github.com/CrispStrobe/crispbasic/actions/runs/46556604355).
+
 ## Use the correct display for the execution route
 
 | Route | Display and implementation |
@@ -191,9 +232,8 @@ Integrate a reproducible direct application build for `wasm32-wasi` and then
 `application-host.mjs`. Its Wasm-hosted frontend/backend/linker for C output
 is a separate package. Qualify a native/hosted build first if a vendorable
 browser link toolchain is unavailable; label it accurately. Run emitted Wasm
-in a disposable worker with explicit imports. Add a shared display adapter
-only after defining and testing a versioned Cowgol graphics ABI, including
-a real producer, input and frame ordering.
+in a disposable worker with explicit imports. Add a shared display adapter for the supplier's existing typed canvas and
+turtle ABI, with tests for a real graphics producer, input and frame ordering.
 
 **5c, 23-target reach.** Import the supplier's `doc/brickwright-targets.json`
 as a candidate inventory with exact target IDs. Close the existing DOS,

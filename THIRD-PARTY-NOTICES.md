@@ -2937,3 +2937,20 @@ the supported execution contract.
 The in-app Locomotive BASIC profile uses CPCBasic from Marco Vieth under the
 MIT license. The pinned source revision, file hashes, and license are in
 `overlay/scratch-gui/static/cpcbasic/`.
+
+### CrispBASIC SDL for Code
+
+The SDL browser display uses the CrispBASIC full BBCSDL web runtime from the
+[CrispBASIC full SDL build](https://github.com/CrispStrobe/crispbasic/actions/runs/46556604355).
+The upstream BBCSDL revision and compiler inputs are in the original build
+receipt. Runtime, dependency, and source notices ship in
+`overlay/scratch-gui/static/crispbasic-sdl/licenses/` and are included in
+standalone HTML exports. The application host and renderer modules in that
+directory come from the pinned CrispBASIC source.
+
+### Cowgol Wasm application host
+
+The Code tab's Cowgol console artifact runner uses
+`rt/cgen-wasm/application-host.mjs` from
+[Cowgol main at bb18e623](https://github.com/CrispStrobe/cowgol/commit/bb18e62388b65c4dbbc91f655d10e1e7d4197615).
+Its BSD license ships in `overlay/scratch-gui/static/cowgol-application/COPYING`.

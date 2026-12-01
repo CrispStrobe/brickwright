@@ -31,6 +31,7 @@ const basicProfiles = [
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
     {id: 'cpcbasic', dialect: 'locomotive', standalone: true, inApp: true},
+    {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -79,7 +80,8 @@ const basicLabels = {
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
-    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)',
+    'crispbasic-sdl': 'CrispBASIC · SDL (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
@@ -103,8 +105,10 @@ const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRout
 
 const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
-    return ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
+    const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
+    if (!device) rows.push(run('cowgol-wasm-application', 'Open Cowgol Wasm application (console)', 'browser'));
+    return rows;
 };
 
 const retroRows = ({language, device, riscvHosted}) => {

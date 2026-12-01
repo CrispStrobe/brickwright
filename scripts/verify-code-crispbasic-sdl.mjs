@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {extname, resolve, sep} from 'node:path';
+import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {serveBundle} from '../packages/crisp-basic/src/serve-bundle.mjs';
+
+assert.ok(process.argv[2], 'Pass the directory of a built Brickwright frontend');
+const root = resolve(process.argv[2]);
+const mime = {'.html': 'text/html', '.js': 'application/javascript', '.mjs': 'application/javascript',
+    '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.css': 'text/css',
+    '.svg': 'image/svg+xml'};
+const server = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://localhost').pathname;
+    const filename = resolve(root, '.' + (path === '/' ? '/index.html' : path));
+    if (!filename.startsWith(root + sep)) return res.writeHead(404).end();
+    try {
+        const headers = {'Content-Type': mime[extname(filename)] || 'application/octet-stream'};
+        if (path.startsWith('/static/crispbasic-sdl/')) {
+            headers['Cross-Origin-Opener-Policy'] = 'same-origin';
+            headers['Cross-Origin-Embedder-Policy'] = 'require-corp';
+            headers['Cross-Origin-Resource-Policy'] = 'same-origin';
+        }
+        res.writeHead(200, headers).end(await readFile(filename));
+    } catch { res.destroy(); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    const context = await browser.newContext({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    const page = await context.newPage();
+    await page.goto(origin);
+    assert.equal(await page.evaluate(() => crossOriginIsolated), false);
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    const row = page.getByTestId('bw-lang-row');
+    const basic = row.locator('[data-code-language-tab="basic"]');
+    if (await basic.isVisible()) await basic.click();
+    else {
+        await row.getByTestId('bw-lang-more').click();
+        await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: '📺 BAS', exact: true}).click();
+    }
+    await page.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Draw a fan with SDL', exact: true}).click();
+    const run = page.getByTestId('bw-basic-run');
+    const openViewer = async () => {
+        const [viewer] = await Promise.all([context.waitForEvent('page'), run.click()]);
+        assert.equal(await viewer.evaluate(() => crossOriginIsolated), true);
+        const frame = viewer.frameLocator('iframe');
+        await frame.getByRole('button', {name: 'Start', exact: true}).click();
+        return {viewer, frame};
+    };
+    const {viewer, frame} = await openViewer();
+    await frame.getByRole('status').getByText(/Finished \(exit 0\)/).waitFor();
+    await expectPalette(frame.locator('canvas'));
+    await page.locator('[data-testid="bw-basic-run"]:enabled').waitFor();
+    await page.getByTestId('bw-code-primary-download-options').selectOption('bw-crispbasic-sdl-export');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()]);
+    assert.equal(download.suggestedFilename(), 'crispbasic-sdl.html');
+    const standalone = await serveBundle(await download.path(), {port: 0});
+    try {
+        const exported = await browser.newPage({serviceWorkers: 'block'});
+        await exported.goto(standalone.url);
+        await exported.route(/^https?:\/\//, route => route.abort());
+        await exported.getByRole('button', {name: 'Start', exact: true}).click();
+        await exported.getByRole('status').getByText(/Finished \(exit 0\)/).waitFor();
+        await expectPalette(exported.locator('canvas'));
+        await exported.close();
+    } finally { await standalone.close(); }
+    await typeIntoEditor(page, '10 MODE 1\n20 REPEAT\n30 GCOL 0,1\n40 PLOT 69,320,200\n50 UNTIL FALSE');
+    const looping = await openViewer();
+    await viewer.getByText('SDL stopped.', {exact: true}).waitFor();
+    await viewer.close();
+    await looping.frame.getByRole('button', {name: 'Stop', exact: true}).waitFor();
+    await page.getByTestId('bw-code-stop').click();
+    await looping.viewer.getByText('SDL stopped.', {exact: true}).waitFor();
+    await page.locator('[data-testid="bw-basic-run"]:enabled').waitFor();
+    await looping.viewer.close();
+    console.log('Code SDL opened an isolated display, rendered the expected palette, downloaded working HTML, and stopped a running program.');
+    if (process.argv[3]) {
+        await page.getByTestId('bw-code-primary-run-options').selectOption('bw-crispbasic-sdl-compiled');
+        for (const abi of ['wasm32-wasi', 'wasm32-brickwright']) {
+            const [compiled] = await Promise.all([context.waitForEvent('page'),
+                page.getByTestId('bw-crispbasic-sdl-compiled').click()]);
+            await compiled.locator('input[type="file"]').setInputFiles(resolve(process.argv[3], `${abi}-graphics.wasm`));
+            await compiled.getByRole('button', {name: 'Run Wasm'}).click();
+            await compiled.getByRole('status').getByText(/Finished \(exit 0\)/i).waitFor({timeout: 18000}).catch(async error => {
+                throw new Error(`${abi}: ${await compiled.getByRole('status').innerText()}`, {cause: error});
+            });
+            await expectPalette(compiled.locator('canvas'), ['255,0,0', '0,255,0', '0,0,255']);
+            await page.locator('[data-testid="bw-crispbasic-sdl-compiled"]:enabled').waitFor();
+            await compiled.close();
+            console.log(`Rendered ${abi} application bytes through the SDL stream.`);
+        }
+    }
+
+    await selectCodeLanguage(page, '🧩 Pseudo');
+    const drawing = `SPRITE Artist:
+  WHEN flag clicked:
+    clear
+    go to x: -40 y: -40
+    pen down
+    REPEAT 4:
+      move 80 steps
+      turn right 90 degrees
+    pen up`;
+    await typeIntoEditor(page, drawing);
+    await page.getByTestId('bw-code-primary-download-options').selectOption('bw-export-sdl-pen');
+    const [penDownload] = await Promise.all([page.waitForEvent('download'),
+        page.getByTestId('bw-code-primary-download').click()]);
+    const pen = await serveBundle(await penDownload.path(), {port: 0});
+    try {
+        const exported = await browser.newPage({serviceWorkers: 'block'});
+        await exported.goto(pen.url);
+        await exported.route(/^https?:\/\//, route => route.abort());
+        await exported.getByRole('button', {name: 'Start', exact: true}).click();
+        await exported.getByRole('status').getByText(/Finished \(exit 0\)/).waitFor();
+        await expectPalette(exported.locator('canvas'), ['0,96,255']);
+        await exported.close();
+    } finally { await pen.close(); }
+    assert.match(await page.locator('.cm-content').innerText(), /REPEAT 4/);
+    console.log('The Pseudocode pen drawing exported without replacing the editor and rendered offline in SDL.');
+} finally {
+    await browser.close();
+    await new Promise(resolve => server.close(resolve));
+}
+
+async function expectPalette (canvas, expected = ['206,0,206', '0,206,0', '206,206,206']) {
+    // Read the displayed pixels because SDL may discard the WebGL backbuffer.
+    await canvas.evaluate(node => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const sample = async () => canvas.evaluate(async (node, base64) => {
+        const bitmap = new Image();
+        bitmap.src = 'data:image/png;base64,' + base64;
+        await bitmap.decode();
+        const sample = document.createElement('canvas');
+        sample.width = bitmap.width;
+        sample.height = bitmap.height;
+        const ctx = sample.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        const pixels = ctx.getImageData(0, 0, sample.width, sample.height).data;
+        const colours = new Set();
+        for (let i = 0; i < pixels.length; i += 4) {
+            colours.add([pixels[i], pixels[i + 1], pixels[i + 2]].join(','));
+        }
+        return [...colours];
+    }, (await canvas.screenshot()).toString('base64'));
+    const deadline = Date.now() + 3000;
+    let palette;
+    do {
+        palette = await sample();
+        if (expected.every(colour => palette.includes(colour))) return;
+    } while (Date.now() < deadline);
+    assert.fail('Expected colours ' + expected.join(' ') + ', observed ' + palette.join(' '));
+}

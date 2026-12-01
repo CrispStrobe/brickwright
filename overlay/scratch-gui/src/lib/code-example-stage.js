@@ -284,6 +284,15 @@ export const codeExampleStage = [
     entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
         numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
         null, 'stage', {profile: 'cpcbasic'}),
+    entry({id: 'draw-colour-fan', title: {en: 'Draw a fan with SDL', de: 'Einen Fächer mit SDL zeichnen'}}, 'basic',
+        numbered(`MODE 1
+OFF
+FOR N%=0 TO 420 STEP 35
+GCOL 0,1+(N% DIV 35) MOD 3
+MOVE 290,210
+DRAW 80+N%,340
+NEXT N%
+END`), null, 'stage', {profile: 'crispbasic-sdl'}),
     ...cpcBasicLessons.map(example => entry(example, 'basic', numbered(example.source + '\nEND'),
         null, 'stage', {profile: 'cpcbasic'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),

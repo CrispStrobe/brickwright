@@ -62,10 +62,12 @@ const preserveProofAssetInfo = ({filename}) =>
         filename.replace(/\\/g, '/') === 'static/labwired/labwired_wasm.js' ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic/') ||
         filename.replace(/\\/g, '/').startsWith('static/cpcbasic/') ||
+        filename.replace(/\\/g, '/').startsWith('static/crispbasic-sdl/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-wasm-cpm/') ||
         filename.replace(/\\/g, '/').startsWith('static/musashi/') ||
         filename.replace(/\\/g, '/').startsWith('static/cowgol-cpm/') ||
+        filename.replace(/\\/g, '/').startsWith('static/cowgol-application/') ||
         filename.replace(/\\/g, '/').startsWith('static/cowgol-wasm/') ||
         filename.replace(/\\/g, '/').startsWith('static/cad-sdk/'))
         ? {minimized: true} : {};

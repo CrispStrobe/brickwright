@@ -450,3 +450,28 @@ export const createCpcBasicWorkerSource = async (base = document.baseURI, fetche
     }));
     return 'var global = self;\n' + sources.join('\n;\n') + '\n;\n' + WORKER_START + CPC_BASIC_BODY + WORKER_END;
 };
+
+/** Run a prebuilt Cowgol Wasm application with bounded console I/O. */
+export function createCowgolWasmWorkerSource (base = document.baseURI) {
+    const module = new URL('static/cowgol-application/application-host.mjs', base).href;
+    const memory = new URL('static/cowgol-application/memory.mjs', base).href;
+    return WORKER_START + `
+    async function execute(code) {
+        const {runCowgolWasm} = await import(${JSON.stringify(module)});
+        const bytes = Uint8Array.from(atob(code), char => char.charCodeAt(0));
+        const {assertCowgolMemory} = await import(${JSON.stringify(memory)});
+        assertCowgolMemory(bytes);
+        const decoder = new TextDecoder();
+        const result = await runCowgolWasm(bytes, {
+            maxOutputBytes: 65536,
+            brickwright: {
+                print_text: value => write(value + '\\n'),
+                print_number: value => write(value + '\\n')
+            }
+        });
+        if (result.stdout.length) write(decoder.decode(result.stdout));
+        if (result.stderr.length) write(decoder.decode(result.stderr));
+        if (result.status) throw new Error('Cowgol exited with code ' + result.status + '.');
+    }
+` + WORKER_END;
+}
