@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, readdir, realpath, rename, rm, writeFile} from 'node:fs/promises';
-import {join, resolve} from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const app = fileURLToPath(new URL('../overlay/scratch-gui/', import.meta.url));
 const staticDir = join(app, 'static');
@@ -24,7 +24,7 @@ function readManifest (bytes) {
     return manifest;
 }
 
-async function verifyPackage (directory) {
+export async function verifyAckPackage (directory) {
     const manifest = readManifest(await readFile(join(directory, 'manifest.json')));
     const files = await readdir(directory, {withFileTypes: true});
     assert.ok(files.every(entry => entry.isFile()), 'Each packaged ACK entry must be a regular file');
@@ -98,7 +98,7 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
     archive.extractall(sys.argv[2])
 `, JSON.stringify(files), destination], {input: verified['ack-wasm.zip']});
     assert.deepEqual(await readFile(join(destination, 'manifest.json')), verified['manifest.json']);
-    return verifyPackage(destination);
+    return verifyAckPackage(destination);
 }
 
 async function stageRelease (release, revision) {
@@ -143,13 +143,14 @@ async function main (args) {
         return;
     }
     assert.ok(!args.length || (args.length === 1 && args[0] === '--check'), 'Unknown ACK packaging option');
-    const manifest = await verifyPackage(bundle);
+    const manifest = await verifyAckPackage(bundle);
     const generated = codeProfiles(manifest);
     if (args[0] === '--check') assert.equal(await readFile(profileFile, 'utf8'), generated);
     else await writeFile(profileFile, generated);
     console.log(`Verified ${manifest.files.length} packaged ACK files at ${manifest.source.revision}`);
 }
 
-if (process.argv[1] && pathToFileURL(await realpath(resolve(process.argv[1]))).href === import.meta.url) {
+const entryPoint = process.argv[1] && await realpath(process.argv[1]).catch(() => null);
+if (entryPoint === fileURLToPath(import.meta.url)) {
     await main(process.argv.slice(2));
 }

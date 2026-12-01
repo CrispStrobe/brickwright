@@ -9,13 +9,10 @@ import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {importPackageSource} from './helpers/package-source.mjs';
+import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
-const loadCompiler = async () => {
-    const {createCompiler} = await import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
-    return {createCompiler: () => createCompiler({timeoutMs: 120000})};
-};
 const compile = (source, route) => compileAck(source, route, {
-    loadCompiler, fetcher: () => assert.fail('ACK source must compile locally')
+    loadCompiler: loadAckCompiler, fetcher: () => assert.fail('ACK source must compile locally')
 });
 const output = 'ACK execution 42';
 const programs = {
