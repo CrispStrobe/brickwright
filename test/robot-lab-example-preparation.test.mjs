@@ -49,3 +49,46 @@ for (const outcome of ['success', 'failure']) {
         assert.deepEqual(events, ['New model', 'close']);
     });
 }
+
+for (const outcome of ['compile failed', 'model changed', 'download superseded', 'success']) {
+    test(`Code-triggered RCX example handles ${outcome}`, async () => {
+        const requestStart = source.indexOf('    openRequestedCodeExample =');
+        const requestBody = source.slice(requestStart, source.indexOf('\n    /**', requestStart));
+        const loaderStart = source.indexOf('    async loadRcxExample (');
+        const loaderBody = source.slice(loaderStart, source.indexOf('\n    /**', loaderStart));
+        const request = new Function(`return class {${requestBody}};`)();
+        const loader = new Function('window', 'CustomEvent', `return ({${loaderBody}}).loadRcxExample;`)(
+            {dispatchEvent() {}}, class {});
+        let compile;
+        let download;
+        const messages = [];
+        let runs = 0;
+        let downloads = 0;
+        const runtime = {
+            nqcCompile: () => new Promise(resolve => { compile = resolve; }),
+            rcxDownload: () => {
+                downloads++;
+                return new Promise(resolve => { download = resolve; });
+            }
+        };
+        const hub = {status: 'ready'};
+        const pane = Object.assign(new request(), {
+            lib: {ROBOT_LAB_RCX_TARGET: 'robot-lab', selectRcxTarget() {}}, api: {}, session: {},
+            props: {vm: {runtime}}, async openGalleryExample() { return true; }, rcxHub: () => hub,
+            loadRcxExample: loader, runRcx: () => { runs++; },
+            setState: update => messages.push(update.message), t: (_key, {error}) => error
+        });
+        const flush = () => new Promise(resolve => setImmediate(resolve));
+        pane.openRequestedCodeExample({detail: {example: 'rcx-demo', source: 'task main() {}'}});
+        await flush();
+        if (outcome === 'model changed') pane.session = {};
+        compile(outcome === 'compile failed' ? {ok: false, log: 'Invalid program'} : {ok: true, bytes: Uint8Array.of(1)});
+        await flush();
+        if (outcome === 'download superseded') pane.shippedRequest = {};
+        download?.(outcome === 'download superseded' ? {ok: false, log: 'Old download failed'} : {ok: true});
+        await flush();
+        assert.equal(downloads, ['download superseded', 'success'].includes(outcome) ? 1 : 0);
+        assert.equal(runs, outcome === 'success' ? 1 : 0);
+        assert.deepEqual(messages, outcome === 'compile failed' ? ['Invalid program'] : []);
+    });
+}
