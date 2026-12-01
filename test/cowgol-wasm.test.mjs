@@ -32,11 +32,18 @@ test('source refusal matches the service scanner, including Python whitespace an
     assert.equal(rejectSource('é'.repeat(500_001), 'cpm').error, 'Cowgol source too large', 'the limit counts UTF-8 bytes');
 });
 
-test('memory contracts are the service checks', () => {
-    assert.deepEqual(cpmMemory('TOP 0105\nws = 0185\nLOMEM 0200\n', 5), {top: 0x105, ws: 0x185, lomem: 0x200});
-    assert.throws(() => cpmMemory('TOP 0105\nws 0185\n', 5), /missing its memory layout/);
-    assert.throws(() => cpmMemory('TOP 0106\nws 0186\nlomem 0200\n', 5), /inconsistent/);
-    assert.throws(() => cpmMemory('TOP 0105\nws 0185\nlomem d001\n', 5), /exceed/);
+const com = Uint8Array.of(0x31, 0x83, 0x01);
+const layout = {schemaVersion: 1, architecture: 'z80', origin: 0x100, imageEnd: 0x103, imageSize: 3,
+    initialSP: 0x183, symbols: {TOP: 0x103, WS: 0x183, LOMEM: 0x190}, stackBytes: 128, workspaceBytes: 13};
+
+test('memory contracts validate the owned assembler metadata and startup bytes', () => {
+    assert.deepEqual(cpmMemory(layout, com, 'z80'), {top: 0x103, ws: 0x183, lomem: 0x190});
+    assert.throws(() => cpmMemory({...layout, symbols: null}, com, 'z80'), /missing its memory layout/);
+    assert.throws(() => cpmMemory({...layout, imageEnd: 0x105}, com, 'z80'), /inconsistent/);
+    assert.throws(() => cpmMemory(layout, com, 'i8080'), /inconsistent/);
+    assert.throws(() => cpmMemory(layout, Uint8Array.of(0x31, 0x82, 0x01), 'z80'), /inconsistent/);
+    assert.throws(() => cpmMemory({...layout, symbols: {...layout.symbols, LOMEM: 0xd001},
+        workspaceBytes: 0xd001 - 0x183}, com, 'z80'), /exceed/);
     const rom = new Uint8Array(32768);
     const at = (addr, ...bytes) => rom.set(bytes, addr - 0x8000);
     at(0x8010, 0xdb); at(0x8020, 0x40); at(0xfffa, 0x20, 0x80, 0x00, 0x80, 0x20, 0x80);
@@ -54,30 +61,30 @@ const fakeTools = (overrides = {}) => {
         const name = argv[0].split('/').pop();
         if (overrides[name]) return overrides[name](argv, outputs);
         const produced = new Map(outputs.map(path => [path, enc.encode('x')]));
-        if (name === 'zmac') {
-            produced.set('/work/main.cim', new Uint8Array([0xc9]));
-            produced.set('/work/main.lst', enc.encode('top 0101\nws 0181\nlomem 0190\n'));
+        if (name === 'cowasm-z80') {
+            produced.set('/work/main.com', com);
+            produced.set('/work/layout.json', enc.encode(JSON.stringify(layout)));
         }
         return {status: 0, stdout: enc.encode(`${name} ok /work/main.cow /bundle/rt/x\n`), stderr: new Uint8Array(), files: produced};
     };
     return {calls, runTool, commit: 'a'.repeat(40)};
 };
 
-test('the CP/M request runs the service command lines and returns its reply shape', async () => {
+test('the CP/M request uses the owned assembler and returns the service reply shape', async () => {
     const tools = fakeTools();
     const out = await buildCowgolNative({code: 'include "cowgol.coh";', target: 'z80-cpm', format: 'bin'}, tools);
     assert.deepEqual(tools.calls.map(c => c.argv), [
         ['/bundle/bin/cowfe-cpmz', '-I/bundle/rt/', '-I/bundle/rt/cpmz/', '/work/main.cow', '/work/main.cob'],
         ['/bundle/bin/cowbe-cpmz', '/work/main.cob', '/work/main.coo'],
         ['/bundle/bin/cowlink-cpmz', '-o', '/work/main.z80', '/work/main.coo', '/bundle/rt/cpmz/cowgol.coo'],
-        ['/bundle/bin/zmac', '-j', '-m', '-z', '-o', '/work/main.cim', '-o', '/work/main.lst', '/work/main.z80']
+        ['/bundle/bin/cowasm-z80', '/work/main.z80', '-o', '/work/main.com', '-m', '/work/layout.json', '-l', '/work/main.lst']
     ]);
-    assert.deepEqual(tools.calls.map(c => c.tool), ['cowfe-16bit', 'cowbe-z80', 'cowlink-ncpmz', 'zmac']);
-    assert.deepEqual(out, {success: true, base64: 'yQ==', filename: 'main.com', bytes: 1,
-        log: 'cowfe-cpmz ok main.cow rt/x\ncowbe-cpmz ok main.cow rt/x\ncowlink-cpmz ok main.cow rt/x\nzmac ok main.cow rt/x\n',
+    assert.deepEqual(tools.calls.map(c => c.tool), ['cowfe-16bit', 'cowbe-z80', 'cowlink-ncpmz', 'cowasm-z80']);
+    assert.deepEqual(out, {success: true, base64: 'MYMB', filename: 'main.com', bytes: 3,
+        log: 'cowfe-cpmz ok main.cow rt/x\ncowbe-cpmz ok main.cow rt/x\ncowlink-cpmz ok main.cow rt/x\ncowasm-z80 ok main.cow rt/x\n',
         language: 'cowgol', target: 'z80-cpm', format: 'bin', toolchain: 'cowgol-cpmz', compiler_commit: 'a'.repeat(40),
         artifact_kind: 'executable', origin: 0x100, memory_end: 0x190,
-        memory: 'CP/M image 1 bytes, stack 128 bytes, static workspace 15 bytes; end $0190 (limit $D000)'});
+        memory: 'CP/M image 3 bytes, stack 128 bytes, static workspace 13 bytes; end $0190 (limit $D000)'});
 });
 
 test('a failing stage is a compile refusal carrying the logs so far, never an artifact', async () => {
@@ -91,6 +98,15 @@ test('a failing stage is a compile refusal carrying the logs so far, never an ar
     assert.deepEqual(toolsForTarget('dos'), ['cowfe-16bit', 'cowbe-8086', 'cowlink-msdos', 'nasm', 'djlink']);
     assert.deepEqual(toolsForTarget('eater6502'), ['cowfe-6502', 'cowbe-65c02-rom', 'cowlink-eater6502', '64tass']);
     assert.deepEqual(toolsForTarget('atmega328p'), []);
+});
+
+test('a successful stage that omits its output cannot start the next tool', async () => {
+    const tools = fakeTools({'cowfe-cpmz': () => ({status: 0, stdout: new Uint8Array(),
+        stderr: new Uint8Array(), files: new Map()})});
+    const result = await buildCowgolNative({code: 'include "cowgol.coh";', target: 'z80-cpm', format: 'bin'}, tools);
+    assert.equal(result.success, false);
+    assert.match(result.error, /cowfe-cpmz produced no main.cob/);
+    assert.equal(tools.calls.length, 1);
 });
 
 const reply = (fields = {}) => ({success: true, language: 'cowgol', target: 'z80-cpm', format: 'bin',
@@ -145,7 +161,7 @@ class FakeWorker extends EventTarget {
     terminate () { this.terminated = true; }
     reply (data) { const event = new Event('message'); event.data = data; this.dispatchEvent(event); }
 }
-const pins = {bundled: {tools: Object.fromEntries(['cowfe-16bit', 'cowbe-z80', 'cowlink-ncpmz', 'zmac', 'cowbe-8080',
+const pins = {bundled: {tools: Object.fromEntries(['cowfe-16bit', 'cowbe-z80', 'cowlink-ncpmz', 'cowasm-z80', 'cowasm-8080', 'cowbe-8080',
     'cowlink-ncpm', 'cowbe-8086', 'cowlink-msdos', 'nasm'].map(t => [t, {}]))}, gpl: {tools: {djlink: {}, '64tass': {}}}};
 
 test('the worker client serves exactly the installed payloads', () => {
@@ -185,27 +201,36 @@ test('the worker client relays replies, and cancellation or timeout terminates t
 });
 
 const dist = path.join(ROOT, 'overlay/scratch-gui/src/lib/cowgol-wasm/dist');
-test('the vendored payload builds programs that terminate with output in both CP/M guests', async () => {
+test('the vendored assemblers build every Stage Cowgol lesson for both CP/M targets', async t => {
     const [{createCowgolWasmToolchain}, {Z80Machine, CPM64K}, {createCpm80}] = await Promise.all([
         import('../overlay/scratch-gui/src/lib/cowgol-wasm/runtime.js'),
         import('bw-board/z80-machine.js'),
         import('../overlay/scratch-gui/src/lib/bw-debug/cpm-z80.js')
     ]);
     const toolchain = createCowgolWasmToolchain({bundledBase: pathToFileURL(dist + '/').href});
-    const source = 'include "cowgol.coh";\ninclude "brickwright.coh";\nbw_print_number(42 as int32);\n';
+    const {default: examples} = await import('../overlay/scratch-gui/src/lib/code-example-retro.js');
+    const stage = examples.filter(example => example.language === 'cowgol' && example.machine === null);
+    const expected = {message: 'Hello from Cowgol', sum: '42', counter: '8', difference: '18',
+        multiply: '16', negative: '-15', branch: 'below limit', loop: '3\n2\n1', accumulate: '15',
+        'use-two-values': '9\n6'};
+    assert.equal(stage.length, Object.keys(expected).length);
     for (const target of ['z80-cpm', 'i8080-cpm']) {
-        const out = await compileCowgol(source, target, {fetcher: network, local: toolchain});
-        assert.equal(out.route, 'wasm');
-        assert.equal(out.toolchain, target === 'z80-cpm' ? 'cowgol-cpmz' : 'cowgol-cpm');
-        const guest = createCpm80(new Z80Machine(CPM64K), {blockOnKey: true});
-        guest.install();
-        guest.loadCom(out.bytes);
-        const end = guest.run(8_000_000);
-        const report = guest.report();
-        assert.equal(end.terminated, true);
-        assert.equal(end.exitCode, 0);
-        assert.equal(report.stdout.trim(), '42');
-        assert.deepEqual(report.unsupported, []);
+        for (const {id, source} of stage) {
+            await t.test(`${target} ${id}`, async () => {
+                const out = await compileCowgol(source, target, {fetcher: network, local: toolchain});
+                assert.equal(out.route, 'wasm');
+                assert.equal(out.toolchain, target === 'z80-cpm' ? 'cowgol-cpmz' : 'cowgol-cpm');
+                const guest = createCpm80(new Z80Machine(CPM64K), {blockOnKey: true});
+                guest.install();
+                guest.loadCom(out.bytes);
+                const end = guest.run(8_000_000);
+                const report = guest.report();
+                assert.equal(end.terminated, true);
+                assert.equal(end.exitCode, 0);
+                assert.equal(report.stdout.replace(/\r/g, '').trim(), expected[id.slice('cowgol-'.length)]);
+                assert.deepEqual(report.unsupported, []);
+            });
+        }
     }
     assert.equal(toolchain.supports('dos'), false, 'DOS needs the separately distributed GPL linker');
     const refused = await toolchain.compile({code: 'include "cowgol.coh";\nvar x: uint8 := ;\n', target: 'z80-cpm', format: 'bin'});

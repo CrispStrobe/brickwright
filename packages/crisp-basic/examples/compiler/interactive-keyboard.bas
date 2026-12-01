@@ -1,0 +1,15 @@
+OFF
+PRINT "K1:";
+a%=GET
+PRINT ;a%
+PRINT "K2:";
+a$=GET$
+PRINT ;ASC(a$)
+PRINT "K3:";
+a%=INKEY(500)
+PRINT ;a%
+PRINT "K4:";
+a$=INKEY$(500)
+PRINT ;ASC(a$)
+PRINT ;INKEY(2);":";LEN(INKEY$(2))
+END

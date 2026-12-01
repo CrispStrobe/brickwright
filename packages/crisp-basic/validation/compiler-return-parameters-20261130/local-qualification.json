@@ -1,0 +1,267 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-30T17:03:34.558218+00:00",
+  "finalRevision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+  "initialRevision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+  "scope": "Local compiler qualification. Initial and final runs are separate, overlapping runs; their test counts must not be added together.",
+  "finalDifferential": {
+    "nativePassed": 545,
+    "binary64WasmReferencePassed": 499,
+    "failures": 0,
+    "skips": 0,
+    "cancellations": 0,
+    "unchangedInputCount": 154,
+    "receipt": "differential-results.json",
+    "receiptSha256": "cf502e1ce0ab9654e1d44d31a117a49d2ca3b6a8acdcd4f335f50ddb369e34f3"
+  },
+  "initialDifferential": {
+    "nativePassed": 545,
+    "binary64WasmReferencePassed": 499,
+    "failures": 0,
+    "skips": 0,
+    "cancellations": 0,
+    "unchangedInputCount": 154,
+    "receipt": "initial-f5/differential-results.json",
+    "receiptSha256": "8dc99abca3741954ceda18ef7c47e3f161823067d0ea07c9f4a352f4dcaf9b5c"
+  },
+  "finalCore": {
+    "passed": 217,
+    "optionalToolSkips": 34,
+    "failures": 0,
+    "includedReturnCoreTests": 16,
+    "includedAddressUndefinedSanitizerRuns": 8,
+    "sanitizerLeakDetection": false,
+    "skipReason": "Optional dependencies were not configured for this core-suite invocation. Later dedicated Uno/WASM/RV32 new-fixture builds and executions are recorded separately and do not relabel these skips."
+  },
+  "additionalSanitizerReview": {
+    "revision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+    "receipt": "review/receipt.json",
+    "receiptSha256": "2e5fd1cde2a676b8cc34b1cd7e4945af329c3feac477f6b209a0a31bb6dcf784",
+    "originalAdversarialPrograms": 3,
+    "profiles": [
+      "native-bbcsdl",
+      "binary64"
+    ],
+    "executionsPassed": 6,
+    "sanitizers": {
+      "address": true,
+      "undefined": true,
+      "recover": false,
+      "ASAN_OPTIONS": "detect_leaks=0"
+    },
+    "scope": "Separate original synthetic review probes; six fresh final-revision builds/executions, not external corpus originals. Original source, generated C and executed ELF files are retained."
+  },
+  "noReturnEmissionEquivalence": {
+    "baselineRevision": "a08c3e47e171bf14e8b120f5e9238ab7e2ab27bd",
+    "examples": 9,
+    "profileComparisons": 18,
+    "allIdentical": true,
+    "receipt": "no-return-emission-equivalence.json",
+    "receiptSha256": "957523633147eced31984d153e220d6419543176f534fd6e7d7afbf97814093c",
+    "method": "gcc -std=c99 -E -P -x c; exact preprocessed C byte comparison"
+  },
+  "reusedIndependentReferences": {
+    "native": {
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "buildMode": "core-only",
+      "standardLibrariesComplete": false,
+      "binarySha256": "6661abad219e1f6d13a927f37cf1c04454e4dd046f48205c615160c19d875187",
+      "receiptSha256": "5f29879b3e1ea79438d1141d620b7e710449f5ce2f336b69ffedc68e57fb2742"
+    },
+    "wasm": {
+      "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+      "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+      "moduleSha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92",
+      "wasmSha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031",
+      "receiptSha256": "e5f5bae2ae0eb6a5166fb30e1394e7ea193619b416fa07778b548e55276ea164"
+    },
+    "note": "These existing pinned reference artifacts were reused and their bytes verified against their build receipts. They were not newly built during this local qualification."
+  },
+  "logs": [
+    {
+      "log": "native-differential.log",
+      "revision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+      "sha256": "f09985693800f5ecdd6fd49c67e905cf909bae3b4cf76c74f103141e57dd3556",
+      "counts": {
+        "tests": 545,
+        "pass": 545,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 34250.887208
+      }
+    },
+    {
+      "log": "wasm-differential.log",
+      "revision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+      "sha256": "05d3ec8bf3c1f57d82143e28abdeefae7c69a6963f4b03a93c325168d103c64c",
+      "counts": {
+        "tests": 499,
+        "pass": 499,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 41070.489726
+      }
+    },
+    {
+      "log": "core-final.log",
+      "revision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+      "sha256": "618dd4b03c474077ed296a8a25c40c82d689634ff0d3df27f506c9807501e27b",
+      "counts": {
+        "tests": 251,
+        "pass": 217,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 34,
+        "duration_ms": 6380.85992
+      }
+    },
+    {
+      "log": "initial-f5/native-differential.log",
+      "revision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+      "sha256": "e59f4db79d32fb4eeaca64293efe078af3edca76671cfa6b590b0e078d290e89",
+      "counts": {
+        "tests": 545,
+        "pass": 545,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 51448.374338
+      }
+    },
+    {
+      "log": "initial-f5/wasm-differential.log",
+      "revision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+      "sha256": "4fe1480b8359a7486c0d797156a81162c6c2bda8ac50a6d6d332ae6a8920cdfe",
+      "counts": {
+        "tests": 499,
+        "pass": 499,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 58700.72755
+      }
+    },
+    {
+      "log": "core.log",
+      "revision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+      "sha256": "f100f0d3c900797cfd674c05b23f5a51c9a2e9be761f0018f8d4a1dec971d874",
+      "counts": {
+        "tests": 251,
+        "pass": 217,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 34,
+        "duration_ms": 23516.861034
+      }
+    },
+    {
+      "log": "source.log",
+      "revision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+      "sha256": "69ceedfe63e072a9bee33ed24ca9b5c9ec54d4c7112e9e993aeab45b998b2f30",
+      "counts": {
+        "tests": 230,
+        "pass": 230,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 20985.125146
+      }
+    },
+    {
+      "log": "workflow.log",
+      "revision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+      "sha256": "e02019b9c5fa67f1bc2e17e60518665a3c170a12ec2cdf6fa5758644901dce3f",
+      "counts": {
+        "tests": 11,
+        "pass": 11,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "duration_ms": 723.745343
+      }
+    }
+  ],
+  "finalSourceHashes": {
+    "src/compiler/index.mjs": "6eea7bef01303f4f4250c0dfe4590bfcdd389d4fee2ec6f85374baa3bb996b40",
+    "src/compiler/runtime.mjs": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92",
+    "tests/compiler-return-parameter-cases.mjs": "719989eb1058d3523ba6062dd3d1bfc5204633370f402f243e4258a79a018294",
+    "tests/compiler-return-parameter-core.test.mjs": "33dcafd2bf336668fb60571c16daee439af28de55f985d8a6f87496680ef147c",
+    "package.json": "e7a5d4dae96f710a1b3f9099980baae04a3ebf52ce36d2d488ee6f81126c006c"
+  },
+  "privateCorpusQualification": {
+    "repository": "CrispStrobe/bbcbasic",
+    "testedRevision": "f5d7b4c52cfcd55d2e7b3b1c91e26eff976fecc6",
+    "acceptedPerC99Profile": 249,
+    "actualHostBuilds": 498,
+    "exactInterpreterComparisons": 114,
+    "failures": 0,
+    "unchangedOriginalIdentities": 1620,
+    "unchangedCompilerAuditInputs": 39,
+    "sanitizersClaimed": false,
+    "note": "Private original-source audit and derivatives are retained separately in the private repository. These counts are the exact f5 run and are not relabelled as a fresh final-revision run.",
+    "finalNewOriginalEmissionEquivalence": {
+      "finalRevision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+      "originals": 6,
+      "profileComparisons": 12,
+      "allPreprocessedCIdentical": true,
+      "method": "gcc -std=c99 -E -P; compare final emission with retained f5 generated C that was actually built",
+      "newExecutionsClaimed": false,
+      "receiptLocation": "Private original-source corpus evidence"
+    }
+  },
+  "finalChange": "src/compiler/runtime.mjs | 12 +++++++++++-\n 1 file changed, 11 insertions(+), 1 deletion(-)",
+  "targetExecutions": {
+    "revision": "2de9f164755f9e283a6bef4bc0dbaef3fdca2905",
+    "expectedOutput": "8:go!:10\r\n",
+    "wasm": {
+      "targets": [
+        "wasm32-wasi",
+        "wasm32-brickwright"
+      ],
+      "actualBuilds": 2,
+      "exactExecutions": 2,
+      "moduleBytesEach": 26271,
+      "memoryBytes": 16777216,
+      "memoryGrowthRejected": true,
+      "receipt": "direct-wasm/receipt.json",
+      "sha256": "d339a644795c8758cec1bd2df18816a41d82910697db9b09eaef2b8381bc388e"
+    },
+    "riscv32": {
+      "actualBuilds": 1,
+      "coldBoots": 2,
+      "elfBytes": 88620,
+      "binBytes": 72752,
+      "instructionsEach": 16116,
+      "stackBytesEach": 944,
+      "receipt": "direct-riscv32/receipt.json",
+      "sha256": "42ba054805e99186bd744e0b1c282411ac51b33215dfed660e0eda049bcfeec1"
+    },
+    "uno": {
+      "actualBuilds": 1,
+      "coldBoots": 2,
+      "flashBytes": 17994,
+      "flashLimitBytes": 32256,
+      "staticRamBytes": 768,
+      "staticRamLimitBytes": 1536,
+      "reservedStackBytes": 512,
+      "receipt": "boards/uno/arduino-uno-return-parameters.json",
+      "sha256": "d96e96e74208ebf165e7acaf5d6380a8b3e30aae87a9b0bbdb5177d0160cba36",
+      "provenance": "boards/provenance.json"
+    },
+    "pico": {
+      "status": "not-run-locally",
+      "reason": "Required SDK unavailable locally; hosted qualification pending"
+    },
+    "physicalHardware": "not-run"
+  },
+  "remoteReadback": {
+    "receipt": "revision/remote-public-implementation.json",
+    "sha256": "cb8ff788e96bcff9d8e4f70781bf1249adf05dff2aea76b70b53eb57f01d7bee",
+    "matchingEntries": 565,
+    "totalEntries": 566,
+    "onlyDifference": "validation/compiler-return-parameters-20261130/README.md",
+    "allExecutableInputsMatch": true
+  }
+}

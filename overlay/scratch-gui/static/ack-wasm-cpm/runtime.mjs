@@ -3,18 +3,18 @@ const MAX_DIAGNOSTIC_BYTES = 64 * 1024;
 const MAX_ARTIFACT_BYTES = 16 * 1024 * 1024;
 const MAX_STAGES = 256;
 
-async function readBytes(url) {
+async function readBytes(url, options = {}) {
   if (url.protocol === 'file:') {
     const { readFile } = await import('node:fs/promises');
-    return new Uint8Array(await readFile(url));
+    return new Uint8Array(await readFile(url, options));
   }
-  const response = await fetch(url);
+  const response = await fetch(url, options);
   if (!response.ok) throw new Error(`Cannot load ${url.pathname}: HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function readJSON(url) {
-  return JSON.parse(new TextDecoder().decode(await readBytes(url)));
+async function readJSON(url, options) {
+  return JSON.parse(new TextDecoder().decode(await readBytes(url, options)));
 }
 
 function manifestError(message) {
@@ -27,7 +27,7 @@ export function compilerCapabilities(manifest) {
   if (manifest?.schemaVersion !== 1 || !manifest.driver || !manifest.stages ||
       typeof manifest.stages !== 'object' || Array.isArray(manifest.stages) ||
       !Array.isArray(caps?.languages) || !caps.languages.length ||
-      caps.languages.some(language => !['c', 'pascal', 'modula2', 'basic'].includes(language)) ||
+      caps.languages.some(language => !['c', 'pascal', 'modula2', 'basic', 'fortran', 'occam', 'algol68'].includes(language)) ||
       new Set(caps.languages).size !== caps.languages.length ||
       !Array.isArray(caps.targets) || !caps.targets.length || caps.targets.length > 128 ||
       caps.targets.some(target => typeof target !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(target)) ||
@@ -65,7 +65,7 @@ export function compilerCapabilities(manifest) {
           typeof detail.languageProfiles !== 'object' || Array.isArray(detail.languageProfiles) ||
           Object.entries(detail.languageProfiles).some(([language, profile]) =>
             !detail.languages.includes(language) ||
-            !(profile === 'console' || (language === 'c' && profile === 'integer') ||
+            !(profile === 'console' || (['c', 'pascal', 'modula2', 'basic', 'fortran', 'occam'].includes(language) && profile === 'integer') ||
               (language === 'pascal' && profile === 'compact-console'))))) ||
         !Array.isArray(detail.stages) || !detail.stages.length ||
         new Set(detail.stages).size !== detail.stages.length ||
@@ -88,6 +88,31 @@ export function compilerCapabilities(manifest) {
 
 export async function readCompilerCapabilities(base) {
   return compilerCapabilities(await readJSON(new URL('manifest.json', base)));
+}
+
+export async function readCompilerManifest(base, options) {
+  const manifest = await readJSON(new URL('manifest.json', base), options);
+  compilerCapabilities(manifest);
+  return manifest;
+}
+
+export async function preloadCompilerResources(base, target, options) {
+  const manifest = await readCompilerManifest(base, options);
+  const capabilities = compilerCapabilities(manifest);
+  if (!Object.hasOwn(capabilities.targetDetails, target)) {
+    throw Object.assign(new Error('Compiler package does not support target ' + target),
+      {name: 'CompileError', code: 'UNSUPPORTED_TARGET', target});
+  }
+  const detail = capabilities.targetDetails[target];
+  const executables = [manifest.driver, ...detail.stages.map(path => manifest.stages[path])];
+  const assets = new Set([manifest.filesystem,
+    ...executables.flatMap(executable => [executable.module, executable.wasm])]);
+  await Promise.all([...assets].map(async name => {
+    // A preload warms the host's resource cache. Every compilation still owns
+    // fresh worker/module state, and downloaded buffers need not be retained here.
+    await readBytes(assetURL(name, base), options);
+  }));
+  return detail;
 }
 
 function compilationTarget(manifest, request) {
@@ -171,9 +196,12 @@ function putFile(FS, path, data) {
   FS.writeFile(path, data);
 }
 
-function decodeBase64(data) {
+export function decodeBase64(data) {
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(data);
   const binary = atob(data);
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 function runMain(module, args) {
@@ -300,6 +328,8 @@ export async function runCompilation(base, request, onProgress = () => {}) {
     // Pascal embeds its source name, and C's __FILE__ must match the same
     // relative invocation used by the native compiler oracle.
     exitCode = runMain(driver, ['-m' + target, '-O' + request.optimize,
+      ...Object.entries(request.defines ?? {}).map(([name, value]) =>
+        '-D' + name + (value === null ? '' : '=' + value)),
       ...request.entrypoints, '-o', outputName]);
   } catch (error) {
     hostErrors.push(error.message || String(error));

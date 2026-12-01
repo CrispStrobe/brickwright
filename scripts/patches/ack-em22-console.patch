@@ -1,0 +1,45 @@
+diff --git a/util/int/do_comp.c b/util/int/do_comp.c
+index 2042b4bba..dc9ec0543 100644
+--- a/util/int/do_comp.c
++++ b/util/int/do_comp.c
+@@ -6,0 +7,2 @@
++#include <stdio.h>
++
+@@ -10,0 +13 @@
++#include "io.h"
+@@ -40,0 +44,6 @@ void DoCMF(size l)
++	if (t != t || s != s)
++	{
++		fprintf(stderr, "ACK EM console does not support unordered floating-point comparison.\n");
++		close_down(1);
++		return;
++	}
+diff --git a/util/int/moncalls.c b/util/int/moncalls.c
+index 0f9efc229..a800c63ac 100644
+--- a/util/int/moncalls.c
++++ b/util/int/moncalls.c
+@@ -30 +30 @@ extern int fd_limit; /* from io.c */
+-#define good_fd(fd) (fd >= 0 && fd < fd_limit ? 1 : (errno = EBADF, 0))
++#define good_fd(fd) (fd >= 0 && fd <= 2 ? 1 : (errno = EBADF, 0))
+@@ -196 +196,20 @@ void moncall(void)
+-	switch (pop_int())
++	int monitor = pop_int();
++	switch (monitor)
++	{
++		case 1: /* exit */
++		case 3: /* read */
++		case 4: /* write */
++		case 6: /* close */
++		case 19: /* lseek on a standard stream */
++		case 20: /* getpid */
++		case 28: /* fstat */
++		case 48: /* sigtrp */
++		case 54: /* ioctl */
++			break;
++		default:
++			fprintf(stderr, "ACK EM console does not support monitor call %d.\n", monitor);
++			close_down(1);
++			return;
++	}
++
++	switch (monitor)

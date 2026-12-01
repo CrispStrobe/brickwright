@@ -6,6 +6,10 @@ BBCSDL's SDL display, graphics, audio, keyboard input, virtual filesystem and
 WebAssembly SYS wrappers. The program is interpreted by BBCSDL; this is distinct
 from the independent C99 compiler.
 
+The same built runtime also accepts live VDU output from independent compiled
+WASM applications through [createSDLStream](GRAPHICS.md). Streaming owns a
+bounded byte channel; the renderer and display behavior remain BBCSDL's.
+
 The document needs a local HTTP server with cross-origin isolation headers,
 because BBCSDL's SDL host uses shared-memory worker threads. It does not fetch
 runtime, program or resource sidecars. Once loaded, it can execute with browser
@@ -168,10 +172,17 @@ TMPDIR="$PWD/.build/tmp" node --test tests/bundle-sdl-web.test.mjs
 TMPDIR="$PWD/.build/tmp" npm run test:bundle:sdl-web
 ```
 
-The browser script is `scripts/test-sdl-web-browser.mjs`. It uses Playwright and
-Chromium. `CRISP_BASIC_PLAYWRIGHT` can name a module or absolute module entry path;
-`CRISP_BASIC_CHROMIUM` selects a browser executable, and
-`CRISP_BASIC_SDL_WEB_PACK` selects the runtime pack.
+The browser script is `scripts/test-sdl-web-browser.mjs`. It uses Playwright;
+`CRISPBASIC_BROWSER` selects `chromium`, `firefox` or `webkit`.
+`CRISP_BASIC_PLAYWRIGHT` can name a module or absolute module entry path;
+`CRISP_BASIC_CHROMIUM`, `CRISP_BASIC_FIREFOX` and `CRISP_BASIC_WEBKIT` select
+the corresponding browser executable. `CRISP_BASIC_SDL_WEB_PACK` selects the
+runtime pack. `CRISPBASIC_BROWSER_HEADLESS=0` runs a headed browser; CI uses
+Firefox under Xvfb because its headless Linux environment lacks a working
+WebGL display driver. A PulseAudio null sink supplies an actual software audio
+device for the PCM checks; the checks observe samples produced by SDL's real
+audio callback. Linux WebKit is not a qualification of actual macOS
+Safari or iOS.
 
 The browser corpus runs the full host with separate JS, WASM, source and asset
 URLs as its reference. It then runs the generated single page with networking
@@ -181,6 +192,27 @@ SYS, keyboard input, binary assets and generated files, actual nonzero PCM audio
 arbitrary VDU bytes, explicit Box2D and assembler errors, stop behavior, default
 unbounded execution and source-loader failure. The bundle page must make exactly
 one HTTP request: its own document.
+
+Chromium and Firefox use Playwright's offline network setting. WebKit's
+offline emulation also rejects local blob scripts, so its gate instead
+denies all HTTP(S) and WebSocket requests after loading the one document,
+while retaining the same strict request assertions. Every runtime byte and
+asset must still come from that document. Browser results retain the engine,
+exact source/runtime hashes, observed audio and canvas evidence, and every
+test outcome.
+
+The Start action creates and resumes its owned AudioContext synchronously
+within the user's gesture, before asynchronous runtime loading. The pinned
+SDL driver reuses that context. This retains first-click audio activation
+across the qualified engines. Programmatic startup remains subject to each
+browser's audio policy; a later genuine pointer or keyboard gesture retries
+activation. Failure, cancellation and page removal close the owned context.
+
+The web builder resolves `emcc`, `embuilder` and `em-config` through the same
+shell-free SDK command resolver, including Windows `.bat` entry points and
+paths containing spaces. Its receipt retains the actual invocations and
+source/tool digests. A separate Windows job builds and verifies the complete
+SDL web pack; the three-engine rendering checks run on Linux.
 
 These are packaging parity checks against the same BBCSDL implementation. They
 do not establish independent compiler correctness or exhaustive support for

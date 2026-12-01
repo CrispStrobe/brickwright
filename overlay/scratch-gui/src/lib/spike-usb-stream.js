@@ -107,36 +107,50 @@ export class FriendlyRepl {
     }
 }
 
-async function openDirect () {
+async function openDirect (signal) {
     const tauri = await import('./pico-tauri-transport.js');
+    signal?.throwIfAborted();
     if (tauri.available()) {
         const ports = await tauri.listPorts();
+        signal?.throwIfAborted();
         const path = ports.find(p => /(?:cu\.usbmodem|ttyACM|ttyUSB|COM\d+)/i.test(p));
         if (!path) throw new Error('No USB serial hub found on this computer');
-        return tauri.openTransport(path);
+        return tauri.openTransport(path, undefined, {signal});
     }
     if (typeof navigator !== 'undefined' && navigator.serial) {
         const port = await navigator.serial.requestPort({filters: [{usbVendorId: 0x0694}]});
-        await port.open({baudRate: 115200});
+        signal?.throwIfAborted();
         const {webSerialTransport} = await import('./pico-repl.js');
-        return webSerialTransport(port);
+        signal?.throwIfAborted();
+        await port.open({baudRate: 115200});
+        try {
+            signal?.throwIfAborted();
+            return webSerialTransport(port);
+        } catch (error) {
+            await port.close().catch(() => {});
+            throw error;
+        }
     }
     throw new Error('Direct USB needs the desktop app or a browser with Web Serial');
 }
 
-export async function runSpikeUsbDirect (source, {onLine = () => {}} = {}) {
-    const transport = await openDirect();
+export async function runSpikeUsbDirect (source, {onLine = () => {}, signal} = {}) {
+    const transport = await openDirect(signal);
     const repl = new FriendlyRepl(transport);
     const types = {};
     try {
+        signal?.throwIfAborted();
         await repl.start();
+        signal?.throwIfAborted();
         const version = await repl.command("import hub; print('FIRMWARE', hub.__version__)");
         if (!version.includes('FIRMWARE ')) throw new Error('This USB port is not a LEGO MicroPython hub');
         for (const port of 'ABCDEF') {
+            signal?.throwIfAborted();
             const answer = await repl.command(`print('PORT ${port}', hub.port.${port}.info().get('type'))`);
             const match = new RegExp(`PORT ${port} (\\d+|None)`).exec(answer);
             types[port] = match && match[1] !== 'None' ? Number(match[1]) : null;
         }
+        signal?.throwIfAborted();
         const speeds = Object.fromEntries([... 'ABCDEF'].map(p => [p, 30]));
         const commands = source.split(/\r?\n/).map((line, index) => {
             try { return {line, index: index + 1, command: compileSpikeUsbLine(line, speeds, types)}; }
@@ -146,7 +160,9 @@ export async function runSpikeUsbDirect (source, {onLine = () => {}} = {}) {
             throw new Error('SPIKE USB runs are limited to 100 commands and 60 seconds');
         }
         for (const {line, index, command} of commands) {
+            signal?.throwIfAborted();
             await repl.command(...command);
+            signal?.throwIfAborted();
             onLine(`${index}: ${line.trim()}`);
         }
         return {firmware: version.split('FIRMWARE ')[1], ports: types, lines: commands.map(c => c.line.trim())};
@@ -162,13 +178,18 @@ export async function runSpikeUsbDirect (source, {onLine = () => {}} = {}) {
 // up to 60 s on the hub, so an unanswered bridge fails instead of staying busy.
 export const SPIKE_USB_BRIDGE_TIMEOUT_MS = 120000;
 
-export async function runSpikeUsbBridge (source, url, token, {timeoutMs = SPIKE_USB_BRIDGE_TIMEOUT_MS} = {}) {
+export async function runSpikeUsbBridge (source, url, token, {timeoutMs = SPIKE_USB_BRIDGE_TIMEOUT_MS, signal} = {}) {
+    signal?.throwIfAborted();
     if (!/^https?:\/\//i.test(url)) throw new Error('Enter a full bridge URL, for example http://mac.local:8765');
     if (typeof window !== 'undefined' && window.__TAURI__ && window.__TAURI__.core) {
-        return window.__TAURI__.core.invoke('spike_usb_bridge_run', {url, token, source});
+        const result = await window.__TAURI__.core.invoke('spike_usb_bridge_run', {url, token, source});
+        signal?.throwIfAborted();
+        return result;
     }
     const endpoint = new URL('/run', url).href;
     const controller = new AbortController();
+    const abort = () => controller.abort(signal.reason);
+    signal?.addEventListener('abort', abort, {once: true});
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let response;
     let result;
@@ -184,13 +205,16 @@ export async function runSpikeUsbBridge (source, url, token, {timeoutMs = SPIKE_
             throw new Error(`USB bridge returned ${response.status} without a JSON reply`);
         }
     } catch (error) {
+        signal?.throwIfAborted();
         if (controller.signal.aborted) {
             throw new Error(`USB bridge did not answer within ${Math.round(timeoutMs / 1000)} s`);
         }
         throw error;
     } finally {
+        signal?.removeEventListener('abort', abort);
         clearTimeout(timer);
     }
+    signal?.throwIfAborted();
     if (!response.ok) throw new Error(result.error || `USB bridge returned ${response.status}`);
     return result;
 }

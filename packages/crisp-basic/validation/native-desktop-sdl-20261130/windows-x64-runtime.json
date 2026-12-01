@@ -1,0 +1,970 @@
+{
+  "schemaVersion": 1,
+  "format": "crispbasic-sdl-runtime",
+  "target": "windows-x64",
+  "architecture": "x64",
+  "linkage": "static",
+  "profile": "bbcsdl-full-native",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "cpuRequirement": "x64",
+  "compiler": "x86_64-w64-mingw32-gcc-posix (GCC) 14-posix",
+  "crossCompiled": true,
+  "launcher": {
+    "path": "launcher.exe",
+    "sha256": "97c4742328cbdd994309cfd8188f51c48fa91622269d1f689ef6590cd5f20430"
+  },
+  "files": [
+    {
+      "path": "bbcsdl.exe",
+      "sha256": "adbf545dd7eb2624e881e911f80522e9a360c626700454d42c01913c1014d3b0",
+      "bytes": 4965911,
+      "executable": true
+    },
+    {
+      "path": "notices/dependencies.json",
+      "sha256": "a3fb006af470dd15f399819eb6f7a7e411d70c509d4d130a730bdec152b97007",
+      "bytes": 4070,
+      "executable": false
+    },
+    {
+      "path": "notices/SDL2/LICENSE.txt",
+      "sha256": "97f35b302b361680ec1e891e95d2d52097bb95abff361434916d99dc1305f127",
+      "bytes": 884,
+      "executable": false
+    },
+    {
+      "path": "notices/SDL2_ttf/LICENSE.txt",
+      "sha256": "7826eca0a0f7e591f38dd844e207a200aac81a59b20d8a30c3af8c6282af13e6",
+      "bytes": 878,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/docs/FTL.TXT",
+      "sha256": "08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1",
+      "bytes": 6743,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/LICENSE.TXT",
+      "sha256": "2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b",
+      "bytes": 2074,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/src/bdf/README",
+      "sha256": "7984455e7e5a9faba3797c8bf095fbe10cc846316b7320aff8c58402e22b82fe",
+      "bytes": 5972,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/src/pcf/README",
+      "sha256": "18d9782898d9eac04476e2f744678137b2a889689ed3e923e052fc396a86f86b",
+      "bytes": 3311,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/src/base/fthash.c",
+      "sha256": "73fca7e875ea7bfc7496dc9eb84abe9f16844ebd7589f0e4eafd9b1d1df137e3",
+      "bytes": 6657,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/include/freetype/internal/fthash.h",
+      "sha256": "351299f86d56190d44c829deb70256c3343b9da416f0451c6aabd4586b174dbe",
+      "bytes": 3242,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/src/gzip/zlib.h",
+      "sha256": "611f309346ae31781d4cf8f795f8c79092eee6c8a0c273c8ba81c6beeb0ecf92",
+      "bytes": 97448,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/src/autofit/ft-hb.c",
+      "sha256": "65c23597427a2954bed2145191d2f129fe26b6f290d371b900628ac0c6b5af37",
+      "bytes": 3310,
+      "executable": false
+    },
+    {
+      "path": "notices/FreeType/src/autofit/ft-hb.h",
+      "sha256": "6f21bd19ea7d53accc407a3dbd18648de36940cfabf235e4970f009f7a4def04",
+      "bytes": 1463,
+      "executable": false
+    },
+    {
+      "path": "notices/SDL2_net/LICENSE.txt",
+      "sha256": "fcb07e07ac6bc8b2fcf047b50431ef4ebe5b619d7ca7c82212018309a9067426",
+      "bytes": 884,
+      "executable": false
+    },
+    {
+      "path": "notices/zlib/LICENSE",
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+      "bytes": 1002,
+      "executable": false
+    },
+    {
+      "path": "notices/BBCSDL-LICENSE.txt",
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1",
+      "bytes": 891,
+      "executable": false
+    },
+    {
+      "path": "notices/CrispBASIC-LICENSE.txt",
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad",
+      "bytes": 1520,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/include/SDL2_gfxPrimitives_font.h",
+      "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8",
+      "bytes": 55904,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/include/stb_image.h",
+      "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c",
+      "bytes": 279537,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/include/dr_mp3.h",
+      "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83",
+      "bytes": 144339,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/include/SDL_stbimage.h",
+      "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168",
+      "bytes": 20943,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/src/SDL2_gfxPrimitives.c",
+      "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5",
+      "bytes": 139996,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/src/SDL2_rotozoom.c",
+      "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7",
+      "bytes": 42710,
+      "executable": false
+    },
+    {
+      "path": "notices/upstream/src/flood.c",
+      "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f",
+      "bytes": 17583,
+      "executable": false
+    }
+  ],
+  "systemDependencies": [
+    "Windows x64 system DLLs and its selected MinGW C runtime; no SDL or FreeType installation required"
+  ],
+  "excludedOptionalLibraries": [
+    "HarfBuzz text shaping",
+    "Optional Box2D and application-selected native libraries"
+  ],
+  "abi": {
+    "format": "pe32+",
+    "architecture": "x64",
+    "machine": 34404
+  },
+  "nativeDependencies": {
+    "bbcsdl.exe": [
+      "ADVAPI32.dll",
+      "GDI32.dll",
+      "IMM32.dll",
+      "IPHLPAPI.DLL",
+      "KERNEL32.dll",
+      "msvcrt.dll",
+      "ole32.dll",
+      "OLEAUT32.dll",
+      "SETUPAPI.dll",
+      "SHELL32.dll",
+      "USER32.dll",
+      "VERSION.dll",
+      "WINMM.dll",
+      "WS2_32.dll"
+    ],
+    "launcher.exe": [
+      "ADVAPI32.dll",
+      "bcrypt.dll",
+      "KERNEL32.dll",
+      "msvcrt.dll"
+    ]
+  },
+  "commands": [
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "cat-file",
+        "-e",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "rev-parse",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:licence.txt"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/BBC.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/bbcsdl.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/version.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/SDL2_gfxPrimitives.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/SDL2_gfxPrimitives_font.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/SDL2_rotozoom.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/SDL_stbimage.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/stb_image.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/dr_mp3.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbmain.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbexec.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbeval.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbcmos.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbccli.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbcvdu.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbcvtx.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbcsdl.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/flood.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/sort.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/SDL2_gfxPrimitives.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/SDL2_rotozoom.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbasmb_x86_64.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbasmb_arm_64.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbasmb_arm_32.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbdata_x86_64.nas"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbdata_arm_64.s"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbdata_arm_32.s"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbdata_wasm32.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbasmb_wasm32.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:bin/wasm/BBC.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:bin/wasm/bbcsdl.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/bbctmp.m"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2",
+        "cat-file",
+        "-e",
+        "98d1f3a45aae568ccd6ed5fec179330f47d4d356^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2",
+        "rev-parse",
+        "98d1f3a45aae568ccd6ed5fec179330f47d4d356^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2",
+        "archive",
+        "--format=tar",
+        "98d1f3a45aae568ccd6ed5fec179330f47d4d356"
+      ]
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xf",
+        "-",
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/dependencies/SDL2"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2",
+        "show",
+        "98d1f3a45aae568ccd6ed5fec179330f47d4d356:LICENSE.txt"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_ttf",
+        "cat-file",
+        "-e",
+        "2a891473eaf05ba1707a4b7913e6c4db7de7458a^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_ttf",
+        "rev-parse",
+        "2a891473eaf05ba1707a4b7913e6c4db7de7458a^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_ttf",
+        "archive",
+        "--format=tar",
+        "2a891473eaf05ba1707a4b7913e6c4db7de7458a"
+      ]
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xf",
+        "-",
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/dependencies/SDL2_ttf"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_ttf",
+        "show",
+        "2a891473eaf05ba1707a4b7913e6c4db7de7458a:LICENSE.txt"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "cat-file",
+        "-e",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "rev-parse",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "archive",
+        "--format=tar",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5"
+      ]
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xf",
+        "-",
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/dependencies/SDL2_ttf/external/freetype"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:docs/FTL.TXT"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:LICENSE.TXT"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:src/bdf/README"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:src/pcf/README"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:src/base/fthash.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:include/freetype/internal/fthash.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:src/gzip/zlib.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:src/autofit/ft-hb.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/FreeType",
+        "show",
+        "42608f77f20749dd6ddc9e0536788eaad70ea4b5:src/autofit/ft-hb.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_net",
+        "cat-file",
+        "-e",
+        "669e75b84632e2c6cc5c65974ec9e28052cb7a4e^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_net",
+        "rev-parse",
+        "669e75b84632e2c6cc5c65974ec9e28052cb7a4e^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_net",
+        "archive",
+        "--format=tar",
+        "669e75b84632e2c6cc5c65974ec9e28052cb7a4e"
+      ]
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xf",
+        "-",
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/dependencies/SDL2_net"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/SDL2_net",
+        "show",
+        "669e75b84632e2c6cc5c65974ec9e28052cb7a4e:LICENSE.txt"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/zlib",
+        "cat-file",
+        "-e",
+        "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/zlib",
+        "rev-parse",
+        "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf^{commit}"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/zlib",
+        "archive",
+        "--format=tar",
+        "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf"
+      ]
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xf",
+        "-",
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/dependencies/zlib"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/dependency-git/zlib",
+        "show",
+        "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf:LICENSE"
+      ]
+    },
+    {
+      "command": "nasm",
+      "args": [
+        "-f",
+        "win64",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/upstream/src/bbdata_x86_64.nas",
+        "-o",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/bbdata.o"
+      ]
+    },
+    {
+      "command": "cmake",
+      "args": [
+        "-S",
+        "/tmp/crispbasic-work-20261130/desktop/sdl/desktop",
+        "-B",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/cmake",
+        "-G",
+        "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_C_COMPILER=/tmp/crispbasic-work-20261130/desktop-native-tools/usr/bin/x86_64-w64-mingw32-gcc-posix",
+        "-DCRISP_ROOT=/tmp/crispbasic-work-20261130/desktop",
+        "-DCRISP_OUTPUT=/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/runtime",
+        "-DCRISP_UPSTREAM=/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/upstream",
+        "-DCRISP_DEPENDENCIES=/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/dependencies",
+        "-DCRISP_DATA_OBJECT=/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/bbdata.o",
+        "-DCRISP_ARCH=x64",
+        "-DCMAKE_SYSTEM_NAME=Windows",
+        "-DCMAKE_RC_COMPILER=/tmp/crispbasic-work-20261130/desktop-native-tools/usr/bin/x86_64-w64-mingw32-windres"
+      ]
+    },
+    {
+      "command": "cmake",
+      "args": [
+        "--build",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/cmake",
+        "--target",
+        "bbcsdl",
+        "launcher",
+        "--parallel",
+        "4"
+      ]
+    },
+    {
+      "command": "/tmp/crispbasic-work-20261130/desktop-native-tools/usr/bin/x86_64-w64-mingw32-objdump",
+      "args": [
+        "-p",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/runtime/bbcsdl.exe"
+      ]
+    },
+    {
+      "command": "/tmp/crispbasic-work-20261130/desktop-native-tools/usr/bin/x86_64-w64-mingw32-objdump",
+      "args": [
+        "-p",
+        "/tmp/crispbasic-work-20261130/desktop/.build/sdl/native/windows-x64/runtime/launcher.exe"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:licence.txt"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/SDL2_gfxPrimitives_font.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/stb_image.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/dr_mp3.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:include/SDL_stbimage.h"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/SDL2_gfxPrimitives.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/SDL2_rotozoom.c"
+      ]
+    },
+    {
+      "command": "git",
+      "args": [
+        "-C",
+        "/workspace/scratch/cce20772402e/crispbasic/.build/BBCSDL",
+        "show",
+        "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f:src/flood.c"
+      ]
+    },
+    {
+      "command": "/tmp/crispbasic-work-20261130/desktop-native-tools/usr/bin/x86_64-w64-mingw32-gcc-posix",
+      "args": [
+        "--version"
+      ]
+    }
+  ],
+  "localInputs": {
+    "scripts/build-sdl-desktop.mjs": "51a59aee5ed4f59fa6d9af94d9d236cd75db511f0b0e60278b8c2018077482c3",
+    "scripts/sdl-native-targets.mjs": "34fcce01daef7fef01399c01018450948f2cf6f0d5b552aad955a853044fa83d",
+    "sdl/desktop/CMakeLists.txt": "4e7cd825c5eaf4557425baaa16ca8f462d4e42bc72d87be3df15f8ec2f0da9b2",
+    "sdl/desktop-dependencies.lock.json": "c58742d1e1fcf93ce89eaef1ea51373f3e8fbb7ebf52f5fa0861b2ceb84661b3",
+    "sdl/upstream.lock.json": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69",
+    "sdl/patch-upstream.mjs": "4a4882a18bcf5a0c8b774ece38afa0236ce7e2dccfbcfd2e670fa8fa5ddf3673",
+    "sdl/source-loader.h": "ac0daf2cfb03c4c73fef05f89f0e73c64be45dfd0fb0773675b2e9775363c773",
+    "sdl/launcher.c": "ab54cee8c620286e480b48a994b197ee4ac12b7c6af6757a46328a01fe149c71",
+    "sdl/launcher-macos.c": "387b8d65db7a5c442675d9a2d721c03f3fd657643f737d2c59dc7d937f201c07",
+    "sdl/launcher-windows.c": "9c0fb332e924ebe98b0cf6548c1ba543d476175a7b0d3e524d5506293f10ab54"
+  }
+}

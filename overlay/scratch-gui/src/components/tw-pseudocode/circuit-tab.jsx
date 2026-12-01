@@ -636,12 +636,17 @@ class CircuitTab extends React.Component {
         // board must show THAT wiring and seating, not the authored default
         // and never the runner's inferred fallback.
         this._benchHandler = async (e) => {
-            const {benchPath, exampleId, device} = (e && e.detail) || {};
-            if (!benchPath) return;
+            const {benchPath, exampleId, device, signal, isCurrent} = (e && e.detail) || {};
+            if (!benchPath || isCurrent?.() === false) return;
+            const request = this._codeExampleBench = {};
+            const gallery = this._galleryExampleRequest;
+            const current = () => this._codeExampleBench === request && this._galleryExampleRequest === gallery &&
+                isCurrent?.() !== false;
             try {
-                const res = await fetch(`examples/${benchPath}`);
+                const res = await fetch(`examples/${benchPath}`, {signal});
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
+                if (!current()) return;
                 // Generated benches carry {parts, nets}; authored circuits
                 // carry {parts, wires}. The designer accepts both (its
                 // loader feeds nets to syncWithExternalNets directly).
@@ -652,19 +657,19 @@ class CircuitTab extends React.Component {
                 this._markReactUpdate('host:circuit-data');
                 // Keep the file's wiring through designer inference. Sim can
                 // still run the loaded program when it matches this device.
-                this.setState({circuitData: {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)},
-                    loadingExample: null, examplesError: null});
+                this.setState(() => current() ? {circuitData: {...data, fileOnly: true, catalogProgramDevice: normalizeDeviceId(device)},
+                    loadingExample: null, examplesError: null} : null);
             } catch (err) {
-                this.setState({examplesError:
-                    `bench for "${exampleId}": ${err.message}`});
+                if (current()) this.setState({examplesError: `bench for "${exampleId}": ${err.message}`});
             }
         };
         window.addEventListener('bw-example-bench', this._benchHandler);
         this._openMachineExample = event => {
-            const {example, complete} = event.detail || {};
+            const {example, complete, isCurrent} = event.detail || {};
             if (!example?.files?.rom || typeof complete !== 'function') return;
             event.preventDefault();
-            this.loadExample(example, {activateCircuit: true})
+            if (isCurrent?.() === false) { complete({ok: false, cancelled: true}); return; }
+            this.loadExample(example, {activateCircuit: true, canStart: isCurrent})
                 .then(complete, error => complete({ok: false, error: error.message}));
         };
         window.addEventListener('bw-open-wired-machine-example', this._openMachineExample);
@@ -1633,6 +1638,7 @@ class CircuitTab extends React.Component {
         };
         try {
             const list = await this.loadExamples();
+            if (journey.isCurrent?.() === false) { finish({ok: false, cancelled: true}); return; }
             if (!Array.isArray(list)) throw new Error(this.examplesLoadError ||
                 pt(this.props.locale, 'examples.indexFailed'));
             const example = list.find(item => item.id === journey.exampleId);
@@ -1646,7 +1652,7 @@ class CircuitTab extends React.Component {
                     circuitOnly: journey.mode === 'circuit-only' || !!journey.kim1Tape || !!journey.circuitFirmware,
                     activateCircuit: !!journey.kim1Tape,
                     kim1Tape: journey.kim1Tape,
-                    circuitFirmware: journey.circuitFirmware
+                    circuitFirmware: journey.circuitFirmware, isCurrent: journey.isCurrent
                 });
             finish(result && result.ok ? {ok: true} : {
                 ok: false,
@@ -2223,6 +2229,8 @@ class CircuitTab extends React.Component {
     }
 
     async loadExample (ex, opts) {
+        const cancelled = {ok: false, cancelled: true};
+        if (opts?.isCurrent?.() === false || opts?.canStart?.() === false) return cancelled;
         if (ex?.files?.cardiac) return this.loadCardiacExample(ex, opts);
         // The Examples browser's device chip arrives here as opts.device
         // (with opts.bench naming the generated per-device circuit). It
@@ -2251,6 +2259,11 @@ class CircuitTab extends React.Component {
         // kind:'circuit' (it is ABOUT a circuit) and still declare pins
         // that need loading. The gate must be the file, not the tag.
         const hasProgram = !(opts && opts.circuitOnly) && !ex.files?.cp1 && !!(ex.files && ex.files.program);
+        const request = {};
+        this._galleryExampleRequest = request;
+        let admitted = false;
+        const isCurrent = () => this._galleryExampleRequest === request && opts?.isCurrent?.() !== false &&
+            (admitted || opts?.canStart?.() !== false);
         if (hasProgram) {
             const msg = /^de/i.test(navigator.language)
                 ? `„${ex.id}" öffnen?\n\nDas ersetzt das aktuelle Projekt — seine Blöcke, Pins und sein Board. Nicht Gespeichertes geht verloren.`
@@ -2258,12 +2271,13 @@ class CircuitTab extends React.Component {
             // Awaited: a native dialog in the desktop/iOS app (lib/native-dialog.js). With no
             // way to ask at all (a headless harness), go ahead, as before.
             const ok = await confirmAsync(msg, {unavailable: true});
-            if (!ok) return {ok: false, cancelled: true};
+            if (!ok || !isCurrent()) {
+                if (this._galleryExampleRequest === request && this.state.loadingExample) {
+                    this.setState({loadingExample: null});
+                }
+                return cancelled;
+            }
         }
-        const request = {};
-        this._galleryExampleRequest = request;
-        const isCurrent = () => this._galleryExampleRequest === request;
-        const cancelled = {ok: false, cancelled: true};
         this.setState({loadingExample: ex.id, examplesError: null});
         try {
             if (opts?.activateCircuit) {
@@ -2294,6 +2308,8 @@ class CircuitTab extends React.Component {
                 !(Array.isArray(data.wires) || Array.isArray(data.nets))) {
                 throw new Error('not a circuit (no parts with wires or nets)');
             }
+            // Wired examples take over the Code route when they publish their program.
+            admitted = true;
             const circuitFirmware = opts?.circuitFirmware;
             const cpu = data.parts.find(part => /^(w65c02|z80|i?808[68])$/.test(part.kind));
             const exampleMachine = cpu && (cpu.kind === 'w65c02' ? 'eater6502' :
@@ -2477,6 +2493,8 @@ class CircuitTab extends React.Component {
             this.setState({loadingExample: null, examplesError:
                 `Could not open "${ex.id}": ${e.message}.`});
             return {ok: false, error: e.message};
+        } finally {
+            if (this._galleryExampleRequest === request && !isCurrent()) this.setState({loadingExample: null});
         }
     }
 

@@ -130,6 +130,7 @@ class MicrobitSimPane extends React.Component {
         this.state = {
             serial: '',
             simReady: false,
+            frameId: 0,
             simUrl: SIM_URL,   // switched to SIM_DEBUG_URL for a line-level (trace) run
             running: false,
             // Settable sensors, keyed by id, as the SIMULATOR declares them:
@@ -174,6 +175,7 @@ class MicrobitSimPane extends React.Component {
     componentDidMount () {
         window.addEventListener('message', this._onMessage);
         window.addEventListener('bw-microbit-flash', this._onFlashEvent);
+        window.addEventListener('bw-microbit-unload', this._onUnload);
         window.addEventListener('bw-settings-change', this._onSettingsChange);
         // Mount race: the importer opens the dock (mounting THIS pane) and
         // dispatches the flash in the SAME tick — before this listener exists,
@@ -186,8 +188,10 @@ class MicrobitSimPane extends React.Component {
     }
 
     componentWillUnmount () {
+        this._activeFlash = null;
         window.removeEventListener('message', this._onMessage);
         window.removeEventListener('bw-microbit-flash', this._onFlashEvent);
+        window.removeEventListener('bw-microbit-unload', this._onUnload);
         window.removeEventListener('bw-settings-change', this._onSettingsChange);
         // Clear any lingering block highlight when the pane goes away.
         this._dbg.stop();
@@ -202,10 +206,27 @@ class MicrobitSimPane extends React.Component {
         }
     }
 
+    _ownsFlash (detail) {
+        return !detail?.codeRoute || detail.codeRoute === this.props.vm?.runtime?.bwCodeRunRoute;
+    }
+
+    _onUnload = event => {
+        if (this._activeFlash !== event.detail) return;
+        this._activeFlash = null;
+        this._pendingCode = null;
+        this._pendingDebug = null;
+        this._autostart = false;
+        this._retiredFrame = this._iframeRef.current?.contentWindow;
+        this._retiredFrame?.postMessage({kind: 'stop'}, '*');
+        this._dbg.stop();
+        this.setState(state => ({simReady: false, running: false, serial: '', frameId: state.frameId + 1}));
+    };
+
     _handleFlash (detail) {
-        try { window.__bwMicrobitPendingFlash = null; } catch { /* noop */ }
+        if (window.__bwMicrobitPendingFlash === detail) delete window.__bwMicrobitPendingFlash;
         const code = detail.code;
-        if (!code) return;
+        if (!code || !this._ownsFlash(detail) || this._activeFlash === detail) return;
+        this._activeFlash = detail;
         const debug = detail.trace
             ? {trace: true, lineMap: detail.lineMap || {}}
             : detail.debug
@@ -214,8 +235,10 @@ class MicrobitSimPane extends React.Component {
         // A line-level (trace) run needs the settrace debug firmware — a
         // different sim page. Switching src reloads the iframe.
         const targetUrl = (debug && debug.trace) ? SIM_DEBUG_URL : SIM_URL;
-        if (this.state.simUrl !== targetUrl) {
-            this.setState({simUrl: targetUrl, simReady: false});
+        const samePage = this.state.simUrl === targetUrl;
+        if (!samePage) {
+            this._retiredFrame = this._iframeRef.current?.contentWindow;
+            this.setState(state => ({simUrl: targetUrl, simReady: false, frameId: state.frameId + 1}));
         }
         // Park the run; the FLASH happens on the play gesture (request_flash),
         // never on 'ready'. board.flash before a real in-iframe user gesture
@@ -224,17 +247,20 @@ class MicrobitSimPane extends React.Component {
         this._pendingCode = code;
         this._pendingDebug = debug;
         this._autostart = Boolean(detail.autostart);
-        if (this._autostart && this.state.simReady) {
-            this._flash(this._pendingCode, this._pendingDebug);
-            this._pendingCode = null;
-            this._pendingDebug = null;
-            this._autostart = false;
-        }
+        if (samePage && this._autostart && this.state.simReady) this._flushPendingFlash();
+    }
+
+    _flushPendingFlash () {
+        if (!this._pendingCode || !this._flash(this._pendingCode, this._pendingDebug)) return;
+        this._pendingCode = null;
+        this._pendingDebug = null;
+        this._autostart = false;
     }
 
     _onMessage (e) {
         const iframe = this._iframeRef.current;
-        if (!iframe || e.source !== iframe.contentWindow) return;
+        if (!iframe || e.source !== iframe.contentWindow || e.source === this._retiredFrame ||
+            !this._ownsFlash(this._activeFlash)) return;
         const {kind} = e.data || {};
         switch (kind) {
         case 'ready': {
@@ -255,10 +281,7 @@ class MicrobitSimPane extends React.Component {
                 // unmounted state. The simulator can start with a suspended
                 // (muted) audio context and unlock sound on its own later
                 // play gesture, so do not turn that first Run into a no-op.
-                this._flash(this._pendingCode, this._pendingDebug);
-                this._pendingCode = null;
-                this._pendingDebug = null;
-                this._autostart = false;
+                this._flushPendingFlash();
             }
             break;
         }
@@ -274,10 +297,7 @@ class MicrobitSimPane extends React.Component {
                 }));
             }
             if (this._pendingCode) {
-                this._flash(this._pendingCode, this._pendingDebug);
-                this._pendingCode = null;
-                this._pendingDebug = null;
-                this._autostart = false;
+                this._flushPendingFlash();
             }
             break;
         case 'serial_output':
@@ -306,7 +326,8 @@ class MicrobitSimPane extends React.Component {
 
     _flash (code, debug) {
         const iframe = this._iframeRef.current;
-        if (!iframe || !iframe.contentWindow) return;
+        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame ||
+            !this._ownsFlash(this._activeFlash)) return;
         // A new flash ends any prior debug run (clears the old highlight).
         this._dbg.stop();
         if (debug && debug.trace) { this._dbg.beginTrace(debug.lineMap); this._wireConditions(); }
@@ -315,6 +336,7 @@ class MicrobitSimPane extends React.Component {
         const filesystem = {'main.py': encoder.encode(code)};
         iframe.contentWindow.postMessage({kind: 'flash', filesystem}, '*');
         this.setState({running: true, serial: ''});
+        return true;
     }
 
     /**
@@ -324,10 +346,12 @@ class MicrobitSimPane extends React.Component {
      * debugger — lazy-loaded so a non-debug session never pulls the chunk.
      */
     _wireConditions () {
+        const detail = this._activeFlash;
         Promise.all([
             import(/* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/breakpoints.js'),
             import(/* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/condition.js')
         ]).then(([bp, cond]) => {
+            if (this._activeFlash !== detail || !this._ownsFlash(detail)) return;
             const conditionOf = bp.conditionOf || (() => null);
             const parse = cond.parseCondition;
             const cache = new Map();
@@ -386,7 +410,8 @@ class MicrobitSimPane extends React.Component {
     /** Write a string to the program's serial-IN (the debug resume bytes). */
     _serialIn (text) {
         const iframe = this._iframeRef.current;
-        if (!iframe || !iframe.contentWindow) return;
+        if (!iframe?.contentWindow || iframe.contentWindow === this._retiredFrame ||
+            !this._ownsFlash(this._activeFlash)) return;
         iframe.contentWindow.postMessage({kind: 'serial_input', data: String(text)}, '*');
     }
 
@@ -431,6 +456,7 @@ class MicrobitSimPane extends React.Component {
                 {/* Simulator iframe */}
                 <div style={{flex: '1 1 auto', minHeight: 200, position: 'relative'}}>
                     <iframe
+                        key={this.state.frameId}
                         ref={this._iframeRef}
                         src={this.state.simUrl}
                         title={simTitle}

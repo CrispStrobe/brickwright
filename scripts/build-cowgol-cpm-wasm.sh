@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: BSD-3-Clause
-# Build the offline CP/M payload from generated native Cowgol sources.
+# Reproduce the legacy zmac payload. Use stage-cowgol-cpm-upstream.py for the shipped CP/M package.
 # Run stc-compiler/scripts/build-cowgol-bundle.py for z80-cpm and i8080-cpm
 # first. Pass its clean Cowgol checkout, resulting bundle, and a new output.
 set -euo pipefail

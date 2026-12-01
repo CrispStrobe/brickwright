@@ -508,6 +508,7 @@ test('unmount disposes an active session and all late view updates are ignored',
     f.editor._codeRunRequest = {source: 'owned console'};
     f.editor._codeSession = {dispose() { adjacentCleanup.push('console'); }};
     f.editor._picoBasicHardware = {
+        controller: new AbortController(),
         unmirror() { adjacentCleanup.push('mirror'); },
         session: {close() { adjacentCleanup.push('Pico UART'); }}
     };
@@ -800,8 +801,53 @@ test('browser and compiled BASIC do not expose the generic Pico MicroPython send
 test('BASIC presents plain text or the VDU as a single output view', () => {
     const condition = between(editorSource, 'const showBasicVdu =', ';').slice('const showBasicVdu ='.length).trim();
     const useVdu = new Function(`return (${condition});`);
-    const uses = raw => useVdu.call({state: {lang: 'basic', basicIsBbc: true, basicRawOutput: raw}});
+    const uses = (raw, profile) => useVdu.call({
+        standaloneBasicProfile: () => profile,
+        state: {lang: 'basic', basicIsBbc: true, basicRawOutput: raw}
+    });
     assert.equal(uses('5\r\n4\r\nGo!\r\n'), false);
     assert.equal(uses('\x16\x07graphics'), true);
+    assert.equal(uses('\x16\x07graphics', {id: 'crispbasic-sdl'}), false);
     assert.match(editorSource, /this\.state\.output != null && !showBasicVdu/);
+});
+
+test('the SDL Code profile streams VDU to Controller without acquiring Circuit', async () => {
+    const f = fixture();
+    const previousWindow = globalThis.window;
+    const previousIsolation = Object.getOwnPropertyDescriptor(globalThis, 'crossOriginIsolated');
+    const events = [];
+    globalThis.window = Object.assign(new EventTarget(), {
+        bwMountCodeDisplay: view => {
+            events.push(['mount', view]);
+            return {
+                update: patch => events.push(['update', patch]),
+                close: () => events.push(['close'])
+            };
+        }
+    });
+    Object.defineProperty(globalThis, 'crossOriginIsolated', {value: false, configurable: true});
+    try {
+        f.editor.state.libraryTarget = null;
+        f.editor.state.basicProfile = 'crispbasic-sdl';
+        f.editor.state.basicConnectCircuit = true;
+        f.editor.state.buffers['crispbasic-sdl'] = 'MODE 1\nMOVE 100,200\nDRAW 300,400\nEND';
+        const pending = f.editor.runBasic();
+        await f.entered.promise;
+        assert.equal(f.runnerOptions.circuit, undefined);
+        assert.equal(f.calls[0][1], f.editor.state.buffers['crispbasic-sdl']);
+        f.emit({...view(''), rawOutput: '\x16\x01'});
+        f.completion.resolve(done);
+        await pending;
+        assert.deepEqual(events, [
+            ['mount', {vdu: true, output: ''}],
+            ['update', {output: '\x16\x01'}]
+        ]);
+        f.editor.disposeCodeRun();
+        assert.deepEqual(events.at(-1), ['close']);
+    } finally {
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
+        if (previousIsolation) Object.defineProperty(globalThis, 'crossOriginIsolated', previousIsolation);
+        else delete globalThis.crossOriginIsolated;
+    }
 });

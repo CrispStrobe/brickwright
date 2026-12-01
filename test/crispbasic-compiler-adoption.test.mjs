@@ -70,6 +70,43 @@ test('the real compiler adapter preserves the mixed-result boundary diagnostic a
     });
 });
 
+test('the packaged compiler preserves PRINT tabulation and the current column', async t => {
+    const fixture = await actualCompiler(t);
+    const source = 'PRINT "ab";TAB(2);"c";TAB(1);"d";TAB(4);"e"\nEND\n';
+    assert.equal(await executeGeneratedC(fixture, source, 'print-tabulation.bas'), 'abc\r\n d  e\r\n');
+});
+
+test('the packaged compiler catches a user error in the program handler', async t => {
+    const fixture = await actualCompiler(t);
+    const source = 'ON ERROR PRINT REPORT$ : END\nERROR 100, "deliberate"\n';
+    assert.equal(await executeGeneratedC(fixture, source, 'error-handler.bas'), 'deliberate\r\n');
+});
+
+test('the packaged compiler executes matrix and matrix-vector products', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM a%(1,2),b%(2,1),c%(1,1),v%(2),r%(1)',
+        'a%()=1,2,3,4,5,6 : b%()=7,8,9,10,11,12 : v%()=10,20,30',
+        'c%()=a%().b%() : r%()=a%().v%()',
+        'PRINT ;c%(0,0);"|";c%(1,1);"|";r%(0);"|";r%(1)',
+        'END',
+        ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'matrix-products.bas'), '58|154|140|320\r\n');
+});
+
+test('the packaged compiler handles a matrix product written back to its input', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM a%(1,1)',
+        'a%()=1,2,3,4 : a%()=a%().a%()',
+        'PRINT ;a%(0,0);"|";a%(0,1);"|";a%(1,0);"|";a%(1,1)',
+        'END',
+        ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'in-place-matrix-product.bas'), '7|10|15|22\r\n');
+});
+
 test('missing GCC fails the actual adoption path without a skip or fallback', async t => {
     const fixture = await actualCompiler(t);
     const emptyPath = path.join(fixture.directory, 'empty-path');

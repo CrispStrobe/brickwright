@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import {ackActionPrefix, ackInAppRoutes} from './bw-lang/ack.js';
+import {ACK_EM_MODELS} from '../../static/ack-em22/runtime.mjs';
+
+const emPrograms = {
+    c: `#include <stdio.h>
+int main(void) {
+    double value = 10.5;
+    printf("EM22 %d\\n", (int)(value * 4.0));
+    return 0;
+}`,
+    pascal: `program Bench(output);
+var value: real;
+begin
+  value := 10.5;
+  writeln('EM22 ', trunc(value * 4.0):2)
+end.`,
+    modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteInt, WriteLn;
+VAR value: REAL;
+BEGIN
+  value := 10.5;
+  IF value * 4.0 = 42.0 THEN
+    WriteString("EM22 "); WriteInt(42, 2); WriteLn
+  END
+END Bench.`,
+    'ack-basic': `10 LET N=10.5
+20 IF N*4.0=42 THEN PRINT "EM22 42"
+30 END`,
+    fortran: `      PROGRAM CONSOLE
+      INTEGER N
+      N = 6 * 7
+      WRITE (*, '(A,I2)') 'EM22 ', N
+      END
+`,
+    algol68: `.PR POINT .PR
+.BEGIN
+  .LOC .INT N := 6 * 7;
+  PRINT(("EM22 ", WHOLE(N, 0), NEWLINE))
+.END
+`
+};
+
+const emvmPrograms = {
+    c: `#include <stdio.h>
+int main(void) {
+    unsigned value = 6;
+    printf("EMVM %u\\n", value * 7);
+    return 0;
+}`,
+    pascal: `program Bench(output);
+var value: integer;
+begin
+  value := 6;
+  writeln('EMVM ', value * 7:2)
+end.`,
+    modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteInt, WriteLn;
+VAR value: INTEGER;
+BEGIN
+  value := 6;
+  WriteString("EMVM "); WriteInt(value * 7, 2); WriteLn
+END Bench.`,
+    'ack-basic': `10 LET N%=6
+20 IF N%*7=42 THEN PRINT "EMVM 42"
+30 END`
+};
+
+export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
+    const label = platform.toUpperCase();
+    const title = {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`};
+    const programs = platform === 'emvm' ? emvmPrograms : {
+        ...Object.fromEntries(Object.entries(emPrograms).map(([lang, program]) => [lang, program.replaceAll('EM22', label)])),
+        occam: `output ! ${[...`${label} 42`].map(character => `'${character}'`).join('; ')}; '*n'\n`
+    };
+    return Object.entries(programs).flatMap(([language, source]) => {
+        const route = ackInAppRoutes(language).find(candidate => candidate.platform === platform);
+        if (!route) return [];
+        const id = `${language}-ack-in-app-check-${platform}-console`;
+        return [{id, key: `code:${id}`, title, language, kind: 'stage', origin: 'code', source,
+            routes: [`ack:${platform}`], runProfile: `${ackActionPrefix(route, null)}-run`}];
+    });
+});

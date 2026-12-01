@@ -30,22 +30,32 @@ export const SPIKE3_IMPORT = /^\s*(?:import\s+(?:runloop|motor_pair|motor|color_
 export const isSpike3Program = source => SPIKE3_IMPORT.test(String(source || ''));
 
 const CONNECT_WAIT_MS = 5000;
+const pendingConnections = new WeakMap();
 
 /**
  * Connect the loaded spikeprime extension to the virtual hub and start the program.
  *
  * @param {object} vm the GUI's VM, with the program's blocks already loaded
- * @param {{onPrint?: function(string), window?: object}} [options]
+ * @param {{onPrint?: function(string), window?: object, isCurrent?: function, onStopReady?: function}} [options]
  * @returns {Promise<{ok: true, stop: function} | {ok: false, reason: string, detail?: string}>}
  */
 export async function runSpike3OnVirtualHub (vm, options = {}) {
     const win = options.window || (typeof window === 'undefined' ? globalThis : window);
+    const current = options.isCurrent || (() => true);
+    const cancelled = {ok: false, reason: 'cancelled'};
+    if (!current()) return cancelled;
     const pane = win.__bwSpikeArena?._pane;
     if (['program', 'nuttx'].includes(pane?.state.execution)) {
         try {
-            await pane.startFirmware(null, {onCompleted: options.onCompleted});
-            if (!pane.firmwareSession) return {ok: false, reason: 'firmware', detail: pane.state.message};
-            return {ok: true, stop: () => pane.stopProgram()};
+            let stop;
+            const ownsPane = () => current() && !pane.disposed && win.__bwSpikeArena?._pane === pane;
+            const started = await pane.startFirmware(null, {isCurrent: ownsPane, onCompleted: options.onCompleted, onStopReady: close => {
+                stop = close;
+                options.onStopReady?.(close);
+            }});
+            if (started === false || !ownsPane()) return cancelled;
+            if (!pane.firmwareSession || !stop) return {ok: false, reason: 'firmware', detail: pane.state.message};
+            return {ok: true, stop};
         } catch (error) { return {ok: false, reason: 'firmware', detail: error.message}; }
     }
     const virtualHub = win.__brickwrightVirtualSpike;
@@ -56,22 +66,36 @@ export async function runSpike3OnVirtualHub (vm, options = {}) {
         if (typeof fn !== 'function') throw new Error(`the spikeprime extension has no ${op} block loaded`);
         return fn(args, {runtime: vm.runtime, target: vm.runtime.getEditingTarget && vm.runtime.getEditingTarget()});
     };
-    try {
+    // The chooser is shared by Code runs in the same window. Let the old
+    // connection release it before the replacement claims it.
+    const previous = pendingConnections.get(win);
+    const connecting = (async () => {
+        if (previous) await previous.catch(() => {});
+        if (!current()) return;
         // An explicit program Run releases the optional firmware demo first.
         if (virtualHub.hubState?.externalBackend) await virtualHub.hubState.externalBackend.cancel();
+        if (!current()) return;
         virtualHub.enable(true);
         await connectVirtualSpike({host: win, hubState: virtualHub.hubState,
             connected: () => call('isConnected'), disconnect: () => call('disconnectHub'),
             timeoutMs: CONNECT_WAIT_MS,
             connect: async () => {
+                if (!current()) throw new Error('SPIKE Code run superseded');
                 call('setConnectionMode', {MODE: 'web-ble'});
                 await call('connectHub');
             }});
+    })();
+    pendingConnections.set(win, connecting);
+    try {
+        await connecting;
     } catch (error) {
-        return {ok: false, reason: 'no-connect', detail: error && error.message};
+        return current() ? {ok: false, reason: 'no-connect', detail: error.message} : cancelled;
+    } finally {
+        if (pendingConnections.get(win) === connecting) pendingConnections.delete(win);
     }
+    if (!current()) return cancelled;
     const onSay = (target, type, text) => {
-        if (typeof options.onPrint === 'function' && text !== '') options.onPrint(text);
+        if (current() && text !== '') options.onPrint?.(text);
     };
     // While this run owns the console, print() is the console's: the stage's
     // speech-bubble renderer is detached for the run and put back on Stop. The
@@ -80,7 +104,6 @@ export async function runSpike3OnVirtualHub (vm, options = {}) {
     const bubbles = typeof vm.runtime.listeners === 'function' ? vm.runtime.listeners('SAY') : [];
     for (const listener of bubbles) vm.runtime.removeListener('SAY', listener);
     vm.runtime.on('SAY', onSay);
-    vm.greenFlag();
     let stopped = false;
     // The Code tab can run without an arena pane. Spend VM steps on the same
     // hub in that case; an active arena already spends those steps itself, and
@@ -89,8 +112,26 @@ export async function runSpike3OnVirtualHub (vm, options = {}) {
     // never advance here, not even while the Lab is paused.
     const hub = virtualHub.hubState;
     const clock = new VmStepClock();
+    let timer = null;
+    const stop = () => {
+        if (stopped) return;
+        stopped = true;
+        if (timer !== null) clearInterval(timer);
+        clock.uninstall();
+        try {
+            vm.stopAll();
+            hub?.stopAll();
+        } finally {
+            vm.runtime.removeListener('SAY', onSay);
+            for (const listener of bubbles) vm.runtime.on('SAY', listener);
+        }
+    };
+    options.onStopReady?.(stop, true);
+    try { vm.greenFlag(); }
+    catch (error) { stop(); throw error; }
+    if (stopped) return cancelled;
     const installed = hub && clock.install(vm.runtime);
-    const timer = installed ? setInterval(() => {
+    timer = installed ? setInterval(() => {
         const ms = clock.take();
         if (!ms || stopped || win.__bwSpikeArena?.status === 'running') return;
         if (win.__bwSimLab?.hubState === hub) return;
@@ -98,17 +139,5 @@ export async function runSpike3OnVirtualHub (vm, options = {}) {
         if (arena && win.__bwSpikeArena?._pane?.hubState === hub) arena.tick(ms);
         else { hub.stepMotors(ms); hub.changed(); }
     }, 20) : null;
-    return {
-        ok: true,
-        stop () {
-            if (stopped) return;
-            stopped = true;
-            if (timer !== null) clearInterval(timer);
-            clock.uninstall();
-            vm.stopAll();
-            hub?.stopAll();
-            vm.runtime.removeListener('SAY', onSay);
-            for (const listener of bubbles) vm.runtime.on('SAY', listener);
-        }
-    };
+    return {ok: true, stop};
 }

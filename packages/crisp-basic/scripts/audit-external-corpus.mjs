@@ -25,6 +25,13 @@ export const externalCompilerProfiles = Object.freeze([
     {id: 'arduino-uno', target: 'arduino-uno', numericProfile: 'binary64'}
 ].map(Object.freeze));
 
+// Optional target-specific acceptance census. These records deliberately stop
+// at C emission: host GCC cannot qualify the WASM graphics ABI or its imports.
+export const externalWasmCompilerProfiles = Object.freeze([
+    {id: 'wasm32-wasi', target: 'wasm32-wasi', numericProfile: 'binary64'},
+    {id: 'wasm32-brickwright', target: 'wasm32-brickwright', numericProfile: 'binary64'}
+].map(Object.freeze));
+
 /** Acorn/RISC OS framing only. Tokens are neither interpreted nor translated. */
 export function isAcornTokenizedBbc(bytes) {
     if (!(bytes instanceof Uint8Array)) return false;
@@ -246,7 +253,7 @@ async function referenceRun(source, filename, profile, entry, options) {
 
 export async function auditExternalCorpus(options = {}) {
     if (typeof options.root !== 'string' || !options.root) throw new TypeError('--root must identify an external Git checkout');
-    options = {buildNative: false, cc: process.env.CRISP_BASIC_C99_CC || 'gcc', timeoutMs: 5000,
+    options = {buildNative: false, includeWasm: false, cc: process.env.CRISP_BASIC_C99_CC || 'gcc', timeoutMs: 5000,
         buildTimeoutMs: 30000, maxOutputBytes: 1 << 20, ...options};
     options.root = path.resolve(options.root);
     options.output = path.resolve(options.output ?? path.join(options.root, '.build/crispbasic-external-audit.json'));
@@ -257,7 +264,7 @@ export async function auditExternalCorpus(options = {}) {
         limits: [
             'Preparation validates source loading and mapping, not BASIC parsing.',
             'Source refusals and binary exclusions are classifications, not successful compilation.',
-            'Pico and Arduino Uno records cover C emission only; no firmware build, simulator or physical execution is performed.',
+            'Non-native profiles cover C emission only; no target artifact build, simulator, graphics host or physical execution is performed.',
             'Only manifest execution entries are run. All other accepted native programs are build-only when builds are enabled.',
             'Execution is for curated trusted inputs; process limits do not provide a security sandbox.',
             'Reports and generated C can contain private corpus data. Retain them with that corpus.'
@@ -265,6 +272,8 @@ export async function auditExternalCorpus(options = {}) {
     let reportPathVerified = false;
     const fail = (filename, stage, error) => report.failures.push({...(filename ? {path: filename} : {}), stage, ...failureRecord(error)});
     try {
+        if (typeof options.includeWasm !== 'boolean') throw new TypeError('includeWasm must be a boolean');
+        const profiles = options.includeWasm ? [...externalCompilerProfiles, ...externalWasmCompilerProfiles] : externalCompilerProfiles;
         for (const key of ['timeoutMs', 'buildTimeoutMs', 'maxOutputBytes'])
             if (!Number.isSafeInteger(options[key]) || options[key] < 1 || options[key] > 0x7fffffff) throw new TypeError(`${key} must be a positive bounded integer`);
         report.corpus = await repositoryIdentity(options.root);
@@ -294,7 +303,7 @@ export async function auditExternalCorpus(options = {}) {
         // write. Existing symlinks and hardlinks must not alias any input.
         const writes = [options.output];
         if (options.buildNative) for (const [index] of selected.candidates.entries()) {
-            for (const profile of externalCompilerProfiles.filter(profile => profile.target === 'native')) {
+            for (const profile of profiles.filter(profile => profile.target === 'native')) {
                 const stem = path.join(options.workDir, `${String(index).padStart(5, '0')}-${profile.id}`);
                 writes.push(`${stem}.c`, stem + (process.platform === 'win32' ? '.exe' : ''));
             }
@@ -305,7 +314,7 @@ export async function auditExternalCorpus(options = {}) {
         const execution = new Map(selected.execution.map(entry => [entry.path, entry]));
         report.census = {trackedFiles: tracked.length, defaultCandidates: tracked.filter(name => /\.(?:bas|bbc)$/i.test(name)).length,
             additionalPaths: selected.additionalPaths.length, candidates: selected.candidates.length,
-            requiredExecutions: execution.size, profiles: externalCompilerProfiles.map(profile => profile.id)};
+            requiredExecutions: execution.size, profiles: profiles.map(profile => profile.id)};
         if (!selected.candidates.length) throw new Error('The external corpus candidate census must not be empty');
         if (execution.size) {
             report.mode = 'classification-native-builds-and-curated-execution';
@@ -336,7 +345,7 @@ export async function auditExternalCorpus(options = {}) {
                 record.format = classification.format;
                 if (classification.exclusion) {
                     record.preparation = {status: 'excluded', reason: classification.exclusion};
-                    for (const profile of externalCompilerProfiles) record.compiler[profile.id] = {target: profile.target,
+                    for (const profile of profiles) record.compiler[profile.id] = {target: profile.target,
                         numericProfile: profile.numericProfile, status: 'excluded', reason: classification.exclusion};
                     if (execution.has(filename)) throw new Error('Required execution candidate is not plain-text source');
                 } else {
@@ -347,7 +356,7 @@ export async function auditExternalCorpus(options = {}) {
                         if (!(error instanceof SourceError)) throw error;
                         record.preparation = {status: 'refused', diagnostic: diagnostic(error)};
                     }
-                    for (const profile of externalCompilerProfiles) {
+                    for (const profile of profiles) {
                         const result = {target: profile.target, numericProfile: profile.numericProfile};
                         record.compiler[profile.id] = result;
                         let generated;
@@ -423,11 +432,12 @@ export async function main(argv = process.argv.slice(2)) {
         const argument = argv[i];
         if (argument === '--help') {
             console.log('Usage: node scripts/audit-external-corpus.mjs --root CHECKOUT [--manifest FILE] [--build-native] [--cc GCC]\n' +
-                '  [--native-executable FILE --wasm-module FILE] [--output FILE] [--work-dir DIR]\n' +
+                '  [--native-executable FILE --wasm-module FILE] [--include-wasm] [--output FILE] [--work-dir DIR]\n' +
                 '  [--timeout-ms N] [--build-timeout-ms N] [--max-output-bytes N]');
             return;
         }
         if (argument === '--build-native') { options.buildNative = true; continue; }
+        if (argument === '--include-wasm') { options.includeWasm = true; continue; }
         const key = {'--root': 'root', '--manifest': 'manifest', '--cc': 'cc', '--native-executable': 'nativeExecutable',
             '--wasm-module': 'wasmModule', '--output': 'output', '--work-dir': 'workDir', '--timeout-ms': 'timeoutMs',
             '--build-timeout-ms': 'buildTimeoutMs', '--max-output-bytes': 'maxOutputBytes'}[argument];

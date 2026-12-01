@@ -177,6 +177,7 @@ const keywords = [
         'OFF',
         'PLOT',
         'PTR',
+        'REPORT$',
         'WIDTH'
     ])
 ].sort((a, b) => b.length - a.length);
@@ -327,7 +328,7 @@ function tokenize(prepared, {dataExpression = false} = {}) {
                 i += name.length;
                 continue;
             }
-            const op = /^(?:>>>|>>|<<|<=|=<|>=|=>|<>|><|==|\+=|-=|\*=|\/=|\^=|[+\-*/^=<>(),:;~'!?\[\]$|@#])/.exec(
+            const op = /^(?:>>>|>>|<<|<=|=<|>=|=>|<>|><|==|\+=|-=|\*=|\/=|\^=|[+\-*/^=<>(),:;~'!?\[\]$|@#{}.])/.exec(
                 text.slice(i)
             );
             if (!op && dataExpression) {
@@ -416,12 +417,12 @@ const pinFns = {FNdigitalRead: [1, 'cb_pin_read'], FNmillis: [0, 'cb_millis']};
 // Possible types of a successfully returned value. Zero is the recursive
 // bottom (no result established), not a guess that an FN returns a number.
 function expressionTypes(node, functionTypes = null) {
-    if (node.kind === 'string') return STRING_RESULT;
-    if (['number', 'constant'].includes(node.kind)) return NUMBER_RESULT;
+    if (node.kind === 'string' || node.kind === 'report-string') return STRING_RESULT;
+    if (['number', 'constant', 'err-code', 'err-line', 'graphics-width'].includes(node.kind)) return NUMBER_RESULT;
     if (node.kind === 'array-query') return NUMBER_RESULT;
     if (node.kind === 'array-reduce')
         return node.name === 'SUM' && node.variable.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
-    if (['builtin', 'variable'].includes(node.kind))
+    if (['builtin', 'variable', 'struct-member', 'graphics-value'].includes(node.kind))
         return node.name.endsWith('$') ? STRING_RESULT : NUMBER_RESULT;
     if (node.kind === 'call') {
         if (functionTypes?.has(node.name)) return functionTypes.get(node.name);
@@ -498,6 +499,15 @@ class Parser {
         this.numericDataRead = false;
         this.localizedArrays = new Set();
         this.parameterArrays = new Set();
+        this.hasReturnParameters = false;
+        this.hasReturnArrayParameters = false;
+        this.hasPrivateBindings = false;
+        this.hasArrayExpressions = false;
+        this.hasGosub = false;
+        this.hasErrorTrapping = false;
+        this.hasStructs = false;
+        this.seenLines = new Set();
+        this.graphicsToken = null;
         this.context = null;
         this.statementLevel = 0;
         this.inInlineIf = false;
@@ -525,8 +535,21 @@ class Parser {
     endStatement() {
         return this.token.kind === 'eof' || this.token.kind === 'eol' || this.is(':') || this.is('ELSE');
     }
-    separators() {
-        while (this.take(':') || this.take('\n')) {}
+    claimLineEntry(tok) {
+        if (tok && tok.basicLine !== undefined && !this.seenLines.has(tok.basicLine)) {
+            this.seenLines.add(tok.basicLine);
+            return tok.basicLine;
+        }
+        return undefined;
+    }
+    separators(out = null) {
+        while (this.is(':') || this.is('\n')) {
+            const tok = this.tokens[this.i++];
+            if (tok.value === '\n' && out) {
+                const entry = this.claimLineEntry(tok);
+                if (entry !== undefined) out.push({kind: 'noop', lineEntry: entry, t: tok});
+            }
+        }
     }
     list(end, parse) {
         const out = [];
@@ -559,6 +582,8 @@ class Parser {
             query.endLine = this.expect(')').line;
             return query;
         }
+        if (this.token.kind === 'name' && this.tokens[this.i + 1]?.value === '{')
+            this.error('DIM(struct{}) raw byte-size layout is unsupported', t, 'forbidden-feature');
         const variable = this.wholeArrayOperand();
         let axis = null;
         // The reference checks the raw character immediately following ().
@@ -578,6 +603,77 @@ class Parser {
         }
         return this.wholeArrayOperand();
     }
+    parseStructFields() {
+        const fields = [];
+        if (!this.is('}')) {
+            do {
+                const ft = this.token;
+                if (ft.kind !== 'name' || /^(PROC|FN)/.test(ft.value))
+                    this.error('expected a structure member name', ft, 'syntax');
+                this.i++;
+                if (this.take('{')) {
+                    if (this.take('}')) {
+                        this.expect('=');
+                        fields.push({kind: 'substruct', name: ft.value, fields: null, proto: this.parseStructRef(), t: ft});
+                    } else {
+                        fields.push({kind: 'substruct', name: ft.value, fields: this.parseStructFields(), proto: null, t: ft});
+                    }
+                } else if (this.take('(')) {
+                    const bounds = this.list(')', () => this.expression());
+                    if (!bounds.length) this.error('structure array members require dimension bounds', ft, 'syntax');
+                    fields.push({kind: 'array', name: ft.value, varKind: variableKind(ft.value), bounds, t: ft});
+                } else {
+                    fields.push({kind: 'scalar', name: ft.value, varKind: variableKind(ft.value), t: ft});
+                }
+            } while (this.take(','));
+        }
+        this.expect('}');
+        return fields;
+    }
+    parseStructRef() {
+        const t = this.token;
+        if (t.kind !== 'name' || /^(PROC|FN)/.test(t.value))
+            this.error('expected a structure reference', t, 'syntax');
+        this.i++;
+        const node = this.parseStructAccess(t);
+        if (node.kind !== 'struct-ref')
+            this.error('expected a structure reference ending with {}', t, 'syntax');
+        return node;
+    }
+    parseStructAccess(nameTok) {
+        this.hasStructs = true;
+        let baseIndices = null;
+        if (this.take('{')) {
+            if (this.take('(')) {
+                baseIndices = this.list(')', () => this.expression());
+                if (!baseIndices.length) this.error('structure array subscript cannot be empty', nameTok, 'syntax');
+            }
+            this.expect('}');
+            if (!this.is('.'))
+                return {kind: 'struct-ref', base: nameTok.value, baseIndices, path: [], t: nameTok};
+        }
+        const path = [];
+        while (this.take('.')) {
+            const ft = this.token;
+            if (ft.kind !== 'name' || /^(PROC|FN)/.test(ft.value))
+                this.error('expected a structure member name after .', ft, 'syntax');
+            this.i++;
+            if (this.take('{')) {
+                this.expect('}');
+                path.push(ft.value);
+                if (!this.is('.'))
+                    return {kind: 'struct-ref', base: nameTok.value, baseIndices, path, t: nameTok};
+            } else if (this.is('.')) {
+                path.push(ft.value);
+            } else {
+                const indices = this.take('(') ? this.list(')', () => this.expression()) : null;
+                if (indices?.length === 0)
+                    this.error('whole-array structure member expressions are outside the compiled subset', ft, 'unsupported-array-expression');
+                return {kind: 'struct-member', base: nameTok.value, baseIndices, path, field: ft.value, indices, name: ft.value, t: ft};
+            }
+        }
+        this.error('incomplete structure member reference', nameTok, 'syntax');
+    }
     callArgument() {
         const t = this.token, open = this.tokens[this.i + 1], close = this.tokens[this.i + 2];
         if (t.kind === 'name' && !/^(PROC|FN)/.test(t.value) &&
@@ -587,10 +683,73 @@ class Parser {
             this.i += 3;
             return {kind: 'array-ref', name: t.value, indices: [], endLine: close.line, t};
         }
-        return this.expression();
+        if (t.kind === 'name' && !/^(PROC|FN)/.test(t.value) &&
+            open?.kind === 'operator' && (open.value === '{' || open.value === '.')) {
+            const saved = this.i;
+            this.i++;
+            const node = this.parseStructAccess(t);
+            if (node.kind === 'struct-ref' && (this.is(',') || this.is(')'))) return node;
+            this.i = saved;
+        }
+        const argument = this.expression();
+        // RETURN actuals are writable names (possibly subscripted), not
+        // arbitrary expressions that happen to reduce to a variable node.
+        return {...argument, callLvalue: (argument.kind === 'variable' || argument.kind === 'struct-member') && argument.t === t,
+            callEndLine: this.tokens[this.i - 1].line};
+    }
+    graphics(t) {
+        this.graphicsToken ??= t;
+    }
+    arrayAssignment(variable, op, t) {
+        // Array operands are staged in destination storage type from left to
+        // right. Scalar operands retain their normal precedence above the
+        // preceding array operator, so b()+2*3 and b()+c()*3 differ.
+        const operations = [], strings = variable.name.endsWith('$');
+        const arrayAt = index => {
+            const name = this.tokens[index], open = this.tokens[index + 1], close = this.tokens[index + 2];
+            return name?.kind === 'name' && !/^(PROC|FN)/.test(name.value) &&
+                open?.value === '(' && close?.value === ')';
+        };
+        let operation = '=';
+        for (;;) {
+            const at = this.token, negate = operation === '=' && this.is('-') && arrayAt(this.i + 1);
+            if (arrayAt(this.i) || negate) {
+                if (negate) this.i++;
+                const array = this.wholeArrayOperand();
+                if (!negate && operation === '=' && this.take('.')) {
+                    if (!arrayAt(this.i))
+                        this.error('matrix dot product requires a named whole-array right operand', this.token, 'unsupported-array-expression');
+                    const rhs = this.wholeArrayOperand();
+                    operations.push({op: '.', left: array, right: rhs, t: at, endLine: this.token.line});
+                } else {
+                    operations.push({op: negate ? '-' : operation, array, t: at, endLine: this.token.line});
+                }
+            } else {
+                let value = strings ? this.primary(true)
+                    : ['OR', 'EOR'].includes(operation) ? this.expr1(true)
+                    : operation === 'AND' ? this.expr3(true)
+                    : ['+', '-'].includes(operation) ? this.expr4(true) : this.expr5(true);
+                if (this.token.continuedBefore) value = {...value, afterLine: this.token.line};
+                operations.push({op: operation, value, firstOnly: this.is(','), t: at, endLine: this.token.line});
+            }
+            if (!['+', '-', '*', '/', '^', 'AND', 'DIV', 'EOR', 'MOD', 'OR'].some(value => this.is(value))) break;
+            operation = this.tokens[this.i++].value;
+        }
+        if (!this.endStatement() && !this.is(','))
+            this.error('array expressions support named arrays and scalar operands; matrix products and array comparisons are outside the compiled subset',
+                this.token, 'unsupported-array-expression');
+        const values = [], commas = [];
+        let comma;
+        while ((comma = this.take(','))) { commas.push(comma); values.push(this.expression()); }
+        if (op === '=' && operations.length === 1 && operations[0].op === '=' && operations[0].value)
+            return {kind: 'array-assign', variable, values: [operations[0].value, ...values], commas, t};
+        this.hasArrayExpressions = true;
+        return {kind: 'array-expression-assign', variable, op, operations, values, commas, t};
     }
     primary(arrayInitializer = false) {
         const t = this.token;
+        if (this.is('SPC') || this.is('TAB'))
+            this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
             this.error(fileIODiagnostic, t, 'unsupported-file-io');
         if (t.kind === 'keyword' && forbidden.has(t.value))
@@ -616,15 +775,63 @@ class Parser {
             this.i++;
             return {kind: 'constant', value: t.value, t};
         }
+        if (this.take('ERR')) { this.hasErrorTrapping = true; return {kind: 'err-code', t}; }
+        if (this.take('ERL')) { this.hasErrorTrapping = true; return {kind: 'err-line', t}; }
+        if (this.take('REPORT$')) { this.hasErrorTrapping = true; return {kind: 'report-string', t}; }
         if (this.take('WIDTH')) {
-            if (this.is('(')) this.error('WIDTH(string$) requires graphics and is outside the compiled subset', t);
+            if (this.take('(')) {
+                this.graphics(t);
+                const text = this.expression();
+                const end = this.expect(')');
+                return {kind: 'graphics-width', text, endLine: end.line, t};
+            }
             return {kind: 'constant', value: 'WIDTH', t};
+        }
+        if (this.take('POS') || this.take('VPOS')) {
+            this.graphics(t);
+            return {kind: 'graphics-value', name: t.value, operation: t.value === 'POS' ? 13 : 14,
+                args: [], endLine: t.line, t};
+        }
+        if (this.take('POINT') || this.take('TINT')) {
+            this.graphics(t);
+            this.expect('(');
+            const x = this.expression();
+            this.expect(',');
+            const y = this.expression();
+            const end = this.expect(')');
+            return {kind: 'graphics-value', name: t.value, operation: t.value === 'POINT' ? 1 : 2,
+                args: [x, y], endLine: end.line, t};
+        }
+        if (this.take('GET') || this.take('GET$')) {
+            this.graphics(t);
+            if (this.is('#'))
+                this.error('compiled GET and GET$ support keyboard and screen queries only; file forms are outside this interface', t,
+                    'unsupported-graphics-form');
+            if (this.take('(')) {
+                const x = this.expression();
+                this.expect(',');
+                const y = this.expression();
+                const end = this.expect(')');
+                return {kind: 'graphics-value', name: t.value, operation: 15,
+                    args: [x, y], endLine: end.line, t};
+            }
+            return {kind: 'graphics-value', name: t.value, operation: 4, args: [], endLine: t.line, t};
+        }
+        if (this.take('INKEY') || this.take('INKEY$')) {
+            this.graphics(t);
+            const argument = this.primary();
+            return {kind: 'graphics-value', name: t.value, operation: 3, args: [argument],
+                endLine: this.tokens[this.i - 1].line, t};
         }
         if (this.take('DIM')) return this.arrayDimension(t);
         if (this.take('SUM')) {
             const name = this.take('LEN') ? 'SUMLEN' : 'SUM';
             const variable = this.arrayReductionOperand();
             return {kind: 'array-reduce', name, variable, endLine: this.tokens[this.i - 1].line, t};
+        }
+        if (this.take('MOD')) {
+            const variable = this.arrayReductionOperand();
+            return {kind: 'array-reduce', name: 'MOD', variable, endLine: this.tokens[this.i - 1].line, t};
         }
         if (t.kind === 'keyword' && functions.has(t.value)) {
             this.i++;
@@ -640,6 +847,12 @@ class Parser {
             if (!this.dataExpression && t.value.startsWith('PROC')) this.error('a PROC call is not an expression', t, 'syntax');
             if (arrayInitializer && t.value.startsWith('FN'))
                 this.error('the first array initializer requires parentheses around a user function call', t, 'unsupported-array-initializer');
+            if (!this.dataExpression && !t.value.startsWith('FN') && (this.is('{') || this.is('.'))) {
+                const node = this.parseStructAccess(t);
+                if (node.kind === 'struct-ref')
+                    this.error('structure raw memory addresses are unsupported', t, 'forbidden-feature');
+                return node;
+            }
             const hasArgs = !!this.take('('),
                 args = hasArgs ? this.list(')', () => !this.dataExpression && t.value.startsWith('FN')
                     ? this.callArgument() : this.expression()) : [];
@@ -654,8 +867,8 @@ class Parser {
             this.error('FN result may be a number or string here; use an explicitly typed variable or the interpreter',
                 this.token, 'ambiguous-function-boundary');
     }
-    expr5() {
-        let left = this.primary();
+    expr5(arrayInitializer = false) {
+        let left = this.primary(arrayInitializer);
         // BBC BASIC advances across a continuation when looking for ^, after
         // the primary has evaluated. A failing primary keeps its old line;
         // a later DIV or assignment conversion sees the advanced cursor.
@@ -669,8 +882,8 @@ class Parser {
         }
         return left;
     }
-    expr4() {
-        let left = this.expr5();
+    expr4(arrayInitializer = false) {
+        let left = this.expr5(arrayInitializer);
         if (isStringExpr(left, this.functionTypes)) return left;
         while (this.is('*') || this.is('/') || this.is('MOD') || this.is('DIV')) {
             this.checkExpressionBoundary(left);
@@ -679,8 +892,8 @@ class Parser {
         }
         return left;
     }
-    expr3() {
-        let left = this.expr4();
+    expr3(arrayInitializer = false) {
+        let left = this.expr4(arrayInitializer);
         while (this.is('+') || this.is('-')) {
             if (this.is('-')) {
                 if (isStringExpr(left, this.functionTypes)) break;
@@ -691,8 +904,8 @@ class Parser {
         }
         return left;
     }
-    expr2() {
-        const left = this.expr3();
+    expr2(arrayInitializer = false) {
+        const left = this.expr3(arrayInitializer);
         if (this.token.kind === 'operator' && Object.hasOwn(relops, this.token.value)) {
             const t = this.tokens[this.i++],
                 op = relops[t.value],
@@ -704,8 +917,8 @@ class Parser {
         }
         return left;
     }
-    expr1() {
-        let left = this.expr2();
+    expr1(arrayInitializer = false) {
+        let left = this.expr2(arrayInitializer);
         if (isStringExpr(left, this.functionTypes)) return left;
         while (this.is('AND')) {
             this.checkExpressionBoundary(left);
@@ -724,11 +937,17 @@ class Parser {
         }
         return left;
     }
-    variable(allowTime = false, localArray = false) {
+    variable(allowTime = false, localArray = false, allowStruct = false) {
         const t = this.token;
         if (allowTime && this.take('TIME')) return {kind: 'time', t};
         if (t.kind !== 'name' || /^(PROC|FN)/.test(t.value)) this.error('expected a static variable name', t);
         this.i++;
+        if (this.is('{') || this.is('.')) {
+            const node = this.parseStructAccess(t);
+            if (node.kind === 'struct-ref' && !allowStruct)
+                this.error('structure reference is not valid here', t, 'syntax');
+            return node;
+        }
         let indices = null;
         if (this.take('(')) indices = this.list(')', () => this.expression());
         if (indices?.length === 0 && !localArray)
@@ -737,14 +956,16 @@ class Parser {
     }
     sequence(stops = []) {
         const out = [];
-        this.separators();
+        this.separators(out);
         while (this.token.kind !== 'eof' && !stops.includes(this.token.value) && !this.pendingNext?.length) {
+            const entryLine = this.claimLineEntry(this.token);
             const statement = this.statement();
+            if (entryLine !== undefined) statement.lineEntry = entryLine;
             out.push(statement);
             if (statement.kind !== 'noop' && !this.endStatement() && !stops.includes(this.token.value))
                 this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
             if (this.pendingNext?.length) break;
-            this.separators();
+            this.separators(out);
         }
         return out;
     }
@@ -774,13 +995,31 @@ class Parser {
     }
     definition(t) {
         if (this.context) this.error('nested definitions are unsupported', t);
+        const record = this.prepared.lines.find(line => line.line === t.line);
+        if (record.text.slice(0, t.column - 1).trim())
+            this.error('DEF must start its physical line so BBC BASIC can discover the definition', t,
+                'definition-placement');
         const name = this.token;
         if (name.kind !== 'name' || !/^(PROC|FN)/.test(name.value))
             this.error('DEF requires a PROC or FN name', name, 'syntax');
         this.i++;
         const params = this.take('(') ? this.list(')', () => {
+            const returnToken = this.take('RETURN');
             const start = this.i;
-            const parameter = this.variable(false, true);
+            const parameter = this.variable(false, true, true);
+            if (parameter.kind === 'struct-ref') {
+                if (returnToken || parameter.baseIndices || parameter.path.length)
+                    this.error('structure parameters must be plain name{}', parameter.t, 'syntax');
+                return {kind: 'variable', name: parameter.base, indices: null, struct: true, t: parameter.t};
+            }
+            if (parameter.kind === 'struct-member')
+                this.error('structure members cannot be formal parameters', parameter.t, 'syntax');
+            if (returnToken) {
+                parameter.returnParameter = true;
+                this.hasReturnParameters = true;
+                if (parameter.indices !== null)
+                    this.hasReturnArrayParameters = true;
+            }
             if (parameter.indices?.length)
                 this.error('array parameters require empty ()', parameter.t, 'unsupported-array-parameter');
             if (parameter.indices !== null) {
@@ -792,23 +1031,39 @@ class Parser {
             }
             return parameter;
         }) : [];
-        if (new Set(params.map((p) => p.name + (p.array ? '()' : ''))).size !== params.length)
+        if (new Set(params.map((p) => p.name + (p.array ? '()' : p.struct ? '{}' : ''))).size !== params.length)
             this.error('duplicate parameter', name, 'syntax');
+        // Executing DEF skips its physical record. Only a function whose
+        // complete result is on that record is safe to pass through; a
+        // multiline definition would execute its body outside a call frame.
+        const reachable = !this.mainTerminated;
+        if (reachable && (this.statementLevel !== 1 || !name.value.startsWith('FN') || !this.is('=')))
+            this.error('reachable DEF requires a single-line FN result; multiline definitions must follow an unconditional top-level END, QUIT or ERROR',
+                t, 'definition-fallthrough');
         const def = {kind: 'definition', name: name.value, params, body: [], t};
         this.context = def;
+        let isSingleLineDef = false;
         if (this.take('=')) {
             if (name.value.startsWith('PROC')) this.error('a PROC cannot return a value', name, 'type');
             def.body = [{kind: 'return', value: this.expression(), t}];
+            isSingleLineDef = this.tokens[this.i - 1].line === t.line && ['eol', 'eof'].includes(this.token.kind);
+            if (reachable && !isSingleLineDef)
+                this.error('a reachable single-line DEF FN result must end its physical line', t,
+                    'definition-fallthrough');
         } else {
             this.separators();
             def.body = this.sequence(name.value.startsWith('PROC') ? ['ENDPROC'] : ['DEF']);
-            if (name.value.startsWith('PROC')) this.expect('ENDPROC');
+            if (name.value.startsWith('PROC')) {
+                const endTok = this.expect('ENDPROC');
+                def.endLine = endTok.line;
+                def.endLineEntry = this.claimLineEntry(endTok);
+            }
         }
         this.context = null;
         if (this.definitions.some((d) => d.name === def.name))
             this.error(`duplicate definition ${def.name}`, t, 'syntax');
         this.definitions.push(def);
-        return {kind: 'noop', t};
+        return {kind: 'noop', multilineDef: !isSingleLineDef, t};
     }
     statement() {
         this.statementLevel++;
@@ -820,6 +1075,8 @@ class Parser {
     }
     parseStatement() {
         const t = this.token;
+        if (this.is('SPC') || this.is('TAB'))
+            this.error('SPC and TAB are supported only as PRINT formatting items', t, 'unsupported-print-format');
         if (t.continued && !(t.kind === 'name' || (t.kind === 'keyword' && ['PRINT', 'LET', 'TIME'].includes(t.value))))
             this.error('continued statements are limited to assignments, PRINT and PROC calls', t, 'unsupported-continuation');
         if (t.kind === 'keyword' && fileIOKeywords.has(t.value))
@@ -832,12 +1089,6 @@ class Parser {
                 'forbidden-feature'
             );
         if (this.take('DEF')) {
-            if (!this.context && !this.mainTerminated)
-                this.error(
-                    'DEF may only follow an unconditional top-level END or QUIT; execution into a definition is unsupported',
-                    t,
-                    'definition-fallthrough'
-                );
             return this.definition(t);
         }
         if (this.take('PRINT')) {
@@ -848,6 +1099,19 @@ class Parser {
                 else if (this.take(',')) items.push({kind: 'comma'});
                 else if (this.take("'")) items.push({kind: 'newline'});
                 else if (this.take('~')) items.push({kind: 'hex'});
+                else if (this.is('SPC')) {
+                    const format = this.tokens[this.i++];
+                    // SPC consumes a primary, not a complete expression. For
+                    // example SPC n+1 prints n spaces followed by the value +1.
+                    items.push({kind: 'spaces', args: [this.primary()], t: format});
+                } else if (this.is('TAB')) {
+                    const format = this.tokens[this.i++];
+                    this.expect('(');
+                    const args = [this.expression()];
+                    if (this.take(',')) args.push(this.expression());
+                    this.expect(')');
+                    items.push({kind: 'tab', args, t: format});
+                }
                 else items.push({kind: 'value', value: this.expression()});
             }
             return {kind: 'print', items, t};
@@ -870,6 +1134,10 @@ class Parser {
             return {kind: 'read', variables, t};
         }
         if (this.take('RESTORE')) {
+            if (this.take('ERROR')) {
+                this.hasErrorTrapping = true;
+                return {kind: 'restore-error', t};
+            }
             if (this.is('+'))
                 this.error('relative RESTORE is outside the compiled subset; use an absolute line expression', this.token);
             const first = this.token;
@@ -886,11 +1154,124 @@ class Parser {
             const line = this.endStatement() ? null : this.expression();
             return {kind: 'restore', line, t};
         }
+        if (this.take('ON')) {
+            if (this.take('ERROR')) {
+                this.hasErrorTrapping = true;
+                if (this.take('OFF')) return {kind: 'on-error-off', t};
+                const isLocal = !!this.take('LOCAL');
+                if (isLocal && !this.context)
+                    this.error('ON ERROR LOCAL is only valid inside PROC or FN', t, 'syntax');
+                const handler = [];
+                while (this.token.kind !== 'eol' && this.token.kind !== 'eof') {
+                    if (this.take(':')) continue;
+                    const stmt = this.statement();
+                    handler.push(stmt);
+                    if (!this.take(':')) {
+                        if (stmt.kind !== 'noop' && !this.endStatement())
+                            this.error(`unexpected ${this.token.value} after statement`, this.token, 'syntax');
+                        break;
+                    }
+                }
+                return {kind: 'on-error', isLocal, handler, t};
+            }
+            if (this.endStatement())
+                return {kind: 'vdu-bytes', bytes: [23, 1, 1, 0, 0, 0, 0, 0, 0, 0], t};
+            const selector = this.expression();
+            if (this.take('GOTO') || this.take('GOSUB')) {
+                const mode = this.tokens[this.i - 1].value === 'GOTO' ? 'goto' : 'gosub';
+                if (mode === 'gosub') this.hasGosub = true;
+                const targets = [];
+                do {
+                    targets.push(this.expression());
+                } while (this.take(','));
+                const statement = {kind: 'on-jump', mode, selector, targets, hasElse: this.is('ELSE'), t};
+                if (!statement.hasElse || this.inInlineIf) return statement;
+                const clauses = [[statement]];
+                while (this.take('ELSE')) clauses.push(this.inlineClause(true));
+                return {kind: 'inline-if', clauses, t};
+            }
+            const calls = [];
+            do {
+                const name = this.token;
+                if (name.kind !== 'name' || !name.value.startsWith('PROC'))
+                    this.error('computed ON supports GOTO, GOSUB or a list of statically named PROC calls; events remain outside the compiled subset', t);
+                this.i++;
+                const open = this.take('(');
+                if (open && (open.column !== name.column + name.value.length || this.is(')')))
+                    this.error('computed PROC arguments require adjacent nonempty parentheses; omit parentheses for a zero-argument call', open,
+                        'unsupported-on-proc-form');
+                const args = open ? this.list(')', () => this.callArgument()) : [];
+                calls.push({kind: 'procedure', name: name.value, args, endLine: this.tokens[this.i - 1].line, t: name});
+            } while (this.take(','));
+            const statement = {kind: 'on-proc', selector, calls, hasElse: this.is('ELSE'), t};
+            if (!statement.hasElse || this.inInlineIf) return statement;
+            // BBC's ELSE belongs to the physical line. Share the existing
+            // clause dispatcher so an enclosing IF or an IF inside the
+            // fallback observes the same first-ELSE and chained-ELSE rules.
+            const clauses = [[statement]];
+            while (this.take('ELSE')) clauses.push(this.inlineClause(true));
+            return {kind: 'inline-if', clauses, t};
+        }
+        if (this.take('GOTO') || this.take('GOSUB')) {
+            const kind = t.value === 'GOTO' ? 'goto' : 'gosub';
+            if (kind === 'gosub') this.hasGosub = true;
+            return {kind, target: this.expression(), t};
+        }
+        if (this.take('RETURN')) {
+            this.hasGosub = true;
+            return {kind: 'gosub-return', target: this.endStatement() ? null : this.expression(), t};
+        }
+        if (this.take('WAIT')) {
+            this.graphics(t);
+            const argument = this.endStatement() ? {kind: 'number', value: '-1', t} : this.expression();
+            return {kind: 'graphics-command', operation: 6, args: [argument], t};
+        }
+        if (this.take('SOUND') || this.take('ENVELOPE')) {
+            this.graphics(t);
+            if (t.value === 'SOUND' && this.take('OFF'))
+                return {kind: 'graphics-command', operation: 9, args: [], t};
+            const count = t.value === 'SOUND' ? 4 : 14, args = [];
+            for (let i = 0; i < count; ++i) {
+                if (i) this.expect(',');
+                args.push(this.expression());
+            }
+            return {kind: 'graphics-command', operation: t.value === 'SOUND' ? 7 : 8, args, t};
+        }
+        if (this.take('MOUSE')) {
+            this.graphics(t);
+            if (this.take('ON')) {
+                const argument = this.endStatement() ? {kind: 'number', value: '0', t} : this.expression();
+                return {kind: 'graphics-command', operation: 10, args: [argument], t};
+            }
+            if (this.take('OFF')) return {kind: 'graphics-command', operation: 11, args: [], t};
+            if (this.take('TO')) {
+                const x = this.expression();
+                this.expect(',');
+                const y = this.expression();
+                return {kind: 'graphics-command', operation: 12, args: [x, y], t};
+            }
+            const variables = [];
+            for (let i = 0; i < 3; ++i) {
+                if (i) this.expect(',');
+                const variable = this.variable();
+                if (variable.name.endsWith('$'))
+                    this.error('MOUSE destinations must be numeric variables or array elements', variable.t, 'type');
+                variables.push(variable);
+            }
+            return {kind: 'graphics-mouse', variables, t};
+        }
         if (this.take('CLS')) return {kind: 'vdu-bytes', bytes: [12], resetCol: true, t};
         if (this.take('CLG')) return {kind: 'vdu-bytes', bytes: [16], t};
         if (this.take('OFF')) return {kind: 'vdu-bytes', bytes: [23, 1, 0, 0, 0, 0, 0, 0, 0, 0], t};
         if (this.take('MODE')) return {kind: 'vdu-mode', mode: this.expression(), t};
         if (this.take('WIDTH')) return {kind: 'vdu-width', width: this.expression(), t};
+        if (this.take('COLOUR') || this.take('COLOR')) {
+            const args = [this.expression()];
+            while (this.take(',')) args.push(this.expression());
+            if (![1, 2, 4].includes(args.length))
+                this.error('COLOUR accepts one, two or four arguments in the compiled subset', t, 'arity');
+            return {kind: 'vdu-colour', args, t};
+        }
         if (this.take('GCOL')) {
             const args = [this.expression()];
             while (this.take(',')) args.push(this.expression());
@@ -987,9 +1368,14 @@ class Parser {
             return {kind: 'vdu', items, t};
         }
         if (this.take('SWAP')) {
-            const left = this.variable(false, true);
+            const left = this.variable(false, true, true);
             this.expect(',');
-            const right = this.variable(false, true);
+            const right = this.variable(false, true, true);
+            if (left.kind === 'struct-ref' || right.kind === 'struct-ref') {
+                if (left.kind !== 'struct-ref' || right.kind !== 'struct-ref')
+                    this.error('SWAP requires matching structure references', t, 'type');
+                return {kind: 'swap-struct', left, right, t};
+            }
             return {kind: 'swap', left, right, t};
         }
         if (this.take('LEFT$') || this.take('MID$') || this.take('RIGHT$')) {
@@ -1019,6 +1405,8 @@ class Parser {
             }
             const variables = [];
             do {
+                if (this.is('SPC') || this.is('TAB'))
+                    this.error('SPC and TAB are supported only as PRINT formatting items', this.token, 'unsupported-print-format');
                 variables.push(this.variable());
             } while (this.take(','));
             if (lineMode && variables.some((v) => !v.name.endsWith('$')))
@@ -1028,6 +1416,25 @@ class Parser {
         if (this.take('DIM')) {
             const variables = [];
             do {
+                const nt = this.token;
+                if (nt.kind === 'name' && !/^(PROC|FN)/.test(nt.value) && this.tokens[this.i + 1]?.value === '{') {
+                    this.hasStructs = true;
+                    this.i += 2;
+                    let indices = null;
+                    if (this.take('(')) {
+                        indices = this.list(')', () => this.expression());
+                        if (!indices.length) this.error('structure array DIM requires dimension bounds', nt, 'syntax');
+                    }
+                    if (this.take('}')) {
+                        this.expect('=');
+                        const proto = this.parseStructRef();
+                        variables.push({kind: 'struct-dim', name: nt.value, indices, fields: null, proto, t: nt});
+                    } else {
+                        const fields = this.parseStructFields();
+                        variables.push({kind: 'struct-dim', name: nt.value, indices, fields, proto: null, t: nt});
+                    }
+                    continue;
+                }
                 const v = this.variable();
                 if (!v.indices)
                     this.error(
@@ -1039,17 +1446,36 @@ class Parser {
             } while (this.take(','));
             return {kind: 'dim', variables, t};
         }
-        if (this.take('LOCAL')) {
-            if (!this.context) this.error('LOCAL is only valid inside PROC or FN', t, 'syntax');
+        if (this.take('REPORT')) {
+            this.hasErrorTrapping = true;
+            return {kind: 'report', t};
+        }
+        if (this.take('LOCAL') || this.take('PRIVATE')) {
+            const isPrivate = t.value === 'PRIVATE';
+            if (!this.context) this.error(`${t.value} is only valid inside PROC or FN`, t, 'syntax');
+            if (!isPrivate && this.take('ERROR')) {
+                this.hasErrorTrapping = true;
+                return {kind: 'local-error', t};
+            }
             const variables = [];
             do {
-                variables.push(this.variable(false, true));
+                const v = this.variable(false, true, true);
+                if (v.kind === 'struct-ref') {
+                    if (v.baseIndices || v.path.length)
+                        this.error(`${t.value} structure declarations must use plain name{}`, v.t, 'syntax');
+                    variables.push({kind: 'struct-var', name: v.base, indices: null, t: v.t});
+                } else {
+                    if (v.kind === 'struct-member')
+                        this.error(`${t.value} cannot bind a structure member`, v.t, 'syntax');
+                    variables.push(v);
+                }
             } while (this.take(','));
             if (variables.some((v) => v.indices?.length))
-                this.error('LOCAL array declarations must use empty ()', t, 'syntax');
+                this.error(`${t.value} array declarations must use empty (); array-element bindings are outside the compiled subset`, t, 'syntax');
             for (const variable of variables)
                 if (variable.indices !== null) this.localizedArrays.add(variable.name);
-            return {kind: 'local', variables, t};
+            if (isPrivate) this.hasPrivateBindings = true;
+            return {kind: isPrivate ? 'private' : 'local', variables, t};
         }
         if (this.take('IF')) {
             const condition = this.expression();
@@ -1066,14 +1492,17 @@ class Parser {
                 this.blockIfDepth++;
                 try {
                     const yes = this.sequence(['ELSE', 'ENDIF']);
-                    const no = this.take('ELSE') ? this.sequence(['ENDIF']) : [];
-                    this.expect('ENDIF');
+                    const elseTok = this.take('ELSE');
+                    const elseLineEntry = this.claimLineEntry(elseTok);
+                    const no = elseTok ? this.sequence(['ENDIF']) : [];
+                    const endifTok = this.expect('ENDIF');
+                    const endifLineEntry = this.claimLineEntry(endifTok);
                     // A literal space or tab after THEN means an empty
                     // single-line clause in BBCSDL. The next record executes
                     // regardless of the condition; an eventual ELSE skips to
                     // the paired ENDIF. Retain our structural pairing while
                     // preserving this physical-record distinction.
-                    return {kind: 'if', condition, yes, no, physicalEmptyThen, t};
+                    return {kind: 'if', condition, yes, no, physicalEmptyThen, elseLineEntry, endifLineEntry, t};
                 } finally {
                     this.inInlineIf = prevInline;
                     this.blockIfDepth--;
@@ -1096,13 +1525,15 @@ class Parser {
             const step = this.take('STEP') ? this.expression() : {kind: 'number', value: '1', t};
             const body = this.sequence(['NEXT']);
             let next,
-                nextLine;
+                nextLine,
+                nextLineEntry;
             if (this.pendingNext?.length) {
                 next = this.pendingNext.shift();
                 nextLine = next.t.line;
             } else {
                 const nextToken = this.expect('NEXT');
                 nextLine = nextToken.line;
+                nextLineEntry = this.claimLineEntry(nextToken);
                 if (this.token.kind === 'name') {
                     const names = [];
                     do {
@@ -1114,18 +1545,18 @@ class Parser {
             }
             if (next && (next.name !== variable.name || next.indices))
                 this.error(`NEXT must match ${variable.name}`, next.t, 'syntax');
-            return {kind: 'for', variable, start, end, step, nextLine, body, t};
+            return {kind: 'for', variable, start, end, step, nextLine, nextLineEntry, body, t};
         }
         if (this.take('WHILE')) {
             const condition = this.expression(),
                 body = this.sequence(['ENDWHILE']);
-            this.expect('ENDWHILE');
-            return {kind: 'while', condition, body, t};
+            const endwhileTok = this.expect('ENDWHILE');
+            return {kind: 'while', condition, body, endwhileLineEntry: this.claimLineEntry(endwhileTok), t};
         }
         if (this.take('REPEAT')) {
             const body = this.sequence(['UNTIL']);
             const until = this.expect('UNTIL');
-            return {kind: 'repeat', condition: this.expression(), untilLine: until.line, body, t};
+            return {kind: 'repeat', condition: this.expression(), untilLine: until.line, untilLineEntry: this.claimLineEntry(until), body, t};
         }
         if (this.take('CASE')) {
             const value = this.expression();
@@ -1142,8 +1573,8 @@ class Parser {
                 branches.push({values, body});
             }
             if (this.take('OTHERWISE')) otherwise = this.sequence(['ENDCASE']);
-            this.expect('ENDCASE');
-            return {kind: 'case', value, branches, otherwise, t};
+            const endcaseTok = this.expect('ENDCASE');
+            return {kind: 'case', value, branches, otherwise, endcaseLineEntry: this.claimLineEntry(endcaseTok), t};
         }
         if (this.take('EXIT')) {
             const loop = this.token.value;
@@ -1179,6 +1610,7 @@ class Parser {
         if (this.take('ERROR')) {
             const code = this.expression();
             this.expect(',');
+            if (!this.context && this.statementLevel === 1) this.mainTerminated = true;
             return {kind: 'error', code, value: this.expression(), t};
         }
         if (t.kind === 'name' && t.value.startsWith('PROC')) {
@@ -1186,9 +1618,18 @@ class Parser {
             const args = this.take('(') ? this.list(')', () => this.callArgument()) : [];
             return {kind: 'procedure', name: t.value, args, endLine: this.tokens[this.i - 1].line, t};
         }
+        if (this.inInlineIf && t.kind === 'number' && /^\d+$/.test(t.value)) {
+            this.i++;
+            return {kind: 'goto', target: {kind: 'number', value: t.value, t}, t};
+        }
         this.take('LET');
         if (this.token.kind === 'name' || this.is('TIME')) {
-            const variable = this.variable(true, true);
+            const variable = this.variable(true, true, true);
+            if (variable.kind === 'struct-ref') {
+                this.expect('=');
+                const source = this.parseStructRef();
+                return {kind: 'struct-assign', target: variable, source, t};
+            }
             let op = null;
             if (variable.kind === 'time') {
                 if (!this.take('=')) this.error('expected an assignment operator', this.token, 'syntax');
@@ -1204,24 +1645,7 @@ class Parser {
             if (variable.name?.endsWith('$') && op !== '=' && op !== '+=')
                 this.error('only = and += are valid for string assignment', t, 'type');
             if (variable.indices?.length === 0) {
-                if (op !== '=')
-                    this.error('whole-array compound assignment is outside the compiled subset', t, 'unsupported-array-initializer');
-                // BBC's first item has array-expression grammar: evaluating
-                // it as a normal scalar expression changes integer rounding
-                // and bare FN lookup. Accept one primary, with full scalar
-                // expressions available inside parentheses. Later comma
-                // items have ordinary scalar expression grammar.
-                let first = this.primary(true);
-                if (this.token.continuedBefore) first = {...first, afterLine: this.token.line};
-                if (!this.endStatement() && !this.is(','))
-                    this.error('parenthesize the first scalar array initializer expression; array arithmetic is outside the compiled subset', this.token, 'unsupported-array-initializer');
-                const values = [first], commas = [];
-                let comma;
-                while ((comma = this.take(','))) {
-                    commas.push(comma);
-                    values.push(this.expression());
-                }
-                return {kind: 'array-assign', variable, values, commas, t};
+                return this.arrayAssignment(variable, op, t);
             }
             return {kind: 'assign', variable, op, value: this.expression(), t};
         }
@@ -1320,12 +1744,16 @@ class Generator {
         this.numericProfile = numericProfile;
         this.variables = new Map();
         this.arrays = new Map();
+        this.structs = new Map();
+        this.structArrays = new Map();
+        this.privateSites = [];
         this.serial = 0;
         this.lines = [];
         this.indent = 0;
         this.loops = [];
         this.caseValues = [];
         this.definition = null;
+        this.frameInfo = null;
     }
     error(message, t, code = 'unsupported-syntax') {
         throw new CompileError(message, t, this.prepared.filename, code);
@@ -1375,10 +1803,10 @@ class Generator {
     mayWriteString(node, seen = new Set()) {
         if (!node || typeof node !== 'object') return false;
         if (Array.isArray(node)) return node.some(value => this.mayWriteString(value, seen));
-        const writes = ['assign', 'array-assign'].includes(node.kind) ? [node.variable]
+        const writes = ['assign', 'array-assign', 'array-expression-assign'].includes(node.kind) ? [node.variable]
             : node.kind === 'slice-assign' ? [node.target]
             : node.kind === 'swap' ? [node.left, node.right]
-            : ['local', 'dim', 'read', 'input'].includes(node.kind) ? node.variables : [];
+            : ['local', 'private', 'dim', 'read', 'input'].includes(node.kind) ? node.variables : [];
         if (writes.some(variable => variable?.name?.endsWith('$'))) return true;
         if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
             const definition = this.parser.definitions.find(def => def.name === node.name);
@@ -1392,6 +1820,29 @@ class Generator {
         }
         return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteString(value, seen));
     }
+    mayWriteScalar(node, name, seen = new Set()) {
+        if (!node || typeof node !== 'object') return false;
+        if (Array.isArray(node)) return node.some(value => this.mayWriteScalar(value, name, seen));
+        const same = variable => variable?.name === name && variable.indices === null;
+        const writes = ['assign', 'array-assign', 'array-expression-assign'].includes(node.kind) ? [node.variable]
+            : node.kind === 'slice-assign' ? [node.target]
+            : node.kind === 'swap' ? [node.left, node.right]
+            : ['local', 'private', 'read', 'input', 'graphics-mouse'].includes(node.kind) ? node.variables : [];
+        if (writes.some(same)) return true;
+        if (['call', 'procedure'].includes(node.kind) && !seen.has(node.name)) {
+            const definition = this.parser.definitions.find(def => def.name === node.name);
+            if (definition) {
+                // Binding and RETURN copyback can also change a dynamically
+                // visible name. Follow known helper calls conservatively.
+                if (definition.params.some((parameter, index) => same(parameter) ||
+                    (parameter.returnParameter && same(node.args[index])))) return true;
+                const next = new Set(seen);
+                next.add(node.name);
+                if (this.mayWriteScalar(definition.body, name, next)) return true;
+            }
+        }
+        return Object.entries(node).some(([key, value]) => key !== 't' && this.mayWriteScalar(value, name, seen));
+    }
     numeric(value) {
         const v = this.expression(value);
         const n = this.fresh('n');
@@ -1399,7 +1850,87 @@ class Generator {
         this.emit(`cb_release(${v});`);
         return n;
     }
-    pointer(variable) {
+    structName(name) {
+        if (!this.structs.has(name)) this.structs.set(name, `cb_s_${this.structs.size}`);
+        return this.structs.get(name);
+    }
+    structArrayName(name) {
+        if (!this.structArrays.has(name)) this.structArrays.set(name, `cb_sa_${this.structArrays.size}`);
+        return this.structArrays.get(name);
+    }
+    structSlotPtr(ref) {
+        let slot;
+        if (ref.baseIndices) {
+            const sa = this.structArrayName(ref.base);
+            const idxNames = ref.baseIndices.map(expr => {
+                const v = this.expression(expr), n = this.fresh('sidx');
+                this.emit(`int32_t ${n} = cb_as_int32(${v}); cb_release(${v});`);
+                return n;
+            });
+            const arr = this.fresh('sidxs');
+            this.emit(`int32_t ${arr}[] = {${idxNames.join(', ')}};`);
+            slot = this.fresh('sslot');
+            this.emit(`cb_struct **${slot} = cb_struct_array_at(&${sa}, ${idxNames.length}u, ${arr});`);
+        } else {
+            const sn = this.structName(ref.base);
+            slot = this.fresh('sslot');
+            this.emit(`cb_struct **${slot} = &${sn}.ptr;`);
+        }
+        for (const step of ref.path) {
+            const next = this.fresh('sslot');
+            this.emit(`cb_struct **${next} = cb_struct_field_sub(*${slot}, ${cstring(step)});`);
+            slot = next;
+        }
+        return slot;
+    }
+    emitStructBuild(fields, proto) {
+        if (proto) {
+            const pslot = this.structSlotPtr(proto);
+            const out = this.fresh('struct');
+            this.emit(`cb_struct *${out} = cb_struct_clone_zero(*${pslot});`);
+            return out;
+        }
+        const out = this.fresh('struct');
+        this.emit(`cb_struct *${out} = cb_struct_new(${fields.length}u);`);
+        fields.forEach((f, idx) => {
+            if (f.kind === 'scalar') {
+                this.emit(`cb_struct_init_scalar(${out}, ${idx}u, ${cstring(f.name)}, ${f.varKind});`);
+            } else if (f.kind === 'array') {
+                const bnames = f.bounds.map(x => {
+                    const v = this.expression(x), b = this.fresh('bound');
+                    this.emit(`int32_t ${b} = cb_dimension_bound(${v});`);
+                    return b;
+                });
+                const bArr = this.fresh('bounds');
+                this.emit(`int32_t ${bArr}[] = {${bnames.join(', ')}};`);
+                this.emit(`cb_struct_init_array(${out}, ${idx}u, ${cstring(f.name)}, ${f.varKind}, ${bnames.length}u, ${bArr});`);
+            } else if (f.kind === 'substruct') {
+                const sub = this.emitStructBuild(f.fields, f.proto);
+                this.emit(`cb_struct_init_sub(${out}, ${idx}u, ${cstring(f.name)}, ${sub});`);
+            }
+        });
+        return out;
+    }
+    pointer(variable, owners = null) {
+        if (variable.kind === 'struct-member') {
+            const slot = this.structSlotPtr(variable);
+            if (variable.indices === null) {
+                const p = this.fresh('sfield');
+                this.emit(`cb_var *${p} = cb_struct_field_var(*${slot}, ${cstring(variable.field)});`);
+                return p;
+            }
+            const arr = this.fresh('sarr'), index = this.fresh('index');
+            this.emit(`cb_array *${arr} = cb_struct_field_array(*${slot}, ${cstring(variable.field)});`);
+            this.emit(`size_t ${index} = 0;`);
+            variable.indices.forEach((expression, dimension) => {
+                this.emit(`cb_index_dimension(${arr}, ${dimension});`);
+                const value = this.expression(expression);
+                this.emit(`${index} = cb_index(${arr}, ${dimension}, ${index}, ${value});`);
+            });
+            const p = this.fresh('element');
+            this.emit(`cb_var *${p} = cb_element(${arr}, ${variable.indices.length}, ${index});`);
+            return p;
+        }
         const name = this.name(variable);
         if (variable.indices === null) return `&${name}`;
         if (!variable.indices.length) this.error('whole-array value is unsupported', variable.t);
@@ -1407,6 +1938,10 @@ class Generator {
         // SWAP global arrays; its caller still addresses the original storage.
         const arr = this.fresh('array'), index = this.fresh('index');
         this.emit(`cb_array ${arr} = cb_array_snapshot(&${name});`);
+        if (owners) {
+            this.emit(`${arr} = cb_copy_array(&${arr});`);
+            owners.push(arr);
+        }
         this.emit(`size_t ${index} = 0;`);
         variable.indices.forEach((expression, dimension) => {
             // The interpreter stops before evaluating an extra dimension or
@@ -1418,6 +1953,30 @@ class Generator {
         const p = this.fresh('element');
         this.emit(`cb_var *${p} = cb_element(&${arr}, ${variable.indices.length}, ${index});`);
         return p;
+    }
+    graphicsRequest(operation, args, resultCount, t, endLine = t.line) {
+        // Each expression is evaluated and converted before the following
+        // expression. The request starts only after all conversions succeed.
+        const arguments_ = this.fresh('graphics_args'), results = this.fresh('graphics_results');
+        if (args.length) this.emit(`int32_t ${arguments_}[${args.length}];`);
+        if (resultCount) this.emit(`int32_t ${results}[${resultCount}] = {0};`);
+        args.forEach((argument, index) => {
+            const value = this.expression(argument), converted = this.fresh('graphics_arg');
+            this.emit(`int32_t ${converted} = cb_as_int32(${value});`);
+            this.emit(`cb_release(${value});`);
+            // SOUND and ENVELOPE store narrowed values during their original
+            // left-to-right argument walk. Keep signed conversions defined.
+            if (operation === 7 && index === 0)
+                this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 65535u); if (${converted} > 32767) ${converted} -= 65536;`);
+            else if (operation === 8 || (operation === 7 && index === 1))
+                this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 255u); if (${converted} > 127) ${converted} -= 256;`);
+            else if (operation === 7)
+                this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 255u);`);
+            this.emit(`${arguments_}[${index}] = ${converted};`);
+        });
+        this.emit(`cb_line = ${this.parser.hasContinuations ? endLine : t.line};`);
+        this.emit(`cb_platform_graphics_request(${operation}, ${args.length ? arguments_ : 'NULL'}, ${args.length}, ${resultCount ? results : 'NULL'}, ${resultCount});`);
+        return results;
     }
     expression(e) {
         if (this.parser.hasContinuations) this.emit(`cb_line = ${e.t.line};`);
@@ -1440,6 +1999,12 @@ class Generator {
                 return this.temp(
                     `cb_string_value((const unsigned char *)${cstring(e.value)}, ${e.value.length})`
                 );
+            case 'err-code':
+                return this.temp('cb_integer_value(cb_err_code)');
+            case 'err-line':
+                return this.temp('cb_integer_value(cb_err_line)');
+            case 'report-string':
+                return this.temp('cb_report_string()');
             case 'constant':
                 return this.temp(
                     e.value === 'TIME'
@@ -1452,8 +2017,35 @@ class Generator {
                           ? 'cb_number_value(3.141592653589793238462643383279502884L)'
                           : `cb_integer_value(${e.value === 'TRUE' ? '-1' : '0'})`
                 );
+            case 'struct-member':
+                return this.temp(`cb_get(${this.pointer(e)})`);
             case 'variable':
                 return this.temp(`cb_get(${this.pointer(e)})`);
+            case 'graphics-value': {
+                const result = this.graphicsRequest(e.operation, e.args, 1, e.t, e.endLine);
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+                if (!e.name.endsWith('$')) return this.temp(`cb_integer_value(${result}[0])`);
+                if (e.operation === 15) {
+                    const buf = this.fresh('screen_bytes'), len = this.fresh('screen_len'), packed = this.fresh('screen_packed');
+                    this.emit(`unsigned char ${buf}[4]; size_t ${len} = 0;`);
+                    this.emit(`if (${result}[0] >= 0) { uint32_t ${packed} = (uint32_t)${result}[0]; while (${len} < 4u && (${packed} & 255u)) { ${buf}[${len}++] = (unsigned char)(${packed} & 255u); ${packed} >>= 8; } }`);
+                    return this.temp(`cb_string_value(${buf}, ${len})`);
+                }
+                const byte = this.fresh('graphics_key');
+                this.emit(`unsigned char ${byte} = (unsigned char)${result}[0];`);
+                return this.temp(`cb_string_value(&${byte}, ${e.operation === 3 ? `${result}[0] == -1 ? 0u : 1u` : '1u'})`);
+            }
+            case 'graphics-width': {
+                const value = this.expression(e.text);
+                const text = this.fresh('width_text'), results = this.fresh('graphics_results');
+                this.emit(`cb_string *${text} = cb_text(${value});`);
+                this.emit(`if (${text}->length > 65536u) cb_fail("WIDTH string exceeds 65536-byte graphics host limit");`);
+                this.emit(`int32_t ${results}[1] = {0};`);
+                this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
+                this.emit(`cb_platform_graphics_request(16, (const int32_t *)(const void *)(${text}->length ? ${text}->data : (const unsigned char *)""), (int32_t)${text}->length, ${results}, 1);`);
+                this.emit(`cb_release(${value});`);
+                return this.temp(`cb_integer_value(${results}[0])`);
+            }
             case 'array-query': {
                 const array = this.fresh('array'), name = this.name(e.variable);
                 if (this.parser.hasContinuations) {
@@ -1478,7 +2070,8 @@ class Generator {
                     this.emit(`cb_line = ${e.endLine};`);
                 }
                 this.emit(`cb_array ${array} = cb_array_snapshot(&${name});`);
-                return this.temp(`cb_array_sum(&${array}, ${e.name === 'SUMLEN' ? 1 : 0})`);
+                return this.temp(e.name === 'MOD' ? `cb_array_norm(&${array})`
+                    : `cb_array_sum(&${array}, ${e.name === 'SUMLEN' ? 1 : 0})`);
             }
             case 'unary': {
                 const v = this.expression(e.value);
@@ -1539,21 +2132,63 @@ class Generator {
         if (!def && !builtin) this.error(`undefined ${e.name}`, e.t, 'undefined-procedure');
         const count = def ? def.params.length : builtin[0];
         if (e.args.length !== count) this.error(`${e.name} expects ${count} argument(s)`, e.t, 'arity');
+        const hasReturns = def?.params.some(parameter => parameter.returnParameter);
+        if (hasReturns) {
+            // BBCSDL diagnoses moved formal strings but preserves in-place
+            // edits of their saved allocation. Value-owned compiled strings
+            // cannot reproduce that pointer-sensitive distinction. Refuse
+            // these calls explicitly, while allowing side effects on other
+            // strings (including the already captured actual destination).
+            const strings = def.params.filter(parameter => !parameter.array && parameter.name.endsWith('$'));
+            for (const argument of e.args) if (strings.some(parameter => this.mayWriteScalar(argument, parameter.name)))
+                this.error('argument-side mutation of a scalar string formal in a RETURN call is outside the compiled subset',
+                    argument.t, 'unsupported-return-string-side-effect');
+        }
+        const returned = new Map(), owners = [];
         let scope;
         if (def) {
             scope = this.fresh('parameters');
             this.emit(`cb_scope_record *${scope} = NULL;`);
-            for (const parameter of def.params)
-                this.emit(`${parameter.array ? 'cb_capture_array' : 'cb_capture'}(&${scope}, &${this.name(parameter)});`);
+            for (const parameter of def.params) {
+                if (parameter.struct) {
+                    this.emit(`cb_capture_struct(&${scope}, &${this.structName(parameter.name)});`);
+                    continue;
+                }
+                const name = this.name(parameter);
+                // Formal discovery creates scalar bindings before any actual
+                // is resolved. This matters for previously undefined RETURN
+                // destinations, including crossed actual/formal names.
+                if (hasReturns && !parameter.array) this.emit(`cb_ensure(&${name});`);
+                this.emit(`${parameter.array ? 'cb_capture_array' : 'cb_capture'}(&${scope}, &${name});`);
+            }
         }
         const values = e.args.map((argument, index) => {
             const parameter = def?.params[index];
+            if (parameter?.struct) {
+                if (argument.kind !== 'struct-ref')
+                    this.error('structure parameters require a structure reference argument', argument.t, 'type');
+                const slot = this.structSlotPtr(argument);
+                const value = this.fresh('argument');
+                this.emit(`if (!*${slot}) cb_fail("Unknown structure");`);
+                this.emit(`cb_struct *${value} = cb_struct_retain(*${slot});`);
+                return value;
+            }
+            if (argument.kind === 'struct-ref')
+                this.error('structure arguments require a structure parameter', argument.t, 'type');
             if (parameter?.array) {
                 if (argument.kind !== 'array-ref')
                     this.error('array parameters require a named whole-array argument', argument.t, 'unsupported-array-argument');
+                if (parameter.returnParameter && variableKind(parameter.name) !== variableKind(argument.name))
+                    this.error('RETURN array parameters require exactly matching element types; raw descriptor reinterpretation is outside the compiled subset',
+                        argument.t, 'unsupported-return-array-type');
                 if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
                 const value = this.fresh('argument');
-                this.emit(`cb_array ${value} = cb_array_argument(&${this.name(argument)});`);
+                if (parameter.returnParameter) {
+                    const target = this.fresh('return_target');
+                    this.emit(`cb_array *${target} = &${this.name(argument)};`);
+                    this.emit(`cb_array ${value} = cb_return_array_argument(${target});`);
+                    returned.set(index, target);
+                } else this.emit(`cb_array ${value} = cb_array_argument(&${this.name(argument)});`);
                 if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.endLine};`);
                 if (variableKind(parameter.name) !== variableKind(argument.name))
                     this.emit('cb_fail("type mismatch in array argument");');
@@ -1561,24 +2196,237 @@ class Generator {
             }
             if (argument.kind === 'array-ref')
                 this.error('whole arrays require an array parameter', argument.t, 'unsupported-array-argument');
-            const value = this.expression(argument);
+            let value;
+            if (parameter?.returnParameter) {
+                if (argument.kind !== 'variable' || !argument.callLvalue)
+                    this.error('RETURN parameters require an unparenthesized scalar variable or array element',
+                        argument.t, 'unsupported-return-argument');
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
+                const pointer = this.pointer(argument, owners), target = this.fresh('return_target');
+                this.emit(`cb_var *${target} = ${pointer};`);
+                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.callEndLine};`);
+                this.emit(`cb_ensure(${target});`);
+                value = this.temp(`cb_get(${target})`);
+                returned.set(index, target);
+            } else value = this.expression(argument);
             // The reference checks scalar argument types during evaluation,
             // before later array or scalar arguments can have side effects.
             if (parameter) this.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value});`);
             return value;
         });
         if (def && this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
-        const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...values] : values).join(', ')})`;
+        const arguments_ = values.flatMap((value, index) => returned.has(index) ? [value, returned.get(index)] : [value]);
+        const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...arguments_] : values).join(', ')})`;
         if (e.kind === 'procedure') {
             this.emit(`${call};`);
+            for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
             return null;
         }
         const result = this.temp(call);
+        for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
         this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
         return result;
     }
+    analyzeFrame(body, def = null) {
+        const frameId = ++this.serial;
+        const lines = new Map(), hoisted = [], errFrames = [], jumps = [];
+        let hasLineJumps = false, hasGosub = false, hasDynamicJump = false;
+        const registerLine = (lineEntry, forStack, caseStack) => {
+            if (lineEntry !== undefined && !lines.has(lineEntry))
+                lines.set(lineEntry, {forStack: [...forStack], caseStack: [...caseStack]});
+        };
+        const walk = (nodes, forStack, caseStack) => {
+            for (const s of nodes) {
+                if (!s) continue;
+                if (!s.multilineDef) registerLine(s.lineEntry, forStack, caseStack);
+                if (s.kind === 'goto' || s.kind === 'gosub' || (s.kind === 'gosub-return' && s.target)) {
+                    hasLineJumps = true;
+                    if (s.kind !== 'goto') hasGosub = true;
+                    jumps.push({target: s.target, forStack: [...forStack], caseStack: [...caseStack]});
+                } else if (s.kind === 'gosub-return') {
+                    hasLineJumps = true;
+                    hasGosub = true;
+                } else if (s.kind === 'on-error') {
+                    s._errFrame = this.fresh('ef');
+                    errFrames.push(s._errFrame);
+                    walk(s.handler, forStack, caseStack);
+                } else if (s.kind === 'on-jump') {
+                    hasLineJumps = true;
+                    if (s.mode === 'gosub') hasGosub = true;
+                    for (const target of s.targets)
+                        jumps.push({target, forStack: [...forStack], caseStack: [...caseStack]});
+                } else if (s.kind === 'if') {
+                    walk(s.yes, forStack, caseStack);
+                    walk(s.no, forStack, caseStack);
+                    registerLine(s.elseLineEntry, forStack, caseStack);
+                    registerLine(s.endifLineEntry, forStack, caseStack);
+                } else if (s.kind === 'inline-if') {
+                    for (const clause of s.clauses) walk(clause, forStack, caseStack);
+                } else if (s.kind === 'for') {
+                    s._forId = ++this.serial;
+                    s._forEnd = this.fresh('for_end');
+                    s._forStep = this.fresh('for_step');
+                    const innerFor = [...forStack, s._forId];
+                    walk(s.body, innerFor, caseStack);
+                    registerLine(s.nextLineEntry, innerFor, caseStack);
+                    hoisted.push(`cb_value ${s._forEnd} = {0}, ${s._forStep} = {0};`);
+                } else if (s.kind === 'while') {
+                    walk(s.body, forStack, caseStack);
+                    registerLine(s.endwhileLineEntry, forStack, caseStack);
+                } else if (s.kind === 'repeat') {
+                    walk(s.body, forStack, caseStack);
+                    registerLine(s.untilLineEntry, forStack, caseStack);
+                } else if (s.kind === 'case') {
+                    s._caseId = ++this.serial;
+                    s._caseSlot = this.fresh('case_val');
+                    s._caseMatched = this.fresh('case_matched');
+                    const innerCase = [...caseStack, {id: s._caseId, slot: s._caseSlot}];
+                    for (const branch of s.branches) walk(branch.body, forStack, innerCase);
+                    walk(s.otherwise, forStack, innerCase);
+                    registerLine(s.endcaseLineEntry, forStack, innerCase);
+                    hoisted.push(`cb_value ${s._caseSlot} = {0}; int ${s._caseMatched} = 0;`);
+                }
+            }
+        };
+        walk(body, [], []);
+        if (def?.endLineEntry !== undefined) registerLine(def.endLineEntry, [], []);
+        const targets = new Set(), dynamicTargets = [];
+        if (hasLineJumps) {
+            for (const jump of jumps) {
+                const lit = literalInteger(jump.target);
+                if (lit !== null) {
+                    const num = Number(BigInt.asIntN(32, lit));
+                    const dst = lines.get(num);
+                    if (!dst) {
+                        if (this.prepared.sourceMap[num] !== undefined)
+                            this.error('cannot jump across PROC/FN boundaries or into the middle of a continued line', jump.target.t, 'unsupported-jump');
+                        this.error(`target BASIC line ${num} does not exist`, jump.target.t, 'no-such-line');
+                    }
+                    if (dst.forStack.some(id => !jump.forStack.includes(id)) ||
+                        dst.caseStack.some(item => !jump.caseStack.some(c => c.id === item.id)))
+                        this.error('jumping into the interior of a FOR or CASE block is outside the compiled subset', jump.target.t, 'unsupported-jump');
+                    targets.add(num);
+                } else {
+                    hasDynamicJump = true;
+                }
+            }
+            if (hasDynamicJump) {
+                for (const [lineNum, info] of lines.entries()) {
+                    if (!info.forStack.length && !info.caseStack.length) {
+                        targets.add(lineNum);
+                        dynamicTargets.push(lineNum);
+                    }
+                }
+            }
+        }
+        return {frameId, lines, targets, dynamicTargets, hasLineJumps, hasGosub, hasDynamicJump, hoisted, errFrames, gosubReturns: []};
+    }
+    emitLineLabel(lineEntry) {
+        if (lineEntry !== undefined && this.frameInfo?.targets.has(lineEntry))
+            this.emit(`cb_line_${this.frameInfo.frameId}_${lineEntry}:;`);
+    }
+    releaseExitedCases(keepIds = new Set()) {
+        for (const item of this.caseValues) {
+            if (item.id !== undefined && keepIds.has(item.id)) continue;
+            this.emit(`cb_release(${item.name});`);
+            if (item.hoisted) this.emit(`memset(&${item.name}, 0, sizeof ${item.name});`);
+        }
+    }
+    emitJumpTo(targetExpr, preEvaluatedVar = null) {
+        const lit = literalInteger(targetExpr);
+        if (lit !== null) {
+            const num = Number(BigInt.asIntN(32, lit));
+            const dst = this.frameInfo.lines.get(num);
+            const keep = new Set(dst.caseStack.map(c => c.id));
+            this.releaseExitedCases(keep);
+            this.emit(`goto cb_line_${this.frameInfo.frameId}_${num};`);
+            return;
+        }
+        let lineVar = preEvaluatedVar;
+        if (!lineVar) {
+            const v = this.expression(targetExpr);
+            lineVar = this.fresh('jump_line');
+            this.emit(`int32_t ${lineVar} = cb_as_int32(${v}); cb_release(${v});`);
+        }
+        this.releaseExitedCases();
+        this.emit(`cb_jump_target_${this.frameInfo.frameId} = ${lineVar};`);
+        this.emit(`goto cb_jump_dispatch_${this.frameInfo.frameId};`);
+    }
+    emitGosubTo(targetExpr) {
+        const lit = literalInteger(targetExpr);
+        let lineVar = null;
+        if (lit === null) {
+            const v = this.expression(targetExpr);
+            lineVar = this.fresh('jump_line');
+            this.emit(`int32_t ${lineVar} = cb_as_int32(${v}); cb_release(${v});`);
+        }
+        const retId = this.frameInfo.gosubReturns.length + 1;
+        const retLabel = `cb_gosub_ret_${this.frameInfo.frameId}_${retId}`;
+        this.frameInfo.gosubReturns.push(retLabel);
+        this.emit(`cb_gosub_push(&cb_gosubs, ${retId}u);`);
+        this.emitJumpTo(targetExpr, lineVar);
+        this.emit(`${retLabel}:;`);
+    }
+    emitFrameDispatchers() {
+        const info = this.frameInfo;
+        if (!info?.hasLineJumps) return;
+        if (info.hasGosub) {
+            this.emit('if (0) {');
+            this.indent++;
+            this.emit(`cb_gosub_dispatch_${info.frameId}:;`);
+            this.emit('switch (cb_gosub_pop(&cb_gosubs)) {');
+            this.indent++;
+            info.gosubReturns.forEach((label, index) => this.emit(`case ${index + 1}u: goto ${label};`));
+            this.emit('default: cb_fail("Not in a subroutine");');
+            this.indent--;
+            this.emit('}');
+            this.indent--;
+            this.emit('}');
+        }
+        if (info.hasDynamicJump) {
+            this.emit('if (0) {');
+            this.indent++;
+            this.emit(`cb_jump_dispatch_${info.frameId}:;`);
+            this.emit(`switch (cb_jump_target_${info.frameId}) {`);
+            this.indent++;
+            for (const num of info.dynamicTargets)
+                this.emit(`case ${num}: goto cb_line_${info.frameId}_${num};`);
+            this.emit('default: cb_fail("No such line");');
+            this.indent--;
+            this.emit('}');
+            this.indent--;
+            this.emit('}');
+        }
+    }
+    restoreCall() {
+        const parameters = this.definition?.params ?? [];
+        const returned = parameters.map((parameter, index) => ({parameter, index}))
+            .filter(({parameter}) => parameter.returnParameter);
+        if (returned.length) {
+            // LOCALs declared by the body expire before RETURN values are
+            // read. Stage every value before copyback so crossed names and
+            // duplicate destinations cannot alter a later source value.
+            this.emit('cb_restore_to(&cb_scope, cb_parameter_scope);');
+            const values = returned.map(({parameter, index}) => {
+                const name = this.name(parameter);
+                if (parameter.array) {
+                    const value = this.fresh('return_array');
+                    this.emit(`cb_array ${value} = cb_copy_array(&${name});`);
+                    return {index, value, array: true};
+                }
+                return {index, value: this.temp(`cb_get(&${name})`)};
+            });
+            for (const {index, value, array} of values.reverse())
+                this.emit(`${array ? 'cb_bind_array' : 'cb_set'}(cb_return_${index}, ${value});`);
+        }
+        this.emit('cb_restore(&cb_scope);');
+        if (this.frameInfo?.hasGosub) this.emit('cb_gosub_free(&cb_gosubs);');
+        if (this.parser.hasErrorTrapping) this.emit('cb_err_exit_call(&cb_cf);');
+    }
     block(body) {
         for (const s of body) {
+            if (s.kind === 'noop' && !(s.lineEntry !== undefined && this.frameInfo?.targets.has(s.lineEntry)))
+                continue;
             // Reuse temporary storage between BASIC statements, especially on AVR.
             this.emit('{');
             this.indent++;
@@ -1588,10 +2436,27 @@ class Generator {
         }
     }
     statement(s) {
+        this.emitLineLabel(s.lineEntry);
         this.emit(`cb_line = ${s.t.line};`);
+        if (this.parser.hasErrorTrapping && s.t.basicLine !== undefined)
+            this.emit(`cb_basic_line = ${s.t.basicLine};`);
         switch (s.kind) {
             case 'noop':
                 break;
+            case 'graphics-command':
+                this.graphicsRequest(s.operation, s.args, 0, s.t);
+                break;
+            case 'graphics-mouse': {
+                // The pinned host samples before resolving the first target.
+                // Assign sequentially: an earlier destination may be an index
+                // used when the following destination is resolved.
+                const result = this.graphicsRequest(5, [], 3, s.t);
+                s.variables.forEach((variable, index) => {
+                    const pointer = this.pointer(variable);
+                    this.emit(`cb_set(${pointer}, cb_integer_value(${result}[${index}]));`);
+                });
+                break;
+            }
             case 'assign': {
                 const time = s.variable.kind === 'time';
                 const p = time ? null : this.pointer(s.variable);
@@ -1626,6 +2491,48 @@ class Generator {
                 }
                 break;
             }
+            case 'array-expression-assign': {
+                const array = this.fresh('array'), values = this.fresh('array_values');
+                this.emit(`cb_array ${array} = cb_copy_array(&${this.name(s.variable)});`);
+                this.emit(`cb_var *${values} = cb_array_expression_start(&${array});`);
+                for (const operation of s.operations) {
+                    if (operation.op === '.') {
+                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.left.t.line};`);
+                        const lhs = this.fresh('array_lhs'), rhs = this.fresh('array_rhs');
+                        this.emit(`cb_array ${lhs} = cb_array_snapshot(&${this.name(operation.left)});`);
+                        this.emit(`cb_array ${rhs} = cb_array_snapshot(&${this.name(operation.right)});`);
+                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.endLine};`);
+                        this.emit(`cb_array_expression_dot(&${array}, ${values}, &${lhs}, &${rhs});`);
+                    } else if (operation.array) {
+                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.array.t.line};`);
+                        const rhs = this.fresh('array_rhs');
+                        this.emit(`cb_array ${rhs} = cb_array_snapshot(&${this.name(operation.array)});`);
+                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.endLine};`);
+                        this.emit(`cb_array_expression_array(&${array}, ${values}, &${rhs}, ${cstring(operation.op)});`);
+                    } else {
+                        const value = this.expression(operation.value);
+                        this.emit(`cb_array_expression_scalar(&${array}, ${values}, ${value}, ${cstring(operation.op)}, ${operation.firstOnly ? 1 : 0});`);
+                    }
+                }
+                s.values.forEach((value, index) => {
+                    this.emit(`if (${index + 1}u < ${array}.count) {`);
+                    this.indent++;
+                    this.emit(`cb_set(&${values}[${index + 1}], ${this.expression(value)});`);
+                    this.indent--;
+                    this.emit('}');
+                });
+                this.emit(`cb_array_expression_finish(&${array}, ${values}, ${s.commas.length ? `${s.values.length + 1}u` : `${array}.count`}, ${cstring(s.op.slice(0, -1) || '=')});`);
+                if (s.commas.length) {
+                    this.emit(`if (${array}.count < ${s.values.length + 1}u) {`);
+                    this.indent++;
+                    s.commas.forEach((comma, index) => this.emit(`if (${array}.count == ${index + 1}u) cb_line = ${comma.line};`));
+                    this.emit('cb_fail("too many array initializers");');
+                    this.indent--;
+                    this.emit('}');
+                }
+                this.emit(`cb_free_array(&${array});`);
+                break;
+            }
             case 'read': {
                 for (const v of s.variables) {
                     const p = this.pointer(v);
@@ -1651,6 +2558,21 @@ class Generator {
             case 'vdu-width':
                 this.emit(`cb_width = (unsigned char)cb_as_int64(${this.expression(s.width)});`);
                 break;
+            case 'vdu-colour': {
+                // The interpreter converts every expression before emitting a
+                // complete colour command. Function output and failures must
+                // not appear inside its byte sequence.
+                const args = s.args.map(argument => {
+                    const value = this.fresh('colour');
+                    this.emit(`int64_t ${value} = cb_as_int64(${this.expression(argument)});`);
+                    return value;
+                });
+                const bytes = args.length === 1 ? [17, args[0]] : args.length === 2
+                    ? [19, args[0], args[1], 0, 0, 0]
+                    : [19, args[0], 16, ...args.slice(1)];
+                for (const byte of bytes) this.emit(`cb_raw((unsigned char)${byte});`);
+                break;
+            }
             case 'vdu-gcol': {
                 // BBCSDL evaluates and converts all arguments before issuing
                 // any command bytes. Preserve function output and failures.
@@ -1748,7 +2670,7 @@ class Generator {
                     if (leftWhole !== rightWhole)
                         this.error('SWAP cannot mix whole arrays with scalar or element operands', s.t, 'type');
                     if ([s.left, s.right].some(variable => this.parser.localizedArrays.has(variable.name)))
-                        this.error('whole-array SWAP of a LOCAL array is outside the compiled subset', s.t, 'unsupported-array-swap');
+                        this.error('whole-array SWAP of a LOCAL or PRIVATE array is outside the compiled subset', s.t, 'unsupported-array-swap');
                     if ([s.left, s.right].some(variable => this.parser.parameterArrays.has(variable.name)))
                         this.error('whole-array SWAP of an array parameter is outside the compiled subset', s.t, 'unsupported-array-swap');
                     this.emit(`cb_swap_array(&${this.name(s.left)}, &${this.name(s.right)});`);
@@ -1783,8 +2705,41 @@ class Generator {
                 this.emit(`cb_slice_assign(${p}, ${s.mode}, ${a}, ${b}, ${s.b ? 1 : 0}, ${rhs});`);
                 break;
             }
+            case 'struct-assign': {
+                const dst = this.structSlotPtr(s.target);
+                const src = this.structSlotPtr(s.source);
+                this.emit(`cb_struct_copy_values(*${dst}, *${src});`);
+                break;
+            }
+            case 'swap-struct': {
+                const left = this.structSlotPtr(s.left);
+                const right = this.structSlotPtr(s.right);
+                this.emit(`cb_struct_swap(${left}, ${right});`);
+                break;
+            }
             case 'dim':
                 for (const v of s.variables) {
+                    if (v.kind === 'struct-dim') {
+                        if (v.indices) {
+                            const dims = v.indices.map(x => {
+                                const value = this.expression(x), bound = this.fresh('bound');
+                                this.emit(`int32_t ${bound} = cb_dimension_bound(${value});`);
+                                return bound;
+                            });
+                            const b = this.fresh('bounds');
+                            this.emit(`int32_t ${b}[] = {${dims.join(', ')}};`);
+                            const proto = this.emitStructBuild(v.fields, v.proto);
+                            const sa = this.structArrayName(v.name);
+                            this.emit(`cb_struct_array_dim(&${sa}, ${dims.length}u, ${b}, ${proto});`);
+                            this.emit(`cb_struct_release(${proto});`);
+                        } else {
+                            const built = this.emitStructBuild(v.fields, v.proto);
+                            const sn = this.structName(v.name);
+                            this.emit(`cb_struct_bind(&${sn}, ${built});`);
+                            this.emit(`cb_struct_release(${built});`);
+                        }
+                        continue;
+                    }
                     const name = this.name(v),
                         dims = v.indices.map(x => {
                             const value = this.expression(x), bound = this.fresh('bound');
@@ -1798,6 +2753,10 @@ class Generator {
                 break;
             case 'local':
                 for (const v of s.variables) {
+                    if (v.kind === 'struct-var') {
+                        this.emit(`cb_local_struct(&cb_scope, &${this.structName(v.name)});`);
+                        continue;
+                    }
                     const n = this.name(v);
                     this.emit(
                         v.indices === null
@@ -1806,9 +2765,123 @@ class Generator {
                     );
                 }
                 break;
+            case 'private': {
+                // BBC BASIC checks the active control-stack record before
+                // testing the declaration's reentry guard. An active loop
+                // hides the FN/PROC frame; a call made inside it does not.
+                // CASE has already removed its selector before a branch runs.
+                if (this.loops.length) {
+                    this.emit('cb_fail("Not in a FN or PROC");');
+                    break;
+                }
+                const site = this.fresh('private');
+                const slots = s.variables.map(variable =>
+                    variable.kind === 'struct-var'
+                        ? {name: this.structName(variable.name), array: 2, kind: 0}
+                        : {name: this.name(variable), array: variable.indices !== null ? 1 : 0, kind: variableKind(variable.name)}
+                );
+                this.privateSites.push({site, slots});
+                this.emit(`cb_private_enter(&cb_scope, &${site});`);
+                break;
+            }
             case 'procedure':
                 this.call(s);
                 break;
+            case 'on-error': {
+                const scopeSlot = this.definition ? '&cb_scope' : 'NULL';
+                const gosubArg = this.parser.hasGosub ? `, ${this.frameInfo?.hasGosub ? '&cb_gosubs' : 'NULL'}` : '';
+                this.emit(`if (setjmp(${s._errFrame}.env) == 0) {`);
+                this.indent++;
+                this.emit(`cb_err_arm(&${s._errFrame}, &cb_cf, ${scopeSlot}${gosubArg}, ${s.isLocal ? 1 : 0});`);
+                this.indent--;
+                this.emit('} else {');
+                this.indent++;
+                this.block(s.handler);
+                this.indent--;
+                this.emit('}');
+                break;
+            }
+            case 'on-error-off':
+                this.emit('cb_err_off();');
+                break;
+            case 'local-error':
+                break;
+            case 'restore-error':
+                this.emit('cb_err_restore();');
+                break;
+            case 'report':
+                this.emit('cb_report_print();');
+                break;
+            case 'on-jump': {
+                const value = this.expression(s.selector), index = this.fresh('on_index');
+                this.emit(`int32_t ${index} = cb_as_int32(${value});`);
+                this.emit(`cb_release(${value});`);
+                this.emit(`switch (${index}) {`);
+                this.indent++;
+                s.targets.forEach((target, branch) => {
+                    this.emit(`case ${branch + 1}: {`);
+                    this.indent++;
+                    if (s.mode === 'goto') this.emitJumpTo(target);
+                    else {
+                        this.emitGosubTo(target);
+                        this.emit('break;');
+                    }
+                    this.indent--;
+                    this.emit('}');
+                });
+                this.emit('default:');
+                if (s.hasElse) {
+                    this.inlineUsedLabels.add(this.inlineFalseTarget);
+                    this.emit(`goto ${this.inlineFalseTarget};`);
+                } else {
+                    this.emit('cb_basic_error(40, cb_string_value((const unsigned char *)"ON range", 8));');
+                }
+                this.indent--;
+                this.emit('}');
+                break;
+            }
+            case 'goto':
+                this.emitJumpTo(s.target);
+                break;
+            case 'gosub':
+                this.emitGosubTo(s.target);
+                break;
+            case 'gosub-return':
+                if (s.target) {
+                    this.emit('(void)cb_gosub_pop(&cb_gosubs);');
+                    this.emitJumpTo(s.target);
+                } else {
+                    this.releaseExitedCases();
+                    this.emit(`goto cb_gosub_dispatch_${this.frameInfo.frameId};`);
+                }
+                break;
+            case 'on-proc': {
+                const value = this.expression(s.selector), index = this.fresh('on_index');
+                this.emit(`int32_t ${index} = cb_as_int32(${value});`);
+                this.emit(`cb_release(${value});`);
+                this.emit(`switch (${index}) {`);
+                this.indent++;
+                s.calls.forEach((call, branch) => {
+                    this.emit(`case ${branch + 1}: {`);
+                    this.indent++;
+                    // Captures, arguments and RETURN copyback all live inside
+                    // the selected arm; unselected calls have no side effects.
+                    this.call(call);
+                    this.emit('break;');
+                    this.indent--;
+                    this.emit('}');
+                });
+                this.emit('default:');
+                if (s.hasElse) {
+                    this.inlineUsedLabels.add(this.inlineFalseTarget);
+                    this.emit(`goto ${this.inlineFalseTarget};`);
+                } else {
+                    this.emit(`cb_basic_error(40, cb_string_value((const unsigned char *)"ON range", 8));`);
+                }
+                this.indent--;
+                this.emit('}');
+                break;
+            }
             case 'print': {
                 const savedWidth = this.fresh('print_width');
                 this.emit(`unsigned int ${savedWidth} = cb_print_width;`);
@@ -1819,6 +2892,18 @@ class Generator {
                     else if (item.kind === 'value') {
                         const v = this.expression(item.value);
                         this.emit(`cb_print(${v}, ${hex ? 1 : 0});`);
+                    } else if (item.kind === 'spaces' || item.kind === 'tab') {
+                        // Convert each argument before evaluating the next.
+                        // TAB(x,y) emits nothing until both conversions pass.
+                        const args = item.args.map(argument => {
+                            const value = this.expression(argument), converted = this.fresh('print_arg');
+                            this.emit(`int32_t ${converted} = cb_as_int32(${value});`);
+                            this.emit(`cb_release(${value});`);
+                            return converted;
+                        });
+                        if (item.kind === 'spaces') this.emit(`cb_print_spaces(${args[0]});`);
+                        else if (args.length === 1) this.emit(`cb_print_tab(${args[0]});`);
+                        else this.emit(`cb_raw(31); cb_raw((unsigned char)${args[0]}); cb_raw((unsigned char)${args[1]});`);
                     } else {
                         if (['semicolon', 'comma'].includes(item.kind)) hex = false;
                         this.emit(`cb_print_${item.kind}();`);
@@ -1856,10 +2941,12 @@ class Generator {
                 if (s.no.length) {
                     this.emit('} else {');
                     this.indent++;
+                    this.emitLineLabel(s.elseLineEntry);
                     this.block(s.no);
                     this.indent--;
                 }
                 this.emit('}');
+                this.emitLineLabel(s.endifLineEntry);
                 break;
             }
             case 'inline-if': {
@@ -1905,13 +2992,20 @@ class Generator {
                 const p = this.pointer(s.variable),
                     start = this.expression(s.start);
                 this.emit(`cb_set(${p}, ${start});`);
-                const end = this.expression(s.end);
+                const endRaw = this.expression(s.end);
                 // BBCSDL checks TO before it parses/evaluates STEP. A STEP
                 // function must not run after a TO type failure.
-                this.emit(`(void)cb_number(${end});`);
-                const step = this.expression(s.step),
+                this.emit(`(void)cb_number(${endRaw});`);
+                const stepRaw = this.expression(s.step),
                     label = this.fresh('exit_for');
-                this.emit(`cb_for_validate(${end}, ${step});`);
+                this.emit(`cb_for_validate(${endRaw}, ${stepRaw});`);
+                const hoisted = this.frameInfo?.hasLineJumps && s._forEnd;
+                const end = hoisted ? s._forEnd : endRaw;
+                const step = hoisted ? s._forStep : stepRaw;
+                if (hoisted) {
+                    this.emit(`${end} = ${endRaw};`);
+                    this.emit(`${step} = ${stepRaw};`);
+                }
                 this.emit('{');
                 this.indent++;
                 this.emit('for (;;) {');
@@ -1919,6 +3013,7 @@ class Generator {
                 this.loops.push({kind: 'for', variable: s.variable.name, label, depth: this.loops.length + 1});
                 this.block(s.body);
                 this.loops.pop();
+                this.emitLineLabel(s.nextLineEntry);
                 this.emit(`cb_line = ${s.nextLine};`);
                 this.emit(`if (!cb_for_next(${p}, ${end}, ${step})) break;`);
                 this.indent--;
@@ -1942,9 +3037,12 @@ class Generator {
                 this.block(s.body);
                 this.loops.pop();
                 if (s.kind === 'repeat') {
+                    this.emitLineLabel(s.untilLineEntry);
                     this.emit(`cb_line = ${s.untilLine};`);
                     const c = this.expression(s.condition);
                     this.emit(`if (cb_truth(${c})) break;`);
+                } else {
+                    this.emitLineLabel(s.endwhileLineEntry);
                 }
                 this.indent--;
                 this.emit('}');
@@ -1955,15 +3053,25 @@ class Generator {
                 const loop = this.loops.findLast((l) => l.kind === s.loop && (!s.variable || l.variable === s.variable.name));
                 if (!loop) this.error(`EXIT ${s.loop.toUpperCase()} outside that loop`, s.t, 'syntax');
                 for (const value of this.caseValues)
-                    if (value.depth >= loop.depth) this.emit(`cb_release(${value.name});`);
+                    if (value.depth >= loop.depth) {
+                        this.emit(`cb_release(${value.name});`);
+                        if (value.hoisted) this.emit(`memset(&${value.name}, 0, sizeof ${value.name});`);
+                    }
                 this.emit(`goto ${loop.label};`);
                 break;
             }
             case 'case': {
-                const value = this.expression(s.value),
-                    matched = this.fresh('matched');
-                this.emit(`int ${matched} = 0;`);
-                this.caseValues.push({name: value, depth: this.loops.length});
+                const valueRaw = this.expression(s.value),
+                    hoisted = this.frameInfo?.hasLineJumps && s._caseSlot,
+                    value = hoisted ? s._caseSlot : valueRaw,
+                    matched = hoisted ? s._caseMatched : this.fresh('matched');
+                if (hoisted) {
+                    this.emit(`${value} = ${valueRaw};`);
+                    this.emit(`${matched} = 0;`);
+                } else {
+                    this.emit(`int ${matched} = 0;`);
+                }
+                this.caseValues.push({name: value, depth: this.loops.length, id: s._caseId, hoisted: !!hoisted});
                 for (const branch of s.branches) {
                     this.emit(`if (!${matched}) {`);
                     this.indent++;
@@ -1994,14 +3102,16 @@ class Generator {
                     this.indent--;
                     this.emit('}');
                 }
+                this.emitLineLabel(s.endcaseLineEntry);
                 this.caseValues.pop();
                 this.emit(`cb_release(${value});`);
+                if (hoisted) this.emit(`memset(&${value}, 0, sizeof ${value});`);
                 break;
             }
             case 'return': {
                 const value = s.value ? this.expression(s.value) : null;
                 for (const item of this.caseValues) this.emit(`cb_release(${item.name});`);
-                this.emit('cb_restore(&cb_scope);');
+                this.restoreCall();
                 this.emit(value ? `return ${value};` : 'return;');
                 break;
             }
@@ -2038,28 +3148,71 @@ class Generator {
         }
     }
     build(main) {
+        const mainInfo = this.analyzeFrame(main);
+        this.frameInfo = mainInfo;
         this.emit('static void cb_program(void) {');
         this.indent++;
+        if (mainInfo.hasLineJumps) {
+            for (const decl of mainInfo.hoisted) this.emit(decl);
+            if (mainInfo.hasDynamicJump) this.emit(`int32_t cb_jump_target_${mainInfo.frameId} = 0;`);
+            if (mainInfo.hasGosub) this.emit('cb_gosub_stack cb_gosubs = {NULL, 0, 0};');
+        }
+        if (this.parser.hasErrorTrapping) {
+            for (const ef of mainInfo.errFrames) this.emit(`cb_err_frame ${ef}; memset(&${ef}, 0, sizeof ${ef});`);
+            this.emit(`cb_call_frame cb_cf = {cb_call_top, NULL${this.parser.hasGosub ? `, ${mainInfo.hasGosub ? '&cb_gosubs' : 'NULL'}` : ''}}; cb_call_top = &cb_cf;`);
+        }
         this.block(main);
+        this.emitFrameDispatchers();
+        if (mainInfo.hasGosub) this.emit('cb_gosub_free(&cb_gosubs);');
+        if (this.parser.hasErrorTrapping) this.emit('cb_err_exit_call(&cb_cf);');
         this.indent--;
         this.emit('}');
         for (let i = 0; i < this.parser.definitions.length; i++) {
             const def = this.parser.definitions[i];
+            const defInfo = this.analyzeFrame(def.body, def);
             this.definition = def;
+            this.frameInfo = defInfo;
             const isFn = def.name.startsWith('FN');
             this.emit(
-                `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.map((p, j) => `${p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`)].join(', ')}) {`
+                `static ${isFn ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *cb_scope', ...def.params.flatMap((p, j) => [
+                    `${p.struct ? 'cb_struct *' : p.array ? 'cb_array' : 'cb_value'} cb_arg_${j}`,
+                    ...(p.returnParameter ? [`${p.array ? 'cb_array' : 'cb_var'} *cb_return_${j}`] : [])
+                ])].join(', ')}) {`
             );
             this.indent++;
+            if (def.params.some(parameter => parameter.returnParameter))
+                this.emit('cb_scope_record *cb_parameter_scope = cb_scope;');
+            if (defInfo.hasLineJumps) {
+                for (const decl of defInfo.hoisted) this.emit(decl);
+                if (defInfo.hasDynamicJump) this.emit(`int32_t cb_jump_target_${defInfo.frameId} = 0;`);
+                if (defInfo.hasGosub) this.emit('cb_gosub_stack cb_gosubs = {NULL, 0, 0};');
+            }
+            if (this.parser.hasErrorTrapping) {
+                for (const ef of defInfo.errFrames) this.emit(`cb_err_frame ${ef}; memset(&${ef}, 0, sizeof ${ef});`);
+                this.emit(`cb_call_frame cb_cf = {cb_call_top, &cb_scope${this.parser.hasGosub ? `, ${defInfo.hasGosub ? '&cb_gosubs' : 'NULL'}` : ''}}; cb_call_top = &cb_cf;`);
+            }
             // Actual values are staged left-to-right, then transferred in the
             // reference's reverse order. Scalar and array names are distinct.
             for (let j = def.params.length - 1; j >= 0; j--) {
                 const p = def.params[j];
+                if (p.struct) {
+                    const n = this.structName(p.name);
+                    this.emit(`cb_struct_bind(&${n}, cb_arg_${j}); cb_struct_release(cb_arg_${j});`);
+                    continue;
+                }
                 const n = this.name(p);
                 this.emit(`${p.array ? 'cb_bind_array' : 'cb_set'}(&${n}, cb_arg_${j});`);
             }
+            def.params.forEach((parameter, index) => {
+                if (parameter.returnParameter)
+                    this.emit(`${parameter.array ? 'cb_preserve_return_array_target' : 'cb_preserve_return_target'}(cb_scope, cb_return_${index});`);
+            });
             this.block(def.body);
-            this.emit('cb_restore(&cb_scope);');
+            this.emitLineLabel(def.endLineEntry);
+            if (def.endLine !== undefined && def.params.some(parameter => parameter.returnParameter))
+                this.emit(`cb_line = ${def.endLine};`);
+            this.restoreCall();
+            this.emitFrameDispatchers();
             if (isFn) {
                 this.emit('cb_fail("function reached its end without a result");');
                 this.emit('return cb_number_value(0);');
@@ -2067,6 +3220,7 @@ class Generator {
             this.indent--;
             this.emit('}');
         }
+        this.frameInfo = null;
         const data = dataStates(this.parser);
         this.emit('static void cb_read_item(cb_var *target) {');
         this.indent++;
@@ -2123,13 +3277,24 @@ class Generator {
                 ([name, c]) =>
                     `static cb_var ${c} = {${variableKind(name)}, ${/^(?:[A-Z]|@)%$/.test(name) ? 1 : 0}, {0, 0, NULL, ${[1, 4, 5].includes(variableKind(name)) ? 1 : 0}, 0}};`
             )
-            .concat([...this.arrays].map(([, c]) => `static cb_array ${c} = {0, 0, 0, NULL, NULL};`));
+            .concat([...this.arrays].map(([, c]) => `static cb_array ${c} = {0, 0, 0, NULL, NULL};`))
+            .concat([...this.structs].map(([, c]) => `static cb_struct_var ${c} = {NULL};`))
+            .concat([...this.structArrays].map(([, c]) => `static cb_struct_array ${c} = {0, 0, NULL, NULL};`));
+        for (const {site, slots} of this.privateSites) {
+            declarations.push(`static cb_private_slot ${site}_slots[] = {`,
+                ...slots.map(slot => `    {${slot.array}, &${slot.name}, ` +
+                    (slot.array === 2 ? '{.structure = NULL}}' : slot.array ? '{.vector = {-2, 0, 0, NULL, NULL}}}' :
+                        `{.scalar = {${slot.kind}, 0, {0, 0, NULL, 1, 0}}}}`) + ','),
+                '};', `static cb_private_site ${site} = {0, ${slots.length}, ${site}_slots};`);
+        }
         declarations.push('static size_t cb_data_pos = 0;',
             'static void cb_read_item(cb_var *target);',
             'static void cb_restore_line(uint16_t target);');
         const prototypes = this.parser.definitions.map(
             (d, i) =>
-                `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.map(p => p.array ? 'cb_array' : 'cb_value')].join(', ')});`
+                `static ${d.name.startsWith('FN') ? 'cb_value' : 'void'} cb_function_${i}(${['cb_scope_record *', ...d.params.flatMap(p => [
+                    p.struct ? 'cb_struct *' : p.array ? 'cb_array' : 'cb_value', ...(p.returnParameter ? [p.array ? 'cb_array *' : 'cb_var *'] : [])
+                ])].join(', ')});`
         );
         return [
             ...declarations,
@@ -2174,7 +3339,13 @@ export function compileSource(
         numericProfile = isCompactTarget(target) ? 'portable-integer' : target === 'native' ? 'native-bbcsdl' : 'binary64'
     } = {}
 ) {
-    if (numericProfile === 'portable-integer') return generateCompactC({...parseCompilerSource(source, {filename}), target, numericProfile});
+    if (numericProfile === 'portable-integer') {
+        const parsed = parseCompilerSource(source, {filename});
+        if (parsed.parser.graphicsToken)
+            parsed.parser.error('interactive graphics require a wasm32-wasi or wasm32-brickwright application and a graphics host',
+                parsed.parser.graphicsToken, 'unsupported-graphics-target');
+        return generateCompactC({...parsed, target, numericProfile});
+    }
     if (isCompactTarget(target)) throw new TypeError(`${target} requires the explicitly bounded portable-integer numeric profile`);
     const platform = compilerPlatform(target);
     if (!['native-bbcsdl', 'binary64', 'extended'].includes(numericProfile))
@@ -2182,10 +3353,25 @@ export function compileSource(
     if (target !== 'native' && numericProfile !== 'binary64')
         throw new TypeError('board targets require the binary64 numeric profile');
     const {prepared, parser, main} = parseCompilerSource(source, {filename});
+    if (parser.graphicsToken && !['wasm32-wasi', 'wasm32-brickwright'].includes(target))
+        parser.error('interactive graphics require a wasm32-wasi or wasm32-brickwright application and a graphics host',
+            parser.graphicsToken, 'unsupported-graphics-target');
     const generator = new Generator(prepared, parser, target, numericProfile),
         body = generator.build(main);
-    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\nstatic unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
-    const numeric = `\n${parser.parameterArrays.size ? '#define CB_ARRAY_REFERENCES 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
+    // MinGW can default to UCRT stdio even with -std=c99. The profiles that
+    // pass real long doubles must select its matching formatter before headers.
+    // Explicit binary64 retains its existing stdio contract.
+    const mingwStdio = numericProfile === 'binary64' ? '' : [
+        '#if defined(__MINGW32__)' + (numericProfile === 'native-bbcsdl'
+            ? ' && !defined(__arm__) && !defined(__aarch64__) && !defined(__EMSCRIPTEN__)' : ''),
+        '#ifndef __USE_MINGW_ANSI_STDIO',
+        '#define __USE_MINGW_ANSI_STDIO 1',
+        '#elif (__USE_MINGW_ANSI_STDIO + 0) == 0',
+        '#error "CrispBASIC long double profiles require MinGW ANSI stdio; do not disable __USE_MINGW_ANSI_STDIO"',
+        '#endif', '#endif', ''
+    ].join('\n');
+    const prelude = `/* Generated by CrispBASIC's independent C99 compiler.\n * Source: ${filename.replace(/[\r\n*\/]/g, '_')}\n * The generated program does not contain or invoke a BASIC interpreter.\n */\n${mingwStdio}#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n#include <float.h>\n#include <limits.h>\n#include <stddef.h>\n${parser.hasErrorTrapping ? '#include <setjmp.h>\n' : ''}static unsigned long cb_line;\nstatic void cb_fail(const char *message);\n`;
+    const numeric = `\n${parser.graphicsToken ? '#define CB_GRAPHICS_HOST 1\n' : ''}${parser.parameterArrays.size || parser.hasReturnParameters || parser.hasPrivateBindings || parser.hasArrayExpressions ? '#define CB_ARRAY_REFERENCES 1\n' : ''}${parser.hasPrivateBindings ? '#define CB_PRIVATE_BINDINGS 1\n' : ''}${parser.hasReturnArrayParameters ? '#define CB_RETURN_ARRAY_PARAMETERS 1\n' : ''}${parser.hasReturnParameters ? '#define CB_RETURN_PARAMETERS 1\n' : ''}${parser.hasGosub ? '#define CB_HAS_GOSUB 1\n' : ''}${parser.hasErrorTrapping ? '#define CB_HAS_ERROR_TRAPPING 1\n' : ''}${parser.hasStructs ? '#define CB_HAS_STRUCTS 1\n' : ''}#define CB_FATAL_ERROR_CODE ${numericProfile === 'binary64' ? 255 : 512}
 ${numericProfile === 'binary64' ? '#define CB_REAL_BINARY64 1' : numericProfile === 'native-bbcsdl' ? '#if defined(__arm__) || defined(__aarch64__) || defined(__EMSCRIPTEN__)\n#define CB_REAL_BINARY64 1\n#endif\n#if defined(__aarch64__)\n#define CB_NATIVE_AARCH64 1\n#elif defined(__arm__)\n#define CB_NATIVE_ARMV7 1\n#endif' : ''}
 #ifdef CB_REAL_BINARY64
 #if FLT_RADIX != 2 || DBL_MANT_DIG != 53 || DBL_MIN_EXP != -1021 || DBL_MAX_EXP != 1024
@@ -2215,6 +3401,7 @@ typedef long double cb_real;
             independentImplementation: true,
             interpreterEmbedded: false,
             numericProfile,
+            ...(parser.graphicsToken ? {graphicsHostABI: 1} : {}),
             variables: generator.variables.size,
             arrays: generator.arrays.size,
             procedures: parser.definitions.length

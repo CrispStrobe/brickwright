@@ -582,9 +582,15 @@ function renderedRunButton (source, handler) {
     assert.ok(button.node.start >= renderControls.start && button.node.end <= renderControls.end,
         'the menu action must belong to the collected renderer');
     const controls = binding('controls').node.init;
-    assert.ok(controls.type === 'CallExpression' && controls.callee.name === 'renderCodeControls'
-        && controls.arguments.length === 1 && controls.arguments[0].value === true,
-    'the actual menu controls must supply the toolbar');
+    const renderToolbarControls = new Function('machine', 'renderCodeControls',
+        'return (' + source.slice(controls.start, controls.end) + ');');
+    const menuProbe = {};
+    assert.equal(renderToolbarControls(null, menu => {
+        assert.equal(menu, true);
+        return menuProbe;
+    }), menuProbe, 'the actual menu controls must supply the toolbar');
+    assert.equal(renderToolbarControls('cardiac', () => assert.fail('trainer collected generic code actions')),
+        null, 'the trainer owns its toolbar actions');
     const primary = binding('primary').node.init;
     assert.ok(primary.type === 'CallExpression' && primary.callee.name === 'collectCodeToolbarActions'
         && primary.arguments.length === 1 && primary.arguments[0].name === 'controls',
