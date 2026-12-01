@@ -81,7 +81,7 @@ function initialRenderBindings (editor, source = generated) {
     const body = start + '    render() {'.length;
     const end = source.indexOf('        return <main>', body);
     assert.ok(start >= 0 && end > body, 'the actual generated render initializer must be present');
-    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*basicInBrowser \?/,
+    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*\(basicInBrowser \|\| basicProfile\?\.inApp\) \?/,
         'the extracted BASIC Run control must still read the guest-profile binding');
     assert.match(source.slice(end), /\{showBasicVdu \? \(/,
         'the extracted output must still read the actual VDU visibility binding');

@@ -109,6 +109,19 @@ test('Connect Circuit passes the actual runtime only when explicitly enabled', a
     f.completion.resolve(done); await pending;
 });
 
+test('the extracted interpreter method forwards raw VDU to its SDL display without acquiring Circuit', async () => {
+    const f = fixture(); f.editor.state.basicConnectCircuit = true;
+    const updates = [];
+    const pending = f.editor.runCrispBasic('PRINT "display"\n', {update: event => updates.push(event)});
+    await f.entered.promise;
+    assert.equal(f.runnerOptions.circuit, undefined);
+    f.emit({...view('display\n'), rawOutput: '\x16\x07display\r\n'});
+    assert.deepEqual(updates, [{output: '\x16\x07display\r\n'}]);
+    f.completion.resolve(done); await pending;
+    assert.equal(f.editor.state.status, 'completed:0');
+    assert.equal(f.calls.at(-1)[0], 'dispose');
+});
+
 test('Connect CAD motors requests the shared clock only with Circuit access enabled', async () => {
     for (const connectCircuit of [false, true]) {
         const f = fixture();
@@ -801,8 +814,14 @@ test('browser and compiled BASIC do not expose the generic Pico MicroPython send
 test('BASIC presents plain text or the VDU as a single output view', () => {
     const condition = between(editorSource, 'const showBasicVdu =', ';').slice('const showBasicVdu ='.length).trim();
     const useVdu = new Function(`return (${condition});`);
-    const uses = raw => useVdu.call({state: {lang: 'basic', basicIsBbc: true, basicRawOutput: raw}});
+    const {editor} = fixture();
+    const uses = raw => {
+        Object.assign(editor.state, {basicIsBbc: true, basicRawOutput: raw});
+        return useVdu.call(editor);
+    };
     assert.equal(uses('5\r\n4\r\nGo!\r\n'), false);
     assert.equal(uses('\x16\x07graphics'), true);
+    editor.state.basicProfile = 'crispbasic-sdl';
+    assert.equal(uses('\x16\x07graphics'), false, 'the SDL display owns its VDU output');
     assert.match(editorSource, /this\.state\.output != null && !showBasicVdu/);
 });
