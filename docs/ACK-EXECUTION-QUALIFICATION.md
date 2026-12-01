@@ -58,8 +58,15 @@ node scripts/package-ack-wasm.mjs --check
 
 Staging checks the receipt, source revision, archive inventory, and each
 file's SHA-256 before replacing the packaged compiler and its generated
-profile registry. Re-run the guest execution checks below before adopting
-a new supplier revision.
+profile registry. Before staging, you can qualify an extracted candidate
+against Brickwright's shipped profiles and machine loaders.
+
+```sh
+BW_ACK_WASM_PACKAGE=/path/to/extracted-package BW_ACK_WASM_REVISION=FULL_ACK_REVISION \
+  node --test --test-concurrency=1 --import ./scripts/lib/register-gui-scope.mjs \
+  test/ack-execution-qualification.test.mjs test/compiler-machine-routes.test.mjs \
+  test/code-example-profile-picker.test.mjs
+```
 
 ## Repeat the checks
 

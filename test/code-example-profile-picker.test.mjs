@@ -5,6 +5,7 @@ import {codeExampleBasicProfile, codeExampleLanguages, codeExampleMachines, code
     examplesForCode, groupCodeExamples, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
+import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const title = example => typeof example.title === 'string' ? example.title : example.title.en;
 
@@ -52,7 +53,7 @@ test('Pico BASIC profiles keep separate source variants without duplicating the 
     }
 });
 
-test('all ten Scratch-stage C examples compile through packaged ACK and execute in CP/M', async () => {
+test('all ten Scratch-stage C examples compile through packaged ACK and execute in CP/M', async t => {
     const expected = {
         greeting: ['Hello, Brickwright!'],
         'rectangle-area': ['42'],
@@ -68,16 +69,19 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
     const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}));
     assert.equal(examples.length, Object.keys(expected).length);
     const route = ackRouteFor('c', 'z80', 'cpm');
-    const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
     for (const example of examples) {
-        assert.equal(example.runProfile, 'bw-ack-in-app-cpm-run', example.id);
-        const bytes = await compileAck(example.source, route, {loadCompiler, fetcher: () => assert.fail('expected packaged ACK')});
-        const result = await runCpmProgram({bytes, maxSteps: 8_000_000});
-        assert.equal(result.terminated, true, example.id);
-        assert.equal(result.exitCode, 0, example.id);
-        const start = result.screen.trim().split(/\r?\n/).map(line => line.trim());
-        const list = expected[example.id.slice(2)];
-        assert.deepEqual(start.filter(line => list.includes(line)), list, example.id);
+        await t.test(example.id, async () => {
+            assert.equal(example.runProfile, 'bw-ack-in-app-cpm-run');
+            const bytes = await compileAck(example.source, route, {
+                loadCompiler: loadAckCompiler, fetcher: () => assert.fail('expected packaged ACK')
+            });
+            const result = await runCpmProgram({bytes, maxSteps: 8_000_000});
+            assert.equal(result.terminated, true);
+            assert.equal(result.exitCode, 0);
+            const start = result.screen.trim().split(/\r?\n/).map(line => line.trim());
+            const list = expected[example.id.slice(2)];
+            assert.deepEqual(start.filter(line => list.includes(line)), list);
+        });
     }
 });
 
