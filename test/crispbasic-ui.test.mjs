@@ -508,6 +508,7 @@ test('unmount disposes an active session and all late view updates are ignored',
     f.editor._codeRunRequest = {source: 'owned console'};
     f.editor._codeSession = {dispose() { adjacentCleanup.push('console'); }};
     f.editor._picoBasicHardware = {
+        controller: new AbortController(),
         unmirror() { adjacentCleanup.push('mirror'); },
         session: {close() { adjacentCleanup.push('Pico UART'); }}
     };
