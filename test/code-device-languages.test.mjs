@@ -16,7 +16,7 @@ test('the selected machine exposes its native languages and the separate browser
             i8086: ['pseudocode', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'],
             riscv32: ['pseudocode', 'c', 'basic', 'asm', 'forth', 'tcl', 'fe'],
             stc12c5a60s2: ['pseudocode', 'c', 'basic', 'asm'],
-            i80386: ['pseudocode', 'basic']
+            i80386: ['c', 'basic']
         };
         assert.deepEqual(allowed(device), expected[device], device);
     }

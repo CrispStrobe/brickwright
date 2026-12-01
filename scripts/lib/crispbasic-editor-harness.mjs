@@ -48,6 +48,8 @@ export function createCrispBasicEditorHarness(sourceText) {
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
         '                {!this.standaloneBasicProfile() && <label');
     const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
+    const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
+    const microbitBasic = extract(sourceText, '        const basicMicrobitSource = ', '\n');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
@@ -56,6 +58,7 @@ import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
+import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
@@ -99,9 +102,11 @@ ${methods}
         const menu = false;
         const picoBasicMachine = null, german = false;
         ${guestBasicProfile}
+        const codeDevice = this.codeDevice();
+${browserBasic}
+${microbitBasic}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
-        const codeDevice = this.codeDevice();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>

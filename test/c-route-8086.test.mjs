@@ -197,8 +197,8 @@ test('the C tab decides the route through this module, and in one place', async 
     assert.match(src, /out = await requestCBuild\(\{source, device\}\);/,
         'the ▶ handler must call requestCBuild with NO injected compiler — an override ' +
         'here is a second local path that no gate runs');
-    assert.match(src, /cRouteFor\(this\.currentDevice\(\)\) === 'local'/,
-        'the button must be gated by the route function, not by a device id compared in the JSX');
+    assert.match(src, /hasCProfile\('smallerc'\) \? \(\s*<button[^>]+onClick=\{this\.runCOn8086\}/,
+        'the button must be gated by the shared SmallerC profile');
     // Account for each hosted caller, including direct device runs and edited
     // CP/M library programs. The local 8086 handler is checked separately.
     assert.equal(src.split('stc-compiler.vercel.app/compile').length - 1, 1,
