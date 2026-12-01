@@ -367,3 +367,52 @@ test('a same-mat Robot Lab challenge arms once after its selection is committed'
     await starting;
     assert.equal(armed, 1);
 });
+
+test('Simulate restores the previous model after Robot Lab Build fails before creating an editor', async () => {
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const opened = [];
+    const pane = {
+        state: {mode: 'build', shipped: 'example'}, opened: {text: 'retained model', name: 'retained.ldr'},
+        measurements: [], teardownEditor() {}, setState: applyState,
+        openText: async (...args) => { opened.push(args); }
+    };
+    await exitBuild.call(pane);
+    assert.equal(pane.state.mode, 'simulate');
+    assert.deepEqual(opened, [['retained model', 'retained.ldr', 'example', {measurements: []}]]);
+});
+
+test('Robot Lab reports a failed model export without starting a download', async () => {
+    const save = paneMethod('async saveAs (format)', '\n    /**', {
+        isStorableName: () => true, MODEL_TITLE: 'Robot Lab'
+    });
+    const pane = {
+        state: {menu: 'file', modelFile: 'model.ldr'}, session: {model: {}}, setState: applyState,
+        lib: {async saveModelFile() { throw new Error('Export unavailable'); }},
+        t: (key, {error}) => `${key}: ${error}`
+    };
+    await save.call(pane, 'io');
+    assert.equal(pane.state.menu, null);
+    assert.equal(pane.state.message, 'saveModelFailed: Export unavailable');
+});
+
+for (const outcome of ['replacement editor', 'newer part']) {
+    test(`a delayed catalogue part does not change the ${outcome}'s placing tool`, async () => {
+        const add = paneMethod('async addCatalogPart (part)', '\n    /**');
+        const older = gate();
+        const tools = [];
+        const tool = {setTool: part => tools.push(part)};
+        const pane = {
+            editor: {}, editView: tool, state: {mode: 'build', recent: []},
+            lib: {addCatalogPart: part => part === 'old.dat' ? older.promise : Promise.resolve(part),
+                pushRecent: (recent, part) => [...recent, part]},
+            requestThumb() {}, compact: () => false,
+            setState(patch) { applyState.call(this, typeof patch === 'function' ? patch(this.state) : patch); }
+        };
+        const pending = add.call(pane, 'old.dat');
+        if (outcome === 'replacement editor') pane.editor = {};
+        else await add.call(pane, 'new.dat');
+        older.resolve('old.dat');
+        assert.equal(await pending, 'old.dat');
+        assert.deepEqual(tools, outcome === 'replacement editor' ? [] : ['new.dat']);
+    });
+}
