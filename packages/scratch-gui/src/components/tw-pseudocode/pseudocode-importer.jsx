@@ -10040,8 +10040,8 @@ ${document.code}` : document.code;
                 </div>
                 {this.codeDevice() === PDP11_DEVICE && <section>
                     <p>{local(
-                        'Run asks for unix_v7_rl.dsk from the UNIX V7 kit. Extract the disk from the ZIP. Output appears in Controller when the run finishes.',
-                        'Ausführen fragt nach unix_v7_rl.dsk aus dem UNIX-V7-Paket. Entpacke das Abbild aus der ZIP-Datei. Nach dem Lauf erscheint die Ausgabe im Controller.'
+                        'Extract unix_v7_rl.dsk from the UNIX V7 kit ZIP and select it with “Load UNIX V7 disk”. Run shows output in Controller when the program exits.',
+                        'Entpacke unix_v7_rl.dsk aus der ZIP-Datei des UNIX-V7-Pakets und wähle es über „UNIX-V7-Abbild laden“. Nach dem Lauf erscheint die Ausgabe im Controller.'
                     )}</p>
                     <a href={PDP11_KIT_URL} target="_blank" rel="noopener noreferrer">
                         {local('UNIX V7 RL02 kit', 'UNIX-V7-RL02-Paket')}

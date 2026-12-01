@@ -87,10 +87,10 @@ cross-platform artifact validation).
    `arduino-uno` so interactive-graphics corpus coverage is tracked explicitly.
 
 ### Definition of Done (DoD)
-- [ ] External `compiler.lock.json` points to the verified `main` commit.
-- [ ] All existing and newly added `expectedText` comparisons pass with 0
+- [x] External `compiler.lock.json` points to the verified `main` commit.
+- [x] All existing and newly added `expectedText` comparisons pass with 0
       failures across both native and WASM references.
-- [ ] External target-corpus emission (34 targets), multi-route artifact builds,
+- [x] External target-corpus emission (34 targets), multi-route artifact builds,
       and Pico/Uno cold-boot verifications pass in CI without relaxing flash,
       SRAM, or timeout budgets.
 
