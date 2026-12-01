@@ -67,7 +67,7 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
         swap: ['25', '14']
     };
     const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}) &&
-        example.routes?.includes('ack:cpm'));
+        example.runProfile === 'bw-ack-in-app-cpm-run');
     assert.equal(examples.length, Object.keys(expected).length);
     const route = ackRouteFor('c', 'z80', 'cpm');
     for (const example of examples) {

@@ -41,7 +41,8 @@ seq
 }];
 
 export default retroFrontendLessons.flatMap(({id, title, programs}) => Object.entries(programs)
-    .flatMap(([language, source]) => ackInAppRoutes(language).filter(ackUsesPackagedCompiler)
+    .flatMap(([language, source]) => ackInAppRoutes(language)
+        .filter(route => ['cpm', 'msdos86'].includes(route.platform) && ackUsesPackagedCompiler(route))
         .flatMap(route => [null, route.device].map(machine => ({
             id: `${language}-ack-${machine || 'in-app'}-${route.platform}-${id}`,
             title, language, machine, source: source + '\n', kind: machine ? 'simulator' : 'stage',
