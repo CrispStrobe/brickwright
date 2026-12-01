@@ -12,7 +12,7 @@ import {buildCompactC, resolveCompactCompilerTarget} from '../src/compiler-compa
 const required = process.env.CRISPBASIC_REQUIRE_COMPACT_CROSS === '1';
 const emulatorRoot = process.env.CRISPBASIC_COMPACT_EMULATORS;
 const source = await readFile(new URL('fixtures/compact-cross.bas', import.meta.url), 'utf8');
-const expected = Buffer.from('ARRAY 42,0\r\nQUERY 1,3,42\r\nARITH -12,-22,-85,-3,-2\r\nMUL -2.14540314E9,2.14540314E9\r\n7FFFFFFF\r\n80000000\r\nSHIFT -2\r\nLOOP 6\r\n');
+const expected = Buffer.from('ARRAY 42,0\r\nQUERY 1,3,42\r\nARITH -12,-22,-85,-3,-2\r\nMUL -2.14540314E9,2.14540314E9\r\n7FFFFFFF\r\n80000000\r\nSHIFT -2\r\nLOOP 6\r\nFMT     x\r\n  y\x1fAB3\r\n');
 const cases = [
     ['cpm8080', 'emulatecpm'], ['cpmz80', 'emulatecpm'],
     ['bbct', 'emulate6502', 'bbc'], ['bbctiny', 'emulate6502', 'bbc'],

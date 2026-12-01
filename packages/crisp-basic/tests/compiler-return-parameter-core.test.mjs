@@ -71,8 +71,8 @@ for (const numericProfile of ['native-bbcsdl', 'binary64']) {
     }
 }
 
-test('RETURN parameters require scalar named formals and preserve the duplicate-formal boundary', () => {
-    for (const parameters of ['RETURN x%()', 'RETURN x%(0)', 'RETURN',
+test('RETURN parameters require named formals and preserve the duplicate-formal boundary', () => {
+    for (const parameters of ['RETURN x%(0)', 'RETURN',
         'RETURN RETURN x%', 'RETURN x%,RETURN x%', 'RETURN x%,x%']) {
         for (const kind of ['PROC', 'FN']) {
             const source = `END\nDEF ${kind}take(${parameters})\n${kind === 'PROC' ? 'ENDPROC' : '=0'}\n`;
