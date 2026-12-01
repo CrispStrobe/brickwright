@@ -10,6 +10,7 @@ import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {pythonCodeProfiles} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
+import {cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS} from '../bw-lang/cowgol-wasm-application.js';
 import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_TARGETS,
     CRISPBASIC_WASM_RUNS} from '../crispbasic-wasm-build.js';
 
@@ -116,6 +117,9 @@ const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
     const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
+    if (!device && cowgolWasmBuildAvailable()) {
+        for (const route of COWGOL_APPLICATION_RUNS) rows.push(run(route.id, route.label, 'browser'));
+    }
     if (!device) rows.push(run('cowgol-wasm-application', 'Open Cowgol Wasm application (console)', 'browser'));
     return rows;
 };

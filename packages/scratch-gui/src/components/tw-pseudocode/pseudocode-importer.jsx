@@ -54,6 +54,8 @@ import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
+import {buildCowgolApplication, cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS}
+    from '../../lib/bw-lang/cowgol-wasm-application.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -6794,6 +6796,7 @@ ${pseudo}`;
 
     stopCodeRun () {
         this.stopCrispBasicWasmBuild();
+        this.stopCowgolWasmBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -6806,6 +6809,7 @@ ${pseudo}`;
 
     disposeCodeRun () {
         this.stopCrispBasicWasmBuild();
+        this.stopCowgolWasmBuild();
         const retro = this._retroBasicRun;
         const sdl = this._crispSdlRun;
         const owned = this._codeRunRequest || this._codeSession || retro || sdl;
@@ -8133,6 +8137,53 @@ ${document.code}` : document.code;
                 const current = isCurrent();
                 this._libraryBuild = null;
                 if (!this._unmounted) this.setState({busy: false, ...(!current && {status: ''})});
+            }
+        }
+    }
+
+    stopCowgolWasmBuild () {
+        const request = this._cowgolWasmBuild;
+        if (!request) return;
+        this._cowgolWasmBuild = null;
+        request.abort.abort();
+        if (!this._unmounted) this.setState({busy: false, codeSessionRunning: false, status: this.L.codeStopped});
+    }
+
+    async buildEditorCowgolWasm (target, download) {
+        if (this._cowgolWasmBuild || this.state.busy || this.state.running ||
+            this.state.lang !== 'cowgol' || this.codeDevice() || !cowgolWasmBuildAvailable()) return;
+        const source = this.activeCode();
+        const request = {abort: new AbortController()};
+        this._cowgolWasmBuild = request;
+        this.setState({busy: true, codeSessionRunning: true, status: 'Building Cowgol Wasm…'});
+        const owns = () => !this._unmounted && this._cowgolWasmBuild === request;
+        try {
+            const cached = this._cowgolWasmArtifact;
+            recordDiagnostic('cowgol', 'Wasm application requested', {target, download});
+            const artifact = cached?.source === source && cached.target === target ? cached :
+                await buildCowgolApplication(source, target, {signal: request.abort.signal});
+            if (!owns()) return;
+            if (source !== this.activeCode() || this.codeDevice() || this.state.lang !== 'cowgol') {
+                this.setState({status: 'Cowgol source or machine changed during the build.'});
+                return;
+            }
+            recordDiagnostic('cowgol', 'Wasm application ready', {target, bytes: artifact.bytes.length});
+            this._cowgolWasmArtifact = {...artifact, source};
+            const filename = `cowgol-${target}.wasm`;
+            if (download) {
+                await downloadBlob(filename, new Blob([artifact.bytes], {type: 'application/wasm'}));
+                if (owns()) this.setState({status: 'Cowgol Wasm downloaded.'});
+            } else {
+                this._cowgolWasmBuild = null;
+                this.setState({busy: false, codeSessionRunning: false});
+                await this.runCowgolWasmArtifact(new File([artifact.bytes], filename, {type: 'application/wasm'}));
+            }
+        } catch (error) {
+            if (owns()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (owns()) {
+                this._cowgolWasmBuild = null;
+                this.setState({busy: false, codeSessionRunning: false});
             }
         }
     }
@@ -10812,6 +10863,22 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
+                        {this.state.lang === 'cowgol' && !codeDevice && cowgolWasmBuildAvailable() &&
+                            COWGOL_APPLICATION_RUNS.map(route => (
+                                <React.Fragment key={route.id}>
+                                    <button type="button" data-code-action="run" data-testid={route.id}
+                                        style={actionBtn} disabled={compilerActionDisabled}
+                                        onClick={() => this.buildEditorCowgolWasm(route.target, false)}>
+                                        ▶ {german ? route.german : route.label}
+                                    </button>
+                                    <button type="button" data-code-action="download"
+                                        data-testid={`bw-cowgol-build-${route.target}`} style={actionBtn}
+                                        disabled={compilerActionDisabled}
+                                        onClick={() => this.buildEditorCowgolWasm(route.target, true)}>
+                                        {route.label} · .wasm
+                                    </button>
+                                </React.Fragment>
+                            ))}
                         {this.state.lang === 'cowgol' && !codeDevice &&
                             <button type="button" data-code-action="run" data-code-explicit-run
                                 data-testid="bw-cowgol-wasm-application" style={actionBtn} disabled={this.state.running}

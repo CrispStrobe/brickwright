@@ -30,6 +30,7 @@ const server = createServer(async (req, res) => {
     } catch { res.destroy(); }
 });
 const compiler = process.env.BW_SDL_TEST_COMPILER;
+const cowgolCompiler = process.env.BW_SDL_TEST_COWGOL_COMPILER;
 await new Promise(resolve => server.listen(Number(process.env.BW_SDL_TEST_PORT || 0), '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
@@ -37,7 +38,7 @@ try {
     const context = await browser.newContext({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
     await context.route('**/*', route => {
         const url = route.request().url();
-        return new URL(url).origin === origin || url === compiler ? route.continue() : route.abort();
+        return new URL(url).origin === origin || url === compiler || url === cowgolCompiler ? route.continue() : route.abort();
     });
     await context.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     const page = await context.newPage();
@@ -186,6 +187,34 @@ try {
         assert.equal(circuitWorkers().length, 0);
         console.log('Compiled BASIC read a real Uno button, drove the LED, and released pins on Stop and target invalidation.');
 
+    }
+
+    if (cowgolCompiler) {
+        await selectCodeLanguage(page, '🐄 Cowgol');
+        const prefix = 'include "cowgol.coh";\ninclude "brickwright.coh";\n';
+        for (const [target, route, message] of [
+            ['wasm32-wasi', 'bw-cowgol-build-wasm-run', 'WASI from the Code editor'],
+            ['wasm32-brickwright', 'bw-cowgol-build-wasm-brickwright-run', 'Brickwright ABI from the Code editor']
+        ]) {
+            await typeIntoEditor(page, prefix + `bw_print_text("${message}");\nbw_print_number(2147483647);`);
+            await page.getByTestId('bw-code-primary-run-options').selectOption(route);
+            const [response] = await Promise.all([
+                page.waitForResponse(item => item.url() === cowgolCompiler && item.request().method() === 'POST'),
+                page.getByTestId(route).click()
+            ]);
+            if (!response.ok()) throw new Error(await response.text().catch(() => response.statusText()));
+            const artifact = await response.body();
+            const output = page.getByTestId('bw-code-output');
+            await output.getByText(message, {exact: false}).waitFor();
+            assert.match(await output.innerText(), /2147483647/);
+            await page.getByTestId('bw-code-primary-download-options').selectOption(`bw-cowgol-build-${target}`);
+            const [wasm] = await Promise.all([page.waitForEvent('download'),
+                page.getByTestId('bw-code-primary-download').click()]);
+            assert.equal(wasm.suggestedFilename(), `cowgol-${target}.wasm`);
+            assert.deepEqual(await readFile(await wasm.path()), artifact);
+            assert.equal(await page.getByTestId('bw-device-select').inputValue(), '');
+        }
+        console.log('Both direct Cowgol Wasm ABIs ran edited source in app and downloaded matching binaries.');
     }
 
     await selectCodeLanguage(page, '🧩 Pseudo');

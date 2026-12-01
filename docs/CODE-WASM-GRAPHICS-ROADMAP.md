@@ -243,7 +243,15 @@ The 8080 path uses the owned assembler, the Z80 path retains its current
 assembler, and the optional GPL reference emulator is separate from the
 existing bw-board runtime.
 
-**5b, direct application Wasm.** Read Cowgol's `doc/brickwright-wasm.md`.
+**5b, direct application Wasm.** Brickwright can build edited source and
+run both `wasm32-wasi` and `wasm32-brickwright` console applications via the
+[configured compiler service](../services/cowgol-wasm/README.md).
+The source pin is Cowgol main `f140190f84062ab074ce036d55dd4f0ba8db9996`.
+The two console routes reuse the existing application worker and offer the
+same artifact bytes through Download. GPIO, canvas and turtle remain
+separate host bindings.
+
+Read Cowgol's `doc/brickwright-wasm.md`.
 Integrate a reproducible direct application build for `wasm32-wasi` and then
 `wasm32-brickwright`, using the actual `compile-wasm.py` output and
 `application-host.mjs`. Its Wasm-hosted frontend/backend/linker for C output
