@@ -1,4 +1,4 @@
-import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
+import {codeExampleBasicProfile, codeExampleMachines, examplesForCode, resolveCodeExampleTarget} from '../overlay/scratch-gui/src/lib/code-example-library.js';
 // SPDX-License-Identifier: BSD-3-Clause
 // Exercise the actual importer methods and durable document adapters together.
 // Only compiler, VM and browser-storage edges are controlled here; rendered UI,
@@ -688,4 +688,27 @@ test('a guest worksheet keeps the canonical Code document and its own draft', as
         assert.equal(editor.state.buffers[lang], source);
         assert.equal(editor.codeDocumentSnapshot(), original);
     }
+});
+
+test('opening the generic 8052 gallery example selects its UART machine and ACK Run action', async () => {
+    const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+        pickLocale: locale => locale,
+        setProjectTitle: title => ({title}),
+        confirmAsync: async () => true,
+        DEVICE_BY_ID: {},
+        window: {}
+    });
+    const editor = new Editor();
+    editor.props = {locale: 'en', dispatch: () => {}};
+    editor.state = {lang: 'c', buffers: {c: 'return 0;'}, codeExampleLibrary: {
+        codeExampleBasicProfile, codeExampleMachines, resolveCodeExampleTarget
+    }};
+    editor.publishGameControls = () => {};
+    editor.L = {noChips: 'Scratch stage', stError: message => `Error: ${message}`};
+    editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+    const example = examplesForCode.find(item => item.language === 'c' && item.routes?.includes('ack:mcs51'));
+    await editor.chooseCodeExample(example, 'generic-8052');
+    assert.equal(editor.codeDevice(), 'generic-8052');
+    assert.equal(editor.state.codeDocument.code, example.source);
+    assert.equal(editor.state['run:c:generic-8052'], 'bw-ack-run');
 });

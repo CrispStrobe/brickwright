@@ -2955,3 +2955,10 @@ The compact integer console uses ACK's
 The source revision and build hashes are recorded in
 `overlay/scratch-gui/static/ack-emvm/manifest.json`. The same directory includes
 the ACK copyright and license in `ACK-Copyright.txt`.
+
+### Generic 8052 UART bench
+
+The Code console uses the [emu8051-stc fork](https://github.com/CrispStrobe/emu8051-stc)
+with the 32 KiB XDATA configuration patch in `scripts/patches/emu8052-console.patch`.
+Its source revision, build hashes, and MIT license ship in
+`overlay/scratch-gui/static/emu8052/`.

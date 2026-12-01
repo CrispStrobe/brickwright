@@ -21,6 +21,7 @@ machine loaders and guest emulators.
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
+| `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
 | `stc15w` | STC15W408AS firmware and serial | Compact C |
@@ -78,6 +79,13 @@ PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
 media. The 386 DOS service bench alone cannot run these DPMI executables.
 
+In Code, open C, Pascal, Modula-2, or ACK BASIC and select **Generic 8052
+(32 KiB XDATA)**. Load **Send 42 over the 8052 UART** from Examples.
+**Run** compiles offline and streams UART output to Controller. **Stop**
+cancels the compile or emulator, and **Download** saves `ack-mcs51.ihx`.
+The bench models UART output and ACK's exit byte. Firmware for specific STC
+devices uses the separate STC profiles.
+
 The STC12 has 1 KiB of XDATA, and the STC15 has 1792 bytes. STC12 startup
 reported `0xED` on the tested Modula-2 and BASIC programs. A C program using
 formatted output also exceeded its available runtime memory. The larger STC15
@@ -90,7 +98,6 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
-| `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
 | `linux386`, `linuxmips`, `linuxppc` | ELF download is available. Running in Brickwright requires a matching guest and loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |

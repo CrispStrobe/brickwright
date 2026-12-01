@@ -56,6 +56,7 @@ import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
+import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
@@ -6063,7 +6064,7 @@ ${pseudo}`;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
-            return this.setDevice(device || null, {freshLanguage: device === 'i80386' ? 'c' : 'pseudocode'});
+            return this.setDevice(device || null, {freshLanguage: ['i80386', ACK_8052_DEVICE].includes(device) ? 'c' : 'pseudocode'});
         }
         return this.setDevice(device);
     }
@@ -7790,7 +7791,7 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
-            } else if (route.platform === 'linux68k' || isAckEm(route.platform)) {
+            } else if (['mcs51', 'linux68k'].includes(route.platform) || isAckEm(route.platform)) {
                 await this.runAckConsole(route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
@@ -7848,8 +7849,9 @@ ${pseudo}`;
                 publish(stderr);
                 status = exitCode;
             } else {
-                status = await runAckEmWorker(route.platform, image, {signal,
-                    onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))});
+                const options = {signal, onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))};
+                status = await (route.platform === 'mcs51' ? runAck8052Worker(image, options) :
+                    runAckEmWorker(route.platform, image, options));
                 publish(decoder.decode());
             }
             if (!current()) return;

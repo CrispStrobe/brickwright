@@ -460,3 +460,35 @@ test('ACK Linux ELF downloads save exact bytes from Scratch Stage and never laun
     assert.deepEqual(builds, ['linux386', 'linuxmips', 'linuxppc']);
     assert.deepEqual(saves, builds.map(platform => [`ack-${platform}.elf`, artifact]));
 });
+
+test('the generic 8052 Run and Download use the ACK UART profile', async () => {
+    const terminal = {title: null, text: null};
+    const downloads = [];
+    const image = Uint8Array.of(42);
+    const editor = editorFor('generic-8052', 'c', 'int main(void) { return 0; }', {
+        ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            assert.equal(route.device, 'generic-8052');
+            assert.equal(route.platform, 'mcs51');
+            return image;
+        },
+        window: {bwMirrorMachineTerminal: session => {
+            terminal.title = session.title;
+            return session.subscribe(text => { terminal.text = text; });
+        }},
+        runAck8052Worker: async (bytes, {onOutput, signal}) => {
+            assert.equal(bytes, image);
+            assert.equal(signal.aborted, false);
+            onOutput(new TextEncoder().encode('8052 UART 42\n'));
+            return 0;
+        },
+        downloadBlob: async (name, blob) => downloads.push([name, new Uint8Array(await blob.arrayBuffer())])
+    });
+    await editor.runAck(false, 'generic-8052', 'mcs51');
+    assert.match(terminal.title, /Generic 8052/);
+    assert.equal(terminal.text, '8052 UART 42\n');
+    assert.equal(editor.state.output, terminal.text);
+    await editor.runAck(true, 'generic-8052', 'mcs51');
+    assert.deepEqual(downloads, [['ack-mcs51.ihx', image]]);
+    assert.equal(editor.state.busy, false);
+});
