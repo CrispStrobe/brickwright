@@ -1253,8 +1253,9 @@ class SimLabPane extends React.Component {
             this.lastText = record.ldraw;
             const opening = this.openText(record.ldraw, record.name || 'my-model.ldr', null, {measurements: record.measurements, experiments: record.experiments});
             const token = this.loadToken;
+            const request = this.shippedRequest;
             await opening;
-            if (token !== this.loadToken || this.disposed) return;
+            if (token !== this.loadToken || request !== this.shippedRequest || this.disposed) return;
         } else {
             const opening = this.openShipped(modelKey(this.lib.MODELS[0]));
             const request = this.shippedRequest;
@@ -1560,6 +1561,7 @@ class SimLabPane extends React.Component {
         this.measurementContext = null;
         this.measurementPreview = null; this.measurementPreviewReader = null; this.measurementReader = null; this.measurementRows = []; this.measurementSampleTime = null; this.measurementRowsTime = null;
         const token = this.loadToken = {};
+        const current = () => !this.disposed && this.loadToken === token && this.shippedRequest === shippedRequest;
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
@@ -1578,9 +1580,10 @@ class SimLabPane extends React.Component {
             try {
                 firmware = await this.lib.openFirmwareRoute({capabilities: this.renodeCapabilities(), hubState: this.hub,
                     compile: abi => this.compileFirmware(abi), onProgramChange: control => this.onFirmwareProgram(control)});
+                if (!current()) { firmware.driver.end().catch(() => {}); return; }
                 refusal = firmware.compiled?.error ?? null;
             } catch (error) {
-                if (token !== this.loadToken) return;
+                if (!current()) return;
                 // The packaged runtime has no lockstep/v1: not a failure, an unavailable route.
                 if (error.code === 'lockstep-unsupported') {
                     this.setState({status: 'failed', programLoading: false, route: 'scratch', firmwareUnsupported: true, message: this.text.routeUnavailable});
@@ -1594,20 +1597,16 @@ class SimLabPane extends React.Component {
         try {
             // A model naming a part beyond the catalogue's core (sim-lab.js) loads the rest first.
             await this.lib.catalogFor(text);
-            if (token !== this.loadToken || this.disposed) { firmware?.driver.end().catch(() => {}); return; }
+            if (!current()) { firmware?.driver.end().catch(() => {}); return; }
             result = await SimSession.fromText(text, {hubState: this.hub, catalog: CATALOG, mat: this.state.mat,
                 worker: this.physicsClient(), ...(firmware ? {createHub: firmware.createHub} : {})});
         } catch (error) {
             firmware?.driver.end().catch(() => {});
-            if (token === this.loadToken) this.setState({status: 'failed', programLoading: false, message: this.t('failed', {error: error.message})});
+            if (current()) this.setState({status: 'failed', programLoading: false, message: this.t('failed', {error: error.message})});
             return;
         }
         if (!result.session) firmware?.driver.end().catch(() => {});
-        if (token !== this.loadToken || this.disposed) { result.session?.dispose(); return; }
-        if (result.session && firmware) {
-            this.firmware = firmware;
-            if (refusal) this.setState({message: firmwareRefusalSentence(this.locale, refusal)});
-        }
+        if (!current()) { result.session?.dispose(); return; }
         const {session, issues, model, runModel} = result;
         if (!session) {
             this.setState({status: 'failed', programLoading: false, issues, blockers: this.lib.runBlockers(issues, model, CATALOG),
@@ -1615,9 +1614,13 @@ class SimLabPane extends React.Component {
             return;
         }
         const manualPolicy = await this.resolveManualControlPolicy(model, text);
-        if (token !== this.loadToken || this.disposed) { session.dispose(); return; }
+        if (!current()) { session.dispose(); return; }
         const insight = this.lib.insightOf(runModel, session.mechanism, CATALOG, issues);
         this.session = session;
+        if (firmware) {
+            this.firmware = firmware;
+            if (refusal) this.setState({message: firmwareRefusalSentence(this.locale, refusal)});
+        }
         this.manualPolicy = {session, ...manualPolicy};
         this.registerBtBricks();
         if (this.connections) this.observeConnection(() => this.connections.setScene(session, {preserveProgram}));

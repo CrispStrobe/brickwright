@@ -480,6 +480,25 @@ test('a replaced asynchronous API load cannot install its scene or leak preserva
         ['scene', session, {preserveProgram: false}], 'old-disposed']);
 });
 
+test('a pending model build cannot install after a new gallery selection starts', async () => {
+    const {pane, calls, openText} = modelLoaderFixture();
+    const pending = deferred();
+    const built = deferred();
+    pane.lib.SimSession.fromText = () => {
+        built.resolve();
+        return pending.promise;
+    };
+    const opening = openText.call(pane, 'Stored model', 'old.ldr');
+    await built.promise;
+    pane.shippedRequest = new AbortController();
+    const model = parseModel('0 Old model\n').model;
+    const session = {time: 0, dispose: () => { calls.push('old-disposed'); }};
+    pending.resolve({session, issues: [], model, runModel: model});
+    await opening;
+    assert.deepEqual(calls, [['teardown', {preserveProgram: false}], 'old-disposed']);
+    assert.equal(pane.session, undefined);
+});
+
 const shippedLoader = fetch => {
     const start = source.indexOf('    async openShipped (');
     const end = source.indexOf('    /** The gallery', start);
