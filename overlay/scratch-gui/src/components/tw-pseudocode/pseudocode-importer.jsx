@@ -119,7 +119,7 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
-import {openCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {
     JAVASCRIPT_WORKER_SOURCE, createCowgolWasmWorkerSource, createCpcBasicWorkerSource, createPythonWorkerSource
 } from '../../lib/code-execution-workers.js';
@@ -6796,7 +6796,7 @@ ${pseudo}`;
             else this._picoBasicHardware.session?.terminal.send([3]);
         }
         if (this._codeSession) this._codeSession.stop();
-        this._crispSdlRun?.session.stop();
+        this._crispSdlDisplay?.stop();
     }
 
     disposeCodeRun () {
@@ -6810,7 +6810,7 @@ ${pseudo}`;
         this._codeSession = null;
         this._retroBasicRun = null;
         this._crispSdlRun = null;
-        this._crispSdlDisplay?.stop();
+        this._crispSdlDisplay?.dispose();
         this._crispSdlDisplay = null;
         if (session) session.dispose();
         if (owned && !this._unmounted) this.setState(() => this._unmounted || this._codeRunRequest || this._retroBasicRun ? null : {
@@ -7715,11 +7715,11 @@ ${document.code}` : document.code;
         }
     }
 
-    async runCrispBasic (code) {
+    async runCrispBasic (code, display = null) {
         if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
         const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
-        const circuit = this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
+        const circuit = !display && this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
             ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
         this._crispBasicRun = run;
         const owns = () => !this._unmounted && this._crispBasicRun === run;
@@ -7760,6 +7760,7 @@ ${document.code}` : document.code;
                     return;
                 }
                 if (event.type !== 'view') return;
+                display?.update({output: event.rawOutput});
                 // React may batch the final bytes with completion. The epoch
                 // keeps those accepted bytes after the active run is cleared,
                 // while Stop, Reset, a newer run and unmount revoke stale work.
@@ -7929,6 +7930,7 @@ ${document.code}` : document.code;
             await this.setDevice(null);
             if (this._unmounted || this.codeDevice() || this.state.lang !== 'basic') return;
         }
+        if (id !== 'crispbasic-sdl' && this._crispSdlDisplay) this.disposeCodeRun();
         const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
             ? profile.device : null;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
@@ -8154,9 +8156,28 @@ ${document.code}` : document.code;
 
     runCrispBasicSdl (code, compiled = false) {
         this.disposeCodeRun();
+        if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+            if (compiled) {
+                this.setState({status: this.L.stError('Compiled SDL needs an isolated Controller host.')});
+                return;
+            }
+            const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
+            if (!display) {
+                this.setState({status: this.L.stError('The Controller display is unavailable.')});
+                return;
+            }
+            this._crispSdlDisplay = {
+                stop: () => this.stopCrispBasic(),
+                dispose: () => {
+                    this.stopCrispBasic();
+                    display.close();
+                }
+            };
+            return this.runCrispBasic(code, display);
+        }
         const run = {};
         try {
-            run.session = openCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
+            run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
                 compiled,
                 onStatus: message => {
                     if (this._crispSdlRun === run) this.setState({status: message});
@@ -9570,8 +9591,8 @@ ${document.code}` : document.code;
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
         ) : standalone?.id === 'crispbasic-sdl' ? local(
-            'Run opens the BBCSDL display. Press Start to enable keyboard input and audio. The standalone HTML download runs from an isolated local web server.',
-            'Ausführen öffnet die BBCSDL-Anzeige. Start aktiviert Tastatur und Audio. Der HTML-Download benötigt einen isolierten lokalen Webserver.'
+            'Run shows the display in Controller Widgets. On isolated hosts, Start enables SDL keyboard input and audio. Other hosts use the VDU preview. The standalone HTML download runs from an isolated local web server.',
+            'Ausführen zeigt die Anzeige in den Controller-Widgets. Auf isolierten Hosts aktiviert Start Tastatur und Audio. Andere Hosts verwenden die VDU-Vorschau. Der HTML-Download benötigt einen isolierten lokalen Webserver.'
         ) : standalone?.id === 'cpcbasic' ? local(
             'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
             'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
@@ -10105,6 +10126,7 @@ ${document.code}` : document.code;
     render () {
         const cpcFrame = this.standaloneBasicProfile()?.id === 'cpcbasic' && this.state.cpcFrame;
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
+            this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
         const codeInput = this.state.codeInput;
         const academyReadOnly = this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code';
@@ -10566,6 +10588,7 @@ ${document.code}` : document.code;
                             </button>
                         ) : null}
                         {this.standaloneBasicProfile()?.id === 'crispbasic-sdl' &&
+                            globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function' &&
                             <button type="button" data-code-action="run" data-testid="bw-crispbasic-sdl-compiled"
                                 data-code-explicit-run disabled={this.state.running} style={actionBtn}
                                 onClick={() => this.runCrispBasicSdl(null, true)}>

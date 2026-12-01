@@ -8,11 +8,13 @@ coordinated with [the Code IDE lane](../lanes/2026-12-01-code-ide.md).
 
 ## Current implementation checkpoint
 
-- **BWX-2 web:** Code → BASIC → CrispBASIC · SDL opens a top-level isolated
-  viewer. Run the listing there with Start. Code Stop cancels it, and an
-  ordinary completion retains its final image. The hosted headers are scoped
-  to SDL assets. Chromium verified drawing, Stop and recovery. Tauri and
-  other WebViews still require their own delivery and execution checks.
+- **BWX-2 Controller:** Code → BASIC → CrispBASIC · SDL opens Controller
+  Widgets for the display. Start inside the widget enables SDL keyboard
+  input and audio on isolated web hosts. Other hosts use the CrispBASIC
+  VDU preview in the same Controller location. Code Stop cancels the run
+  and ordinary completion retains its final image until replacement.
+  The web entry document and SDL assets supply the isolation headers.
+  Native full SDL still needs its own delivery and execution checks.
 - **BWX-3 artifact execution:** Choose Open compiled Wasm from the SDL
   profile's Run options. The viewer executes selected CrispBASIC Wasm bytes
   in a disposable worker and uses the supplier's ordered SDL transport.
@@ -147,10 +149,10 @@ and pin the full BBCSDL web assets with the supplier's `npm run build:sdl:web`.
 Read the vendored `SDL-WEB.md` before wiring. Mount a dedicated canvas in
 Code's preview or Controller and adapt to the existing Code session/Stop
 lifecycle. If serving inside an isolated child, make it own its canvas,
-runtime, workers, focus and origin-checked message channel. Avoid changing
-isolation settings for all of Brickwright to satisfy a single preview.
-Use the isolated same-origin web host as the first supported delivery,
-and qualify each packaged Tauri/WebView environment separately. Explain
+runtime, workers, focus and origin-checked message channel. Apply isolation to the web entry document and SDL assets. Recheck
+ordinary Code and Controller routes in that document.
+Use the isolated same-origin web host for full SDL and the VDU preview on
+other hosts. Qualify full SDL on each packaged Tauri/WebView separately. Explain
 unavailability if shared memory, isolation, workers or audio activation
 are absent.
 

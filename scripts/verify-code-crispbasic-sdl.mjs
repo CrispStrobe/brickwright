@@ -14,12 +14,14 @@ const mime = {'.html': 'text/html', '.js': 'application/javascript', '.mjs': 'ap
     '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.css': 'text/css',
     '.svg': 'image/svg+xml'};
 const server = createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname;
+    const request = new URL(req.url, 'http://localhost');
+    const path = request.pathname;
     const filename = resolve(root, '.' + (path === '/' ? '/index.html' : path));
     if (!filename.startsWith(root + sep)) return res.writeHead(404).end();
     try {
         const headers = {'Content-Type': mime[extname(filename)] || 'application/octet-stream'};
-        if (path.startsWith('/static/crispbasic-sdl/')) {
+        if (path.startsWith('/static/crispbasic-sdl/') ||
+            (['/', '/index.html'].includes(path) && !request.searchParams.has('portable'))) {
             headers['Cross-Origin-Opener-Policy'] = 'same-origin';
             headers['Cross-Origin-Embedder-Policy'] = 'require-corp';
             headers['Cross-Origin-Resource-Policy'] = 'same-origin';
@@ -36,7 +38,7 @@ try {
     await context.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     const page = await context.newPage();
     await page.goto(origin);
-    assert.equal(await page.evaluate(() => crossOriginIsolated), false);
+    assert.equal(await page.evaluate(() => crossOriginIsolated), true);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     const row = page.getByTestId('bw-lang-row');
     const basic = row.locator('[data-code-language-tab="basic"]');
@@ -50,9 +52,12 @@ try {
     await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Draw a fan with SDL', exact: true}).click();
     const run = page.getByTestId('bw-basic-run');
     const openViewer = async () => {
-        const [viewer] = await Promise.all([context.waitForEvent('page'), run.click()]);
-        assert.equal(await viewer.evaluate(() => crossOriginIsolated), true);
+        await run.click();
+        const widget = page.getByTestId('bw-controller-canvas').getByTestId('bw-controller-code-display');
+        await widget.waitFor();
+        const viewer = widget.contentFrame();
         const frame = viewer.frameLocator('iframe');
+        assert.equal(context.pages().length, 1);
         await frame.getByRole('button', {name: 'Start', exact: true}).click();
         return {viewer, frame};
     };
@@ -75,19 +80,16 @@ try {
     } finally { await standalone.close(); }
     await typeIntoEditor(page, '10 MODE 1\n20 REPEAT\n30 GCOL 0,1\n40 PLOT 69,320,200\n50 UNTIL FALSE');
     const looping = await openViewer();
-    await viewer.getByText('SDL stopped.', {exact: true}).waitFor();
-    await viewer.close();
     await looping.frame.getByRole('button', {name: 'Stop', exact: true}).waitFor();
     await page.getByTestId('bw-code-stop').click();
     await looping.viewer.getByText('SDL stopped.', {exact: true}).waitFor();
     await page.locator('[data-testid="bw-basic-run"]:enabled').waitFor();
-    await looping.viewer.close();
-    console.log('Code SDL opened an isolated display, rendered the expected palette, downloaded working HTML, and stopped a running program.');
+    console.log('Code SDL mounted in Controller Widgets, rendered the expected palette, downloaded working HTML, and stopped a running program.');
     if (process.argv[3]) {
         await page.getByTestId('bw-code-primary-run-options').selectOption('bw-crispbasic-sdl-compiled');
         for (const abi of ['wasm32-wasi', 'wasm32-brickwright']) {
-            const [compiled] = await Promise.all([context.waitForEvent('page'),
-                page.getByTestId('bw-crispbasic-sdl-compiled').click()]);
+            await page.getByTestId('bw-crispbasic-sdl-compiled').click();
+            const compiled = page.getByTestId('bw-controller-code-display').contentFrame();
             await compiled.locator('input[type="file"]').setInputFiles(resolve(process.argv[3], `${abi}-graphics.wasm`));
             await compiled.getByRole('button', {name: 'Run Wasm'}).click();
             await compiled.getByRole('status').getByText(/Finished \(exit 0\)/i).waitFor({timeout: 18000}).catch(async error => {
@@ -95,7 +97,6 @@ try {
             });
             await expectPalette(compiled.locator('canvas'), ['255,0,0', '0,255,0', '0,0,255']);
             await page.locator('[data-testid="bw-crispbasic-sdl-compiled"]:enabled').waitFor();
-            await compiled.close();
             console.log(`Rendered ${abi} application bytes through the SDL stream.`);
         }
     }
@@ -126,6 +127,30 @@ try {
     } finally { await pen.close(); }
     assert.match(await page.locator('.cm-content').innerText(), /REPEAT 4/);
     console.log('The Pseudocode pen drawing exported without replacing the editor and rendered offline in SDL.');
+    const portable = await context.newPage();
+    await portable.goto(origin + '/?portable=1');
+    assert.equal(await portable.evaluate(() => crossOriginIsolated), false);
+    await portable.getByRole('tab', {name: 'Code', exact: true}).click();
+    await selectCodeLanguage(portable, '📺 BAS');
+    await portable.getByTestId('bw-basic-profile').selectOption('crispbasic-sdl');
+    await typeIntoEditor(portable, 'MODE 0\nGCOL 0,1\nMOVE 0,0\nDRAW 640,512\nEND');
+    await portable.getByTestId('bw-basic-run').click();
+    const preview = portable.getByTestId('bw-controller-canvas').getByTestId('bw-controller-code-display');
+    await preview.getByText('CrispBASIC · VDU preview').waitFor();
+    await portable.waitForFunction(() => {
+        const canvas = document.querySelector('[data-testid="bw-controller-code-display"] canvas');
+        if (!canvas) return false;
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        return pixels.some((channel, index) => index % 4 === 0 && channel === 255 &&
+            pixels[index + 1] === 0 && pixels[index + 2] === 0);
+    }, null, {timeout: 10000}).catch(async error => {
+        throw new Error(await portable.locator('body').innerText(), {cause: error});
+    });
+    assert.equal(context.pages().length, 2);
+    await portable.getByTestId('bw-basic-profile').selectOption('cpcbasic');
+    await preview.waitFor({state: 'detached'});
+    console.log('The non-isolated host rendered BBC BASIC VDU graphics in Controller Widgets.');
+
 } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

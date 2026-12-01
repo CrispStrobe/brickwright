@@ -1,4 +1,5 @@
 import React, {useEffect, useRef} from 'react';
+
 import { ControllerPanel, WIDGET_TYPES, WIDGET_DEFAULTS } from 'bw-board/controller.js';
 import { bindPanelToBoard } from 'bw-board/controller-binding.js';
 import {clearControllerPanel, createWidgetButtonInputs, releaseMomentaryButtons,
@@ -1854,7 +1855,7 @@ class ControllerPanelView extends React.Component {
         const panel = this._getPanel();
         const mode = panel.mode;
         const widgets = panel.getWidgets();
-        const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine} = this.props;
+        const {cp1WidgetSlot, cardiacWidgetSlot, aceKimMachine, codeDisplay} = this.props;
         const logikusLabel = /^de/i.test(this.props.locale || '') ? 'Logikus-Labor' : 'Logikus Lab';
         const cardiacWidget = widgets.find(isCardiacFace);
         const kimParts = (this.props.board?.parts || []).filter(part => part.kind === 'kim-1');
@@ -2113,7 +2114,7 @@ class ControllerPanelView extends React.Component {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
                     {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && (
+                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !codeDisplay && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2121,6 +2122,17 @@ class ControllerPanelView extends React.Component {
                             {t('noWidgets')}
                         </div>
                     )}
+                    {codeDisplay?.url && <iframe
+                        key={codeDisplay.url}
+                        title="CrispBASIC SDL display"
+                        data-testid="bw-controller-code-display"
+                        src={codeDisplay.url}
+                        style={{width: '100%', height: '100%', minHeight: 360, border: 0, display: 'block'}}
+                    />}
+                    {codeDisplay?.vdu && <section data-testid="bw-controller-code-display" aria-label="CrispBASIC VDU display">
+                        <div style={{padding: '6px 12px'}}>{german ? 'CrispBASIC · VDU-Vorschau' : 'CrispBASIC · VDU preview'}</div>
+                        <React.Suspense fallback={null}><CodeVduDisplay output={codeDisplay.output} /></React.Suspense>
+                    </section>}
                     {machineWidget && <MachineConsole widget={machineWidget} locale={this.props.locale}
                         keyboardSet={this.props.machineConsole.keyboardSet}
                         keyIn={this.props.machineConsole.keyIn}
@@ -2256,5 +2268,7 @@ class ControllerPanelView extends React.Component {
         );
     }
 }
+
+const CodeVduDisplay = React.lazy(() => import('./vdu-terminal.jsx'));
 
 export default ControllerPanelView;

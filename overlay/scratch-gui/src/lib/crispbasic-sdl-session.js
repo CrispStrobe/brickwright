@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-export function openCrispBasicSdl (source, title, {onStatus, onFinish, compiled = false}) {
+export function mountCrispBasicSdl (source, title, {onStatus, onFinish, compiled = false}) {
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         value => value.toString(16).padStart(2, '0')).join('');
     const url = new URL('static/crispbasic-sdl/viewer.html', document.baseURI);
@@ -32,12 +32,18 @@ export function openCrispBasicSdl (source, title, {onStatus, onFinish, compiled 
             finish(data.message, data.type === 'finished');
         }
     };
-    if (!window.open(url.href, '_blank', 'popup')) {
+    const mount = window.bwMountCodeDisplay;
+    if (!mount) {
         channel.close();
-        throw new Error('Allow pop-ups to open the SDL display.');
+        throw new Error('The Controller display is unavailable.');
     }
+    const display = mount({url: url.href});
     timeout = setTimeout(() => finish('Could not connect to the SDL display.'), 8000);
     return {
+        dispose () {
+            this.stop();
+            display.close();
+        },
         stop () {
             if (retained) {
                 retained = false;

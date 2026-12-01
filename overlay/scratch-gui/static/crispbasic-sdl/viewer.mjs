@@ -43,7 +43,7 @@ function startSession (id) {
             else report('status', api.status);
         }
     }, 250);
-    addEventListener('pagehide', () => shutdown('closed', 'SDL window closed.'), {once: true});
+    addEventListener('pagehide', () => shutdown('closed', 'SDL display closed.'), {once: true});
     channel.onmessage = async ({data}) => {
         if (data?.type === 'stop') {
             shutdown('closed', 'SDL stopped.');
@@ -83,7 +83,7 @@ function startSession (id) {
             frame.onload = () => {
                 if (!active) return;
                 status.hidden = true;
-                report('status', 'Press Start in the SDL window.');
+                report('status', 'Press Start in Controller Widgets.');
             };
             document.body.append(frame);
         } catch (error) {
