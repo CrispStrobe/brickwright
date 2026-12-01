@@ -2,6 +2,7 @@
 import test, {after, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fixture from './helpers/sim-lab-pane-ux.cjs';
+import * as exampleBrowser from '../overlay/scratch-gui/src/lib/bw-sim/model/example-browser.js';
 const {gui, load, paneClass, css, texts, source} = fixture;
 const React = gui('react'), jsdom = gui('jsdom');
 const document = jsdom.JSDOM ? new jsdom.JSDOM('<!doctype html><body></body>', {url: 'http://localhost'}).window.document : jsdom.jsdom('<!doctype html><body></body>');
@@ -51,6 +52,49 @@ test('English close label and native focusable close control', () => {
         v.render([{code: 'no-hub'}]); const close = v.box.querySelector('button[data-testid$="-close"]'); close.focus();
         assert.equal(document.activeElement, close); assert.equal(close.tabIndex, 0); assert.equal(close.getAttribute('aria-label'), 'Close: Notes about this model');
     } finally {v.close();}
+});
+test('the Robot Lab results can receive keyboard focus and append cards as they scroll', async () => {
+    const models = Array.from({length: 25}, (_, index) => ({id: `model-${index}`, title: {en: `Model ${index}`}}));
+    const details = Object.fromEntries(models.map(({id}) => [id, {
+        topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
+    }]));
+    const Gallery = load('sim-lab-examples.jsx', {
+        '../../lib/bw-sim/model/example-catalog.js': {MODEL_LESSONS: details},
+        '../../lib/bw-sim/model/experimental-models.js': {EXPERIMENTAL_MODEL_DETAILS: {}},
+        '../../lib/bw-sim/model/example-browser.js': exampleBrowser,
+        '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => ({}), galleryArtworkUrl: () => undefined}
+    }).default;
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const previousObserver = globalThis.IntersectionObserver;
+    let observe;
+    globalThis.IntersectionObserver = class {
+        constructor(callback) { observe = callback; }
+        observe() {}
+        disconnect() {}
+    };
+    try {
+        await act(async () => {
+            ReactDOM.render(React.createElement(Gallery, {models, locale: 'en', onChoose() {}, onLesson() {}, onClose() {}}), box);
+        });
+        const scroll = box.querySelector('[data-testid="bw-sim-example-scroll"]');
+        const cards = () => [...scroll.querySelectorAll('article')];
+        assert.equal(scroll.tabIndex, 0);
+        assert.equal(scroll.getAttribute('aria-label'), 'Example results');
+        scroll.focus();
+        assert.equal(document.activeElement, scroll);
+        assert.equal(cards().length, 24);
+        const firstCard = cards()[0];
+        act(() => observe([{isIntersecting: true}]));
+        assert.equal(cards().length, 25);
+        assert.equal(cards()[0], firstCard);
+        assert.equal(document.activeElement, scroll);
+    } finally {
+        act(() => { ReactDOM.unmountComponentAtNode(box); });
+        box.remove();
+        if (previousObserver === undefined) delete globalThis.IntersectionObserver;
+        else globalThis.IntersectionObserver = previousObserver;
+    }
 });
 test('pane root uses scoped CSS selection guard with native editable exceptions, no drag event guard', () => {
     assert.match(source, /ref=\{this.root\} className=\{paneStyles.root\}/);
