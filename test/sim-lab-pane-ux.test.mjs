@@ -125,9 +125,11 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
             act(() => beforeFilterChange([{isIntersecting: true}]));
             assert.equal(cards().length, 24, 'a queued callback from the previous filter is ignored');
         }
-        const tab = shiftKey => act(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', {
-            key: 'Tab', shiftKey, bubbles: true, cancelable: true
-        })));
+        const tab = shiftKey => act(() => {
+            document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', {
+                key: 'Tab', shiftKey, bubbles: true, cancelable: true
+            }));
+        });
         const last = cards().at(-1).querySelector('button:last-child');
         last.focus();
         tab(false);
