@@ -27,8 +27,8 @@ test('whole-array expressions emit on each C99 route and explicitly refuse compa
     assert.equal(c99, 21); assert.equal(compact, 13);
 });
 
-test('matrix products, scalar-context arrays and unqualified FN lookup stay source mapped', () => {
-    for (const statement of ['a%()=b%().b%()', 'a%()=(b%())', 'a%()=+b%()', 'a%()=b%()+2*b%()',
+test('invalid dot operands, scalar-context arrays and unqualified FN lookup stay source mapped', () => {
+    for (const statement of ['a%()=b%().1', 'a%()=(b%())', 'a%()=+b%()', 'a%()=b%()+2*b%()',
         'a%()=FNvalue', 'a%()=b%()+FNvalue', 'a%()=1<2', 'a%()=b%()<<1']) {
         assert.throws(() => compileSource('DIM a%(2),b%(2)\n' + statement + '\nEND\nDEF FNvalue=1\n',
             {filename: 'array-boundary.bas'}), error => {
