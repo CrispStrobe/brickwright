@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
+
+const url = process.argv[2];
+assert.ok(url, 'Pass the URL of a Brickwright production build');
+const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
+try {
+    const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
+    page.setDefaultTimeout(15000);
+    await page.route('**/*', route =>
+        new URL(route.request().url()).origin === new URL(url).origin ? route.continue() : route.abort());
+    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url, {waitUntil: 'domcontentloaded'});
+    await page.getByRole('tab', {name: 'Code', exact: true}).click();
+    const row = page.getByTestId('bw-lang-row');
+    const basic = row.locator('[data-code-language-tab="basic"]');
+    if (await basic.isVisible()) await basic.click();
+    else {
+        await row.getByTestId('bw-lang-more').click();
+        await page.getByTestId('bw-lang-more-menu').getByRole('menuitem', {name: '📺 BAS', exact: true}).click();
+    }
+
+    const profile = page.getByTestId('bw-basic-profile');
+    const device = page.getByTestId('bw-device-select');
+    const run = page.getByTestId('bw-basic-run');
+    const display = page.getByTestId('bw-cpcbasic-display');
+    const output = page.getByTestId('bw-basic-output');
+    const editor = page.locator('.cm-content').first();
+    assert.equal(await device.inputValue(), '');
+    await profile.selectOption('cpcbasic');
+    const source = '10 MODE 1\n20 PLOT 100,100,2\n30 INPUT "NUMBER";n\n40 PRINT n*2\n50 END';
+    await typeIntoEditor(page, source);
+    await run.click();
+    const input = page.locator('#bw-code-input-answer');
+    await input.waitFor();
+    assert.ok(await display.evaluate(canvas => {
+        const ctx = canvas.getContext('2d');
+        return ctx.getImageData(100, 299, 1, 1).data.toString() !== ctx.getImageData(0, 299, 1, 1).data.toString();
+    }));
+    await input.fill('21');
+    await input.press('Enter');
+    await output.filter({hasText: /42/}).waitFor();
+    assert.equal(await display.count(), 1);
+    assert.equal(await device.inputValue(), '');
+
+    await profile.selectOption('crispbasic');
+    assert.doesNotMatch(await editor.innerText(), /PLOT 100/);
+    await profile.selectOption('cpcbasic');
+    assert.match(await editor.innerText(), /PLOT 100/);
+    await typeIntoEditor(page, '10 INPUT "STOP ME";n\n20 PRINT n');
+    await run.click();
+    await input.waitFor();
+    await page.getByTestId('bw-code-input').getByRole('button', {name: 'Stop', exact: true}).click();
+    await input.waitFor({state: 'detached'});
+    await run.waitFor();
+    await typeIntoEditor(page, '10 PRINT "STOP AND RERUN OK"');
+    await run.click();
+    await output.filter({hasText: 'STOP AND RERUN OK'}).waitFor();
+    await run.waitFor();
+    await device.selectOption('microbit');
+    const otherProfile = profile.locator('optgroup[label="Other machines"] option[value="cpcbasic"]:disabled');
+    await otherProfile.waitFor({state: 'attached'});
+    assert.equal(await device.inputValue(), 'microbit');
+    await profile.selectOption('__all_profiles__');
+    await profile.selectOption('cpcbasic');
+    await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]').value === '');
+    await editor.filter({hasText: 'STOP AND RERUN OK'}).waitFor();
+    assert.equal(await profile.inputValue(), 'cpcbasic');
+    await run.click();
+    await output.filter({hasText: 'STOP AND RERUN OK'}).waitFor();
+    await run.waitFor();
+    await page.getByTestId('bw-code-examples-trigger').click();
+    await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Draw a box', exact: true}).click();
+    await editor.filter({hasText: 'DRAW 300,100,2'}).waitFor();
+    assert.equal(await profile.inputValue(), 'cpcbasic');
+    await run.click();
+    await display.waitFor();
+    assert.deepEqual(errors, []);
+    console.log('CPCBasic ran without remote requests, drew before INPUT, retained its draft, stopped and reran, and switched back from micro:bit through Other machines.');
+} finally {
+    await browser.close();
+}

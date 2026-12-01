@@ -177,6 +177,9 @@ export const codeExampleStage = [
             return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
         })
     ]),
+    entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
+        numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
+        null, 'stage', {profile: 'cpcbasic'}),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),

@@ -356,3 +356,97 @@ export const createPythonWorkerSource = ({core, stdlib}) => {
     if (typeof core !== 'string' || typeof stdlib !== 'string') throw new Error('Skulpt sources must be text.');
     return `${core}\n;\n${stdlib}\n;\n${WORKER_START}${PYTHON_BODY}${WORKER_END}`;
 };
+
+const CPC_BASIC_BODY = String.raw`
+    async function execute(code) {
+        const width = 640, height = 400;
+        const surface = {width, height, style: {}};
+        const context = {
+            getImageData: () => ({data: new Uint8ClampedArray(width * height * 4)}),
+            putImageData: image => {
+                const pixels = image.data.slice();
+                self.postMessage({type: 'frame', runId, width, height, pixels}, [pixels.buffer]);
+            }
+        };
+        surface.getContext = () => context;
+        // The upstream renderer only needs these DOM objects during construction.
+        self.document = {getElementById: id => id === 'cpcCanvas' ? surface : {style: {}}};
+        const canvas = new Canvas({aCharset: cpcBasicCharset});
+        delete self.document;
+        const noop = () => {};
+        const unavailableInput = () => { throw new Error('Direct CPC keyboard and joystick access is unavailable in this profile.'); };
+        const keyboard = {reset: noop, clearInput: noop, getKeyFromBuffer: unavailableInput,
+            getKeyState: unavailableInput, getJoyState: unavailableInput};
+        const noAudio = () => { throw new Error('CPCBasic audio is unavailable in this profile.'); };
+        const sound = {reset: noop, resetQueue: noop, scheduler: noop, testCanQueue: () => true,
+            sound: noAudio, setToneEnv: noAudio, setVolEnv: noAudio, release: noAudio, sq: () => 4};
+        const variables = new Variables();
+        const vm = new CpcVm({canvas, keyboard, sound, variables});
+        vm.vmReset();
+
+        const compiler = new CodeGeneratorJs({lexer: new BasicLexer(), parser: new BasicParser(),
+            rsx: vm.rsx, bQuiet: true});
+        const compiled = compiler.generate(code.replace(/\r\n?/g, '\n'), variables);
+        if (compiled.error) throw new Error(compiled.error.shortMessage || compiled.error.message);
+        const run = new Function('o', compiled.text);
+        vm.clear();
+        vm.vmReset4Run();
+        vm.vmGotoLine(0);
+        vm.vmSetStartLine(0);
+
+        let lastFrameTime = 0;
+        const present = (forceFrame = false) => {
+            const now = Date.now();
+            if (canvas.bNeedUpdate && (forceFrame || now - lastFrameTime >= 33)) {
+                lastFrameTime = now;
+                canvas.bNeedUpdate = false;
+                canvas.fnCopy2Canvas();
+            }
+            const output = vm.sOut;
+            vm.sOut = '';
+            if (output) write(output.replace(/\r\n|\n\r|\r/g, '\n'));
+        };
+        while (!finished) {
+            try {
+                run(vm);
+            } catch (error) {
+                if (!error.hidden) {
+                    present(true);
+                    throw error;
+                }
+            }
+            const stop = vm.vmGetStopObject();
+            const ended = stop.sReason === 'end' || stop.sReason === 'stop';
+            present(ended || stop.sReason === 'waitInput');
+            if (ended) return;
+            if (stop.sReason === 'waitInput') {
+                const input = stop.oParas;
+                do {
+                    input.sInput = await ask(input.sMessage);
+                    vm.print(input.iStream, input.sInput + (input.sNoCRLF ? '' : '\r\n'));
+                    if (input.fnInputCallback()) break;
+                    present();
+                } while (!finished);
+                present();
+            } else if (stop.sReason === 'waitFrame' || stop.sReason === 'timer') {
+                await new Promise(resolve => setTimeout(resolve, stop.sReason === 'timer' ? 0 :
+                    Math.max(0, vm.vmGetTimeUntilFrame())));
+            } else if (stop.sReason !== 'onError') {
+                throw new Error('CPCBasic operation unavailable: ' + (stop.sReason || 'unexpected stop'));
+            }
+            vm.vmStop('', 0, true);
+        }
+    }
+`;
+
+export const createCpcBasicWorkerSource = async (base = document.baseURI, fetcher = globalThis.fetch) => {
+    const directory = new URL('static/cpcbasic/', base);
+    const files = ['Utils', 'Variables', 'BasicLexer', 'BasicParser', 'CodeGeneratorJs', 'Random', 'CpcVmRsx',
+        'Canvas', 'cpcCharset', 'CpcVm'];
+    const sources = await Promise.all(files.map(async file => {
+        const response = await fetcher(new URL(file + '.js', directory));
+        if (!response.ok) throw new Error('Could not load CPCBasic (' + file + ').');
+        return response.text();
+    }));
+    return 'var global = self;\n' + sources.join('\n;\n') + '\n;\n' + WORKER_START + CPC_BASIC_BODY + WORKER_END;
+};

@@ -119,7 +119,7 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
-import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
+import {JAVASCRIPT_WORKER_SOURCE, createCpcBasicWorkerSource, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
 import AcademyPanel from './academy-panel.jsx';
 import {academyLocale, academyUI} from '../../lib/academy-ui-text.mjs';
 import {createAcademyAttempt, gradeAcademyOutput, gradeAcademyPrediction, academyRuntimeIdentity,
@@ -4147,8 +4147,8 @@ class PseudocodeImporter extends React.Component {
         const document = editCodeDocument(this.codeDocumentSnapshot(), {lang: 'pseudocode', code: source,
             runtime: null, generationOptions: this.codeGenerationOptions()});
         this._codeRestoreError = null;
-        return this.codeDocumentState(selectCodeDocumentLanguage(document, selectedLang,
-            {runtime: this.codeRuntimeFor(selectedLang, document.target)}));
+        return this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage(document, selectedLang,
+            {runtime: this.codeRuntimeFor(selectedLang, document.target)})), this.state, selectedLang, document.target);
     }
 
     /** Machine build output is a view of the captured editor revision. */
@@ -6083,7 +6083,8 @@ ${pseudo}`;
         this.setState({libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null, kim1Active: false, microtronicActive: false, langMenuOpen: false});
         // Selecting an execution target for authored text does not recompile
         // an unrelated Pseudo projection or replace the visible source.
-        const document = this.codeDocumentSnapshot();
+        const document = (this.standaloneBasicProfile()?.inApp && this.state.codeDocument) ||
+            this.codeDocumentSnapshot();
         const draftLanguage = this.state.lang;
         const pythonDraft = keepPythonDraft && document.projections[draftLanguage];
         const usePythonDraft = pythonDraft?.options?.inAppDraft;
@@ -6100,8 +6101,8 @@ ${pseudo}`;
             const lang = usePythonDraft ? draftLanguage : document.lang;
             const code = usePythonDraft ? pythonDraft.code : document.code;
             await new Promise(resolve => this.setState(state => ({
-                ...this.codeDocumentState(editCodeDocument(document, {lang, code, target: deviceId || null,
-                    runtime: this.codeRuntimeFor(lang, deviceId || null)})),
+                ...this.withRetainedDrafts(this.codeDocumentState(editCodeDocument(document, {lang, code, target: deviceId || null,
+                    runtime: this.codeRuntimeFor(lang, deviceId || null)})), state, lang, deviceId || null),
                 ...(usePythonDraft && {authoredSources: {...state.authoredSources, [document.lang]: document.code, [lang]: code}}),
                 status: '', showCatalog: Boolean(deviceId)
             }), resolve));
@@ -6227,10 +6228,11 @@ ${pseudo}`;
                 const generated = await this.deriveBuffer(nextSource, 'pseudocode', 'micropython');
                 if (!generated.error) {
                     await new Promise(resolve => this.setState(s => ownsRequest() && s.buffers === currentBuffers ?
-                        this.codeDocumentState(selectCodeDocumentLanguage(addCodeProjection(sourceDocument, {
+                        this.withRetainedDrafts(this.codeDocumentState(selectCodeDocumentLanguage(addCodeProjection(sourceDocument, {
                             lang: 'micropython', code: generated.code, sourceRevision: sourceDocument.revision,
                             options: generated.options || this.genOpts('micropython'), diagnostics: generated.diagnostics || null
-                        }), s.lang, {runtime: this.codeRuntimeFor(s.lang, sourceDocument.target)})) : null, resolve));
+                        }), s.lang, {runtime: this.codeRuntimeFor(s.lang, sourceDocument.target)})),
+                        s, s.lang, sourceDocument.target) : null, resolve));
                 }
             }
         }
@@ -6648,8 +6650,9 @@ ${pseudo}`;
             generationOptions: this.codeGenerationOptions({...state, ...patch})}} : null, () => {
             if (!ownsRequest()) return;
             const src = document.code;
+            const standalone = this.standaloneBasicProfile(lang);
             if (!ownsEditor(this.state) || lang === document.lang || !src || !src.trim() ||
-                this.standaloneBasicProfile(lang)?.guestLibrary) {
+                standalone?.guestLibrary || standalone?.inApp) {
                 this.setState(() => ownsRequest() ? {busy: false} : null);
                 return;
             }
@@ -6904,14 +6907,21 @@ ${pseudo}`;
             } : null);
             return;
         }
+        return this.runConsoleSession(request, code, python ? async () => {
+            const sources = await this.skulptSource();
+            this.setState(() => ownsRequest() ? {status: ''} : null);
+            return createPythonWorkerSource(sources);
+        } : JAVASCRIPT_WORKER_SOURCE, {academyCheck});
+    }
+
+    async runConsoleSession (request, code, workerSource, {academyCheck = null, onFrame} = {}) {
+        const ownsRequest = () => !this._unmounted && this._codeRunRequest === request && this.props.vm === request.vm;
         const session = createCodeExecutionSession({
             code,
-            workerSource: python ? async () => {
-                const sources = await this.skulptSource();
-                if (ownsRequest() && this._codeSession === session) this.setState(() =>
-                    ownsRequest() && this._codeSession === session ? {status: ''} : null);
-                return createPythonWorkerSource(sources);
-            } : JAVASCRIPT_WORKER_SOURCE,
+            workerSource,
+            onFrame: onFrame && (frame => {
+                if (ownsRequest() && this._codeSession === session) onFrame(frame);
+            }),
             onOutput: output => {
                 if (ownsRequest() && this._codeSession === session) this.setState(() =>
                     ownsRequest() && this._codeSession === session ? {output} : null);
@@ -7898,7 +7908,7 @@ ${document.code}` : document.code;
             ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
 
-    selectBasicProfile (id) {
+    async selectBasicProfile (id) {
         if (id === '__all_profiles__') {
             this.setState(state => ({basicProfileOverride: !state.basicProfileOverride}));
             return;
@@ -7907,12 +7917,16 @@ ${document.code}` : document.code;
         const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
         if (!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
+        if (profile.inApp && device) {
+            await this.setDevice(null);
+            if (this._unmounted || this.codeDevice() || this.state.lang !== 'basic') return;
+        }
         const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
             ? profile.device : null;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
         this.setGenOpt({libraryTarget, basicProfileDevice: profileDevice, basicProfileOverride: false, picoBasicMachine: null,
             basicProfile: id, basicEngine: id === 'bbc' ? 'z80' : 'crispbasic',
-            basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false});
+            basicFilename: 'editor.bas', basicWarnings: [], basicGenerationFailed: false, cpcFrame: null});
     }
 
     selectedPicoBasicMachine () {
@@ -8118,6 +8132,19 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (selection.inApp) {
+            this.disposeCodeRun();
+            const request = {vm: this.props.vm, lang: 'basic'};
+            this._codeRunRequest = request;
+            this.setState({running: true, codeSessionRunning: true, codeInput: null, codeInputValue: '',
+                output: '', basicIsBbc: false, crispBasicActive: false, basicDiagnostic: null,
+                status: '', cpcFrame: null, codeRunLabel: this.basicProfileLabel(profile)});
+            recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: 'scratch-stage',
+                execution: 'worker'});
+            return this.runConsoleSession(request, code, () => createCpcBasicWorkerSource(), {
+                onFrame: cpcFrame => this.setState(() => this._codeRunRequest === request ? {cpcFrame} : null)
+            });
+        }
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
@@ -9152,7 +9179,7 @@ ${document.code}` : document.code;
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
                 asmMode: 'source', asmRunDevice: null, importedPython: language === 'micropython',
-                kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [],
+                kim1Active: false, microtronicActive: false, output: null, status: '', uploads: [], cpcFrame: null,
                 langMenuOpen: false, emptyTabOffer: null, conversionReport: null
             });
             this.props.dispatch(setProjectTitle(title));
@@ -9458,6 +9485,9 @@ ${document.code}` : document.code;
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : standalone?.inApp ? local(
+            'Use numbered Locomotive BASIC 1.1 source. Run displays CPC graphics here and supports INPUT and LINE INPUT. Audio, files, direct keyboard and joystick access, and Blocks conversion are unavailable in this profile.',
+            'Locomotive BASIC 1.1 verwendet Zeilennummern. Ausführen zeigt CPC-Grafik an und unterstützt INPUT und LINE INPUT. Audio, Dateien, direkter Tastatur- und Joystick-Zugriff sowie Blockumwandlung sind hier nicht verfügbar.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -9986,6 +10016,7 @@ ${document.code}` : document.code;
     }
 
     render () {
+        const cpcFrame = this.standaloneBasicProfile()?.inApp && this.state.cpcFrame;
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
         const codeInput = this.state.codeInput;
@@ -10438,12 +10469,12 @@ ${document.code}` : document.code;
                             </button>
                         ) : null}
                         {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (
-                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.state.buffers.basic)}
+                            <button data-code-action="run" onClick={() => this.runBasic()} disabled={this.state.running || this.state.busy || this.state.basicResetting || this.state.basicGenerationFailed || this.basicGenerationPlaceholder(this.activeCode())}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-basic-run-menu" : "bw-basic-run"}>
                                 {picoBasicMachine ? `▶ ${german ? 'Ausführen auf' : 'Run on'} ${machineLabel}` :
                                     guestBasic ? `▶ ${this.state.libraryProgram.title}` :
-                                        basicInBrowser ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
+                                        (basicInBrowser || basicProfile?.inApp) ? (german ? '▶ BASIC in der App ausführen' : '▶ Run BASIC in app') :
                                             this.L.runBasic}
                             </button>
                         ) : null}
@@ -10907,7 +10938,7 @@ ${document.code}` : document.code;
                         onChange={e => this.selectBasicProfile(e.target.value)}
                         style={{padding: '2px 6px', borderRadius: 4, border: '1px solid #cbd5e1'}}>
                         {renderProfileChoices(basicProfileChoices(codeDevice),
-                            profile => !profile.device || profile.device === codeDevice || profile.id === basicProfile.id,
+                            profile => profile.inApp ? !codeDevice : !profile.device || profile.device === codeDevice || profile.id === basicProfile.id,
                             profile => <option key={profile.id} value={profile.id}
                                 disabled={!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
                                     (profile.id !== basicProfile.id && !this.state.basicProfileOverride &&
@@ -11480,6 +11511,15 @@ ${document.code}` : document.code;
                     </div>
                 ) : null}
 
+                {cpcFrame && <canvas data-testid="bw-cpcbasic-display" aria-label="CPC display"
+                    width={cpcFrame.width} height={cpcFrame.height}
+                    style={{display: 'block', maxWidth: '100%', maxHeight: '28%', objectFit: 'contain',
+                        objectPosition: 'left', imageRendering: 'pixelated'}}
+                    ref={canvas => {
+                        if (!canvas) return;
+                        const {width, height, pixels} = cpcFrame;
+                        canvas.getContext('2d').putImageData(new ImageData(pixels, width, height), 0, 0);
+                    }} />}
                 {/* VDU terminal for BBC BASIC — renders DRAW/MOVE/PLOT graphics */}
                 {showBasicVdu ? (
                     <React.Suspense fallback={null}>
@@ -11513,7 +11553,8 @@ ${document.code}` : document.code;
                 {this.state.output != null && !showBasicVdu ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
-                        fontFamily: 'monospace', fontSize: 13, maxHeight: 220, overflow: 'auto', whiteSpace: 'pre-wrap'}}>
+                        fontFamily: 'monospace', fontSize: 13, maxHeight: cpcFrame ? '18%' : 220,
+                            overflow: 'auto', whiteSpace: 'pre-wrap'}}>
                         {this.state.output || '…'}
                     </pre>
                 ) : null}

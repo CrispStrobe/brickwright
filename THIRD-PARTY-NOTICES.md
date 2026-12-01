@@ -2931,3 +2931,9 @@ excludes the legacy SoftFloat implementation and the PMMU. It runs static
 console ELF applications with a bounded set of Linux guest calls. Full OS
 boot, floating-point instructions and host filesystem access are outside
 the supported execution contract.
+
+### CPCBasic
+
+The in-app Locomotive BASIC profile uses CPCBasic from Marco Vieth under the
+MIT license. The pinned source revision, file hashes, and license are in
+`overlay/scratch-gui/static/cpcbasic/`.

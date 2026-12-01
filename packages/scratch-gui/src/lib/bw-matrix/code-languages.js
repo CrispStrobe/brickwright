@@ -30,6 +30,7 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
+    {id: 'cpcbasic', dialect: 'locomotive', standalone: true, inApp: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -62,7 +63,7 @@ export const basicProfileChoices = device => {
 };
 
 export const basicProfileCompatible = (profile, device) =>
-    Boolean(profile && (profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && profile.id === 'bbc')));
+    Boolean(profile && (profile.inApp ? !device : profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && profile.id === 'bbc')));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
@@ -78,7 +79,7 @@ const basicLabels = {
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
-    crispbasic: 'CrispBASIC (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
@@ -89,7 +90,7 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .filter(profile => !profile.compiled || crispBasicAvrAvailable(device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
-            profile.browser ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
+            profile.browser || profile.inApp ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
