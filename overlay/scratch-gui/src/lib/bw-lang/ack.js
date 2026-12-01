@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
+import {assertAckSourceProfile} from './ack-source-profile.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
@@ -89,6 +90,7 @@ export async function compileAck (source, route, options = {}) {
     // The BASIC scanner needs an end-of-line token even on the final editor line.
     const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
+    assertAckSourceProfile(source, expected, {filename: options.filename});
     const format = ackArtifactFormat(expected);
     const limit = {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, ihx: 256 * 1024}[format];
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {

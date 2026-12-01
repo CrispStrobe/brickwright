@@ -2106,7 +2106,8 @@ class PseudocodeImporter extends React.Component {
         const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '',
             sql: state.buffers.sql ?? '', logo: state.buffers.logo ?? '', ...standaloneBasicDrafts(state.buffers),
             ...Object.fromEntries(Object.keys(ACK_SOURCE_LANGUAGES).map(id => [id, state.buffers[id]]))};
-        const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) => key !== own && value));
+        const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) =>
+            key !== own && value && !next.codeDocument?.projections[key]?.options?.inAppDraft));
         return {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
     }
@@ -2765,15 +2766,12 @@ class PseudocodeImporter extends React.Component {
         // source load. Merely opening a tab must not overwrite it with emptiness.
         if (this._codeRestoreError) return false;
         try {
-            // DOS worksheets and ACK languages keep independent in-session drafts. Persist
+            // DOS worksheets keep an independent in-session draft. Persist
             // the active draft as a Code document without replacing the
             // source that owns the in-memory conversion buffers.
             const {lang, buffers} = this.state;
             const document = isDosSourceLanguage(lang) ? createCodeDocument({
                 lang, code: buffers[lang] || '', target: DOS_SOURCE_LANGUAGES[lang]
-            }) : isAckSourceLanguage(lang) && this.state.codeDocument?.lang !== lang ? createCodeDocument({
-                lang, code: buffers[lang] || '', target: this.codeDevice(),
-                generationOptions: this.codeGenerationOptions()
             }) : this.codeDocumentSnapshot();
             localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
             this._codeSaveError = null;
@@ -4150,10 +4148,9 @@ class PseudocodeImporter extends React.Component {
 
     /** Bridge older source-loading routes to the same authored-document owner. */
     codeDocumentSnapshot (state = this.state) {
-        // Guest worksheets and independent ACK editors are session drafts outside the authored Code model.
+        // Guest worksheets are session drafts outside the authored Code model.
         // Keep the existing document as the source for conversions and saves.
         const guestDraft = isDosSourceLanguage(state.lang) ||
-            (isAckSourceLanguage(state.lang) && state.codeDocument && state.codeDocument.lang !== state.lang) ||
             (state.lang === 'basic' && state.libraryProgram?.basicProfile?.standalone);
         if (guestDraft && state.codeDocument) return state.codeDocument;
         const lang = guestDraft ? 'pseudocode' : state.lang;
@@ -4280,15 +4277,14 @@ class PseudocodeImporter extends React.Component {
                     ['Remove or replace the generation-error banner before running or converting BASIC.']) : [],
                 basicGenerationFailed: generationFailed};
             // An independent draft beside a document of another language stays a
-            // draft; when ASM/NQC/ACK IS the authored document, the edit revises it.
-            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc' || isAckSourceLanguage(s.lang)) &&
-                s.codeDocument && s.codeDocument.lang !== s.lang)) {
+            // draft; when ASM/NQC IS the authored document, the edit revises it.
+            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
                 return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
             }
             const document = s.codeDocument;
             const draft = document?.projections[s.lang];
             if (draft?.options?.inAppDraft) {
-                const next = addCodeProjection(document, {...draft, lang: s.lang, code: text});
+                const next = editCodeDocument(document, {lang: s.lang, code: text});
                 return {...this.withRetainedDrafts(this.codeDocumentState(next), s, s.lang, null), ...basicState};
             }
             const device = s.buffers.pseudocode?.match(/^DEVICE\s+([\w-]+)[^\n]*/im);
@@ -4633,6 +4629,16 @@ ${pseudo}`;
         const independent = !TWO_WAY.has(from) || to === 'nqc' || isDosSourceLanguage(to) || isAckSourceLanguage(to) || (from === 'basic' && standalone);
         const hasSource = (buffer, language) => Boolean(buffer && (language === 'pseudocode' ?
             buffer.replace(/^DEVICE\s+[^\n]*(?:\n|$)/im, '') : buffer).trim());
+        if ((isAckSourceLanguage(from) || isAckSourceLanguage(to)) && to !== document.lang) {
+            // BASIC dialects are independent authored editors. Keep both in the
+            // existing persisted draft envelope, including across autosave/reload.
+            const runtime = this.codeRuntimeFor(to, document.target);
+            const next = addCodeProjection(document, {lang: to, code: this.state.buffers[to] || '',
+                sourceRevision: document.revision, options: {inAppDraft: true}, runtime});
+            this.setState({...this.withRetainedDrafts(this.codeDocumentState(next), this.state, to),
+                output: null, status: '', emptyTabOffer: null});
+            return;
+        }
         if (independent || (!TWO_WAY.has(to) && hasSource(this.state.buffers[to], to))) {
             this.setState({lang: to, output: null, status: '', emptyTabOffer: null});
             return;

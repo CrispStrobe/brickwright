@@ -417,7 +417,7 @@ for (const initial of ['basic', 'ack-basic']) {
             'ack-basic': '10 REM authored ACK program\n20 PRINT "ACK"\n30 END'
         };
         const other = initial === 'basic' ? 'ack-basic' : 'basic';
-        const f = fixture({lang: initial, code: programs[initial], target: null});
+        let f = fixture({lang: initial, code: programs[initial], target: null});
         await f.editor.switchTab(other);
         assert.equal(f.editor.activeCode(), '', 'opening a different dialect does not copy or translate source');
         assert.equal(f.editor.state.buffers[initial], programs[initial]);
@@ -429,10 +429,19 @@ for (const initial of ['basic', 'ack-basic']) {
             assert.equal(f.editor.activeCode(), programs[language]);
             assert.equal(f.editor.state.buffers[language === 'basic' ? 'ack-basic' : 'basic'],
                 programs[language === 'basic' ? 'ack-basic' : 'basic']);
+            programs[language] += language === 'basic' ? '\r\nREM revised BBC draft' : '\n40 REM revised ACK draft';
+            const revision = f.editor.state.codeDocument.revision;
+            f.editor.setActiveCode(programs[language]);
+            assert.equal(f.editor.state.codeDocument.revision, revision + 1);
             assert.equal(f.editor.writeAutosave(), true);
-            const restored = f.editor.readAutosave();
-            assert.equal(restored.lang, language);
-            assert.equal(restored.code, programs[language]);
+            const fresh = fixture({storage: f.storage, target: null});
+            Object.assign(fresh.editor.state, fresh.editor.codeDocumentState(fresh.editor.readAutosave()));
+            assert.equal(fresh.editor.state.lang, language);
+            assert.equal(fresh.editor.activeCode(), programs[language]);
+            assert.equal(fresh.editor.state.buffers.basic, programs.basic);
+            assert.equal(fresh.editor.state.buffers['ack-basic'], programs['ack-basic']);
+            assert.equal(f.libraryCalls, 0, 'dialect switches never call a generator or reverse reader');
+            f = fresh;
         }
         assert.equal(f.libraryCalls, 0, 'dialect switches never call a generator or reverse reader');
     });
