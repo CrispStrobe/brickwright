@@ -17,6 +17,7 @@ const signatures = [
     'pythonProfiles (target = this.currentDevice()) {', 'otherPythonProfiles () {',
     'selectPythonRunProfile (id) {', 'applyPythonRunProfile (id) {',
     'async deployToPico (pythonSource = null) {',
+    'beginCodeBuild (readSource, {running = false} = {}) {',
     'stopCodeRun () {', 'disposeCodeRun () {', 'bindCodeStopRuntime () {',
     'activeCode () {', 'setActiveCode (text, onChange) {', 'currentStc () {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
