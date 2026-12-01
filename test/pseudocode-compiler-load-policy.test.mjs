@@ -30,7 +30,7 @@ test('real compiler consumers retain the lazy registering door', () => {
     assert.match(setDevice, /if \(hasPins\) \{[\s\S]*await this\.lib\(\)/,
         'retargeting a program with pins still needs the compiler');
     const loadExample = methodBody('async loadExample (key, {useAuthoredTarget = false} = {})');
-    assert.match(loadExample, /device && exampleDevice && device !== exampleDevice\.toLowerCase\(\)[\s\S]*await this\.lib\(\)/,
+    assert.match(loadExample, /device && exampleDevice && device !== exampleDevice\)[\s\S]*await this\.lib\(\)/,
         'loading an example for a different device still needs the compiler');
 });
 
