@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
-import {createCodeDocument, addCodeProjection} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import {createCodeDocument, addCodeProjection, OWNED_CONSOLE_EXECUTION} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {pythonCodeProfiles, selectedPythonCodeProfile} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 
 const source = readFileSync(new URL(
@@ -492,6 +492,33 @@ test('current output and ordinary input flow through the owned session', async c
     assert.equal(f.editor.state.running, false);
     assert.equal(worker.terminated, 1);
     assert.equal(worker.released, 1);
+});
+
+test('changing the JavaScript execution profile disposes the previous console on the same machine', async context => {
+    const f = runFixture(context);
+    f.editor.state.jsExecution = 'classic';
+    f.editor.syncCodeRunRoute();
+    const pending = f.editor.run();
+    await turn();
+    const previous = f.sessions[0];
+    previous.workers[0].emit({type: 'out', text: 'old output'});
+    f.clock.advance(32);
+    assert.equal(f.editor.state.output, 'old output');
+    f.editor.state.jsExecution = OWNED_CONSOLE_EXECUTION;
+    f.editor.syncCodeRunRoute();
+    await pending;
+    assert.equal(f.editor._codeRunRoute.profile, OWNED_CONSOLE_EXECUTION);
+    assert.equal(previous.disposals, 1);
+    assert.equal(previous.workers[0].terminated, 1);
+    assert.equal(f.editor.state.running, false);
+    assert.equal(f.editor.state.output, null);
+    previous.options.onOutput('obsolete output');
+    const current = f.editor.run();
+    await turn();
+    f.sessions[1].workers[0].emit({type: 'out', text: 'new output'});
+    f.sessions[1].workers[0].emit({type: 'done'});
+    await current;
+    assert.equal(f.editor.state.output, 'new output');
 });
 
 test('old output, input and result callbacks cannot replace a newer console run', async context => {
