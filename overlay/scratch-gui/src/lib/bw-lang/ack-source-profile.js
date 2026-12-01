@@ -69,7 +69,10 @@ function statements (source) {
     return result;
 }
 
-const functionBodyAt = (tokens, index) => {
+// An ACK scalar or array assignment is not a BBC PROC/VDU statement. The
+// same balanced list locates '=' after a single-expression DEF FN's arguments.
+// An equality inside the list must not be mistaken for the assignment itself.
+const assignmentAt = (tokens, index) => {
     let at = index + 1;
     if (tokens[at]?.value === '(') {
         let depth = 1;
@@ -88,26 +91,31 @@ export function ackBasicSourceDiagnostic (source, {filename = 'editor.bas'} = {}
     for (const {tokens} of rows) {
         for (let index = 1; index < tokens.length; index++) {
             if (tokens[index - 1].value === 'DEF' && /^FN[A-Z0-9_]/.test(tokens[index].value) &&
-                functionBodyAt(tokens, index) !== -1) ownFunctions.add(tokens[index].value);
+                assignmentAt(tokens, index) !== -1) ownFunctions.add(tokens[index].value);
         }
     }
     for (const row of rows) {
         const {tokens} = row;
+        // ACK's ON ... GOTO/GOSUB selectors may use PROC-prefixed variables.
+        // Their expression syntax remains the compiler's responsibility;
+        // they are distinct from BBC's ON ... PROC dispatch list.
+        const onProcedures = tokens[0]?.value === 'ON' &&
+            !tokens.some(token => ['GOTO', 'GOSUB'].includes(token.value));
         for (let index = 0; index < tokens.length; index++) {
             const token = tokens[index];
             const previous = tokens[index - 1]?.value;
             const statement = index === 0 || ['DEF', 'THEN', 'ELSE'].includes(previous) ||
-                (tokens[0]?.value === 'ON' && /^PROC/.test(token.value));
+                (onProcedures && index > 1 && /^PROC/.test(token.value));
             let reason;
             if (statement && /^PROC(?:[A-Z0-9_.$%&]|$)/.test(token.value) &&
-                (previous === 'DEF' || tokens[index + 1]?.value !== '=')) {
+                (previous === 'DEF' || assignmentAt(tokens, index) === -1)) {
                 reason = portableCalls.has(token.value) ?
                     `${token.value} needs CrispBASIC's portable pin/timing runtime` :
                     'BBC BASIC procedures (PROC/ENDPROC) are unavailable in ACK BASIC';
-            } else if (statement && /^(?:VDU\d*|ENDPROC)$/.test(token.value) && tokens[index + 1]?.value !== '=') {
+            } else if (statement && /^(?:VDU\d*|ENDPROC)$/.test(token.value) && assignmentAt(tokens, index) === -1) {
                 reason = token.value.startsWith('VDU') ? 'BBC BASIC VDU graphics require the BBC BASIC runtime' :
                     'BBC BASIC procedures (PROC/ENDPROC) are unavailable in ACK BASIC';
-            } else if (previous === 'DEF' && /^FN/.test(token.value) && functionBodyAt(tokens, index) === -1) {
+            } else if (previous === 'DEF' && /^FN/.test(token.value) && assignmentAt(tokens, index) === -1) {
                 reason = 'BBC BASIC multiline FN definitions are unavailable in ACK BASIC; ACK DEF FN needs a single expression on the same line';
             } else if (portableCalls.has(token.value) && token.value.startsWith('FN') && !ownFunctions.has(token.value)) {
                 reason = `${token.value} needs CrispBASIC's portable pin/timing runtime`;

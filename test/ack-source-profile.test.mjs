@@ -75,6 +75,28 @@ test('ACK single-expression DEF FN remains accepted, including user-owned names 
     assert.match(diagnostic.message, /single expression on the same line/);
 });
 
+test('ACK array assignments and ON selectors keep ordinary PROC and VDU variable names', () => {
+    for (const source of [
+        '10 DIM PROCvalue$(1)\n20 PROCvalue$(1)="ARRAY"\n30 PRINT PROCvalue$(1)\n40 END',
+        '10 DIM PROCvalue$(1,2)\n20 IF 1 THEN PROCvalue$(1,2)="MATRIX"\n30 END',
+        '10 PROCvalue$(index(1),LEN(")=:"))="nested"',
+        '10 DIM VDU(1)\n20 VDU(1)=42\n30 END',
+        '10 IF 1 THEN VDU(SQR(4))=42',
+        '10 ON PROCvalue% GOTO 20,30',
+        '10 ON 1+PROCvalue% GOSUB 20,30',
+        '10 ON PROCvalue%(1) GOTO 20,30'
+    ]) assert.equal(ackBasicSourceDiagnostic(source), null, source);
+
+    for (const [source, feature] of [
+        ['10 PROCvalue(1=1)', 'PROCVALUE'],
+        ['10 PROCvalue((1)', 'PROCVALUE'],
+        ['10 DEF PROCvalue(1)=42', 'PROCVALUE'],
+        ['10 VDU(1)', 'VDU'],
+        ['10 IF 1 THEN PROCvalue(1,2)', 'PROCVALUE'],
+        ['10 ON PROCvalue% PROCfirst,PROCsecond', 'PROCFIRST']
+    ]) assert.equal(ackBasicSourceDiagnostic(source)?.feature, feature, source);
+});
+
 test('generated CrispBASIC C99 cannot enter ACK through either compiler transport', async () => {
     for (const target of ['native', 'pico', 'arduino-uno', 'wasm32-wasi', 'esp32']) {
         const source = `/* CrispBASIC C99 target: ${target} */\nint main(void) { return 0; }`;
