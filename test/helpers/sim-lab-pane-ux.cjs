@@ -7,9 +7,11 @@ const babel = gui('@babel/core');
 const root = path.resolve(__dirname, '../../overlay/scratch-gui/src/components/tw-pseudocode');
 const transform = source => babel.transformSync(source, {babelrc: false, configFile: false,
     presets: [gui.resolve('@babel/preset-react')], plugins: [gui.resolve('@babel/plugin-transform-modules-commonjs')]}).code;
-const load = name => {
+const load = (name, dependencies = {}) => {
     const module = {exports: {}};
-    new Function('require', 'module', 'exports', transform(fs.readFileSync(path.join(root, name), 'utf8')))(gui, module, module.exports);
+    const requireDependency = specifier => Object.hasOwn(dependencies, specifier) ? dependencies[specifier] : gui(specifier);
+    new Function('require', 'module', 'exports', transform(fs.readFileSync(path.join(root, name), 'utf8')))(
+        requireDependency, module, module.exports);
     return module.exports;
 };
 const source = fs.readFileSync(path.join(root, 'sim-lab-pane.jsx'), 'utf8');

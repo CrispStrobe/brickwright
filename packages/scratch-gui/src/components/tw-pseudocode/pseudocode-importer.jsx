@@ -12,6 +12,7 @@ import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
+import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {clearControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
@@ -26,7 +27,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // splitting.
 import {asmExamplesFor, riscvCExamplesFor, arduinoSketchExamplesFor} from '../../lib/bw-asm/examples.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
-import {requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
+import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets, crispBasicCpmAvailable} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
@@ -445,6 +446,7 @@ const L10N = {
         asmBuiltBench: (n, r, m) => `Assembled ${n} bytes ${r} — booting the ${m} bench…`,
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
+        arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
         runCZ80: '▶ Run C on Z80',
         runCZ80Title: 'Compile this C for the Z80 bench (sdcc -mz80 on the hosted service) and boot it: ROM at $0000, RAM at $8000, the OUT latch and IN buffer on port 0.',
         runCZ80Building: 'Compiling C for the Z80 (hosted sdcc -mz80)…',
@@ -847,6 +849,7 @@ const L10N = {
         asmBuiltBench: (n, r, m) => `${n} Bytes assembliert ${r} — starte die ${m}-Werkbank…`,
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
+        arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
         runCZ80: '▶ C auf Z80 ausführen',
         runCZ80Title: 'Dieses C für die Z80-Werkbank übersetzen (sdcc -mz80 auf dem gehosteten Dienst) und starten: ROM ab $0000, RAM ab $8000, OUT-Latch und IN-Puffer auf Port 0.',
         runCZ80Building: 'C wird für den Z80 übersetzt (gehosteter sdcc -mz80)…',
@@ -1539,7 +1542,8 @@ class PseudocodeImporter extends React.Component {
     openLibraryCode = event => {
         const program = event.detail;
         if (!program) return;
-        this._libraryBuild?.abort();
+        this.cancelLibraryBuild();
+        this.cancelLibraryProgramRun();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
         const virtualOnly = program.machine === 'i80386';
@@ -1566,7 +1570,8 @@ class PseudocodeImporter extends React.Component {
         const kind = selection?.kind;
         const device = kind === 'rp2040js' ? 'pico' : kind;
         if (device !== 'i80386' && !DEVICE_BY_ID[device]) return;
-        this._libraryBuild?.abort();
+        this.cancelLibraryBuild();
+        this.cancelLibraryProgramRun();
         const picoProfile = picoBasicProfileForDialect(selection.picoBasicConsole);
         this.leaveCardiac();
         this.leaveCp1();
@@ -1597,13 +1602,17 @@ class PseudocodeImporter extends React.Component {
         if (!program || this.state.busy) return;
         const source = this.activeCode();
         const smallC = program.compilerTarget === 'i8086-smallc';
-        const build = smallC || program.rebuild ? new AbortController() : null;
-        if (build) this._libraryBuild = build;
+        const vm = this.props.vm;
+        const codeRoute = this._codeRunRoute;
+        const build = this._libraryProgramRun = new AbortController();
+        const isCurrent = () => !this._unmounted && !build.signal.aborted && this.props.vm === vm &&
+            this._codeRunRoute === codeRoute && this.state.libraryProgram === program && this.activeCode() === source;
+        const options = {signal: build.signal, codeRoute, isCurrent};
         this.setState({busy: true, status: smallC ? this.L.smallCRunHint : ''});
         try {
-            if (build) {
-                await program.run(source, {signal: build.signal});
-                if (!this._unmounted) this.setState({status: ''});
+            if (smallC || program.rebuild) {
+                await program.run(source, options);
+                if (isCurrent()) this.setState({status: ''});
                 return;
             }
             if (program.dosSourceName) {
@@ -1612,12 +1621,12 @@ class PseudocodeImporter extends React.Component {
                     return;
                 }
                 this.setState({status: this.L.basicUbasicRunning});
-                await program.run(source);
-                if (!this._unmounted) this.setState({status: ''});
+                await program.run(source, options);
+                if (isCurrent()) this.setState({status: ''});
                 return;
             }
             if (source === program.text) {
-                await program.run();
+                await program.run(undefined, options);
                 return;
             }
             if (program.compilerTarget !== 'z80-cpm' || !remoteToolchainsAllowed()) {
@@ -1625,25 +1634,47 @@ class PseudocodeImporter extends React.Component {
             }
             this.setState({status: 'Compiling C for CP/M…'});
             const {runCpmCom} = await import('../../lib/bw-machines/run-machine.js');
+            if (!isCurrent()) return;
             const out = await this.hostedCompileC(source, program.compilerTarget, 'bin');
             const bytes = Uint8Array.from(atob(out.base64 || ''), char => char.charCodeAt(0));
             if (out.origin !== 0x100 || !bytes.length || bytes.length > 0xcf00 || bytes.length !== out.bytes) {
                 throw new Error('The compiler returned an invalid CP/M image.');
             }
-            if (this._unmounted || this.state.libraryProgram !== program || this.state.lang !== program.language) return;
-            if (this.activeCode() !== source) {
-                this.setState({status: 'The source changed during compilation. Run the updated program.'});
-                return;
-            }
-            await runCpmCom(program.config, bytes);
-            this.setState({status: ''});
+            if (!isCurrent()) return;
+            await runCpmCom(program.config, bytes, options);
+            if (isCurrent()) this.setState({status: ''});
         } catch (error) {
-            if (!this._unmounted) this.setState({status: build?.signal.aborted ? '' : error.message});
+            if (isCurrent()) this.setState({status: error.message});
         } finally {
-            if (build) this._libraryBuild = null;
-            if (!this._unmounted) this.setState({busy: false});
+            if (!this._unmounted && this._libraryProgramRun === build) {
+                this._libraryProgramRun = null;
+                this.setState({busy: false, ...(!isCurrent() && {status: ''})});
+            }
         }
     };
+
+    cancelLibraryBuild () {
+        const build = this._libraryBuild;
+        if (!build) return;
+        this._libraryBuild = null;
+        build.abort();
+        if (!this._unmounted) this.setState({busy: false, status: ''});
+    }
+
+    finishLibraryBuild (build, isCurrent, completion = {}) {
+        if (this._libraryBuild !== build) return;
+        const current = isCurrent();
+        this._libraryBuild = null;
+        if (!this._unmounted) this.setState({busy: false, ...(!current && {status: ''}), ...completion});
+    }
+
+    cancelLibraryProgramRun () {
+        const run = this._libraryProgramRun;
+        if (!run) return;
+        this._libraryProgramRun = null;
+        run.abort();
+        if (!this._unmounted) this.setState({busy: false, status: ''});
+    }
 
     runActiveCode = event => {
         if (!this.props.isVisible || this.state.cardiacActive || this.state.cp1Active ||
@@ -1954,18 +1985,38 @@ class PseudocodeImporter extends React.Component {
         const device = this.codeDevice();
         const trainer = this.activeTrainer();
         const machine = trainer || device;
-        const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile : null;
+        const action = trainer ? null : this.codeActionPreference(`run:${lang}:${device || ''}`);
+        const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
+            lang === 'asm' ? this.state.asmDialect || 'auto' : lang === 'javascript' ? this.state.jsExecution : action;
+        const cToolchain = lang === 'c' && device === 'riscv32' ? this.state.riscvCRoute : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
-        if (before && before.machine === machine && before.lang === lang && before.profile === profile && before.vm === vm) return;
-        this._codeRunRoute = {device, machine, lang, profile, vm};
+        if (before && before.machine === machine && before.lang === lang && before.profile === profile &&
+            before.action === action && before.cToolchain === cToolchain && before.vm === vm) return;
+        this._codeRunRoute = {device, machine, lang, profile, action, cToolchain, vm};
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
         this.disposeCodeRun();
-        this._libraryBuild?.abort();
+        this.cancelLibraryBuild();
+        this.cancelLibraryProgramRun();
+        const blinkBoot = this._asmBlinkBoot;
+        this._asmBlinkBoot = null;
+        blinkBoot?.bootCompletion.reject(new Error('Code route changed'));
+        const build = this._codeBuild;
+        this._codeBuild = null;
+        build?.controller?.abort();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
-        this.setState(state => state.output != null || state.basicRawOutput ? {output: null, basicRawOutput: ''} : null);
+        const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
+        this.setState(state => {
+            const patch = {};
+            if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
+            if (cProfileChanged || build || blinkBoot) patch.status = '';
+            if (build || blinkBoot) patch.busy = false;
+            if (build?.running) patch.running = false;
+            if (state.riscvCanRetryServer) patch.riscvCanRetryServer = false;
+            return Object.keys(patch).length ? patch : null;
+        });
         if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
         if (this.props.isVisible === false || !vm?.runtime || typeof window === 'undefined') return;
         const deviceChanged = before.machine !== machine || before.vm !== vm;
@@ -1973,6 +2024,17 @@ class PseudocodeImporter extends React.Component {
             vm.runtime.bwCodeDebuggerTarget = {device: machine, core: DEVICE_BY_ID[machine]?.core || null};
         }
         if (window.__bwPendingMedia?.detail?.codeRoute) delete window.__bwPendingMedia;
+        if (machine !== 'arduboy' && (deviceChanged || cProfileChanged)) {
+            delete window.__bwArduboyPending;
+            let dock;
+            try {
+                dock = localStorage.getItem('bw-debug-dock');
+                if (dock === 'arduboy') localStorage.setItem('bw-debug-dock', 'right');
+            } catch { /* use the current pane without storage */ }
+            if (dock === 'arduboy') window.dispatchEvent(new CustomEvent('bw-settings-change', {
+                detail: {key: 'bw-debug-dock', value: 'right'}
+            }));
+        }
         window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged, trainer}}));
     }
 
@@ -3963,6 +4025,7 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        this._codeBuild?.controller?.abort();
         if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
@@ -3971,7 +4034,9 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('bw-run-active-code', this.runActiveCode);
         window.removeEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this._cancelCodeTarget?.();
-        this._libraryBuild?.abort();
+        this.cancelLibraryBuild();
+        this.cancelLibraryProgramRun();
+        this._asmBlinkBoot?.bootCompletion.reject(new Error('Code editor closed'));
         window.removeEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this.setMaximizedChrome(false);
         this.disposeCodeRun();
@@ -4439,7 +4504,8 @@ ${pseudo}`;
         if (event.detail?.kind !== 'cardiac' && this.state.cardiacActive) this.detachCardiac();
     };
     leaveCardiac () {
-        if (window.__bwMachineExtracted?.kind === 'cardiac') {
+        const panel = this.props.vm?.runtime?.controllerPanel;
+        if (window.__bwMachineExtracted?.kind === 'cardiac' || this.state.cardiacActive || (panel && hasCardiacFace(panel))) {
             window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: false}}));
         }
         if (this.state.cardiacActive) this.detachCardiac();
@@ -4869,19 +4935,18 @@ ${pseudo}`;
             this.chooseBlinkMachine(family, originalSource);
             return;
         }
+        const build = this.beginCodeBuild(() => this.state.buffers.asm);
+        if (!build) return;
+        const vm = this.props?.vm;
         if (family && !chosenMachine) {
             this.setState({busy: true});
             try {
                 active = await this.activeBlinkMachine(family);
             } catch (error) {
-                if (!this._unmounted) this.setState({busy: false, status: this.L.stError(error.message)});
+                if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
                 return;
             }
-            if (this._unmounted) return;
-            if (this.state.buffers.asm !== originalSource) {
-                this.setState({busy: false});
-                return;
-            }
+            if (!build.current()) { build.finish(); return; }
             if (!active) {
                 this.setState({busy: false});
                 const device = this.codeDevice();
@@ -4891,6 +4956,7 @@ ${pseudo}`;
                     choices.find(machine => machine.device === target);
                 // Confirm only when a matching physical example would replace another circuit.
                 if (!chosenMachine || (chosenMachine.circuit && this.props.vm?.runtime?.circuitBoard?.getParts?.().length)) {
+                    build.finish();
                     this.chooseBlinkMachine(family, originalSource);
                     return;
                 }
@@ -4899,7 +4965,8 @@ ${pseudo}`;
         const machine = chosenMachine || active?.machine;
         const source = family === 'any' && machine ? blinkSource(machine.family) : blinkProgramSource(originalSource || '', family);
         if (!source || !source.trim()) {
-            this.setState({status: this.L.asmWriteFirst});
+            build.finish();
+            this.setState({busy: false, status: this.L.asmWriteFirst});
             return;
         }
         const device = machine?.device || this._asmDevice();
@@ -4907,7 +4974,8 @@ ${pseudo}`;
         const route = asmRouteFor(device);
         const routeName = route === 'local' ? this.L.asmRouteLocal : this.L.asmRouteHosted;
         if (route === 'hosted' && !remoteToolchainsAllowed()) {
-            this.setState({status: this.L.asmTransportError(routeName,
+            build.finish();
+            this.setState({busy: false, status: this.L.asmTransportError(routeName,
                 pickLocale(this.props.locale) === 'de' ? 'Gehosteter Assembler ist deaktiviert.' : 'Hosted assembly is disabled.')});
             return;
         }
@@ -4916,6 +4984,7 @@ ${pseudo}`;
         try {
             out = await requestAssembly({source, device, dialect: !machine && target === 'i8086' ? this.state.asmDialect : 'auto'});
         } catch (e) {
+            if (!build.finish()) return;
             // 'source' is the user's program and the message names the line;
             // 'transport' is the network or a missing module and is not
             // something they can fix by editing. Conflating the two sent
@@ -4928,8 +4997,9 @@ ${pseudo}`;
         // Every give the local assembler made (an expanded 80186 shift, a
         // synthesised segment override) is recorded rather than silent, so a
         // program that assembled DIFFERENTLY from what was written says so.
-        if (this._unmounted) return;
-        if (this.state.lang !== 'asm' || this.state.buffers.asm !== originalSource || (!machine && this._asmDevice() !== device)) {
+        if (!build.current()) { build.finish(); return; }
+        if (this.state.lang !== 'asm' || (!machine && this._asmDevice() !== device)) {
+            build.finish();
             this.setState({busy: false});
             return;
         }
@@ -4938,31 +5008,28 @@ ${pseudo}`;
         const bench = asmBenchLabel(out.target);
         let asmBlink = null;
         if (machine) {
-            if (this._unmounted || this.state.buffers.asm !== originalSource) {
-                if (!this._unmounted) this.setState({busy: false, status: ''});
-                return;
-            }
             try {
-                const board = active?.board || (machine.circuit ? await this.prepareBlinkCircuit(machine) : null);
+                const board = active?.board || (machine.circuit ? await this.prepareBlinkCircuit(machine, build.current) : null);
+                if (!build.current()) { build.finish(); return; }
                 const needsMap = machine.family === '6502' || machine.family === 'z80';
                 const config = active?.config || (board && needsMap
                     ? await this.blinkCircuitConfig(machine.family, this.props.vm.runtime.circuitModel) : null);
+                if (!build.current()) { build.finish(); return; }
                 if (board && needsMap && !config) throw new Error('The example circuit does not have the required output port');
-                if (this._unmounted || this.state.buffers.asm !== originalSource) {
-                    if (!this._unmounted) this.setState({busy: false});
-                    return;
-                }
                 asmBlink = {id: machine.id, device, label: machine.label.split(' · ')[1],
                     led: active ? active.led : machine.led, board, config};
-                if (source !== originalSource || this._asmDevice() !== device) {
-                    await new Promise(resolve => this.setState(state => ({
-                        buffers: {...state.buffers, asm: source}, asmRunDevice: device
-                    }), resolve));
-                }
             } catch (error) {
-                this.setState({busy: false, status: this.L.stError(error.message)});
+                if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message)});
                 return;
             }
+        }
+        if (!build.finish()) return;
+        if (machine && (source !== originalSource || this._asmDevice() !== device)) {
+            await new Promise(resolve => this.setState(state => ({
+                buffers: {...state.buffers, asm: source}, asmRunDevice: device
+            }), resolve));
+            if (this._unmounted || this.props?.vm !== vm || this.state.lang !== 'asm' ||
+                this.state.buffers.asm !== source || this._asmDevice() !== device) return;
         }
         if (machine?.family === '8051') {
             this.deliverAssembly({format: 'firmware', kind: 'emulator',
@@ -5019,7 +5086,7 @@ ${pseudo}`;
             }
             const detail = {format: 'firmware', kind: run.kind, target: out.target,
                 firmware: {name: 'program.hex', bytes: image, text: null, fCpu: null},
-                rom: null, image: null, listing: null};
+                rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
             try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
             window.dispatchEvent(new CustomEvent('bw-settings-change', {
                 detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5034,7 +5101,7 @@ ${pseudo}`;
         }
     }
 
-    async prepareBlinkCircuit (machine) {
+    async prepareBlinkCircuit (machine, isCurrent) {
         const response = await fetch(new URL(`examples/${machine.circuit}`, document.baseURI));
         if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
         const data = await response.json();
@@ -5043,8 +5110,8 @@ ${pseudo}`;
                 {...part, params: {...part.params, chip: machine.device}} : part);
         }
         return new Promise((resolve, reject) => {
-            const detail = {data: {...data, fileOnly: true}, asmBlinkReady: {resolve, reject}};
-            if (this._unmounted || window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail, cancelable: true}))) {
+            const detail = {data: {...data, fileOnly: true}, asmBlinkReady: {resolve, reject, isCurrent}};
+            if (!isCurrent() || window.dispatchEvent(new CustomEvent('bw-load-circuit-data', {detail, cancelable: true}))) {
                 reject(new Error('The Circuit editor is unavailable'));
             }
         });
@@ -5060,17 +5127,17 @@ ${pseudo}`;
         if (blink) {
             detail.asmBlink = blink;
             const timeout = setTimeout(() => detail.bootCompletion.reject(new Error('The machine did not start')), 30000);
-            detail.bootCompletion = {
-                resolve: () => {
-                    clearTimeout(timeout);
-                    if (!this._unmounted) this.setState({busy: false,
-                        ...(window.__bwPendingMedia?.detail === detail ? {status} : {})});
-                },
-                reject: error => {
-                    clearTimeout(timeout);
-                    if (!this._unmounted) this.setState({busy: false, status: this.L.stError(error.message)});
-                }
+            const finish = patch => {
+                clearTimeout(timeout);
+                if (this._asmBlinkBoot !== detail) return;
+                this._asmBlinkBoot = null;
+                if (!this._unmounted && this._codeRunRoute === detail.codeRoute) this.setState({busy: false, ...patch});
             };
+            detail.bootCompletion = {
+                resolve: () => finish(window.__bwPendingMedia?.detail === detail ? {status} : {}),
+                reject: error => finish({status: this.L.stError(error.message)})
+            };
+            this._asmBlinkBoot = detail;
         }
         window.__bwPendingMedia = {type: 'asm', detail};
         window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
@@ -5114,29 +5181,35 @@ ${pseudo}`;
             this.setState({status: this.L.run8086Empty});
             return;
         }
+        const build = this.beginCodeBuild(() => this.state.buffers.pseudocode || '');
+        if (!build) return;
         this.setState({busy: true, status: this.L.run8086Building, output: null});
         let out;
         let blocks = 0;
         try {
             const SB3Creator = (await this.lib()).default;
+            if (!build.current()) { build.finish(); return; }
             const creator = new SB3Creator();
             creator.parse(src);
             const stage = (creator.project.targets || []).find(t => t.isStage);
             blocks = stage ? Object.keys(stage.blocks || {}).length : 0;
             const mod = await import(
                 /* webpackChunkName: "bw-pc8086" */ '../../lib/bw-asm/pseudocode-8086.js');
+            if (!build.current()) { build.finish(); return; }
             out = await mod.buildPseudocode8086(
                 {project: creator.project, source: src, parseWarnings: creator.warnings});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, status: e && e.name === 'Pseudocode8086Error'
                 ? this.L.run8086Refused(e.message)
                 : this.L.run8086Failed(e && e.message ? e.message : String(e))});
             return;
         }
+        if (!build.finish()) return;
         // `chips` carries hardware requested by the program's declarations.
         const detail = {rom: out.bytes, listing: null, target: out.target,
             slotId: out.slotId, profile: out.profile, format: out.format,
-            chips: out.chips};
+            chips: out.chips, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5160,27 +5233,31 @@ ${pseudo}`;
     async exportI8086 (kind) {
         const src = this.state.buffers.pseudocode || '';
         if (!src.trim()) { this.setState({status: this.L.run8086Empty}); return; }
+        const build = this.beginCodeBuild(() => this.state.buffers.pseudocode || '');
+        if (!build) return;
         this.setState({busy: true, status: ''});
         try {
             const SB3Creator = (await this.lib()).default;
+            if (!build.current()) { build.finish(); return; }
             const creator = new SB3Creator();
             creator.parse(src);
             const mod = await import(
                 /* webpackChunkName: "bw-pc8086" */ '../../lib/bw-asm/pseudocode-8086.js');
+            if (!build.current()) { build.finish(); return; }
             const out = await mod.buildPseudocode8086(
                 {project: creator.project, source: src, parseWarnings: creator.warnings});
+            if (!build.current()) { build.finish(); return; }
             const {comFilename, imgFilename, buildFloppyImage} = await import(
                 /* webpackChunkName: "bw-pc8086" */ '../../lib/bw-asm/i8086-floppy.js');
+            if (!build.current()) { build.finish(); return; }
             const name = this._programName();
-            if (kind === 'img') {
-                const img = buildFloppyImage(out.bytes);
-                this._download(imgFilename(name), img, 'application/octet-stream');
-                this.setState({busy: false, status: this.L.export8086ImgDone(img.length)});
-            } else {
-                this._download(comFilename(name), out.bytes, 'application/octet-stream');
-                this.setState({busy: false, status: this.L.export8086ComDone(out.bytes.length)});
-            }
+            const image = kind === 'img';
+            const bytes = image ? buildFloppyImage(out.bytes) : out.bytes;
+            this._download(image ? imgFilename(name) : comFilename(name), bytes, 'application/octet-stream');
+            if (build.finish()) this.setState({busy: false, status: image ?
+                this.L.export8086ImgDone(bytes.length) : this.L.export8086ComDone(bytes.length)});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, status: e && e.name === 'Pseudocode8086Error'
                 ? this.L.run8086Refused(e.message)
                 : this.L.run8086Failed(e && e.message ? e.message : String(e))});
@@ -5218,32 +5295,34 @@ ${pseudo}`;
             return;
         }
 
-        const vm = this.props.vm;
-        const buffers = this.state.buffers;
-        const current = () => !this._unmounted && this.props.vm === vm &&
-            this.state.lang === 'c' && this.state.buffers === buffers && this.codeDevice() === device;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         this.setState({busy: true, output: null, status: german ? 'C wird kompiliert…' : 'Compiling C…'});
+        let detail;
         try {
             // The generated ESP8266 scheduler intentionally falls through
             // between states. The hosted ESP compiler promotes this to an error.
             const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
                 {options: ['-Wno-error=implicit-fallthrough']} : {};
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options);
-            if (!current()) return;
+            if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
             if (!bytes.length) throw new Error(german ? 'Der Compiler hat kein Programm geliefert.' :
                 'The compiler returned an empty program.');
-            const detail = route.kind === 'emulator' ?
+            detail = route.kind === 'emulator' ?
                 stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
                 route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom'} :
                     {format: 'firmware', kind: route.kind, target: route.target,
                         firmware: {name: built.filename || 'program.bin', bytes, device}};
-            this.deliverAssembly(detail, null, german ? `C für ${route.label} erstellt.` : `Built C for ${route.label}.`);
         } catch (error) {
-            if (current()) this.setState({status: this.L.stError(error.message), output: error.log || null});
-        } finally {
-            if (!this._unmounted) this.setState({busy: false});
+            if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message), output: error.log || null});
+            return;
         }
+        if (!build.finish()) return;
+        this.leaveCardiac();
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        this.deliverAssembly(detail, null, german ? `C für ${route.label} erstellt.` : `Built C for ${route.label}.`);
     }
 
     /**
@@ -5284,6 +5363,8 @@ ${pseudo}`;
             this.setState({status: this.L.runC8086Empty});
             return;
         }
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         const device = this.currentDevice();
         const routeName = cRouteFor(device) === 'local'
             ? this.L.runC8086Route : this.L.asmRouteHosted;
@@ -5296,13 +5377,15 @@ ${pseudo}`;
             // recurring defect.
             out = await requestCBuild({source, device});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, status: e.reason === 'source'
                 ? this.L.runC8086Refused(routeName, e.message)
                 : this.L.runC8086Failed(routeName, e.message)});
             return;
         }
+        if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5327,16 +5410,8 @@ ${pseudo}`;
 
     // Jim Tcl the same way (bw-lang/tcl-target-c.js); its 650 KB source is
     // fetched on demand and checked against the pinned hash, never bundled.
-    async runTclOnRiscv () {
-        if (!this.activeCode().trim()) return;
-        let source;
-        try {
-            source = await fetchTclProgramC(this.activeCode());
-        } catch (e) {
-            this.setState({status: this.L.runCRiscvUnavailable(e.message)});
-            return;
-        }
-        return this.runCOnRiscv('server', source);
+    runTclOnRiscv () {
+        return this.runCOnRiscv('server', fetchTclProgramC);
     }
 
     // zForth the same way (bw-lang/forth-target-c.js).
@@ -5346,17 +5421,23 @@ ${pseudo}`;
     }
 
     async runCOnRiscv (forceRoute, sourceOverride) {
-        const source = typeof sourceOverride === 'string' ? sourceOverride : (this.state.buffers.c || '');
-        if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const readSource = sourceOverride === undefined ? () => this.state.buffers.c || '' : () => this.activeCode();
+        const editorSource = readSource();
+        if (!editorSource.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const build = this.beginCodeCBuild(readSource);
+        if (!build) return;
         // `forceRoute` (from the "try the server" hint) overrides the picker.
         const route = typeof forceRoute === 'string' ? forceRoute : this.state.riscvCRoute;
         this.setState({busy: true, status: this.L.runCRiscvBuilding, output: null,
             riscvCanRetryServer: false});
         let out;
         try {
+            const source = typeof sourceOverride === 'function' ? await sourceOverride(editorSource) : sourceOverride ?? editorSource;
+            if (!build.current()) { build.finish(); return; }
             // 'browser' = shecc.wasm (subset, no server); 'server' = hosted full C.
             out = await requestRiscvCBuild({source, route, hostedTarget: 'riscv32-gcc'});
         } catch (e) {
+            if (!build.finish()) return;
             // 'transport' is the missing/unreachable service (not the user's
             // fault); 'source' is a compile error naming the line. When the
             // BROWSER (subset) compiler rejects a program, the full compiler on
@@ -5369,8 +5450,9 @@ ${pseudo}`;
                     : this.L.runCRiscvUnavailable(e.message)});
             return;
         }
+        if (!build.finish()) return;
         const detail = {rom: null, image: out.image, listing: null, target: 'riscv32',
-            slotId: 'riscv', profile: 'riscv', format: 'riscv'};
+            slotId: 'riscv', profile: 'riscv', format: 'riscv', codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5401,6 +5483,34 @@ ${pseudo}`;
         }));
     }
 
+    arduboySourceMismatch (source, device) {
+        return device !== 'arduboy' && isArduboySketch(source);
+    }
+
+    beginCodeCBuild (readSource = () => this.state.buffers.c || '') {
+        if (this.state.lang === 'c' && this.arduboySourceMismatch(readSource(), this.codeDevice())) {
+            this.setState({status: this.L.arduboySourceTarget, output: null});
+            return null;
+        }
+        return this.beginCodeBuild(readSource);
+    }
+
+    beginCodeBuild (readSource, {running = false} = {}) {
+        if (this._codeBuild || this._unmounted) return null;
+        const source = readSource();
+        const controller = new AbortController();
+        const request = this._codeBuild = {vm: this.props?.vm, route: this._codeRunRoute, running, controller};
+        const owns = () => !this._unmounted && this._codeBuild === request;
+        const current = () => owns() && this.props?.vm === request.vm && this._codeRunRoute === request.route && readSource() === source;
+        return {current, signal: controller.signal, finish: () => {
+            if (!owns()) return false;
+            const accepted = current();
+            this._codeBuild = null;
+            if (!accepted) this.setState({busy: false, status: '', ...(running && {running: false})});
+            return accepted;
+        }};
+    }
+
     /**
      * ▶ Run C on Z80 (N1) — the C tab's route onto the Z80 bench.
      *
@@ -5414,19 +5524,24 @@ ${pseudo}`;
     async runCOnZ80 () {
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out;
         try {
             out = await this.hostedCompileC(source, 'z80', 'bin');
         } catch (e) {
+            if (!build.finish()) return;
             const message = e && e.message ? e.message : String(e);
             const transport = (e && e.name === 'TypeError') || /failed to fetch|network/i.test(message);
             this.setState({busy: false, output: (e && e.log) || null,
                 status: transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message)});
             return;
         }
+        if (!build.finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
-        const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom'};
+        const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
+            codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5454,6 +5569,8 @@ ${pseudo}`;
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
         let built;
         try {
@@ -5463,6 +5580,7 @@ ${pseudo}`;
                     await this.hostedCompileC(code, target, format, language, extra)
             });
         } catch (e) {
+            if (!build.finish()) return;
             // A refusal is the sketch's, and the compiler's own words name
             // the line (`main.ino:12: error: ...`); a transport failure is
             // not something an edit fixes. The full log goes to the output
@@ -5473,6 +5591,7 @@ ${pseudo}`;
                     : this.L.runSketchUnavailable(e && e.message ? e.message : String(e))});
             return;
         }
+        if (!build.finish()) return;
         if (built.kind === 'arduboy') {
             // The Arduboy's engine is its console: the same hand-off a picked
             // Arduboy .hex takes, screen and buttons included.
@@ -5482,7 +5601,7 @@ ${pseudo}`;
             return;
         }
         const detail = {format: 'avr-sketch', target: built.target, kind: built.kind,
-            firmware: sketchFirmware(built), rom: null, image: null, listing: null};
+            firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5520,19 +5639,23 @@ ${pseudo}`;
         const editorBuffers = this.state.buffers;
         const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
         this.setState({busy: true, running: true, status: this.L.basic8086Building,
             output: null, basicRawOutput: '', basicIsBbc: false});
         let out;
         try {
             out = await requestBasicBuild({source, device: 'i8086'});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, running: false, status: e.reason === 'source'
                 ? this.L.basic8086Refused(e.message)
                 : this.L.basic8086Failed(e.message)});
             return;
         }
+        if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5561,31 +5684,39 @@ ${pseudo}`;
         const editorBuffers = this.state.buffers;
         const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
         this.setState({busy: true, running: true, status: this.L.basicRealDosBuilding,
             output: null, basicRawOutput: '', basicIsBbc: false});
         let out;
         try {
             out = await requestBasicBuild({source, device: 'i8086'});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, running: false, status: e.reason === 'source'
                 ? this.L.basic8086Refused(e.message) : this.L.basic8086Failed(e.message)});
             return;
         }
+        if (!build.current()) { build.finish(); return; }
         let disk;
         try {
             const [inj, res] = await Promise.all([
                 import(/* webpackChunkName: "bw-debug-i8086" */ 'bw-board/dos-fat-inject.js'),
                 fetch('static/dos/msdos200-base.img'),
             ]);
+            if (!build.current()) { build.finish(); return; }
             if (!res.ok) throw new Error(`base image HTTP ${res.status}`);
             const base = new Uint8Array(await res.arrayBuffer());
             disk = inj.injectFile(base, 'PROG.COM', out.bytes);
             disk = inj.injectFile(disk, 'AUTOEXEC.BAT', new TextEncoder().encode('PROG\r\n'));
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, running: false, status: this.L.basicRealDosFailed(e.message)});
             return;
         }
-        const detail = {rom: disk, listing: null, target: 'i8086', slotId: 'disk', profile: 'dos', format: 'disk'};
+        if (!build.finish()) return;
+        const detail = {rom: disk, listing: null, target: 'i8086', slotId: 'disk', profile: 'dos', format: 'disk',
+            codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5617,6 +5748,8 @@ ${pseudo}`;
     async runBasicOnDosInterp (code) {
         const source = code != null ? code : this.activeCode();
         if (!source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
         this.setState({output: '', running: true, busy: true,
             status: this.L.basicUbasicRunning, basicRawOutput: '', basicIsBbc: false});
         try {
@@ -5634,66 +5767,62 @@ ${pseudo}`;
             if (stage?.exhausted) throw new Error('uBASIC did not finish within the allowed instruction budget.');
             if (stage?.exitCode) throw new Error(stage.screen.trim() || `uBASIC exited with code ${stage.exitCode}.`);
             const screen = (stage && stage.screen) || '';
+            if (!build.finish()) return;
             this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({output: `Error: ${e.message}`, running: false, busy: false,
                 status: this.L.basicUbasicFailed(e.message)});
         }
     }
 
-    /**
-     * Run fe (rxi's tiny Lisp) through fe.exe on the DOS bench
-     * (DOS_TOOLCHAINS 'fe'), mirroring runBasicOnDosInterp: the interpreter
-     * reads PROG.FE (INT 21h) and prints during its run, so the output is the
-     * compile-stage screen (no output file).
-     */
-    async runFeOnDosInterp (code) {
-        const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
-        this.setState({output: '', running: true, busy: true, status: this.L.feRunning});
+    async runDosInterpreter (route, source, {loading, failed, fetchToolchain, maxSteps, onPortAccess}) {
+        if (!source.trim() || this.state.busy || this.state.running) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
+        this.setState({output: '', running: true, busy: true, status: loading});
         try {
-            const r = await runDosToolchain('fe', source, {
-                // Shipped as a static ROM (MIT, provenance beside it) — fetched,
-                // never bundled into the JS.
+            const result = await runDosToolchain(route, source, {
                 fetchToolchain: async () => {
-                    const res = await fetch('static/roms/fe.exe');
-                    if (!res.ok) throw new Error(`fe.exe HTTP ${res.status}`);
-                    return {compiler: new Uint8Array(await res.arrayBuffer())};
+                    const toolchain = await fetchToolchain(build.signal);
+                    // A ROM fetch can complete after the editor has switched routes.
+                    if (!build.current()) throw new Error('DOS launch superseded');
+                    return toolchain;
                 },
-                maxSteps: 60_000_000
+                maxSteps,
+                onPortAccess: onPortAccess && (event => {
+                    if (build.current()) onPortAccess(event);
+                })
             });
-            const stage = r.run || r.compile;
-            const screen = (stage && stage.screen) || '';
+            if (!build.finish()) return;
+            const screen = (result.run || result.compile)?.screen || '';
             this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
-        } catch (e) {
-            this.setState({output: `Error: ${e.message}`, running: false, busy: false,
-                status: this.L.feFailed(e.message)});
+        } catch (error) {
+            if (!build.finish()) return;
+            this.setState({output: `Error: ${error.message}`, running: false, busy: false, status: failed(error.message)});
         }
     }
 
-    /**
-     * Run Forth through zForth's forth.exe on the DOS bench (DOS_TOOLCHAINS
-     * 'forth'), mirroring runFeOnDosInterp: the interpreter reads PROG.FTH
-     * (INT 21h) and prints during its run, so the output is the compile-stage
-     * screen (no output file). zForth's core.zf bootstrap is embedded in the
-     * binary; maxSteps is higher than fe/Tcl because the soft-float bootstrap
-     * runs before the user program.
-     */
-    async runForthOnDosInterp (code) {
-        const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
-        this.setState({output: '', running: true, busy: true, status: this.L.forthRunning});
-        // GPIO bridge: the DOS Forth's `pin!` word OUTs to 0x378+pin (8 pins).
-        // Decode those writes and drive the Widgets pane's GPIO strip through the
-        // same bw-fpga-leds/bw-fpga-output event pump the FPGA tab uses, so a
-        // `set pin N high/low` program lights visible LEDs. No new widget code.
-        const GPIO_BASE = 0x378;
+    runFeOnDosInterp (code) {
+        return this.runDosInterpreter('fe', code ?? this.activeCode(), {
+            loading: this.L.feRunning, failed: this.L.feFailed, maxSteps: 60_000_000,
+            fetchToolchain: async signal => {
+                const res = await fetch('static/roms/fe.exe', {signal});
+                if (!res.ok) throw new Error(`fe.exe HTTP ${res.status}`);
+                return {compiler: new Uint8Array(await res.arrayBuffer())};
+            }
+        });
+    }
+
+    runForthOnDosInterp (code) {
+        // DOS Forth's pin! writes to 0x378 + pin. The Controller GPIO strip
+        // uses the same event interface as the FPGA tab.
+        const gpioBase = 0x378;
         const seenPins = new Set();
-        const onPortAccess = ev => {
-            if (!ev || ev.dir !== 'out') return;
-            if (ev.port < GPIO_BASE || ev.port > GPIO_BASE + 7) return;
-            const pin = ev.port - GPIO_BASE;
-            const high = (ev.value & 0xff) !== 0;
+        const onPortAccess = event => {
+            if (event?.dir !== 'out' || event.port < gpioBase || event.port > gpioBase + 7) return;
+            const pin = event.port - gpioBase;
+            const high = (event.value & 0xff) !== 0;
             seenPins.add(pin);
             if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
             window.dispatchEvent(new CustomEvent('bw-fpga-leds',
@@ -5701,62 +5830,31 @@ ${pseudo}`;
             window.dispatchEvent(new CustomEvent('bw-fpga-output',
                 {detail: {leds: [{pin, high}]}}));
         };
-        try {
-            const r = await runDosToolchain('forth', source, {
-                fetchToolchain: async () => {
-                    const res = await fetch('static/roms/forth.exe');
-                    if (!res.ok) throw new Error(`forth.exe HTTP ${res.status}`);
-                    return {compiler: new Uint8Array(await res.arrayBuffer())};
-                },
-                maxSteps: 200_000_000,
-                onPortAccess
-            });
-            const stage = r.run || r.compile;
-            const screen = (stage && stage.screen) || '';
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
-        } catch (e) {
-            this.setState({output: `Error: ${e.message}`, running: false, busy: false,
-                status: this.L.forthFailed(e.message)});
-        }
+        return this.runDosInterpreter('forth', code ?? this.activeCode(), {
+            loading: this.L.forthRunning, failed: this.L.forthFailed, maxSteps: 200_000_000, onPortAccess,
+            fetchToolchain: async signal => {
+                const res = await fetch('static/roms/forth.exe', {signal});
+                if (!res.ok) throw new Error(`forth.exe HTTP ${res.status}`);
+                return {compiler: new Uint8Array(await res.arrayBuffer())};
+            }
+        });
     }
 
-    /**
-     * Run Tcl through Jim Tcl's jim.exe on the DOS bench (DOS_TOOLCHAINS
-     * 'jim'), mirroring runFeOnDosInterp: the interpreter reads PROG.TCL
-     * (INT 21h) and prints during its run, so the output is the compile-stage
-     * screen (no output file). Jim, not partcl: the tab reads and writes real
-     * Tcl (expr, lists, dicts, strings), and partcl has none of those. Jim's
-     * Tcl-coded library is a second file, JIMLIB.TCL, read on first use.
-     */
-    async runTclOnDosInterp (code) {
-        const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
-        this.setState({output: '', running: true, busy: true, status: this.L.tclRunning});
-        try {
-            const r = await runDosToolchain('jim', source, {
-                // Shipped as static files (BSD-2, provenance beside them) —
-                // fetched, never bundled into the JS.
-                // Both paths literal, so the ROM census sees them.
-                fetchToolchain: async () => {
-                    const bytes = async res => {
-                        if (!res.ok) throw new Error(`${res.url} HTTP ${res.status}`);
-                        return new Uint8Array(await res.arrayBuffer());
-                    };
-                    const [compiler, lib] = await Promise.all([
-                        fetch('static/roms/jim.exe').then(bytes),
-                        fetch('static/roms/jimlib.tcl').then(bytes)
-                    ]);
-                    return {compiler, support: {'JIMLIB.TCL': lib}};
-                },
-                maxSteps: 60_000_000
-            });
-            const stage = r.run || r.compile;
-            const screen = (stage && stage.screen) || '';
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
-        } catch (e) {
-            this.setState({output: `Error: ${e.message}`, running: false, busy: false,
-                status: this.L.tclFailed(e.message)});
-        }
+    runTclOnDosInterp (code) {
+        return this.runDosInterpreter('jim', code ?? this.activeCode(), {
+            loading: this.L.tclRunning, failed: this.L.tclFailed, maxSteps: 60_000_000,
+            fetchToolchain: async signal => {
+                const bytes = async res => {
+                    if (!res.ok) throw new Error(`${res.url} HTTP ${res.status}`);
+                    return new Uint8Array(await res.arrayBuffer());
+                };
+                const [compiler, lib] = await Promise.all([
+                    fetch('static/roms/jim.exe', {signal}).then(bytes),
+                    fetch('static/roms/jimlib.tcl', {signal}).then(bytes)
+                ]);
+                return {compiler, support: {'JIMLIB.TCL': lib}};
+            }
+        });
     }
 
     /**
@@ -5948,11 +6046,11 @@ ${pseudo}`;
             stc: this.props.vm.runtime?.stc || null, title: this.props.projectTitle};
     }
 
-    applyMachineCircuit (data) {
+    applyMachineCircuit (data, {isCurrent} = {}) {
         return new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('Circuit Designer did not accept the machine change.')), 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-                data, machineSwitch: true,
+                data, machineSwitch: true, isCurrent,
                 onLoaded: () => { clearTimeout(timer); resolve(); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
@@ -6000,7 +6098,9 @@ ${pseudo}`;
         const circuit = live?.toJSON();
         const circuitAtStart = JSON.stringify(circuit);
         const editorAtStart = this.state.buffers;
-        const current = () => !this._unmounted && this.props.vm === vm && this.state.buffers === editorAtStart &&
+        const request = this._machineSwitchRequest = {};
+        const owns = () => !this._unmounted && this.props.vm === vm && this._machineSwitchRequest === request;
+        const current = () => owns() && this.state.buffers === editorAtStart &&
             vm.runtime?.circuitModel === live && JSON.stringify(live?.toJSON()) === circuitAtStart;
         const german = pickLocale(this.props.locale) === 'de';
         const name = DEVICE_BY_ID[deviceId]?.label || (deviceId ? deviceId : this.L.noChips);
@@ -6051,22 +6151,23 @@ ${pseudo}`;
                     preserveWiring: Boolean(replacement && replacement === plan?.rewired),
                     keepPythonDraft: Boolean(pythonProfile)});
             }
-            if (this._unmounted || this.props.vm !== vm ||
-                this.activeCodeMachine() !== (deviceId || null)) return;
+            if (!owns() || this.activeCodeMachine() !== (deviceId || null)) return;
             vm.stopAll?.();
             this.stopCodeRun();
             if (replacement) await this.applyMachineCircuit(replacement);
+            if (!owns() || this.activeCodeMachine() !== (deviceId || null)) return;
             if (pythonProfile) await this.applyPythonRunProfile(pythonProfile);
             const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1);
             if (saveProject) after.project = await vm.saveProjectSb3();
+            if (!owns()) return;
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
                 (german ? `Code: Zielsystem → ${name}` : `Code: Switch machine to ${name}`);
             this.recordMachineHistory(label, before, after);
         } catch (error) {
-            if (changing && !this._unmounted && this.props.vm === vm) {
+            if (changing && owns()) {
                 try { await this.restoreMachineSnapshot(before, vm); } catch { /* report the original switch error */ }
             }
-            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+            if (owns()) this.setState({status: this.L.stError(error.message)});
         }
     }
 
@@ -6076,7 +6177,7 @@ ${pseudo}`;
             this.setState({asmRunDevice: null, asmProfileOverride: false, asmDialect: 'auto'});
         }
         if (this.state.libraryProgram && deviceId !== '__manage__') {
-            this._libraryBuild?.abort();
+            this.cancelLibraryBuild();
             this.setState(state => ({libraryProgram: null, ...(isDosSourceLanguage(state.lang) && {lang: 'pseudocode'})}));
         }
         if (deviceId === 'kosmos-cp1') return this.openCp1Language();
@@ -7435,20 +7536,26 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    choosePdp11Disk () {
+        this._pdp11DiskRequest = {route: this._codeRunRoute};
+        this.pdp11DiskPicker?.click();
+    }
+
     async loadPdp11Disk (file) {
         const request = this._pdp11DiskRequest;
-        this._pdp11DiskRequest = null;
         if (!file || !request || this.codeDevice() !== PDP11_DEVICE) return;
+        const current = () => !this._unmounted && this._codeRunRoute === request.route &&
+            this._pdp11DiskRequest === request;
         try {
             const disk = await readPdp11Disk(file);
-            if (this._unmounted || this._codeRunRoute !== request.selection || this.activeCode() !== request.source) return;
+            if (!current()) return;
             this._pdp11Disk = disk;
             recordDiagnostic('ack', 'PDP-11 disk verified', {bytes: disk.length});
-            await this.runAck(false, PDP11_DEVICE, 'pdpv7');
+            this.setState({pdp11DiskLoaded: true, status: ''});
         } catch (error) {
-            if (!this._unmounted && this._codeRunRoute === request.selection) {
-                this.setState({status: this.L.stError(error.message)});
-            }
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (this._pdp11DiskRequest === request) this._pdp11DiskRequest = null;
         }
     }
 
@@ -7463,9 +7570,9 @@ ${pseudo}`;
         if (!route) return;
         const pdp11 = !download && route.platform === 'pdpv7';
         if (pdp11 && !this._pdp11Disk) {
-            this._pdp11DiskRequest = {selection: this._codeRunRoute, source};
-            this.setState({status: 'Choose unix_v7_rl.dsk to run on PDP-11 UNIX V7.'});
-            this.pdp11DiskPicker?.click();
+            this.setState({status: pickLocale(this.props.locale) === 'de' ?
+                'Vor dem Ausführen unix_v7_rl.dsk über die Schaltfläche für das UNIX-V7-Abbild laden.' :
+                'Load unix_v7_rl.dsk with the UNIX V7 disk button before running.'});
             return;
         }
         const consoleRun = !download && (route.platform === 'mcs51' || route.platform === 'emvm' || pdp11);
@@ -7512,12 +7619,10 @@ ${pseudo}`;
         } catch (error) {
             if (current()) this.setState({status: this.L.stError(error.message)});
         } finally {
-            if (this._libraryBuild === build) {
-                this._libraryBuild = null;
-                if (!this._unmounted) this.setState({busy: false,
-                    ...(consoleRun && {running: false, codeSessionRunning: false, codeRunLabel: '',
-                        ...(this._ackConsoleRun === job && build.signal.aborted && {status: this.L.codeStopped})})});
-            }
+            this.finishLibraryBuild(build, current, consoleRun ? {
+                running: false, codeSessionRunning: false, codeRunLabel: '',
+                ...(this._ackConsoleRun === job && build.signal.aborted && {status: this.L.codeStopped})
+            } : undefined);
         }
     }
 
@@ -7644,10 +7749,7 @@ ${pseudo}`;
                 this.setState({status: this.L.stError(diagnostics || error.message)});
             }
         } finally {
-            if (this._libraryBuild === build) {
-                this._libraryBuild = null;
-                if (!this._unmounted) this.setState({busy: false});
-            }
+            this.finishLibraryBuild(build, current);
         }
     }
 
@@ -7731,6 +7833,7 @@ ${document.code}` : document.code;
             this.state.basicGenerationFailed) return;
         const source = this.activeCode();
         if (!source.trim() || this.basicGenerationPlaceholder(source)) return;
+        const codeRoute = this._codeRunRoute;
         const programDevice = this.codeDevice();
         let device = runOnBoard && !programDevice && crispBasicCpmAvailable(programDevice) ? 'cpm8080' : programDevice;
         let defaultTarget;
@@ -7740,7 +7843,8 @@ ${document.code}` : document.code;
             const de = pickLocale(this.props.locale) === 'de';
             device = await this.chooseCodeTarget(de ? 'Compiler-Ziel für BASIC wählen' : 'Choose a target for compiled BASIC',
                 crispBasicSourceTargets.map(route => ({id: route.id, label: `${route.label} · ${route.compact ? 'C89' : 'C99'}`})));
-            if (!device || this._unmounted || this.state.lang !== 'basic' || this.activeCode() !== source ||
+            if (!device || this._unmounted || this.state.busy || this.state.running || this.state.basicResetting ||
+                this._codeRunRoute !== codeRoute || this.state.lang !== 'basic' || this.activeCode() !== source ||
                 this.codeDevice() !== programDevice) return;
         }
         const compileState = {...this.state};
@@ -7749,7 +7853,8 @@ ${document.code}` : document.code;
         const request = this._basicCompileRequest = {};
         this._basicNativeLaunch = request;
         const owns = () => !this._unmounted && this._basicCompileRequest === request;
-        const editorCurrent = (state = this.state) => !this._unmounted && state.buffers === compileState.buffers && state.lang === 'basic' &&
+        const editorCurrent = (state = this.state) => !this._unmounted && this._codeRunRoute === codeRoute &&
+            state.buffers === compileState.buffers && state.lang === 'basic' &&
             state.codeDocument === compileState.codeDocument && state.libraryTarget === compileState.libraryTarget &&
             state.basicProfile === compileState.basicProfile && state.basicEngine === compileState.basicEngine &&
             this.codeDevice() === programDevice && this.props.vm === vm;
@@ -7764,7 +7869,7 @@ ${document.code}` : document.code;
                 if (current()) await runMachineConfig({...ackMachineConfig(route),
                     id: 'crispbasic-cpm8080', title: 'CrispBASIC · CP/M (8080)',
                     provenance: {language: 'basic', compilerTarget: built.target}},
-                    {fetcher: () => ({bytes}), codeRoute: this._codeRunRoute,
+                    {fetcher: () => ({bytes}), codeRoute,
                         isCurrent: () => this._basicNativeLaunch === request && editorCurrent()});
                 if (current()) this.setState({status: ''});
                 return;
@@ -7806,7 +7911,8 @@ ${document.code}` : document.code;
             // React can batch the projection updater with this completion.
             // Keep ownership until both have committed; otherwise current()
             // rejects our own queued result before React evaluates it.
-            if (owns()) this.setState({busy: false}, () => {
+            if (owns()) this.setState(state => ({busy: false, ...(this._codeRunRoute !== codeRoute &&
+                state.status === this.L.basicC99Compiling && {status: ''})}), () => {
                 if (this._basicCompileRequest === request) this._basicCompileRequest = null;
             });
         }
@@ -8178,53 +8284,57 @@ ${document.code}` : document.code;
     }
 
     async runPicoBasic (source, profile) {
-        if (this._picoBasicHardware) await this.closePicoBasicHardware();
         if (!remoteMachineImagesAllowed()) {
             this.setState({status: 'Remote machine images are disabled in this build.'});
             return;
         }
         const media = libraryMedia.find(entry => entry.id === profile.media);
-        this.setState({busy: true, status: this.L.basicLoading, output: null, basicRawOutput: '', basicIsBbc: false});
+        const selected = this.selectedPicoBasicMachine();
+        const codeRoute = this._codeRunRoute;
+        const build = new AbortController();
+        const {signal} = build;
+        this._libraryBuild = build;
+        const isCurrent = () => !this._unmounted && !signal.aborted && this._codeRunRoute === codeRoute &&
+            this.codeDevice() === 'pico' && this.state.lang === 'basic' && this.activeCode() === source &&
+            this.selectedPicoBasicMachine() === selected && this.selectedBasicProfile()?.id === profile.id;
         try {
-            const selected = this.selectedPicoBasicMachine();
-            const config = selected?.config || await openLibraryMedia(media);
-            const isCurrent = () => !this._unmounted && this.codeDevice() === 'pico' && this.state.lang === 'basic' &&
-                this.activeCode() === source && this.selectedPicoBasicMachine() === selected &&
-                this.selectedBasicProfile()?.id === profile.id;
+            const closing = this.closePicoBasicHardware();
+            this.setState({busy: true, status: this.L.basicLoading, output: null, basicRawOutput: '', basicIsBbc: false});
+            if (closing) await closing;
             if (!isCurrent()) return;
-            await runMachineConfig(config, {picoBasicSource: source, isCurrent, codeRoute: this._codeRunRoute,
+            const config = selected?.config || await openLibraryMedia(media, {signal});
+            if (!isCurrent()) return;
+            await runMachineConfig(config, {picoBasicSource: source, isCurrent, signal, codeRoute, awaitBoot: true,
                 ...(profile.library ? {picoBasicLibrary: profile.library} : {})});
-            if (!this._unmounted) this.setState({status: ''});
+            if (isCurrent()) this.setState({status: ''});
         } catch (error) {
-            if (!this._unmounted) this.setState({status: error.message});
+            if (isCurrent()) this.setState({status: error.message});
         } finally {
-            if (!this._unmounted) this.setState({busy: false});
+            this.finishLibraryBuild(build, isCurrent);
         }
     }
 
     async runGuestBasic (source, profile) {
         const item = libraryMedia.find(entry => entry.id === profile.guestLibrary);
+        const codeRoute = this._codeRunRoute;
         const build = new AbortController();
+        const {signal} = build;
         this._libraryBuild = build;
-        const isCurrent = () => !this._unmounted && !build.signal.aborted && this._libraryBuild === build &&
+        const isCurrent = () => !this._unmounted && !signal.aborted && this._codeRunRoute === codeRoute &&
             this.state.lang === 'basic' && this.selectedBasicProfile() === profile && this.activeCode() === source;
         this.setState({busy: true, status: this.L.basicLoading, output: null});
         try {
-            const media = await loadLibraryFloppy(item, null, build.signal);
+            const media = await loadLibraryFloppy(item, null, signal);
             if (!isCurrent()) return;
             const program = item.codeFromFloppy(media);
-            const {config, fetcher} = program.rebuild(source, build.signal);
+            const {config, fetcher} = program.rebuild(source, signal);
             setCircuitView({fullWidth: false, dock: 'controller'});
-            await runMachineConfig(config, {fetcher, isCurrent, signal: build.signal, codeRoute: this._codeRunRoute});
+            await runMachineConfig(config, {fetcher, isCurrent, signal, codeRoute, awaitBoot: true});
             if (isCurrent()) this.setState({status: ''});
         } catch (error) {
             if (isCurrent()) this.setState({status: error.message});
         } finally {
-            if (this._libraryBuild === build) {
-                const current = isCurrent();
-                this._libraryBuild = null;
-                if (!this._unmounted) this.setState({busy: false, ...(!current && {status: ''})});
-            }
+            this.finishLibraryBuild(build, isCurrent);
         }
     }
 
@@ -9466,9 +9576,18 @@ ${document.code}` : document.code;
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
     }
 
+    setCodeActionPreference (key, selected) {
+        this.setState({[key]: selected});
+        try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
+    }
+
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
+        const vm = this.props.vm, buffers = this.state.buffers;
+        const route = this._codeRunRoute;
+        const isCurrent = () => !this._unmounted && this.props.vm === vm &&
+            this.state.buffers === buffers && this._codeRunRoute === route;
         const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
             machine: currentMachine || 'scratch-stage', catalogMachine: selectedMachine || 'any',
@@ -9548,6 +9667,15 @@ ${document.code}` : document.code;
                 }
                 return;
             }
+            if (example.circuitPath) {
+                const response = await fetch(`examples/${example.circuitPath}`);
+                if (!isCurrent()) return;
+                if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
+                const data = await response.json();
+                if (!isCurrent()) return;
+                await this.applyMachineCircuit(data, {isCurrent});
+                if (!isCurrent()) return;
+            }
             if (example.circuitId && !await new Promise((resolve, reject) => {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                     id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only',
@@ -9564,7 +9692,8 @@ ${document.code}` : document.code;
                 language, machine: machine || 'scratch-stage',
                 profile: example.runProfile || (language === 'basic' ? profileId : undefined)});
             const standalone = language === 'basic' && basicProfileFor(machine, profileId)?.standalone;
-            const libraryProgram = this.state.libraryProgram?.language === language ? this.state.libraryProgram : null;
+            const previousProgram = this.state.libraryProgram;
+            const libraryProgram = previousProgram?.language === language && currentMachine === machine ? previousProgram : null;
             this.leaveCardiac();
             this.leaveCp1();
             this.disposeCodeRun();
@@ -9601,7 +9730,7 @@ ${document.code}` : document.code;
                 machine: machine || 'scratch-stage'});
         } catch (error) {
             recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
-            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+            if (!this._unmounted && (!example.circuitPath || isCurrent())) this.setState({status: this.L.stError(error.message)});
         }
     }
 
@@ -9736,14 +9865,14 @@ ${document.code}` : document.code;
                             return this.chooseCodeExample(compatible.includes(preferred) && preferred !== variant.language &&
                                 variant.source != null ? {...variant, language: preferred} : variant, selectedMachine);
                         };
-                        const describe = variant => [
+                        const describe = variant => [...new Set([
                             ...getLanguages(variant).map(languageLabel),
                             getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
                             variant.routeLabel,
                             ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
                                 library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
                             ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])
-                        ].filter(Boolean).join(' · ');
+                        ].filter(Boolean))].join(' · ');
                         const subtitle = multiple ? (full ? [...new Set(variants.flatMap(getLanguages))]
                             .map(languageLabel).join(' · ') : '') :
                             (full ? describe(example) : showOtherLanguages ? getLanguages(example).map(languageLabel).join(' · ') : '');
@@ -9959,8 +10088,8 @@ ${document.code}` : document.code;
                 )}</p>}
                 {this.codeDevice() === PDP11_DEVICE && <section>
                     <p>{local(
-                        'Run asks for unix_v7_rl.dsk from the UNIX V7 kit. Extract the disk from the ZIP after reviewing its license. Program output appears in Controller when the run finishes.',
-                        'Ausführen fragt nach unix_v7_rl.dsk aus dem UNIX-V7-Paket. Nach dem Lesen der Lizenz das Abbild aus der ZIP-Datei entpacken. Nach dem Lauf erscheint die Programmausgabe im Controller.'
+                        'Use Load UNIX V7 disk to select unix_v7_rl.dsk from the kit before running. Extract the disk from the ZIP after reviewing its license. Program output appears in Controller when the run finishes.',
+                        'Vor dem Ausführen mit Abbild laden die Datei unix_v7_rl.dsk aus dem UNIX-V7-Paket auswählen. Nach dem Lesen der Lizenz das Abbild aus der ZIP-Datei entpacken. Nach dem Lauf erscheint die Programmausgabe im Controller.'
                     )}</p>
                     <a href={PDP11_KIT_URL} target="_blank" rel="noopener noreferrer">
                         {local('UNIX V7 RL02 kit', 'UNIX-V7-RL02-Paket')}
@@ -10146,6 +10275,9 @@ ${document.code}` : document.code;
         this._codeSaveError = null;
         this._deriveRequest = null;
         this._basicCompileRequest = null;
+        const build = this._codeBuild;
+        this._codeBuild = null;
+        build?.controller?.abort();
         this._bundledExampleSelection = null;
         this._lastCatalogExample = null;
         this._makeCodeRequest = null;
@@ -10154,7 +10286,7 @@ ${document.code}` : document.code;
         this._animationImport = null;
         this._basicNumberingEdit = null;
         this._asmCache = {hash: null, asm: '', lineMap: null};
-        this._libraryBuild?.abort();
+        this.cancelLibraryBuild();
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
         this.stopCodeRun();
@@ -10558,13 +10690,6 @@ ${document.code}` : document.code;
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
         const actionChoice = (stateKey, options) => selectCodeAction(options, this.codeActionPreference(stateKey));
-        const chooseAction = (stateKey, selected) => {
-            if (stateKey.startsWith('run:') && this._ackConsoleRun && selected !== this.codeActionPreference(stateKey)) {
-                this.disposeCodeRun();
-            }
-            this.setState({[stateKey]: selected});
-            try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
-        };
         const renderSplitAction = (stateKey, id, symbol, label, options) => {
             const choice = actionChoice(stateKey, options);
             if (!choice) return null;
@@ -10577,7 +10702,7 @@ ${document.code}` : document.code;
                     }} aria-label={choice.label} title={choice.label}>{symbol}</button>
                 <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
-                    onChange={event => chooseAction(stateKey, event.target.value)}
+                    onChange={event => this.setCodeActionPreference(stateKey, event.target.value)}
                     style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
                     {options.map(option => <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>)}
                 </select>
@@ -11338,6 +11463,8 @@ ${document.code}` : document.code;
         </div>;
         const controls = machine ? null : renderCodeControls(true);
         const primary = collectCodeToolbarActions(controls);
+        const arduboySourceMismatch = this.state.lang === 'c' && this.arduboySourceMismatch(this.activeCode(), codeDevice);
+        if (arduboySourceMismatch) primary.run.forEach(option => { option.disabled = true; });
         const runStage = () => this.runStagePseudocode();
         if (!machine && this.state.lang === 'pseudocode') {
             const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
@@ -11622,7 +11749,7 @@ ${document.code}` : document.code;
                 <label>{this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
                         disabled={this.state.busy || this.state.running || (!choice && !machineProfiles.length)}
-                        onChange={event => selectRuntimeProfile(event.target.value, selected => chooseAction(key, selected))}>
+                        onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
                         {renderRuntimeProfileChoices(genericProfiles)}
                     </select>
@@ -11734,6 +11861,14 @@ ${document.code}` : document.code;
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
                 {!profileInMenu && profileOptions}
+                {codeDevice === PDP11_DEVICE && <div style={{display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0}}>
+                    <button type="button" data-testid="bw-pdp11-load-disk" onClick={() => this.choosePdp11Disk()}
+                        disabled={this.state.busy || this.state.running} style={actionBtn}>
+                        {this.state.pdp11DiskLoaded ? (german ? 'UNIX-V7-Abbild wechseln' : 'Change UNIX V7 disk') :
+                            (german ? 'UNIX-V7-Abbild laden' : 'Load UNIX V7 disk')}
+                    </button>
+                    {this.state.pdp11DiskLoaded && <span data-testid="bw-pdp11-disk-loaded">unix_v7_rl.dsk</span>}
+                </div>}
                 {this.state.lang === 'basic' && this.state.basicWarnings.length ? (
                     <ul style={{margin: '4px 0', padding: '8px 12px 8px 28px', fontSize: 12, color: '#92400e',
                         background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, flexShrink: 0}}
@@ -12064,6 +12199,10 @@ ${document.code}` : document.code;
                         {this.state.basicDiagnostic.message}
                     </div>
                 ) : null}
+                {arduboySourceMismatch && <div role="status" data-testid="bw-code-source-target-mismatch"
+                    style={{padding: '6px 10px', color: '#92400e', background: '#fffbeb'}}>
+                    {this.L.arduboySourceTarget}
+                </div>}
                 {this.state.output != null && !showBasicVdu ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,

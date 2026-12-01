@@ -44,8 +44,8 @@ UART patch and execution scope.
 ## PDP-11 UNIX V7
 
 Select **PDP-11 UNIX V7**, then **C**, **Pascal**, **Modula-2** or **ACK BASIC** and open
-**Print 42 on UNIX V7** from Examples. The first Run asks for
-`unix_v7_rl.dsk`. Review the license in the
+**Print 42 on UNIX V7** from Examples. Use **Load UNIX V7 disk** to supply
+`unix_v7_rl.dsk`, then click **Run**. Review the license in the
 [SIMH UNIX V7 kit](https://simh.trailing-edge.com/kits/uv7swre.zip) and extract
 that file. Brickwright checks the 10 MiB image against SHA-256
 `235426852d2fdc2b7b3432f46bb2174d579a6e730f84d66f1464a2ae564a1c81`.

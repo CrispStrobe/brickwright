@@ -17,7 +17,18 @@ try {
         external.push(route.request().url());
         return route.abort();
     });
-    await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
+    await page.addInitScript(() => {
+        localStorage.setItem('bw-starter-v1-complete', '1');
+        localStorage.setItem('bw-debug-dock', 'controller');
+        localStorage.setItem('bw-ctl-widgets', JSON.stringify({
+            version: 1,
+            mode: 'play',
+            widgets: [{name: 'cardiac', type: 'machine', config: {face: 'cardiac'},
+                layout: {x: 8, y: 8, h: 416, label: 'CARDIAC'}}]
+        }));
+    });
+    let pickerOpenCount = 0;
+    page.on('filechooser', () => { pickerOpenCount++; });
     const posts = [];
     page.on('request', request => { if (request.method() === 'POST') posts.push(request.url()); });
     const picker = page.getByTestId('bw-device-select');
@@ -25,6 +36,9 @@ try {
     const run = page.getByTestId('bw-ack-run');
     const awaitEnabled = async () => page.locator('[data-testid="bw-ack-run"]:enabled').waitFor();
     await page.goto(url);
+    const controller = page.getByTestId('bw-controller-canvas');
+    await controller.waitFor();
+    assert.equal(await page.getByTestId('bw-ctl-machine-header-cardiac').count(), 0);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await selectCodeLanguage(page, '🔧 C');
     await picker.selectOption('pdp11-v7');
@@ -38,18 +52,23 @@ try {
             await page.getByTestId('bw-code-primary-run-options').selectOption('bw-ack-run');
         }
         if (index === 0) {
-            const clickRun = () => Promise.all([page.waitForEvent('filechooser'), run.click()]);
-            const [invalid] = await clickRun();
+            await run.click();
+            await page.locator('[data-code-operation-status*="Load unix_v7_rl.dsk"]').waitFor();
+            assert.equal(pickerOpenCount, 0);
+            const diskButton = page.getByTestId('bw-pdp11-load-disk');
+            const chooseDisk = () => Promise.all([page.waitForEvent('filechooser'), diskButton.click()]);
+            const [invalid] = await chooseDisk();
             await invalid.setFiles({name: 'wrong.dsk', mimeType: 'application/octet-stream',
                 buffer: Buffer.alloc(32)});
             await page.getByTestId('bw-code-info').click();
             await page.getByText(/Choose the original UNIX V7 RL02 image/).waitFor();
             await page.getByTestId('bw-code-info').click();
-            const [choose] = await clickRun();
+            const [choose] = await chooseDisk();
             await choose.setFiles(disk);
-        } else {
-            await run.click();
+            await page.getByTestId('bw-pdp11-disk-loaded').waitFor();
+            assert.equal(await serial.count(), 0);
         }
+        await run.click();
         await serial.getByText('UNIX V7 42', {exact: true}).waitFor();
         await awaitEnabled();
         assert.equal(await picker.inputValue(), 'pdp11-v7');
@@ -90,7 +109,7 @@ try {
     await awaitTerminate();
     assert.deepEqual(posts, []);
     assert.deepEqual(external.filter(request => request.includes('/pdp11/') || request.includes('ack')), []);
-    console.log('Invalid disk was rejected. Stop and machine replacement released the worker. ACK and V7 used local assets.');
+    console.log('Startup hid the saved CARDIAC face. Run opened no picker. Invalid disk was rejected. Stop and machine replacement released the worker. ACK and V7 used local assets.');
 } finally {
     await browser.close();
 }
