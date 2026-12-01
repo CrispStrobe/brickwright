@@ -53,6 +53,13 @@ test('English close label and native focusable close control', () => {
         assert.equal(document.activeElement, close); assert.equal(close.tabIndex, 0); assert.equal(close.getAttribute('aria-label'), 'Close: Notes about this model');
     } finally {v.close();}
 });
+const loadGallery = details => load('sim-lab-examples.jsx', {
+    '../../lib/bw-sim/model/example-catalog.js': {MODEL_LESSONS: details},
+    '../../lib/bw-sim/model/experimental-models.js': {EXPERIMENTAL_MODEL_DETAILS: {}},
+    '../../lib/bw-sim/model/example-browser.js': exampleBrowser,
+    '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => ({}), galleryArtworkUrl: () => undefined}
+}).default;
+
 for (const withObserver of [true, false]) test(`the Robot Lab gallery appends cards and resets filters ${withObserver ? 'with' : 'without'} an observer`, async () => {
     const models = Array.from({length: 26}, (_, index) => ({
         id: `model-${index}`,
@@ -61,12 +68,7 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
     const details = Object.fromEntries(models.map(({id}) => [id, {
         topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
     }]));
-    const Gallery = load('sim-lab-examples.jsx', {
-        '../../lib/bw-sim/model/example-catalog.js': {MODEL_LESSONS: details},
-        '../../lib/bw-sim/model/experimental-models.js': {EXPERIMENTAL_MODEL_DETAILS: {}},
-        '../../lib/bw-sim/model/example-browser.js': exampleBrowser,
-        '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => ({}), galleryArtworkUrl: () => undefined}
-    }).default;
+    const Gallery = loadGallery(details);
     const box = document.createElement('div');
     document.body.appendChild(box);
     const previousObserver = globalThis.IntersectionObserver;
@@ -123,9 +125,20 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
             act(() => beforeFilterChange([{isIntersecting: true}]));
             assert.equal(cards().length, 24, 'a queued callback from the previous filter is ignored');
         }
-        advance();
+        const tab = shiftKey => act(() => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', {
+            key: 'Tab', shiftKey, bubbles: true, cancelable: true
+        })));
+        const last = cards().at(-1).querySelector('button:last-child');
+        last.focus();
+        tab(false);
         assert.equal(cards().length, 25);
         assert.equal(cards().at(-1).getAttribute('data-model'), 'model-25');
+        assert.equal(document.activeElement, cards().at(-1).querySelector('button'));
+        cards().at(-1).querySelector('button:last-child').focus();
+        tab(false);
+        assert.equal(document.activeElement, box.querySelector('[aria-label="Close examples"]'));
+        tab(true);
+        assert.equal(document.activeElement, cards().at(-1).querySelector('button:last-child'));
     } finally {
         act(() => { ReactDOM.unmountComponentAtNode(box); });
         box.remove();
@@ -133,6 +146,87 @@ for (const withObserver of [true, false]) test(`the Robot Lab gallery appends ca
         else globalThis.IntersectionObserver = previousObserver;
     }
 });
+const galleryFixture = async ({models, onChoose = () => {}, onLesson = () => {}, onClose = () => {}, locale = 'en'}) => {
+    const details = Object.fromEntries(models.map(({id}) => [id, {
+        topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
+    }]));
+    const Gallery = loadGallery(details);
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    await act(async () => { ReactDOM.render(React.createElement(Gallery, {models, locale, onChoose, onLesson, onClose}), box); });
+    return {box, close() {
+        act(() => { ReactDOM.unmountComponentAtNode(box); });
+        box.remove();
+    }};
+};
+
+test('a gallery open is single-flight, keeps its trigger focus and permits retry', async () => {
+    const models = [{id: 'first', title: {en: 'First'}}, {id: 'second', title: {en: 'Second'}, example: 'second.sb3'}];
+    const calls = [];
+    let complete;
+    const v = await galleryFixture({models, onChoose: (...args) => {
+        calls.push(args);
+        return new Promise(resolve => { complete = resolve; });
+    }, onLesson: () => calls.push('lesson'), onClose: () => calls.push('close')});
+    try {
+        const [first, second] = v.box.querySelectorAll('article button:last-child');
+        const lesson = v.box.querySelector('article button');
+        first.focus();
+        act(() => {
+            Simulate.click(first);
+            Simulate.click(first);
+            Simulate.click(second);
+            Simulate.click(lesson);
+            Simulate.keyDown(first, {key: 'Escape'});
+        });
+        assert.deepEqual(calls, [['first', false]]);
+        assert.equal(first.disabled, false);
+        assert.equal(first.getAttribute('aria-disabled'), 'true');
+        assert.equal(second.disabled, true);
+        assert.equal(document.activeElement, first);
+        act(() => { Simulate.click(first); });
+        assert.equal(calls.length, 1);
+        await act(async () => { complete(false); });
+        assert.equal(first.hasAttribute('aria-disabled'), false);
+        assert.equal(document.activeElement, first);
+        act(() => { Simulate.click(first); });
+        assert.deepEqual(calls, [['first', false], ['first', false]]);
+        await act(async () => { complete(false); });
+        act(() => { Simulate.click(second); });
+        assert.deepEqual(calls.at(-1), ['second', true]);
+        await act(async () => { complete(false); });
+    } finally { v.close(); }
+});
+
+test('a gallery open rejected without an Error presents localized feedback and keeps retry available', async () => {
+    const v = await galleryFixture({models: [{id: 'failed', title: {en: 'Failed'}}], locale: 'de',
+        onChoose: async () => { throw null; }});
+    try {
+        const button = v.box.querySelector('article button:last-child');
+        button.focus();
+        await act(async () => { Simulate.click(button); });
+        assert.equal(v.box.querySelector('[role="alert"]').textContent, 'Das Beispiel konnte nicht geöffnet werden.');
+        assert.equal(button.hasAttribute('aria-disabled'), false);
+        assert.equal(document.activeElement, button);
+    } finally { v.close(); }
+});
+
+test('the experimental filter counts only additional examples and disappears when none are hidden', async () => {
+    const models = [{id: 'curated', title: {en: 'Curated'}},
+        {id: 'checked', title: {en: 'Checked'}, experimental: true, simulationChecked: true}];
+    const v = await galleryFixture({models: [...models, {id: 'unchecked', title: {en: 'Unchecked'}, experimental: true}]});
+    try {
+        const toggle = v.box.querySelector('input[type="checkbox"]');
+        assert.match(toggle.parentNode.textContent, /Include experimental \(1\)/);
+        assert.equal(v.box.querySelectorAll('article').length, 2);
+        act(() => { toggle.checked = true; Simulate.change(toggle); });
+        assert.equal(v.box.querySelectorAll('article').length, 3);
+    } finally { v.close(); }
+    const w = await galleryFixture({models});
+    try { assert.equal(w.box.querySelector('input[type="checkbox"]'), null); }
+    finally { w.close(); }
+});
+
 test('pane root uses scoped CSS selection guard with native editable exceptions, no drag event guard', () => {
     assert.match(source, /ref=\{this.root\} className=\{paneStyles.root\}/);
     assert.match(css, /\.root\s*\{[^}]*-webkit-user-select:\s*none;[^}]*user-select:\s*none;/);
