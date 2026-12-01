@@ -74,7 +74,8 @@ try {
     assert.equal(await greeting.count(), 1);
     await greeting.click();
     const variants = gallery.getByTestId('bw-catalog-variant');
-    assert.equal(await variants.count(), 3);
+    assert.deepEqual((await variants.evaluateAll(buttons => buttons.map(button => button.title))).sort(),
+        ['c-greeting', 'c-i8086-greeting', 'c-riscv32-greeting', 'c-z80-greeting']);
     await gallery.getByRole('button', {name: 'Close', exact: true}).click();
 
     await profile.selectOption('__all_profiles__');
