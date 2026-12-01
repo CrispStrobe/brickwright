@@ -30,6 +30,9 @@ import pybadgeBasic from './code-example-pybadge-basic.js';
 import spectrumBasic from './code-example-spectrum-basic.js';
 import kim1Basic from './code-example-kim1-basic.js';
 import riscvBasic from './code-example-riscv-basic.js';
+import ack from './code-example-ack.js';
+import boards from './code-example-board-gaps.js';
+import runtimes from './code-example-runtime-gaps.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
 import {MODELS} from './bw-sim/model/library-models.js';
 import {normalizeDeviceId} from './example-bench.js';
@@ -130,6 +133,7 @@ export const examplesForCode = [
     ...spectrumC, ...smallercExamples, ...eater6502C,
     ...picoC, ...stcC, ...esp8266C,
     ...arduinoStarters.values(), ...riscvStarters,
+    ...ack, ...boards, ...runtimes,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({
         id: example.id, key: `cad:${example.id}`, title: example.name, language: 'pseudocode',
         surfaces: ['cad', 'circuit', 'robots'], origin: 'cad'
