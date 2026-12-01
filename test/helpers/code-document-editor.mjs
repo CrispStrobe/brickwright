@@ -62,6 +62,7 @@ const adapterSignatures = [
     'restoreStandaloneBasic (state, document) {',
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
+    'codeActionPreference (key) {',
     'activeTrainer () {',
     'activeCodeMachine () {',
     'selectedBasicProfile () {',

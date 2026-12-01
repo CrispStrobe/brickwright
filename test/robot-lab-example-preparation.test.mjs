@@ -416,3 +416,73 @@ for (const outcome of ['replacement editor', 'newer part']) {
         assert.deepEqual(tools, outcome === 'replacement editor' ? [] : ['new.dat']);
     });
 }
+
+test('Robot Lab export keeps the author of the current model', async () => {
+    let options;
+    const save = paneMethod('async saveAs (format)', '\n    /**', {
+        isStorableName: () => true, MODEL_TITLE: 'Robot Lab',
+        URL: {createObjectURL: () => 'blob:test', revokeObjectURL() {}},
+        document: {createElement: () => ({click() {}})}, setTimeout: callback => callback()
+    });
+    const pane = {
+        state: {modelFile: 'current.ldr'}, session: {model: {}}, setState: applyState,
+        opened: {text: '0 Author: Current author\n'}, lastText: '0 Author: Old author\n',
+        lib: {async saveModelFile(_model, _format, metadata) {
+            options = metadata;
+            return {data: '', filename: 'current.ldr', mime: 'text/plain'};
+        }}
+    };
+    await save.call(pane, 'ldr');
+    assert.equal(options.author, 'Current author');
+});
+
+test('queued Robot Lab previews do not transfer to a replacement palette', async () => {
+    const preview = paneMethod('cataloguePreview (part)', '\n    /**');
+    const running = gate();
+    const calls = [];
+    const pane = {
+        catalogFiles: {files: new Map()},
+        thumbs: {restore: () => running.promise}
+    };
+    const previews = Array.from({length: 5}, (_, index) => preview.call(pane, `part-${index}.dat`));
+    pane.thumbs = {restore: async part => { calls.push(part); return 'replacement'; }};
+    running.resolve('old image');
+    assert.deepEqual(await Promise.all(previews), [null, null, null, null, null]);
+    assert.deepEqual(calls, []);
+});
+
+test('Robot Lab does not report an example ready after its required mat rebuild is cancelled', async () => {
+    const start = source.indexOf('    async loadExample (');
+    const body = source.slice(start, source.indexOf('\n    /**', start));
+    const load = new Function('fetch', `return ({${body}}).loadExample;`)(async () => ({ok: true, text: async () => '{}'}));
+    const entry = {example: 'bot.blocks.json', mat: 'line-oval'};
+    const pane = {
+        state: {mat: null}, props: {vm: {editingTarget: {}}}, lib: {}, shippedModel: () => entry,
+        loadBlocksExample: async () => true, setMat: async () => false,
+        text: {exampleGoal: {}, exampleLoaded: 'Loaded'}, withIntro: text => text,
+        setState(patch, callback) { applyState.call(this, patch); callback?.(); }
+    };
+    assert.equal(await load.call(pane), false);
+    assert.equal(pane.state.info, undefined);
+    assert.equal(pane.state.programLoading, false);
+});
+
+for (const outcome of ['replacement', 'current scene']) {
+    test(`Robot Lab toolbar Run handles the ${outcome} after preparing an example`, async () => {
+        const run = paneMethod('async runFromToolbar', '\n    /**');
+        const pending = gate();
+        let starts = 0;
+        const entry = {example: 'bot.blocks.json'};
+        const session = {};
+        const pane = {
+            state: {}, session, props: {vm: {}}, shippedModel: () => entry, setState: applyState,
+            loadExample(options) { options.onReady?.({session}); return pending.promise; },
+            hasRobotProgram: () => true, run: async () => { starts++; }
+        };
+        const opening = run.call(pane, {loadExample: true});
+        if (outcome === 'replacement') pane.session = {};
+        pending.resolve(true);
+        await opening;
+        assert.equal(starts, outcome === 'current scene' ? 1 : 0);
+    });
+}

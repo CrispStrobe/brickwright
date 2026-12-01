@@ -464,6 +464,19 @@ for (const preserveProgram of [true, false]) test(`actual model loader preserves
     assert.equal(pane.measurementRowsTime, 0, 'plots timestamp is preserved');
 });
 
+test('model replacement dismisses instructions before the new model finishes loading', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    const pending = deferred();
+    pane.state.instructions = {parts: [{}]};
+    pane.lib.catalogFor = () => pending.promise;
+    const opening = openText.call(pane, '0 replacement model', 'replacement.ldr');
+    assert.equal(pane.state.status, 'loading');
+    assert.equal(pane.state.instructions, null);
+    pending.resolve();
+    await opening;
+    assert.equal(pane.state.status, 'ready');
+});
+
 test('API caller preservation still cancels a pending toolbar Run without starting it later', async t => {
     const {pane, scene, events} = fixture();
     t.after(() => pane.connections.dispose());

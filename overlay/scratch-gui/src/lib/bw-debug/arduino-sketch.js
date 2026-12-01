@@ -48,6 +48,12 @@ export const ARDUINO_SKETCH_BOARDS = Object.freeze({
 
 /** The route's entry for a device, or null when the device is not an AVR the
  *  route serves. Case-insensitive, like every other device lookup here. */
+/** An Arduboy library include makes the C buffer a console sketch. */
+export function isArduboySketch (source) {
+    const code = source.replace(/\/\*[\s\S]*?\*\//g, comment => comment.replace(/[^\n]/g, ' '));
+    return /^[ \t]*#[ \t]*include[ \t]*[<"]Arduboy2\w*\.h[>"]/m.test(code);
+}
+
 export function sketchBoardFor (device) {
     const d = String(device || '').toLowerCase();
     return Object.prototype.hasOwnProperty.call(ARDUINO_SKETCH_BOARDS, d)

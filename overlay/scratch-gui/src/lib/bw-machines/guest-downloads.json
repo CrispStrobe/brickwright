@@ -1,4 +1,9 @@
 {
+    "edrdos20260309": {
+        "url": "https://github.com/SvarDOS/edrdos/releases/download/v20260309/edrdos_20260309_image.zip",
+        "size": 112706,
+        "sha256": "9476b59dc44c2418257f085211eb2b714b9dd74dc100dad6473952dd69d338fd"
+    },
     "freedos14": {
         "url": "https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.4/FD14-FloppyEdition.zip",
         "size": 23624258,

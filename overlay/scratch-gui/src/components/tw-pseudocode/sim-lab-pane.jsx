@@ -136,6 +136,7 @@ const TEXT = {
         readingsMotor: 'Motor {port}', readingsSensor: '{kind} {port}', readingsClose: 'Close',
         challengesTitle: 'Challenges', challengeStart: 'Start', challengeRestart: 'Start again', challengeAgain: 'Try again',
         challengeOthers: 'All challenges', challengeReady: 'Press Run to begin.', challengeTime: '{s} s',
+        challengeProgress: 'Challenge progress',
         challengeStars: '{n} of 3 stars', challengeBest: 'Best: {n} of 3 stars, {text}',
         challengeMeasure: {time: '{v} s', gap: '{v} cm to the wall', overshoot: '{v} cm past the edge', shape: '{v} % off a square'},
         challengeWhy: {offTrack: 'The robot left the line.', touched: 'The robot touched the wall.',
@@ -257,6 +258,7 @@ const TEXT = {
         readingsMotor: 'Motor {port}', readingsSensor: '{kind} {port}', readingsClose: 'Schließen',
         challengesTitle: 'Aufgaben', challengeStart: 'Starten', challengeRestart: 'Neu starten', challengeAgain: 'Nochmal',
         challengeOthers: 'Alle Aufgaben', challengeReady: 'Drücke Start, um zu beginnen.', challengeTime: '{s} s',
+        challengeProgress: 'Aufgabenfortschritt',
         challengeStars: '{n} von 3 Sternen', challengeBest: 'Bestes: {n} von 3 Sternen, {text}',
         challengeMeasure: {time: '{v} s', gap: '{v} cm bis zur Wand', overshoot: '{v} cm über den Rand', shape: '{v} % neben einem Quadrat'},
         challengeWhy: {offTrack: 'Der Roboter hat die Linie verlassen.', touched: 'Der Roboter hat die Wand berührt.',
@@ -337,7 +339,13 @@ const READINGS_SAMPLES = 100;
 const CHALLENGE_STEP_MS = 100;
 const CHALLENGE_BEST_KEY = 'bw-sim-challenge-best';
 const readBest = () => {
-    try { return JSON.parse(localStorage.getItem(CHALLENGE_BEST_KEY) || '{}') || {}; } catch { return {}; }
+    try {
+        const saved = JSON.parse(localStorage.getItem(CHALLENGE_BEST_KEY) || '{}');
+        if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+        return Object.fromEntries(Object.entries(saved).filter(([, result]) =>
+            Number.isInteger(result?.stars) && result.stars >= 0 && result.stars <= 3 &&
+            Number.isFinite(result.value) && result.value >= 0));
+    } catch { return {}; }
 };
 /** The real-time factor is shown below this (a timer's jitter keeps a machine that keeps up near 1). */
 const SHOW_RTF_BELOW = 0.95;
@@ -1242,6 +1250,8 @@ class SimLabPane extends React.Component {
         if (outcome !== 'loaded' && outcome !== 'legacy') return;
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
+        this.endChallenge();
+        this.setState({instructions: null, examplesOpen: false, lessonKey: null, challengesOpen: false});
         if (this.state.status === 'running') this.pause();
         if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
@@ -1308,7 +1318,7 @@ class SimLabPane extends React.Component {
         if (!model || !this.lib) return;
         const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
-        const author = (/^0 Author: (.*?)\r?$/m.exec(this.lastText || '') || [])[1];
+        const author = /^0 Author: (.*?)\r?$/m.exec(this.opened?.text || '')?.[1];
         try {
             const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
             if (this.disposed) return;
@@ -1476,7 +1486,7 @@ class SimLabPane extends React.Component {
      * Code tab, built into blocks as the arena's reference solutions are; the robot goes
      * onto the mat the program is written for.
      */
-    async loadExample ({onlyIfEmpty = false} = {}) {
+    async loadExample ({onlyIfEmpty = false, onReady} = {}) {
         this.programRequest?.abort();
         const request = this.programRequest = new AbortController();
         const entry = this.shippedModel();
@@ -1524,12 +1534,14 @@ class SimLabPane extends React.Component {
             }
         }
         if (!current()) return false;
-        await new Promise(resolve => this.setState({
-            programLoading: false, info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)
-        }, resolve));
+        await new Promise(resolve => this.setState({programLoading: false}, resolve));
         if (!current()) return false;
-        if (entry.mat && this.state.mat !== entry.mat) await this.setMat(entry.mat);
-        return matchesEntry();
+        if (entry.mat && this.state.mat !== entry.mat && !await this.setMat(entry.mat)) return false;
+        if (!matchesEntry()) return false;
+        const {session, loadToken: readyToken, shippedRequest: readyModel} = this;
+        this.setState({info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)});
+        onReady?.({session, loadToken: readyToken, shippedRequest: readyModel, programRequest: request});
+        return true;
     }
 
     /**
@@ -1596,7 +1608,7 @@ class SimLabPane extends React.Component {
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
-        this.setState({status: 'loading', manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, simMs: 0, rtf: null, view3d: 'loading'});
+        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, simMs: 0, rtf: null, view3d: 'loading'});
         const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
@@ -2332,15 +2344,20 @@ class SimLabPane extends React.Component {
             return;
         }
         const vm = this.props.vm;
+        const {session, shippedRequest} = this;
+        const current = () => !this.disposed && this.props.vm === vm && this.shippedModel() === entry;
         this.toolbarStarting = true;
         this.setState({runNeedsProgram: false, message: ''});
         try {
-            if (await this.loadExample({onlyIfEmpty: !loadExample}) && !this.disposed && this.props.vm === vm && this.shippedModel() === entry) {
+            let ready;
+            const loaded = await this.loadExample({onlyIfEmpty: !loadExample, onReady: context => { ready = context; }});
+            if (loaded && ready && current() && this.session === ready.session && this.loadToken === ready.loadToken &&
+                this.shippedRequest === ready.shippedRequest && this.programRequest === ready.programRequest) {
                 if (this.hasRobotProgram()) await this.run();
                 else this.setState({runNeedsProgram: true});
             }
         } catch (error) {
-            if (!this.disposed && this.props.vm === vm && this.shippedModel() === entry)
+            if (current() && this.session === session && this.shippedRequest === shippedRequest)
                 this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
         } finally {
             this.toolbarStarting = false;
@@ -2466,7 +2483,7 @@ class SimLabPane extends React.Component {
     endChallenge () {
         this.challengeStart = null;
         this.challengeRun = null;
-        if (this.state.challenge) this.setState({challenge: null, challengeResult: null});
+        this.setState({challenge: null, challengeResult: null});
     }
 
     /** What the judge sees: the robot's outline on the floor (its parts' collider corners, metres) and which of the mat's obstacles it touches. */
@@ -2484,10 +2501,13 @@ class SimLabPane extends React.Component {
     }
 
     judgeChallenge () {
-        const run = this.challengeRun;
         const t = this.session.time;
-        if (this.challengeFrom === null || this.challengeFrom === undefined || t < this.challengeFrom) this.challengeFrom = t;
-        if (this.challengeLast !== null && this.challengeLast !== undefined && t - this.challengeLast < CHALLENGE_STEP_MS) return;
+        const sampled = Number.isFinite(this.challengeLast);
+        const restarted = sampled && t < this.challengeLast;
+        if (restarted) this.challengeRun = this.lib.createChallengeRun(this.challengeRun.challenge.id);
+        const run = this.challengeRun;
+        if (!Number.isFinite(this.challengeFrom) || restarted) this.challengeFrom = t;
+        if (sampled && !restarted && t - this.challengeLast < CHALLENGE_STEP_MS) return;
         this.challengeLast = t;
         const before = run.result;
         const r = run.step(this.challengeObservation((t - this.challengeFrom) / 1000));
@@ -2496,15 +2516,25 @@ class SimLabPane extends React.Component {
             if (r.status === 'done') this.keepBest(run.challenge, r);
             this.pause();
         }
-        if (r.status !== before.status || Math.round(r.timeS * 10) !== Math.round(before.timeS * 10)) this.setState({challengeResult: r});
+        if (restarted || r.status !== before.status || r.progress !== before.progress ||
+            Math.round(r.timeS * 10) !== Math.round(before.timeS * 10)) this.setState({challengeResult: r});
     }
 
     keepBest (challenge, r) {
-        const best = readBest();
-        if (!this.lib.betterResult(r, best[challenge.id])) return;
-        best[challenge.id] = {stars: r.stars, value: r.value};
-        try { localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify(best)); } catch { /* private mode: kept for this visit */ }
-        this.setState({challengeBest: best});
+        const stored = readBest();
+        const {betterResult} = this.lib;
+        this.setState(({challengeBest}) => {
+            const best = {...stored};
+            for (const [id, result] of Object.entries(challengeBest)) {
+                if (betterResult(result, best[id])) best[id] = result;
+            }
+            if (betterResult(r, best[challenge.id])) best[challenge.id] = {stars: r.stars, value: r.value};
+            return {challengeBest: best};
+        }, () => {
+            try {
+                localStorage.setItem(CHALLENGE_BEST_KEY, JSON.stringify(this.state.challengeBest));
+            } catch { /* the current device may block local storage */ }
+        });
     }
 
     /** How a result's measure reads: a time, a gap, an overshoot. */
@@ -2797,16 +2827,19 @@ class SimLabPane extends React.Component {
      * adding the part later fetches nothing new), drawn by the palette's renderer. Four at a time.
      */
     cataloguePreview (part) {
+        const {thumbs, catalogFiles} = this;
+        if (!thumbs || !catalogFiles) return Promise.resolve(null);
+        const current = () => !this.disposed && this.thumbs === thumbs && this.catalogFiles === catalogFiles;
         const run = async () => {
-            const thumbs = this.thumbs;
-            if (!thumbs || !this.catalogFiles) return null;
+            if (!current()) return null;
             const cached = await thumbs.restore(part);
-            if (this.thumbs !== thumbs || this.disposed) return null;
+            if (!current()) return null;
             if (cached) return cached;
             await this.lib.ldrawCatalogue();
+            if (!current()) return null;
             const closure = await this.lib.fetchLDrawClosure([part]);
-            if (!closure.files.has(`parts/${part.toLowerCase()}`) || this.disposed || this.thumbs !== thumbs) return null;
-            for (const [path, text] of closure.files) this.catalogFiles.files.set(path, text);
+            if (!current() || !closure.files.has(`parts/${part.toLowerCase()}`)) return null;
+            for (const [path, text] of closure.files) catalogFiles.files.set(path, text);
             return thumbs.render(part) || null;
         };
         const queue = this.previewQueue || (this.previewQueue = {active: 0, waiting: []});

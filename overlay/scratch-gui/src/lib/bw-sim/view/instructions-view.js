@@ -374,14 +374,16 @@ export const createInstructionsView = ({container, model, plan, read, colors, ca
         const before = current;
         const size = renderer.getSize(new Vector2());
         const ratio = renderer.getPixelRatio();
-        renderer.setPixelRatio(1);
-        renderer.setSize(width, height, false);
-        show(n, {exploded: true, animate: false});
-        const url = canvas.toDataURL('image/png');
-        renderer.setPixelRatio(ratio);
-        renderer.setSize(size.x, size.y, false);
-        if (before >= 0) show(before, {animate: false});
-        return url;
+        try {
+            renderer.setPixelRatio(1);
+            renderer.setSize(width, height, false);
+            show(n, {exploded: true, animate: false});
+            return canvas.toDataURL('image/png');
+        } finally {
+            renderer.setPixelRatio(ratio);
+            renderer.setSize(size.x, size.y, false);
+            if (before >= 0) show(before, {animate: false});
+        }
     };
 
     const dispose = () => {
