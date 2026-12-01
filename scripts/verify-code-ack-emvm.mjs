@@ -92,6 +92,15 @@ try {
     await page.getByTestId('bw-code-stop').click();
     await awaitEnabled();
     await awaitTerminate();
+    if (platform === 'em22') {
+        await start();
+        await serial.getByText('Still running', {exact: true}).waitFor();
+        await awaitEnabled();
+        await awaitTerminate();
+        await page.getByTestId('bw-code-info').click();
+        await page.getByText(/EM22 execution timed out/).waitFor();
+        await page.getByTestId('bw-code-info').click();
+    }
     await start();
     await serial.getByText('Still running', {exact: true}).waitFor();
     await picker.selectOption('z80');
