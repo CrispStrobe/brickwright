@@ -37,3 +37,12 @@ export const toolbarActionApplies = (id, {device = null, evidence = false} = {})
     if (device) return action.devices.includes(device);
     return Boolean(action.unscoped || (action.evidence && evidence));
 };
+
+/** Available export actions for the active Code editing context. */
+export function codeExportMenuScopes ({device, lang, scratchSource}) {
+    const stage = !device && scratchSource;
+    const arcade = stage || (device === 'arcade' && ['pseudocode', 'javascript'].includes(lang));
+    const makeCodeBoard = ['microbit', 'calliopemini', 'ev3', 'cpx'].includes(device) &&
+        ['pseudocode', 'javascript', 'micropython'].includes(lang);
+    return {stage, arcade, makeCode: arcade || makeCodeBoard};
+}

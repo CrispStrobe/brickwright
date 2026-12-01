@@ -104,6 +104,29 @@ future WASM, DPMI and 68000 work retain separate acceptance gates.
 
 The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machine, circuit, desktop, and editor requests and their verification.
 
+## Code profiles and SQL learning — 2026-12-01
+
+- Give every editable language a discoverable Code profile. For every advertised
+  route, record what Run, the green flag, Stop, output, and a second run actually
+  do. Qualify the no-machine profile when an in-app runtime exists. Keep compile,
+  export, emulation, and physical-device claims distinct. NQC uses the virtual
+  LEGO RCX in Robot Lab and retains its separate hardware deployment.
+- Keep the 386 FreeDOS SQLite worksheet and database-import lesson. Select it
+  directly in the SQL profile. Repeat runs submit to the existing SQLite prompt
+  so interactive changes survive. Exercise cold launch, repeated runs, and
+  opening the exported database.
+- Prototype an in-app **SQLite** profile in a dedicated worker with pinned
+  sql.js. Lazy-load the browser build on first run. Version 1.17.0's JS glue
+  and WASM measure 750,424 bytes uncompressed. Keep the optional route below
+  5 MB and outside the app's initial bundle. Start with an in-memory database,
+  table output, Stop/reset, and explicit import/export of SQLite database bytes.
+  Verify updates and export/reopen in browser and native WebViews. Check
+  rollback-format interchange with the DOS lesson before advertising it.
+- Revisit PGlite for PostgreSQL exercises and DuckDB-Wasm for analytics when
+  those lessons require their dialects and storage. Measure their optional
+  assets first. Add native engines and standalone SQL parsers only for a
+  specific workload that needs them.
+
 ## Languages across Simulator and silicon — 2026-11-28
 
 See the [current audit and execution sequence](PLAN.md#language-execution-across-simulator-and-silicon--2026-11-28),
