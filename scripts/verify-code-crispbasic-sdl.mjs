@@ -154,6 +154,7 @@ try {
         }), bench);
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await page.getByTestId('bw-code-examples-trigger').click();
+        page.once('dialog', dialog => dialog.accept());
         await page.getByTestId('bw-code-examples-picker').getByRole('button',
             {name: 'Light an LED with an Uno button', exact: true}).click();
         await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.includes('FNdigitalRead(2)'));
