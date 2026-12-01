@@ -406,27 +406,31 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runFree386 = () => launch('freedos-vga', async () => {
         const build = new AbortController();
         mediaLaunch.current = build;
+        const {signal} = build;
         try {
             const media = {...freeMedia};
             if (!media.hdd && !media.floppy && mediaAllowed) {
-                media.floppy = await downloadFreedosFloppy('120m', build.signal);
+                media.floppy = await downloadFreedosFloppy('120m', signal);
             }
+            signal.throwIfAborted();
             const cfg = localFreedosVgaMachine({...media, nativeBlocks: freeNativeBlocks});
             const files = {};
             for (const slot of ['hdd', 'floppy', 'bios', 'vgaRom']) {
-                if (media[slot]) files[slot === 'vgaRom' ? 'vga-rom' : slot] =
-                    new Uint8Array(await media[slot].arrayBuffer());
+                if (!media[slot]) continue;
+                const bytes = await media[slot].arrayBuffer();
+                signal.throwIfAborted();
+                files[slot === 'vgaRom' ? 'vga-rom' : slot] = new Uint8Array(bytes);
             }
-            build.signal.throwIfAborted();
-            return await onRun(cfg, {signal: build.signal, fetcher: ref => {
+            const result = await onRun(cfg, {signal, fetcher: ref => {
                 const slot = ref.url.slice('local-media:'.length);
                 if (!Object.prototype.hasOwnProperty.call(files, slot)) {
                     throw new Error(`no selected ${slot} media`);
                 }
                 return Promise.resolve({bytes: files[slot]});
             }});
+            return signal.aborted || result?.mode === 'cancelled' ? false : result;
         } catch (error) {
-            if (build.signal.aborted) return false;
+            if (signal.aborted) return false;
             throw error;
         } finally {
             if (mediaLaunch.current === build) mediaLaunch.current = null;

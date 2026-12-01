@@ -221,6 +221,45 @@ test('FreeDOS VGA action selects the named profile and keeps four local files in
     renderer.unmount();
 });
 
+test('closing Machines during a FreeDOS 386 disk read skips the remaining media', async () => {
+    const MachineManager = await loadManager();
+    let finishDisk;
+    let biosReads = 0;
+    let boots = 0;
+    let closes = 0;
+    const disk = {name: 'disk.img', size: 306 * 4 * 17 * 512, arrayBuffer: () => new Promise(resolve => {
+        finishDisk = () => resolve(new ArrayBuffer(512));
+    })};
+    const bios = {name: 'bios.rom', size: 65536, arrayBuffer: async () => {
+        biosReads++;
+        return new ArrayBuffer(65536);
+    }};
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: () => { boots++; }, onClose: () => { closes++; }
+        }));
+    });
+    try {
+        act(() => {
+            for (const [slot, file] of [['hdd', disk], ['bios', bios]]) {
+                renderer.root.findByProps({'data-testid': `bw-mm-free386-${slot}`}).props
+                    .onChange({target: {files: [file]}});
+            }
+        });
+        let launch;
+        act(() => { launch = renderer.root.findByProps({'data-testid': 'bw-mm-free386-run'}).props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishDisk(); await launch; });
+        assert.equal(biosReads, 0);
+        assert.equal(boots, 0);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', async t => {
     const MachineManager = await loadManager();
     const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, {status: 404}));
