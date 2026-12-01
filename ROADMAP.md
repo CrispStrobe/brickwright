@@ -115,13 +115,15 @@ The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machin
   directly in the SQL profile. Repeat runs submit to the existing SQLite prompt
   so interactive changes survive. Exercise cold launch, repeated runs, and
   opening the exported database.
-- Prototype an in-app **SQLite** profile in a dedicated worker with pinned
-  sql.js. Lazy-load the browser build on first run. Version 1.17.0's JS glue
-  and WASM measure 750,424 bytes uncompressed. Keep the optional route below
-  5 MB and outside the app's initial bundle. Start with an in-memory database,
-  table output, Stop/reset, and explicit import/export of SQLite database bytes.
-  Verify updates and export/reopen in browser and native WebViews. Check
-  rollback-format interchange with the DOS lesson before advertising it.
+- Add **SQLite in app** as the default SQL profile. The pinned sql.js 1.17.0
+  browser glue and WASM measure 750,424 bytes uncompressed. The worker starts
+  on Run or Open database. Each completed worksheet saves a rollback-format
+  database in session memory, and Stop, a timeout, or any error leaves the
+  previous completed database available. Export and reopen databases up to
+  512 KiB. Temporary tables and other connection-local settings last for one
+  worksheet. The CLI proof runs the exported database in FreeDOS, updates it,
+  and checks that in-app SQLite reopens the DOS export with integrity intact.
+  Rendered web and native WebView qualification remains open.
 - Revisit PGlite for PostgreSQL exercises and DuckDB-Wasm for analytics when
   those lessons require their dialects and storage. Measure their optional
   assets first. Add native engines and standalone SQL parsers only for a

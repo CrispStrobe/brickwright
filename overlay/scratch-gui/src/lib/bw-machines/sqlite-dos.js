@@ -35,13 +35,22 @@ async function readDatabase (file) {
     return bytes;
 }
 
+const readingsTable = 'readings(id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, value INTEGER NOT NULL)';
+const readingsRows = "INTO readings VALUES (1,'light',24),(2,'light',30),(3,'heat',19);";
 const initialSql = [
     'BEGIN;',
-    'CREATE TABLE readings(id INTEGER PRIMARY KEY, sensor TEXT NOT NULL, value INTEGER NOT NULL);',
-    "INSERT INTO readings VALUES (1,'light',24),(2,'light',30),(3,'heat',19);",
+    `CREATE TABLE ${readingsTable};`,
+    `INSERT ${readingsRows}`,
     'CREATE INDEX readings_sensor ON readings(sensor);',
     'COMMIT;'
 ];
+
+export const sqliteSandboxWorksheet = [
+    `CREATE TABLE IF NOT EXISTS ${readingsTable};`,
+    `INSERT OR IGNORE ${readingsRows}`,
+    'CREATE INDEX IF NOT EXISTS readings_sensor ON readings(sensor);',
+    sqliteWorksheet
+].join('\n');
 
 export async function createSqliteMachine (floppy, signal, archive, extender, coprocessor, database, source = sqliteWorksheet) {
     if (typeof source !== 'string' || !source.trim() || /[^\x09\x0a\x0d\x20-\x7e]/.test(source) || source.length > 16 * 1024) {
