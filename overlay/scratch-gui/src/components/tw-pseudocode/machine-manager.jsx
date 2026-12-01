@@ -863,7 +863,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             setGuestMedia(current => ({...current, [item.id]: selected}));
                                                         }} />
                                                 </label>}
-                                                {item.xv6Disks && <label style={fieldsStyle}>
+                                                {item.xv6 && <label style={fieldsStyle}>
                                                     {t('xv6Restore')}{' '}
                                                     <input type="file" accept=".img" data-testid="bw-mm-xv6-filesystem"
                                                         disabled={launching !== null}
@@ -982,7 +982,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;
-                                                            if (item.xv6Disks) {
+                                                            if (item.xv6) {
                                                                 const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
                                                                 return await onRun(config, {fetcher, signal});
                                                             }

@@ -263,12 +263,8 @@ export const libraryMedia = [
     {...msdos40, id: 'ms-dos-4.00-at', title: 'MS-DOS 4.00 (AT)', machine: 'i80386',
         localFloppy: msdos40Floppy('msdos40-at.img', 80, 18, 'b4c31f5da532939a7a47d5f1dd4e940af780099ba121b9fe2362b912142bcf68')},
     {id: 'xv6-x86', title: 'xv6 (extended 386 AT)', machine: 'i80386', license: 'MIT',
-        licenseFile: 'media/LICENSE', revision: '23dc1e2616f53be6f1972a07709e4abcd1882951',
-        summary: 'Boots xv6 with two ATA disks and opens COM1 in Controller. Type bwlesson to run the pipe exercise.',
-        xv6Disks: {
-            hdd: {url: 'media/xv6.img', sha256: 'c96f862ba7566137db1a73a311d07593a03ca9cbe1d42d68beedb92f682c067d'},
-            filesystem: {url: 'media/fs.img', sha256: 'd661684804b357c89104440604168329813b99520ab2a77494d4aa9a5ca7f239'}
-        }},
+        licenseFile: 'media/LICENSE', revision: 'fd2dc10a49d357673c615bc491a5b9ba212d9a7c', xv6: true,
+        summary: 'Boots xv6 with two ATA disks and opens COM1 in Controller. Type bwlesson to run the pipe exercise.'},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
@@ -300,12 +296,22 @@ export async function readMediaManifest (url, {signal} = {}) {
     return response.json();
 }
 
-export async function openLibraryMedia (item, {signal} = {}) {
+function verifyXv6Manifest (manifest) {
+    const slots = manifest.slots;
+    const validDisk = slot => typeof slot?.url === 'string' && /^[a-f0-9]{64}$/i.test(slot.sha256) &&
+        Number.isSafeInteger(slot.bytes) && slot.bytes >= 512 && slot.bytes % 512 === 0;
+    if (manifest.boot !== true || manifest.machineConfig !== 'xv6-4m' || manifest.bios?.kind !== 'bochs-lgpl' ||
+        manifest.nativeBlocks || !slots || Object.keys(slots).length !== 2 ||
+        !validDisk(slots.hdd) || !validDisk(slots.filesystem)) {
+        throw new Error('The xv6 manifest needs a boot disk and a filesystem disk with checksums and sector-aligned sizes.');
+    }
+}
+
+async function resolveLibraryMedia (item, {signal} = {}) {
     const baseUrl = mediaDirectory(item);
-    const source = new URL(item.xv6Disks ? 'README.md' : 'brickwright-media.json', baseUrl).href;
-    const manifest = item.xv6Disks ? {title: item.title, machine: item.machine, license: item.license,
-        machineConfig: 'xv6-4m', bios: {kind: 'bochs-lgpl'}, slots: item.xv6Disks}
-        : await readMediaManifest(source, {signal});
+    const source = new URL('brickwright-media.json', baseUrl).href;
+    const manifest = await readMediaManifest(source, {signal});
+    signal?.throwIfAborted();
     // ACK's pinned manifest predates the license field. Its sibling COPYING.ACK
     // and the per-program hashes were reviewed when these entries were admitted.
     const reviewedLegacyLicense = item.project === 'ack' && item.licenseFile === 'COPYING.ACK' &&
@@ -314,6 +320,7 @@ export async function openLibraryMedia (item, {signal} = {}) {
         (!reviewedLegacyLicense && manifest.license !== item.license) || manifest.boot === false) {
         throw new Error('Media manifest differs from the reviewed catalog entry.');
     }
+    if (item.xv6) verifyXv6Manifest(manifest);
     let launchManifest = manifest;
     if (item.sample) {
         const sample = manifest.programs?.find(program => program.language === item.sample.language);
@@ -342,16 +349,21 @@ export async function openLibraryMedia (item, {signal} = {}) {
     const config = fromMediaManifest(launchManifest, {source, baseUrl: baseUrl.href});
     const verdict = validateMachineConfig(config);
     if (!verdict.ok) throw new Error(verdict.errors.join('; '));
+    return {config, manifest};
+}
+
+export async function openLibraryMedia (item, options) {
+    const {config} = await resolveLibraryMedia(item, options);
     return config;
 }
 
 export async function openLibraryXv6 (item, file, signal) {
     signal?.throwIfAborted();
-    if (!item.xv6Disks) throw new Error('Choose an xv6 machine.');
-    const config = await openLibraryMedia(item, {signal});
+    if (!item.xv6) throw new Error('Choose an xv6 machine.');
+    const {config, manifest} = await resolveLibraryMedia(item, {signal});
     if (!file) return {config};
-    const size = 512000;
-    if (file.size !== size) throw new Error('Choose the 512,000-byte filesystem image saved from xv6.');
+    const size = manifest.slots.filesystem.bytes;
+    if (file.size !== size) throw new Error(`Choose the ${size}-byte filesystem image saved from xv6.`);
     const bytes = new Uint8Array(await file.arrayBuffer());
     signal?.throwIfAborted();
     if (bytes.length !== size) throw new Error('The xv6 filesystem image size changed while reading it.');
