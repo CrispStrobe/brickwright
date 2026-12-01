@@ -14,12 +14,12 @@ import {compileWithToolchain, loadToolchain} from '../overlay/scratch-gui/src/li
 const byLanguage = lang => hardwareCodeExamples.filter(item => item.language === lang);
 const shortId = example => example.id.split('-starter-')[1];
 
-test('Each hardware selection offers ten distinct introductory examples', () => {
+test('Hardware selections offer distinct introductory examples, including the STM32 PA5 starter', () => {
     const groups = Map.groupBy(hardwareCodeExamples, example => example.machine);
-    assert.equal(groups.size, 7);
-    assert.equal(new Set(hardwareCodeExamples.map(example => example.id)).size, 70);
+    assert.equal(groups.size, 9);
+    assert.equal(new Set(hardwareCodeExamples.map(example => example.id)).size, 81);
     for (const [machine, examples] of groups) {
-        assert.equal(new Set(examples.map(item => item.source)).size, 10, machine);
+        assert.equal(new Set(examples.map(item => item.source)).size, machine === 'stm32f030' ? 1 : 10, machine);
     }
 });
 

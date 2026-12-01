@@ -47,3 +47,28 @@ test('an empty designer with NO rejection falls back to the inferred netlist, lo
         console.warn = warn;
     }
 });
+
+test('a revoked example bench cannot become the debugger fallback after a delayed download', async t => {
+    let finishDownload;
+    const controller = new AbortController();
+    const stc = {};
+    const vm = {runtime: {}};
+    const inferred = {parts: [{id: 'current'}], nets: []};
+    const stash = {benchPath: 'stale.json', signal: controller.signal, isCurrent: () => !controller.signal.aborted};
+    const priorWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    globalThis.window = {__bwExampleBench: stash};
+    t.after(() => {
+        if (priorWindow) Object.defineProperty(globalThis, 'window', priorWindow);
+        else delete globalThis.window;
+    });
+    const retrieve = t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { finishDownload = resolve; }));
+    t.mock.method(console, 'warn', () => {});
+    const run = resolveNetlist(vm, stc, () => inferred, 0);
+    assert.deepEqual(retrieve.mock.calls[0].arguments, ['examples/stale.json', {signal: controller.signal}]);
+    controller.abort();
+    finishDownload({ok: true, json: async () => ({parts: [{id: 'stale', kind: 'led'}], nets: []})});
+    assert.equal(await run, inferred);
+    assert.equal(vm.runtime.bwBoardSource, 'inferred');
+    assert.equal(await resolveNetlist(vm, stc, () => inferred, 0), inferred);
+    assert.equal(retrieve.mock.callCount(), 1);
+});
