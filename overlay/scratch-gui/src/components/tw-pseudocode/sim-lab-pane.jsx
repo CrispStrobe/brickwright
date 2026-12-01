@@ -1242,6 +1242,7 @@ class SimLabPane extends React.Component {
         if (outcome !== 'loaded' && outcome !== 'legacy') return;
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
+        this.setState({instructions: null, examplesOpen: false, lessonKey: null});
         if (this.state.status === 'running') this.pause();
         if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
@@ -1598,7 +1599,7 @@ class SimLabPane extends React.Component {
         this.clearReplay();
         this.opened = {text, name};
         this.teardown({preserveProgram});
-        this.setState({status: 'loading', manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, simMs: 0, rtf: null, view3d: 'loading'});
+        this.setState({status: 'loading', instructions: null, manualOverride: false, programLoading, runNeedsProgram: false, message: '', issues: [], blockers: [], modelFile: name, shipped, simMs: 0, rtf: null, view3d: 'loading'});
         const {SimSession, fetchModelDrawing, createSimView3D, CATALOG} = this.lib;
         // The SPIKE firmware route (desktop): the emulated hub starts first; the scene then runs
         // in lockstep with it (lib/bw-sim/routes/renode-lockstep).
