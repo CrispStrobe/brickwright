@@ -381,6 +381,49 @@ test('MikeOS downloads the reviewed disk and uses the original media when suppli
     await assert.rejects(loadLibraryFloppy(entry), /sha256 mismatch/);
 });
 
+test('MS-DOS 4.00 downloads the correct floppy and dispatches it for each machine', async t => {
+    const cases = [
+        {id: 'ms-dos-4.00', file: 'msdos40.img', kind: 'i8086', preset: 'PCXT8086', cylinders: 40, sectors: 9},
+        {id: 'ms-dos-4.00-at', file: 'msdos40-at.img', kind: 'i80386', preset: 'freedos-vga', cylinders: 80, sectors: 18}
+    ];
+    for (const {id, file, kind, preset, cylinders, sectors} of cases) {
+        const entry = libraryMedia.find(item => item.id === id);
+        assert.equal(entry.machine, kind);
+        assert.equal(entry.license, 'MIT');
+        assert.equal(entry.localFloppy.file, file);
+        assert.match(entry.localFloppy.sha256, /^[a-f0-9]{64}$/);
+        const license = new URL(libraryLicenseUrl(entry));
+        assert.equal(license.protocol, 'https:');
+        assert.equal(license.pathname, `/CrispStrobe/brickwright-media-lab/${entry.revision}/projects/ms-dos-4.00/LICENSE`);
+        const imageUrl = new URL(file, license).href;
+        assert.equal(entry.localFloppy.url, imageUrl);
+        const bytes = new Uint8Array(cylinders * 2 * sectors * 512);
+        bytes[0] = cylinders;
+        const fixture = {...entry, localFloppy: {...entry.localFloppy, sha256: await sha256Hex(bytes)}};
+        const fetch = t.mock.method(globalThis, 'fetch', async url => {
+            assert.equal(url, imageUrl);
+            return new Response(bytes);
+        });
+        try {
+            const {config, fetcher} = await loadLibraryFloppy(fixture);
+            assert.deepEqual(config.slots.floppy.geometry, {cylinders, heads: 2, sectors, bytesPerSector: 512});
+            assert.equal(config.widgets[0].source, 'video');
+            let launched;
+            await runMachineConfig(config, {fetcher, dispatch: detail => { launched = detail; }});
+            assert.equal(launched.kind, kind);
+            assert.equal(launched.machinePreset, preset);
+            assert.equal(launched.slotId, 'floppy');
+            assert.deepEqual(launched.bytes, bytes);
+            assert.equal(launched.widgets[0].source, 'video');
+            await loadLibraryFloppy(fixture, new Blob([bytes]));
+            assert.equal(fetch.mock.callCount(), 1, 'local floppy overrides the download');
+            await assert.rejects(loadLibraryFloppy(entry), /sha256 mismatch/);
+        } finally {
+            fetch.mock.restore();
+        }
+    }
+});
+
 test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to ASCII LF', async () => {
     const {mikeosBasicSource, mikeosBasicSample} = await import('../overlay/scratch-gui/src/lib/bw-machines/mikeos-basic.js');
     const {basicProfilesFor, standaloneBasicDrafts} = await import('../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js');
