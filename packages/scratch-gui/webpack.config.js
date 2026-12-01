@@ -320,6 +320,7 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         'process.env.BW_COWGOL_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_COWGOL_COMPILE_ENDPOINT || null),
         'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS || ''),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_WASM_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_WASM_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
         'process.env.BW_COWGOL_GPL_ORIGIN': JSON.stringify(process.env.BW_COWGOL_GPL_ORIGIN || null),

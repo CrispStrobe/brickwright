@@ -63,6 +63,7 @@ function startSession (id) {
                 const {mountCompiledDisplay} = await import('./compiled-display.mjs');
                 if (!active) return;
                 closeCompiled = mountCompiledDisplay({
+                    artifact: data.artifact instanceof Uint8Array ? data.artifact : null,
                     onStatus: message => {
                         status.textContent = message;
                         report('status', message);
@@ -72,7 +73,7 @@ function startSession (id) {
                         shutdown('finished', message);
                     }
                 });
-                status.textContent = 'Choose a compiled CrispBASIC Wasm application.';
+                if (!data.artifact) status.textContent = 'Choose a compiled CrispBASIC Wasm application.';
                 return;
             }
             const page = await makeStandaloneSdl(data.source, data.title);

@@ -120,6 +120,7 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
 import {
     JAVASCRIPT_WORKER_SOURCE, createCowgolWasmWorkerSource, createCpcBasicWorkerSource, createPythonWorkerSource
 } from '../../lib/code-execution-workers.js';
@@ -6789,6 +6790,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        this.stopCrispBasicWasmBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -6800,6 +6802,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        this.stopCrispBasicWasmBuild();
         const retro = this._retroBasicRun;
         const sdl = this._crispSdlRun;
         const owned = this._codeRunRequest || this._codeSession || retro || sdl;
@@ -8154,7 +8157,7 @@ ${document.code}` : document.code;
         }
     }
 
-    runCrispBasicSdl (code, compiled = false) {
+    runCrispBasicSdl (code, compiled = false, artifact = null) {
         this.disposeCodeRun();
         if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
             if (compiled) {
@@ -8178,7 +8181,7 @@ ${document.code}` : document.code;
         const run = {};
         try {
             run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
-                compiled,
+                compiled, artifact,
                 onStatus: message => {
                     if (this._crispSdlRun === run) this.setState({status: message});
                 },
@@ -8194,6 +8197,53 @@ ${document.code}` : document.code;
                 basicDiagnostic: null, status: '', codeRunLabel: this.basicProfileLabel('crispbasic-sdl')});
         } catch (error) {
             this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    stopCrispBasicWasmBuild () {
+        const request = this._crispWasmBuild;
+        if (!request) return;
+        this._crispWasmBuild = null;
+        request.abort.abort();
+        if (!this._unmounted) this.setState({busy: false, codeSessionRunning: false, status: this.L.codeStopped});
+    }
+
+    async buildEditorCrispBasicWasm (target, download) {
+        if (this._crispWasmBuild || this.state.running || this.state.busy || !crispBasicWasmBuildAvailable() ||
+            this.standaloneBasicProfile()?.id !== 'crispbasic-sdl') return;
+        const source = this.activeCode();
+        const request = {abort: new AbortController()};
+        recordDiagnostic('crispbasic', 'Wasm build requested', {target, download});
+        this._crispWasmBuild = request;
+        this.setState({busy: true, codeSessionRunning: true, status: 'Building CrispBASIC Wasm…'});
+        const owns = () => !this._unmounted && this._crispWasmBuild === request;
+        try {
+            const cached = this._crispWasmArtifact;
+            const artifact = cached?.source === source && cached.target === target ? cached :
+                await buildCrispBasicWasm(source, target, {signal: request.abort.signal});
+            if (!owns()) return;
+            if (this.activeCode() !== source || this.standaloneBasicProfile()?.id !== 'crispbasic-sdl') {
+                this.setState({status: 'BASIC source or profile changed during the build.'});
+                return;
+            }
+            recordDiagnostic('crispbasic', 'Wasm artifact ready', {target, bytes: artifact.bytes.length});
+            this._crispWasmArtifact = {...artifact, source};
+            if (download) {
+                await downloadBlob(`crispbasic-${target}.wasm`,
+                    new Blob([artifact.bytes], {type: 'application/wasm'}));
+                if (owns()) this.setState({status: 'CrispBASIC Wasm downloaded.'});
+            } else {
+                this._crispWasmBuild = null;
+                this.setState({busy: false, codeSessionRunning: false});
+                this.runCrispBasicSdl(null, true, artifact.bytes);
+            }
+        } catch (error) {
+            if (owns()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (owns()) {
+                this._crispWasmBuild = null;
+                this.setState({busy: false, codeSessionRunning: false});
+            }
         }
     }
 
@@ -10594,6 +10644,25 @@ ${document.code}` : document.code;
                                 onClick={() => this.runCrispBasicSdl(null, true)}>
                                 {german ? 'Compiliertes Wasm öffnen' : 'Open compiled Wasm'}
                             </button>}
+                        {this.standaloneBasicProfile()?.id === 'crispbasic-sdl' && crispBasicWasmBuildAvailable() &&
+                            this.activeCode().trim() &&
+                            <>
+                                {globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function' &&
+                                    <button type="button" data-code-action="run" data-code-explicit-run
+                                        data-testid="bw-crispbasic-wasm-build-run" style={actionBtn}
+                                        disabled={this.state.busy || this.state.running}
+                                        onClick={() => this.buildEditorCrispBasicWasm('wasm32-wasi', false)}>
+                                        {german ? 'Wasm bauen und in SDL ausführen' : 'Build Wasm and run in SDL'}
+                                    </button>}
+                                {CRISPBASIC_WASM_TARGETS.map(target => (
+                                    <button key={target} type="button" data-code-action="download"
+                                        data-testid={`bw-crispbasic-build-${target}`} style={actionBtn}
+                                        disabled={this.state.busy || this.state.running}
+                                        onClick={() => this.buildEditorCrispBasicWasm(target, true)}>
+                                        {target === 'wasm32-wasi' ? 'Wasm · WASI' : 'Wasm · Brickwright I/O'}
+                                    </button>
+                                ))}
+                            </>}
                         {this.state.lang === 'pseudocode' && !codeDevice && this.activeCode().trim() &&
                             <button type="button" data-code-action="download" data-testid="bw-export-sdl-pen"
                                 style={actionBtn} onClick={() => this.exportCrispBasicSdl(true)}>

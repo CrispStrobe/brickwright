@@ -3,7 +3,7 @@ import {createCompiledWasmSession} from './compiled-wasm-session.mjs';
 import {createSDLStream} from './sdl-stream.mjs';
 import {loadSdlPack} from './program.mjs';
 
-export function mountCompiledDisplay ({onStatus, onFinish}) {
+export function mountCompiledDisplay ({onStatus, onFinish, artifact = null}) {
     const form = document.createElement('form');
     const label = document.createElement('label');
     label.textContent = 'CrispBASIC compiled Wasm ';
@@ -24,7 +24,7 @@ export function mountCompiledDisplay ({onStatus, onFinish}) {
     canvas.height = 500;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'CrispBASIC compiled SDL display');
-    form.append(label, start, stop);
+    form.append(...(artifact ? [stop] : [label, start, stop]));
     document.body.append(form, canvas);
     const abort = new AbortController();
     let application;
@@ -39,9 +39,9 @@ export function mountCompiledDisplay ({onStatus, onFinish}) {
     }
 
     async function run (event) {
-        event.preventDefault();
-        const artifact = file.files[0];
-        if (!artifact || artifact.size > 16 * 1024 * 1024) {
+        event?.preventDefault();
+        const input = artifact || file.files[0];
+        if (!input || (input.byteLength ?? input.size) > 16 * 1024 * 1024) {
             onStatus('Choose a compiled Wasm file of at most 16 MiB.');
             return;
         }
@@ -72,7 +72,7 @@ export function mountCompiledDisplay ({onStatus, onFinish}) {
             abort.signal.throwIfAborted();
             application = createCompiledWasmSession({timeoutMs: 30000});
             onStatus('Running compiled Wasm…');
-            const result = await application.run(new Uint8Array(await artifact.arrayBuffer()), {
+            const result = await application.run(artifact || new Uint8Array(await input.arrayBuffer()), {
                 signal: abort.signal,
                 onStdout: bytes => display.write(bytes),
                 onGraphics: (operation, args, context) => display.request(operation, args, context)
@@ -100,5 +100,6 @@ export function mountCompiledDisplay ({onStatus, onFinish}) {
         onFinish('SDL stopped.');
     });
     addEventListener('pagehide', cancel, {once: true});
+    if (artifact) void run();
     return cancel;
 }

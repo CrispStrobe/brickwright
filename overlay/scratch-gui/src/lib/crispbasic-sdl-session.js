@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-export function mountCrispBasicSdl (source, title, {onStatus, onFinish, compiled = false}) {
+export function mountCrispBasicSdl (source, title, {onStatus, onFinish, compiled = false, artifact = null}) {
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         value => value.toString(16).padStart(2, '0')).join('');
     const url = new URL('static/crispbasic-sdl/viewer.html', document.baseURI);
@@ -24,7 +24,7 @@ export function mountCrispBasicSdl (source, title, {onStatus, onFinish, compiled
         if (data?.type === 'ready' && !ready) {
             ready = true;
             clearTimeout(timeout);
-            channel.postMessage({type: 'start', source, title, compiled});
+            channel.postMessage({type: 'start', source, title, compiled, artifact});
             heartbeat = setInterval(() => channel.postMessage({type: 'ping'}), 1000);
         } else if (ready && data?.type === 'status') {
             onStatus(data.message);

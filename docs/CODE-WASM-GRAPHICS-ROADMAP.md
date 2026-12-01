@@ -167,6 +167,18 @@ and CPCBasic smoke tests green.
 
 ## BWX-3 · CrispBASIC compiled Wasm and SDL
 
+**Implemented first source build route.** The opt-in
+[CrispBASIC Wasm compiler service](../services/crispbasic-wasm/README.md)
+builds edited source to WASI or Brickwright I/O. The SDL profile can run the
+WASI result in Controller Widgets and download the same bytes. Work still
+open includes a bundled compiler, the GPIO host binding, and qualification in
+the target WebViews. Keep the existing compiled file import in the test
+coverage, including when a compiler service is unavailable.
+The Brickwright Chromium test exercises edited source against the real linker,
+checks the RGB palette inside the Controller widget and compares the WASI
+download byte-for-byte. It also checks the typed GPIO imports in the other
+ABI. The HTTP contract test covers origin, target, limits and hash failures.
+
 **Requires BWX-0 and the display/lifecycle contract from BWX-2.** Stage the
 supplier's compiled worker and runtime asset graph. Start with an owned,
 prebuilt graphics fixture to validate the host; then connect author source

@@ -29,12 +29,16 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, headers).end(await readFile(filename));
     } catch { res.destroy(); }
 });
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const compiler = process.env.BW_SDL_TEST_COMPILER;
+await new Promise(resolve => server.listen(Number(process.env.BW_SDL_TEST_PORT || 0), '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
     const context = await browser.newContext({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
-    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.route('**/*', route => {
+        const url = route.request().url();
+        return new URL(url).origin === origin || url === compiler ? route.continue() : route.abort();
+    });
     await context.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
     const page = await context.newPage();
     await page.goto(origin);
@@ -99,6 +103,41 @@ try {
             await page.locator('[data-testid="bw-crispbasic-sdl-compiled"]:enabled').waitFor();
             console.log(`Rendered ${abi} application bytes through the SDL stream.`);
         }
+    }
+
+    if (compiler) {
+        const source = await readFile(new URL('../packages/crisp-basic/examples/compiler/live-graphics.bas', import.meta.url), 'utf8');
+        await typeIntoEditor(page, source);
+        let requests = 0;
+        page.on('request', request => {
+            if (request.url() === compiler && request.method() === 'POST') requests++;
+        });
+        await page.getByTestId('bw-code-primary-run-options').selectOption('bw-crispbasic-wasm-build-run');
+        const [response] = await Promise.all([
+            page.waitForResponse(item => item.url() === compiler && item.request().method() === 'POST'),
+            page.getByTestId('bw-crispbasic-wasm-build-run').click()
+        ]);
+        if (!response.ok()) throw new Error(await response.text().catch(() => response.statusText()));
+        const artifact = await response.body();
+        const compiled = page.getByTestId('bw-controller-code-display').contentFrame();
+        await compiled.getByRole('status').getByText(/Finished \(exit 0\)/i).waitFor({timeout: 20000});
+        await expectPalette(compiled.locator('canvas'), ['255,0,0', '0,255,0', '0,0,255']);
+        await page.getByTestId('bw-code-primary-download-options').selectOption('bw-crispbasic-build-wasm32-wasi');
+        const [wasm] = await Promise.all([page.waitForEvent('download'),
+            page.getByTestId('bw-code-primary-download').click()]);
+        assert.equal(wasm.suggestedFilename(), 'crispbasic-wasm32-wasi.wasm');
+        assert.deepEqual(await readFile(await wasm.path()), artifact);
+        assert.equal(requests, 1);
+        assert.equal(context.pages().length, 1);
+
+        await typeIntoEditor(page, 'PROCpinMode(2,"output")\nPROCdigitalWrite(2,1)\nEND');
+        await page.getByTestId('bw-code-primary-download-options').selectOption('bw-crispbasic-build-wasm32-brickwright');
+        const [gpio] = await Promise.all([page.waitForEvent('download'),
+            page.getByTestId('bw-code-primary-download').click()]);
+        const module = await WebAssembly.compile(await readFile(await gpio.path()));
+        assert.ok(WebAssembly.Module.imports(module).some(item => item.module === 'crispbasic'));
+        assert.equal(requests, 2);
+        console.log('Edited BASIC built into WASI, rendered in the Controller widget and downloaded byte-for-byte; GPIO export declares the CrispBASIC ABI.');
     }
 
     await selectCodeLanguage(page, '🧩 Pseudo');
