@@ -141,14 +141,16 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(title, 'Table worksheet');
 });
 
-for (const outcome of ['install', 'supersede']) {
+for (const outcome of ['install', 'supersede', 'cancel']) {
     test(`opening the STM32 C example handles a delayed PA5 bench fetch (${outcome})`, async () => {
         const pause = deferred();
         const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
+        let circuitSignal;
         const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
             pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
-            fetch: url => {
-                assert.equal(url, `examples/${example.circuitPath}`);
+            fetch: (url, {signal}) => {
+                assert.equal(url, 'static/code-examples/stm32f030-pa5-c.json');
+                circuitSignal = signal;
                 return pause.promise;
             },
             window: {}
@@ -169,11 +171,16 @@ for (const outcome of ['install', 'supersede']) {
         };
         const selection = editor.chooseCodeExample(example, 'stm32f030');
         await turn();
+        assert.equal(circuitSignal.aborted, false);
         if (outcome === 'supersede') editor._codeRunRoute = {};
-        const data = {parts: [{id: 'stm321', kind: 'stm32f030'}], wires: []};
+        if (outcome === 'cancel') {
+            editor.cancelCodeExampleSelection();
+            assert.equal(circuitSignal.aborted, true);
+        }
+        const data = JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url)));
         pause.resolve({ok: true, json: async () => data});
         await selection;
-        if (outcome === 'supersede') {
+        if (outcome !== 'install') {
             assert.deepEqual(applied, []);
             assert.deepEqual(titles, []);
             assert.equal(editor.state.libraryProgram, program);
