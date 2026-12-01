@@ -125,7 +125,7 @@ export function registerCompilerArrayInitializers({name, createSession, numericP
         });
     }
     test(`compiler array initializer / ${name}: unsupported whole-array forms stay explicit`, () => {
-        for (const statement of ['a%()=b%()', 'a%()+=1', 'a%()=FNvalue', 'a%()=1<2', 'a%()=1<<2']) {
+        for (const statement of ['a%()=+b%()', 'a%()=(b%())', 'a%()=FNvalue', 'a%()=1<2', 'a%()=1<<2']) {
             assert.throws(() => compileSource(source('DIM a%(1),b%(1)', statement, 'END', 'DEF FNvalue=1'),
                 {filename: 'array-boundary.bas', numericProfile}), error => {
                 assert.ok(error instanceof CompileError);

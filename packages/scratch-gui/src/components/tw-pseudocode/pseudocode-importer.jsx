@@ -1119,6 +1119,8 @@ const CODE_FILES = {
     pascal:      {ext: 'pas', mime: 'text/plain', base: 'program'},
     modula2:     {ext: 'mod', mime: 'text/plain', base: 'program'},
     'ack-basic': {ext: 'bas', mime: 'text/plain', base: 'program'},
+    fortran:     {ext: 'f',   mime: 'text/plain', base: 'program'},
+    occam:       {ext: 'ocm', mime: 'text/plain', base: 'program'},
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
@@ -1132,7 +1134,8 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
-    ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC']];
+    ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC'],
+    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -7064,6 +7067,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        if (this._libraryBuild?.ackRun) this.cancelLibraryBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -7753,7 +7757,7 @@ ${pseudo}`;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
             state.lang === lang;
-        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const build = {ackRun: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
@@ -9975,9 +9979,13 @@ ${document.code}` : document.code;
                             'A profile chooses the source dialect, the interpreter or compiler, and where the program runs. A source export profile produces code for a separate build.',
                             'Ein Profil legt den Quelldialekt, den Interpreter oder Compiler und die Laufzeitumgebung fest. Ein Exportprofil erzeugt Quellcode für einen separaten Build.'
                         )}</p>
-                        {['c', 'pascal', 'modula2', 'ack-basic'].includes(lang) && <p>{local(
-                            'The packaged ACK compiler runs in the app as WASM and produces Intel 8080 CP/M .COM files. The DOS 8086 and Z80 bench ROM profiles use the hosted compiler when configured.',
-                            'Der mitgelieferte ACK-Compiler läuft als WASM in der App und erzeugt Intel-8080-CP/M-Dateien (.COM). Die Profile für DOS 8086 und Z80-ROM verwenden den Compiler-Dienst, wenn er konfiguriert ist.'
+                        {(lang === 'c' || isAckSourceLanguage(lang)) && <p>{local(
+                            'ACK profiles marked in-app WASM compile locally. Choose a Run profile to select the target machine and artifact format.',
+                            'ACK-Profile mit der Kennzeichnung WASM in der App kompilieren lokal. Das Ausführungsprofil legt Zielsystem und Ausgabeformat fest.'
+                        )}</p>}
+                        {lang === 'fortran' && <p>{local(
+                            'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
+                            'ACK-Fortran verwendet das Festformat. Anweisungen beginnen in Spalte 7, Sprungmarken stehen in den Spalten 1–5.'
                         )}</p>}
                         {lang === 'c' && <>
                             <p>{local(
@@ -10761,7 +10769,7 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
-                        {this.state.codeSessionRunning ? (
+                        {this.state.codeSessionRunning || this._libraryBuild?.ackRun ? (
                             <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}

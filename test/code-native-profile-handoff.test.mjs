@@ -10,6 +10,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
     import.meta.url), 'utf8');
 const methods = [
     'syncCodeRunRoute () {',
+    'stopCodeRun () {',
     'setCodeActionPreference (key, selected) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
@@ -110,6 +111,35 @@ test('an ACK compile reports initialization and current progress, then aborts on
     await run;
     assert.equal(editor.state.status, 'new document');
     assert.deepEqual(boots, []);
+});
+
+test('Code Stop aborts an ACK Run before an old artifact can launch', async () => {
+    const builds = [];
+    const boots = [];
+    const editor = editorFor('i8086', 'occam', "output ! 'X'; '*n'", {
+        ackArtifactFormat, ackMachineConfig,
+        compileAck: (_source, route, {signal}) => {
+            const job = deferred();
+            builds.push({...job, platform: route.platform, signal});
+            return job.promise;
+        },
+        runMachineConfig: async (config, options) => boots.push({config, options})
+    });
+    const first = editor.runAck(false, 'i8086', 'msdos86');
+    assert.equal(builds[0].platform, 'msdos86');
+    editor.stopCodeRun();
+    assert.equal(builds[0].signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    const second = editor.runAck(false, 'i8086', 'msdos86');
+    builds[0].resolve(Uint8Array.of(1));
+    await first;
+    assert.equal(editor.state.busy, true);
+    assert.equal(boots.length, 0);
+    builds[1].resolve(Uint8Array.of(2));
+    await second;
+    assert.equal(editor.state.busy, false);
+    assert.equal(boots.length, 1);
+    assert.deepEqual(boots[0].options.fetcher().bytes, Uint8Array.of(2));
 });
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {

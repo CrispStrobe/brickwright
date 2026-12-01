@@ -48,6 +48,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK BASIC | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Fortran | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Occam | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK C | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK Pascal | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
@@ -56,6 +60,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK BASIC | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Fortran | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Occam | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK C | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK Pascal | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
@@ -64,6 +72,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK Fortran | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK Occam | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK C | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK Pascal | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
@@ -72,6 +84,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK BASIC | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK BASIC | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Fortran | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Fortran | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Occam | FreeDOS 386 (DPMI) | DPMI .EXE | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
+| ACK Occam | None / In-app | FreeDOS 386 (DPMI) | Packaged ACK WASM compiler · FreeDOS and CWSDPMI media |
 | ACK C | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK C | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK Pascal | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
@@ -80,6 +96,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK BASIC | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK Fortran | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK Occam | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK C | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK Pascal | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
@@ -92,6 +112,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK BASIC | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK Fortran | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
+| ACK Occam | STC15F2K60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | STC15F2K60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK C | STC15W408AS (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |

@@ -70,6 +70,18 @@ test('the real compiler adapter preserves the mixed-result boundary diagnostic a
     });
 });
 
+test('the packaged compiler preserves PRINT tabulation and the current column', async t => {
+    const fixture = await actualCompiler(t);
+    const source = 'PRINT "ab";TAB(2);"c";TAB(1);"d";TAB(4);"e"\nEND\n';
+    assert.equal(await executeGeneratedC(fixture, source, 'print-tabulation.bas'), 'abc\r\n d  e\r\n');
+});
+
+test('the packaged compiler catches a user error in the program handler', async t => {
+    const fixture = await actualCompiler(t);
+    const source = 'ON ERROR PRINT REPORT$ : END\nERROR 100, "deliberate"\n';
+    assert.equal(await executeGeneratedC(fixture, source, 'error-handler.bas'), 'deliberate\r\n');
+});
+
 test('missing GCC fails the actual adoption path without a skip or fallback', async t => {
     const fixture = await actualCompiler(t);
     const emptyPath = path.join(fixture.directory, 'empty-path');

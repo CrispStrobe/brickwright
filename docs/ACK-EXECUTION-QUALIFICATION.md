@@ -11,8 +11,8 @@ machine loaders and guest emulators.
 
 | ACK target | Brickwright execution | Qualified languages |
 | --- | --- | --- |
-| `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC |
-| `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC |
+| `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
@@ -20,6 +20,10 @@ machine loaders and guest emulators.
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
 | `stc15w` | STC15W408AS firmware and serial | Compact C |
 | `stc89` | STC89C52RC firmware and serial | Compact C |
+
+Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
+gallery offers a greeting and a sum-of-squares program for both CP/M and
+DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
 
 PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
