@@ -40,8 +40,9 @@ try {
         await serial.getByText('EMVM 42', {exact: true}).waitFor();
         await awaitEnabled();
         assert.equal(await picker.inputValue(), '');
-        assert.equal(await downloadChoices.locator('option[value="bw-ack-export-emvm"]').count(), 0);
-        await downloadChoices.selectOption('bw-ack-in-app-emvm-download');
+        const emvmDownload = downloadChoices.getByRole('option', {name: 'ACK .OUT · EMVM console', exact: true});
+        assert.equal(await emvmDownload.count(), 1);
+        await downloadChoices.selectOption({label: await emvmDownload.textContent()});
         const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()]);
         assert.equal(download.suggestedFilename(), 'ack-emvm.out');
         validateEmvmImage(await readFile(await download.path()));
@@ -54,8 +55,8 @@ try {
     }
 
     await selectCodeLanguage(page, '🔧 C');
-    await runChoices.selectOption('bw-ack-in-app-emvm-run');
     await typeIntoEditor(page, 'int main(void) { volatile int zero = 0; return 42 / zero; }');
+    await runChoices.selectOption('bw-ack-in-app-emvm-run');
     await run.click();
     await awaitEnabled();
     await page.getByTestId('bw-code-info').click();
