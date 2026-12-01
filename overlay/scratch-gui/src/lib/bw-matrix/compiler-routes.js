@@ -3,6 +3,7 @@ import {ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LA
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+import {C8051_PARTS, C8051_ROUTES, routeLabel, routeRequirement, routeReadiness} from './c8051-routes.js';
 
 const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) => ({
     label: 'Cowgol', machine: label, device,
@@ -42,6 +43,14 @@ export const compilerMatrix = Object.freeze([
         available: () => cowgolInAppAvailable(target), requirement: 'Packaged WASM compiler'
     })),
     ...cowgol, ...ack,
+    // The 8051 C compile routes, labelled and gated by their capability records.
+    ...C8051_ROUTES.map(route => ({
+        label: `C (${routeLabel(route.id)})`, machine: 'STC 8051 parts', device: 'stc12c5a60s2',
+        execution: '8051 firmware (Intel HEX)',
+        available: ({localSdcc = false} = {}) => Object.keys(C8051_PARTS)
+            .some(target => routeReadiness(route.id, {target}, {localSdcc}).ready),
+        requirement: routeRequirement(route.id)
+    })),
     {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',

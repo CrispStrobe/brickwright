@@ -24,6 +24,11 @@
  * nobody opens. This is the point where a user pulls GPL software from a
  * separate origin into a BSD-3 application, and saying so is what makes the
  * separation visible to the person it protects.
+ *
+ * THE ROUTES ARE DATA. Each route's name and whether it can be used — and if
+ * not, why — come from bw-matrix/c8051-routes.js (ack I51-PLAN M6.2), not from
+ * strings typed here. That is also where ACK, the second toolchain, is shown:
+ * listed with the evidence level it has reached and offered only at level 5.
  */
 
 import {
@@ -32,6 +37,9 @@ import {
     primeToolchainCache, inspectToolchain, removeToolchain, measureToolchain
 } from './sdcc-wasm/toolchain-source.js';
 import {remoteToolchainsAllowed} from './distribution-policy.js';
+import {
+    routeLabel, routeSummaries, preferredToolchain, setPreferredToolchain, probeAckService
+} from './bw-matrix/c8051-routes.js';
 
 const el = (tag, style, text) => {
     const node = document.createElement(tag);
@@ -74,6 +82,8 @@ export const openPanel = () => {
     status.setAttribute('data-testid', 'bw-toolchain-status');
     const choices = el('div', 'display:flex;flex-direction:column;gap:10px;margin-bottom:16px;');
     const actions = el('div', 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;');
+    const routes = el('div', 'display:flex;flex-direction:column;gap:6px;margin-bottom:16px;');
+    routes.setAttribute('data-testid', 'bw-8051-routes');
     const progress = el('div', 'margin-top:14px;');
     progress.setAttribute('data-testid', 'bw-toolchain-progress');
 
@@ -136,15 +146,53 @@ export const openPanel = () => {
             : 'Programs are sent to the compiler service to be built, so this needs a connection.'));
 
         choices.textContent = '';
-        choices.appendChild(modeRow('online', 'bw-toolchain-mode-online', 'Build online (default)',
+        choices.appendChild(modeRow('online', 'bw-toolchain-mode-online', `${routeLabel('sdcc-hosted')} (default)`,
             'Your program is sent to the compiler service. Nothing is downloaded.'));
         if (remoteToolchainsAllowed()) {
-            choices.appendChild(modeRow('local', 'bw-toolchain-mode-local', 'Build in this page',
+            choices.appendChild(modeRow('local', 'bw-toolchain-mode-local', routeLabel('sdcc-wasm'),
                 'Downloads the compiler once (about 1.7 MB) and keeps it here, so builds work offline.'));
         } else {
             choices.appendChild(note(
                 'This restricted build does not download executable toolchains. Build online remains available.'));
         }
+
+        // Every route, its parts and its blockers, from the capability records.
+        await probeAckService();
+        const summaries = routeSummaries({localSdcc: localToolchainEnabled()});
+        const ackReady = summaries.some(route => route.ladder && route.ready.length > 0);
+        routes.textContent = '';
+        routes.appendChild(el('div', 'font-weight:600;', 'Compile routes'));
+        for (const route of summaries) {
+            const row = el('div', 'padding:8px 10px;border:1px solid #2a323d;border-radius:8px;');
+            row.setAttribute('data-testid', route.testId);
+            row.setAttribute('data-ready', String(route.ready.length > 0));
+            row.appendChild(el('div', 'font-weight:600;', route.label));
+            row.appendChild(note(route.ready.length ? `Ready for ${route.ready.join(', ')}.` : 'Not ready.'));
+            const why = new Map();
+            for (const part of route.blocked) {
+                const text = part.reasons.map(reason => reason.text).join('; ');
+                why.set(text, [...(why.get(text) || []), part.part]);
+            }
+            for (const [text, parts] of why) row.appendChild(note(`${parts.join(', ')}: ${text}.`));
+            routes.appendChild(row);
+        }
+        const ackChoice = el('label', 'display:flex;gap:8px;align-items:center;margin-top:4px;');
+        const ackInput = document.createElement('input');
+        ackInput.type = 'checkbox';
+        ackInput.setAttribute('data-testid', 'bw-8051-prefer-ack');
+        // Not offered until a route has reached level 5; a stored preference
+        // is ignored for every part that has not (c8051-routes.js).
+        ackInput.disabled = !ackReady;
+        ackInput.checked = ackReady && preferredToolchain() === 'ack';
+        ackInput.addEventListener('change', () => {
+            setPreferredToolchain(ackInput.checked ? 'ack' : 'sdcc');
+            paint();
+        });
+        ackChoice.appendChild(ackInput);
+        ackChoice.appendChild(el('span', '', ackReady ?
+            'Use ACK for the parts where its route is ready' :
+            'ACK is not offered yet: no part has reached evidence level 5 (hardware)'));
+        routes.appendChild(ackChoice);
 
         actions.textContent = '';
         if (!installed && remoteToolchainsAllowed()) {
@@ -240,6 +288,7 @@ export const openPanel = () => {
     header.appendChild(button('Close', closePanel));
     body.appendChild(status);
     body.appendChild(choices);
+    body.appendChild(routes);
     body.appendChild(actions);
     body.appendChild(progress);
     panel.appendChild(header);

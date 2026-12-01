@@ -96,6 +96,10 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| C (SDCC · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service (default) |
+| C (SDCC · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | SDCC toolchain downloaded on request from its own GPL origin |
+| C (ACK · in-app WASM) | STC 8051 parts | 8051 firmware (Intel HEX) | Packaged ACK WASM compiler · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
+| C (ACK · hosted compiler) | STC 8051 parts | 8051 firmware (Intel HEX) | Compiler service reporting ACK in /health · evidence level 5 (hardware) per part; C reached: stc12 4, stc15 3, stc15w 3, stc89 3 |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |
