@@ -60,9 +60,8 @@ int main(void) {
 }`;
 for (const platform of Object.keys(ACK_EM_MODELS)) {
     for (const language of ['c', 'pascal', 'modula2', 'ack-basic']) {
-        test(`runs the ACK ${language} example on ${platform} at both optimization levels`, {
-            skip: !ackRouteAvailable(language, null, platform) && 'Requires the successor ACK compiler package.'
-        }, async () => {
+        test(`runs the ACK ${language} example on ${platform} at both optimization levels`, async () => {
+            assert.ok(ackRouteAvailable(language, null, platform));
             assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === `ack:${platform}`).length, 1);
             assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === `ack:${platform}`).length, 0);
             const matching = examples.filter(example => example.language === language &&
@@ -87,7 +86,7 @@ test('rejects filesystem calls and unordered comparison with precise diagnostics
     const file = await run(await compile('c', `#include <stdio.h>
 int main(void) { return fopen("notes.txt", "r") ? 0 : 7; }`));
     assert.equal(file.status, 1);
-    assert.match(file.output, /does not support monitor call 5/);
+    assert.match(file.output, /does not support monitor call 63/);
     const unordered = await run(await compile('c', `#include <math.h>
 static volatile double value = NAN;
 int main(void) { return value == 0.0; }`));

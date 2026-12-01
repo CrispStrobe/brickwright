@@ -10,7 +10,10 @@ import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {importPackageSource} from './helpers/package-source.mjs';
 
-const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+const loadCompiler = async () => {
+    const {createCompiler} = await import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+    return {createCompiler: () => createCompiler({timeoutMs: 120000})};
+};
 const compile = (source, route) => compileAck(source, route, {
     loadCompiler, fetcher: () => assert.fail('ACK source must compile locally')
 });

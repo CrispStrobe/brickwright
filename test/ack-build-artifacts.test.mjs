@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {ackArtifactExportRoutes, ackInAppRoutes, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
-const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+const loadCompiler = async () => {
+    const {createCompiler} = await import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
+    return {createCompiler: () => createCompiler({timeoutMs: 120000})};
+};
 const listings = {
     c: '#include <stdio.h>\nint main(void) { puts("Hello, Brickwright!"); return 0; }\n',
     pascal: "program greeting(output); begin writeln('Hello, Brickwright!') end.",
@@ -11,11 +14,11 @@ const listings = {
     'ack-basic': '10 PRINT "Hello, Brickwright!"\n20 END\n'
 };
 
-test('all packaged ACK export-only pairs emit their expected formats at O0 and O1', {timeout: 360000}, async t => {
+test('all packaged ACK export-only pairs emit their expected formats at O0 and O1', {timeout: 900000}, async t => {
     let count = 0;
     for (const [language, listing] of Object.entries(listings)) {
         const targets = ackArtifactExportRoutes(language);
-        assert.equal(targets.length, ['c', 'ack-basic'].includes(language) ? 9 : 8);
+        assert.equal(targets.length, 9);
         for (const route of targets) {
             assert.equal(route.device, null);
             assert.equal(route.exportOnly, true);
@@ -30,7 +33,7 @@ test('all packaged ACK export-only pairs emit their expected formats at O0 and O
             count++;
         }
     }
-    assert.equal(count, 34);
+    assert.equal(count, 36);
 });
 
 test('ACK exports reject incorrect target bytes and unknown targets', async () => {

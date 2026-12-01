@@ -72,6 +72,14 @@ question from whether the row agrees with the code.
 | ACK Pascal | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
@@ -133,6 +141,7 @@ question from whether the row agrees with the code.
 | Pascal | Mac OS X i386 | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Pascal | Raspberry Pi VideoCore IV GPU | Download .BIN for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
@@ -141,6 +150,7 @@ question from whether the row agrees with the code.
 | Modula-2 | Mac OS X i386 | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
+| Modula-2 | Raspberry Pi VideoCore IV GPU | Download .BIN for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
