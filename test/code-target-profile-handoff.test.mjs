@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {asmEditorProfiles, asmProfileEnabled} from '../overlay/scratch-gui/src/lib/bw-asm/editor-profiles.js';
+import {basicProfileCompatible} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {pythonCodeProfiles, pythonCodeProfileAlternatives} from '../overlay/scratch-gui/src/lib/python-code-profiles.js';
 import {isArduboySketch} from '../overlay/scratch-gui/src/lib/bw-debug/arduino-sketch.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -15,7 +18,18 @@ const signatures = [
     'setCodeActionPreference (key, selected) {',
     'arduboySourceMismatch (source, device) {',
     "beginCodeCBuild (readSource = () => this.state.buffers.c || '') {",
+    'beginCodeBuild (readSource, {running = false} = {}) {',
     'async runCOn8086 () {',
+    'selectAsmRunProfile (id) {',
+    'async assembleAndRun (chosenMachine) {',
+    'selectBasicProfile (id) {',
+    'async runBasicOn8086 (code) {',
+    'async runBasicOnRealDos (code) {',
+    'async runBasicOnDosInterp (code) {',
+    'pythonProfiles (target = this.currentDevice()) {',
+    'otherPythonProfiles () {',
+    'selectPythonRunProfile (id) {',
+    'applyPythonRunProfile (id) {',
     'async runCOnRiscv (forceRoute, sourceOverride) {',
     'runTclOnRiscv () {',
     'async runCOnZ80 () {',
@@ -33,19 +47,30 @@ const finished = {
 };
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
-function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', compile, translate = async () => c} = {}) {
+function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const window = {
         __bwArduboyPending: {hex: 'old', name: 'Arduboy'},
+        __TAURI__: {core: {}},
         dispatchEvent(event) { events.push(event); }
     };
     const vm = {runtime: {stc: {device: 'arduboy'}, bwDeviceId: 'arduboy'}, stopAll() {}};
     const Editor = codeDocumentEditorClass(source, methods, {
         isArduboySketch, DEVICE_BY_ID: {
             arduboy: {label: 'Arduboy', core: 'avr'}, z80: {label: 'Z80 bench', core: 'z80'},
-            i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}
+            i8086: {label: '8086 bench', core: 'i8086'}, riscv32: {label: 'RISC-V bench', core: 'riscv32'}, pico: {label: 'Pico', core: 'rp2040'},
+            microbit: {label: 'micro:bit', core: 'nrf'}, calliopemini: {label: 'Calliope', core: 'nrf'}
         },
+        asmEditorProfiles, asmProfileEnabled, basicProfileCompatible, pythonCodeProfiles, pythonCodeProfileAlternatives,
+        planCircuitMachineSwitch: (_circuit, {to}) => to === 'microbit' ? {removed: {parts: []}} : null,
+        confirmAsync: async () => true,
+        remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
+        asmTargetForDevice: device => device, asmRouteFor: () => 'local',
+        blinkFamily: () => null, blinkProgramSource: source => source,
+        requestAssembly: options => compile?.('asm', options),
+        requestBasicBuild: options => compile?.('basic', options),
+        runDosToolchain: (_tool, source) => compile?.('dos', {source}),
         cRouteFor: () => 'local', RISCV_CC_ENDPOINT: 'example',
         fetchTclProgramC: translate,
         requestCBuild: options => compile?.('i8086', options) ?? finished.i8086,
@@ -65,14 +90,19 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', compile,
         runCZ80Refused: String, runCZ80Unavailable: String, runSketchBuilding: 'Building sketch',
         runSketchBuiltArduboy: () => 'Running Arduboy', runSketchRefused: String, runSketchUnavailable: String,
         runC8086Building: 'Building 8086', runC8086Built: () => 'Built 8086', runC8086Refused: String, runC8086Failed: String,
+        asmAssembling: () => 'Assembling', asmSourceError: (_route, detail) => detail, asmTransportError: (_route, detail) => detail,
+        basic8086Building: 'Building 8086 BASIC', basicRealDosBuilding: 'Building DOS BASIC', basicUbasicRunning: 'Running uBASIC',
+        basic8086Refused: String, basic8086Failed: String, basicUbasicFailed: String,
         runCRiscvBuilding: 'Building RISC-V', runCRiscvBuilt: () => 'Built RISC-V', runCRiscvRefused: String, runCRiscvUnavailable: String};
-    editor.state = {lang: 'c', buffers: {c: ''}, riscvCRoute: 'browser'};
-    Object.assign(editor.state, editor.authoredCodeState('c', code, device));
+    editor.state = {lang, buffers: {[lang]: ''}, riscvCRoute: 'browser', asmDialect: 'auto'};
+    Object.assign(editor.state, editor.authoredCodeState(lang, code, device));
     editor.setState = (patch, done) => {
         Object.assign(editor.state, typeof patch === 'function' ? patch(editor.state) : patch);
         editor.syncCodeRunRoute();
         done?.();
     };
+    editor._asmDevice = () => editor.codeDevice();
+    editor.setGenOpt = patch => editor.setState(patch);
     editor.machinePermitsEditorMode = () => true;
     editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
     editor.recordMachineHistory = (...args) => history.push(args);
@@ -250,3 +280,97 @@ test('a Tcl source download that settles after a machine change cannot start a R
     assert.deepEqual(seen, []);
     assert.equal(f.window.__bwPendingMedia, undefined);
 });
+
+const dosProfiles = {i8086: 'runBasicOn8086', 'i8086-dos': 'runBasicOnRealDos', 'i8086-ubasic': 'runBasicOnDosInterp'};
+for (const [from, launcher] of Object.entries(dosProfiles)) {
+    for (const to of Object.keys(dosProfiles).filter(profile => profile !== from).concat('crispbasic')) {
+        for (const outcome of ['success', 'failure']) {
+            test(`BASIC ${from} → ${to} retires a late ${outcome}`, async () => {
+                const pending = Promise.withResolvers();
+                const f = fixture({device: 'i8086', lang: 'basic', code: 'PRINT 42', dock: 'right', compile: () => pending.promise});
+                f.editor.selectBasicProfile(from);
+                const run = f.editor[launcher]();
+                assert.equal(f.editor.state.busy, true);
+                assert.equal(f.editor.state.running, true);
+                f.editor.selectBasicProfile(to);
+                assert.equal(f.vm.runtime.bwCodeRunRoute.profile, to);
+                assert.equal(f.editor.state.busy, false);
+                assert.equal(f.editor.state.running, false);
+                const count = f.events.length;
+                if (outcome === 'success') pending.resolve({...finished.i8086, run: {screen: 'old screen'}});
+                else pending.reject(new Error('old error'));
+                await run;
+                assert.equal(f.events.length, count);
+                assert.equal(f.editor.state.output, null);
+                assert.equal(f.editor.state.status, '');
+                assert.equal(f.window.__bwPendingMedia, undefined);
+            });
+        }
+    }
+}
+
+for (const [name, change] of [['dialect', f => f.editor.setState({asmDialect: 'nasm'})],
+    ['machine', f => f.editor.chooseEditorMachine('z80')]]) {
+    for (const outcome of ['success', 'failure']) {
+        test(`changing the ASM ${name} retires a late ${outcome}`, async () => {
+            const pending = Promise.withResolvers();
+            const f = fixture({device: 'i8086', lang: 'asm', code: 'hlt', dock: 'right', compile: () => pending.promise});
+            const run = f.editor.assembleAndRun();
+            assert.equal(f.editor.state.busy, true);
+            await change(f);
+            assert.equal(f.editor.state.busy, false);
+            const count = f.events.length;
+            if (outcome === 'success') pending.resolve(finished.i8086);
+            else pending.reject(new Error('old error'));
+            await run;
+            assert.equal(f.events.length, count);
+            assert.equal(f.editor.state.status, '');
+            assert.equal(f.window.__bwPendingMedia, undefined);
+        });
+    }
+}
+
+const pythonMachines = [
+    [null, 'skulpt'], ['pico', 'pico-simulator'], ['microbit', 'microbit-simulator'], ['calliopemini', 'calliope-simulator']
+];
+for (const [from, fromProfile] of pythonMachines) {
+    for (const [to, toProfile] of pythonMachines.filter(([device]) => device !== from)) {
+        test(`Python ${fromProfile} → ${toProfile} changes the route and keeps the source`, async () => {
+            const code = 'print(42)\n';
+            const f = fixture({device: from, lang: 'python', code, dock: 'right'});
+            await f.editor.selectPythonRunProfile(fromProfile);
+            await f.editor.selectPythonRunProfile(toProfile);
+            assert.equal(f.editor.codeDevice(), from);
+            f.editor.selectPythonRunProfile('__all_profiles__');
+            await f.editor.selectPythonRunProfile(toProfile);
+            assert.equal(f.editor.codeDevice(), to);
+            assert.equal(f.vm.runtime.bwCodeRunRoute.profile, toProfile);
+            assert.equal(f.editor.activeCode(), code);
+            assert.equal(f.editor.state.pythonProfileOverride, false);
+        });
+    }
+}
+
+for (const outcome of ['success', 'failure']) {
+    test(`an older Python machine switch cannot overwrite the newer profile after circuit ${outcome}`, async () => {
+        const applying = Promise.withResolvers(), replacement = Promise.withResolvers();
+        const f = fixture({device: 'pico', lang: 'python', code: 'print(42)', dock: 'right'});
+        f.vm.runtime.circuitModel = {toJSON: () => ({parts: [{id: 'pico'}]})};
+        f.editor.applyMachineCircuit = () => { applying.resolve(); return replacement.promise; };
+        let rollbacks = 0;
+        f.editor.restoreMachineSnapshot = async () => { rollbacks++; };
+        f.editor.L.stError = String;
+        f.editor.selectPythonRunProfile('__all_profiles__');
+        const old = f.editor.selectPythonRunProfile('microbit-simulator');
+        await applying.promise;
+        await f.editor.selectPythonRunProfile('calliope-simulator');
+        if (outcome === 'success') replacement.resolve();
+        else replacement.reject(new Error('old circuit failure'));
+        await old;
+        assert.equal(f.editor.codeDevice(), 'calliopemini');
+        assert.equal(f.vm.runtime.bwCodeRunRoute.profile, 'calliope-simulator');
+        assert.equal(rollbacks, 0);
+        assert.equal(f.editor.state.status, '');
+        assert.equal(f.history.length, 1);
+    });
+}
