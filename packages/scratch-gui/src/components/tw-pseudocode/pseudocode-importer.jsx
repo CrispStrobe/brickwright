@@ -56,6 +56,7 @@ import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
+import {PDP11_DEVICE, PDP11_KIT_URL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
@@ -6064,7 +6065,7 @@ ${pseudo}`;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
-            return this.setDevice(device || null, {freshLanguage: ['i80386', ACK_8052_DEVICE].includes(device) ? 'c' : 'pseudocode'});
+            return this.setDevice(device || null, {freshLanguage: ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device) ? 'c' : 'pseudocode'});
         }
         return this.setDevice(device);
     }
@@ -7072,6 +7073,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        this._pdp11DiskRequest = null;
         if (this._libraryBuild?.ackRun) this.cancelLibraryBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
@@ -7084,6 +7086,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        this._pdp11DiskRequest = null;
         this._ackConsoleUnmirror?.();
         const sdl = this._crispSdlRun;
         this._crispSdlRun = null;
@@ -7755,6 +7758,25 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    async loadPdp11Disk (file) {
+        const request = this._pdp11DiskRequest;
+        if (!request) return;
+        const current = () => !this._unmounted && this._pdp11DiskRequest === request &&
+            this._codeRunRoute === request.selection && this.state.buffers === request.buffers &&
+            this.codeDevice() === PDP11_DEVICE;
+        try {
+            if (!file || !current()) return;
+            const disk = await readPdp11Disk(file);
+            if (!current()) return;
+            this._pdp11Disk = disk;
+            await this.runAck(false, PDP11_DEVICE, 'pdpv7');
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (this._pdp11DiskRequest === request) this._pdp11DiskRequest = null;
+        }
+    }
+
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
@@ -7766,6 +7788,13 @@ ${pseudo}`;
             (download && !device && compilerDevice === null ?
                 ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform) : null);
         if (!route) return;
+        if (!download && route.platform === 'pdpv7' && !this._pdp11Disk) {
+            this._pdp11DiskRequest = {selection: this._codeRunRoute, buffers: this.state.buffers};
+            this.setState({status: /^de/i.test(this.props.locale || '') ?
+                'Wähle unix_v7_rl.dsk für PDP-11 UNIX V7.' : 'Choose unix_v7_rl.dsk to run on PDP-11 UNIX V7.'});
+            this.pdp11DiskPicker?.click();
+            return;
+        }
         if (!download) this._ackConsoleUnmirror?.();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
@@ -7791,7 +7820,7 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
-            } else if (['mcs51', 'linux68k'].includes(route.platform) || isAckEm(route.platform)) {
+            } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
                 await this.runAckConsole(route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
@@ -7843,7 +7872,11 @@ ${pseudo}`;
         this.setState({status: route.label});
         try {
             let status;
-            if (route.platform === 'linux68k') {
+            if (route.platform === 'pdpv7') {
+                const {stdout, exitCode} = await runAckPdp11(this._pdp11Disk, image, {signal});
+                publish(stdout);
+                status = exitCode;
+            } else if (route.platform === 'linux68k') {
                 const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal});
                 publish(stdout);
                 publish(stderr);
@@ -10001,6 +10034,15 @@ ${document.code}` : document.code;
                             trigger?.focus();
                         }}>×</button>
                 </div>
+                {this.codeDevice() === PDP11_DEVICE && <section>
+                    <p>{local(
+                        'Run asks for unix_v7_rl.dsk from the UNIX V7 kit. Extract the disk from the ZIP. Output appears in Controller when the run finishes.',
+                        'Ausführen fragt nach unix_v7_rl.dsk aus dem UNIX-V7-Paket. Entpacke das Abbild aus der ZIP-Datei. Nach dem Lauf erscheint die Ausgabe im Controller.'
+                    )}</p>
+                    <a href={PDP11_KIT_URL} target="_blank" rel="noopener noreferrer">
+                        {local('UNIX V7 RL02 kit', 'UNIX-V7-RL02-Paket')}
+                    </a>
+                </section>}
                 {codeNotices.length > 0 && <section aria-label={local('Notices', 'Meldungen')}
                     data-testid="bw-code-notices" style={{display: 'grid', gap: 5}}>
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
@@ -11654,6 +11696,13 @@ ${document.code}` : document.code;
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
                 }}
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                {codeDevice === PDP11_DEVICE && <input type="file" hidden accept=".dsk"
+                    data-testid="bw-pdp11-disk-file" ref={input => { this.pdp11DiskPicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.loadPdp11Disk(file);
+                    }} />}
                 <style>{`
                     [data-code-language-tab] [data-code-language-icon] {display:none}
                     @container bw-code-toolbar (max-width: 940px) {

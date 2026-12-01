@@ -21,6 +21,7 @@ machine loaders and guest emulators.
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
+| `pdpv7` | PDP-11 UNIX V7 on Open SIMH using a local RL02 disk | C, Pascal, Modula-2, ACK BASIC |
 | `mcs51` | Generic 8052, 32 KiB XDATA and a UART output console | C, Pascal, Modula-2, ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
@@ -79,6 +80,21 @@ PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
 media. The 386 DOS service bench alone cannot run these DPMI executables.
 
+In Code, choose **PDP-11 UNIX V7** and open **Print 42 on UNIX V7**.
+On the first Run, select the original `unix_v7_rl.dsk` extracted from the
+[UNIX V7 RL02 kit](https://simh.trailing-edge.com/kits/uv7swre.zip). Brickwright
+checks the 10 MiB disk hash and stages the program on a disposable disk
+copy. Controller shows output when the program exits. **Stop** cancels the
+boot or execution, and **Download** saves `ack-pdpv7.out` without loading
+the disk. The guest worker has a two-minute deadline.
+
+To repeat the full PDP-11 tests, set `BW_PDP11_V7_DISK` to the path of the
+pristine disk and run:
+
+```sh
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pdp11.test.mjs
+```
+
 In Code, open C, Pascal, Modula-2, or ACK BASIC and select **Generic 8052
 (32 KiB XDATA)**. Load **Send 42 over the 8052 UART** from Examples.
 **Run** compiles offline and streams UART output to Controller. **Stop**
@@ -101,7 +117,6 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | `linux386`, `linuxmips`, `linuxppc` | ELF download is available. Running in Brickwright requires a matching guest and loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
-| `pdpv7` | A PDP-11 UNIX V7 guest. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
 ## Stage a released compiler package
