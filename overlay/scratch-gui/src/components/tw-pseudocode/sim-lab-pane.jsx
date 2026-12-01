@@ -565,8 +565,8 @@ class SimLabPane extends React.Component {
         const request = runtime?.bwRobotLabCodeExample || event?.detail;
         if (!request?.example) return;
         if (runtime) delete runtime.bwRobotLabCodeExample;
-        this.openGalleryExample(request.example, !request.source).then(async () => {
-            if (!this.disposed && request.source && this.rcxHub()) {
+        this.openGalleryExample(request.example, !request.source).then(async opened => {
+            if (opened && !this.disposed && request.source && this.rcxHub()) {
                 await this.loadRcxExample(request.source);
                 if (!this.disposed && this.rcxHub()?.status === 'ready') this.runRcx();
             }
@@ -1320,8 +1320,8 @@ class SimLabPane extends React.Component {
     }
 
     /** Opens a MODELS entry by its key (`id`, else its file): one model file may be listed twice, with different examples. */
-    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false} = {}) {
-        const request = this.shippedRequest = {};
+    async openShipped (key, {includeProgram = false, updateTitle = false, preserveProgram = false, request = {}} = {}) {
+        this.shippedRequest = request;
         this.programRequest = null;
         if (includeProgram && this.session) this.pause();
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
@@ -1362,15 +1362,26 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
         if (!entry) throw new Error(this.text.failed);
         if (entry.blocked) throw new Error(entry.intro[this.locale] || entry.intro.en);
-        if (this.state.status === 'running') this.pause();
-        if (this.editor) this.teardownEditor();
-        await new Promise(resolve => this.setState({mode: 'simulate', placing: null, selection: [],
-            mat: entry.mat || null, message: ''}, resolve));
-        await this.openShipped(key, {includeProgram, updateTitle: true});
-        if (!this.session || this.state.status === 'failed') throw new Error(this.state.message || this.text.failed);
-        await new Promise(resolve => this.setState({}, resolve));
-        if (this.state.message) throw new Error(this.state.message);
-        this.closeExamples();
+        const request = this.shippedRequest = {};
+        const current = () => !this.disposed && this.shippedRequest === request;
+        try {
+            if (this.state.status === 'running') this.pause();
+            if (this.editor) this.teardownEditor();
+            await new Promise(resolve => this.setState({mode: 'simulate', placing: null, selection: [],
+                mat: entry.mat || null, message: ''}, resolve));
+            if (!current()) return false;
+            await this.openShipped(key, {includeProgram, updateTitle: true, request});
+            if (!current()) return false;
+            if (!this.session || this.state.status === 'failed') throw new Error(this.state.message || this.text.failed);
+            await new Promise(resolve => this.setState({}, resolve));
+            if (!current()) return false;
+            if (this.state.message) throw new Error(this.state.message);
+            this.closeExamples();
+            return true;
+        } catch (error) {
+            if (!current()) return false;
+            throw error;
+        }
     }
 
     closeExamples () {
