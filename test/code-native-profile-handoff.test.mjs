@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -31,7 +31,7 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
-        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm,
+        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
         ...bindings
     });
     const editor = new Editor();
@@ -417,4 +417,21 @@ test('the Linux 68K ACK profile revokes an old worker and shows its replacement 
     assert.equal(editor.state.busy, false);
     editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-em24-run');
     assert.equal(terminal, null);
+});
+
+test('the compact EMVM Download action saves the linked bytecode without opening Controller', async () => {
+    const downloads = [];
+    const compiled = Uint8Array.of(42);
+    const editor = editorFor(null, 'pascal', 'program Demo; begin end.', {
+        ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            assert.equal(route.platform, 'emvm');
+            return compiled;
+        },
+        window: {bwMirrorMachineTerminal: () => assert.fail('Download has no console')},
+        downloadBlob: async (name, blob) => downloads.push([name, blob.type, new Uint8Array(await blob.arrayBuffer())])
+    });
+    await editor.runAck(true, null, 'emvm');
+    assert.deepEqual(downloads, [['ack-emvm.out', 'application/octet-stream', compiled]]);
+    assert.equal(editor.state.busy, false);
 });

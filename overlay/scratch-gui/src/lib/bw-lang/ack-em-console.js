@@ -2,7 +2,8 @@
 export function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 15000} = {}) {
     signal?.throwIfAborted();
     const name = platform.toUpperCase();
-    const url = new URL('static/ack-em22/worker.mjs', document.baseURI);
+    const target = platform === 'emvm' ? 'ack-emvm' : 'ack-em22';
+    const url = new URL(`static/${target}/worker.mjs`, document.baseURI);
     const worker = new Worker(url, {type: 'module'});
     return new Promise((resolve, reject) => {
         let settled = false;

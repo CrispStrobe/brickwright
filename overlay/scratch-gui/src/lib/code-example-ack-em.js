@@ -41,10 +41,35 @@ END Bench.`,
 `
 };
 
-export default Object.keys(ACK_EM_MODELS).flatMap(platform => {
+const emvmPrograms = {
+    c: `#include <stdio.h>
+int main(void) {
+    unsigned value = 6;
+    printf("EMVM %u\\n", value * 7);
+    return 0;
+}`,
+    pascal: `program Bench(output);
+var value: integer;
+begin
+  value := 6;
+  writeln('EMVM ', value * 7:2)
+end.`,
+    modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteInt, WriteLn;
+VAR value: INTEGER;
+BEGIN
+  value := 6;
+  WriteString("EMVM "); WriteInt(value * 7, 2); WriteLn
+END Bench.`,
+    'ack-basic': `10 LET N%=6
+20 IF N%*7=42 THEN PRINT "EMVM 42"
+30 END`
+};
+
+export default [...Object.keys(ACK_EM_MODELS), 'emvm'].flatMap(platform => {
     const label = platform.toUpperCase();
     const title = {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`};
-    const programs = {
+    const programs = platform === 'emvm' ? emvmPrograms : {
         ...Object.fromEntries(Object.entries(emPrograms).map(([lang, program]) => [lang, program.replaceAll('EM22', label)])),
         occam: `output ! ${[...`${label} 42`].map(character => `'${character}'`).join('; ')}; '*n'\n`
     };

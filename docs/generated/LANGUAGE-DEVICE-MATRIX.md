@@ -92,6 +92,10 @@ question from whether the row agrees with the code.
 | ACK Fortran | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Occam | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Algol 68S | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EMVM console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | Linux 68K console | Packaged ACK WASM compiler |

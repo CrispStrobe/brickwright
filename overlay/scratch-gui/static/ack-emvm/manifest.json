@@ -1,0 +1,17 @@
+{
+  "repository": "https://github.com/CrispStrobe/ack",
+  "source": "462a80f53c55852299be1eb69b6cbf90f46db029",
+  "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
+  "inputs": {
+    "Copyright": "9cd72a06dabcb75ce3a80d255ba37c507d43fa781e84780467e5c0b7d57eab02",
+    "util/emvm/emvm.c": "0134bc9c5942518dbc2ff5171a69bad9ef276976a87beded7aad3d6607b24406",
+    "util/emvm/emvm.h": "55149323c81a1f3d784408d9c515db5b7514c084483f8050cddb2480f2cd0fa8",
+    "util/emvm/gen_optab.py": "412883a9aa6f6a8c6bbc837c5f603f5fb7379dedad4ea6955aafa9b42d6a05ea",
+    "etc/ip_spec.t": "a762c17868bdc3dbe60b31ca578bd954051ed8f44b73391ef8972e5c3092debb",
+    "h/em_table": "6902cd838afb7d7444758960f68c148955962feb67e7855f17b302d40206c2e2"
+  },
+  "assets": {
+    "emvm.wasm": "6a41317952c095425c54e894f555e86b1269ec979338e9fd8040036fefa212ab",
+    "ACK-Copyright.txt": "9cd72a06dabcb75ce3a80d255ba37c507d43fa781e84780467e5c0b7d57eab02"
+  }
+}
