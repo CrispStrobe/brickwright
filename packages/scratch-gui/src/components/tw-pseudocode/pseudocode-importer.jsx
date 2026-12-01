@@ -1974,7 +1974,7 @@ class PseudocodeImporter extends React.Component {
         const machine = trainer || device;
         const action = trainer ? null : this.codeActionPreference(`run:${lang}:${device || ''}`);
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
-            lang === 'asm' ? this.state.asmDialect || 'auto' : action;
+            lang === 'asm' ? this.state.asmDialect || 'auto' : lang === 'javascript' ? this.state.jsExecution : action;
         const cToolchain = lang === 'c' && device === 'riscv32' ? this.state.riscvCRoute : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
@@ -1992,6 +1992,7 @@ class PseudocodeImporter extends React.Component {
         blinkBoot?.bootCompletion.reject(new Error('Code route changed'));
         const build = this._codeBuild;
         this._codeBuild = null;
+        build?.controller?.abort();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
@@ -4011,6 +4012,7 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        this._codeBuild?.controller?.abort();
         if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
@@ -5166,29 +5168,35 @@ ${pseudo}`;
             this.setState({status: this.L.run8086Empty});
             return;
         }
+        const build = this.beginCodeBuild(() => this.state.buffers.pseudocode || '');
+        if (!build) return;
         this.setState({busy: true, status: this.L.run8086Building, output: null});
         let out;
         let blocks = 0;
         try {
             const SB3Creator = (await this.lib()).default;
+            if (!build.current()) { build.finish(); return; }
             const creator = new SB3Creator();
             creator.parse(src);
             const stage = (creator.project.targets || []).find(t => t.isStage);
             blocks = stage ? Object.keys(stage.blocks || {}).length : 0;
             const mod = await import(
                 /* webpackChunkName: "bw-pc8086" */ '../../lib/bw-asm/pseudocode-8086.js');
+            if (!build.current()) { build.finish(); return; }
             out = await mod.buildPseudocode8086(
                 {project: creator.project, source: src, parseWarnings: creator.warnings});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, status: e && e.name === 'Pseudocode8086Error'
                 ? this.L.run8086Refused(e.message)
                 : this.L.run8086Failed(e && e.message ? e.message : String(e))});
             return;
         }
+        if (!build.finish()) return;
         // `chips` carries hardware requested by the program's declarations.
         const detail = {rom: out.bytes, listing: null, target: out.target,
             slotId: out.slotId, profile: out.profile, format: out.format,
-            chips: out.chips};
+            chips: out.chips, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5212,27 +5220,31 @@ ${pseudo}`;
     async exportI8086 (kind) {
         const src = this.state.buffers.pseudocode || '';
         if (!src.trim()) { this.setState({status: this.L.run8086Empty}); return; }
+        const build = this.beginCodeBuild(() => this.state.buffers.pseudocode || '');
+        if (!build) return;
         this.setState({busy: true, status: ''});
         try {
             const SB3Creator = (await this.lib()).default;
+            if (!build.current()) { build.finish(); return; }
             const creator = new SB3Creator();
             creator.parse(src);
             const mod = await import(
                 /* webpackChunkName: "bw-pc8086" */ '../../lib/bw-asm/pseudocode-8086.js');
+            if (!build.current()) { build.finish(); return; }
             const out = await mod.buildPseudocode8086(
                 {project: creator.project, source: src, parseWarnings: creator.warnings});
+            if (!build.current()) { build.finish(); return; }
             const {comFilename, imgFilename, buildFloppyImage} = await import(
                 /* webpackChunkName: "bw-pc8086" */ '../../lib/bw-asm/i8086-floppy.js');
+            if (!build.current()) { build.finish(); return; }
             const name = this._programName();
-            if (kind === 'img') {
-                const img = buildFloppyImage(out.bytes);
-                this._download(imgFilename(name), img, 'application/octet-stream');
-                this.setState({busy: false, status: this.L.export8086ImgDone(img.length)});
-            } else {
-                this._download(comFilename(name), out.bytes, 'application/octet-stream');
-                this.setState({busy: false, status: this.L.export8086ComDone(out.bytes.length)});
-            }
+            const image = kind === 'img';
+            const bytes = image ? buildFloppyImage(out.bytes) : out.bytes;
+            this._download(image ? imgFilename(name) : comFilename(name), bytes, 'application/octet-stream');
+            if (build.finish()) this.setState({busy: false, status: image ?
+                this.L.export8086ImgDone(bytes.length) : this.L.export8086ComDone(bytes.length)});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, status: e && e.name === 'Pseudocode8086Error'
                 ? this.L.run8086Refused(e.message)
                 : this.L.run8086Failed(e && e.message ? e.message : String(e))});
@@ -5471,12 +5483,13 @@ ${pseudo}`;
     }
 
     beginCodeBuild (readSource, {running = false} = {}) {
-        if (this._codeBuild) return null;
+        if (this._codeBuild || this._unmounted) return null;
         const source = readSource();
-        const request = this._codeBuild = {vm: this.props?.vm, route: this._codeRunRoute, running};
+        const controller = new AbortController();
+        const request = this._codeBuild = {vm: this.props?.vm, route: this._codeRunRoute, running, controller};
         const owns = () => !this._unmounted && this._codeBuild === request;
         const current = () => owns() && this.props?.vm === request.vm && this._codeRunRoute === request.route && readSource() === source;
-        return {current, finish: () => {
+        return {current, signal: controller.signal, finish: () => {
             if (!owns()) return false;
             const accepted = current();
             this._codeBuild = null;
@@ -5750,59 +5763,53 @@ ${pseudo}`;
         }
     }
 
-    /**
-     * Run fe (rxi's tiny Lisp) through fe.exe on the DOS bench
-     * (DOS_TOOLCHAINS 'fe'), mirroring runBasicOnDosInterp: the interpreter
-     * reads PROG.FE (INT 21h) and prints during its run, so the output is the
-     * compile-stage screen (no output file).
-     */
-    async runFeOnDosInterp (code) {
-        const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
-        this.setState({output: '', running: true, busy: true, status: this.L.feRunning});
+    async runDosInterpreter (route, source, {loading, failed, fetchToolchain, maxSteps, onPortAccess}) {
+        if (!source.trim() || this.state.busy || this.state.running) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
+        this.setState({output: '', running: true, busy: true, status: loading});
         try {
-            const r = await runDosToolchain('fe', source, {
-                // Shipped as a static ROM (MIT, provenance beside it) — fetched,
-                // never bundled into the JS.
+            const result = await runDosToolchain(route, source, {
                 fetchToolchain: async () => {
-                    const res = await fetch('static/roms/fe.exe');
-                    if (!res.ok) throw new Error(`fe.exe HTTP ${res.status}`);
-                    return {compiler: new Uint8Array(await res.arrayBuffer())};
+                    const toolchain = await fetchToolchain(build.signal);
+                    // A ROM fetch can complete after the editor has switched routes.
+                    if (!build.current()) throw new Error('DOS launch superseded');
+                    return toolchain;
                 },
-                maxSteps: 60_000_000
+                maxSteps,
+                onPortAccess: onPortAccess && (event => {
+                    if (build.current()) onPortAccess(event);
+                })
             });
-            const stage = r.run || r.compile;
-            const screen = (stage && stage.screen) || '';
+            if (!build.finish()) return;
+            const screen = (result.run || result.compile)?.screen || '';
             this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
-        } catch (e) {
-            this.setState({output: `Error: ${e.message}`, running: false, busy: false,
-                status: this.L.feFailed(e.message)});
+        } catch (error) {
+            if (!build.finish()) return;
+            this.setState({output: `Error: ${error.message}`, running: false, busy: false, status: failed(error.message)});
         }
     }
 
-    /**
-     * Run Forth through zForth's forth.exe on the DOS bench (DOS_TOOLCHAINS
-     * 'forth'), mirroring runFeOnDosInterp: the interpreter reads PROG.FTH
-     * (INT 21h) and prints during its run, so the output is the compile-stage
-     * screen (no output file). zForth's core.zf bootstrap is embedded in the
-     * binary; maxSteps is higher than fe/Tcl because the soft-float bootstrap
-     * runs before the user program.
-     */
-    async runForthOnDosInterp (code) {
-        const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
-        this.setState({output: '', running: true, busy: true, status: this.L.forthRunning});
-        // GPIO bridge: the DOS Forth's `pin!` word OUTs to 0x378+pin (8 pins).
-        // Decode those writes and drive the Widgets pane's GPIO strip through the
-        // same bw-fpga-leds/bw-fpga-output event pump the FPGA tab uses, so a
-        // `set pin N high/low` program lights visible LEDs. No new widget code.
-        const GPIO_BASE = 0x378;
+    runFeOnDosInterp (code) {
+        return this.runDosInterpreter('fe', code ?? this.activeCode(), {
+            loading: this.L.feRunning, failed: this.L.feFailed, maxSteps: 60_000_000,
+            fetchToolchain: async signal => {
+                const res = await fetch('static/roms/fe.exe', {signal});
+                if (!res.ok) throw new Error(`fe.exe HTTP ${res.status}`);
+                return {compiler: new Uint8Array(await res.arrayBuffer())};
+            }
+        });
+    }
+
+    runForthOnDosInterp (code) {
+        // DOS Forth's pin! writes to 0x378 + pin. The Controller GPIO strip
+        // uses the same event interface as the FPGA tab.
+        const gpioBase = 0x378;
         const seenPins = new Set();
-        const onPortAccess = ev => {
-            if (!ev || ev.dir !== 'out') return;
-            if (ev.port < GPIO_BASE || ev.port > GPIO_BASE + 7) return;
-            const pin = ev.port - GPIO_BASE;
-            const high = (ev.value & 0xff) !== 0;
+        const onPortAccess = event => {
+            if (event?.dir !== 'out' || event.port < gpioBase || event.port > gpioBase + 7) return;
+            const pin = event.port - gpioBase;
+            const high = (event.value & 0xff) !== 0;
             seenPins.add(pin);
             if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
             window.dispatchEvent(new CustomEvent('bw-fpga-leds',
@@ -5810,62 +5817,31 @@ ${pseudo}`;
             window.dispatchEvent(new CustomEvent('bw-fpga-output',
                 {detail: {leds: [{pin, high}]}}));
         };
-        try {
-            const r = await runDosToolchain('forth', source, {
-                fetchToolchain: async () => {
-                    const res = await fetch('static/roms/forth.exe');
-                    if (!res.ok) throw new Error(`forth.exe HTTP ${res.status}`);
-                    return {compiler: new Uint8Array(await res.arrayBuffer())};
-                },
-                maxSteps: 200_000_000,
-                onPortAccess
-            });
-            const stage = r.run || r.compile;
-            const screen = (stage && stage.screen) || '';
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
-        } catch (e) {
-            this.setState({output: `Error: ${e.message}`, running: false, busy: false,
-                status: this.L.forthFailed(e.message)});
-        }
+        return this.runDosInterpreter('forth', code ?? this.activeCode(), {
+            loading: this.L.forthRunning, failed: this.L.forthFailed, maxSteps: 200_000_000, onPortAccess,
+            fetchToolchain: async signal => {
+                const res = await fetch('static/roms/forth.exe', {signal});
+                if (!res.ok) throw new Error(`forth.exe HTTP ${res.status}`);
+                return {compiler: new Uint8Array(await res.arrayBuffer())};
+            }
+        });
     }
 
-    /**
-     * Run Tcl through Jim Tcl's jim.exe on the DOS bench (DOS_TOOLCHAINS
-     * 'jim'), mirroring runFeOnDosInterp: the interpreter reads PROG.TCL
-     * (INT 21h) and prints during its run, so the output is the compile-stage
-     * screen (no output file). Jim, not partcl: the tab reads and writes real
-     * Tcl (expr, lists, dicts, strings), and partcl has none of those. Jim's
-     * Tcl-coded library is a second file, JIMLIB.TCL, read on first use.
-     */
-    async runTclOnDosInterp (code) {
-        const source = code != null ? code : this.activeCode();
-        if (!source.trim()) return;
-        this.setState({output: '', running: true, busy: true, status: this.L.tclRunning});
-        try {
-            const r = await runDosToolchain('jim', source, {
-                // Shipped as static files (BSD-2, provenance beside them) —
-                // fetched, never bundled into the JS.
-                // Both paths literal, so the ROM census sees them.
-                fetchToolchain: async () => {
-                    const bytes = async res => {
-                        if (!res.ok) throw new Error(`${res.url} HTTP ${res.status}`);
-                        return new Uint8Array(await res.arrayBuffer());
-                    };
-                    const [compiler, lib] = await Promise.all([
-                        fetch('static/roms/jim.exe').then(bytes),
-                        fetch('static/roms/jimlib.tcl').then(bytes)
-                    ]);
-                    return {compiler, support: {'JIMLIB.TCL': lib}};
-                },
-                maxSteps: 60_000_000
-            });
-            const stage = r.run || r.compile;
-            const screen = (stage && stage.screen) || '';
-            this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
-        } catch (e) {
-            this.setState({output: `Error: ${e.message}`, running: false, busy: false,
-                status: this.L.tclFailed(e.message)});
-        }
+    runTclOnDosInterp (code) {
+        return this.runDosInterpreter('jim', code ?? this.activeCode(), {
+            loading: this.L.tclRunning, failed: this.L.tclFailed, maxSteps: 60_000_000,
+            fetchToolchain: async signal => {
+                const bytes = async res => {
+                    if (!res.ok) throw new Error(`${res.url} HTTP ${res.status}`);
+                    return new Uint8Array(await res.arrayBuffer());
+                };
+                const [compiler, lib] = await Promise.all([
+                    fetch('static/roms/jim.exe', {signal}).then(bytes),
+                    fetch('static/roms/jimlib.tcl', {signal}).then(bytes)
+                ]);
+                return {compiler, support: {'JIMLIB.TCL': lib}};
+            }
+        });
     }
 
     /**
@@ -9824,6 +9800,9 @@ ${document.code}` : document.code;
         this._codeSaveError = null;
         this._deriveRequest = null;
         this._basicCompileRequest = null;
+        const build = this._codeBuild;
+        this._codeBuild = null;
+        build?.controller?.abort();
         this._bundledExampleSelection = null;
         this._lastCatalogExample = null;
         this._makeCodeRequest = null;
