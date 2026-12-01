@@ -120,6 +120,7 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 // Every yes/no question is awaited: `window.confirm` cannot block in the desktop/iOS app.
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
+import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
 import AcademyPanel from './academy-panel.jsx';
@@ -7077,10 +7078,15 @@ ${pseudo}`;
             else this._picoBasicHardware.session?.terminal.send([3]);
         }
         if (this._codeSession) this._codeSession.stop();
+        this._crispSdlRun?.session.stop();
     }
 
     disposeCodeRun () {
         this._ackEmUnmirror?.();
+        const sdl = this._crispSdlRun;
+        this._crispSdlRun = null;
+        sdl?.session.dispose();
+        if (sdl?.active && !this._unmounted) this.setState({running: false, codeSessionRunning: false, status: ''});
         const retro = this._retroBasicRun;
         const owned = this._codeRunRequest || this._codeSession || retro;
         const session = this._codeSession;
@@ -8095,11 +8101,11 @@ ${document.code}` : document.code;
         }
     }
 
-    async runCrispBasic (code) {
+    async runCrispBasic (code, display = null) {
         if (this._unmounted || this._crispBasicRun || this._crispBasicReset || this.state.running) return;
         const epoch = this._crispBasicEpoch = (this._crispBasicEpoch || 0) + 1;
         const run = {source: code, filename: this.state.basicFilename || 'editor.bas', runner: null, cancelled: false};
-        const circuit = this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
+        const circuit = !display && this.state.basicConnectCircuit ? {runtime: this.props.vm?.runtime,
             ...(this.state.basicConnectCad ? {cad: true} : {})} : undefined;
         this._crispBasicRun = run;
         const owns = () => !this._unmounted && this._crispBasicRun === run;
@@ -8140,6 +8146,7 @@ ${document.code}` : document.code;
                     return;
                 }
                 if (event.type !== 'view') return;
+                display?.update({output: event.rawOutput});
                 // React may batch the final bytes with completion. The epoch
                 // keeps those accepted bytes after the active run is cleared,
                 // while Stop, Reset, a newer run and unmount revoke stale work.
@@ -8177,6 +8184,38 @@ ${document.code}` : document.code;
             }
         }
         return result;
+    }
+
+    runCrispBasicSdl (code) {
+        this.disposeCodeRun();
+        try {
+            if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+                const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
+                if (!display) throw new Error('The Controller display is unavailable.');
+                this._crispSdlRun = {session: {
+                    stop: () => this.stopCrispBasic(),
+                    dispose: () => {
+                        this.stopCrispBasic();
+                        display.close();
+                    }
+                }};
+                return this.runCrispBasic(code, display);
+            }
+            const run = {active: true};
+            const current = () => !this._unmounted && this._crispSdlRun === run;
+            run.session = mountCrispBasicSdl(code, this.props.projectTitle || 'CrispBASIC', {
+                onStatus: message => { if (current()) this.setState({status: message}); },
+                onFinish: message => {
+                    run.active = false;
+                    if (current()) this.setState({running: false, codeSessionRunning: false, status: message});
+                }
+            });
+            this._crispSdlRun = run;
+            this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
+                basicDiagnostic: null, status: this.L.basicCrispLoading});
+        } catch (error) {
+            this.setState({status: this.L.stError(error.message)});
+        }
     }
 
     crispBasicDiagnostic (error, filename) {
@@ -8296,7 +8335,7 @@ ${document.code}` : document.code;
             ...(this.usesCrispBasicInterpreter(profile, state) && state.basicPortableLibrary ? {mode: 'crispbasic'} : {})};
     }
 
-    selectBasicProfile (id) {
+    async selectBasicProfile (id) {
         if (id === '__all_profiles__') {
             this.setState(state => ({basicProfileOverride: !state.basicProfileOverride}));
             return;
@@ -8305,6 +8344,10 @@ ${document.code}` : document.code;
         const profile = basicProfileChoices(device).find(candidate => candidate.id === id);
         if (!basicProfileAvailable(profile, {remoteImages: remoteMachineImagesAllowed()}) ||
             (!this.state.basicProfileOverride && !basicProfileCompatible(profile, device))) return;
+        if (profile.inApp && device) {
+            await this.setDevice(null);
+            if (this._unmounted || this.codeDevice() || this.state.lang !== 'basic') return;
+        }
         const profileDevice = profile.device && (profile.device !== device || this.state.basicProfileDevice === device)
             ? profile.device : null;
         const libraryTarget = profileDevice || (this.state.basicProfileDevice ? null : this.state.libraryTarget);
@@ -8534,6 +8577,7 @@ ${document.code}` : document.code;
             return;
         }
         if (this.state.basicGenerationFailed || this.basicGenerationPlaceholder(code)) return;
+        if (profile === 'crispbasic-sdl') return this.runCrispBasicSdl(code);
         if (this.usesCrispBasicInterpreter(selection)) {
             recordDiagnostic('code', 'BASIC execution resolved', {profile, machine: this.codeDevice() || 'scratch-stage',
                 execution: 'browser-wasm', circuitConnected: Boolean(this.state.basicConnectCircuit)});
@@ -9894,6 +9938,9 @@ ${document.code}` : document.code;
         const languageNote = sqlSetup || logoSetup || (basicProfile?.compiled ? local(
             'Compile BASIC creates C99 for the selected board while retaining your BASIC source. Unsupported statements are refused with source lines. Build the generated C with the documented toolchain; a build does not establish simulator or physical-device behavior.',
             'BASIC kompilieren erzeugt C99 für das gewählte Board und behält den BASIC-Quelltext. Nicht unterstützte Anweisungen werden mit Quellzeilen abgelehnt. Das erzeugte C benötigt die dokumentierte Toolchain; ein Build belegt keine Simulator- oder Hardwarefunktion.'
+        ) : standalone?.id === 'crispbasic-sdl' ? local(
+            'Run shows graphics in Controller Widgets. On an isolated host, press Start in the display to enable SDL keyboard input and audio. Other hosts show the VDU preview.',
+            'Ausführen zeigt Grafik in den Controller-Widgets. Auf einem isolierten Host aktiviert Start in der Anzeige SDL-Tastatureingabe und Ton. Andere Hosts zeigen die VDU-Vorschau.'
         ) : standalone?.dialect === 'elks' ? local(
             'Write a numbered ELKS BASIC listing. Run BASIC boots the lesson in Controller. Use Save image to keep the floppy. To change the listing inside ELKS, save it as /lesson.bas before exporting.',
             'Schreibe ein nummeriertes ELKS-BASIC-Programm. BASIC ausführen startet die Lektion im Controller. Abbild speichern sichert die Diskette. Speichere Änderungen in ELKS als /lesson.bas, bevor du das Abbild exportierst.'
@@ -10433,6 +10480,7 @@ ${document.code}` : document.code;
 
     render () {
         const showBasicVdu = this.state.lang === 'basic' && this.state.basicIsBbc &&
+            this.standaloneBasicProfile()?.id !== 'crispbasic-sdl' &&
             /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(this.state.basicRawOutput || '');
         const codeInput = this.state.codeInput;
         const academyReadOnly = this.academyOwnsDocument() && this.academyContext()?.activity.kind !== 'code';

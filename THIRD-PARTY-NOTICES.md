@@ -2929,3 +2929,12 @@ Python documentation contributors and the Python Software Foundation are
 the upstream authors. The original three-lesson Academy prose and programs
 are separately declared in `curriculum/README.md`; their licenses do not
 replace this excerpt's notice or license.
+
+### CrispBASIC SDL for Code
+
+The SDL Controller display uses the full CrispBASIC BBCSDL web runtime from the
+[CrispBASIC full SDL build](https://github.com/CrispStrobe/crispbasic/actions/runs/46556604355).
+The upstream BBCSDL revision and compiler inputs are in the build receipt.
+Runtime, dependency, and source notices ship in
+`overlay/scratch-gui/static/crispbasic-sdl/licenses/` and are included in the
+viewer page.

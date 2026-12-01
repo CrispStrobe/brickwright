@@ -1900,6 +1900,8 @@ class ControllerPanelView extends React.Component {
                     run: () => this._addMachineWidget(() => sendLogikus('add-control', {name}))};
             })
         ].filter(Boolean);
+        const display = !cp1WidgetSlot && !cardiacWidgetSlot ? this.props.codeDisplay : null;
+        const showCodeDisplay = mode === 'play' && Boolean(display);
         const consoleWidget = this.props.machineConsole?.widget;
         const screen = mode === 'play' && consoleWidget?.type === 'simplevga' && widgets.includes(consoleWidget)
             ? consoleWidget : null;
@@ -2113,7 +2115,7 @@ class ControllerPanelView extends React.Component {
                         if (e.target === e.currentTarget) this.setState({ selected: null });
                     }}>
                     {cp1WidgetSlot && <div ref={cp1WidgetSlot} data-cp1-widget-slot hidden={machineFullScreen} />}
-                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && (
+                    {widgets.length === 0 && !cp1WidgetSlot && !terminal && !showCodeDisplay && (
                         <div style={{
                             color: '#94a3b8', fontSize: 14, textAlign: 'center',
                             padding: '40px 20px',
@@ -2121,6 +2123,21 @@ class ControllerPanelView extends React.Component {
                             {t('noWidgets')}
                         </div>
                     )}
+                    {display && <div hidden={!showCodeDisplay} style={{height: '100%'}}>
+                        {display.url && <iframe
+                            key={display.url}
+                            title="CrispBASIC SDL"
+                            data-testid="bw-controller-code-display"
+                            src={display.url}
+                            allow="cross-origin-isolated"
+                            style={{width: '100%', height: '100%', minHeight: 360, border: 0, display: 'block'}}
+                        />}
+                        {display.vdu && <section data-testid="bw-controller-code-display" aria-label="CrispBASIC VDU">
+                            <React.Suspense fallback={null}>
+                                <CodeVduDisplay output={display.output} resetKey={display.owner} />
+                            </React.Suspense>
+                        </section>}
+                    </div>}
                     {machineWidget && <MachineConsole widget={machineWidget} locale={this.props.locale}
                         keyboardSet={this.props.machineConsole.keyboardSet}
                         keyIn={this.props.machineConsole.keyIn}
@@ -2133,7 +2150,7 @@ class ControllerPanelView extends React.Component {
                         <MachineTerminal session={terminal} locale={this.props.locale} isFullScreen={this.props.isFullScreen}
                             onToggleFullScreen={toggleMachineFullScreen} />
                     </div>}
-                    <div hidden={machineFullScreen || Boolean(terminal)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
+                    <div hidden={machineFullScreen || Boolean(terminal || showCodeDisplay)} style={machineWidget || (cp1WidgetSlot && widgets.length) ? {
                         position: 'relative', minHeight: cp1WidgetSlot ? 240 : undefined
                     } : undefined}>
                         {widgets.filter(widget => widget !== screen).map(w => (
@@ -2256,5 +2273,7 @@ class ControllerPanelView extends React.Component {
         );
     }
 }
+
+const CodeVduDisplay = React.lazy(() => import('./vdu-terminal.jsx'));
 
 export default ControllerPanelView;
