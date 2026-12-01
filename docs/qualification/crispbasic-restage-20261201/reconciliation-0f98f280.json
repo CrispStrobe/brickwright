@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-01",
+  "validatedConsumerCommit": "1b0d118d76d57b3471f490ac0352fe84cd9415aa",
+  "validatedConsumerTree": "fddb913efc552bc099462cd416e3e19017bbcce6",
+  "adoptionBaseCommit": "0f98f280ed4c047ebe459aab4d0c3404fe8ed5d3",
+  "previousAdoptionBaseCommit": "640756827e45f7a1cde5d7f02c859b8d6ba6350d",
+  "priorFullValidationReceipt": "receipt.json",
+  "priorFullValidationConsumerCommit": "57e5e2400f412538588bd0de1975e5ad804d303a",
+  "scope": "Editor source changed through firmware routing and ACK console integration; repeat the 210 editor/host/compiler checks plus 11 firmware-route checks. The 148 runtime/CAD result remains evidence for its prior exact snapshot.",
+  "test": {
+    "command": "node --test test/crispbasic-ui.test.mjs test/crispbasic-browser-harness.test.mjs test/crispbasic-runner.test.mjs test/crispbasic-board-host.test.mjs test/crispbasic-portable-restore.test.mjs test/crispbasic-portable-preference.test.mjs test/crispbasic-circuit-guard.test.mjs test/crispbasic-circuit-session.test.mjs test/crispbasic-compiler-adoption.test.mjs test/crispbasic-compiler.test.mjs test/code-firmware-route-handoff.test.mjs",
+    "exitCode": 0,
+    "counts": {
+      "tests": 221,
+      "pass": 221,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "log": "editor-reconciliation-0f98f280.log",
+    "logSha256": "0be45ceafc5c3c604d94b9accc47331e61e7b43679beabe02ea82ac8063708c3"
+  },
+  "unchangedInputCheck": {
+    "from": "57e5e2400f412538588bd0de1975e5ad804d303a",
+    "to": "1b0d118d76d57b3471f490ac0352fe84cd9415aa",
+    "changedPaths": [],
+    "paths": [
+      "packages/crisp-basic",
+      "scripts/package-crispbasic.mjs",
+      "scripts/package-crispbasic-compiler.mjs",
+      "test/crispbasic-integration",
+      "test/crispbasic-wasm/cad-physics.test.mjs",
+      "test/crispbasic-cad-clock.test.mjs",
+      "scripts/lib/crispbasic-cad-fixture.mjs",
+      "scripts/lib/crispbasic-circuit-fixture.mjs",
+      "overlay/scratch-gui/static/cad-sdk",
+      "overlay/scratch-gui/static/circuit-cad",
+      "package.json",
+      "package-lock.json",
+      "vendor-pins.json",
+      "crispbasic-compiler.lock.json"
+    ]
+  },
+  "packageChecks": [
+    {
+      "command": "npm run package:crispbasic:check",
+      "exitCode": 0,
+      "manifestSha256": "bcebf7cd844a6d7a954c2dfadd3fe2f97d17fab11628e64e1f015b5054c46168"
+    },
+    {
+      "command": "npm run package:crispbasic:compiler:check",
+      "exitCode": 0,
+      "manifestSha256": "82ebb38fca637f1bc53c32cdd99219cab4faddf1727721b28799cec49bb9ba70"
+    }
+  ],
+  "adjacentOwnership": {
+    "claimPullRequest": "https://github.com/CrispStrobe/brickwright/pull/2043",
+    "branch": "fix/crispbasic-output-boundary",
+    "scope": "Exclude unrelated Arduboy source mismatch JSX from the focused BASIC rendering harness. No duplicate fix included here."
+  },
+  "browserPageAssertionsExecuted": false,
+  "productionBundleBuilt": false,
+  "deployed": false
+}

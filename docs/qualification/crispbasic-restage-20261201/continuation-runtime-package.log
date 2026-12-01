@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> package:crispbasic:check
+> node scripts/package-crispbasic.mjs --check
+
+CrispBASIC verified: 40 assets in /tmp/crispbasic-downstream-continuation/packages/scratch-gui/static/crispbasic

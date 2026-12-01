@@ -81,7 +81,7 @@ function initialRenderBindings (editor, source = generated) {
     const body = start + '    render() {'.length;
     const end = source.indexOf('        return <main>', body);
     assert.ok(start >= 0 && end > body, 'the actual generated render initializer must be present');
-    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*basicInBrowser \?/,
+    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*\(basicInBrowser \|\| basicProfile\?\.inApp\) \?/,
         'the extracted BASIC Run control must still read the guest-profile binding');
     assert.match(source.slice(end), /\{showBasicVdu \? \(/,
         'the extracted output must still read the actual VDU visibility binding');
@@ -89,6 +89,35 @@ function initialRenderBindings (editor, source = generated) {
     // profile expression or requiring a JSX compiler in this Node-only gate.
     return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, basicMicrobitSource, showBasicVdu};').call(editor);
 }
+
+test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {
+    const output = generated.slice(generated.indexOf('        return <main>'));
+    assert.match(output, /showBasicVdu/);
+    assert.match(output, /bw-crispbasic-input-form/);
+    assert.match(output, /bw-crispbasic-diagnostic/);
+    assert.match(output, /this\.state\.output != null/);
+    assert.doesNotMatch(output, /arduboySourceMismatch|bw-code-source-target-mismatch/);
+});
+
+test('unmount aborts both source-owned library operations in the generated BASIC shell', () => {
+    const editor = shell();
+    const libraryBuild = new AbortController();
+    const libraryRun = new AbortController();
+    editor._libraryBuild = libraryBuild;
+    editor._libraryProgramRun = libraryRun;
+    const window = globalThis.window;
+    try {
+        globalThis.window = new EventTarget();
+        editor.componentWillUnmount();
+        assert.equal(libraryBuild.signal.aborted, true);
+        assert.equal(libraryRun.signal.aborted, true);
+        assert.equal(editor._libraryBuild, null);
+        assert.equal(editor._libraryProgramRun, null);
+    } finally {
+        if (window === undefined) delete globalThis.window;
+        else globalThis.window = window;
+    }
+});
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
     const editor = shell();

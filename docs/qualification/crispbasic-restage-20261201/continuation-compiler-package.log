@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> package:crispbasic:compiler:check
+> node scripts/package-crispbasic-compiler.mjs --check
+
+Verified 11 C99 compiler assets at f4307b7a44b7e0ec54f5dd2de6c245ded030c56c.

@@ -1,0 +1,204 @@
+✔ packaging produces a complete relocatable payload and a deterministic byte manifest (613.600658ms)
+✔ check rejects a missing payload without creating it (343.513166ms)
+✔ check rejects a tampered asset and repackaging repairs it (478.436874ms)
+✔ unexpected stale assets are rejected and removed by complete replacement (471.742788ms)
+✔ a changed host source refuses stale compiled artifacts before replacing an existing payload (240.281465ms)
+✔ a changed shared native patcher also invalidates the WASM build (147.095867ms)
+✔ packaging rejects a corrupt generated JavaScript module (62.614805ms)
+✔ packaging rejects a corrupt WASM binary (65.072013ms)
+✔ packaging rejects a corrupt BBCSDL licence (102.866543ms)
+✔ packaging rejects a corrupt wasm/licenses/EMSCRIPTEN-LICENSE.txt (75.86174ms)
+✔ packaging requires every distribution notice (77.983074ms)
+✔ packaging rejects an old build without local source provenance (84.328687ms)
+✔ packaging verifies the recorded WASM import surface against the compiled module (74.356774ms)
+✔ packaging rejects an incomplete upstream build record (59.023548ms)
+✔ production evidence binds emitted entry, chunks and exact runtime to the requested commit (150.827492ms)
+✔ production qualification authenticates emitted bytes instead of accepting an unchanged copied manifest (311.851987ms)
+✔ production qualification refuses a stale build identity and a page without the local GUI entry (109.238395ms)
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/crispbasic-board-host.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ BASIC pin writes split one mechanical impulse at exact integer milliseconds (85.841946ms)
+✔ split and whole delays feed identical electrical torque once per CAD boundary (38.1957ms)
+✔ both acquired physical origins survive; BASIC time starts at zero without resets (12.721962ms)
+✔ Stop preserves completed rotor state and acquired power=false (11.422127ms)
+✔ Stop preserves completed rotor state and acquired power=true (25.410405ms)
+✔ Stop settles a hanging CAD step, and its late reply cannot update the next run (68.093738ms)
+✔ invalid CAD time makes the partial delay terminal without publishing bad feedback (10.156093ms)
+✔ invalid CAD joint makes the partial delay terminal without publishing bad feedback (20.250237ms)
+✔ invalid CAD throw makes the partial delay terminal without publishing bad feedback (34.734454ms)
+✔ reset and replacement prevent an old mechanical reply or cleanup from touching a new board owner (32.53523ms)
+✔ cancellation during mechanical feedback defers pin cleanup until the board lease unwinds (22.938345ms)
+✔ CAD acquisition cancellation settles now and releases a late lease exactly once (7.688842ms)
+✔ CAD preparation refuses a different design before acquiring its clock (1.378189ms)
+✔ a legacy CAD lease without paused release is refused and released exactly once (1.169652ms)
+✔ a design changed during acquisition releases its paused world exactly once and preserves the preparation error (1.167619ms)
+✔ the editor Circuit session carries the same CAD lease through run, project edit and cleanup (9.245793ms)
+✔ Stop keeps the board reserved while a submitted CAD step settles and copies its final rotor state (36.033627ms)
+✔ a nonresponsive CAD release is bounded, reports failure and cannot publish a late frame (39.054946ms)
+✔ an invalid final CAD clock fails cleanup without copying impossible rotor feedback (5.900628ms)
+✔ the editor retains its reservation and edit guard until the paused-world handoff finishes (8.866375ms)
+✔ compiler packaging fixture fails closed when Git is absent (16.926653ms)
+✔ compiler packaging fixture fails closed on a real nonzero Git result (10.309025ms)
+✔ default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds (562.803978ms)
+✔ local source overrides and packaged assets must match locked hashes without replacing good assets (293.9374ms)
+✔ mutable revisions are refused before fetching or staging (142.202442ms)
+(node:20) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ blocks -> generated BBC source -> packaged WASM: structured repeat (604.052408ms)
+✔ blocks -> generated BBC source -> packaged WASM: generated counter (262.378301ms)
+✔ real graphics commands reach the existing VDU decoder with fixed expected coordinates (180.496046ms)
+✔ delayed interactive input survives recursive BASIC frames through the app adapter (153.851143ms)
+✔ numbered text keeps original filename and physical editor line on errors (173.098193ms)
+✔ reset cancels blocked input and the same adapter starts a clean real instance (371.058934ms)
+✔ parent deadline stops tight loops and bounded output remains bounded in the GUI view (299.345773ms)
+✔ unsupported source-to-block conversion remains a warning even when full BASIC runs (142.304512ms)
+✔ the UI adapter retains restricted SYS refusal and reports unavailable graphics queries (213.625977ms)
+✔ packaged BASIC drives a real Uno LED and senses its circuit button at explicit simulated time (189.338237ms)
+✔ a fresh circuit run restarts FNmillis while retaining the active board clock and button state (240.455451ms)
+✔ Stop during a real solver delay abandons deferred work and releases the circuit before resolving (174.613279ms)
+✔ circuit time ceilings remain parent-owned even with a BASIC error handler (106.750627ms)
+✔ real solver work exhaustion terminates packaged WASM outside BASIC error handling (145.255241ms)
+✔ Stop-all from a solver observer releases a real BASIC write after the clock call unwinds (106.153548ms)
+✔ a foreign GPIO write cancels blocked BASIC and releases its other pins without overwriting the foreign pin (107.02829ms)
+(node:26) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ portable blocks execute logical polarity and raw normalized digital writes with a fixed trace (456.114468ms)
+✔ portable structured toggle uses the electrical latch with ACTIVE HIGH (189.078824ms)
+✔ portable structured toggle uses the electrical latch with ACTIVE LOW (207.942508ms)
+✔ portable numbered toggle uses the electrical latch with ACTIVE HIGH (336.197474ms)
+✔ portable numbered toggle uses the electrical latch with ACTIVE LOW (164.14472ms)
+✔ portable Boolean operators normalize sensed and numeric truth values before digital writes (387.716952ms)
+✔ a Boolean nested in arithmetic retains its numeric 0/1 value before a digital write (134.581671ms)
+✔ serialized Stage metadata and numeric scalar state reach actual generated pin and timing execution (163.746203ms)
+✔ portable structured delays use integer simulation time and timer reset (155.365607ms)
+✔ portable numbered delays use integer simulation time and timer reset (139.88822ms)
+✔ a generated delay evaluates a simulation reporter once before rounding (143.506692ms)
+✔ dynamic invalid seconds -0.0004 fail at the wait block before advancing time (117.719241ms)
+✔ dynamic invalid seconds 2147483.648 fail at the wait block before advancing time (159.328568ms)
+✔ generated simulation calls require explicit bridge enablement (80.068544ms)
+✔ generated portable calls are refused by To blocks while legacy hardware comments stay inert (5.97647ms)
+✔ generated Uno output and delay drive the real LED with fixed electrical and time anchors (143.635562ms)
+✔ generated toggle inverts the requested latch while the real clamped net keeps reading low (125.919055ms)
+(node:27) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/crispbasic-board-host.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real BASIC drives, reverses, brakes and coasts the saved motor Circuit (1847.380305ms)
+✔ real BASIC drives, reverses, brakes and coasts the saved motor Circuit with exchanged leads (717.456472ms)
+✔ Stop during a real motor delay releases the driver and clock without later motion or requests (212.570733ms)
+✔ an interpreter error with a spinning motor releases its outputs and leaves a reusable clock (180.135635ms)
+(node:33) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ structured reusable pulses preserve GPIO and rounded millisecond timing (876.221436ms)
+✔ structured recursion restores each caller's argument (269.401323ms)
+✔ numbered reusable pulses preserve GPIO and rounded millisecond timing (291.657876ms)
+✔ numbered recursion restores each caller's argument (516.117638ms)
+✔ procedure call arguments retain electrical read order and numeric BBC truth (214.709452ms)
+✔ same-spelled parameters in nested procedures preserve independent locals (334.080507ms)
+✔ generated parameter aliases cannot change an authored global (225.620769ms)
+✔ computed procedure wait preserves out-of-range error for -0.0004 (247.221288ms)
+✔ computed procedure wait preserves out-of-range error for 2147483.648 (197.878095ms)
+✔ the reusable pulse example is executable and reversible (203.846858ms)
+✔ portable robot/math expression preserves real BASIC result: SQR(9) (196.52018ms)
+✔ portable robot/math expression preserves real BASIC result: LN(1) (195.896262ms)
+✔ portable robot/math expression preserves real BASIC result: SIN(RAD(30)) (296.757968ms)
+✔ portable robot/math expression preserves real BASIC result: COS(RAD(60)) (145.206471ms)
+✔ portable robot/math expression preserves real BASIC result: TAN(RAD(45)) (164.154707ms)
+✔ portable robot/math expression preserves real BASIC result: DEG(ASN(1)) (180.367128ms)
+✔ portable robot/math expression preserves real BASIC result: DEG(ACS(1)) (167.499879ms)
+✔ portable robot/math expression preserves real BASIC result: DEG(ATN(1)) (199.373941ms)
+✔ portable robot/math expression preserves real BASIC result: 7 MOD 3 (161.260224ms)
+✔ portable robot/math expression preserves real BASIC result: -7 MOD 3 (162.46015ms)
+✔ portable robot/math expression preserves real BASIC result: 7 MOD -3 (153.166342ms)
+✔ portable robot/math expression preserves real BASIC result: LN(100)/LN(10) (184.500457ms)
+✔ portable PI preserves the interpreter constant without inserting a decimal approximation (145.922139ms)
+✔ portable numeric conversion retains BASIC domain error: SQR(-1) (159.539689ms)
+✔ portable numeric conversion retains BASIC domain error: LN(0) (334.215924ms)
+✔ portable numeric conversion retains BASIC domain error: DEG(ASN(2)) (176.082176ms)
+✔ portable numeric conversion retains BASIC domain error: 7 MOD 0 (194.928457ms)
+✔ ceiling is correct for both signs and samples an electrical operand once (176.449526ms)
+(node:44) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ PYBADGE original and regenerated programs drive independent real circuit pads (1064.249247ms)
+✔ STC15F2K60S2 original and regenerated programs drive independent real circuit pads (832.780413ms)
+(node:177) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ portable round-trip qualification requires a real, valid WASM artifact (22.369498ms)
+✔ structured active-low sensing, latches, control flow and virtual time round-trip exactly (432.312941ms)
+✔ structured canvas movement, color and pen state retain exact binary VDU output (444.726388ms)
+✔ numbered active-low sensing, latches, control flow and virtual time round-trip exactly (285.346026ms)
+✔ numbered canvas movement, color and pen state retain exact binary VDU output (311.574818ms)
+✔ handwritten BASIC numeric truth and generated temporary-name collisions round-trip exactly (219.370195ms)
+✔ handwritten BASIC canvas commands retain exact coordinates and bytes through pseudocode (240.174577ms)
+✔ portable expression round trip: "Aa""BB" (239.907926ms)
+✔ portable expression round trip: "C:\tmp\x" (200.410168ms)
+✔ portable expression round trip: -a (203.095132ms)
+✔ portable expression round trip: ABS(-a) (280.186191ms)
+✔ portable expression round trip: INT(-a/2) (160.329662ms)
+✔ portable expression round trip: FNmillis (173.563981ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1) (186.744133ms)
+✔ portable expression round trip: NOT (FNdigitalRead(2)=1) (158.864924ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1) AND (a>2) (192.036759ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1) OR (a>3) (196.677184ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1)>0 (173.128245ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1)<=0 (146.858709ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1)<>0 (167.146428ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)<0 (227.352785ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)>=0 (421.31127ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)<>0 (190.352457ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)=0 (212.796397ms)
+✔ portable expression round trip: -ABS(FNdigitalRead(2)=1) (206.798438ms)
+✔ portable expression round trip: -(FNdigitalRead(2)=1) (161.107522ms)
+✔ portable expression round trip: 1-FNdigitalRead(2) (146.718715ms)
+✔ portable expression round trip: ABS(-1) (138.883281ms)
+✔ portable expression round trip: INT(-1) (148.933175ms)
+✔ portable expression round trip: FALSE (184.440589ms)
+✔ portable expression round trip: TRUE (160.244236ms)
+✔ portable reader explicitly refuses to erase the read in ABS(FNdigitalRead(2)=1)<0 (86.116122ms)
+✔ portable reader explicitly refuses to erase the read in ABS(FNdigitalRead(2)=1)>=0 (99.850819ms)
+✔ portable reader explicitly refuses to erase the read in (FNdigitalRead(2)=1)>0 (85.644176ms)
+✔ portable reader explicitly refuses to erase the read in (FNdigitalRead(2)=1)<=0 (73.981289ms)
+(node:194) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/src/lib/crispbasic-runner.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:194) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real BASIC moves the saved Scout CAD rover (13047.648279ms)
+(node:194) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real BASIC moves the saved Scout CAD rover with reversed motor leads (11287.283434ms)
+(node:194) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a second BASIC run reacquires the same paused real physics world and starts its own millisecond origin (11150.497095ms)
+(node:194) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/scratch/fc414839d71b/brickwright-restage/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /workspace/scratch/fc414839d71b/brickwright-restage/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Stop after a real actuator command was submitted preserves that final frame without an extra motion step (9387.719394ms)
+ℹ tests 148
+ℹ suites 0
+ℹ pass 148
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 46591.812353

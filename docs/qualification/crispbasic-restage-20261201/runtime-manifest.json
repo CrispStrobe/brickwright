@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "format": "brickwright-crispbasic",
+  "version": "0.1.0-dev.8",
+  "backend": "bbcsdl-wasm",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+  "entries": {
+    "browser": "browser.mjs",
+    "worker": "src/wasm-worker.mjs",
+    "module": "wasm/crispbasic.mjs"
+  },
+  "files": {
+    "LICENSE.txt": {
+      "bytes": 1520,
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+    },
+    "THIRD-PARTY-NOTICES.md": {
+      "bytes": 6642,
+      "sha256": "38ed2a61909c4a9b5cf1c3674b9dc5f16f49e86929e5f5bf1f08e7407c4563c1"
+    },
+    "browser.mjs": {
+      "bytes": 1085,
+      "sha256": "884df737f9fc15474e39d0e75529ebbd70e8100db81ded171c347bf106310e86"
+    },
+    "licenses/BBCSDL-LICENSE.txt": {
+      "bytes": 891,
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+    },
+    "licenses/COMPILER-RT-LICENSE.txt": {
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    "licenses/EMSCRIPTEN-AUTHORS.txt": {
+      "bytes": 28933,
+      "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+    },
+    "licenses/EMSCRIPTEN-LICENSE.txt": {
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    "licenses/LIBC-SOURCE-NOTICES.txt": {
+      "bytes": 44123,
+      "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+    },
+    "licenses/MUSL-COPYRIGHT.txt": {
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    "src/board-target-catalog.mjs": {
+      "bytes": 34187,
+      "sha256": "6f5c35a02f0108789df9ecf9bbf6f716efea4b9e0f6fd42f948040407fe77f0c"
+    },
+    "src/board-targets.mjs": {
+      "bytes": 7053,
+      "sha256": "c4c1fb7fd5b1bd81296cbd5aa1fed74c0d29966a902d65817d2d3a43394dca7d"
+    },
+    "src/cli-simulation.mjs": {
+      "bytes": 2810,
+      "sha256": "46c063c79c3cc9fb69cd4b1f9f9b27d198e3e91ae5fb3144e5f4490288ec0ba1"
+    },
+    "src/compiled-wasm-session.mjs": {
+      "bytes": 21445,
+      "sha256": "cc231c268ac83e019bb6a613f033ad218ea456ebb09c6a326e70a4cd1fe54076"
+    },
+    "src/compiled-wasm-worker.mjs": {
+      "bytes": 4366,
+      "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+    },
+    "src/compiled-wasm.mjs": {
+      "bytes": 33076,
+      "sha256": "d04fa7b62753ffb40d45d8e03c92675017f5a6834f0380bef9ea60942f3d1f37"
+    },
+    "src/compiler-target-catalog.mjs": {
+      "bytes": 5978,
+      "sha256": "0fcb2554da38a1e803d1be886544e8639fc5ba22743d72670b79caebcecd554c"
+    },
+    "src/compiler/compact-platforms.mjs": {
+      "bytes": 11752,
+      "sha256": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9"
+    },
+    "src/compiler/compact.mjs": {
+      "bytes": 26449,
+      "sha256": "0941161d451e0e7861b3494399e802697d5683b966e6fe97e8c215acc550c0a0"
+    },
+    "src/compiler/extended-platforms.mjs": {
+      "bytes": 8475,
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+    },
+    "src/compiler/freestanding-platforms.mjs": {
+      "bytes": 3263,
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    "src/compiler/index.mjs": {
+      "bytes": 119849,
+      "sha256": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0"
+    },
+    "src/compiler/platform.mjs": {
+      "bytes": 12103,
+      "sha256": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14"
+    },
+    "src/compiler/runtime.mjs": {
+      "bytes": 57788,
+      "sha256": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92"
+    },
+    "src/compiler/sdk-boards.json": {
+      "bytes": 8125,
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    },
+    "src/compiler/sdk-platform.mjs": {
+      "bytes": 4306,
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    "src/detokenize.mjs": {
+      "bytes": 7358,
+      "sha256": "e6ddb4c096df9039f361c4893da36b9784496851c792cfa1e2b56aa4c9d808de"
+    },
+    "src/file-source.mjs": {
+      "bytes": 2267,
+      "sha256": "57afeb292687aafb655a5b1ab520e00c5db075daffb0132d509b3ed80771d4b7"
+    },
+    "src/graphics-protocol.mjs": {
+      "bytes": 1408,
+      "sha256": "5c78418c1c945b3a7797e1b53422a082117fb7f1ecc3a7577830ed1818858882"
+    },
+    "src/sdl-stream.mjs": {
+      "bytes": 19445,
+      "sha256": "081ca012203a022fe7863a384c0fb22339e37f7f29dc064d8a8b772bfb942f8e"
+    },
+    "src/simulation-host.mjs": {
+      "bytes": 7912,
+      "sha256": "fd797c59a0339ac2c9ed413f9c88845127d7dc0dc3617886c0c299214f374090"
+    },
+    "src/simulation-protocol.mjs": {
+      "bytes": 3106,
+      "sha256": "e6e2c83925be7fa05b0b612af403776bd31b38fa8ec53a58058c463fad7c3929"
+    },
+    "src/source.mjs": {
+      "bytes": 6903,
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    "src/wasm-capabilities.mjs": {
+      "bytes": 1337,
+      "sha256": "8fba7f9f6f9fc7411d9fe0d73c792b270274e10166ab68dae39157db96c57da6"
+    },
+    "src/wasm-session.mjs": {
+      "bytes": 23917,
+      "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b"
+    },
+    "src/wasm-worker.mjs": {
+      "bytes": 10218,
+      "sha256": "46ad82ccacec126ad17ab196f2a5aa2688031d33e29afb346ebb3dc1cd6f675c"
+    },
+    "upstream.lock.json": {
+      "bytes": 2407,
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+    },
+    "wasm/build.json": {
+      "bytes": 7074,
+      "sha256": "31cabcee6565c5cc6bac213d78e71d62841fefce9aeaaa812c3f59f0a3d94db2"
+    },
+    "wasm/crispbasic.mjs": {
+      "bytes": 43977,
+      "sha256": "66bc29cf09a830d0b2731243d3345c4ee10a4030a6c0167ae0581b27cace5f92"
+    },
+    "wasm/crispbasic.wasm": {
+      "bytes": 216550,
+      "sha256": "0a6a56cde38da0287d677aaa2f0beddc7c6cd938a5a56b34683b88f6e7e81031"
+    },
+    "wasm/toolchain.lock.json": {
+      "bytes": 1411,
+      "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+    }
+  }
+}
