@@ -3,6 +3,15 @@
 Brickwright (this repo) is BSD-3-Clause (see LICENSE). It bundles the
 following third-party software under their own licenses.
 
+## Amsterdam Compiler Kit EM console interpreter
+
+The ACK EM22, EM24, and EM44 console runner bundles an ACK interpreter from
+revision `919090f403c49f2df89ef40c3eafe16fbccf7ced` with Brickwright's console
+patch. Its source pin and asset digests are recorded in
+`overlay/scratch-gui/static/ack-em22/manifest.json`. The same directory includes
+the ACK copyright and license in `ACK-Copyright.txt`.
+Source repository: https://github.com/CrispStrobe/ack
+
 ## JavaScript / the frozen Scratch stack
 
 Brickwright is built on a frozen fork of **scratchfoundation/scratch-gui

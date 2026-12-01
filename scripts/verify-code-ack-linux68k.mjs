@@ -36,8 +36,10 @@ try {
             await page.getByTestId('bw-code-examples-trigger').click();
             await picker.getByTestId('bw-catalog-search').fill(title);
             await picker.getByRole('button', {name: title, exact: true}).click();
-            const id = language + '-ack-in-app-linux68k-retro-console-' + lesson;
-            await picker.getByTestId('bw-catalog-variant').and(page.getByTitle(id, {exact: true})).click();
+            if (language !== 'algol68') {
+                const id = language + '-ack-in-app-linux68k-retro-console-' + lesson;
+                await picker.getByTestId('bw-catalog-variant').and(page.getByTitle(id, {exact: true})).click();
+            }
             await picker.waitFor({state: 'hidden'});
             await run.click();
             await terminal.filter({hasText: output}).waitFor();
