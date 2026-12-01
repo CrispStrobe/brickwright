@@ -7,9 +7,11 @@ See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
 [EM22 execution tests](../test/ack-em22-console.test.mjs).
 
 The local build used Emscripten 4.0.23 and the completed native staging
-tree from the same ACK commit. All 148 upstream fixture pairs emitted
-artifacts at `-O0`. The [compilation receipt](receipts/ack-main-20261201-compile.json)
-records the package digest and a hash for each artifact.
+tree from the same ACK commit. One upstream fixture for each of the 148
+pairs emitted an artifact at both optimization levels. The receipts
+record the package digest and the hash for each artifact.
+[`-O0` receipt](receipts/ack-main-20261201-compile.json)
+[`-O1` receipt](receipts/ack-main-20261201-compile-o1.json)
 
 ## ACK candidates
 
@@ -19,9 +21,8 @@ Brickwright has 56 Run pairs, including four generic 8052 routes, four
 PDP-11 UNIX V7 routes, and 16 in-app EM console routes. Another 28 pairs are
 download-only, and 64 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
-The remaining candidates need
-the wider compiler package, matching execution support, or both. BASIC in
-this table means ACK BASIC.
+The remaining candidates need Code editor routes and matching execution
+support for Run. BASIC in this table means ACK BASIC.
 
 | Compiler target | Run profiles | Download profiles added | Other candidates |
 | --- | --- | --- | --- |
@@ -87,13 +88,12 @@ Code, run in a worker and offer the produced binary for download.
 
 | Repository | Observed ref |
 | --- | --- |
-| ACK main | `ce51d6d67f7ae8f6577af817225016843c495955` |
-| ACK #68 candidate | `dcd315fa89833e6e5ff27c50e789e87a4f137667` |
+| ACK main and packaged compiler | `919090f403c49f2df89ef40c3eafe16fbccf7ced` |
 | Cowgol main | `f140190f84062ab074ce036d55dd4f0ba8db9996` |
 | CrispBASIC main | `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` |
 | bw-board master | `ac2ebc328e238042ae110229eab4a1dbcac4400c` |
 | bw-circuit-ui master | `a1f737d362e90371f43415544d0c44de6038e01c` |
 
-The ACK and board runtime pins remain the previously qualified packages.
+The board runtime pins remain the previously qualified packages.
 Cowgol's direct application compiler uses the main SHA above. The
 validated packaged Cowgol host was byte-identical to that main.
