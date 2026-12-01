@@ -77,11 +77,14 @@ export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
+// The packaged toolchain has to initialize its virtual filesystem before the first stage.
+const packagedCompileTimeoutMs = 90000;
+
 const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('static/ack-wasm-cpm/ack.mjs',
     globalThis.document?.baseURI || globalThis.location?.href).href);
 
 export async function compileAck (source, route, options = {}) {
-    const {fetcher = globalThis.fetch, url = endpoint, signal, loadCompiler = loadPackagedCompiler} = options;
+    const {fetcher = globalThis.fetch, url = endpoint, signal, onProgress, loadCompiler = loadPackagedCompiler} = options;
     const expected = route && ackRouteFor(route.lang, route.device, route.platform);
     if (!expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
@@ -94,12 +97,12 @@ export async function compileAck (source, route, options = {}) {
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
-        const compiler = createCompiler();
+        const compiler = createCompiler({timeoutMs: packagedCompileTimeoutMs});
         try {
             const entry = `main.${metaFor(expected.lang).suffix}`;
             const output = `program.${format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
-                output, optimize: 1, ...(ackWasmSupportsTargets && {target: platform})}, {signal});
+                output, optimize: 1, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
             const {artifact} = result;
             if (result.language !== language || result.filename !== output ||
                 (ackWasmSupportsTargets && result.target !== platform) ||

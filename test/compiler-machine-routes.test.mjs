@@ -10,6 +10,35 @@ import {compilerMatrix} from '../overlay/scratch-gui/src/lib/bw-matrix/compiler-
 import {createCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
+test('packaged ACK gets a bounded initialization budget and forwards progress and cancellation', async () => {
+    const route = ackRouteFor('c', 'z80', 'cpm');
+    const signal = new AbortController().signal;
+    const artifact = Uint8Array.of(0xc9);
+    const events = [];
+    let disposed = false;
+    const progress = {event: 'start', stage: '/ack/lib/ack/cpp.ansi', index: 0};
+    const bytes = await compileAck('int main(void) { return 0; }', route, {
+        signal,
+        onProgress: event => events.push(event),
+        fetcher: () => assert.fail('packaged compilation is offline'),
+        loadCompiler: async () => ({createCompiler: ({timeoutMs}) => {
+            assert.equal(timeoutMs, 90000);
+            return {
+                compile: async (request, options) => {
+                    assert.equal(request.target, 'cpm');
+                    assert.equal(options.signal, signal);
+                    options.onProgress(progress);
+                    return {target: 'cpm', filename: 'program.com', language: 'c', artifact};
+                },
+                dispose: () => { disposed = true; }
+            };
+        }})
+    });
+    assert.equal(bytes, artifact);
+    assert.deepEqual(events, [progress]);
+    assert.equal(disposed, true);
+});
+
 test('ACK requests identify language and ABI and run exact bytes in their matching guest', async () => {
     for (const [device, platform, cpu, abi, kind] of [
         ['i8086', 'msdos86', 'i8086', 'dos', 'i8086'], ['z80', 'cpm', 'i8080', 'cpm', 'z80']
