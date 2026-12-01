@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACK i51 compiler</title>
+<style>
+  :root { --bg: #fff; --fg: #1b1b1b; --muted: #666; --line: #ccc; --ok: #17702a; --bad: #a3141b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #161616; --fg: #e8e8e8; --muted: #999; --line: #444; --ok: #6fd383; --bad: #ff7b7b; } }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 60rem; padding: 1rem 16px; }
+  textarea, pre { box-sizing: border-box; width: 100%; font: 13px/1.35 ui-monospace, monospace; border: 1px solid var(--line); background: transparent; color: inherit; padding: .5rem; }
+  textarea { height: 18rem; }
+  pre { max-height: 16rem; overflow: auto; white-space: pre-wrap; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); } small { color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>ACK for 8051 in the browser</h1>
+<p><small>The Amsterdam Compiler Kit driver and stages as WebAssembly (I51-PLAN M5.4). Nothing leaves the page.</small></p>
+<div class="row">
+  <label>Platform <select id="platform">
+    <option>stc12</option><option>stc15</option><option>stc15w</option><option>stc89</option><option>mcs51</option><option>z80bench</option>
+  </select></label>
+  <label>Language <select id="language">
+    <option value="c">C</option><option value="pascal">Pascal</option><option value="modula2">Modula-2</option><option value="basic">BASIC</option>
+  </select></label>
+  <label>Defines <input id="defines" value="DELAY=100" size="16"></label>
+  <button id="compile" disabled>Loading…</button>
+  <button id="cancel" disabled>Cancel</button>
+</div>
+<textarea id="source" spellcheck="false"></textarea>
+<p id="status"></p>
+<pre id="output"></pre>
+<script type="module">
+import {createCompiler} from './ack-i51.mjs';
+const $ = id => document.getElementById(id);
+let compiler, active;
+function definesFromText(text) {
+  return Object.fromEntries(text.split(',').map(part => part.trim()).filter(Boolean).map(part => {
+    const at = part.indexOf('=');
+    return at < 0 ? [part, true] : [part.slice(0, at).trim(), part.slice(at + 1).trim()];
+  }));
+}
+async function run() {
+  $('compile').disabled = true;
+  $('cancel').disabled = false;
+  $('status').className = '';
+  $('status').textContent = 'Compiling…';
+  active = new AbortController();
+  const started = performance.now();
+  try {
+    const result = await compiler.compile({source: $('source').value,
+      language: $('language').value, platform: $('platform').value,
+      defines: definesFromText($('defines').value)}, {signal: active.signal});
+    const ms = Math.round(performance.now() - started);
+    $('status').className = result.success ? 'ok' : 'bad';
+    $('status').textContent = result.success ? `${result.filename}: ${result.bytes} bytes in ${ms} ms` : `Failed (${ms} ms)`;
+    $('output').textContent = result.success
+      ? (result.hex || `(binary image, base64)\n${result.base64}`) + (result.log ? '\n' + result.log : '')
+      : result.errors.map(error => `line ${error.line}: ${error.message}`).join('\n') + '\n\n' + result.log;
+  } catch (error) {
+    $('status').className = 'bad';
+    $('status').textContent = error.message || String(error);
+    $('output').textContent = error.code || '';
+  } finally {
+    active = null;
+    $('compile').disabled = false;
+    $('cancel').disabled = true;
+  }
+}
+$('compile').onclick = run;
+$('cancel').onclick = () => active?.abort();
+window.addEventListener('pagehide', () => compiler?.dispose());
+try {
+  const response = await fetch(new URL('./i51-blink.c', import.meta.url));
+  if (!response.ok) throw new Error('Cannot load the blink example');
+  $('source').value = await response.text();
+  compiler = await createCompiler();
+  if (!compiler.platforms.length) throw new Error('This package has no i51 or z80bench targets');
+  $('platform').replaceChildren(...compiler.platforms.map(platform => new Option(platform, platform)));
+  const names = {c: 'C', pascal: 'Pascal', modula2: 'Modula-2', basic: 'BASIC', fortran: 'Fortran', occam: 'Occam'};
+  $('language').replaceChildren(...compiler.languages.map(language => new Option(names[language], language)));
+  // Public scripted entry point delegates directly, preserving source snapshots.
+  window.ackCompile = (request, options) => compiler.compile(request, options);
+  $('compile').disabled = false;
+  $('compile').textContent = 'Compile';
+  $('status').textContent = 'Ready. Paste source for the selected language, then compile.';
+} catch (error) {
+  compiler?.dispose();
+  $('status').className = 'bad';
+  $('status').textContent = error.message || String(error);
+}
+</script>
+</body>
+</html>
