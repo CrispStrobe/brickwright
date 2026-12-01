@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 
 export const SCHEMA_VERSION = 1;
 export const CONTRACT_SOURCES = Object.freeze({
-    'bw-board': 'd9f73c1207f9d9c16d2d10a9f4175e88a2068b8e',
+    'bw-board': '85a8a1a0f9041c47e5e8bdc99f825377bd34696c',
     'bw-circuit-ui': 'a1f737d362e90371f43415544d0c44de6038e01c'
 });
 export const THERMAL_PROFILE = Object.freeze({volts: .02585, celsius: 26.826793442075882});

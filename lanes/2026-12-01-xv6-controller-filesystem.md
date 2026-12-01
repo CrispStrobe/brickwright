@@ -17,3 +17,9 @@ downloaded only the reviewed boot disk, and the fresh shell read the file back.
 The runner also refused saving before the shell prompt and after disposal.
 Seventy-three focused app tests passed. This probe uses the Board #824
 candidate. The app pin update and exact-head hosted qualification are pending.
+
+Board #824 merged at 85a8a1a0f9041c47e5e8bdc99f825377bd34696c. Re-ran the
+rendered save/reopen with that exact checkout. All 79 focused app controls
+passed, including the ROM's recorded source ancestry. The dependency locks,
+static provenance, package notices and generated Board records were refreshed.
+Hosted app qualification remains open.

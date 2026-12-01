@@ -10,8 +10,8 @@
     "vendoredAs": "i8086-bios.asm",
     "license": "MIT",
     "sha256": "c9cbc1fb86c24d97d7f5c679c85b03df6024d62c33ae6931c2df3ce69fd02a35",
-    "sha": "d9f73c1207f9d9c16d2d10a9f4175e88a2068b8e",
-    "date": "2026-12-01",
+    "sha": "de39245b0f74ade850e05efb93867c700646b57b",
+    "date": "2026-09-08",
     "lastTouchedBy": {
       "sha": "de39245b0f74ade850e05efb93867c700646b57b",
       "subject": "Add explicit unbuffered BIOS build and reproducible wired POST diagnostics",
@@ -22,7 +22,7 @@
     "path": "node_modules/bw-board/src/i8086-asm.js",
     "sha256": "3270c33885fbb6524ceaa727a1600570fe974e0bb4bc3488d1ecda894fdb0841"
   },
-  "pinAtBuild": "d9f73c1207f9d9c16d2d10a9f4175e88a2068b8e",
+  "pinAtBuild": "85a8a1a0f9041c47e5e8bdc99f825377bd34696c",
   "ancestorOfPinAtBuild": true,
   "behindPinBy": 0
 }
