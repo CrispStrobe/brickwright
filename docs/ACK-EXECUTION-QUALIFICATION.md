@@ -1,9 +1,11 @@
 # ACK execution in Brickwright
 
-The qualified compiler for this pass is the packaged ACK PR #63 artifact from
-`68e4084addf1bed99f559ac32c9795af71c4927a`. The package manifest lists what can
-compile. Brickwright's Run profiles also require a compatible machine loader
-and witnessed guest output.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-ac29fdc5988477925998cc3a63ad9b5840137f14)
+for `ac29fdc5988477925998cc3a63ad9b5840137f14`. The build receipt identifies
+the reused compiler and runner binaries and the source-bound decoder update.
+The package manifest lists supported compilation targets and languages.
+Brickwright exposes Run profiles for combinations verified with the production
+machine loaders and guest emulators.
 
 ## Runnable profiles
 
@@ -36,7 +38,7 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
 | `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
-| `em22`, `emvm` | An ACK EM bytecode interpreter integrated into the app. |
+| `em22`, `em24`, `em44`, `emvm` | An ACK EM bytecode interpreter integrated into the app. |
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
