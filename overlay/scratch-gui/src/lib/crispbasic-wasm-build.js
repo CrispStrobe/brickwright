@@ -2,6 +2,16 @@
 import {remoteToolchainsAllowed} from './distribution-policy.js';
 
 export const CRISPBASIC_WASM_TARGETS = ['wasm32-wasi', 'wasm32-brickwright'];
+export const CRISPBASIC_WASM_RUNS = Object.freeze([
+    {target: 'wasm32-wasi', id: 'bw-crispbasic-wasm-build-run', label: 'Build Wasm and run in SDL',
+        german: 'Wasm bauen und in SDL ausführen'},
+    {target: 'wasm32-brickwright', id: 'bw-crispbasic-wasm-circuit', label: 'Build Wasm and run on Arduino Uno circuit',
+        german: 'Wasm auf Arduino-Uno-Schaltung ausführen'}
+]);
+
+export const crispBasicWasmRunAvailable = () => crispBasicWasmBuildAvailable() &&
+    globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
+
 const MAX_ARTIFACT_BYTES = 2 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 128 * 1024;
 let endpoint;

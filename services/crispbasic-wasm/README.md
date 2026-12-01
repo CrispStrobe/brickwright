@@ -32,7 +32,11 @@ time, accepts at most 128 KiB of BASIC, and returns at most 2 MiB of Wasm.
 Build requests carry no application credentials. The caller verifies the
 source hash, artifact hash, and Wasm declarations before using the result.
 
-The Brickwright I/O download can contain typed GPIO imports. Controller
-execution of that ABI with a circuit or logical board is a separate
-qualification step. The service builds the compiled BASIC subset supported
-by the pinned frontend.
+Build Wasm and run on Arduino Uno circuit uses the Brickwright I/O ABI.
+Keep the Code machine on Scratch stage and load a circuit with exactly one
+Uno. The Button Counter circuit uses button D2 and LED D13. In the SDL
+profile, the example “Light an LED with an Uno button” reads that button
+and drives the LED through the Circuit simulator. Output uses the VDU
+preview in Controller Widgets. Stop releases the Circuit clock and pins.
+The service builds the compiled BASIC subset supported by the pinned
+frontend.

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+import {crispBasicWasmRunAvailable} from './crispbasic-wasm-build.js';
+
 const lessons = [
     {
         id: 'greeting', title: {en: 'A first message', de: 'Eine erste Nachricht'},
@@ -293,6 +295,17 @@ MOVE 290,210
 DRAW 80+N%,340
 NEXT N%
 END`), null, 'stage', {profile: 'crispbasic-sdl'}),
+    ...(crispBasicWasmRunAvailable() ? [entry({
+        id: 'uno-button-wasm', title: {en: 'Light an LED with an Uno button', de: 'Eine LED mit einem Uno-Taster einschalten'},
+        description: {en: 'Use an Arduino Uno circuit with the button on D2 and LED on D13.',
+            de: 'Verwende eine Arduino-Uno-Schaltung mit Taster an D2 und LED an D13.'}
+    }, 'basic', `REM Load the Arduino Uno version of the Button Counter circuit.
+PROCpinMode(2,"input-pullup")
+PROCpinMode(13,"output")
+REPEAT
+  PROCdigitalWrite(13,1-FNdigitalRead(2))
+  PROCdelay(50)
+UNTIL FALSE`, null, 'stage', {profile: 'crispbasic-sdl', runProfile: 'bw-crispbasic-wasm-circuit'})] : []),
     ...cpcBasicLessons.map(example => entry(example, 'basic', numbered(example.source + '\nEND'),
         null, 'stage', {profile: 'cpcbasic'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),

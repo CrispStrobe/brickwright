@@ -113,12 +113,17 @@ try {
             if (request.url() === compiler && request.method() === 'POST') requests++;
         });
         await page.getByTestId('bw-code-primary-run-options').selectOption('bw-crispbasic-wasm-build-run');
+        const oldViewer = await page.getByTestId('bw-controller-code-display').getAttribute('src');
         const [response] = await Promise.all([
             page.waitForResponse(item => item.url() === compiler && item.request().method() === 'POST'),
             page.getByTestId('bw-crispbasic-wasm-build-run').click()
         ]);
         if (!response.ok()) throw new Error(await response.text().catch(() => response.statusText()));
         const artifact = await response.body();
+        await page.waitForFunction(previous => {
+            const src = document.querySelector('[data-testid="bw-controller-code-display"]')?.getAttribute('src');
+            return src && src !== previous;
+        }, oldViewer);
         const compiled = page.getByTestId('bw-controller-code-display').contentFrame();
         await compiled.getByRole('status').getByText(/Finished \(exit 0\)/i).waitFor({timeout: 20000});
         await expectPalette(compiled.locator('canvas'), ['255,0,0', '0,255,0', '0,0,255']);
@@ -138,6 +143,48 @@ try {
         assert.ok(WebAssembly.Module.imports(module).some(item => item.module === 'crispbasic'));
         assert.equal(requests, 2);
         console.log('Edited BASIC built into WASI, rendered in the Controller widget and downloaded byte-for-byte; GPIO export declares the CrispBASIC ABI.');
+
+        const bench = JSON.parse(await readFile(new URL('../overlay/scratch-gui/examples/05-counter/circuit-flat.arduino-uno.json',
+            import.meta.url), 'utf8'));
+        const circuitTab = page.getByRole('tab', {name: 'Circuit', exact: true});
+        await circuitTab.click();
+        await page.waitForFunction(() => Boolean(window.__circuit?.board));
+        await page.evaluate(data => new Promise((resolve, reject) => {
+            window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {data, onLoaded: resolve, onError: reject}}));
+        }), bench);
+        await page.getByRole('tab', {name: 'Code', exact: true}).click();
+        await page.getByTestId('bw-code-examples-trigger').click();
+        await page.getByTestId('bw-code-examples-picker').getByRole('button',
+            {name: 'Light an LED with an Uno button', exact: true}).click();
+        await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent.includes('FNdigitalRead(2)'));
+        await page.getByTestId('bw-code-primary-run-options').selectOption('bw-crispbasic-wasm-circuit');
+        const start = () => page.getByTestId('bw-crispbasic-wasm-circuit').click();
+        const driving = () => page.waitForFunction(() =>
+            window.__circuit?.board?.getPinStates().some(pin => pin.mode === 'pushpull'));
+        const released = () => page.waitForFunction(() =>
+            window.__circuit?.board?.getPinStates().every(pin => pin.mode === 'input'));
+        await start();
+        await driving();
+        await page.evaluate(() => window.__circuit.board.setControl('BTN_button', 1));
+        await page.waitForFunction(() => window.__circuit.board.ledBrightness('LED_led1') > 0.02);
+        await page.evaluate(() => window.__circuit.board.setControl('BTN_button', 0));
+        await page.waitForFunction(() => window.__circuit.board.ledBrightness('LED_led1') < 0.01);
+        await page.getByTestId('bw-code-stop').click();
+        await released();
+        await start();
+        await driving();
+        await page.evaluate(() => {
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-device-id', value: 'pico'}}));
+        });
+        await released();
+        const circuitWorkers = () => page.workers().filter(worker => worker.url().endsWith('circuit-worker.mjs'));
+        const deadline = Date.now() + 3000;
+        while (circuitWorkers().length && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        assert.equal(circuitWorkers().length, 0);
+        console.log('Compiled BASIC read a real Uno button, drove the LED, and released pins on Stop and target invalidation.');
+
     }
 
     await selectCodeLanguage(page, '🧩 Pseudo');

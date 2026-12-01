@@ -171,8 +171,11 @@ and CPCBasic smoke tests green.
 [CrispBASIC Wasm compiler service](../services/crispbasic-wasm/README.md)
 builds edited source to WASI or Brickwright I/O. The SDL profile can run the
 WASI result in Controller Widgets and download the same bytes. Work still
-open includes a bundled compiler, the GPIO host binding, and qualification in
-the target WebViews. Keep the existing compiled file import in the test
+open includes a bundled compiler and qualification in the target WebViews.
+The first GPIO binding uses the existing Circuit clock lease and requires an
+Arduino Uno circuit. The run menu qualifies button input on D2 and LED
+output on D13 in the production Chromium bundle. Stop and target changes
+release pins and terminate the application worker. Keep the existing compiled file import in the test
 coverage, including when a compiler service is unavailable.
 The Brickwright Chromium test exercises edited source against the real linker,
 checks the RGB palette inside the Controller widget and compares the WASI

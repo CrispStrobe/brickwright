@@ -10,6 +10,9 @@ import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {pythonCodeProfiles} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
+import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_TARGETS,
+    CRISPBASIC_WASM_RUNS} from '../crispbasic-wasm-build.js';
+
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
 
@@ -96,6 +99,12 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
+    if (!device && crispBasicWasmBuildAvailable()) {
+        for (const id of CRISPBASIC_WASM_TARGETS) rows.push(run(id, `CrispBASIC · ${id}`, 'export'));
+        for (const route of CRISPBASIC_WASM_RUNS) {
+            rows.push(run(route.id, route.label, 'browser', Boolean(crispBasicWasmRunAvailable())));
+        }
+    }
     return rows;
 };
 
