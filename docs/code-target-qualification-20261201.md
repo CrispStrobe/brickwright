@@ -92,6 +92,9 @@ nested parallelism.
 The Chromium gate covers eight live Code runs, executes each downloaded
 .COM, verifies terminal cleanup on machine changes, and checks that Stop
 cancels a held compiler startup before it launches a guest.
+The same eight routes produced the expected Controller output in a
+visible macOS WKWebView. A hidden view attached the guest but received
+zero animation frames, so it could not qualify guest execution.
 [Live gate](../scripts/verify-code-ack-retro-frontends.mjs)
 
 The Linux 68K probe passed both Fortran and both Occam fixtures at both
@@ -134,10 +137,15 @@ packages. Cowgol's direct application compiler still uses
 ### Supplier intake gates
 
 - Cowgol #35 adopts its own Z80 assembler for the portable CP/M path.
-  Stage the package from the Cowgol fork with its license and hash inventory.
-  Compile the ten existing Cowgol console lessons on both CP/M profiles,
-  execute the actual .COM files, and verify offline Code Run and Download
-  for each profile before replacing the packaged compiler.
+  The hosted candidate archive identifies source `ae95b0c702827d3e8763db27376296a03691f096`
+  and SHA-256 `31ec1113859c05c8ea263b25d7072de7cf193fbbd29524f2a7a5e4287a1c849f`.
+  All 31 payload hashes matched. The upstream compiler API built the ten
+  existing Brickwright gallery programs on both CP/M profiles with the
+  owned assemblers. All 20 .COM files terminated with the expected console
+  text in the Brickwright CP/M emulator. Adapt Brickwright's worker to the
+  supplier API and verified manifest, preserve cancellation and notices,
+  and pass offline Code Run and Download on both profiles before replacing
+  the bundled package.
 - CrispBASIC #30 adds compiled structures, scoped error handling and
   additional control flow. Stage the compiler and runtime from the same
   upstream revision. Run a structure, error-handler and GOSUB fixture
