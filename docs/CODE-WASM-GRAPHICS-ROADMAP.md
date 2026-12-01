@@ -304,20 +304,21 @@ and two-optimization-level checks. See
 
 The compact `emvm` target has four qualified Scratch stage profiles. Code
 runs integer EM bytecode in a worker and streams output to Controller.
-For standard `em22`, the full `util/int` interpreter now has a native and
-Node/Wasm proof from [ACK #98](https://github.com/CrispStrobe/ack/pull/98).
+For standard `em22`, [ACK #68](https://github.com/CrispStrobe/ack/pull/68)
+merged a fuller loader fix to ACK main `919090f403c49f2df89ef40c3eafe16fbccf7ced`.
 The original loader rejected `inf` in the linked C and BASIC runtimes.
-With the loader fix, all four console listings ran and the new float
-fixture verified signed infinity and quiet NaN storage plus finite
-arithmetic at `-O0` and `-O1`. Standard EM22 remains download-only in Code.
-Complete these steps before offering its Run profile:
+Using that merged interpreter, both the native executable and fresh Chromium
+workers ran the four console listings. The float fixture checked signed
+infinity and quiet NaN storage plus finite arithmetic at `-O0` and `-O1`.
+The local Wasm stage was built from ACK's generated recipes. The hosted
+successor package and its receipts are a separate input to Code integration.
+Standard EM22 remains download-only in Code. Complete these steps before
+offering its Run profile:
 
-1. Build the pinned `util/int` source with the ACK-generated includes and
-   EM-data tables. Generate `DoCases` and `PrCases` with
-   `util/int/switch/{mkiswitch,mkswitch}.c` and `etc/ip_spec.t`. Generate
-   warning and trap fragments with `M.warn_h`, `M.warn_msg` and
-   `M.trap_msg` from `doc/int/appA` and `etc/traps`. Compile host and Wasm
-   builds with signed `char` and explicit definitions for host flags.
+1. Intake the pinned ACK successor package and verify its compiler and
+   `stage-em-int` asset hashes. Compare the full target catalog with the
+   current package, verify the V7 runtime includes the signal fix, and rerun
+   its Code and guest qualification after removing the temporary overlay.
 2. Run fixtures from a fresh Wasm worker instance with bounded output,
    memory, and deadline. Initialize only the app-owned image and scratch
    files. Define the supported console and monitor calls explicitly and
