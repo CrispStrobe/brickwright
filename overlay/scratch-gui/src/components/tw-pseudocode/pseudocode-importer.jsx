@@ -7758,6 +7758,11 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    choosePdp11Disk () {
+        this._pdp11DiskRequest = {selection: this._codeRunRoute, buffers: this.state.buffers};
+        this.pdp11DiskPicker?.click();
+    }
+
     async loadPdp11Disk (file) {
         const request = this._pdp11DiskRequest;
         if (!request) return;
@@ -7769,7 +7774,7 @@ ${pseudo}`;
             const disk = await readPdp11Disk(file);
             if (!current()) return;
             this._pdp11Disk = disk;
-            await this.runAck(false, PDP11_DEVICE, 'pdpv7');
+            this.setState({pdp11DiskLoaded: true, status: ''});
         } catch (error) {
             if (current()) this.setState({status: this.L.stError(error.message)});
         } finally {
@@ -7789,10 +7794,9 @@ ${pseudo}`;
                 ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform) : null);
         if (!route) return;
         if (!download && route.platform === 'pdpv7' && !this._pdp11Disk) {
-            this._pdp11DiskRequest = {selection: this._codeRunRoute, buffers: this.state.buffers};
             this.setState({status: /^de/i.test(this.props.locale || '') ?
-                'Wähle unix_v7_rl.dsk für PDP-11 UNIX V7.' : 'Choose unix_v7_rl.dsk to run on PDP-11 UNIX V7.'});
-            this.pdp11DiskPicker?.click();
+                'Lade unix_v7_rl.dsk über „UNIX-V7-Abbild laden“.' :
+                'Load unix_v7_rl.dsk with “Load UNIX V7 disk” before running.'});
             return;
         }
         if (!download) this._ackConsoleUnmirror?.();
@@ -11764,6 +11768,14 @@ ${document.code}` : document.code;
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
                 {!profileInMenu && profileOptions}
+                {codeDevice === PDP11_DEVICE && <button type="button" data-testid="bw-pdp11-load-disk"
+                    onClick={() => this.choosePdp11Disk()} disabled={this.state.busy || this.state.running}
+                    style={actionBtn}>
+                    {this.state.pdp11DiskLoaded ? (german ? 'UNIX-V7-Abbild wechseln' : 'Change UNIX V7 disk') :
+                        (german ? 'UNIX-V7-Abbild laden' : 'Load UNIX V7 disk')}
+                </button>}
+                {codeDevice === PDP11_DEVICE && this.state.pdp11DiskLoaded &&
+                    <span data-testid="bw-pdp11-disk-loaded">unix_v7_rl.dsk</span>}
                 {this.state.lang === 'basic' && this.state.basicWarnings.length ? (
                     <ul style={{margin: '4px 0', padding: '8px 12px 8px 28px', fontSize: 12, color: '#92400e',
                         background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, flexShrink: 0}}

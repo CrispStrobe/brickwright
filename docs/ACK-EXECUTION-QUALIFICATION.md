@@ -81,10 +81,10 @@ compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
 media. The 386 DOS service bench alone cannot run these DPMI executables.
 
 In Code, choose **PDP-11 UNIX V7** and open **Print 42 on UNIX V7**.
-On the first Run, select the original `unix_v7_rl.dsk` extracted from the
-[UNIX V7 RL02 kit](https://simh.trailing-edge.com/kits/uv7swre.zip). Brickwright
-checks the 10 MiB disk hash and stages the program on a disposable disk
-copy. Controller shows output when the program exits. **Stop** cancels the
+Use **Load UNIX V7 disk** to select the original `unix_v7_rl.dsk` extracted
+from the [UNIX V7 RL02 kit](https://simh.trailing-edge.com/kits/uv7swre.zip),
+then press **Run**. Brickwright checks the 10 MiB disk hash and stages the
+program on a disposable copy. Controller shows output when the program exits. **Stop** cancels the
 boot or execution, and **Download** saves `ack-pdpv7.out` without loading
 the disk. The guest worker has a two-minute deadline.
 
@@ -93,6 +93,7 @@ pristine disk and run:
 
 ```sh
 node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-pdp11.test.mjs
+node scripts/verify-code-ack-pdp11.mjs http://localhost:8601/ "$BW_PDP11_V7_DISK"
 ```
 
 In Code, open C, Pascal, Modula-2, or ACK BASIC and select **Generic 8052

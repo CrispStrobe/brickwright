@@ -15,6 +15,7 @@ const methods = [
     'disposeCodeRun () {',
     'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
+    'choosePdp11Disk () {',
     'async loadPdp11Disk (file) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
@@ -495,7 +496,7 @@ test('the generic 8052 Run and Download use the ACK UART profile', async () => {
     assert.equal(editor.state.busy, false);
 });
 
-test('PDP-11 Run waits for the selected disk and discards a stale verification', async () => {
+test('PDP-11 uses explicit disk loading, discards stale verification, and waits for Run', async () => {
     const reads = [];
     const boots = [];
     let picks = 0;
@@ -522,19 +523,25 @@ test('PDP-11 Run waits for the selected disk and discards a stale verification',
     editor.pdp11DiskPicker = {click: () => { picks++; }};
 
     await editor.runAck(false);
-    assert.equal(picks, 1);
+    assert.equal(picks, 0);
+    assert.match(editor.state.status, /Load unix_v7_rl.dsk/);
     assert.equal(boots.length, 0);
+    editor.choosePdp11Disk();
+    assert.equal(picks, 1);
     const first = editor.loadPdp11Disk('original');
     editor.stopCodeRun();
     reads[0].resolve(v7Disk);
     await first;
     assert.equal(boots.length, 0);
 
-    await editor.runAck(false);
+    editor.choosePdp11Disk();
     assert.equal(picks, 2);
     const second = editor.loadPdp11Disk('replacement');
     reads[1].resolve(v7Disk);
     await second;
+    assert.equal(boots.length, 0);
+    assert.equal(editor.state.pdp11DiskLoaded, true);
+    await editor.runAck(false);
     assert.equal(boots.length, 1);
     assert.equal(boots[0].image, firmware);
     assert.equal(boots[0].disk, v7Disk);
