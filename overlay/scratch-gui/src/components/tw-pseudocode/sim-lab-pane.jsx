@@ -81,7 +81,8 @@ const modelKey = m => m.id || m.file;
 const TEXT = {
     en: {
         model: 'Model', importHelp: 'Open a model: LDraw (.ldr, .mpd), BrickLink Studio (.io), LEGO Digital Designer (.lxf) or LeoCAD (.lcd)', loading: 'Loading the model and the physics engine…', ready: 'Ready', running: 'Running', paused: 'Paused',
-        failed: 'Could not load the model: {error}', physicsFailed: 'The physics stopped: {error}. Press Reset to start again.', noWebgl: 'This browser cannot show the 3D view ({error}). The simulation still runs.',
+        failed: 'Could not load the model: {error}', saveModelFailed: 'Could not export the model: {error}',
+        physicsFailed: 'The physics stopped: {error}. Press Reset to start again.', noWebgl: 'This browser cannot show the 3D view ({error}). The simulation still runs.',
         connectFailed: 'Could not connect the program to the virtual hub: {error}',
         noProgram: 'No SPIKE program is loaded yet, so nothing tells the motors to turn. Write one in the Code tab and press ⇦ To blocks (or build it with blocks), then press Run — or drive the robot with the arrows below.',
         example: 'Load example program', exampleOffer: 'Choose an example to load its model and program, then press Run.',
@@ -201,7 +202,8 @@ const TEXT = {
     },
     de: {
         model: 'Modell', importHelp: 'Ein Modell öffnen: LDraw (.ldr, .mpd), BrickLink Studio (.io), LEGO Digital Designer (.lxf) oder LeoCAD (.lcd)', loading: 'Modell und Physik-Engine werden geladen…', ready: 'Bereit', running: 'Läuft', paused: 'Pausiert',
-        failed: 'Das Modell konnte nicht geladen werden: {error}', physicsFailed: 'Die Physik ist stehen geblieben: {error}. Mit Zurücksetzen geht es neu los.', noWebgl: 'Dieser Browser kann die 3D-Ansicht nicht zeigen ({error}). Die Simulation läuft trotzdem.',
+        failed: 'Das Modell konnte nicht geladen werden: {error}', saveModelFailed: 'Das Modell konnte nicht exportiert werden: {error}',
+        physicsFailed: 'Die Physik ist stehen geblieben: {error}. Mit Zurücksetzen geht es neu los.', noWebgl: 'Dieser Browser kann die 3D-Ansicht nicht zeigen ({error}). Die Simulation läuft trotzdem.',
         connectFailed: 'Das Programm konnte nicht mit dem virtuellen Hub verbunden werden: {error}',
         noProgram: 'Es ist noch kein SPIKE-Programm geladen, darum dreht sich kein Motor. Schreibe eins im Code-Tab und drücke ⇦ Zu Blöcken (oder baue es aus Blöcken), dann Start — oder fahre den Roboter mit den Pfeilen unten.',
         example: 'Beispielprogramm laden', exampleOffer: 'Wähle ein Beispiel, um Modell und Programm zu laden. Drücke dann Start.',
@@ -709,15 +711,22 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m).replace(/\.ldr$/i, '') === spec);
         if (entry?.blocked) return {ok: false, code: 'experimental-blocked', message: entry.intro[this.locale] || entry.intro.en};
         if (this.state.status === 'running') this.apiStop();
-        if (this.editor) {
+        if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
             this.setState({mode: 'simulate', placing: null, selection: []});
         }
-        if (entry) await this.openShipped(modelKey(entry), {preserveProgram: true});
-        else {
-            this.lastText = spec;
-            await this.openText(spec, 'my-model.ldr', null, {preserveProgram: true});
+        if (!entry) this.lastText = spec;
+        const opening = entry ? this.openShipped(modelKey(entry), {preserveProgram: true}) :
+            this.openText(spec, 'my-model.ldr', null, {preserveProgram: true});
+        const {shippedRequest, loadToken} = this;
+        const current = () => !this.disposed && this.shippedRequest === shippedRequest &&
+            (Boolean(entry) || this.loadToken === loadToken);
+        try {
+            await opening;
+        } catch (error) {
+            if (current()) throw error;
         }
+        if (!current()) return {ok: false, code: 'superseded'};
         return {ok: Boolean(this.session), status: this.state.status, issues: this.state.issues.length};
     }
 
@@ -947,28 +956,38 @@ class SimLabPane extends React.Component {
     async enterBuild () {
         const {createEditor, createEditorView3D, createPartThumbnails, fetchModelDrawing, parseLDConfig, CATALOG, DEFAULT_COLOR} = this.lib;
         const model = this.session ? this.session.model : {version: 1, parts: []};
+        this.shippedRequest?.abort();
+        this.shippedRequest = null;
+        this.programRequest?.abort();
+        const token = this.loadToken = {};
+        const current = () => !this.disposed && this.loadToken === token &&
+            this.shippedRequest === null && this.state.mode === 'build';
         this.pause();
         this.teardown();
         this.teardownEditor();
         this.setState({mode: 'build', status: 'loading', message: '', placing: null, selection: [], buildStatus: {kind: 'idle'}, gizmoMode: 'move', portPicker: null});
         // Any palette part may be placed: the whole catalogue (its second piece is fetched the first
         // time Build opens, sim-lab.js loadFullCatalog), then its geometry, once.
+        let read;
         try {
             await this.lib.loadFullCatalog();
+            if (!current()) return;
+            if (!this.catalogFiles) {
+                const catalog = await fetchBuildLDraw([...CATALOG.keys()]);
+                if (!current()) return;
+                this.catalogFiles = catalog;
+            }
+            ({read} = this.catalogFiles);
+            // Embedded parts and cable decoration take precedence over catalogue files.
+            if (model.decor || model.files) {
+                const drawing = await fetchModelDrawing({parts: [], decor: model.decor, files: model.files});
+                if (!current()) return;
+                const catalogRead = read;
+                read = path => drawing.read(path) ?? catalogRead(path);
+            }
         } catch (error) {
-            if (!this.disposed) this.setState({status: 'failed', message: this.t('failed', {error: error.message})});
+            if (current()) this.setState({status: 'failed', message: this.t('failed', {error: error.message})});
             return;
-        }
-        if (this.disposed) return;
-        if (!this.catalogFiles) this.catalogFiles = await fetchBuildLDraw([...CATALOG.keys()]);
-        if (this.disposed) return;
-        let {read} = this.catalogFiles;
-        // A model with decoration (a cable's segments) or parts of its own: those files too, its own first.
-        if (model.decor || model.files) {
-            const drawing = await fetchModelDrawing({parts: [], decor: model.decor, files: model.files});
-            if (this.disposed) return;
-            const catalogRead = read;
-            read = path => drawing.read(path) ?? catalogRead(path);
         }
         this.editor = createEditor({model, catalog: CATALOG});
         const colors = parseLDConfig(read('ldconfig.ldr'));
@@ -1224,7 +1243,7 @@ class SimLabPane extends React.Component {
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
         if (this.state.status === 'running') this.pause();
-        if (this.editor) {
+        if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
             this.setState({mode: 'simulate', placing: null, selection: []});
         }
@@ -1268,11 +1287,18 @@ class SimLabPane extends React.Component {
 
     /** Back to simulation: compile what was built. */
     async exitBuild () {
-        const text = this.lib.serializeModel(this.editor.model, {name: 'my-model.ldr', title: MODEL_TITLE, precision: 12});
-        this.lastText = text;
+        const {editor, opened} = this;
+        const {shipped} = this.state;
+        const name = 'my-model.ldr';
+        const text = editor ? this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12}) : null;
         this.teardownEditor();
         this.setState({mode: 'simulate', placing: null, selection: []});
-        await this.openText(text, 'my-model.ldr', null, {measurements: this.measurements});
+        if (editor) {
+            this.lastText = text;
+            await this.openText(text, name, null, {measurements: this.measurements});
+        } else if (opened) {
+            await this.openText(opened.text, opened.name, shipped, {measurements: this.measurements});
+        } else await this.openStored();
     }
 
     /** "Save as…": the model on show (built or simulated) as a .ldr, .mpd or .io file (lib/bw-sim/model/model-file.js). */
@@ -1283,13 +1309,18 @@ class SimLabPane extends React.Component {
         const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
         const author = (/^0 Author: (.*?)\r?$/m.exec(this.lastText || '') || [])[1];
-        const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
-        const url = URL.createObjectURL(new Blob([data], {type: mime}));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        try {
+            const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
+            if (this.disposed) return;
+            const url = URL.createObjectURL(new Blob([data], {type: mime}));
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+        } catch (error) {
+            if (!this.disposed) this.setState({message: this.t('saveModelFailed', {error: error.message})});
+        }
     }
 
     /**
@@ -1652,11 +1683,12 @@ class SimLabPane extends React.Component {
         // The worker could not run the scene (no WebAssembly in workers, say): the physics runs
         // here, and later models do not try the worker again.
         if (session.workerError && this.physics && !session.lockstep) { this.physics.terminate(); this.physics = false; }
+        const viewIsCurrent = () => !this.disposed && token === this.loadToken && this.session === session;
         let view3d = 'webgl';
         try {
             // The parts, the decoration (a cable's segments) and the model's own embedded parts.
             const {read} = await fetchModelDrawing(runModel, {withConfig: true});
-            if (token !== this.loadToken || this.disposed) return;
+            if (!viewIsCurrent()) return;
             this.view = createSimView3D({drawingLabel: this.text.drawingPreview,container: this.box.current, model: runModel, mechanism: session.mechanism, read, catalog: CATALOG});
             if (runModel.drawings?.length || runModel.parts.some(part => part.pen)) {
                 this.unsubscribeDrawing = session.onAdvance(() => {
@@ -1691,9 +1723,11 @@ class SimLabPane extends React.Component {
             });
             this.view.render(session.viewSnapshot());
         } catch (error) {
+            if (!viewIsCurrent()) return;
             view3d = 'fallback';
             this.setState({message: this.t('noWebgl', {error: error.message})});
         }
+        if (!viewIsCurrent()) return;
         this.configureMeasurementObservations();
         this.setState({status: 'ready', issues: experimentIssue ? [...issues, experimentIssue] : issues, blockers: insight.blockers, view3d});
     }
@@ -1722,10 +1756,13 @@ class SimLabPane extends React.Component {
     /** Switches the program route and reloads the model on it (the firmware route starts the emulator). */
     setRoute (route) {
         if (route === this.state.route) return;
-        const opened = this.opened;
+        const {opened, shippedRequest} = this;
+        const {shipped} = this.state;
         if (this.state.status === 'running') this.pause();
         this.setState({route}, () => {
-            if (opened) this.openText(opened.text, opened.name, this.state.shipped);
+            if (!opened || this.disposed || this.opened !== opened ||
+                this.shippedRequest !== shippedRequest || this.state.route !== route) return;
+            this.openText(opened.text, opened.name, shipped);
         });
     }
 
@@ -1742,6 +1779,7 @@ class SimLabPane extends React.Component {
      * emulated hub with it: program packets cannot cross during lockstep), then START.
      */
     async runFirmware () {
+        const control = this.firmwareControl = {};
         const compiled = this.compileFirmware();
         if (compiled.error) {
             this.setState({message: firmwareRefusalSentence(this.locale, compiled.error)});
@@ -1752,24 +1790,39 @@ class SimLabPane extends React.Component {
             this.setState({info: this.text.firmwareReloading});
             const opened = this.opened;
             if (!opened) return;
-            await this.openText(opened.text, opened.name, this.state.shipped);
-            if (this.disposed || this.firmware?.program?.key !== key) return;
+            const opening = this.openText(opened.text, opened.name, this.state.shipped);
+            const {loadToken, shippedRequest} = this;
+            await opening;
+            if (this.disposed || this.firmwareControl !== control || this.state.route !== 'firmware' ||
+                this.loadToken !== loadToken || this.shippedRequest !== shippedRequest ||
+                this.firmware?.program?.key !== key) return;
         }
         const program = this.firmware.program;
+        const {shippedRequest} = this;
         this.setState({status: 'running', info: '', message: ''});
         try {
             await program.start();
         } catch (error) {
-            this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
+            if (!this.disposed && this.firmwareControl === control &&
+                this.firmware?.program === program && this.shippedRequest === shippedRequest) {
+                this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
+            }
         }
     }
 
     /** Pause on the firmware route: STOP, and the clock runs on until the hub has taken it (the robot brakes). */
     pauseFirmware () {
+        const control = this.firmwareControl = {};
         const program = this.firmware?.program;
         if (!program || (!program.running && program.idle)) { this.setState({status: 'paused'}); return; }
+        const {shippedRequest} = this;
         this.setState({status: 'stopping'});
-        program.stop().catch(error => this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})}));
+        program.stop().catch(error => {
+            if (!this.disposed && this.firmwareControl === control &&
+                this.firmware?.program === program && this.shippedRequest === shippedRequest) {
+                this.setState({status: 'paused', message: this.t('firmwareControlFailed', {error: error.message})});
+            }
+        });
     }
 
     /** The emulated hub's program changed state (lib/bw-sim/routes/renode-lockstep/program.js onChange). */
@@ -2363,13 +2416,22 @@ class SimLabPane extends React.Component {
     }
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
     async setMat (mat) {
-        if (!this.session) return;
-        const text = this.lib.serializeModel(this.session.model, {name: this.state.modelFile || 'model.ldr', precision: 12});
+        const {session, loadToken, shippedRequest} = this;
+        if (!session) return false;
+        const {modelFile, shipped} = this.state;
+        const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
         this.pause();
         const challenge = this.state.challenge && this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
         if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge();
-        await new Promise(resolve => this.setState({mat: mat || null}, resolve));
-        await this.openText(text, this.state.modelFile, this.state.shipped);
+        const nextMat = mat || null;
+        await new Promise(resolve => this.setState({mat: nextMat}, resolve));
+        if (this.disposed || this.session !== session || this.loadToken !== loadToken ||
+            this.shippedRequest !== shippedRequest || this.state.mat !== nextMat) return false;
+        const opening = this.openText(text, modelFile, shipped);
+        const {loadToken: rebuildToken, shippedRequest: rebuildRequest} = this;
+        await opening;
+        return !this.disposed && this.loadToken === rebuildToken && this.shippedRequest === rebuildRequest &&
+            this.state.mat === nextMat && this.state.status !== 'failed';
     }
 
     // ---- Challenges: a goal on a mat, judged while the robot runs (lib/bw-sim/world/challenges.js) ----
@@ -2378,12 +2440,18 @@ class SimLabPane extends React.Component {
     async startChallenge (id) {
         if (!id) { this.endChallenge(); return; }
         const challenge = this.lib.CHALLENGES.find(c => c.id === id);
-        if (!challenge || !this.session) return;
+        const {session, shippedRequest, loadToken} = this;
+        if (!challenge || !session) return;
+        const request = this.challengeStart = {};
         this.challengeRun = null;
-        this.setState({challenge: id, challengeResult: null, challengesOpen: true});
-        if ((this.state.mat || 'plain') !== challenge.mat) await this.setMat(challenge.mat);
-        else await this.reset();
-        this.armChallenge();
+        await new Promise(resolve => this.setState({challenge: id, challengeResult: null, challengesOpen: true}, resolve));
+        const current = () => !this.disposed && this.challengeStart === request && this.state.challenge === id;
+        if (!current() || this.session !== session || this.shippedRequest !== shippedRequest || this.loadToken !== loadToken) return;
+        if ((this.state.mat || 'plain') === challenge.mat) {
+            await this.reset();
+            return;
+        }
+        if (await this.setMat(challenge.mat) && current()) this.armChallenge();
     }
 
     /** A fresh judge for the challenge under way (after a start or a Reset: the robot is at the start). */
@@ -2396,6 +2464,7 @@ class SimLabPane extends React.Component {
     }
 
     endChallenge () {
+        this.challengeStart = null;
         this.challengeRun = null;
         if (this.state.challenge) this.setState({challenge: null, challengeResult: null});
     }
@@ -2522,9 +2591,13 @@ class SimLabPane extends React.Component {
     async reset () {
         if (!this.session) return;
         this.hub.stopAll?.();
-        const name = this.state.modelFile;
-        if (this.state.shipped) await this.openShipped(this.state.shipped);
-        else if (this.lastText) await this.openText(this.lastText, name);
+        const {modelFile, shipped, challenge} = this.state;
+        const opening = shipped ? this.openShipped(shipped) : this.lastText && this.openText(this.lastText, modelFile);
+        if (!opening) return;
+        const {loadToken, shippedRequest} = this;
+        await opening;
+        if (this.disposed || !this.session || this.state.challenge !== challenge || this.state.status === 'failed' ||
+            this.shippedRequest !== shippedRequest || (!shipped && this.loadToken !== loadToken)) return;
         this.armChallenge();
     }
 
@@ -2706,9 +2779,12 @@ class SimLabPane extends React.Component {
      * the editor's (the view and the palette pictures read from that one map), and armed for placing.
      */
     async addCatalogPart (part) {
+        const {editor, editView} = this;
+        const request = this.catalogPartRequest = {};
         // the files join the editor's map before the part joins the catalogue (sim-lab.js addCatalogPart)
         const added = await this.lib.addCatalogPart(part, {into: this.catalogFiles ? this.catalogFiles.files : null});
-        if (this.disposed) return added;
+        if (this.disposed || this.editor !== editor || this.editView !== editView ||
+            this.state.mode !== 'build' || this.catalogPartRequest !== request) return added;
         this.requestThumb(part); // its picture, now that its files are here (a draw before them kept none)
         this.editView?.setTool(part);
         this.setState(s => ({placing: part, recent: this.lib.pushRecent(s.recent, part),

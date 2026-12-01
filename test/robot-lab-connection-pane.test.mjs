@@ -381,6 +381,21 @@ test('the actual API loader carries caller preservation through shipped and inli
         ['0 inline model', 'my-model.ldr', null, {preserveProgram: true}]]);
 });
 
+test('a replaced Robot Lab API load cannot report the replacement model as its own success', async () => {
+    const begin = source.indexOf('    async apiLoadModel (');
+    const end = source.indexOf('    /** start from a block:', begin);
+    const load = new Function('modelKey', `return ({${source.slice(begin, end)}}).apiLoadModel`)(entry => entry.id);
+    const pending = deferred();
+    const pane = {
+        lib: {MODELS: [{id: 'original'}]}, state: {status: 'ready', issues: []}, session: {},
+        openShipped() { this.shippedRequest = new AbortController(); return pending.promise; }
+    };
+    const opening = load.call(pane, 'original');
+    pane.shippedRequest = new AbortController();
+    pending.resolve();
+    assert.deepEqual(await opening, {ok: false, code: 'superseded'});
+});
+
 test('actual pane teardown forwards caller preservation and still disposes old world resources', () => {
     const {pane, events} = fixture();
     pane.teardown = method('teardown', '    /** Opens a MODELS entry', {}, {});
@@ -497,6 +512,29 @@ test('a pending model build cannot install after a new gallery selection starts'
     await opening;
     assert.deepEqual(calls, [['teardown', {preserveProgram: false}], 'old-disposed']);
     assert.equal(pane.session, undefined);
+});
+
+test('a late drawing failure leaves the replacement Robot Lab view and status alone', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    const reading = deferred();
+    let rejectOld;
+    let downloads = 0;
+    pane.lib.fetchModelDrawing = () => {
+        if (downloads++ > 0) return Promise.reject(new Error('Current drawing unavailable'));
+        return new Promise((_resolve, reject) => {
+            rejectOld = reject;
+            reading.resolve();
+        });
+    };
+    const opening = openText.call(pane, 'Old model', 'old.ldr');
+    await reading.promise;
+    await openText.call(pane, 'New model', 'new.ldr');
+    assert.equal(pane.state.message, 'Current drawing unavailable');
+    assert.equal(pane.state.view3d, 'fallback');
+    const currentState = {...pane.state};
+    rejectOld(new Error('Old drawing unavailable'));
+    await opening;
+    assert.deepEqual(pane.state, currentState);
 });
 
 const shippedLoader = fetch => {
