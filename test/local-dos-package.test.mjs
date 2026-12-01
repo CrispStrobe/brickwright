@@ -164,7 +164,41 @@ test('actual chooser through existing activation/dispatch resolves exactly its d
     assert.equal(events[0].kind,'i80386');assert.equal(events[0].slotId,'hdd');
     assert.deepEqual(events[0].geometry,{cylinders:1,heads:4,sectors:17});assert.deepEqual(Buffer.from(events[0].bytes),boot);
     assert.equal(events[0].nativeBlocks,false);
+    c.dispose();
+    assert.equal(events[0].launchControl.signal.aborted, false, 'closing after a successful handoff lets attachment finish');
 });
+
+for (const mode of ['selection', 'unmount']) {
+    test(`DOS package ${mode} cancels a boot after the disk has been resolved`, async () => {
+        const ready = deferred();
+        const finish = deferred();
+        const events = [];
+        let signal;
+        const c = chooser((config, options) => {
+            signal = options.signal;
+            return runMachineConfig(config, {
+                ...options,
+                fetcher: async ref => {
+                    const media = await options.fetcher(ref);
+                    ready.resolve();
+                    await finish.promise;
+                    return media;
+                },
+                dispatch: detail => events.push(detail)
+            });
+        });
+        c.selectDosPackage(file(archive().bytes));
+        const pending = c.runDosPackage();
+        await ready.promise;
+        if (mode === 'selection') c.selectDosPackage(file(archive().bytes));
+        else c.dispose();
+        finish.resolve();
+        await pending;
+        assert.equal(events.length, 0);
+        assert.equal(signal?.aborted, true);
+        assert.equal(c.closed.length, 0);
+    });
+}
 
 // Cross-action tests evaluate the actual JSX callback expressions and actual
 // existing raw/free/library/lesson handlers, not a duplicate package guard.

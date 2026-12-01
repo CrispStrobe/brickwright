@@ -287,10 +287,14 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     React.useEffect(() => () => mediaLaunch.current?.abort(), []);
-    const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false});
+    const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false,request:null});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
-        return () => {owner.mounted = false; owner.epoch = {};};
+        return () => {
+            owner.mounted = false;
+            owner.epoch = {};
+            owner.request?.abort();
+        };
     }, []);
     const [freeMedia, setFreeMedia] = React.useState({});
     const [freeNativeBlocks, setFreeNativeBlocks] = React.useState(false);
@@ -308,6 +312,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const owner = dosPackageOwner.current;
         const pending = owner.busy;
         owner.epoch = {}; owner.busy = false;
+        owner.request?.abort();
         if (owner.mounted) {
             setDosPackageBusy(false);
             if (pending) setStatus('DOS package cancelled by another action');
@@ -358,6 +363,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const owner = dosPackageOwner.current;
         if (!owner.mounted) return;
         owner.epoch = {}; owner.file = file; owner.busy = false;
+        owner.request?.abort();
         setDosPackageFile(file); setDosPackageBusy(false);
         setStatus(file ? `Selected DOS package: ${file.name}` : '');
     };
@@ -365,6 +371,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const owner = dosPackageOwner.current, file = owner.file, epoch = owner.epoch;
         if (!owner.mounted || owner.busy || !file) return;
         const current = () => owner.mounted && owner.epoch === epoch && owner.file === file;
+        const request = new AbortController();
+        owner.request = request;
         owner.busy = true; setDosPackageBusy(true);
         setStatus('Checking bounded STORED DOS package…');
         try {
@@ -376,18 +384,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const selected = localDosPackage(entries);
             setStatus(`DOS package: ${selected.selectedConfig} → ${selected.selectedImage}`);
             if (typeof onRun !== 'function') throw new Error('DOS package: machine runner unavailable');
-            await onRun(selected.config, {fetcher: async ref => {
+            const result = await onRun(selected.config, {signal: request.signal, fetcher: async ref => {
                 if (!current()) throw new Error('DOS package selection changed');
                 if (ref.url !== 'local-media:disk') throw new Error('DOS package: no unselected media or network fallback');
                 return {bytes:selected.bytes};
             }});
-            if (!current()) return;
-            if (onClose) onClose();
+            if (!current() || result === false || result?.mode === 'cancelled') return;
         } catch (error) {
             if (current()) setStatus(error.message || String(error));
+            return;
         } finally {
+            if (owner.request === request) owner.request = null;
             if (current()) {owner.busy = false; setDosPackageBusy(false);}
         }
+        onClose?.();
     };
     const runBios = async () => {
         try {
