@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
@@ -37,6 +37,15 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     })
 );
 
+const ackExports = ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang =>
+    ackArtifactExportRoutes(lang).map(route => ({
+        label: `ACK ${lang === 'c' ? 'C' : ACK_SOURCE_LANGUAGES[lang].label.replace(/^ACK /, '')}`,
+        machine: 'None / In-app',
+        execution: `${route.label} ELF download`,
+        available: () => true,
+        requirement: 'Packaged ACK WASM compiler'
+    })));
+
 export const compilerMatrix = Object.freeze([
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
         requirement: 'Built in'},
@@ -45,7 +54,7 @@ export const compilerMatrix = Object.freeze([
         execution: target === 'z80-cpm' ? 'Z80 CP/M console' : '8080 CP/M console',
         available: () => cowgolInAppAvailable(target), requirement: 'Packaged WASM compiler'
     })),
-    ...cowgol, ...ack,
+    ...cowgol, ...ack, ...ackExports,
     {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',

@@ -135,6 +135,27 @@ question from whether the row agrees with the code.
 | ACK C | None / In-app | STC15W408AS (compact C) | Packaged ACK WASM compiler |
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK C | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux i386 ELF download | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux MIPS ELF download | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | Linux PowerPC ELF download | Packaged ACK WASM compiler |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |

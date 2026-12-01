@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
+import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../../static/ack-em22/runtime.mjs';
 import {EMVM_MAX_IMAGE_BYTES, validateEmvmImage} from '../../../static/ack-emvm/runtime.mjs';
 import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
@@ -53,7 +53,7 @@ const enabled = new Set(profiles.split(',').map(key => key.trim()));
 
 export const isAckSourceLanguage = lang => Object.hasOwn(ACK_SOURCE_LANGUAGES, lang);
 
-export const ackArtifactFormat = route => ACK_PLATFORMS[route.platform]?.format;
+export const ackArtifactFormat = route => route.exportOnly ? route.format : ACK_PLATFORMS[route.platform]?.format;
 
 export const ackActionPrefix = (route, device) => {
     if (!device) return `bw-ack-in-app-${route.platform}`;
@@ -73,6 +73,45 @@ export const ackRouteFor = (lang, device, platform) => {
     if (!device && !platform) return null;
     return ackRoutesFor(lang, device).find(route => route.device === device && (!platform || route.platform === platform)) || null;
 };
+
+const linuxExportTargets = Object.freeze({
+    linux386: {machine: 3, littleEndian: true},
+    linuxmips: {machine: 8, littleEndian: true},
+    linuxppc: {machine: 20, littleEndian: false}
+});
+
+export const ackArtifactExportRoutes = lang => {
+    const meta = metaFor(lang);
+    if (!meta) return [];
+    return Object.keys(linuxExportTargets).flatMap(platform => {
+        const profile = ackWasmArtifactProfiles[platform];
+        return profile && ackWasmLanguagesByTarget[platform]?.includes(meta.language) ? [{
+            lang, language: meta.language, platform, device: null, format: 'elf', label: profile.label,
+            compilerSuffix: profile.extension.slice(1), maxBytes: profile.maxBytes, exportOnly: true
+        }] : [];
+    });
+};
+
+function validLinuxExport (bytes, {machine, littleEndian}) {
+    if (bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 69 || bytes[2] !== 76 || bytes[3] !== 70 ||
+        bytes[4] !== 1 || bytes[5] !== (littleEndian ? 1 : 2) || bytes[6] !== 1) return false;
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const word = at => header.getUint16(at, littleEndian);
+    const long = at => header.getUint32(at, littleEndian);
+    const entry = long(24), table = long(28), count = word(44);
+    if (word(16) !== 2 || word(18) !== machine || long(20) !== 1 || word(40) !== 52 ||
+        word(42) !== 32 || !count || table < 52 || table + count * 32 > bytes.length) return false;
+    let executableEntry = false;
+    for (let index = 0; index < count; index++) {
+        const segment = table + index * 32;
+        if (long(segment) !== 1) continue;
+        const offset = long(segment + 4), start = long(segment + 8);
+        const fileSize = long(segment + 16), memorySize = long(segment + 20);
+        if (fileSize > memorySize || offset + fileSize > bytes.length || start + memorySize > 0x100000000) return false;
+        if ((long(segment + 24) & 1) && entry >= start && entry < start + fileSize) executableEntry = true;
+    }
+    return executableEntry;
+}
 
 export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&
     metaFor(route.lang)?.language === route.language;
@@ -105,7 +144,9 @@ const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('sta
 
 export async function compileAck (source, route, options = {}) {
     const {fetcher = globalThis.fetch, url = endpoint, signal, onProgress, optimize = 1, loadCompiler = loadPackagedCompiler} = options;
-    const expected = route && ackRouteFor(route.lang, route.device, route.platform);
+    const expected = route && (route.exportOnly && route.device === null ?
+        ackArtifactExportRoutes(route.lang).find(candidate => candidate.platform === route.platform) :
+        ackRouteFor(route.lang, route.device, route.platform));
     if (!expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
@@ -132,6 +173,12 @@ export async function compileAck (source, route, options = {}) {
             }
             if (platform === 'emvm') validateEmvmImage(artifact);
             else if (isAckEm(platform)) validateAckEmImage(artifact, platform);
+            if (expected.exportOnly) {
+                if (!validLinuxExport(artifact, linuxExportTargets[platform])) {
+                    throw new Error(`ACK returned an invalid ${expected.label} ELF executable.`);
+                }
+                return artifact;
+            }
             if (format === 'elf' && (artifact.length < 52 ||
                 ![0x7f, 0x45, 0x4c, 0x46, 1, 2, 1].every((byte, index) => artifact[index] === byte) ||
                 artifact[16] !== 0 || artifact[17] !== 2 || artifact[18] !== 0 || artifact[19] !== 4)) {

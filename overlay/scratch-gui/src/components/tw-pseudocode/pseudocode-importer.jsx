@@ -53,7 +53,7 @@ import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
@@ -7758,10 +7758,12 @@ ${pseudo}`;
         const {lang} = this.state;
         const device = this.codeDevice();
         const source = this.activeCode();
-        if ((device && device !== compilerDevice) || !ackRouteAvailable(lang, compilerDevice, platform) ||
-            this.state.busy || this.state.running || !source.trim()) return;
-        const route = compilerDevice ? ackAvailableRoutes(lang, compilerDevice)
-            .find(candidate => !platform || candidate.platform === platform) : ackRouteFor(lang, null, platform);
+        if ((device && device !== compilerDevice) || this.state.busy || this.state.running || !source.trim()) return;
+        const route = ackRouteAvailable(lang, compilerDevice, platform) ?
+            (compilerDevice ? ackAvailableRoutes(lang, compilerDevice)
+                .find(candidate => !platform || candidate.platform === platform) : ackRouteFor(lang, null, platform)) :
+            (download && !device && compilerDevice === null ?
+                ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform) : null);
         if (!route) return;
         if (!download) this._ackConsoleUnmirror?.();
         const selection = this._codeRunRoute;
@@ -11009,6 +11011,13 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
+                        {!codeDevice && ackArtifactExportRoutes(this.state.lang).map(route => (
+                            <button key={route.platform} type="button" data-code-action="download"
+                                data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
+                                disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>
+                                ACK .{route.format.toUpperCase()} · {route.label}
+                            </button>
+                        ))}
                         {this.state.lang === 'cowgol' && !codeDevice && COWGOL_IN_APP_TARGETS.filter(cowgolInAppAvailable)
                             .map(compilerTarget => {
                                 const cpu = compilerTarget === 'z80-cpm' ? 'Z80' : '8080';

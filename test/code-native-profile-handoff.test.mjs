@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -434,4 +434,29 @@ test('the compact EMVM Download action saves the linked bytecode without opening
     await editor.runAck(true, null, 'emvm');
     assert.deepEqual(downloads, [['ack-emvm.out', 'application/octet-stream', compiled]]);
     assert.equal(editor.state.busy, false);
+});
+
+test('ACK Linux ELF downloads save exact bytes from Scratch Stage and never launch a runner', async () => {
+    const builds = [];
+    const saves = [];
+    const artifact = Uint8Array.of(0x7f, 0x45, 0x4c, 0x46);
+    const bindings = {
+        ackArtifactExportRoutes, ackArtifactFormat,
+        compileAck: async (_source, route) => {
+            builds.push(route.platform);
+            return artifact;
+        },
+        downloadBlob: async (name, blob) => saves.push([name, new Uint8Array(await blob.arrayBuffer())])
+    };
+    const editor = editorFor(null, 'fortran', '      END\n', bindings);
+    for (const platform of ['linux386', 'linuxmips', 'linuxppc']) {
+        await editor.runAck(false, null, platform);
+        assert.ok(!editor.state.busy);
+        assert.equal(builds.includes(platform), false);
+        await editor.runAck(true, null, platform);
+    }
+    const board = editorFor('z80', 'fortran', '      END\n', bindings);
+    await board.runAck(true, 'z80', 'linux386');
+    assert.deepEqual(builds, ['linux386', 'linuxmips', 'linuxppc']);
+    assert.deepEqual(saves, builds.map(platform => [`ack-${platform}.elf`, artifact]));
 });
