@@ -12,8 +12,10 @@ CrispBASIC originated within [Brickwright](https://github.com/CrispStrobe/brickw
 
 - **Run real BBC BASIC.** Native Linux processes and restricted WebAssembly workers use the upstream tokenizer and executor. Our host adapters provide source maps, raw VDU byte streams, interactive input, structured errors, cancellation, and bounded execution sessions.
 - **Compile BASIC, rather than package an interpreter.** Our independent lexer, parser, C99 code generator and support runtime translate a documented language subset. Generated programs contain compiled control flow and functions, not a BASIC parser, evaluator or bytecode dispatch loop.
-- **Distribute applications.** Produce native Linux executables containing the full SDL interpreter and program, or a single self-contained offline HTML application with WASM, JavaScript, source, resources and notices. Explicit headless bundles are available too.
+- **Distribute applications.** Produce Linux executables, macOS ARM64/x64 `.app` ZIPs, or Windows x64 executables containing the full SDL interpreter and program. The web route produces a single offline HTML application with WASM, JavaScript, source, resources and notices. Explicit headless bundles are available too.
+- **Share the SDL graphics path.** Stream compiled WASM output into the full SDL browser renderer, with ordered `POINT`/`TINT` readback, keyboard/mouse input, waits, `SOUND` and `ENVELOPE`. Captured VDU output can also use `render` for a viewer or offline web page. [The shared interface, supported operations and target boundaries are explicit](GRAPHICS.md).
 - **Compile for modern and historical machines.** The [34 compiler targets](COMPILATION-TARGETS.md) cover native hosts, AVR, RP2040, Espressif, STM32, micro:bit, PyBadge, WASM, Linux cross targets, CP/M, DOS, BBC/Eater 6502, FUZIX, BK, Atari TOS and CP/M-68K. Small targets use an explicit checked-integer profile.
+- **Use the compiler and compiled WASM in browser applications.** Browser code can discover every compiler target and generate its C. The [portable application host](COMPILED-WASM.md) executes generated WASI and Brickwright WASM in Node or browser workers, with exact byte I/O, fresh state, cancellation and all 18 logical board profiles. Final C compilation still uses the selected external toolchain.
 - **Connect software to physical-computing models.** The opt-in simulation bridge supports 18 named logical controller profiles, deterministic pin and clock traces, and custom host adapters. Brickwright can connect it to its electrical solver and CAD motor/physics world.
 - **Test compatibility against real implementations.** Compare generated programs with pinned native and WASM BBCSDL, including numeric behavior, string operations, error locations, exact output bytes and GPIO traces. Record unsupported features rather than silently accepting different semantics.
 
@@ -28,9 +30,10 @@ CrispBASIC originated within [Brickwright](https://github.com/CrispStrobe/brickw
 | `compile` | Independently generated C99 and support runtime | Native executable or C source |
 | `compile --target pico` / `arduino-uno` | Generated C and a real MCU cross toolchain | Pico UF2/ELF/BIN; Uno HEX/ELF |
 | `compile --target NAME` | CrispBASIC C99 or compact C89 plus the selected C toolchain | [Target-specific firmware and OS executables](COMPILATION-TARGETS.md) |
+| Browser `compileSource` and `createCompiledWasmSession` | Shared compiler catalog/C generation; portable WASI command host | C for all 34 targets; execution of built WASM applications and 18 logical profiles |
 | PicoBB | Unmodified pinned PicoBB firmware executing BASIC plus our library | RP2040 console interpreter |
 
-The [portability guide](PORTABILITY.md) and [compiler specification](COMPILER.md) define the exact platform, language and host boundaries. A logical GPIO target is **not** a firmware target, and a successful build is not proof of execution on a physical board.
+The [platform support matrix](PLATFORM-SUPPORT.md), [portability guide](PORTABILITY.md) and [compiler specification](COMPILER.md) define the exact platform, language and host boundaries. A logical GPIO target is **not** a firmware target, and a successful build is not proof of execution on a physical board.
 
 ## Try it
 
@@ -97,6 +100,12 @@ node bin/crispbasic.mjs serve .build/hello.html
 
 Install the route-specific dependencies in [SDL-BUNDLING.md](SDL-BUNDLING.md) and [SDL-WEB.md](SDL-WEB.md). The web bundle has no external assets; full SDL web uses a local HTTP server. The explicit headless web profile can also run from `file:` with networking disabled. See [BUNDLING.md](BUNDLING.md).
 
+On macOS, the native builder selects the host's ARM64 or x64 target and `bundle`
+defaults to an `.app.zip`; on Windows x64 it produces an `.exe`. These packages
+include pinned static SDL/font/network dependencies and retained notices.
+[PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) separates these full-interpreter
+packages from independent compilation and records the remaining target gaps.
+
 ### Compile to C and native code
 
 Choose `compile` when you want independent generated C rather than an interpreter in your executable.
@@ -112,7 +121,16 @@ gcc -std=c99 -O2 .build/structured.c -lm -o .build/structured
 
 The compiler supports typed numeric and string variables, arrays, procedures and functions (including recursion and dynamic `LOCAL` scope), structured loops and conditionals, `DATA`/`READ`/`RESTORE`, string operations, formatting, maths, and a qualified set of VDU/graphics commands that emit bytes. It preserves target-specific numeric and conversion behavior rather than relying on C's accidental overflow or rounding behavior.
 
-It is **not a full BBCSDL replacement**: unsupported constructs receive mapped diagnostics. Compiled VDU output does not by itself include a graphics renderer. Consult [COMPILER.md](COMPILER.md) for the actual subset and numeric profiles.
+It is **not a full BBCSDL replacement**: unsupported constructs receive mapped diagnostics. Compiled VDU output can be displayed through the [shared SDL replay route](GRAPHICS.md):
+
+```sh
+node bin/crispbasic.mjs compile examples/compiler/graphics.bas -o .build/graphics
+.build/graphics > .build/graphics.vdu
+node bin/crispbasic.mjs render .build/graphics.vdu --target web -o .build/graphics.html
+node bin/crispbasic.mjs serve .build/graphics.html
+```
+
+Replay displays captured bytes. The browser `createSDLStream` API also displays bytes from a running compiled WASM worker and answers interactive requests through the same SDL host. Both WASM compiler targets support queries, keyboard/mouse input, waits and sound through the [typed graphics ABI](docs/compiled-graphics-abi.md). Consult [COMPILER.md](COMPILER.md) for the actual subset and numeric profiles, and [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) for native Windows/macOS and architecture qualification.
 
 ### Compile to microcontroller firmware
 
@@ -207,6 +225,28 @@ try {
 
 Both APIs support output and input events, fixed or interactive input, `writeInput()`, `endInput()`, `cancel()`, `reset()`, `dispose()`, and independent fresh execution instances. The browser entry avoids native process dependencies. Custom simulation adapters can be supplied for WASM sessions under the ownership and cancellation contract in [SIMULATION.md](SIMULATION.md); the native headless backend does not implement that bridge.
 
+### Compiled WASM application API
+
+```js
+import {compileSource, listCompilerTargets, createCompiledWasmSession} from './browser.mjs';
+
+const generated = compileSource('PRINT "hello"\nEND\n', {target: 'wasm32-wasi'});
+console.log(listCompilerTargets(), generated.c);
+// Build the C with the documented toolchain, then load the resulting module.
+const bytes = new Uint8Array(await (await fetch('./hello.wasm')).arrayBuffer());
+const session = createCompiledWasmSession({timeoutMs: 5000});
+try {
+    const result = await session.run(bytes);
+    console.log(result.exitCode, result.stdout, result.stderr);
+} finally { await session.dispose(); }
+```
+
+Compiled applications accept finite byte input and synchronous GPIO/timing
+callbacks. Worker execution provides deadlines even for loops without host
+calls. This is separate from the interpreter's interactive input API above.
+[COMPILED-WASM.md](COMPILED-WASM.md) specifies options, error handling,
+simulation ownership, browser asset loading and reproducible qualification.
+
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the runtime, process and worker protocols.
 
 ## Compatibility and qualification
@@ -277,6 +317,7 @@ Start with the [documentation index](docs/README.md) for a task-oriented map of 
 | All compiler targets, C toolchains and executable formats | [COMPILATION-TARGETS.md](COMPILATION-TARGETS.md) |
 | Commands, source/input handling, sessions | [CLI.md](CLI.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Native and web applications | [SDL-BUNDLING.md](SDL-BUNDLING.md), [SDL-WEB.md](SDL-WEB.md), [BUNDLING.md](BUNDLING.md) |
+| Shared graphics and architecture coverage | [GRAPHICS.md](GRAPHICS.md), [PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) |
 | Embedded targets and simulation | [COMPILING-BOARDS.md](COMPILING-BOARDS.md), [BOARD-TARGETS.md](BOARD-TARGETS.md), [SIMULATION.md](SIMULATION.md), [PicoBB guide](docs/picobb.md) |
 | Host portability and CPU emulation | [PORTABILITY.md](PORTABILITY.md), [CPU-EMULATION.md](CPU-EMULATION.md) |
 | Verification | [AUDITING.md](AUDITING.md), [VALIDATION.md](VALIDATION.md) |

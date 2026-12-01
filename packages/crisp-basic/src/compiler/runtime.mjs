@@ -607,6 +607,27 @@ static void cb_dimension_scoped(cb_scope_record **scope,cb_array *array,int kind
     if(!array->dimensions && array->kind==-1)cb_local_array(scope,array);
     cb_dimension(array,kind,dimensions,bounds);
 }
+#ifdef CB_RETURN_PARAMETERS
+static void cb_restore_to(cb_scope_record **scope,cb_scope_record *end) {
+    while(*scope!=end){cb_scope_record *r=*scope;*scope=r->next;
+        if(!r->address){free(r);continue;}
+        if(r->array){cb_array *a=r->address;cb_free_array(a);*a=r->saved.vector;}
+        else{cb_var *v=r->address;if(v->defined)cb_release(v->value);*v=r->saved.scalar;}
+        free(r);
+    }
+}
+static void cb_restore(cb_scope_record **scope){cb_restore_to(scope,NULL);}
+static void cb_preserve_return_target(cb_scope_record *scope,cb_var *target) {
+    /* A formal may also be a caller destination. Its old snapshot must not
+     * overwrite copyback, but later body LOCAL records still restore normally. */
+    for(;scope;scope=scope->next)if(!scope->array&&scope->address==target) {
+        if(scope->saved.scalar.defined)cb_release(scope->saved.scalar.value);
+        scope->address=NULL;
+    }
+}
+#else
+/* Keep the established restore path unchanged for programs without RETURN
+ * parameters, including firmware with a small remaining flash budget. */
 static void cb_restore(cb_scope_record **scope) {
     while(*scope){cb_scope_record *r=*scope;*scope=r->next;
         if(r->array){cb_array *a=r->address;cb_free_array(a);*a=r->saved.vector;}
@@ -614,6 +635,7 @@ static void cb_restore(cb_scope_record **scope) {
         free(r);
     }
 }
+#endif
 static int cb_compare(cb_value a,cb_value b) {
     if(a.string!=b.string)cb_fail("type mismatch in comparison");
     if(a.string){size_t length=a.text->length<b.text->length?a.text->length:b.text->length;int n=memcmp(a.text->data,b.text->data,length);

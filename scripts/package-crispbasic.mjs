@@ -11,6 +11,18 @@ import {WASM_LOCAL_INPUTS, WASM_UPSTREAM_INPUTS} from '../packages/crisp-basic/w
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CRISPBASIC_PACKAGE = join(ROOT, 'packages/crisp-basic');
 export const CRISPBASIC_DESTINATION = join(ROOT, 'packages/scratch-gui/static/crispbasic');
+// The packed entry retains the full browser API from the supplier.
+export const CRISPBASIC_SOURCE_FILES = Object.freeze([
+    'browser.mjs', 'src/source.mjs', 'src/detokenize.mjs', 'src/file-source.mjs',
+    'src/wasm-session.mjs', 'src/wasm-worker.mjs', 'src/wasm-capabilities.mjs',
+    'src/simulation-host.mjs', 'src/simulation-protocol.mjs', 'src/cli-simulation.mjs',
+    'src/board-targets.mjs', 'src/board-target-catalog.mjs', 'src/compiler-target-catalog.mjs',
+    'src/compiled-wasm-session.mjs', 'src/compiled-wasm-worker.mjs', 'src/compiled-wasm.mjs',
+    'src/graphics-protocol.mjs', 'src/sdl-stream.mjs',
+    'src/compiler/compact-platforms.mjs', 'src/compiler/compact.mjs', 'src/compiler/extended-platforms.mjs',
+    'src/compiler/freestanding-platforms.mjs', 'src/compiler/index.mjs', 'src/compiler/platform.mjs',
+    'src/compiler/runtime.mjs', 'src/compiler/sdk-boards.json', 'src/compiler/sdk-platform.mjs'
+]);
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const json = bytes => JSON.parse(bytes.toString('utf8'));
 const rebuild = 'Run npm run build:crispbasic to rebuild and package the restricted WASM runtime.';
@@ -72,13 +84,8 @@ export async function createCrispBasicPackage(packageRoot = CRISPBASIC_PACKAGE) 
         const bytes = await copy(`.build/wasm/licenses/${name}`, `licenses/${name}`);
         expectDigest(bytes, notice.sha256, notice.path);
     }
-    for (const path of ['browser.mjs', 'src/source.mjs', 'src/detokenize.mjs',
-        'src/file-source.mjs', 'src/wasm-session.mjs',
-        'src/wasm-worker.mjs', 'src/wasm-capabilities.mjs', 'src/simulation-host.mjs',
-        'src/simulation-protocol.mjs', 'src/cli-simulation.mjs', 'src/board-targets.mjs',
-        'src/board-target-catalog.mjs', 'THIRD-PARTY-NOTICES.md']) {
-        await copy(path);
-    }
+    for (const path of CRISPBASIC_SOURCE_FILES) await copy(path);
+    await copy('THIRD-PARTY-NOTICES.md');
     await copy('LICENSE', 'LICENSE.txt');
     const manifest = {
         schemaVersion: 1,

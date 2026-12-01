@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {link, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {link, mkdir, mkdtemp, readFile, readdir, readlink, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -23,7 +25,11 @@ try {
 } catch (error) {
     if (process.env.CRISPBASIC_REQUIRE_FREESTANDING === '1') throw error;
 }
-if (process.env.CRISPBASIC_REQUIRE_FREESTANDING === '1') assert.ok(haveArm, 'ARM GCC is required');
+if (process.env.CRISPBASIC_REQUIRE_FREESTANDING === '1') {
+    assert.ok(haveArm, 'ARM GCC is required');
+    assert.equal(typeof RP2040, 'function', 'the RP2040 CPU model is required');
+    assert.equal(rp2040Package.version, '1.3.3', 'the pinned RP2040 CPU model is required');
+}
 const riscvCompiler = process.env.RISCV_CC || 'riscv64-unknown-elf-gcc';
 const haveRiscvLibc = Boolean(process.env.RISCV_LIBC_SPECS) || ['libc.a', 'picolibc.specs'].some(file => {
     const probe = spawnSync(riscvCompiler, ['-march=rv32imac', '-mabi=ilp32', '-print-file-name=' + file], {encoding: 'utf8'});
@@ -42,10 +48,47 @@ if (process.env.CRISPBASIC_REQUIRE_RISCV === '1') {
     assert.ok(RiscV32Machine, 'the pinned RV32 machine checkout is required');
 }
 
+// CI retains the exact images used by these tests, including their original
+// inputs before the deliberate failed-rebuild probes overwrite working C.
+// Ordinary local test runs keep their existing temporary-directory cleanup.
+const artifactRoot = process.env.CRISPBASIC_FREESTANDING_ARTIFACTS
+    ? path.resolve(process.env.CRISPBASIC_FREESTANDING_ARTIFACTS) : null;
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const builtImages = new Map();
+const json = value => JSON.stringify(value, null, 2) + '\n';
+
+async function finalFiles(directory, relative = '') {
+    const records = [];
+    for (const entry of (await readdir(path.join(directory, relative), {withFileTypes: true}))
+        .sort((left, right) => left.name.localeCompare(right.name))) {
+        const name = path.join(relative, entry.name), fullPath = path.join(directory, name);
+        if (entry.isDirectory()) records.push(...await finalFiles(directory, name));
+        else if (entry.isSymbolicLink()) records.push({path: name, symlink: await readlink(fullPath)});
+        else if (entry.isFile()) {
+            const bytes = await readFile(fullPath);
+            records.push({path: name, bytes: bytes.length, sha256: digest(bytes)});
+        }
+    }
+    return records;
+}
+
 async function temporary(callback) {
-    const directory = await mkdtemp(path.join(os.tmpdir(), 'crispbasic-direct-cross-'));
-    try { return await callback(directory); }
-    finally { await rm(directory, {recursive: true, force: true}); }
+    if (artifactRoot) await mkdir(artifactRoot, {recursive: true});
+    const directory = await mkdtemp(path.join(artifactRoot || os.tmpdir(), 'crispbasic-direct-cross-'));
+    let outcome = 'failed';
+    try {
+        const result = await callback(directory);
+        outcome = 'passed';
+        return result;
+    } finally {
+        if (artifactRoot) {
+            // Written last, so this also binds the final files after negative
+            // build tests and successful or deliberately failing CPU executions.
+            const files = await finalFiles(directory);
+            await writeFile(path.join(directory, 'final-state.json'), json({schemaVersion: 1,
+                testCallback: outcome, files}));
+        } else await rm(directory, {recursive: true, force: true});
+    }
 }
 
 async function build(source, directory, name, target = 'rp2040-sram') {
@@ -55,7 +98,39 @@ async function build(source, directory, name, target = 'rp2040-sram') {
     const c = path.join(directory, name + '.c'), output = path.join(directory, name + (target === 'native' ? '' : '.elf'));
     await writeFile(c, generated.c);
     const report = await buildCompiledC({sourcePath: c, target, output, ...(target === 'rp2040-sram' ? {cc: armCompiler} : {})});
-    return {output, report, bytes: await readFile(output)};
+    const bytes = await readFile(output);
+    if (artifactRoot) {
+        await writeFile(path.join(directory, name + '.bas'), source);
+        await writeFile(path.join(directory, name + '.generated.c'), generated.c);
+        const artifacts = await Promise.all(report.artifacts.map(async artifact => {
+            const contents = await readFile(artifact.path);
+            return {path: path.relative(directory, artifact.path), format: artifact.format,
+                bytes: contents.length, sha256: digest(contents)};
+        }));
+        await writeFile(path.join(directory, name + '.build.json'), json({schemaVersion: 1,
+            target, source: {path: name + '.bas', sha256: digest(source)},
+            generatedC: {path: name + '.generated.c', sha256: digest(generated.c)},
+            primaryArtifact: {path: path.basename(output), sha256: digest(bytes)},
+            artifacts, build: report}));
+        builtImages.set(digest(bytes), {directory, name, output, executions: 0});
+    }
+    return {output, report, bytes};
+}
+
+function recordExecution(bytes, result, input, machine) {
+    if (!artifactRoot) return;
+    const elfSha256 = digest(bytes), built = builtImages.get(elfSha256);
+    assert.ok(built, 'execution evidence must identify an actual retained build');
+    assert.equal(digest(readFileSync(built.output)), elfSha256,
+        'the retained ELF still contains the bytes supplied to the CPU');
+    const stem = built.name + '.execution-' + (++built.executions);
+    const stdout = Buffer.from(result.output, 'latin1');
+    writeFileSync(path.join(built.directory, stem + '.stdout'), stdout);
+    writeFileSync(path.join(built.directory, stem + '.json'), json({schemaVersion: 1,
+        artifact: path.basename(built.output), elfSha256, machine,
+        inputBytes: Buffer.byteLength(input), inputSha256: digest(Buffer.from(input)),
+        stdout: {path: stem + '.stdout', bytes: stdout.length, sha256: digest(stdout)},
+        ...result}));
 }
 
 function execute(bytes, {input = '', maxSteps = 20_000_000} = {}) {
@@ -97,8 +172,10 @@ function execute(bytes, {input = '', maxSteps = 20_000_000} = {}) {
     assert.equal(machine.readUint32(0x4000803c), 0);
     assert.equal(machine.uart[0].baudRate, 9600);
     assert.equal(machine.uart[0].wordLength, 8);
-    return {output, status: machine.readUint32(metadata.statusMailbox + 4), gpio,
+    const result = {output, status: machine.readUint32(metadata.statusMailbox + 4), gpio,
         steps, stackBytes: metadata.stackTop - minimumStack};
+    recordExecution(bytes, result, input, {target: 'rp2040-sram', name: 'rp2040js', version: rp2040Package.version});
+    return result;
 }
 
 function executeRiscv(bytes) {
@@ -128,7 +205,9 @@ function executeRiscv(bytes) {
         assert.deepEqual(Buffer.from(machine.mem.subarray(segment.addr, segment.addr + original.length)), original,
             'guest does not mutate its executable code');
     }
-    return {output: machine.output, status: machine.exitCode, steps, stackBytes: metadata.stackTop - minimumStack};
+    const result = {output: machine.output, status: machine.exitCode, steps, stackBytes: metadata.stackTop - minimumStack};
+    recordExecution(bytes, result, '', {target: 'riscv32', name: 'bw-board/RiscV32Machine'});
+    return result;
 }
 
 test('cross target aliases select concrete C toolchains', () => {

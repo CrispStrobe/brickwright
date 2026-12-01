@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "kind": "platform-source-review",
+  "date": "2026-11-30",
+  "upstream": {
+    "project": "mingw-w64",
+    "sourceDirectory": "https://www.mingw-w64.org/source/",
+    "repository": "https://github.com/mingw-w64/mingw-w64",
+    "repositoryRole": "GitHub mirror linked by the upstream source-code page",
+    "commit": "261f319f414f02437c04fb3b0a32bb4e0f785e78",
+    "headers": [
+      {
+        "path": "mingw-w64-headers/crt/_mingw.h.in",
+        "gitBlobSha": "22fdf6563a0f5c906946209170faffe17a1dbc45",
+        "url": "https://github.com/mingw-w64/mingw-w64/blob/261f319f414f02437c04fb3b0a32bb4e0f785e78/mingw-w64-headers/crt/_mingw.h.in",
+        "observation": "C99 alone enables __USE_MINGW_ANSI_STDIO only when __MSVCRT_VERSION__ is below 0xE00. If no enabling condition applies, the macro defaults to zero. Therefore -std=c99 is not a portable way to select MinGW's formatter across MSVCRT and UCRT toolchains."
+      },
+      {
+        "path": "mingw-w64-headers/crt/stdio.h",
+        "gitBlobSha": "2349708a2e01be6e6f67357a2f31151cf83bd6bb",
+        "url": "https://github.com/mingw-w64/mingw-w64/blob/261f319f414f02437c04fb3b0a32bb4e0f785e78/mingw-w64-headers/crt/stdio.h",
+        "observation": "The enabled ANSI-stdio branch maps snprintf to __mingw_snprintf and vsnprintf to __mingw_vsnprintf. The disabled branch declares the Microsoft CRT functions instead. Selection must be complete before any standard header can include _mingw.h."
+      }
+    ]
+  },
+  "change": {
+    "implementation": "Original generated preprocessor guard; no upstream header implementation was copied",
+    "selection": "For MinGW long-double profiles, select __USE_MINGW_ANSI_STDIO=1 before the first standard header, and reject a disabled formatter override",
+    "preserved": "Explicit binary64 and native ARM profiles retain their existing stdio selection; all non-MinGW builds remain unaffected",
+    "reason": "CrispBASIC native x86 and extended profiles pass long double values to L-qualified snprintf conversions. Formatter selection must preserve that ABI."
+  },
+  "localValidation": {
+    "host": "Linux x64",
+    "focusedCommand": "node --test tests/compiler-windows.test.mjs",
+    "focusedTests": {"passed": 5, "failed": 0, "skipped": 0},
+    "preprocessorChecks": "Actual emitted prologues with default/enabled/disabled macro selections; header-order requirement; native ARM binary64 exemption",
+    "fixtureChecks": "All nine Windows-gate BASIC sources compiled and executed locally as native C and matched fixed expected output bytes and the pinned BBCSDL WASM interpreter",
+    "addedFixtures": ["native-extended-format", "colour-rgb"],
+    "interpreterAnchors": "The two added fixtures also matched actual native BBCSDL output locally"
+  },
+  "hostedValidation": {
+    "job": "Native compiled C on Windows x64",
+    "statusAtSourceReview": "not-yet-run",
+    "requiredEvidence": "Real PE machine validation and two actual Windows executions of each of the nine fixtures; synthetic web/replay packaging on the actual Windows filesystem",
+    "limits": "Preprocessing and Linux execution do not constitute Windows execution evidence. The final qualification record must report the hosted job's observed result."
+  }
+}
