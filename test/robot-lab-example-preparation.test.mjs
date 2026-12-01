@@ -54,6 +54,33 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+for (const outcome of ['newer selection', 'current import']) {
+    test(`a Robot Lab file read handles a ${outcome}`, async () => {
+        const start = source.indexOf('    async openImported (');
+        const importer = source.slice(start, source.indexOf('    async openText (', start));
+        const openImported = new Function('MODEL_TITLE', `return ({${importer}}).openImported;`)('Robot Lab');
+        const opened = [];
+        let finishRead;
+        const file = {name: 'local.ldr', arrayBuffer: () => new Promise(resolve => { finishRead = resolve; })};
+        const pane = {
+            state: {shipped: 'previous-example'},
+            lib: {openModelFile: async () => ({text: 'local model', name: file.name, refusals: []})},
+            openText: async (...args) => { opened.push(args); }
+        };
+        const importing = openImported.call(pane, {target: {files: [file]}});
+        if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
+        finishRead(new ArrayBuffer(0));
+        await importing;
+        if (outcome === 'newer selection') {
+            assert.deepEqual(opened, []);
+            assert.equal(pane.lastText, undefined);
+        } else {
+            assert.equal(opened.length, 1);
+            assert.deepEqual(opened[0].slice(0, 3), ['local model', file.name, null]);
+        }
+    });
+}
+
 test('a later Robot Lab program request aborts an older response body', async () => {
     const start = source.indexOf('    async loadExample (');
     const loader = source.slice(start, source.indexOf('\n    /**', start));
