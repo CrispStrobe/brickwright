@@ -15,11 +15,12 @@
 import {activateConfig, defaultImageFetcher} from './activate.js';
 import {picoBasicProfileCommands} from './pico-basic-source.js';
 import {ubasicSource} from './ubasic-source.js';
-export function runCpmCom(config, bytes) {
+export function runCpmCom(config, bytes, opts = {}) {
     const url = 'local-media:compiled.com';
     const compiled = {...config, slots: {...config.slots, com: {url}}};
     return runMachineConfig(compiled, {
-        fetcher: ref => ref.url === url ? {bytes} : defaultImageFetcher(ref)
+        ...opts,
+        fetcher: (ref, options) => ref.url === url ? {bytes} : defaultImageFetcher(ref, options)
     });
 }
 

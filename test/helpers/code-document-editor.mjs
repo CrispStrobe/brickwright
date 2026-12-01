@@ -63,6 +63,7 @@ const adapterSignatures = [
     'restoreCodeBuffer (state, saved) {',
     'codeDevice () {',
     'codeActionPreference (key) {',
+    'cancelLibraryProgramRun () {',
     'activeTrainer () {',
     'activeCodeMachine () {',
     'selectedBasicProfile () {',
