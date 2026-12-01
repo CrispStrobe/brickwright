@@ -20,8 +20,8 @@ const members = [
         sha256: '020f258870dcd87fd58a7cee23ca14370e9d0475c6478a01bc8fe2859fbadef0'}
 ];
 
-async function readLogoFiles () {
-    const [{bytes}, {default: JSZip}] = await Promise.all([defaultImageFetcher(release), import('jszip')]);
+async function readLogoFiles (signal) {
+    const [{bytes}, {default: JSZip}] = await Promise.all([defaultImageFetcher(release, {signal}), import('jszip')]);
     const outer = await JSZip.loadAsync(bytes);
     const installer = await outer.file('INSTALLU.EXE').async('uint8array');
     return Promise.all(members.map(async ({name, offset, packed, size, flags, sha256}) => {
@@ -48,7 +48,7 @@ export async function createBerkeleyLogoMachine (floppy, signal, source) {
         title: 'Berkeley Logo 3.6',
         machine: 'i8086',
         floppyFormat: '120m',
-        readFiles: async () => [...await readLogoFiles(), {name: sourceFile, bytes: dosText(lines)}],
+        readFiles: async () => [...await readLogoFiles(signal), {name: sourceFile, bytes: dosText(lines)}],
         startup: ['SET FG_DISPLAY=CGAHIRES', source === undefined ? 'BL' : `BL ${sourceFile}`]
     }, signal);
     media.config.widgets[0].config.floppyExportFile = sourceFile;
