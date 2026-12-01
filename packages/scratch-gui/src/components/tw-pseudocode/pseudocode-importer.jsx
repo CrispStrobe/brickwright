@@ -2126,7 +2126,8 @@ class PseudocodeImporter extends React.Component {
         const independent = {asm: state.buffers.asm ?? '', nqc: state.buffers.nqc ?? '',
             sql: state.buffers.sql ?? '', logo: state.buffers.logo ?? '', ...standaloneBasicDrafts(state.buffers),
             ...Object.fromEntries(Object.keys(ACK_SOURCE_LANGUAGES).map(id => [id, state.buffers[id]]))};
-        const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) => key !== own && value));
+        const keep = Object.fromEntries(Object.entries(independent).filter(([key, value]) =>
+            key !== own && value && !next.codeDocument?.projections[key]?.options?.inAppDraft));
         return {...next, buffers: {...next.buffers, ...keep,
             ...hiddenCodeDrafts(state.authoredSources, state.buffers, target, lang)}};
     }
@@ -4384,7 +4385,7 @@ class PseudocodeImporter extends React.Component {
             const document = s.codeDocument;
             const draft = document?.projections[s.lang];
             if (draft?.options?.inAppDraft) {
-                const next = addCodeProjection(document, {...draft, lang: s.lang, code: text});
+                const next = editCodeDocument(document, {lang: s.lang, code: text});
                 return {...this.withRetainedDrafts(this.codeDocumentState(next), s, s.lang, null), ...basicState};
             }
             const device = s.buffers.pseudocode?.match(/^DEVICE\s+([\w-]+)[^\n]*/im);
@@ -4729,6 +4730,16 @@ ${pseudo}`;
         const independent = !TWO_WAY.has(from) || to === 'nqc' || isDosSourceLanguage(to) || isAckSourceLanguage(to) || (from === 'basic' && standalone);
         const hasSource = (buffer, language) => Boolean(buffer && (language === 'pseudocode' ?
             buffer.replace(/^DEVICE\s+[^\n]*(?:\n|$)/im, '') : buffer).trim());
+        if ((isAckSourceLanguage(from) || isAckSourceLanguage(to)) && to !== document.lang) {
+            // BASIC dialects are independent authored editors. Keep both in the
+            // existing persisted draft envelope, including across autosave/reload.
+            const runtime = this.codeRuntimeFor(to, document.target);
+            const next = addCodeProjection(document, {lang: to, code: this.state.buffers[to] || '',
+                sourceRevision: document.revision, options: {inAppDraft: true}, runtime});
+            this.setState({...this.withRetainedDrafts(this.codeDocumentState(next), this.state, to),
+                output: null, status: '', emptyTabOffer: null});
+            return;
+        }
         if (independent || (!TWO_WAY.has(to) && hasSource(this.state.buffers[to], to))) {
             this.setState({lang: to, output: null, status: '', emptyTabOffer: null});
             return;
@@ -10451,8 +10462,12 @@ ${document.code}` : document.code;
                             'Ein Profil legt den Quelldialekt, den Interpreter oder Compiler und die Laufzeitumgebung fest. Ein Exportprofil erzeugt Quellcode für einen separaten Build.'
                         )}</p>
                         {(lang === 'c' || isAckSourceLanguage(lang)) && <p>{local(
-                            'The packaged ACK compiler runs in the app as Wasm. Run uses the listed guest or simulator, such as CP/M, DOS or the Z80 ROM bench. Download also offers artifacts for platforms with their own runtime.',
-                            'Der mitgelieferte ACK-Compiler läuft als Wasm in der App. Ausführen nutzt den gewählten Simulator oder das Gastsystem, etwa CP/M, DOS oder den Z80-ROM-Prüfstand. Downloads umfassen auch Artefakte für Plattformen mit eigener Laufzeitumgebung.'
+                            'ACK profiles marked in-app WASM compile locally. Choose a Run profile to select the target machine and artifact format.',
+                            'ACK-Profile mit der Kennzeichnung WASM in der App kompilieren lokal. Das Ausführungsprofil legt Zielsystem und Ausgabeformat fest.'
+                        )}</p>}
+                        {lang === 'fortran' && <p>{local(
+                            'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
+                            'ACK-Fortran verwendet das Festformat. Anweisungen beginnen in Spalte 7, Sprungmarken stehen in den Spalten 1–5.'
                         )}</p>}
                         {lang === 'c' && <>
                             <p>{local(

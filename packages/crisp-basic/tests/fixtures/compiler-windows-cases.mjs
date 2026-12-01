@@ -15,7 +15,7 @@ export const compilerWindowsCases = [
     {name: 'array-return', source: 'DIM a%(1)\na%()=3,4\nPROCadd(a%(),a%(0))\nPRINT ;SUM a%()\nEND\n' +
         'DEF PROCadd(p%(),RETURN x%)\nx%+=5\np%(1)+=2\nENDPROC\n', expected: Buffer.from('14\r\n')},
     {name: 'scalar-return', source: await readFile(new URL('../../examples/compiler/return-parameters.bas', import.meta.url), 'utf8'),
-        expected: Buffer.from('8:go!:10\r\n')},
+        expected: Buffer.from('8:go!:10\r\n8:2\r\n')},
     {name: 'binary64-numbers', source: 'a=VAL("0.10000000000000001")\nb=VAL("2.2250738585072014E-308")\n' +
         'PRINT ;a=0.1;":";b>0;":";b/2>0\nPRINT ;VAL("-2147483648")=-2147483648\nEND\n',
         expected: Buffer.from('-1:-1:-1\r\n-1\r\n')},

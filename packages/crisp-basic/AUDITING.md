@@ -109,6 +109,14 @@ Every selected text source is offered to these four profiles:
 | `pico` | Pico | `binary64` | C emission only |
 | `arduino-uno` | Arduino Uno | `binary64` | C emission only |
 
+Add `--include-wasm` (or `includeWasm: true` in the JavaScript API) to census
+`wasm32-wasi` and `wasm32-brickwright` as two additional binary64 profiles.
+Their target-specific records include interactive graphics constructs that
+the native and MCU compiler routes refuse. Both records remain `emit-only`:
+this option does not run Clang/WASI, a browser, or the graphics host. Native
+build and exact interpreter-comparison counts keep their existing meaning.
+The report's `census.profiles` records the selected profile set explicitly.
+
 A normal source or compiler refusal records its diagnostic code, physical line,
 column and BASIC line where available. These are classifications, not compiler
 successes. The census can finish successfully while much of a broad archive is

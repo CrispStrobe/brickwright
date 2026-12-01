@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const fixtures = Object.freeze({
     'array-parameters': '1,1,12:abc!:4\r\n',
-    'return-parameters': '8:go!:10\r\n'
+    'return-parameters': '8:go!:10\r\n8:2\r\n'
 });
 const machineFiles = ['riscv32-machine.js', 'riscv32.js', 'riscv32-clint.js',
     'riscv32-uart.js', 'riscv32-plic.js', 'riscv32-virtio-blk.js'];

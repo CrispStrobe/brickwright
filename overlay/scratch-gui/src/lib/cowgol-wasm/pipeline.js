@@ -2,14 +2,9 @@
 /**
  * The compiler service's native Cowgol request, run on WebAssembly tools.
  *
- * This is a line-for-line port of the native (non-cgen) branch of
- * `build_cowgol` in CrispStrobe/stc-compiler `cowgol_build.py` at the service
- * commit pinned in build-inputs.json. It returns the SAME JSON object the
- * service's POST /compile returns, so `compileCowgol` validates a local reply
- * with exactly the checks it already applies to a hosted one. The service is
- * the specification: a difference here is a defect, and
- * scripts/verify-cowgol-wasm.mjs compares both, field by field and byte by
- * byte, over the qualification corpus.
+ * The native pipeline returns the compiler service response shape so callers
+ * can validate either route with the same checks. CP/M uses Cowgol's own
+ * assemblers and verifies their memory layout against the generated COM image.
  *
  * It owns no I/O. `runTool(tool, argv, files)` executes one isolated tool
  * instance (runtime.js provides it over Emscripten MEMFS) and resolves to
@@ -35,8 +30,8 @@ const ALIASES = {'cowgol-z80-cpm': 'z80-cpm', '8080-cpm': 'i8080-cpm', 'cowgol-8
 const INCLUDES = ['cowgol.coh', 'strings.coh', 'malloc.coh', 'file.coh', 'argv.coh', 'brickwright.coh'];
 /** Tools per family; names match the service bundle's bin/ entries. */
 export const FAMILY_TOOLS = Object.freeze({
-    cpmz: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-z80', cowlink: 'cowlink-ncpmz', assemblers: ['zmac']},
-    cpm: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8080', cowlink: 'cowlink-ncpm', assemblers: ['zmac']},
+    cpmz: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-z80', cowlink: 'cowlink-ncpmz', assemblers: ['cowasm-z80']},
+    cpm: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8080', cowlink: 'cowlink-ncpm', assemblers: ['cowasm-8080']},
     msdos: {cowfe: 'cowfe-16bit', cowbe: 'cowbe-8086', cowlink: 'cowlink-msdos', assemblers: ['nasm', 'djlink']},
     eater6502: {cowfe: 'cowfe-6502', cowbe: 'cowbe-65c02-rom', cowlink: 'cowlink-eater6502', assemblers: ['64tass']}
 });
@@ -88,19 +83,28 @@ const hex = (value, width) => '$' + value.toString(16).toUpperCase().padStart(wi
 
 class CompileError extends Error {}
 
-/** `cpm_memory`: TOP / ws / LOMEM from the zmac listing. */
-export function cpmMemory (listing, imageBytes) {
-    const matches = [...listing.matchAll(/^[ \t\n\r\f\v]*(top|ws|lomem)[ \t\n\r\f\v]+(?:=[ \t\n\r\f\v]*)?([0-9a-f]+)[ \t\n\r\f\v]*$/gim)];
-    const values = {};
-    for (const m of matches) values[m[1].toLowerCase()] = parseInt(m[2], 16);
-    if (matches.length !== 3 || Object.keys(values).sort().join() !== 'lomem,top,ws') {
+/** Validate the owned assembler's layout against the COM image and CP/M ceiling. */
+export function cpmMemory (layout, image, architecture) {
+    const {TOP: top, WS: ws, LOMEM: lomem} = layout?.symbols || {};
+    if (![top, ws, lomem].every(Number.isSafeInteger)) {
         throw new CompileError('Cowgol CP/M assembly is missing its memory layout symbols');
     }
-    if (values.top !== 0x100 + imageBytes || values.ws !== values.top + 128 || values.lomem < values.ws) {
+    const stack = image[1] | (image[2] << 8);
+    if (layout.schemaVersion !== 1 || layout.architecture !== architecture || layout.origin !== 0x100 ||
+        image.length < 3 || image[0] !== 0x31 || layout.imageSize !== image.length ||
+        layout.imageEnd !== top || top !== 0x100 + image.length || layout.initialSP !== stack ||
+        stack !== ws || ws !== top + 128 || layout.stackBytes !== 128 ||
+        lomem < ws || layout.workspaceBytes !== lomem - ws) {
         throw new CompileError('Cowgol CP/M assembly has an inconsistent code/stack/workspace layout');
     }
-    if (values.lomem > 0xd000) throw new CompileError('Cowgol CP/M code, stack and static workspace exceed the $0100–$CFFF area');
-    return values;
+    if (lomem > 0xd000) throw new CompileError('Cowgol CP/M code, stack and static workspace exceed the $0100–$CFFF area');
+    return {top, ws, lomem};
+}
+
+function parseCpmLayout (bytes) {
+    if (!bytes) throw new CompileError('Cowgol CP/M assembly produced no layout metadata');
+    try { return JSON.parse(strictText(bytes)); }
+    catch { throw new CompileError('Cowgol CP/M assembly produced invalid layout metadata'); }
 }
 
 const EATER_NAMES = ['LOMEM', 'eater_workspace_end', 'eater_zp_end', 'eater_code_end',
@@ -188,6 +192,9 @@ export async function buildCowgolNative (req, toolchain) {
         for (const root of [WORK, BUNDLE]) text = text.split(root + '/').join('');
         logs.push(text);
         if (result.status) throw new CompileError(`${command} exited with status ${result.status}`);
+        for (const path of outputs) {
+            if (!result.files.get(path)?.length) throw new CompileError(`${command} produced no ${path.split('/').pop()}`);
+        }
         return result.files;
     };
     const source = utf8.encode(req.code);
@@ -223,14 +230,13 @@ export async function buildCowgolNative (req, toolchain) {
             if (!labels) throw new CompileError(`[Errno 2] No such file or directory: '${work('main.labels')}'`);
             memoryLayout = eaterMemory(strictText(labels), artifact);
         } else {
-            out = await run('zmac', 'zmac', ['-j', '-m', family === 'cpmz' ? '-z' : '-8',
-                '-o', work('main.cim'), '-o', work('main.lst'), assembly],
-            {[assembly]: asmBytes}, [work('main.cim'), work('main.lst')]);
-            const cim = out.get(work('main.cim'));
-            const listing = out.get(work('main.lst'));
-            if (!cim || !listing) throw new CompileError('[Errno 2] No such file or directory: zmac output');
-            memoryLayout = cpmMemory(strictText(listing), cim.length);
-            artifact = cim;
+            const assembler = tools.assemblers[0];
+            const layout = work('layout.json');
+            out = await run(assembler, assembler, [assembly, '-o', output, '-m', layout, '-l', work('main.lst')],
+                {[assembly]: asmBytes}, [output, layout]);
+            artifact = out.get(output);
+            if (!artifact) throw new CompileError('Cowgol CP/M assembly produced no COM image');
+            memoryLayout = cpmMemory(parseCpmLayout(out.get(layout)), artifact, family === 'cpmz' ? 'z80' : 'i8080');
         }
         const maximum = spec.origin === 0x100 ? 0xcf00 : family === 'eater6502' ? 32768 : MAX_ARTIFACT_BYTES;
         if (!artifact || !(artifact.length > 0 && artifact.length <= maximum)) {

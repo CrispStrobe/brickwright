@@ -48,6 +48,32 @@ test('local DOSBox boot accepts a matching selected image and dispatches its geo
     }).slots.hdd.geometry, {cylinders: 1, heads: 4, sectors: 17});
 });
 
+test('local 386 hard disk launch waits for the Controller target to attach', async () => {
+    const bytes = new Uint8Array(4 * 17 * 512);
+    const config = localDosboxMachine({fileName: 'disk.img', byteLength: bytes.length});
+    const ready = Promise.withResolvers();
+    const won = runMachineConfig(config, {
+        fetcher: async () => ({bytes}),
+        awaitBoot: true,
+        dispatch (detail) {
+            assert.equal(detail.slotId, 'hdd');
+            assert.ok(detail.bootCompletion);
+            ready.resolve(detail);
+        }
+    });
+    const first = await Promise.race([ready.promise, won]);
+    assert.ok(first.bootCompletion, 'acknowledgement must be present before launch completes');
+    first.bootCompletion.resolve();
+    assert.equal((await won).mode, 'functional');
+
+    const failure = new Error('ATA device could not attach');
+    await assert.rejects(runMachineConfig(config, {
+        fetcher: async () => ({bytes}),
+        awaitBoot: true,
+        dispatch: detail => detail.bootCompletion.reject(failure)
+    }), failure);
+});
+
 test('local DOSBox boot rejects the wrong same-size selected image', () => {
     const confText = '[autoexec]\nimgmount 2 "disk/owned.img" -t hdd -size 512,17,4,1\nboot -l c';
     assert.throws(() => localDosboxMachine({

@@ -6,6 +6,7 @@ import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../.
 import {ackEmConsoleLabel, ACK_EMVM_LABEL} from './ack-emvm.js';
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
 import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
+import {assertAckSourceProfile} from './ack-source-profile.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
@@ -124,7 +125,7 @@ export const ackProfileLabel = (route, locale = 'en') => {
 };
 
 const enabledRoute = route => (!route.guest || remoteMachineImagesAllowed()) && (ackUsesPackagedCompiler(route) ||
-    Boolean(route.abi && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`)));
+    Boolean(!metaFor(route.lang)?.targets && route.abi && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`)));
 
 export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
 
@@ -152,9 +153,10 @@ export async function compileAck (source, route, options = {}) {
     if (!expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
-    // The BASIC scanner needs an end-of-line token even on the final editor line.
-    const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
+    // These frontends consume line endings as source tokens.
+    const text = ['basic', 'fortran', 'occam'].includes(language) && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
+    assertAckSourceProfile(source, expected, {filename: options.filename});
     const format = ackArtifactFormat(expected);
     const limit = expected.maxBytes || {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, elf: 1024 * 1024, ihx: 256 * 1024}[format];
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
@@ -201,7 +203,7 @@ export async function compileAck (source, route, options = {}) {
             compiler.dispose();
         }
     }
-    if (!abi || !url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
+    if (metaFor(expected.lang)?.targets || !abi || !url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
     const response = await fetcher(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
         body: JSON.stringify({source: text, language, platform})

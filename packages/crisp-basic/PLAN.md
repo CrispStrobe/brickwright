@@ -149,15 +149,15 @@ cursor-positioning bytes.
      `CompileError` if column state is outside the compact runtime contract.
 
 ### Definition of Done (DoD)
-- [ ] `PRINT SPC(...)`, `PRINT TAB(x)`, and `PRINT TAB(x, y)` match native and
+- [x] `PRINT SPC(...)`, `PRINT TAB(x)`, and `PRINT TAB(x, y)` match native and
       WASM BBCSDL byte-for-byte across positive, zero, negative, and
       out-of-range arguments, trailing `PRINT TAB(x)` / `PRINT SPC(n)` newline
-      suppression, `WIDTH` wrapping, `COUNT` reads, and `~` hex mode.
-- [ ] Bare `TAB = 17 : PRINT TAB` continues to compile and pass as an ordinary
+      behavior, `WIDTH` wrapping, `COUNT` reads, and `~` hex mode.
+- [x] Bare `TAB = 17 : PRINT TAB` continues to compile and pass as an ordinary
       variable.
-- [ ] `SPC` and `TAB(...)` outside `PRINT` fail closed with `CompileError` at
+- [x] `SPC` and `TAB(...)` outside `PRINT` fail closed with `CompileError` at
       their exact source line and column.
-- [ ] Shared differential tests added to both native and WASM output suites;
+- [x] Shared differential tests added to both native and WASM output suites;
       `COMPILER.md` updated; all repository suites and `audit:corpus` pass.
 
 ---
@@ -202,12 +202,12 @@ scalars and arrays in the C99 compiler.
    - Retain existing `PROC`/`FN` refusal in `compact.mjs`.
 
 ### Definition of Done (DoD)
-- [ ] Scalar and array `PRIVATE` bindings match native and WASM BBCSDL across
+- [x] Scalar and array `PRIVATE` bindings match native and WASM BBCSDL across
       repeated calls, global variable shadowing, nested/recursive calls, early
       `ENDPROC` / `= expr` returns, and string/array memory ownership.
-- [ ] `PRIVATE` outside `DEF` and invalid `PRIVATE` operand forms produce
+- [x] `PRIVATE` outside `DEF` and invalid `PRIVATE` operand forms produce
       source-mapped `CompileError`s.
-- [ ] Shared native + WASM differential tests (including ASan/UBSan or leak-safe
+- [x] Shared native + WASM differential tests (including ASan/UBSan or leak-safe
       string/array churn) and `COMPILER.md` documentation landed.
 
 ---
@@ -252,13 +252,13 @@ without ever silently miscompiling multiline fallthrough.
      `QUIT`.
 
 ### Definition of Done (DoD)
-- [ ] Single-line `DEF FN(...) = expr` placement and unconditional `ERROR`
+- [x] Single-line `DEF FN(...) = expr` placement and unconditional `ERROR`
       termination behavior verified against native and WASM BBCSDL with
       differential tests.
-- [ ] Multiline `DEF` fallthrough remains strictly refused with
+- [x] Multiline `DEF` fallthrough remains strictly refused with
       `definition-fallthrough` (existing refusal tests in `tests/compiler.test.mjs`
       remain intact and green).
-- [ ] `COMPILER.md` updated to state the exact rule.
+- [x] `COMPILER.md` updated to state the exact rule.
 
 ---
 
@@ -306,13 +306,13 @@ statically resolvable within the same execution frame.
      between `ON ... GOTO` and `ON ... PROC` in `bbexec.c`!).
 
 ### Definition of Done (DoD)
-- [ ] Differential parity tests against native and WASM BBCSDL covering `GOTO`,
+- [x] Differential parity tests against native and WASM BBCSDL covering `GOTO`,
       nested `GOSUB`/`RETURN`, `ON ... GOTO`, `ON ... GOSUB`, and `ON ... PROC`
       (including argument side-effect skipping, `ELSE` fallback, and out-of-range
       errors).
-- [ ] Invalid cross-frame jumps and missing static target lines are diagnosed;
+- [x] Invalid cross-frame jumps and missing static target lines are diagnosed;
       existing refusal tests in `tests/compiler.test.mjs` remain consistent.
-- [ ] `COMPILER.md` updated with exact supported grammar and boundaries.
+- [x] `COMPILER.md` updated with exact supported grammar and boundaries.
 
 ---
 
@@ -353,14 +353,14 @@ remaining pure-language gap across real-world BBC BASIC programs.
      clear `CompileError`.
 
 ### Definition of Done (DoD)
-- [ ] Scalar, string, array, and nested sub-structure members, structure arrays,
+- [x] Scalar, string, array, and nested sub-structure members, structure arrays,
       whole-structure copy/`SWAP`, and structure `PROC`/`FN` parameters match
       native and WASM BBCSDL in differential parity suites.
-- [ ] String members inside structures are reference-counted/freed cleanly
+- [x] String members inside structures are reference-counted/freed cleanly
       across `LOCAL`, copy, and scope exit with zero leaks or double-frees.
-- [ ] Raw memory layout / pointer indirection on structures fails closed with
+- [x] Raw memory layout / pointer indirection on structures fails closed with
       `forbidden-feature`.
-- [ ] `COMPILER.md` updated with full structure specification and boundaries.
+- [x] `COMPILER.md` updated with full structure specification and boundaries.
 
 ---
 
@@ -398,10 +398,10 @@ element-wise whole-array expressions (`a%() = b%() + c%()`, `a%() += 1`,
      preserving reference-counted ownership for `LOCAL` vs global arrays.
 
 ### Definition of Done (DoD)
-- [ ] Whole-array copies, aliased self-updates, compound whole-array operators,
+- [x] Whole-array copies, aliased self-updates, compound whole-array operators,
       `values%() = 2.5 * 2.5` vs `(2.5 * 2.5)`, mismatching array lengths/types,
       and `RETURN arr%()` match native and WASM BBCSDL in differential tests.
-- [ ] `COMPILER.md` updated; no regressions in existing array initializer,
+- [x] `COMPILER.md` updated; no regressions in existing array initializer,
       reduction, or parameter tests.
 
 ---
@@ -441,12 +441,12 @@ Support structured/scoped error trapping in C99 generated programs via
      accordingly.
 
 ### Definition of Done (DoD)
-- [ ] `ON ERROR`, `ON ERROR LOCAL`, `ON ERROR OFF`, `ERR`, `ERL`, `REPORT`, and
+- [x] `ON ERROR`, `ON ERROR LOCAL`, `ON ERROR OFF`, `ERR`, `ERL`, `REPORT`, and
       `REPORT$` match native and WASM BBCSDL across user `ERROR`, division by
       zero, overflow, type mismatch, and nested `PROC`/`FN` unwinding.
-- [ ] Zero memory leaks when unwinding across `LOCAL` strings and `LOCAL`
+- [x] Zero memory leaks when unwinding across `LOCAL` strings and `LOCAL`
       arrays.
-- [ ] `scripts/audit-corpus.mjs` and `AUDITING.md` updated and passing 100%.
+- [x] `scripts/audit-corpus.mjs` and `AUDITING.md` updated and passing 100%.
 
 ---
 

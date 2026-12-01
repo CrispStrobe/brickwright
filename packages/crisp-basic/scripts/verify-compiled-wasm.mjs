@@ -37,7 +37,7 @@ async function fixtures() {
         {name: 'portable', source: await basicFixture('../examples/compiler/targets/portable.bas'),
             expected: latin1('CrispBASIC target qualification\r\n        55\r\n      3.75\r\n')},
         {name: 'return-parameters', source: await basicFixture('../examples/compiler/return-parameters.bas'),
-            expected: latin1('8:go!:10\r\n')},
+            expected: latin1('8:go!:10\r\n8:2\r\n')},
         {name: 'binary-vdu', source: 'VDU 0,10,13,26,128,255\nEND\n', expected: [0, 10, 13, 26, 128, 255]},
         {name: 'binary-input', source: 'INPUT "" reply$\nPRINT reply$\nEND\n', input: [65, 255, 66, 10],
             expected: [13, 10, 65, 255, 66, 13, 10]},

@@ -1,9 +1,11 @@
 # ACK execution in Brickwright
 
-The qualified compiler for this pass is the packaged ACK PR #63 artifact from
-`68e4084addf1bed99f559ac32c9795af71c4927a`. The package manifest lists what can
-compile. Brickwright's Run profiles also require a compatible machine loader
-and witnessed guest output.
+Brickwright ships the [ACK Wasm release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-ac29fdc5988477925998cc3a63ad9b5840137f14)
+for `ac29fdc5988477925998cc3a63ad9b5840137f14`. The build receipt identifies
+the reused compiler and runner binaries and the source-bound decoder update.
+The package manifest lists supported compilation targets and languages.
+Brickwright exposes Run profiles for combinations verified with the production
+machine loaders and guest emulators.
 
 ## Runnable profiles
 
@@ -24,6 +26,10 @@ and witnessed guest output.
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
 | `stc15w` | STC15W408AS firmware and serial | Compact C |
 | `stc89` | STC89C52RC firmware and serial | Compact C |
+
+Choose Fortran or Occam from the Code tab’s **+** menu. The Examples
+gallery offers a greeting and a sum-of-squares program for both CP/M and
+DOS 8086. Their offline builds are exercised at optimization levels 0 and 1.
 
 PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI

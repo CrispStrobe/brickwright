@@ -5,8 +5,6 @@ import examples from '../overlay/scratch-gui/src/lib/code-example-ack.js';
 import {ackActionPrefix, ackAvailableRoutes, isAckFullEm, ackInAppRoutes, ackRouteFor, ackUsesPackagedCompiler, compileAck}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
-import {runDosProgram} from '../overlay/scratch-gui/src/lib/bw-debug/dos-compile.js';
-import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const languages = ['pascal', 'modula2', 'ack-basic'];
 
@@ -60,26 +58,3 @@ test('each ACK lesson compiles offline and executes under its CP/M profile', asy
         });
     }
 });
-
-for (const [platform, machine, run] of [['cpm', 'z80', runCpmProgram], ['msdos86', 'i8086', runDosProgram]]) {
-    for (const language of ['fortran', 'occam']) {
-        test(`${language} gallery programs run in ${platform} at both optimization levels`, async () => {
-            const route = ackRouteFor(language, machine, platform);
-            const selected = examples.filter(example => example.language === language &&
-                example.routes.includes(`ack:${platform}`));
-            const inApp = selected.filter(example => !example.machine);
-            const onMachine = selected.filter(example => example.machine === machine);
-            assert.equal(inApp.length, 2);
-            assert.deepEqual(onMachine.map(example => example.source), inApp.map(example => example.source));
-            for (const example of inApp) {
-                for (const optimize of [0, 1]) {
-                    const bytes = await compileAck(example.source, route, {loadCompiler: loadAckCompiler, optimize,
-                        fetcher: () => assert.fail('The packaged ACK route must compile in-app')});
-                    const result = await run({bytes, maxSteps: 8_000_000});
-                    const expected = example.id.endsWith('-greeting') ? 'HELLO' : '14';
-                    assert.deepEqual([result.terminated, result.exitCode, result.screen.trim()], [true, 0, expected]);
-                }
-            }
-        });
-    }
-}

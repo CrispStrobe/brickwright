@@ -39,8 +39,6 @@ const graphicsFiles = new Map([
 ].map(([name, line]) => [`examples/compiler/interactive-${name}.bas`, line]));
 const compilerRefusals = new Map([
     ['interpreter:fixed line input and byte input', {code: 'unsupported-graphics-target', line: 3, token: 'graphics host'}],
-    ['interpreter:handled BASIC errors', {code: 'unsupported-syntax', line: 1, token: 'ON'}],
-    ['file:pico/examples/errors.bas', {code: 'unsupported-syntax', line: 8, token: 'ON'}],
     ...[...graphicsFiles].map(([filename, line]) => [`file:${filename}`,
         {code: 'unsupported-graphics-target', line, token: 'graphics host'}])
 ]);
