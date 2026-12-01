@@ -124,3 +124,94 @@ not part of this staging tree. Both lanes need ordinary integration before a
 consumer release. Any later supplier revision requires a fresh exact export,
 compiler lock, runtime build, static manifests and qualification; these results
 apply only to the source revisions above.
+
+## Continuation: reconciled adoption and composed boundary evidence
+
+The continuation staging implementation is
+`08e3c103f957f844f9e66ed78fd05f0cd35878f4`, tree
+`5a2671d81df2099622aef4f6a1b61022a075c47e`. It includes main
+`112388107b3cf63ed4c9938fd82b149ad2ba40a6` and the adoption branch through
+`d5fea5fd875960e2c817fcc467357ceacca370f4`. The reconciliation retains both
+parents and the main branch's example-selection behavior. The adjacent owner's
+[output-boundary PR #2045](https://github.com/CrispStrobe/brickwright/pull/2045),
+`dc3a3bc80f312aad589f85270739d4826ddb7915`, is included with its ancestry. It
+repairs the rendering harness's BASIC-output extraction and unmount cleanup;
+this staging work did not independently rewrite that implementation.
+
+The exact supplier check still passes for all **680 files** at CrispBASIC
+`f4307b7a44b7e0ec54f5dd2de6c245ded030c56c`. The runtime and compiler package
+checks pass for **40 and 11 payload assets**, respectively. Their complete
+manifests retain the SHA-256 values recorded above. The adoption's ACK package
+is `919090f403c49f2df89ef40c3eafe16fbccf7ced`.
+
+The actual runtime, electrical and CAD suite was rerun at
+`dd12805e36bcf8436aac02150d4b21fe43f8af28`: **148/148** passed, with no skips.
+That includes the real CAD worker and actuator/cancellation controls. Only
+`docs/CODE-WASM-GRAPHICS-ROADMAP.md` differs between that tested staging tree
+and `08e3c103`; the executable inputs are unchanged.
+
+### BBC/ACK composition
+
+A separate evidence branch composes this staging tree with corrected boundary
+implementation `33fe17ec34e6d17c62dd8ddb19925e0d2667f338`. Its remotely saved
+[commit](https://github.com/CrispStrobe/brickwright/commit/762f44c0f3e59c7ee32a3678fc8e3f7667b42d2b)
+is `762f44c0f3e59c7ee32a3678fc8e3f7667b42d2b`, tree
+`e042d60d30cc8c56d83124b1d488e26d16e31956`, on
+`qualification/crispbasic-consumer-composition-20261201`. Its two parents are
+the exact staging and boundary implementation commits above. The composition
+retains the newer ACK EM24/44 and PDP-11 routing and adds source admission before
+compiler loading. Boundary implementation remains a separate PR; this proof
+does not add it to the shipping staging branch.
+
+On that exact composition, **311/311** source, persisted-document, editor,
+host, compiler and route checks pass, with no skips. Two actual packaged
+compiler/CP-M test functions also pass all **six fixed output anchors**, each
+with exit 0 and empty stderr: the existing ACK string and explicit compact-C89
+anchors, plus `ARRAY\r\n`, `MATRIX\r\n`, `ON ARRAY NAME\r\n` and
+`COMPACT ON\r\n`. These cover legal PROC-prefixed array lvalues, nested and
+multidimensional assignment after `THEN`, and spaced or compact ACK `ON` dispatch.
+The source controls also require BBC `ON 1 PROCfoo ELSE GOTO 40` to diagnose
+the PROC call before the fallback.
+
+Standalone boundary evidence is retained in
+[PR #2039 at `0d65d1e9`](https://github.com/CrispStrobe/brickwright/blob/0d65d1e98b778a9ab283d812f9f77a83c0777d2c/docs/CRISPBASIC-ACK-BOUNDARY.md).
+That standalone branch uses the older CrispBASIC `73ba4b79` and ACK `68e4084a`
+suppliers. The adoption proof above uses CrispBASIC `f4307b7a` and ACK `919090f4`.
+For both ACK revisions, the targeted legal numeric `DEF FNA(X)=X+1` /
+`PRINT FNA(41)` probe still compiles but prints `TRAP!\r\n` with exit 0.
+Both numeric-function results remain **unqualified**. Their receipts report
+the trap as a limitation, never as an expected successful test result.
+
+### Remaining gates and concurrent updates
+
+The browser gate was retried with the available native Chromium 156 binary.
+It aborted during startup with
+`process_singleton_posix.cc:297: socket() failed: Operation not permitted (1)`.
+No page assertion executed. The full production GUI dependency tree is not
+available in this checkout, so no production bundle, production-browser result
+or deployment is claimed. These remain the existing hosted workflow gates.
+
+At the 2026-12-01 16:40 UTC snapshot, the runtime workflow for staging `08e3c103`
+was [queued](https://github.com/CrispStrobe/brickwright/actions/runs/46691909678),
+and the boundary `0d65d1e9` workflow was
+[pending](https://github.com/CrispStrobe/brickwright/actions/runs/46693812104).
+The original adoption PR remained draft and had advanced concurrently to
+`23529c9c6a3475a45945d17681a2c3ae5fb9f72c`; its newer snapshot is not qualified
+by these results. The original adoption branch and its draft status were left
+under their existing owner's control.
+
+A bounded final reconciliation check then observed adoption
+`8a0311869ccae18b89abb43bc3c2f68fdba57ec6` and main
+`f7f16ce7b2bd299d28e111e356c630d945e80467`. The delta from the qualified
+snapshot changes the same ACK/editor paths: source and VM identity cancellation,
+compiler progress and timeout handling, ACK release-archive staging, and an
+EM22 runtime payload with Fortran qualification. Those active implementation
+changes are not merged into this already qualified snapshot. Their tests and
+the composed BBC/ACK persistence/admission proof need to be rerun together
+after that next reconciliation; the retained evidence does not claim their
+qualification.
+
+The [continuation receipt](qualification/crispbasic-restage-20261201/continuation-20261201.json)
+records exact trees, supplier identities, commands, complete log digests,
+successful package verification, numeric limitations and the pre-page browser
+failure. The earlier receipts remain intact as historical evidence.

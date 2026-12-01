@@ -1,0 +1,18 @@
+(node:266) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/bw-lang/ack.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ separate ACK BASIC and CrispBASIC C89 routes execute their declared CP/M anchors (4165.864107ms)
+✔ legal ACK PROC-prefixed arrays and ON selectors execute after profile admission (8323.007258ms)
+ℹ array assignment: 21218 bytes; SHA-256 b5625ccf45ae89b1b6031eb1b1f8eaec7fb50a02f430837d375adf110b951ca0; stdout "ARRAY\r\n"
+ℹ THEN matrix assignment: 21381 bytes; SHA-256 c76727b4af22f69da7d22452d49d89d1578c678927f21f508f5c808175cf1203; stdout "MATRIX\r\n"
+ℹ ON selector: 21328 bytes; SHA-256 ebec84203899b50f39b725c98208f238208b419eedddd45cb79c8a544c8437f4; stdout "ON ARRAY NAME\r\n"
+ℹ compact ON selector: 21328 bytes; SHA-256 41ae6be0f85a191142349f7a42bce3bb62ac473ed343b8abeff5508e1b33d747; stdout "COMPACT ON\r\n"
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12613.422384

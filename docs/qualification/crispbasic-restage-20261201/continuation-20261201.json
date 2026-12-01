@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-01T16:40:00Z",
+  "staging": {
+    "commit": "08e3c103f957f844f9e66ed78fd05f0cd35878f4",
+    "tree": "5a2671d81df2099622aef4f6a1b61022a075c47e",
+    "adoptionIncluded": "d5fea5fd875960e2c817fcc467357ceacca370f4",
+    "mainIncluded": "112388107b3cf63ed4c9938fd82b149ad2ba40a6",
+    "adjacentHarnessIncluded": "dc3a3bc80f312aad589f85270739d4826ddb7915",
+    "boundaryIncluded": false
+  },
+  "composition": {
+    "branch": "qualification/crispbasic-consumer-composition-20261201",
+    "commit": "762f44c0f3e59c7ee32a3678fc8e3f7667b42d2b",
+    "tree": "e042d60d30cc8c56d83124b1d488e26d16e31956",
+    "parents": [
+      "08e3c103f957f844f9e66ed78fd05f0cd35878f4",
+      "33fe17ec34e6d17c62dd8ddb19925e0d2667f338"
+    ],
+    "purpose": "Exact tested composition evidence; no shipping branch or PR combines the independent boundary implementation."
+  },
+  "suppliers": {
+    "crispbasic": "f4307b7a44b7e0ec54f5dd2de6c245ded030c56c",
+    "ack": "919090f403c49f2df89ef40c3eafe16fbccf7ced"
+  },
+  "node": "v24.22.3",
+  "sourceCheck": {
+    "command": "node scripts/sync-crispbasic.mjs --dir <clean-supplier-checkout> --ref f4307b7a44b7e0ec54f5dd2de6c245ded030c56c --check",
+    "files": 680,
+    "exitCode": 0
+  },
+  "packages": [
+    {
+      "command": "npm run package:crispbasic:check",
+      "payloadAssets": 40,
+      "manifestSha256": "bcebf7cd844a6d7a954c2dfadd3fe2f97d17fab11628e64e1f015b5054c46168",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run package:crispbasic:compiler:check",
+      "payloadAssets": 11,
+      "manifestSha256": "82ebb38fca637f1bc53c32cdd99219cab4faddf1727721b28799cec49bb9ba70",
+      "exitCode": 0
+    }
+  ],
+  "runtimeCad": {
+    "testedCommit": "dd12805e36bcf8436aac02150d4b21fe43f8af28",
+    "laterStagingDiff": [
+      "docs/CODE-WASM-GRAPHICS-ROADMAP.md"
+    ],
+    "command": "node --test test/crispbasic-assets.test.mjs test/crispbasic-compiler-package.test.mjs test/crispbasic-integration/*.test.mjs test/crispbasic-cad-clock.test.mjs test/crispbasic-wasm/cad-physics.test.mjs",
+    "passed": 148,
+    "failed": 0,
+    "skipped": 0
+  },
+  "compositionSource": {
+    "command": "node --test test/ack-source-profile.test.mjs test/code-document-editor-integration.test.mjs test/code-source-document.test.mjs test/code-native-profile-handoff.test.mjs test/code-device-languages.test.mjs test/overlay-packages-pairs.test.mjs test/code-firmware-route-handoff.test.mjs test/code-example-selection-handoff.test.mjs test/crispbasic-ui.test.mjs test/crispbasic-browser-harness.test.mjs test/crispbasic-runner.test.mjs test/crispbasic-board-host.test.mjs test/crispbasic-portable-restore.test.mjs test/crispbasic-portable-preference.test.mjs test/crispbasic-circuit-guard.test.mjs test/crispbasic-circuit-session.test.mjs test/crispbasic-compiler-adoption.test.mjs test/crispbasic-compiler.test.mjs",
+    "passed": 311,
+    "failed": 0,
+    "skipped": 0
+  },
+  "compositionExecution": {
+    "command": "node --test test/ack-source-profile-execution.test.mjs",
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "exactOutputAnchors": 6
+  },
+  "numericFunction": {
+    "source": "10 DEF FNA(X)=X+1\n20 PRINT FNA(41)\n30 END\n",
+    "standaloneAck": "68e4084addf1bed99f559ac32c9795af71c4927a",
+    "adoptionAck": "919090f403c49f2df89ef40c3eafe16fbccf7ced",
+    "bothResult": "TRAP!\\r\\n with exit 0 and empty stderr; unqualified"
+  },
+  "browser": {
+    "command": "CRISP_BASIC_PLAYWRIGHT=<installed-playwright>/index.mjs CRISP_BASIC_CHROMIUM=<native-chromium> node scripts/verify-crispbasic-browser.mjs",
+    "chromium": "156.0.8078.108",
+    "status": "environment-blocked",
+    "diagnostic": "process_singleton_posix.cc:297: socket() failed: Operation not permitted (1)",
+    "pageAssertionsExecuted": false
+  },
+  "production": {
+    "dependencyTreeAvailable": false,
+    "bundleBuilt": false,
+    "browserQualified": false,
+    "deployed": false,
+    "workflow": ".github/workflows/crispbasic.yml"
+  },
+  "concurrentAdoption": {
+    "latestObserved": "8a0311869ccae18b89abb43bc3c2f68fdba57ec6",
+    "draft": true,
+    "includedInQualification": false,
+    "previousObserved": "23529c9c6a3475a45945d17681a2c3ae5fb9f72c",
+    "mainObserved": "f7f16ce7b2bd299d28e111e356c630d945e80467",
+    "excludedDelta": [
+      "ACK editor cancellation tied to source and VM identity",
+      "Packaged compiler progress callbacks and timeout handling",
+      "ACK release-archive staging implementation",
+      "EM22 runtime payload and Fortran execution qualification"
+    ],
+    "reasonNotIntegrated": "Substantive concurrent changes overlap the ACK/editor composition. Preserve the exact qualified snapshots; rerun affected integration controls after next reconciliation."
+  },
+  "workflowSnapshot": {
+    "staging": {
+      "commit": "08e3c103f957f844f9e66ed78fd05f0cd35878f4",
+      "run": 46691909678,
+      "status": "queued"
+    },
+    "boundary": {
+      "commit": "0d65d1e98b778a9ab283d812f9f77a83c0777d2c",
+      "run": 46693812104,
+      "status": "pending"
+    }
+  },
+  "logs": {
+    "continuation-runtime-cad.log": "607138064c2efe8d18bced2de07c026be77b0e1c098d299df880288874f38f84",
+    "continuation-composition-source.log": "6faeac7c29175a86291e8f547f1d3255bfe159bbd2257e3cb9035c5b319d1909",
+    "continuation-composition-execution.log": "bf344ab588100c9a71d93cc7f8b0acaa5aa0da6beb6bc7c6ff0cb772a1362614",
+    "continuation-browser.log": "185164b8b59407c912f753ef9b2123188e3f565188ef56bce343824b3ac5ce0b",
+    "continuation-supplier.log": "70a8b95337a1a3703125754741022ce314fd71d83a0629e5b8edecc61d43ddf7",
+    "continuation-runtime-package.log": "b7b67f32a0d9795d5375318b2db53ccab1ee223e4644d7de6d431b50ea7927c6",
+    "continuation-compiler-package.log": "478fe1393fd405e9447c51431c3e5c942e6405580fab4bc424ad16db07c32371",
+    "continuation-numeric-adoption.json": "5255495b974cc8aa03aa59bb75aee3fa7dfa415dbb43dcda630aefe9fab07bd4"
+  }
+}

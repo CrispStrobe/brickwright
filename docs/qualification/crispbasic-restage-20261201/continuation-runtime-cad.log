@@ -1,0 +1,204 @@
+✔ packaging produces a complete relocatable payload and a deterministic byte manifest (851.132626ms)
+✔ check rejects a missing payload without creating it (183.565496ms)
+✔ check rejects a tampered asset and repackaging repairs it (1378.098567ms)
+✔ unexpected stale assets are rejected and removed by complete replacement (857.533528ms)
+✔ a changed host source refuses stale compiled artifacts before replacing an existing payload (541.616297ms)
+✔ a changed shared native patcher also invalidates the WASM build (799.739204ms)
+✔ packaging rejects a corrupt generated JavaScript module (303.82535ms)
+✔ packaging rejects a corrupt WASM binary (253.30212ms)
+✔ packaging rejects a corrupt BBCSDL licence (202.70334ms)
+✔ packaging rejects a corrupt wasm/licenses/EMSCRIPTEN-LICENSE.txt (301.036532ms)
+✔ packaging requires every distribution notice (349.556767ms)
+✔ packaging rejects an old build without local source provenance (231.249091ms)
+✔ packaging verifies the recorded WASM import surface against the compiled module (974.609921ms)
+✔ packaging rejects an incomplete upstream build record (260.225063ms)
+✔ production evidence binds emitted entry, chunks and exact runtime to the requested commit (847.753368ms)
+✔ production qualification authenticates emitted bytes instead of accepting an unchanged copied manifest (720.253754ms)
+✔ production qualification refuses a stale build identity and a page without the local GUI entry (925.655978ms)
+(node:40) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/crispbasic-board-host.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ BASIC pin writes split one mechanical impulse at exact integer milliseconds (237.092661ms)
+✔ split and whole delays feed identical electrical torque once per CAD boundary (90.68054ms)
+✔ both acquired physical origins survive; BASIC time starts at zero without resets (10.676716ms)
+✔ Stop preserves completed rotor state and acquired power=false (4.252203ms)
+✔ Stop preserves completed rotor state and acquired power=true (30.95768ms)
+✔ Stop settles a hanging CAD step, and its late reply cannot update the next run (107.393587ms)
+✔ invalid CAD time makes the partial delay terminal without publishing bad feedback (46.414307ms)
+✔ invalid CAD joint makes the partial delay terminal without publishing bad feedback (31.027252ms)
+✔ invalid CAD throw makes the partial delay terminal without publishing bad feedback (17.427109ms)
+✔ reset and replacement prevent an old mechanical reply or cleanup from touching a new board owner (21.20798ms)
+✔ cancellation during mechanical feedback defers pin cleanup until the board lease unwinds (33.830541ms)
+✔ CAD acquisition cancellation settles now and releases a late lease exactly once (2.303113ms)
+✔ CAD preparation refuses a different design before acquiring its clock (0.757465ms)
+✔ a legacy CAD lease without paused release is refused and released exactly once (37.18402ms)
+✔ a design changed during acquisition releases its paused world exactly once and preserves the preparation error (0.969498ms)
+✔ the editor Circuit session carries the same CAD lease through run, project edit and cleanup (21.996721ms)
+✔ Stop keeps the board reserved while a submitted CAD step settles and copies its final rotor state (135.321665ms)
+✔ a nonresponsive CAD release is bounded, reports failure and cannot publish a late frame (81.197402ms)
+✔ an invalid final CAD clock fails cleanup without copying impossible rotor feedback (376.966503ms)
+✔ the editor retains its reservation and edit guard until the paused-world handoff finishes (18.410277ms)
+✔ compiler packaging fixture fails closed when Git is absent (52.613549ms)
+✔ compiler packaging fixture fails closed on a real nonzero Git result (44.56947ms)
+✔ default staging fetches the exact source commit, survives branch drift, and supports offline rebuilds (981.303804ms)
+✔ local source overrides and packaged assets must match locked hashes without replacing good assets (812.996262ms)
+✔ mutable revisions are refused before fetching or staging (185.37699ms)
+(node:43) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ blocks -> generated BBC source -> packaged WASM: structured repeat (1366.736896ms)
+✔ blocks -> generated BBC source -> packaged WASM: generated counter (446.36893ms)
+✔ real graphics commands reach the existing VDU decoder with fixed expected coordinates (396.125092ms)
+✔ delayed interactive input survives recursive BASIC frames through the app adapter (587.028096ms)
+✔ numbered text keeps original filename and physical editor line on errors (400.183761ms)
+✔ reset cancels blocked input and the same adapter starts a clean real instance (1460.741114ms)
+✔ parent deadline stops tight loops and bounded output remains bounded in the GUI view (548.906711ms)
+✔ unsupported source-to-block conversion remains a warning even when full BASIC runs (527.434144ms)
+✔ the UI adapter retains restricted SYS refusal and reports unavailable graphics queries (1489.251056ms)
+✔ packaged BASIC drives a real Uno LED and senses its circuit button at explicit simulated time (517.98888ms)
+✔ a fresh circuit run restarts FNmillis while retaining the active board clock and button state (1424.476999ms)
+✔ Stop during a real solver delay abandons deferred work and releases the circuit before resolving (593.721028ms)
+✔ circuit time ceilings remain parent-owned even with a BASIC error handler (276.477236ms)
+✔ real solver work exhaustion terminates packaged WASM outside BASIC error handling (510.115292ms)
+✔ Stop-all from a solver observer releases a real BASIC write after the clock call unwinds (681.869875ms)
+✔ a foreign GPIO write cancels blocked BASIC and releases its other pins without overwriting the foreign pin (391.553142ms)
+(node:49) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ portable blocks execute logical polarity and raw normalized digital writes with a fixed trace (650.703098ms)
+✔ portable structured toggle uses the electrical latch with ACTIVE HIGH (940.801706ms)
+✔ portable structured toggle uses the electrical latch with ACTIVE LOW (444.012798ms)
+✔ portable numbered toggle uses the electrical latch with ACTIVE HIGH (506.166304ms)
+✔ portable numbered toggle uses the electrical latch with ACTIVE LOW (535.985548ms)
+✔ portable Boolean operators normalize sensed and numeric truth values before digital writes (927.271564ms)
+✔ a Boolean nested in arithmetic retains its numeric 0/1 value before a digital write (547.752025ms)
+✔ serialized Stage metadata and numeric scalar state reach actual generated pin and timing execution (647.069254ms)
+✔ portable structured delays use integer simulation time and timer reset (318.419363ms)
+✔ portable numbered delays use integer simulation time and timer reset (318.822916ms)
+✔ a generated delay evaluates a simulation reporter once before rounding (1048.161336ms)
+✔ dynamic invalid seconds -0.0004 fail at the wait block before advancing time (459.067951ms)
+✔ dynamic invalid seconds 2147483.648 fail at the wait block before advancing time (331.824382ms)
+✔ generated simulation calls require explicit bridge enablement (578.195558ms)
+✔ generated portable calls are refused by To blocks while legacy hardware comments stay inert (28.470527ms)
+✔ generated Uno output and delay drive the real LED with fixed electrical and time anchors (1049.028869ms)
+✔ generated toggle inverts the requested latch while the real clamped net keeps reading low (508.093204ms)
+(node:51) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/crispbasic-board-host.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real BASIC drives, reverses, brakes and coasts the saved motor Circuit (4424.186442ms)
+✔ real BASIC drives, reverses, brakes and coasts the saved motor Circuit with exchanged leads (3293.493143ms)
+✔ Stop during a real motor delay releases the driver and clock without later motion or requests (624.914054ms)
+✔ an interpreter error with a spinning motor releases its outputs and leaves a reusable clock (1159.390476ms)
+(node:56) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ structured reusable pulses preserve GPIO and rounded millisecond timing (1933.902201ms)
+✔ structured recursion restores each caller's argument (1020.959291ms)
+✔ numbered reusable pulses preserve GPIO and rounded millisecond timing (1722.506788ms)
+✔ numbered recursion restores each caller's argument (702.811542ms)
+✔ procedure call arguments retain electrical read order and numeric BBC truth (1380.540155ms)
+✔ same-spelled parameters in nested procedures preserve independent locals (1117.96083ms)
+✔ generated parameter aliases cannot change an authored global (602.458688ms)
+✔ computed procedure wait preserves out-of-range error for -0.0004 (1171.059611ms)
+✔ computed procedure wait preserves out-of-range error for 2147483.648 (589.488822ms)
+✔ the reusable pulse example is executable and reversible (555.334961ms)
+✔ portable robot/math expression preserves real BASIC result: SQR(9) (1058.356455ms)
+✔ portable robot/math expression preserves real BASIC result: LN(1) (761.70701ms)
+✔ portable robot/math expression preserves real BASIC result: SIN(RAD(30)) (1010.865072ms)
+✔ portable robot/math expression preserves real BASIC result: COS(RAD(60)) (643.815669ms)
+✔ portable robot/math expression preserves real BASIC result: TAN(RAD(45)) (596.172639ms)
+✔ portable robot/math expression preserves real BASIC result: DEG(ASN(1)) (421.098389ms)
+✔ portable robot/math expression preserves real BASIC result: DEG(ACS(1)) (657.225537ms)
+✔ portable robot/math expression preserves real BASIC result: DEG(ATN(1)) (569.689409ms)
+✔ portable robot/math expression preserves real BASIC result: 7 MOD 3 (543.976479ms)
+✔ portable robot/math expression preserves real BASIC result: -7 MOD 3 (556.695734ms)
+✔ portable robot/math expression preserves real BASIC result: 7 MOD -3 (1274.202302ms)
+✔ portable robot/math expression preserves real BASIC result: LN(100)/LN(10) (424.777558ms)
+✔ portable PI preserves the interpreter constant without inserting a decimal approximation (406.753588ms)
+✔ portable numeric conversion retains BASIC domain error: SQR(-1) (406.417206ms)
+✔ portable numeric conversion retains BASIC domain error: LN(0) (451.256106ms)
+✔ portable numeric conversion retains BASIC domain error: DEG(ASN(2)) (276.407794ms)
+✔ portable numeric conversion retains BASIC domain error: 7 MOD 0 (533.220793ms)
+✔ ceiling is correct for both signs and samples an electrical operand once (831.258319ms)
+(node:61) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ PYBADGE original and regenerated programs drive independent real circuit pads (2634.17237ms)
+✔ STC15F2K60S2 original and regenerated programs drive independent real circuit pads (2490.664039ms)
+(node:211) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/sb3-creator.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ portable round-trip qualification requires a real, valid WASM artifact (65.233516ms)
+✔ structured active-low sensing, latches, control flow and virtual time round-trip exactly (2160.739895ms)
+✔ structured canvas movement, color and pen state retain exact binary VDU output (951.667237ms)
+✔ numbered active-low sensing, latches, control flow and virtual time round-trip exactly (1684.782486ms)
+✔ numbered canvas movement, color and pen state retain exact binary VDU output (784.550481ms)
+✔ handwritten BASIC numeric truth and generated temporary-name collisions round-trip exactly (1203.622665ms)
+✔ handwritten BASIC canvas commands retain exact coordinates and bytes through pseudocode (862.886037ms)
+✔ portable expression round trip: "Aa""BB" (999.871027ms)
+✔ portable expression round trip: "C:\tmp\x" (811.892353ms)
+✔ portable expression round trip: -a (604.662366ms)
+✔ portable expression round trip: ABS(-a) (885.51872ms)
+✔ portable expression round trip: INT(-a/2) (677.765362ms)
+✔ portable expression round trip: FNmillis (649.694292ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1) (909.534713ms)
+✔ portable expression round trip: NOT (FNdigitalRead(2)=1) (532.910113ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1) AND (a>2) (498.720001ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1) OR (a>3) (492.884755ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1)>0 (373.405101ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1)<=0 (1314.747852ms)
+✔ portable expression round trip: ABS(FNdigitalRead(2)=1)<>0 (356.457546ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)<0 (500.56455ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)>=0 (435.444168ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)<>0 (467.568687ms)
+✔ portable expression round trip: (FNdigitalRead(2)=1)=0 (564.447953ms)
+✔ portable expression round trip: -ABS(FNdigitalRead(2)=1) (662.68503ms)
+✔ portable expression round trip: -(FNdigitalRead(2)=1) (257.245727ms)
+✔ portable expression round trip: 1-FNdigitalRead(2) (348.052057ms)
+✔ portable expression round trip: ABS(-1) (394.954508ms)
+✔ portable expression round trip: INT(-1) (252.708538ms)
+✔ portable expression round trip: FALSE (275.897432ms)
+✔ portable expression round trip: TRUE (371.578709ms)
+✔ portable reader explicitly refuses to erase the read in ABS(FNdigitalRead(2)=1)<0 (345.626654ms)
+✔ portable reader explicitly refuses to erase the read in ABS(FNdigitalRead(2)=1)>=0 (342.740922ms)
+✔ portable reader explicitly refuses to erase the read in (FNdigitalRead(2)=1)>0 (327.883374ms)
+✔ portable reader explicitly refuses to erase the read in (FNdigitalRead(2)=1)<=0 (138.727098ms)
+(node:217) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/src/lib/crispbasic-runner.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:217) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real BASIC moves the saved Scout CAD rover (28717.006795ms)
+(node:217) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ real BASIC moves the saved Scout CAD rover with reversed motor leads (12068.703111ms)
+(node:217) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a second BASIC run reacquires the same paused real physics world and starts its own millisecond origin (10393.421808ms)
+(node:217) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-continuation/overlay/scratch-gui/static/cad-sdk/assets/simulation.worker-BAvq1_FL.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-continuation/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ Stop after a real actuator command was submitted preserves that final frame without an extra motion step (10644.127385ms)
+ℹ tests 148
+ℹ suites 0
+ℹ pass 148
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65635.311321
