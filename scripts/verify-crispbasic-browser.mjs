@@ -4,15 +4,15 @@
 // this does not claim a full production GUI bundle or full circuit qualification.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
-import {dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
+import {dirname, isAbsolute, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 import test, {before, after} from 'node:test';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {packageCrispBasic, CRISPBASIC_DESTINATION} from './package-crispbasic.mjs';
 import {createCrispBasicEditorHarness} from './lib/crispbasic-editor-harness.mjs';
+import {createCrispBasicBrowserServer} from './lib/crispbasic-browser-server.mjs';
 import {packageCrispBasicCompiler} from './package-crispbasic-compiler.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +21,6 @@ const rootRequire = createRequire(new URL('../package.json', import.meta.url));
 const gui = resolve(root, 'overlay/scratch-gui/src');
 const compilerAssets = resolve(root, 'packages/scratch-gui/static/crispbasic-compiler');
 const boardSource = dirname(rootRequire.resolve('bw-board/board.js'));
-const mime = new Map([['.js', 'text/javascript'], ['.mjs', 'text/javascript'], ['.wasm', 'application/wasm'], ['.json', 'application/json']]);
 let browser, server, origin;
 const dynamic = new Map();
 
@@ -80,38 +79,8 @@ window.circuitOwner = mountCircuitOwner(circuitFixture.runtime);
 window.installCircuitFixture = () => { circuitFixture.runtime.circuitBoard = circuitFixture.board; };
 window.unmountEditor = mountCrispBasicEditor(document.getElementById('editor'), {vm: {runtime: circuitFixture.runtime}});
 </script>`;
-    server = createServer(async (request, response) => {
-        try {
-            if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405).end(); return; }
-            const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-            let bytes, type = 'text/javascript';
-            if (pathname === '/workbench/') { bytes = html; type = 'text/html'; }
-            else if (dynamic.has(pathname)) bytes = dynamic.get(pathname);
-            else if (pathname.startsWith('/test-gui/lib/') || pathname.startsWith('/vendor/bw-board/')) {
-                const isBoard = pathname.startsWith('/vendor/bw-board/');
-                const prefix = isBoard ? '/vendor/bw-board/' : '/test-gui/lib/';
-                const directory = isBoard ? boardSource : resolve(gui, 'lib');
-                const filename = resolve(directory, pathname.slice(prefix.length));
-                const rel = relative(directory, filename);
-                if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) { response.writeHead(403).end(); return; }
-                bytes = await readFile(filename);
-                type = mime.get(extname(filename)) || 'application/octet-stream';
-            }
-            else if (pathname.startsWith('/workbench/static/crispbasic/') ||
-                pathname.startsWith('/workbench/static/crispbasic-compiler/')) {
-                const compiled = pathname.startsWith('/workbench/static/crispbasic-compiler/');
-                const directory = compiled ? compilerAssets : CRISPBASIC_DESTINATION;
-                const prefix = compiled ? '/workbench/static/crispbasic-compiler/' : '/workbench/static/crispbasic/';
-                const filename = resolve(directory, pathname.slice(prefix.length));
-                const rel = relative(directory, filename);
-                if (rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) { response.writeHead(403).end(); return; }
-                bytes = await readFile(filename);
-                type = mime.get(extname(filename)) || 'application/octet-stream';
-            } else { response.writeHead(404).end(); return; }
-            response.writeHead(200, {'Content-Type': type, 'Cache-Control': 'no-store'});
-            response.end(request.method === 'HEAD' ? undefined : bytes);
-        } catch (error) { response.writeHead(error.code === 'ENOENT' ? 404 : 400).end(); }
-    });
+    server = createCrispBasicBrowserServer({html, dynamic, gui, boardSource,
+        runtimeAssets: CRISPBASIC_DESTINATION, compilerAssets});
     await new Promise((yes, no) => { server.once('error', no); server.listen(0, '127.0.0.1', yes); });
     origin = `http://127.0.0.1:${server.address().port}/workbench/`;
     const override = process.env.CRISP_BASIC_PLAYWRIGHT;

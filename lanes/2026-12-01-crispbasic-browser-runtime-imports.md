@@ -1,6 +1,6 @@
 # Restore current CrispBASIC browser qualification imports
 
-Owner: Codex CrispBASIC downstream continuation. Status: PROPOSED claim; reviewable branch preparation.
+Owner: Codex CrispBASIC downstream continuation. Status: PREPARED on review branch; main claim remains unmerged.
 Base: e529507670cd9614d7a725aadf72d068d0c0481c.
 Implementation branch: work/crispbasic-downstream-reconcile-20261201.
 
@@ -20,3 +20,17 @@ missing HTTP assets before the repair, then verify the exact delivered source
 bytes and MIME type with the actual browser-server handler, including missing
 and unrelated paths. Re-run the BASIC browser-shell source/method tests. Record
 actual browser execution separately from HTTP/module qualification.
+
+## Prepared result
+
+The existing server returned HTTP 404 for both imports resolved from the
+production ACK module. The shared server handler now serves those two exact
+validator files with their unchanged bytes and JavaScript MIME type. Other ACK
+assets remain outside this focused gate. Existing source-module and prefixed
+compiler/interpreter routes retain their traversal and method checks.
+
+All 25 browser-shell and actual HTTP regression checks passed without skips.
+They cover the two production imports, exact response bytes, HEAD, unrelated
+assets, POST refusal, path traversal, authored documents and compiler/Run
+ownership. JavaScript syntax and diff checks passed. This is HTTP and source
+qualification, not execution of the full browser GUI.
