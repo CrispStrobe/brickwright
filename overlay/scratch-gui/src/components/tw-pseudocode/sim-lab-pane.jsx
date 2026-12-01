@@ -1308,7 +1308,7 @@ class SimLabPane extends React.Component {
         if (!model || !this.lib) return;
         const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
-        const author = (/^0 Author: (.*?)\r?$/m.exec(this.lastText || '') || [])[1];
+        const author = /^0 Author: (.*?)\r?$/m.exec(this.opened?.text || '')?.[1];
         try {
             const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
             if (this.disposed) return;
@@ -1476,7 +1476,7 @@ class SimLabPane extends React.Component {
      * Code tab, built into blocks as the arena's reference solutions are; the robot goes
      * onto the mat the program is written for.
      */
-    async loadExample ({onlyIfEmpty = false} = {}) {
+    async loadExample ({onlyIfEmpty = false, onReady} = {}) {
         this.programRequest?.abort();
         const request = this.programRequest = new AbortController();
         const entry = this.shippedModel();
@@ -1524,12 +1524,14 @@ class SimLabPane extends React.Component {
             }
         }
         if (!current()) return false;
-        await new Promise(resolve => this.setState({
-            programLoading: false, info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)
-        }, resolve));
+        await new Promise(resolve => this.setState({programLoading: false}, resolve));
         if (!current()) return false;
-        if (entry.mat && this.state.mat !== entry.mat) await this.setMat(entry.mat);
-        return matchesEntry();
+        if (entry.mat && this.state.mat !== entry.mat && !await this.setMat(entry.mat)) return false;
+        if (!matchesEntry()) return false;
+        const {session, loadToken: readyToken, shippedRequest: readyModel} = this;
+        this.setState({info: this.text.exampleGoal[entry.example] || this.withIntro(this.text.exampleLoaded)});
+        onReady?.({session, loadToken: readyToken, shippedRequest: readyModel, programRequest: request});
+        return true;
     }
 
     /**
@@ -2332,15 +2334,20 @@ class SimLabPane extends React.Component {
             return;
         }
         const vm = this.props.vm;
+        const {session, shippedRequest} = this;
+        const current = () => !this.disposed && this.props.vm === vm && this.shippedModel() === entry;
         this.toolbarStarting = true;
         this.setState({runNeedsProgram: false, message: ''});
         try {
-            if (await this.loadExample({onlyIfEmpty: !loadExample}) && !this.disposed && this.props.vm === vm && this.shippedModel() === entry) {
+            let ready;
+            const loaded = await this.loadExample({onlyIfEmpty: !loadExample, onReady: context => { ready = context; }});
+            if (loaded && ready && current() && this.session === ready.session && this.loadToken === ready.loadToken &&
+                this.shippedRequest === ready.shippedRequest && this.programRequest === ready.programRequest) {
                 if (this.hasRobotProgram()) await this.run();
                 else this.setState({runNeedsProgram: true});
             }
         } catch (error) {
-            if (!this.disposed && this.props.vm === vm && this.shippedModel() === entry)
+            if (current() && this.session === session && this.shippedRequest === shippedRequest)
                 this.setState({programLoading: false, message: this.t('exampleFailed', {error: error.message})});
         } finally {
             this.toolbarStarting = false;
@@ -2797,16 +2804,19 @@ class SimLabPane extends React.Component {
      * adding the part later fetches nothing new), drawn by the palette's renderer. Four at a time.
      */
     cataloguePreview (part) {
+        const {thumbs, catalogFiles} = this;
+        if (!thumbs || !catalogFiles) return Promise.resolve(null);
+        const current = () => !this.disposed && this.thumbs === thumbs && this.catalogFiles === catalogFiles;
         const run = async () => {
-            const thumbs = this.thumbs;
-            if (!thumbs || !this.catalogFiles) return null;
+            if (!current()) return null;
             const cached = await thumbs.restore(part);
-            if (this.thumbs !== thumbs || this.disposed) return null;
+            if (!current()) return null;
             if (cached) return cached;
             await this.lib.ldrawCatalogue();
+            if (!current()) return null;
             const closure = await this.lib.fetchLDrawClosure([part]);
-            if (!closure.files.has(`parts/${part.toLowerCase()}`) || this.disposed || this.thumbs !== thumbs) return null;
-            for (const [path, text] of closure.files) this.catalogFiles.files.set(path, text);
+            if (!current() || !closure.files.has(`parts/${part.toLowerCase()}`)) return null;
+            for (const [path, text] of closure.files) catalogFiles.files.set(path, text);
             return thumbs.render(part) || null;
         };
         const queue = this.previewQueue || (this.previewQueue = {active: 0, waiting: []});
