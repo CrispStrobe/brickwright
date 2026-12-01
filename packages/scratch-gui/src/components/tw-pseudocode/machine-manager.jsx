@@ -86,6 +86,7 @@ const T = {
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
+        nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
         sopwithHelp: 'Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
@@ -150,6 +151,7 @@ const T = {
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
+        nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
         sopwithHelp: 'Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
@@ -836,7 +838,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         {group.media.map(item => {
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
-                                            const autoFloppy = Boolean(mediaAllowed && item.localFloppy?.file);
+                                            const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
+                                            const autoFloppy = nativeFloppy || Boolean(mediaAllowed && item.localFloppy?.file);
                                             const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
                                             const autoGuest = webGuest || (nativeGuestDownloads && canDownloadGuest(item.id));
                                             const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !autoGuest);
@@ -891,7 +894,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {item.freedosGuest && <div>{t(item.freedosHelp)}{' '}
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
                                                 </div>}
-                                                {autoFloppy && <div>{t('autoFloppy')}</div>}
+                                                {autoFloppy && <div>{t(nativeFloppy ? 'nativeFloppy' : 'autoFloppy')}</div>}
                                                 {autoGuestBoot && <div>{t('autoGuestBoot')}</div>}
                                                 {item.localFloppy && <div>
                                                     <a href={item.localFloppy.url} target="_blank" rel="noopener noreferrer">{item.localFloppy.name}</a>
@@ -948,7 +951,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return true;
                                                             }
                                                             if (item.localFloppy) {
-                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal);
+                                                                const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
+                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal, download);
                                                                 const code = item.codeFromFloppy?.(media);
                                                                 if (code) media = await code.rebuild(code.text, build.signal);
                                                                 return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});
