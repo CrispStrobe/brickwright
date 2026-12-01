@@ -50,6 +50,52 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+for (const outcome of ['model changed', 'sprite changed', 'extension failed', 'success']) {
+    test(`Robot Lab Blocks import handles ${outcome} during extension loading`, async () => {
+        const methodSource = (name, next) => {
+            const start = source.indexOf(`    async ${name} (`);
+            return source.slice(start, source.indexOf(next, start));
+        };
+        const loadExample = methodSource('loadExample', '\n    /**');
+        const loadBlocksExample = methodSource('loadBlocksExample', '\n    spikeLoaded');
+        const methods = new Function('fetch', `return ({${loadExample}, ${loadBlocksExample}});`)(async () => ({
+            ok: true, text: async () => JSON.stringify({extensions: ['legonxt'], blocks: []})
+        }));
+        const calls = [];
+        let start;
+        const started = new Promise(resolve => { start = resolve; });
+        let finish;
+        const vm = {
+            editingTarget: {id: 'original'},
+            extensionManager: {
+                isExtensionLoaded: () => false,
+                loadExtensionURL: () => new Promise((resolve, reject) => {
+                    finish = () => outcome === 'extension failed' ? reject(new Error('Extension failed')) : resolve();
+                    start();
+                })
+            },
+            shareBlocksToTarget: async (_blocks, target) => { calls.push(target); },
+            emitWorkspaceUpdate: () => { calls.push('workspace'); }
+        };
+        const entry = {example: 'bot.blocks.json'};
+        const pane = Object.assign({
+            props: {vm}, lib: {vmBlocksOf: blocks => blocks}, state: {}, shippedModel: () => entry,
+            setState(update, done) { Object.assign(this.state, update); done?.(); },
+            text: {exampleGoal: {}, exampleLoaded: 'Loaded'}, withIntro: text => text, t: (_key, {error}) => error
+        }, methods);
+        const pending = pane.loadExample();
+        await started;
+        if (outcome === 'model changed') pane.programRequest = {};
+        if (outcome === 'sprite changed') vm.editingTarget = {id: 'replacement'};
+        finish();
+        const loaded = await pending;
+        assert.deepEqual(calls, outcome === 'success' ? ['original', 'workspace'] : []);
+        assert.equal(loaded, outcome === 'success');
+        assert.equal(pane.state.info, outcome === 'success' ? 'Loaded' : undefined);
+        assert.equal(pane.state.message, outcome === 'extension failed' ? 'Extension failed' : undefined);
+    });
+}
+
 for (const outcome of ['compile failed', 'model changed', 'download superseded', 'success']) {
     test(`Code-triggered RCX example handles ${outcome}`, async () => {
         const requestStart = source.indexOf('    openRequestedCodeExample =');
