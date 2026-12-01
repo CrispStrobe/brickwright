@@ -64,7 +64,7 @@ const adapterSignatures = [
     'codeDevice () {',
     'codeActionPreference (key) {',
     'cancelLibraryBuild () {',
-    'finishLibraryBuild (build, isCurrent) {',
+    'finishLibraryBuild (build, isCurrent, completion = {}) {',
     'cancelLibraryProgramRun () {',
     'activeTrainer () {',
     'activeCodeMachine () {',
