@@ -2,8 +2,8 @@
 import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {PDP11_DEVICE, PDP11_LABEL, PDP11_PROGRAM_MAX_BYTES} from './ack-pdp11.js';
 import {EMVM_MAX_IMAGE_BYTES, validateEmvmImage} from '../../../static/ack-emvm/runtime.mjs';
-import {EM22_MAX_IMAGE_BYTES, validateEm22Image} from '../../../static/ack-em22/runtime.mjs';
-import {ACK_EM22_LABEL, ACK_EMVM_LABEL} from './ack-emvm.js';
+import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../../static/ack-em22/runtime.mjs';
+import {ackEmConsoleLabel, ACK_EMVM_LABEL} from './ack-emvm.js';
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
 import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
@@ -24,8 +24,10 @@ export const ACK_PLATFORMS = Object.freeze({
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
     emvm: {device: null, label: ACK_EMVM_LABEL, format: 'out', maxBytes: EMVM_MAX_IMAGE_BYTES,
         execution: 'EMVM · 16-bit integer bytecode console'},
-    em22: {device: null, label: ACK_EM22_LABEL, format: 'out', maxBytes: EM22_MAX_IMAGE_BYTES,
-        languages: ['c', 'pascal', 'modula2', 'basic'], execution: 'ACK EM interpreter · 16-bit console with floating point'},
+    ...Object.fromEntries(Object.keys(ACK_EM_MODELS).map(platform => [platform, {
+        device: null, label: ackEmConsoleLabel(platform), format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
+        languages: ['c', 'pascal', 'modula2', 'basic'], execution: 'ACK EM interpreter with floating point'
+    }])),
     linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe', execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
@@ -48,6 +50,8 @@ try {
     profiles = process.env.BW_ACK_COMPILE_PROFILES || '';
 } catch { /* Standalone browser harnesses have no build environment. */ }
 const enabled = new Set(profiles.split(',').map(key => key.trim()));
+
+export const isAckFullEm = platform => Object.hasOwn(ACK_EM_MODELS, platform);
 
 export const isAckSourceLanguage = lang => Object.hasOwn(ACK_SOURCE_LANGUAGES, lang);
 
@@ -162,8 +166,8 @@ export async function compileAck (source, route, options = {}) {
                 validateEmvmImage(artifact);
                 return artifact;
             }
-            if (platform === 'em22') {
-                validateEm22Image(artifact);
+            if (isAckFullEm(platform)) {
+                validateAckEmImage(artifact, platform);
                 return artifact;
             }
             if (expected.exportOnly || format === 'out') {

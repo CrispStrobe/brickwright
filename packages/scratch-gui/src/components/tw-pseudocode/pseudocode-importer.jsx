@@ -54,9 +54,9 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {PDP11_DEVICE, PDP11_KIT_URL, PDP11_LABEL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
-import {ACK_EM22_LABEL, ACK_EMVM_LABEL, runAckEm22Worker, runAckEmvmWorker} from '../../lib/bw-lang/ack-emvm.js';
+import {ackEmConsoleLabel, runAckFullEmWorker, runAckEmvmWorker} from '../../lib/bw-lang/ack-emvm.js';
 import {runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, isAckFullEm, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {buildCowgolApplication, cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS}
     from '../../lib/bw-lang/cowgol-wasm-application.js';
@@ -2001,6 +2001,7 @@ class PseudocodeImporter extends React.Component {
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.disposeCodeRun();
         this.cancelLibraryBuild();
@@ -2923,104 +2924,112 @@ class PseudocodeImporter extends React.Component {
      *     hands us the runtime, and this button then needs nothing.
      */
     async downloadMicrobitHex () {
-        const script = this.state.buffers.micropython || '';
-        if (!script.trim()) {
-            this.setState({status: this.L.mcExportEmpty});
-            return;
-        }
-        let firmware = this._microbitFirmwareHex;
-        if (!firmware) {
-            firmware = await this._askForFirmware();
-            if (!firmware) return;                 // cancelled; status already set
-            this._microbitFirmwareHex = firmware;
-        }
+        const readSource = () => this.state.buffers.micropython || '';
+        const script = readSource();
+        if (this.state.busy) return;
+        if (!script.trim()) { this.setState({status: this.L.mcExportEmpty}); return; }
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
+        const device = this.codeDevice() || 'microbit';
+        this.setState({busy: true, status: ''});
+        let status;
         try {
-            const {appendScript} = await import(
-                /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/micropython-hex.js');
-            const hex = appendScript(firmware, script);
-            const name = `${(this.currentStc()?.device || 'microbit').toLowerCase()}-program.hex`;
-            this._download(name, hex, 'application/octet-stream');
-            this.setState({status: this.L.microbitHexReady(name)});
-        } catch (e) {
-            this.setState({status: this.L.mcFailed('hex', (e && e.message) || String(e))});
+            const hex = await this.prepareMicrobitHex(script, device, build);
+            if (!hex || !build.current()) return;
+            const name = `${device.toLowerCase()}-program.hex`;
+            await this._download(name, hex, 'application/octet-stream');
+            status = this.L.microbitHexReady(name);
+        } catch (error) {
+            status = this.L.mcFailed('hex', error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, ...(status !== undefined && {status})});
         }
     }
 
-    /**
-     * ⬇ flash the micro:bit — write the program straight to the micro:bit V2's
-     * nRF52833 over CMSIS-DAP / WebUSB (N9), the same open probe path
-     * flashStm32ViaSwd takes for the STM32. Beside the .hex download; the button
-     * shows only where WebUSB exists, and the handler refuses by name when no
-     * probe is granted.
-     */
+    /** Flash a micro:bit V2 over its DAPLink WebUSB interface. */
     async flashMicrobitViaSwd () {
-        const script = this.state.buffers.micropython || '';
+        const readSource = () => this.state.buffers.micropython || '';
+        const script = readSource();
+        if (this.state.busy) return;
         if (!script.trim()) { this.setState({status: this.L.mcExportEmpty}); return; }
         if (typeof navigator === 'undefined' || !navigator.usb) {
             this.setState({status: this.L.flashNoWebUsb});
             return;
         }
-        // Ask for the board first: there is no point prompting for a 600 KB
-        // firmware file if no probe is ever granted. A cancelled/empty picker
-        // rejects here and is reported by name, exactly as the WebSerial ports
-        // are — this is the path the browser gate drives (it grants nothing).
-        let device;
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
+        this.setState({busy: true, status: this.L.microbitFlashPick});
+        let status;
         try {
-            this.setState({status: this.L.microbitFlashPick});
-            device = await navigator.usb.requestDevice({filters: [{vendorId: 0x0d28}]});
-        } catch (e) {
-            this.setState({status: this.L.flashNoPort});
-            return;
-        }
-        let firmware = this._microbitFirmwareHex;
-        if (!firmware) {
-            firmware = await this._askForFirmware();
-            if (!firmware) return;                 // cancelled; status already set
-            this._microbitFirmwareHex = firmware;
-        }
-        this.setState({busy: true, status: this.L.microbitFlashPrep});
-        try {
-            const {appendScript} = await import(
-                /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/micropython-hex.js');
-            const hex = appendScript(firmware, script);
+            // Invoke the WebUSB chooser on the click, before a firmware prompt.
+            const device = await navigator.usb.requestDevice({filters: [{vendorId: 0x0d28}]});
+            if (!build.current()) return;
+            const hex = await this.prepareMicrobitHex(script, 'microbit', build);
+            if (!hex || !build.current()) return;
+            this.setState({status: this.L.microbitFlashPrep});
             const flasher = await import(/* webpackChunkName: "bw-flasher" */ '../../lib/flasher.js');
-            this.setState({status: this.L.microbitFlashing});
-            const done = await flasher.flashDaplinkMicrobit(device, hex, {log: () => {}});
-            this.setState({busy: false, status: this.L.microbitFlashDone(done.bytes)});
-        } catch (e) {
-            this.setState({busy: false, status: this.L.flashFail(e && e.message ? e.message : String(e))});
+            if (!build.current()) return;
+            const done = await this.writeFirmwareWhenAvailable(build, () => {
+                this.setState({status: this.L.microbitFlashing});
+                return flasher.flashDaplinkMicrobit(device, hex, {log: () => {}});
+            });
+            if (done) status = this.L.microbitFlashDone(done.bytes);
+        } catch (error) {
+            status = error.name === 'NotFoundError' ? this.L.flashNoPort : this.L.flashFail(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, ...(status !== undefined && {status})});
         }
     }
 
-    /** One file prompt for the MicroPython runtime. Resolves null if cancelled. */
-    _askForFirmware () {
-        return new Promise(resolve => {
+    async prepareMicrobitHex (script, device, build) {
+        let firmware = this._microbitFirmwareDevice === device ? this._microbitFirmwareHex : null;
+        if (!firmware) {
+            firmware = await this._askForFirmware(build);
+            if (!firmware || !build.current()) return null;
+            this._microbitFirmwareDevice = device;
+            this._microbitFirmwareHex = firmware;
+        }
+        const {appendScript} = await import(
+            /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/micropython-hex.js');
+        return build.current() ? appendScript(firmware, script) : null;
+    }
+
+    /** Pick runtime firmware. Closing the chooser or switching routes releases the build. */
+    _askForFirmware (build) {
+        if (!build.current()) return Promise.resolve(null);
+        return new Promise((resolve, reject) => {
             const input = document.createElement('input');
             input.type = 'file';
             input.accept = '.hex';
+            const finish = (text, error) => {
+                input.onchange = input.oncancel = null;
+                build.signal.removeEventListener('abort', cancel);
+                if (error) reject(error);
+                else resolve(text);
+            };
+            const cancel = () => finish(null);
+            input.oncancel = cancel;
             input.onchange = () => {
-                const file = input.files && input.files[0];
-                if (!file) { resolve(null); return; }
+                const file = input.files?.[0];
+                if (!file || !build.current()) { cancel(); return; }
                 const reader = new FileReader();
                 reader.onload = () => {
+                    if (!build.current()) { cancel(); return; }
                     const text = String(reader.result || '');
-                    // Refuse anything that is not a hex here rather than
-                    // letting appendScript emit a file the board rejects.
                     if (!/^\s*:[0-9A-Fa-f]{8}/.test(text)) {
                         this.setState({status: this.L.microbitFirmwareBad(file.name)});
-                        resolve(null);
+                        cancel();
                         return;
                     }
-                    resolve(text);
+                    finish(text);
                 };
-                reader.onerror = () => resolve(null);
-                reader.readAsText(file);
+                reader.onerror = cancel;
+                try { reader.readAsText(file); } catch (error) { finish(null, error); }
             };
-            // A cancelled picker fires no event at all, so nothing is
-            // pending afterwards — the promise simply never settles, which
-            // is correct: no download, no status change, no error.
-            input.click();
+            build.signal.addEventListener('abort', cancel, {once: true});
             this.setState({status: this.L.microbitNeedFirmware});
+            if (!build.current()) { cancel(); return; }
+            try { input.click(); } catch (error) { finish(null, error); }
         });
     }
 
@@ -3259,8 +3268,10 @@ class PseudocodeImporter extends React.Component {
             }
             if (!this.currentMakeCodeRequest(request)) return;
             if (res && res.kind === 'micropython') {
-                try {this._microbitFirmwareHex = new TextDecoder().decode(new Uint8Array(reader.result));}
-                catch (error) { /* The flash button can ask for non-text firmware. */ }
+                try {
+                    this._microbitFirmwareHex = new TextDecoder().decode(new Uint8Array(reader.result));
+                    this._microbitFirmwareDevice = res.project?.target || 'microbit';
+                } catch (error) { /* The flash button can ask for non-text firmware. */ }
             }
             this.applyMakeCodeImport(res,file.name);
         };
@@ -4098,6 +4109,7 @@ class PseudocodeImporter extends React.Component {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this._codeBuild?.controller?.abort();
         if (this._academyRecord) this.retainAcademyWorkspace();
@@ -6554,31 +6566,47 @@ ${pseudo}`;
     /** STM32 over SWD via a CMSIS-DAP probe (WebUSB) — the bootloader-free
      *  alternative to the AN3155 UART path. No BOOT0, no reset button. */
     async flashStm32ViaSwd () {
-        const src = this.state.buffers.pseudocode || '';
-        if (!src.trim()) return;
+        const readSource = () => this.state.buffers.pseudocode || '';
+        const src = readSource();
+        if (this.state.busy || !src.trim()) return;
         if (typeof navigator === 'undefined' || !navigator.usb) {
             this.setState({status: this.L.flashNoWebUsb});
             return;
         }
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
         this.setState({busy: true, status: this.L.flashCompiling});
+        let status;
         try {
             const SB3Creator = (await this.lib()).default;
+            if (!build.current()) return;
             const creator = new SB3Creator();
             creator.parse(src);
             const cSrc = creator.generateC(creator.project, {debug: false});
-            const out = await this.hostedCompileC(cSrc, 'stm32f030', 'bin');
+            const out = await this.hostedCompileC(cSrc, 'stm32f030', 'bin', 'c', {}, build.signal);
+            if (!build.current()) return;
             const raw = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
             const flasher = await import(/* webpackChunkName: "bw-flasher" */ '../../lib/flasher.js');
+            if (!build.current()) return;
             const lines = [];
-            const log = (t) => { lines.push(t); this.setState({output: lines.join('\n')}); };
+            const log = line => {
+                if (!build.current()) return;
+                lines.push(line);
+                this.setState({output: lines.join('\n')});
+            };
             this.setState({status: this.L.flashSwdHint});
             const device = await navigator.usb.requestDevice({filters: []});
-            this.setState({status: this.L.flashing});
-            const done = await flasher.flashSwdStm32(device, raw, {log});
-            this.setState({busy: false, status: this.L.flashDone(done.bytes)});
-        } catch (e) {
-            const cancelled = e && (e.name === 'NotFoundError' || /No device selected/i.test(e.message));
-            this.setState({busy: false, status: cancelled ? this.L.flashNoPort : this.L.flashFail(e.message)});
+            if (!build.current()) return;
+            const done = await this.writeFirmwareWhenAvailable(build, () => {
+                this.setState({status: this.L.flashing});
+                return flasher.flashSwdStm32(device, raw, {log});
+            });
+            if (done) status = this.L.flashDone(done.bytes);
+        } catch (error) {
+            const cancelled = error.name === 'NotFoundError' || /No device selected/i.test(error.message);
+            status = cancelled ? this.L.flashNoPort : this.L.flashFail(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -6684,6 +6712,7 @@ ${pseudo}`;
      *  family. Non-serial-bootloader devices get their image downloaded
      *  with a message naming the programmer they need. */
     async flashToBoard () {
+        if (this.state.busy) return;
         const device = this.currentDevice();
         const family = this.flashFamily(device);
         if (family === 'micropython') {
@@ -6696,18 +6725,22 @@ ${pseudo}`;
             // device->family map; the kind branch lives here, where the buffer
             // origin is known.
             if (device === 'pico' && this.state.lang === 'c') return this.deployPicoUf2();
-            return this.deployToPico();
+            return this.deployToPico(['python', 'micropython'].includes(this.state.lang) ? this.activeCode() : null);
         }
 
         const compiledC = this.state.lang === 'c' && compiledBasicTarget(this.state.buffers.c) === 'arduino-uno'
             ? this.state.buffers.c : null;
-        const src = compiledC || this.state.buffers.pseudocode || '';
+        const readSource = () => compiledC ? this.state.buffers.c : (this.state.buffers.pseudocode || '');
+        const src = readSource();
         if (!src.trim()) return;
 
         const noSerial = typeof navigator === 'undefined' || !navigator.serial;
         const downloadImage = (bytes, name) =>
             downloadBlob(name, new Blob([bytes], {type: 'application/octet-stream'}));
 
+        const build = this.beginCodeBuild(readSource);
+        if (!build) return;
+        let status;
         this.setState({busy: true, status: this.L.flashCompiling});
         try {
             // Compile through the same hosted service and format the Run
@@ -6715,6 +6748,7 @@ ${pseudo}`;
             let cSrc = compiledC;
             if (!cSrc) {
                 const SB3Creator = (await this.lib()).default;
+                if (!build.current()) return;
                 const creator = new SB3Creator();
                 creator.parse(src);
                 cSrc = creator.generateC(creator.project, {debug: false});
@@ -6728,75 +6762,95 @@ ${pseudo}`;
             };
             const target = COMPILE_TARGET[String(device).toLowerCase()] || String(device).toLowerCase();
             const format = (family === 'stm32' || family === 'eeprom') ? 'bin' : 'ihx';
-            const out = await this.hostedCompileC(cSrc, target, format);
+            const out = await this.hostedCompileC(cSrc, target, format, 'c', {}, build.signal);
+            if (!build.current()) return;
             const raw = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
 
             if (family === null) {
-                downloadImage(raw, out.filename || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
-                this.setState({busy: false, status: this.L.flashNeedsProgrammer(device)});
+                await downloadImage(raw, out.filename || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
+                status = this.L.flashNeedsProgrammer(device);
                 return;
             }
-            if (noSerial) {
-                downloadImage(raw, out.filename || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
-                this.setState({busy: false, status: this.L.flashNoSerial});
+            if (noSerial && family !== 'isp') {
+                await downloadImage(raw, out.filename || `firmware.${format === 'bin' ? 'bin' : 'hex'}`);
+                status = this.L.flashNoSerial;
                 return;
             }
 
             const flasher = await import(/* webpackChunkName: "bw-flasher" */ '../../lib/flasher.js');
+            if (!build.current()) return;
             const lines = [];
-            const log = (t) => { lines.push(t); this.setState({output: lines.join('\n')}); };
+            const log = line => {
+                if (!build.current()) return;
+                lines.push(line);
+                this.setState({output: lines.join('\n')});
+            };
 
             if (family === 'isp') {
                 // WebUSB, not Web Serial: a USBasp is a raw USB device.
                 if (typeof navigator === 'undefined' || !navigator.usb) {
-                    downloadImage(raw, out.filename || 'firmware.hex');
-                    this.setState({busy: false, status: this.L.flashNoWebUsb});
+                    await downloadImage(raw, out.filename || 'firmware.hex');
+                    status = this.L.flashNoWebUsb;
                     return;
                 }
                 this.setState({status: this.L.flashIspHint});
                 const device = await navigator.usb.requestDevice({filters: [{vendorId: 0x16c0}]});
-                this.setState({status: this.L.flashing});
-                const done = await flasher.flashUsbasp(device, new TextDecoder().decode(raw), {log});
-                this.setState({busy: false, status: this.L.flashDone(done.bytes)});
+                if (!build.current()) return;
+                const done = await this.writeFirmwareWhenAvailable(build, () => {
+                    this.setState({status: this.L.flashing});
+                    return flasher.flashUsbasp(device, new TextDecoder().decode(raw), {log});
+                });
+                if (done) status = this.L.flashDone(done.bytes);
                 return;
             }
 
-            if (family === 'stm32') {
-                this.setState({status: this.L.flashStm32Boot});
-                const port = await navigator.serial.requestPort();
-                await flasher.openStm32Port(port);
+            if (family === 'stm32') this.setState({status: this.L.flashStm32Boot});
+            else if (family === 'stc') this.setState({status: this.L.flashColdBoot});
+            else if (family === 'eeprom') this.setState({status: this.L.flashEepromHint});
+            const port = await navigator.serial.requestPort();
+            if (!build.current()) return;
+
+            const done = await this.writeFirmwareWhenAvailable(build, async () => {
+                if (family === 'stm32' || family === 'stc' || family === 'eeprom') {
+                    if (family === 'stm32') await flasher.openStm32Port(port);
+                    else await port.open({baudRate: 115200});
+                    if (!build.current()) {
+                        await port.close().catch(() => {});
+                        return null;
+                    }
+                }
+                if (family === 'stc') {
+                    return flasher.flashStc(port, new TextDecoder().decode(raw), {
+                        log, onPowerCycle: () => { if (build.current()) this.setState({status: this.L.flashColdBoot}); }
+                    });
+                }
                 this.setState({status: this.L.flashing});
-                const done = await flasher.flashStm32(port, raw, {log});
-                this.setState({busy: false, status: this.L.flashDone(done.bytes)});
-            } else if (family === 'stc') {
-                this.setState({status: this.L.flashColdBoot});
-                const port = await navigator.serial.requestPort();
-                await port.open({baudRate: 115200});
-                const done = await flasher.flashStc(port, new TextDecoder().decode(raw), {
-                    log, onPowerCycle: () => this.setState({status: this.L.flashColdBoot})
-                });
-                this.setState({busy: false, status: this.L.flashDone(done.bytes)});
-            } else if (family === 'eeprom') {
-                this.setState({status: this.L.flashEepromHint});
-                const port = await navigator.serial.requestPort();
-                await port.open({baudRate: 115200});
-                this.setState({status: this.L.flashing});
-                const done = await flasher.flashEeprom(port, raw, {log});
-                this.setState({busy: false, status: this.L.flashDone(done.bytes)});
-            } else if (family === 'avr-mega') {
-                const port = await navigator.serial.requestPort();
-                this.setState({status: this.L.flashing});
-                const done = await flasher.flashAvrMega(port, new TextDecoder().decode(raw), {log});
-                this.setState({busy: false, status: this.L.flashDone(done.bytes)});
-            } else { // avr (optiboot v1)
-                const port = await navigator.serial.requestPort();
-                this.setState({status: this.L.flashing});
-                const done = await flasher.flashAvr(port, new TextDecoder().decode(raw), {log});
-                this.setState({busy: false, status: this.L.flashDone(done.bytes)});
-            }
-        } catch (e) {
-            const cancelled = e && (e.name === 'NotFoundError' || /No port selected/i.test(e.message));
-            this.setState({busy: false, status: cancelled ? this.L.flashNoPort : this.L.flashFail(e.message)});
+                if (family === 'stm32') return flasher.flashStm32(port, raw, {log});
+                if (family === 'eeprom') return flasher.flashEeprom(port, raw, {log});
+                const hex = new TextDecoder().decode(raw);
+                return family === 'avr-mega' ? flasher.flashAvrMega(port, hex, {log}) : flasher.flashAvr(port, hex, {log});
+            });
+            if (done) status = this.L.flashDone(done.bytes);
+        } catch (error) {
+            const cancelled = error.name === 'NotFoundError' || /No (port|device) selected/i.test(error.message);
+            status = cancelled ? this.L.flashNoPort : this.L.flashFail(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
+        }
+    }
+
+    async writeFirmwareWhenAvailable (build, write) {
+        // A started erase/write has to finish. A replacement route may prepare
+        // another image meanwhile, but cannot take over an active connection.
+        const previous = this._firmwareWrite;
+        let release;
+        const slot = this._firmwareWrite = new Promise(resolve => { release = resolve; });
+        try {
+            if (previous) await previous;
+            return build.current() ? await write() : null;
+        } finally {
+            release();
+            if (this._firmwareWrite === slot) this._firmwareWrite = null;
         }
     }
 
@@ -7502,26 +7556,41 @@ ${pseudo}`;
     flashMicrobitSim (options = {}) {
         const code = options.code ?? this.state.buffers.micropython;
         if (!code || !code.trim() || /^# ===/.test(code)) return;
-        // Switch the right pane to the micro:bit simulator view
+        this.publishMicrobitFlash({code, autostart: Boolean(options.autostart)});
+    }
+
+    publishMicrobitFlash (request) {
+        const detail = {...request, codeRoute: this._codeRunRoute};
+        this._activeMicrobitFlash = detail;
+        // The dock may be opening on the same click. The pane also consumes
+        // this request on mount, before its flash listener was available.
+        window.__bwMicrobitPendingFlash = detail;
         const values = {
             'bw-hide-stage': '1',
             'bw-right-pane-hidden': '0',
             'bw-debug-dock': 'microbit',
             'bw-stage-circuit': '1'
         };
-        try { Object.entries(values).forEach(([k, v]) => localStorage.setItem(k, v)); } catch { /* noop */ }
-        Object.entries(values).forEach(([k, v]) => {
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: k, value: v}}));
+        try { Object.entries(values).forEach(([key, value]) => localStorage.setItem(key, value)); } catch { /* private mode */ }
+        Object.entries(values).forEach(([key, value]) => {
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}));
         });
-        // Send the code to the simulator pane
-        {
-            // Park on a module latch too: opening the dock mounts the sim pane
-            // in the same tick, so its window listener may not exist yet — the
-            // pane reads this latch on mount (first-click fix).
-            const detail = {code, autostart: Boolean(options.autostart)};
-            try { window.__bwMicrobitPendingFlash = detail; } catch { /* noop */ }
-            window.dispatchEvent(new CustomEvent('bw-microbit-flash', {detail}));
-        }
+        if (this._activeMicrobitFlash === detail) window.dispatchEvent(new CustomEvent('bw-microbit-flash', {detail}));
+    }
+
+    clearCodeMicrobitFlash () {
+        const detail = this._activeMicrobitFlash;
+        this._activeMicrobitFlash = null;
+        if (window.__bwMicrobitPendingFlash === detail) delete window.__bwMicrobitPendingFlash;
+        window.dispatchEvent(new CustomEvent('bw-microbit-unload', {detail}));
+        let dock;
+        try {
+            dock = localStorage.getItem('bw-debug-dock');
+            if (dock === 'microbit') localStorage.setItem('bw-debug-dock', 'right');
+        } catch { /* use the current dock when storage is unavailable */ }
+        if (dock === 'microbit') window.dispatchEvent(new CustomEvent('bw-settings-change', {
+            detail: {key: 'bw-debug-dock', value: 'right'}
+        }));
     }
 
     // Debug on the simulator: regenerate the MicroPython as a LINE-LEVEL trace
@@ -7540,49 +7609,40 @@ ${pseudo}`;
     }
 
     async flashMicrobitSimDebug () {
-        const line = this.state.debugLevel === 'line';
-        let breakpoints = [];
+        if (this.state.busy) return;
+        const vm = this.props.vm;
+        const stage = vm.runtime?.getTargetForStage?.();
+        const level = this.state.debugLevel;
+        const line = level === 'line';
+        const build = this.beginCodeBuild(() => this.state.debugLevel === level &&
+            vm.runtime?.getTargetForStage?.() === stage ? this.state.buffers[this.state.lang] : null);
+        if (!build) return;
+        this.setState({busy: true});
+        let status;
         try {
-            const bp = await import(/* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/breakpoints.js');
-            breakpoints = bp.listBreakpoints ? bp.listBreakpoints() : [];
-        } catch { /* no breakpoints module — debug with none, still useful for stepping */ }
-        let code;
-        let lineMap;
-        let positions;
-        let procNames;
-        try {
+            const project = JSON.parse(vm.toJSON());
+            let breakpoints = [];
+            try {
+                const bp = await import(/* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/breakpoints.js');
+                breakpoints = bp.listBreakpoints ? bp.listBreakpoints() : [];
+            } catch { /* allow debugging without breakpoints */ }
+            if (!build.current()) return;
             const SB3Creator = (await this.lib()).default;
-            const proj = JSON.parse(this.props.vm.toJSON());
-            const r = new SB3Creator().generateMicroPython(proj,
+            if (!build.current()) return;
+            const result = new SB3Creator().generateMicroPython(project,
                 line ? {trace: true, breakpoints} : {debug: true, breakpoints});
-            if (!r.ok) {
-                this.setState({status: this.L.stError((r.reasons || []).join(' · '))});
+            if (!result.ok) {
+                status = this.L.stError((result.reasons || []).join(' · '));
                 return;
             }
-            code = r.py;
-            if (line) { lineMap = r.lineMap || {}; }
-            else { positions = r.positions || []; procNames = r.procNames || []; }
-        } catch (e) {
-            this.setState({status: this.L.stError(e.message)});
-            return;
+            this.publishMicrobitFlash(line
+                ? {code: result.py, trace: true, lineMap: result.lineMap || {}}
+                : {code: result.py, debug: true, positions: result.positions || [], procNames: result.procNames || []});
+        } catch (error) {
+            status = this.L.stError(error.message);
+        } finally {
+            if (build.finish()) this.setState({busy: false, ...(status !== undefined && {status})});
         }
-        // Activate the micro:bit sim pane, same as the plain run.
-        const values = {
-            'bw-hide-stage': '1',
-            'bw-right-pane-hidden': '0',
-            'bw-debug-dock': 'microbit',
-            'bw-stage-circuit': '1'
-        };
-        try { Object.entries(values).forEach(([k, v]) => localStorage.setItem(k, v)); } catch { /* noop */ }
-        Object.entries(values).forEach(([k, v]) => {
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: k, value: v}}));
-        });
-        const detail = line
-            ? {code, trace: true, lineMap}
-            : {code, debug: true, positions, procNames};
-        // Park on a module latch (first-click mount-race fix — see plain run).
-        try { window.__bwMicrobitPendingFlash = detail; } catch { /* noop */ }
-        window.dispatchEvent(new CustomEvent('bw-microbit-flash', {detail}));
     }
 
     // Run BASIC on the real emulated machine.
@@ -7733,7 +7793,7 @@ ${pseudo}`;
                 'Load unix_v7_rl.dsk with the UNIX V7 disk button before running.'});
             return;
         }
-        const consoleRun = !download && (['mcs51', 'emvm', 'em22'].includes(route.platform) || pdp11);
+        const consoleRun = !download && (['mcs51', 'emvm'].includes(route.platform) || isAckFullEm(route.platform) || pdp11);
         if (consoleRun) this.disposeCodeRun();
         const selection = this._codeRunRoute;
         const build = new AbortController();
@@ -7790,7 +7850,8 @@ ${pseudo}`;
         let output = '';
         setCircuitView({fullWidth: false, dock: 'controller'});
         job.unmirror = window.bwMirrorMachineTerminal?.({
-            title: {pdpv7: PDP11_LABEL, emvm: ACK_EMVM_LABEL, em22: ACK_EM22_LABEL, mcs51: 'Generic 8052 · UART'}[platform],
+            title: platform === 'pdpv7' ? PDP11_LABEL : platform === 'mcs51' ? 'Generic 8052 · UART' :
+                ackEmConsoleLabel(platform),
             subscribe: listener => {
                 listeners.add(listener);
                 listener(output);
@@ -7810,19 +7871,19 @@ ${pseudo}`;
             if (exitCode !== 0) throw new Error(`PDP-11 UNIX V7 exited with status ${exitCode}.`);
             return;
         }
-        const em = platform === 'emvm' ? {name: 'EMVM', run: runAckEmvmWorker} :
-            platform === 'em22' ? {name: 'EM22', run: runAckEm22Worker} : null;
-        const operation = em && recordDiagnostic('ack', `${em.name} starting`, {bytes: image.length, language: this.state.lang});
-        const run = em?.run || runAck8052Worker;
-        const status = await run(image, {signal: job.build.signal, onOutput: bytes => {
+        const em = platform === 'mcs51' ? null : platform.toUpperCase();
+        const operation = em && recordDiagnostic('ack', `${em} starting`, {bytes: image.length, language: this.state.lang});
+        const options = {signal: job.build.signal, onOutput: bytes => {
             if (!current()) return;
             publish(decoder.decode(bytes, {stream: true}));
-        }});
+        }};
+        const status = await (platform === 'emvm' ? runAckEmvmWorker(image, options) :
+            em ? runAckFullEmWorker(platform, image, options) : runAck8052Worker(image, options));
         if (!current()) return;
         publish(decoder.decode());
         if (em) {
-            recordDiagnostic('ack', `${em.name} exited`, {operation, exitCode: status});
-            if (status !== 0) throw new Error(`${em.name} exited with status ${status}.`);
+            recordDiagnostic('ack', `${em} exited`, {operation, exitCode: status});
+            if (status !== 0) throw new Error(`${em} exited with status ${status}.`);
             return;
         }
         if (status !== 0) throw new Error(`ACK 8052 exited with UART status 0x${status.toString(16).padStart(2, '0')}.`);
@@ -10260,8 +10321,8 @@ ${document.code}` : document.code;
                     'EMVM führt 16-Bit-Ganzzahlprogramme in der App aus. Die Konsole zeigt Text an und jede Eingabe ergibt ein Dateiende.'
                 )}</p>}
                 {!this.codeDevice() && ackRouteAvailable(lang, null, 'em22') && <p>{local(
-                    'EM22 runs 16-bit integer and floating-point programs in the app. It supports text output and treats input as end of file.',
-                    'EM22 führt 16-Bit-Programme mit Ganz- und Fließkommazahlen in der App aus. Die Konsole zeigt Text an und jede Eingabe ergibt ein Dateiende.'
+                    'ACK EM console profiles use their own word and pointer widths. They support floating-point arithmetic and text output, and treat input as end of file.',
+                    'Die ACK-EM-Konsolenprofile verwenden eigene Wort- und Zeigerbreiten. Sie unterstützen Fließkommaarithmetik und Textausgabe. Jede Eingabe ergibt ein Dateiende.'
                 )}</p>}
                 {this.codeDevice() === PDP11_DEVICE && <section>
                     <p>{local(
@@ -10467,6 +10528,7 @@ ${document.code}` : document.code;
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
+        if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.stopCodeRun();
         this.disposeCodeRun();

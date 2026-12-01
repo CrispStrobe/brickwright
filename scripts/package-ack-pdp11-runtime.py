@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Overlay the merged ACK V7 signal fix onto the pinned multi-target package."""
+"""Verify the bundled V7 signal fix or reproduce the historical archive overlay."""
 import argparse
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 import struct
 import subprocess
 import tempfile
 
 COMPILER = "445e667d9b64f3eed144818a7217542dcf7f5f1b"
+SUCCESSOR = "919090f403c49f2df89ef40c3eafe16fbccf7ced"
 FILESYSTEM = "4a397df968efddaa7be2dcfd1aa65175ec6e3035c3e788883c5c8328d56c5094"
 FIX = "ce8e09ba702ae85148672a33f5cfcd11bcd6cf65"
 SIGNAL_SOURCE = "3a352d60d1afc5b793fa78f1375e4cdb2cac42be186aa9a5cce3f159a164c711"
@@ -61,7 +63,8 @@ def main():
     args = parser.parse_args()
     manifest_path = args.package / "manifest.json"
     manifest = json.loads(manifest_path.read_bytes())
-    require(manifest["source"]["revision"] == COMPILER, "Unexpected compiler base.")
+    revision = manifest["source"]["revision"]
+    require(revision == COMPILER or (args.check and revision == SUCCESSOR), "Unexpected compiler base.")
     filesystem_path = args.package / manifest["filesystem"]
     original = filesystem_path.read_bytes()
     filesystem = json.loads(original)
@@ -76,10 +79,16 @@ def main():
     canonical, before = parse_archive(archive_bytes)
     require(canonical == archive_bytes, "Expected a canonical ACK archive.")
     if args.check:
+        require(digest(before["signal.o"]) == SIGNAL_OBJECT, "The V7 signal fix is missing from libsys.a.")
+        if revision == SUCCESSOR:
+            require("brickwrightV7SignalOverlay" not in manifest and
+                    re.fullmatch(r"[0-9a-f]{64}", entry.get("nativeSha256", "")),
+                    "Expected the original successor archive.")
+            return
         receipt = manifest["brickwrightV7SignalOverlay"]
         require(receipt["revision"] == FIX and receipt["sourceSha256"] == SIGNAL_SOURCE and
                 receipt["baseFilesystemSha256"] == FILESYSTEM and
-                receipt["objectSha256"] == digest(before["signal.o"]) == SIGNAL_OBJECT,
+                receipt["objectSha256"] == SIGNAL_OBJECT,
                 "V7 signal fix provenance differs.")
         return
 

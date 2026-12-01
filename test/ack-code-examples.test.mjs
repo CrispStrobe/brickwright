@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import examples from '../overlay/scratch-gui/src/lib/code-example-ack.js';
-import {ackActionPrefix, ackAvailableRoutes, ackInAppRoutes, ackRouteFor, ackUsesPackagedCompiler, compileAck}
+import {ackActionPrefix, ackAvailableRoutes, isAckFullEm, ackInAppRoutes, ackRouteFor, ackUsesPackagedCompiler, compileAck}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
 
@@ -19,7 +19,7 @@ test('ACK lessons offer exact in-app and machine variants of each packaged execu
             for (const machine of route.requiresMachine ? [route.device] : route.device ? [null, route.device] : [null]) {
                 const variants = selected.filter(example => example.machine === machine &&
                     example.routes.includes(`ack:${route.platform}`));
-                const oneConsoleExample = !route.device && ['emvm', 'em22'].includes(route.platform);
+                const oneConsoleExample = !route.device && (route.platform === 'emvm' || isAckFullEm(route.platform));
                 assert.equal(variants.length, route.requiresMachine || oneConsoleExample ? 1 : 2,
                     `${language}/${route.platform}/${machine}`);
                 for (const variant of variants) {

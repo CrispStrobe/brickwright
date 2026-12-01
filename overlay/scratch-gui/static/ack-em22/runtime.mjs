@@ -1,21 +1,32 @@
 // SPDX-License-Identifier: BSD-3-Clause
-export const EM22_MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+export const ACK_EM_MAX_IMAGE_BYTES = 16 * 1024 * 1024;
+export const ACK_EM_MODELS = Object.freeze({
+    em22: Object.freeze({word: 2, pointer: 2}),
+    em24: Object.freeze({word: 2, pointer: 4}),
+    em44: Object.freeze({word: 4, pointer: 4})
+});
 const MAX_OUTPUT = 64 * 1024;
 
-export function validateEm22Image (image) {
-    if (!(image instanceof Uint8Array) || image.length < 32 || image.length > EM22_MAX_IMAGE_BYTES) {
-        throw new Error('Invalid EM22 executable size.');
+export function validateAckEmImage (image, platform) {
+    const model = Object.hasOwn(ACK_EM_MODELS, platform) && ACK_EM_MODELS[platform];
+    if (!model) throw new Error('Unsupported ACK EM data model.');
+    const {word, pointer} = model;
+    const name = platform.toUpperCase();
+    if (!(image instanceof Uint8Array) || image.length < 16 + 8 * pointer || image.length > ACK_EM_MAX_IMAGE_BYTES) {
+        throw new Error(`Invalid ${name} executable size.`);
     }
     const header = new DataView(image.buffer, image.byteOffset, image.byteLength);
     if (header.getUint16(0, true) !== 0x0ead || header.getUint16(4, true) !== 0 ||
-        header.getUint16(6, true) !== 3 || header.getUint16(8, true) !== 2 ||
-        header.getUint16(10, true) !== 2) {
-        throw new Error('Expected a linked ACK EM22 version 3 executable with the 2/2 data model.');
+        header.getUint16(6, true) !== 3 || header.getUint16(8, true) !== word ||
+        header.getUint16(10, true) !== pointer) {
+        throw new Error(`Expected a linked ACK ${name} version 3 executable with the ${word}/${pointer} data model.`);
     }
 }
 
-export async function executeEm22 (createModule, wasmBinary, image, onOutput, onOutputLimit = () => {}) {
-    validateEm22Image(image);
+export const validateEm22Image = image => validateAckEmImage(image, 'em22');
+
+export async function executeAckEm (createModule, wasmBinary, image, platform, onOutput, onOutputLimit = () => {}) {
+    validateAckEmImage(image, platform);
     const chunk = new Uint8Array(512);
     let used = 0;
     let total = 0;
@@ -28,7 +39,7 @@ export async function executeEm22 (createModule, wasmBinary, image, onOutput, on
         if (byte == null) return;
         if (total === MAX_OUTPUT) {
             if (!limitError) {
-                limitError = new Error('EM22 console output limit reached.');
+                limitError = new Error(`${platform.toUpperCase()} console output limit reached.`);
                 flush();
                 onOutputLimit(limitError);
             }
@@ -75,3 +86,6 @@ export async function executeEm22 (createModule, wasmBinary, image, onOutput, on
         flush();
     }
 }
+
+export const executeEm22 = (createModule, wasmBinary, image, onOutput, onOutputLimit) =>
+    executeAckEm(createModule, wasmBinary, image, 'em22', onOutput, onOutputLimit);
