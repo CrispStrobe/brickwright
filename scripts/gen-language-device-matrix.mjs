@@ -75,7 +75,7 @@ export function buildLanguageDeviceMatrix () {
         const sims = d.sim.map(e => `${e.engine} [${e.runs.join(',')}]${e.status === STATUS.OPEN ? ' (open)' : ''} · tier ${e.tier}${needsText(e)}`).join('<br>') || '—';
         const sil = d.silicon.map(t => `${t.transport} [${t.accepts.join(',')}]${t.status === STATUS.OPEN ? ` (open${t.task ? `: ${t.task}` : ''})` : ''}`).join('<br>') || '—';
         const over = d.overrides ? Object.entries(d.overrides).map(([lang, o]) => `${lang}: ${o.where}${o.note ? ` — ${o.note}` : ''}`).join('<br>') : '';
-        return `| ${d.id} | ${d.group} | ${d.programmable === false ? 'console, not programmable' : d.family} | ${sims} | ${sil} | ${over} |`;
+        return `| ${d.id} | ${d.group} | ${d.programmable === false ? 'profile or console routes' : d.family} | ${sims} | ${sil} | ${over} |`;
     });
 
     const opens = new Map();

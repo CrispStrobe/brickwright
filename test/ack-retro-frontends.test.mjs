@@ -13,7 +13,7 @@ const runners = [['cpm', 'z80', runCpmProgram], ['msdos86', 'i8086', runDosProgr
 
 for (const language of ['fortran', 'occam']) {
     test(`${language} offers only the qualified offline Code routes`, async () => {
-        assert.deepEqual(ackInAppRoutes(language).map(route => route.platform), ['cpm', 'msdos86', 'em22', 'em24', 'em44']);
+        assert.deepEqual(ackInAppRoutes(language).map(route => route.platform), ['cpm', 'msdos86', 'em22', 'em24', 'em44', 'linux68k']);
         assert.deepEqual(codeLanguageRoutes(language, 'pico'), []);
         assert.equal(ackRouteFor(language, 'z80', 'z80bench'), null);
         const route = ackRouteFor(language, 'z80', 'cpm');

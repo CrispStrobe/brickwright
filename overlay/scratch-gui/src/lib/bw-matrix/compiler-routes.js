@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackRouteAvailable, ackSupportsRunProfile, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
@@ -16,26 +16,31 @@ const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) 
 
 const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
-        const meta = ACK_SOURCE_LANGUAGES[lang];
-        const language = meta?.language || lang;
-        if ((meta?.targets && !meta.targets.includes(platform)) ||
-            (machine.languages && !machine.languages.includes(language))) return [];
+        if (!ackSupportsRunProfile(lang, platform)) return [];
+        const language = ACK_SOURCE_LANGUAGES[lang]?.language || lang;
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
             available: ({remoteImages} = {}) => (!machine.guest || remoteImages !== false) &&
                 ackRouteAvailable(lang, machine.device, platform),
             requirement: ackUsesPackagedCompiler({lang, language, platform}) ?
-                (machine.guest ? 'Packaged ACK WASM compiler · FreeDOS and CWSDPMI media' : 'Packaged ACK WASM compiler') :
+                ['Packaged ACK WASM compiler', machine.guest ? 'FreeDOS and CWSDPMI media' : machine.media]
+                    .filter(Boolean).join(' · ') :
                 `Qualified ACK endpoint · ${platform}:${language}`
         };
-        const stage = {...info, machine: 'None / In-app',
-            execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label};
-        return machine.device ? [
-            {...info, machine: machine.label, device: machine.device, execution: machine.execution},
-            stage
-        ] : [stage];
+        return [
+            ...(machine.device ? [{...info, machine: machine.label, device: machine.device, execution: machine.execution}] : []),
+            ...(!machine.requiresMachine ? [{...info, machine: 'None / In-app',
+                execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label}] : [])
+        ];
     })
 );
+
+const ackExports = ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(language =>
+    ackArtifactExportRoutes(language).map(route => ({
+        label: language === 'c' ? 'ACK C' : ACK_SOURCE_LANGUAGES[language].label,
+        machine: route.label, execution: `Download .${route.format.toUpperCase()} for an external runtime`,
+        available: () => true, requirement: 'Packaged ACK Wasm compiler'
+    })));
 
 export const compilerMatrix = Object.freeze([
     {label: 'Cowgol', machine: 'Scratch stage', execution: 'Checked Blocks subset', available: () => true,
@@ -45,7 +50,7 @@ export const compilerMatrix = Object.freeze([
         execution: target === 'z80-cpm' ? 'Z80 CP/M console' : '8080 CP/M console',
         available: () => cowgolInAppAvailable(target), requirement: 'Packaged WASM compiler'
     })),
-    ...cowgol, ...ack,
+    ...cowgol, ...ack, ...ackExports,
     {label: 'CrispBASIC', machine: 'Browser / Scratch stage', execution: 'WASM interpreter', available: () => true,
         requirement: 'Built in'},
     {label: 'CrispBASIC', machine: 'micro:bit project', device: 'microbit',

@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {Worker as NodeWorker} from 'node:worker_threads';
-import {runAckEmWorker} from '../overlay/scratch-gui/src/lib/bw-lang/ack-em-console.js';
+import {runAckFullEmWorker as runAckEmWorker} from '../overlay/scratch-gui/src/lib/bw-lang/ack-emvm.js';
 import {ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 

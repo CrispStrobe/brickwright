@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+import {crispBasicWasmRunAvailable} from './crispbasic-wasm-build.js';
+
 const lessons = [
     {
         id: 'greeting', title: {en: 'A first message', de: 'Eine erste Nachricht'},
@@ -106,6 +108,110 @@ const entry = ({id, title, description, circuitId}, language, source, machine = 
     title, ...(description ? {description} : {}), language, source: source + '\n', machine, kind, ...(circuitId ? {circuitId} : {}), ...extra
 });
 
+const cpcBasicLessons = [
+    {id: 'hello-colour', title: {en: 'Hello in colour', de: 'Hallo in Farbe'}, source: `MODE 1
+INK 0,0
+INK 1,24
+PAPER 0
+PEN 1
+CLS
+LOCATE 9,10
+PRINT "HELLO, CPC!"`},
+    {id: 'times-table', title: {en: 'A multiplication table', de: 'Eine Einmaleins-Tabelle'}, source: `FOR n=1 TO 10
+PRINT "7 x";n;"=";7*n
+NEXT n`},
+    {id: 'running-average', title: {en: 'Average three measurements', de: 'Drei Messwerte mitteln'}, source: `total=0
+FOR n=1 TO 3
+INPUT "Measurement";value
+total=total+value
+NEXT n
+PRINT "Mean:";total/3`},
+    {id: 'personal-greeting', title: {en: 'Make a name card', de: 'Ein Namensschild gestalten'}, source: `MODE 1
+LINE INPUT "Your name";name$
+PEN 2
+PRINT STRING$(LEN(name$)+4,"*")
+PRINT "* ";name$;" *"
+PRINT STRING$(LEN(name$)+4,"*")`},
+    {id: 'sort-temperatures', title: {en: 'Sort four temperatures', de: 'Vier Temperaturen sortieren'}, source: `DIM reading(4)
+FOR i=1 TO 4
+READ reading(i)
+NEXT i
+FOR i=1 TO 3
+FOR j=i+1 TO 4
+IF reading(i)<=reading(j) THEN 110
+temp=reading(i)
+reading(i)=reading(j)
+reading(j)=temp
+NEXT j
+NEXT i
+FOR i=1 TO 4
+PRINT reading(i)
+NEXT i
+DATA 18,7,23,12`},
+    {id: 'checksum', title: {en: 'Find the weight of an inventory', de: 'Das Gesamtgewicht eines Inventars berechnen'}, source: `sum=0
+READ item$,qty,weight
+WHILE qty>0
+PRINT item$;":";qty*weight
+sum=sum+qty*weight
+READ item$,qty,weight
+WEND
+PRINT "Total:";sum
+DATA "Nuts",6,2,"Bolts",4,5,"Washers",8,1,"",0,0`},
+    {id: 'string-reverse', title: {en: 'Read a word backwards', de: 'Ein Wort rückwärts lesen'}, source: `word$="BRICK"
+reversed$=""
+FOR i=LEN(word$) TO 1 STEP -1
+reversed$=reversed$+MID$(word$,i,1)
+NEXT i
+PRINT reversed$`},
+    {id: 'coordinate-grid', title: {en: 'Plot a coordinate grid', de: 'Ein Koordinatengitter zeichnen'}, source: `MODE 1
+FOR x=40 TO 600 STEP 40
+MOVE x,40
+DRAW x,360,1
+NEXT x
+FOR y=40 TO 360 STEP 40
+MOVE 40,y
+DRAW 600,y,1
+NEXT y
+MOVE 40,200
+DRAW 600,200,2
+MOVE 320,40
+DRAW 320,360,2`},
+    {id: 'radial-pattern', title: {en: 'Draw a wheel with spokes', de: 'Ein Rad mit Speichen zeichnen'}, source: `MODE 1
+DEG
+FOR angle=0 TO 345 STEP 15
+x=320+150*COS(angle)
+y=200+150*SIN(angle)
+MOVE 320,200
+DRAW x,y,2
+NEXT angle`},
+    {id: 'bar-chart', title: {en: 'Draw a bar chart from data', de: 'Ein Balkendiagramm aus Daten zeichnen'}, source: `MODE 1
+MOVE 70,70
+DRAW 560,70,1
+FOR x=100 TO 460 STEP 120
+READ height
+FOR column=x TO x+60 STEP 2
+MOVE column,72
+DRAW column,72+height,2
+NEXT column
+NEXT x
+DATA 80,150,110,220`},
+    {id: 'walk-frames', title: {en: 'Animate a moving dot', de: 'Einen bewegten Punkt animieren'}, source: `MODE 1
+FOR x=20 TO 620 STEP 6
+CLG
+PLOT x,200,2
+FRAME
+NEXT x
+PRINT "FINISH"`},
+    {id: 'pick-colour', title: {en: 'Choose a drawing colour', de: 'Eine Zeichenfarbe auswählen'}, source: `MODE 1
+INPUT "Pen (1, 2 or 3)";colour
+IF colour<1 OR colour>3 OR colour<>INT(colour) THEN colour=1
+MOVE 160,100
+DRAW 480,100,colour
+DRAW 320,300,colour
+DRAW 160,100,colour
+PRINT "Pen:";colour`}
+];
+
 const canvas = [
     {id: 'walk', title: {en: 'Walk across the canvas', de: 'Über die Bühne laufen'},
         body: 'go to x: -100 y: 0\npoint in direction 90\nREPEAT 10:\n  move 20 steps\n  wait 0.1 seconds'},
@@ -177,6 +283,31 @@ export const codeExampleStage = [
             return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
         })
     ]),
+    entry({id: 'draw-a-box', title: {en: 'Draw a box', de: 'Ein Rechteck zeichnen'}}, 'basic',
+        numbered('MODE 1\nMOVE 100,100\nDRAW 300,100,2\nDRAW 300,240\nDRAW 100,240\nDRAW 100,100\nEND'),
+        null, 'stage', {profile: 'cpcbasic'}),
+    entry({id: 'draw-colour-fan', title: {en: 'Draw a fan with SDL', de: 'Einen Fächer mit SDL zeichnen'}}, 'basic',
+        numbered(`MODE 1
+OFF
+FOR N%=0 TO 420 STEP 35
+GCOL 0,1+(N% DIV 35) MOD 3
+MOVE 290,210
+DRAW 80+N%,340
+NEXT N%
+END`), null, 'stage', {profile: 'crispbasic-sdl'}),
+    ...(crispBasicWasmRunAvailable() ? [entry({
+        id: 'uno-button-wasm', title: {en: 'Light an LED with an Uno button', de: 'Eine LED mit einem Uno-Taster einschalten'},
+        description: {en: 'Use an Arduino Uno circuit with the button on D2 and LED on D13.',
+            de: 'Verwende eine Arduino-Uno-Schaltung mit Taster an D2 und LED an D13.'}
+    }, 'basic', `REM Load the Arduino Uno version of the Button Counter circuit.
+PROCpinMode(2,"input-pullup")
+PROCpinMode(13,"output")
+REPEAT
+  PROCdigitalWrite(13,1-FNdigitalRead(2))
+  PROCdelay(50)
+UNTIL FALSE`, null, 'stage', {profile: 'crispbasic-sdl', runProfile: 'bw-crispbasic-wasm-circuit'})] : []),
+    ...cpcBasicLessons.map(example => entry(example, 'basic', numbered(example.source + '\nEND'),
+        null, 'stage', {profile: 'cpcbasic'})),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),

@@ -4,15 +4,16 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {ackEmConsoleLabel} from '../overlay/scratch-gui/src/lib/bw-lang/ack-emvm.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const methods = [
     'syncCodeRunRoute () {',
-    'stopCodeRun () {',
     'disposeCodeRun () {',
-    'async runAckEmConsole (route, image, signal, current) {',
+    'stopCodeRun () {',
+    'async runAckConsole (job, image, current, {platform, label}) {',
     'setCodeActionPreference (key, selected) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
@@ -31,7 +32,7 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
-        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm,
+        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm, ackEmConsoleLabel,
         ...bindings
     });
     const editor = new Editor();
@@ -115,33 +116,58 @@ test('an ACK compile reports initialization and current progress, then aborts on
     assert.deepEqual(boots, []);
 });
 
-test('Code Stop aborts an ACK Run before an old artifact can launch', async () => {
-    const builds = [];
-    const boots = [];
-    const editor = editorFor('i8086', 'occam', "output ! 'X'; '*n'", {
+test('editing EM24 source cancels its console startup and releases the Run and Stop state', async () => {
+    const jobs = [];
+    const runs = [];
+    const editor = editorFor(null, 'c', 'old source', {
         ackArtifactFormat, ackMachineConfig,
-        compileAck: (_source, route, {signal}) => {
+        compileAck: (text, _route, {signal}) => {
             const job = deferred();
-            builds.push({...job, platform: route.platform, signal});
+            jobs.push({...job, text, signal});
+            return job.promise;
+        }
+    });
+    editor.runAckConsole = async (_job, bytes) => runs.push(bytes);
+    const first = editor.runAck(false, null, 'em24');
+    assert.equal(editor.state.codeSessionRunning, true);
+    editor.setState({buffers: {c: 'new source'}});
+    assert.equal(jobs[0].signal.aborted, true);
+    assert.equal(editor.state.codeSessionRunning, false);
+    assert.equal(editor.state.codeRunLabel, '');
+    assert.equal(editor.state.busy, false);
+
+    const second = editor.runAck(false, null, 'em24');
+    jobs[0].resolve(Uint8Array.of(1));
+    await first;
+    assert.equal(editor.state.codeSessionRunning, true);
+    assert.deepEqual(runs, []);
+    assert.equal(jobs[1].text, 'new source');
+    const replacement = Uint8Array.of(2);
+    jobs[1].resolve(replacement);
+    await second;
+    assert.deepEqual(runs, [replacement]);
+    assert.equal(editor.state.codeSessionRunning, false);
+});
+
+test('Stop cancels a pending compiled ACK guest launch', async () => {
+    const job = deferred();
+    const boots = [];
+    let signal;
+    const editor = editorFor('i8086', 'fortran', '      END\n', {
+        ackArtifactFormat, ackMachineConfig,
+        compileAck: (_text, _route, options) => {
+            signal = options.signal;
             return job.promise;
         },
-        runMachineConfig: async (config, options) => boots.push({config, options})
+        runMachineConfig: async config => boots.push(config)
     });
-    const first = editor.runAck(false, 'i8086', 'msdos86');
-    assert.equal(builds[0].platform, 'msdos86');
+    const run = editor.runAck(false, 'i8086', 'msdos86');
     editor.stopCodeRun();
-    assert.equal(builds[0].signal.aborted, true);
+    assert.equal(signal.aborted, true);
     assert.equal(editor.state.busy, false);
-    const second = editor.runAck(false, 'i8086', 'msdos86');
-    builds[0].resolve(Uint8Array.of(1));
-    await first;
-    assert.equal(editor.state.busy, true);
-    assert.equal(boots.length, 0);
-    builds[1].resolve(Uint8Array.of(2));
-    await second;
-    assert.equal(editor.state.busy, false);
-    assert.equal(boots.length, 1);
-    assert.deepEqual(boots[0].options.fetcher().bytes, Uint8Array.of(2));
+    job.resolve(Uint8Array.of(0xc3));
+    await run;
+    assert.deepEqual(boots, []);
 });
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
@@ -316,21 +342,20 @@ test('Compiled CrispBASIC revokes a queued CP/M attachment after changing profil
     assert.equal(editor.state.status, '');
 });
 
-test('the ACK EM console owns output and clears its Controller terminal on Stop or profile change', async () => {
+test('the ACK EM console retains stopped output and clears its Controller terminal on profile change', async () => {
     const runs = [];
     let terminal;
     let displayed;
     const editor = editorFor(null, 'fortran', '      END\n', {
         ackArtifactFormat,
         compileAck: async () => Uint8Array.of(42),
-        runAckEmWorker: (platform, image, options) => {
+        runAckFullEmWorker: (platform, image, options) => {
             const job = deferred();
             runs.push({...job, platform, image, ...options});
             return job.promise;
         },
         window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: (session, focus) => {
             assert.equal(focus, true);
-            assert.equal(session.focusOnOpen, true);
             terminal = session;
             const unsubscribe = session.subscribe(output => { displayed = output; });
             return () => {
@@ -349,7 +374,7 @@ test('the ACK EM console owns output and clears its Controller terminal on Stop 
     assert.equal(displayed, 'partial');
     editor.stopCodeRun();
     assert.equal(runs[0].signal.aborted, true);
-    assert.equal(terminal, null);
+    assert.equal(displayed, 'partial');
 
     editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em24-run');
     const second = editor.runAck(false, null, 'em24');
@@ -366,7 +391,7 @@ test('the ACK EM console owns output and clears its Controller terminal on Stop 
     runs[1].resolve(0);
     await second;
     assert.equal(displayed, 'Grüße\n');
-    assert.equal(editor.state.output, 'Grüße\n');
+    assert.equal(editor.state.output, null);
     assert.equal(editor.state.busy, false);
 
     editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em44-run');

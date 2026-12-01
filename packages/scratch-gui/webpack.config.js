@@ -61,10 +61,17 @@ const preserveProofAssetInfo = ({filename}) =>
     (/^static\/native-broker\/proof-pins\/sources\/[0-9a-f]{64}\.js$/.test(filename.replace(/\\/g, '/')) ||
         filename.replace(/\\/g, '/') === 'static/labwired/labwired_wasm.js' ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic/') ||
+        filename.replace(/\\/g, '/').startsWith('static/cpcbasic/') ||
+        filename.replace(/\\/g, '/').startsWith('static/crispbasic-sdl/') ||
         filename.replace(/\\/g, '/').startsWith('static/crispbasic-compiler/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-wasm-cpm/') ||
+        filename.replace(/\\/g, '/').startsWith('static/emu8052/') ||
+        filename.replace(/\\/g, '/').startsWith('static/ack-emvm/') ||
         filename.replace(/\\/g, '/').startsWith('static/ack-em22/') ||
+        filename.replace(/\\/g, '/').startsWith('static/pdp11/') ||
+        filename.replace(/\\/g, '/').startsWith('static/musashi/') ||
         filename.replace(/\\/g, '/').startsWith('static/cowgol-cpm/') ||
+        filename.replace(/\\/g, '/').startsWith('static/cowgol-application/') ||
         filename.replace(/\\/g, '/').startsWith('static/cowgol-wasm/') ||
         filename.replace(/\\/g, '/').startsWith('static/cad-sdk/'))
         ? {minimized: true} : {};
@@ -314,9 +321,11 @@ const baseConfig = new ScratchWebpackConfigBuilder(
         // Optional GPL Cowgol assembler payload (djlink, 64tass) for offline DOS
         // and Eater 6502. Null: those targets use the hosted compiler. Used only
         // after explicit opt-in and when remote toolchains are allowed.
+        'process.env.BW_COWGOL_WASM_ENDPOINT': JSON.stringify(process.env.BW_COWGOL_WASM_ENDPOINT || null),
         'process.env.BW_COWGOL_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_COWGOL_COMPILE_ENDPOINT || null),
         'process.env.BW_COWGOL_HOSTED_TARGETS': JSON.stringify(process.env.BW_COWGOL_HOSTED_TARGETS || ''),
         'process.env.BW_CRISPBASIC_AVR_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_AVR_ENDPOINT || null),
+        'process.env.BW_CRISPBASIC_WASM_ENDPOINT': JSON.stringify(process.env.BW_CRISPBASIC_WASM_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_ENDPOINT': JSON.stringify(process.env.BW_ACK_COMPILE_ENDPOINT || null),
         'process.env.BW_ACK_COMPILE_PROFILES': JSON.stringify(process.env.BW_ACK_COMPILE_PROFILES || ''),
         'process.env.BW_COWGOL_GPL_ORIGIN': JSON.stringify(process.env.BW_COWGOL_GPL_ORIGIN || null),

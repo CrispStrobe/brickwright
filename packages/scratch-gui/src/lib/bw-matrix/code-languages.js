@@ -1,5 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
-import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
@@ -9,6 +9,10 @@ import {stcRunFor} from '../bw-asm/stc-image.js';
 import {sketchBoardFor} from '../bw-debug/arduino-sketch.js';
 import {pythonCodeProfiles} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
+
+import {cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS} from '../bw-lang/cowgol-wasm-application.js';
+import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, crispBasicWasmRunLabel, CRISPBASIC_WASM_TARGETS,
+    CRISPBASIC_WASM_RUNS} from '../crispbasic-wasm-build.js';
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
 export const mikeosBasicProfile = {id: 'mikeos-basic', device: 'i80386', dialect: 'mikeos', standalone: true};
@@ -30,6 +34,8 @@ const basicProfiles = [
     {id: 'pico-stefan', device: 'pico', dialect: 'stefan', media: 'stefan-basic-rp2040', standalone: true},
     // PicoBB runs the portable library as BASIC source on its original firmware.
     {id: 'pico-crispbasic', device: 'pico', dialect: 'bbc', media: 'picobb-rp2040', standalone: true, library: 'crispbasic'},
+    {id: 'cpcbasic', dialect: 'locomotive', standalone: true, inApp: true},
+    {id: 'crispbasic-sdl', dialect: 'bbc', standalone: true, inApp: true},
     {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'arduino-uno', dialect: 'bbc', compiled: true},
     {id: 'bbc-c99', device: 'atmega328p', dialect: 'bbc', compiled: true}
@@ -62,7 +68,7 @@ export const basicProfileChoices = device => {
 };
 
 export const basicProfileCompatible = (profile, device) =>
-    Boolean(profile && (profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && profile.id === 'bbc')));
+    Boolean(profile && (profile.inApp ? !device : profile.browser ? supportsHostBasic(device) : profile.device === device || (!device && profile.id === 'bbc')));
 
 export const picoBasicProfileForDialect = dialect => basicProfiles.find(profile => profile.media && profile.dialect === dialect);
 
@@ -78,7 +84,8 @@ const basicLabels = {
     'i8086-dos': '8086 BASIC (MS-DOS 2.0)', 'i8086-ubasic': 'uBASIC (DOS)',
     'gwbasic-dos': 'GW-BASIC (FreeDOS XT)', 'pico-bbcbasic': 'PicoBB BBC BASIC',
     'pico-piccolo': 'PiccoloBASIC', 'pico-stefan': 'Stefan’s BASIC', 'pico-crispbasic': 'CrispBASIC (PicoBB)',
-    crispbasic: 'CrispBASIC (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
+    crispbasic: 'CrispBASIC (in app)', cpcbasic: 'CPCBasic (in app)',
+    'crispbasic-sdl': 'CrispBASIC · SDL (in app)', 'bbc-c99': 'BBC BASIC (compiled C99)'
 };
 
 export const basicProfileName = id => basicLabels[id] || id;
@@ -89,21 +96,36 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     const rows = basicProfilesFor(device).filter(profile => basicProfileCompatible(profile, device))
         .filter(profile => !profile.compiled || crispBasicAvrAvailable(device))
         .map(profile => run(profile.id, basicProfileName(profile.id),
-            profile.browser ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
+            profile.browser || profile.inApp ? 'browser' : 'simulator', basicProfileAvailable(profile, {remoteImages})));
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
+    if (!device && crispBasicWasmBuildAvailable()) {
+        for (const id of CRISPBASIC_WASM_TARGETS) rows.push(run(id, `CrispBASIC · ${id}`, 'export'));
+        for (const route of CRISPBASIC_WASM_RUNS) {
+            rows.push(run(route.id, crispBasicWasmRunLabel(route), 'browser', crispBasicWasmRunAvailable(route)));
+        }
+    }
     return rows;
 };
 
-const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
-    .filter(route => !route.guest || remoteImages)
-    .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
+const ackRows = ({language, device, remoteImages}) => [
+    ...(device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
+        .filter(route => !route.guest || remoteImages)
+        .map(route => run(`ack:${route.platform}`, ackProfileLabel(route))),
+    ...(!device ? ackArtifactExportRoutes(language).map(route =>
+        run(`ack-export:${route.platform}`, `ACK ${route.label} · .${route.format}`, 'export')) : [])
+];
 
 const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
-    return ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
+    const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
+    if (!device && cowgolWasmBuildAvailable()) {
+        for (const route of COWGOL_APPLICATION_RUNS) rows.push(run(route.id, route.label, 'browser'));
+    }
+    if (!device) rows.push(run('cowgol-wasm-application', 'Open Cowgol Wasm application (console)', 'browser'));
+    return rows;
 };
 
 const retroRows = ({language, device, riscvHosted}) => {

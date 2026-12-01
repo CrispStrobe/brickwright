@@ -52,7 +52,14 @@ async function run(visibilityBlocks) {
         await openCodeActions(page);
         await page.getByTestId('bw-makecode-arcade-run').click();
         await openCodeInfo(page);
-        await page.getByTestId('bw-code-status').filter({hasText: 'Running as a MakeCode Arcade game.'}).waitFor();
+        const status = page.getByTestId('bw-code-status');
+        try {
+            await status.filter({hasText: 'Running as a MakeCode Arcade game.'}).waitFor();
+        } catch (error) {
+            const notice = (await page.getByTestId('bw-code-notices').allTextContents()).join(' ').trim() ||
+                await page.getByTestId('bw-code-editor').getAttribute('data-code-operation-status');
+            throw new Error(`Arcade Run did not start. Code notices: ${notice}. Page errors: ${errors.join(', ')}`, {cause: error});
+        }
         const report = page.getByTestId('bw-conversion-report');
         assert.match(await report.innerText(), /Blocks → Arcade run/);
         const unsupported = report.getByTestId('bw-conversion-unsupported');
@@ -96,8 +103,10 @@ async function runRiftRallyExport () {
         await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
         await page.goto(base, {waitUntil: 'domcontentloaded'});
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
-        await openCodeActions(page);
-        await page.getByTestId('bw-load-example').selectOption('twinwall');
+        await page.getByTestId('bw-code-examples-trigger').click();
+        const examples = page.getByTestId('bw-code-examples-picker');
+        await examples.getByTestId('bw-catalog-search').fill('Rift Rally');
+        await examples.getByRole('button', {name: /Rift Rally/}).click();
         await page.waitForFunction(() => {
             const targets = window.__brickwrightStore?.getState().scratchGui.vm.runtime.targets || [];
             return targets.some(target => target.sprite?.name === 'LeftWall') &&

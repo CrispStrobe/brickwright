@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {ackAvailableRoutes, ackDiskImage, ackFirmware, ackMachineConfig, ackRouteFor, compileAck}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import codeExamples from '../overlay/scratch-gui/src/lib/code-example-board-gaps.js';
 import {createAckFreedosGuest} from '../overlay/scratch-gui/src/lib/bw-lang/ack-freedos.js';
 import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
@@ -15,21 +16,13 @@ const compile = (source, route) => compileAck(source, route, {
 });
 const output = 'ACK execution 42';
 const programs = {
-    c: `#include <stdio.h>
-int main(void) {
-    volatile unsigned int answer = 6;
-    if (answer * 7 == 42) puts("${output}");
-    return 0;
-}`,
+    c: codeExamples.find(example => example.id === 'c-ack-i8086-pc86').source,
     pascal: `program verify(output); var n:integer; begin n:=6; if n*7=42 then writeln('${output}') end.`,
     modula2: `MODULE Verify; FROM InOut IMPORT WriteString, WriteLn;
 VAR n: INTEGER; BEGIN n:=6; IF n*7=42 THEN WriteString('${output}'); WriteLn END END Verify.`,
     'ack-basic': `10 PRINT "${output}"\n20 END\n`
 };
-const compactC = `#define SCON (*(volatile unsigned char *)0xFF98)
-#define SBUF (*(volatile unsigned char *)0xFF99)
-static void send(unsigned char b) { while (!(SCON & 2)) {} SCON &= 253; SBUF=b; }
-int main(void) { volatile unsigned int x=21; send(x+x==42 ? 79 : 88); send(75); send(10); return 0; }`;
+const compactC = codeExamples.find(example => example.id === 'c-ack-stc89c52rc-stc89').source;
 
 test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t => {
     for (const [language, source] of Object.entries(programs)) {

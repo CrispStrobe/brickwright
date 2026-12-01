@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
-export function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 15000} = {}) {
+export const ACK_EMVM_LABEL = 'EMVM console';
+export const ackEmConsoleLabel = platform => `${platform.toUpperCase()} console`;
+
+export const runAckEmvmWorker = (image, options) => runAckEmWorker('emvm', image, options);
+export const runAckFullEmWorker = (platform, image, options) => runAckEmWorker(platform, image, options);
+
+function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 15000} = {}) {
     signal?.throwIfAborted();
     const name = platform.toUpperCase();
-    const url = new URL('static/ack-em22/worker.mjs', document.baseURI);
+    const compact = platform === 'emvm';
+    const url = new URL(`static/ack-${compact ? 'emvm' : 'em22'}/worker.mjs`, document.baseURI);
     const worker = new Worker(url, {type: 'module'});
     return new Promise((resolve, reject) => {
         let settled = false;
@@ -32,7 +39,7 @@ export function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 
         };
         try {
             const copy = new Uint8Array(image);
-            worker.postMessage({image: copy, platform}, [copy.buffer]);
+            worker.postMessage(compact ? copy : {image: copy, platform}, [copy.buffer]);
         } catch (error) {
             finish(error);
         }

@@ -51,9 +51,11 @@ const verify = async ([language, label]) => {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await selectCodeLanguage(page, label);
         const machine = page.getByTestId('bw-device-select');
-        const newRoutes = ackAvailableRoutes(language).filter(route => !['cpm', 'msdos86', 'z80bench'].includes(route.platform));
+        const newRoutes = ackAvailableRoutes(language).filter(route => process.env.BW_ACK_TEST_TARGET ?
+            route.platform === process.env.BW_ACK_TEST_TARGET : !['cpm', 'msdos86', 'z80bench'].includes(route.platform));
+        assert.ok(newRoutes.length, `No ACK target for ${language}`);
         for (const route of newRoutes) {
-            for (const selected of [stage, route]) {
+            for (const selected of route.device ? [stage, route] : [stage]) {
                 last = {language, target: route.platform, device: selected.device};
                 if (await machine.inputValue() !== selected.device) {
                     await machine.selectOption(selected.device);
@@ -70,7 +72,10 @@ const verify = async ([language, label]) => {
                 // Require a new guest before accepting any bytes from the old VGA buffer.
                 await page.evaluate(() => { window.__ackPriorBench = window.__benchTarget; });
                 await page.getByTestId(testId).click();
-                if (route.guest) {
+                if (route.platform === 'linux68k') {
+                    await page.getByTestId('bw-serial-console').and(page.getByLabel('Linux 68K console', {exact: true}))
+                        .filter({hasText: text}).waitFor();
+                } else if (route.guest) {
                     await page.waitForFunction(expected => {
                         const target = window.__benchTarget;
                         if (!target || target === window.__ackPriorBench) return false;

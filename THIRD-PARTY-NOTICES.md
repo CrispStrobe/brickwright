@@ -1660,6 +1660,28 @@ Emscripten's runtime glue (MIT / University of Illinois).
   upstream BUILD-INFO.
 - **Licence:** MIT
 - **Usage:** the 8051 debugger and the offline STC12 compile-and-run path.
+  The generic 8052 Code console ships a separate build in
+  `overlay/scratch-gui/static/emu8052/` with the same licence. Its pinned source,
+  local UART patch and build command are recorded in
+  [the 8052 build notes](scripts/patches/emu8052-console.md).
+
+## ACK EMVM interpreter
+
+The freestanding Wasm binary in
+`overlay/scratch-gui/static/ack-emvm/` is built from
+[CrispStrobe/ack 462a80f53](https://github.com/CrispStrobe/ack/tree/462a80f53c55852299be1eb69b6cbf90f46db029/util/emvm).
+The directory contains the ACK copyright and the source and artifact hashes.
+The build script is `scripts/package-ack-emvm.mjs`.
+
+## Open SIMH for the PDP-11
+
+The WebAssembly runtime, worker, license and toolchain notices in
+`overlay/scratch-gui/static/pdp11/` come from
+[CrispStrobe/simh package 88815e0](https://github.com/CrispStrobe/simh/tree/88815e0a9658974c76a9c02d2d250f74f4120736/dist/pdp11),
+built from `8eb3e20b4ce734842f2d7f4f189f4cc1c33f1528`. The shipped directory
+includes the package manifest and qualification receipt. The UNIX V7 RL02
+image is user-supplied. Its terms are included with the
+[SIMH UNIX V7 software kit](https://simh.trailing-edge.com/kits/uv7swre.zip).
 
 ## MicroPython for RP2040 (Raspberry Pi Pico firmware) — MIT
 
@@ -2929,3 +2951,37 @@ Python documentation contributors and the Python Software Foundation are
 the upstream authors. The original three-lesson Academy prose and programs
 are separately declared in `curriculum/README.md`; their licenses do not
 replace this excerpt's notice or license.
+
+### Musashi 68K WebAssembly
+
+The in-app ACK Linux 68K console uses the integer-only Musashi build from
+[CrispStrobe/Musashi](https://github.com/CrispStrobe/Musashi/tree/5b1d4f099c73dd0153561b9db31db03403bf92f9/dist/web).
+The bundle manifest identifies the exact core source and hashes the shipped
+files. The Musashi and toolchain notices are in `overlay/scratch-gui/static/musashi/`. This build
+excludes the legacy SoftFloat implementation and the PMMU. It runs static
+console ELF applications with a bounded set of Linux guest calls. Full OS
+boot, floating-point instructions and host filesystem access are outside
+the supported execution contract.
+
+### CPCBasic
+
+The in-app Locomotive BASIC profile uses CPCBasic from Marco Vieth under the
+MIT license. The pinned source revision, file hashes, and license are in
+`overlay/scratch-gui/static/cpcbasic/`.
+
+### CrispBASIC SDL for Code
+
+The SDL browser display uses the CrispBASIC full BBCSDL web runtime from the
+[CrispBASIC full SDL build](https://github.com/CrispStrobe/crispbasic/actions/runs/46556604355).
+The upstream BBCSDL revision and compiler inputs are in the original build
+receipt. Runtime, dependency, and source notices ship in
+`overlay/scratch-gui/static/crispbasic-sdl/licenses/` and are included in
+standalone HTML exports. The application host and renderer modules in that
+directory come from the pinned CrispBASIC source.
+
+### Cowgol Wasm application host
+
+The Code tab's Cowgol console artifact runner uses
+`rt/cgen-wasm/application-host.mjs` from
+[Cowgol main at bb18e623](https://github.com/CrispStrobe/cowgol/commit/bb18e62388b65c4dbbc91f655d10e1e7d4197615).
+Its BSD license ships in `overlay/scratch-gui/static/cowgol-application/COPYING`.

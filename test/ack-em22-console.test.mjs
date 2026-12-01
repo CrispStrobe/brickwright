@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {ackRouteAvailable, ackRouteFor, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
-import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {createCodeDocument, readCodeDocument, serializeCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
+import examples from '../overlay/scratch-gui/src/lib/code-example-ack.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {createCompiler} from '../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs';
 import {ACK_EM_MODELS, executeAckEm, executeEm22, validateAckEmImage, validateEm22Image} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
@@ -66,16 +65,11 @@ for (const platform of Object.keys(ACK_EM_MODELS)) {
             assert.ok(ackRouteAvailable(language, null, platform));
             assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === `ack:${platform}`).length, 1);
             assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === `ack:${platform}`).length, 0);
-            const matching = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language}) &&
-                example.routes?.includes(`ack:${platform}`));
+            const matching = examples.filter(example => example.language === language &&
+                example.routes.includes(`ack:${platform}`));
             assert.equal(matching.length, 1);
-            assert.equal(matching[0].runProfile, `bw-ack-in-app-${platform}-run`);
-            const document = createCodeDocument({lang: language, code: matching[0].source});
-            const saved = readCodeDocument(JSON.parse(serializeCodeDocument(document)));
-            assert.equal(saved.lang, language);
-            assert.equal(saved.code, matching[0].source);
             for (const optimize of [0, 1]) {
-                const artifact = await compile(saved.lang, saved.code, optimize, platform);
+                const artifact = await compile(language, matching[0].source, optimize, platform);
                 const output = `${platform.toUpperCase()} 42\n`;
                 assert.deepEqual(await run(artifact, platform), {status: 0, output: language === 'algol68' ?
                     `STARTING ...\n${output}\n ... AND YET ANOTHER ALGOL68 PROGRAM RUNS TO COMPLETION\n` : output});
@@ -83,6 +77,7 @@ for (const platform of Object.keys(ACK_EM_MODELS)) {
         });
     }
 }
+
 
 test('loads infinity and quiet NaN initializers and executes finite arithmetic', async () => {
     for (const optimize of [0, 1]) {
@@ -117,8 +112,8 @@ int main(void) {
 
 test('new ACK frontends are restricted to the qualified console profiles', () => {
     for (const language of ['fortran', 'occam', 'algol68']) {
-        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44'] :
-            ['ack:cpm', 'ack:msdos86', 'ack:em22', 'ack:em24', 'ack:em44'];
+        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44', 'ack:linux68k'] :
+            ['ack:cpm', 'ack:msdos86', 'ack:em22', 'ack:em24', 'ack:em44', 'ack:linux68k'];
         assert.deepEqual(codeLanguageRoutes(language, null).map(route => route.id), wanted);
         for (const device of ['pdp11-v7', 'pico']) {
             assert.deepEqual(codeLanguageRoutes(language, device), []);

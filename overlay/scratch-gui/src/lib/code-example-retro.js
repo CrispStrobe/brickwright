@@ -2,6 +2,7 @@
 
 import {ALL_ASM_EXAMPLES} from './bw-asm/examples.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice} from './bw-lang/cowgol-compile.js';
+import {cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS} from './bw-lang/cowgol-wasm-application.js';
 
 const example = (language, machine, kind, routes, machines = [machine]) =>
     ([id, en, de, source]) => ({
@@ -287,6 +288,10 @@ const cowgol = cowgolLessons.flatMap(([id, en, de, body]) => {
     const source = `include "cowgol.coh";\ninclude "brickwright.coh";\n\n${body}`;
     return [
         example('cowgol', null, 'stage', ['cowgol-cpm'])([id, en, de, source]),
+        ...(cowgolWasmBuildAvailable() ? COWGOL_APPLICATION_RUNS.map(route => ({
+            ...example('cowgol', null, 'stage', [route.target])([`${route.target}-${id}`, en, de, source]),
+            runProfile: route.id
+        })) : []),
         ...cowgolTargets.map(([machine, target]) =>
             example('cowgol', machine, 'simulator', [`cowgol-${target}`])([`${machine}-${id}`, en, de, source]))
     ];

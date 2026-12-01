@@ -24,7 +24,8 @@ async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = re
     const source = {revision, dirty: false, repository: 'https://github.com/CrispStrobe/ack'};
     const payload = 'test worker';
     const manifest = {source, files: [{path: 'worker.mjs', bytes: payload.length, sha256: digest(payload)}],
-        capabilities: {targets: ['cpm'], languages: ['c'], targetDetails: {cpm: {languages: ['c']}}}};
+        capabilities: {targets: ['cpm'], languages: ['c'],
+            targetDetails: {cpm: {languages: ['c'], label: 'CP/M', extension: '.com', maxArtifactBytes: 53248}}}};
     const manifestText = JSON.stringify(manifest);
     await writeFile(join(release, 'manifest.json'), manifestText);
     execFileSync('python3', ['-c', `
@@ -55,7 +56,9 @@ test('an intact ACK release installs its package and updates the generated profi
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual((await readdir(bundle)).sort(), ['manifest.json', 'worker.mjs']);
     assert.equal(await readFile(join(bundle, 'worker.mjs'), 'utf8'), payload);
-    assert.match(await readFile(profile, 'utf8'), /"cpm":\["c"\]/);
+    const profiles = await readFile(profile, 'utf8');
+    assert.match(profiles, /"cpm":\["c"\]/);
+    assert.match(profiles, /"cpm":\{"label":"CP\/M","extension":"\.com","maxBytes":53248\}/);
 });
 
 test('release staging restores the previous package if profile publication fails', async t => {

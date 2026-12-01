@@ -17,11 +17,11 @@
  *      every place a language has to be registered — asserted on the source,
  *      as nqc-code-tab.test.mjs does, since the component cannot be mounted here.
  */
-import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
+import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
 import {SOURCE, REPO} from './helpers/bw-integrated.mjs';
 import {DOS_LANG_CORPUS} from './helpers/dos-lang-corpus.mjs';
@@ -436,7 +436,8 @@ test('the importer treats fe and Tcl as two-way languages everywhere one must be
     assert.match(importer, /return this\.state\.buffers\[this\.state\.lang\] \?\? '';/);
     // fe and Tcl are offered from the "+" menu at the end of the tab row
     // (#786), remembered per browser, and stay visible while open or holding text.
-    const optional = new Function(`return ${balancedAfter(importer, 'const BW_OPTIONAL_LANGS =')};`)();
+    const optional = new Function('ACK_SOURCE_LANGUAGES',
+        `return ${balancedAfter(importer, 'const BW_OPTIONAL_LANGS =')};`)(ACK_SOURCE_LANGUAGES);
     assert.deepEqual(optional.slice(0, 3).map(([lang, label]) => [lang, label]),
         [['fe', 'λ fe'], ['tcl', '○ Tcl'], ['forth', '🔺 Forth']]);
     for (const entry of optional.slice(0, 3)) {
