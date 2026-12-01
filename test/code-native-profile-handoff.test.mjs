@@ -19,6 +19,7 @@ const methods = [
     'async loadPdp11Disk (file) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
+    'async runForthOnCpm () {',
     'async runPicoBasic (source, profile) {',
     'async runGuestBasic (source, profile) {',
     'async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {'
@@ -145,6 +146,73 @@ test('Code Stop aborts an ACK Run before an old artifact can launch', async () =
     assert.equal(editor.state.busy, false);
     assert.equal(boots.length, 1);
     assert.deepEqual(boots[0].options.fetcher().bytes, Uint8Array.of(2));
+});
+
+test('Code Stop aborts a pending CP/M Forth fetch and lets a replacement run', async () => {
+    const media = {id: 'forth-cpm'};
+    const loads = [];
+    const boots = [];
+    const editor = editorFor('z80', 'forth', '21 2 * . cr', {
+        libraryMedia: [media],
+        openLibraryMedia: (item, {signal}) => {
+            assert.equal(item, media);
+            const load = {...deferred(), signal};
+            loads.push(load);
+            return load.promise;
+        },
+        runCpmForth: async (config, source, options) => boots.push({config, source, options})
+    });
+    editor.L.forthCpmRunning = 'Starting zForth on CP/M';
+    const abandoned = editor.runForthOnCpm();
+    assert.equal(editor.state.busy, true);
+
+    editor.stopCodeRun();
+    assert.equal(loads[0].signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    const replacement = editor.runForthOnCpm();
+    loads[0].resolve({id: 'abandoned'});
+    await abandoned;
+    assert.equal(boots.length, 0);
+    assert.equal(editor.state.busy, true);
+
+    const config = {id: 'replacement'};
+    loads[1].resolve(config);
+    await replacement;
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].config, config);
+    assert.equal(boots[0].source, '21 2 * . cr');
+    assert.equal(boots[0].options.controllerConsole, true);
+    assert.equal(boots[0].options.signal.aborted, false);
+    assert.equal(editor.state.busy, false);
+});
+
+test('Code Stop revokes a CP/M Forth launch that is waiting for attachment', async () => {
+    const ready = deferred();
+    const attach = deferred();
+    const editor = editorFor('z80', 'forth', '42 . cr', {
+        libraryMedia: [{id: 'forth-cpm'}],
+        openLibraryMedia: async () => ({}),
+        runCpmForth: async (_config, _source, options) => {
+            ready.resolve(options);
+            await attach.promise;
+            throw new Error('obsolete attachment failure');
+        }
+    }, {output: 'old output'});
+    editor.L.forthCpmRunning = 'Starting zForth on CP/M';
+    editor.L.forthCpmFailed = message => message;
+    const run = editor.runForthOnCpm();
+    const options = await ready.promise;
+    assert.equal(options.awaitBoot, true);
+    assert.equal(options.isCurrent(), true);
+    assert.equal(editor.state.output, null);
+
+    editor.stopCodeRun();
+    assert.equal(options.signal.aborted, true);
+    assert.equal(options.isCurrent(), false);
+    attach.resolve();
+    await run;
+    assert.equal(editor.state.busy, false);
+    assert.equal(editor.state.status, '');
 });
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
