@@ -12,6 +12,7 @@ import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
 import {toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
+import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {clearControllerPanel} from '../../lib/controller-inputs.js';
 import PropTypes from 'prop-types';
 import {connect} from 'react-redux';
@@ -4472,7 +4473,8 @@ ${pseudo}`;
         if (event.detail?.kind !== 'cardiac' && this.state.cardiacActive) this.detachCardiac();
     };
     leaveCardiac () {
-        if (window.__bwMachineExtracted?.kind === 'cardiac') {
+        const panel = this.props.vm?.runtime?.controllerPanel;
+        if (window.__bwMachineExtracted?.kind === 'cardiac' || this.state.cardiacActive || (panel && hasCardiacFace(panel))) {
             window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: false}}));
         }
         if (this.state.cardiacActive) this.detachCardiac();
@@ -5252,32 +5254,34 @@ ${pseudo}`;
             return;
         }
 
-        const vm = this.props.vm;
-        const buffers = this.state.buffers;
-        const current = () => !this._unmounted && this.props.vm === vm &&
-            this.state.lang === 'c' && this.state.buffers === buffers && this.codeDevice() === device;
+        const build = this.beginCodeCBuild();
+        if (!build) return;
         this.setState({busy: true, output: null, status: german ? 'C wird kompiliert…' : 'Compiling C…'});
+        let detail;
         try {
             // The generated ESP8266 scheduler intentionally falls through
             // between states. The hosted ESP compiler promotes this to an error.
             const options = route.target === 'esp8266' && source.includes('@bw device esp8266') ?
                 {options: ['-Wno-error=implicit-fallthrough']} : {};
             const built = await this.hostedCompileC(source, route.target, route.format, 'c', options);
-            if (!current()) return;
+            if (!build.current()) { build.finish(); return; }
             const bytes = Uint8Array.from(atob(built.base64), character => character.charCodeAt(0));
             if (!bytes.length) throw new Error(german ? 'Der Compiler hat kein Programm geliefert.' :
                 'The compiler returned an empty program.');
-            const detail = route.kind === 'emulator' ?
+            detail = route.kind === 'emulator' ?
                 stcAssemblyFirmware({target: route.target, bytes}, built.f_cpu || this.currentStc()?.clock) :
                 route.kind === 'rom' ? {rom: bytes, target: route.target, slotId: 'rom', format: 'rom'} :
                     {format: 'firmware', kind: route.kind, target: route.target,
                         firmware: {name: built.filename || 'program.bin', bytes, device}};
-            this.deliverAssembly(detail, null, german ? `C für ${route.label} erstellt.` : `Built C for ${route.label}.`);
         } catch (error) {
-            if (current()) this.setState({status: this.L.stError(error.message), output: error.log || null});
-        } finally {
-            if (!this._unmounted) this.setState({busy: false});
+            if (build.finish()) this.setState({busy: false, status: this.L.stError(error.message), output: error.log || null});
+            return;
         }
+        if (!build.finish()) return;
+        this.leaveCardiac();
+        showDebuggerOnStage({storage: globalThis.localStorage, dispatch: (key, value) =>
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+        this.deliverAssembly(detail, null, german ? `C für ${route.label} erstellt.` : `Built C for ${route.label}.`);
     }
 
     /**
@@ -6037,11 +6041,11 @@ ${pseudo}`;
             stc: this.props.vm.runtime?.stc || null, title: this.props.projectTitle};
     }
 
-    applyMachineCircuit (data) {
+    applyMachineCircuit (data, {isCurrent} = {}) {
         return new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error('Circuit Designer did not accept the machine change.')), 15000);
             window.dispatchEvent(new CustomEvent('bw-load-firmware-circuit', {detail: {
-                data, machineSwitch: true,
+                data, machineSwitch: true, isCurrent,
                 onLoaded: () => { clearTimeout(timer); resolve(); },
                 onError: error => { clearTimeout(timer); reject(error); }
             }}));
@@ -9135,6 +9139,10 @@ ${document.code}` : document.code;
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
+        const vm = this.props.vm, buffers = this.state.buffers;
+        const route = this._codeRunRoute;
+        const isCurrent = () => !this._unmounted && this.props.vm === vm &&
+            this.state.buffers === buffers && this._codeRunRoute === route;
         const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
             machine: currentMachine || 'scratch-stage', catalogMachine: selectedMachine || 'any',
@@ -9211,6 +9219,15 @@ ${document.code}` : document.code;
                 }
                 return;
             }
+            if (example.circuitPath) {
+                const response = await fetch(`examples/${example.circuitPath}`);
+                if (!isCurrent()) return;
+                if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
+                const data = await response.json();
+                if (!isCurrent()) return;
+                await this.applyMachineCircuit(data, {isCurrent});
+                if (!isCurrent()) return;
+            }
             if (example.circuitId && !await new Promise((resolve, reject) => {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
                     id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only',
@@ -9227,7 +9244,8 @@ ${document.code}` : document.code;
                 language, machine: machine || 'scratch-stage',
                 profile: example.runProfile || (language === 'basic' ? profileId : undefined)});
             const standalone = language === 'basic' && basicProfileFor(machine, profileId)?.standalone;
-            const libraryProgram = this.state.libraryProgram?.language === language ? this.state.libraryProgram : null;
+            const previousProgram = this.state.libraryProgram;
+            const libraryProgram = previousProgram?.language === language && currentMachine === machine ? previousProgram : null;
             this.leaveCardiac();
             this.leaveCp1();
             this.disposeCodeRun();
@@ -9263,7 +9281,7 @@ ${document.code}` : document.code;
                 machine: machine || 'scratch-stage'});
         } catch (error) {
             recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
-            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+            if (!this._unmounted && (!example.circuitPath || isCurrent())) this.setState({status: this.L.stError(error.message)});
         }
     }
 

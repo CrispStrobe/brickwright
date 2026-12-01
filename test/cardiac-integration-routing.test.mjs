@@ -2,6 +2,8 @@
 // Execute the production routing methods with controlled fetch and React-state
 // scheduling. These checks do not replace the real engine/browser fixture.
 import {test} from 'node:test';
+import {ControllerPanel} from 'bw-board/controller.js';
+import {addCardiacFace, isCardiacFace} from '../overlay/scratch-gui/src/lib/controller-machine-faces.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as CardiacProject from '../overlay/scratch-gui/src/lib/cardiac-project.js';
@@ -54,10 +56,10 @@ function routingFixture ({deferState = false, circuitFailure = false, initialCir
     const methods = ['activateCardiac', 'activateCp1Circuit', 'loadCardiacExample', 'loadExample', 'selectKim1'].map(method);
     const fields = ['_onCardiacCodeSelection', '_onCp1CodeSelection'].map(field);
     const host = new Function('window', 'localStorage', 'fetch', 'CustomEvent', ...Object.keys(CardiacProject),
-        'normalizeDeviceId', 'confirmAsync', 'navigator',
+        'normalizeDeviceId', 'confirmAsync', 'navigator', 'isCardiacFace', 'serializeControllerPanel',
         `return new class {${methods.join('\n')}\n${fields.join('\n')}};`)(
         browser, localStorage, fetch, Event, ...Object.values(CardiacProject),
-        value => value || null, async () => true, {language: 'en'});
+        value => value || null, async () => true, {language: 'en'}, isCardiacFace, panel => panel.toJSON());
     host.state = {circuitData: initialCircuit, debugDock: 'top'};
     host.props = {vm: {runtime: {bwDeviceCore: 'avr'}}};
     host.setState = (patch, callback) => {
@@ -119,6 +121,24 @@ test('choosing another device detaches CARDIAC before device-kind routing runs',
     assert.notEqual(fixture.browser.__bwMachineExtracted?.kind, 'cardiac');
     assert.equal(fixture.host.props.vm.runtime.bwDeviceCore, 'avr');
     assert.equal(fixture.events.at(-1).type, 'bw-cardiac-detached');
+});
+
+test('a disconnected CARDIAC face is removed without touching the newer machine or its other widgets', () => {
+    const f = routingFixture();
+    const panel = f.host.props.vm.runtime.controllerPanel = new ControllerPanel();
+    addCardiacFace(panel);
+    panel.addWidget('Other control', 'button');
+    f.host.props.vm.runtime.bwDeviceCore = 'arm';
+    f.browser.__bwMachineExtracted = {kind: 'stm32f0'};
+    f.host.state.machineBooted = true;
+    f.host.state.debugDock = 'controller';
+    f.host._onCardiacCodeSelection({detail: {active: false}});
+    assert.deepEqual(panel.getWidgetNames(), ['Other control']);
+    assert.equal(f.host.props.vm.runtime.bwDeviceCore, 'arm');
+    assert.equal(f.browser.__bwMachineExtracted.kind, 'stm32f0');
+    assert.equal(f.host.state.machineBooted, true);
+    assert.ok(f.events.some(event => event.type === 'bw-controller-changed'));
+    assert.ok(!f.events.some(event => event.type === 'bw-settings-change'));
 });
 
 test('opening standalone CARDIAC from a CP1 session restores the real previous core on exit', async () => {
