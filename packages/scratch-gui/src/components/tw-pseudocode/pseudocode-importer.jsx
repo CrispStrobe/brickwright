@@ -1944,7 +1944,7 @@ class PseudocodeImporter extends React.Component {
         const trainer = this.activeTrainer();
         const machine = trainer || device;
         const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
-            lang === 'c' ? this.codeActionPreference(`run:c:${device || ''}`) : null;
+            lang === 'c' ? this.codeActionPreference(`run:c:${device || ''}`) : lang === 'asm' ? this.state.asmDialect || 'auto' : null;
         const cToolchain = lang === 'c' && device === 'riscv32' ? this.state.riscvCRoute : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
@@ -1956,15 +1956,16 @@ class PseudocodeImporter extends React.Component {
         if (!before) return;
         this.disposeCodeRun();
         this._libraryBuild?.abort();
-        const cBuild = this._codeCBuild;
-        this._codeCBuild = null;
+        const build = this._codeBuild;
+        this._codeBuild = null;
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         const cProfileChanged = lang === 'c' && (profile !== before.profile || cToolchain !== before.cToolchain);
         this.setState(state => {
             const patch = {};
             if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
-            if (cProfileChanged || cBuild) patch.status = '';
-            if (cBuild) patch.busy = false;
+            if (cProfileChanged || build) patch.status = '';
+            if (build) patch.busy = false;
+            if (build?.running) patch.running = false;
             if (state.riscvCanRetryServer) patch.riscvCanRetryServer = false;
             return Object.keys(patch).length ? patch : null;
         });
@@ -4924,11 +4925,14 @@ ${pseudo}`;
                 pickLocale(this.props.locale) === 'de' ? 'Gehosteter Assembler ist deaktiviert.' : 'Hosted assembly is disabled.')});
             return;
         }
+        const build = machine ? null : this.beginCodeBuild(() => this.state.buffers.asm);
+        if (!machine && !build) return;
         this.setState({busy: true, status: this.L.asmAssembling(routeName)});
         let out;
         try {
             out = await requestAssembly({source, device, dialect: !machine && target === 'i8086' ? this.state.asmDialect : 'auto'});
         } catch (e) {
+            if (build && !build.finish()) return;
             // 'source' is the user's program and the message names the line;
             // 'transport' is the network or a missing module and is not
             // something they can fix by editing. Conflating the two sent
@@ -4941,6 +4945,7 @@ ${pseudo}`;
         // Every give the local assembler made (an expanded 80186 shift, a
         // synthesised segment override) is recorded rather than silent, so a
         // program that assembled DIFFERENTLY from what was written says so.
+        if (build && !build.finish()) return;
         if (this._unmounted) return;
         if (this.state.lang !== 'asm' || this.state.buffers.asm !== originalSource || (!machine && this._asmDevice() !== device)) {
             this.setState({busy: false});
@@ -5032,7 +5037,7 @@ ${pseudo}`;
             }
             const detail = {format: 'firmware', kind: run.kind, target: out.target,
                 firmware: {name: 'program.hex', bytes: image, text: null, fCpu: null},
-                rom: null, image: null, listing: null};
+                rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
             try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
             window.dispatchEvent(new CustomEvent('bw-settings-change', {
                 detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5422,20 +5427,24 @@ ${pseudo}`;
     }
 
     beginCodeCBuild (readSource = () => this.state.buffers.c || '') {
-        if (this._codeCBuild) return null;
-        const source = readSource();
-        if (this.state.lang === 'c' && this.arduboySourceMismatch(source, this.codeDevice())) {
+        if (this.state.lang === 'c' && this.arduboySourceMismatch(readSource(), this.codeDevice())) {
             this.setState({status: this.L.arduboySourceTarget, output: null});
             return null;
         }
-        const request = this._codeCBuild = {vm: this.props.vm, route: this._codeRunRoute};
-        const owns = () => !this._unmounted && this._codeCBuild === request;
-        const current = () => owns() && this.props.vm === request.vm && this._codeRunRoute === request.route && readSource() === source;
+        return this.beginCodeBuild(readSource);
+    }
+
+    beginCodeBuild (readSource, {running = false} = {}) {
+        if (this._codeBuild) return null;
+        const source = readSource();
+        const request = this._codeBuild = {vm: this.props?.vm, route: this._codeRunRoute, running};
+        const owns = () => !this._unmounted && this._codeBuild === request;
+        const current = () => owns() && this.props?.vm === request.vm && this._codeRunRoute === request.route && readSource() === source;
         return {current, finish: () => {
             if (!owns()) return false;
             const accepted = current();
-            this._codeCBuild = null;
-            if (!accepted) this.setState({busy: false, status: ''});
+            this._codeBuild = null;
+            if (!accepted) this.setState({busy: false, status: '', ...(running && {running: false})});
             return accepted;
         }};
     }
@@ -5568,19 +5577,23 @@ ${pseudo}`;
         const editorBuffers = this.state.buffers;
         const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
         this.setState({busy: true, running: true, status: this.L.basic8086Building,
             output: null, basicRawOutput: '', basicIsBbc: false});
         let out;
         try {
             out = await requestBasicBuild({source, device: 'i8086'});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, running: false, status: e.reason === 'source'
                 ? this.L.basic8086Refused(e.message)
                 : this.L.basic8086Failed(e.message)});
             return;
         }
+        if (!build.finish()) return;
         const detail = {rom: out.bytes, listing: null, target: out.target,
-            slotId: out.slotId, profile: out.profile, format: out.format};
+            slotId: out.slotId, profile: out.profile, format: out.format, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {
             detail: {key: 'bw-right-pane-hidden', value: '0'}
@@ -5609,31 +5622,39 @@ ${pseudo}`;
         const editorBuffers = this.state.buffers;
         const sourceDocument = this.codeDocumentSnapshot();
         if (!source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
         this.setState({busy: true, running: true, status: this.L.basicRealDosBuilding,
             output: null, basicRawOutput: '', basicIsBbc: false});
         let out;
         try {
             out = await requestBasicBuild({source, device: 'i8086'});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, running: false, status: e.reason === 'source'
                 ? this.L.basic8086Refused(e.message) : this.L.basic8086Failed(e.message)});
             return;
         }
+        if (!build.current()) { build.finish(); return; }
         let disk;
         try {
             const [inj, res] = await Promise.all([
                 import(/* webpackChunkName: "bw-debug-i8086" */ 'bw-board/dos-fat-inject.js'),
                 fetch('static/dos/msdos200-base.img'),
             ]);
+            if (!build.current()) { build.finish(); return; }
             if (!res.ok) throw new Error(`base image HTTP ${res.status}`);
             const base = new Uint8Array(await res.arrayBuffer());
             disk = inj.injectFile(base, 'PROG.COM', out.bytes);
             disk = inj.injectFile(disk, 'AUTOEXEC.BAT', new TextEncoder().encode('PROG\r\n'));
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({busy: false, running: false, status: this.L.basicRealDosFailed(e.message)});
             return;
         }
-        const detail = {rom: disk, listing: null, target: 'i8086', slotId: 'disk', profile: 'dos', format: 'disk'};
+        if (!build.finish()) return;
+        const detail = {rom: disk, listing: null, target: 'i8086', slotId: 'disk', profile: 'dos', format: 'disk',
+            codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5665,6 +5686,8 @@ ${pseudo}`;
     async runBasicOnDosInterp (code) {
         const source = code != null ? code : this.activeCode();
         if (!source.trim()) return;
+        const build = this.beginCodeBuild(() => this.activeCode(), {running: true});
+        if (!build) return;
         this.setState({output: '', running: true, busy: true,
             status: this.L.basicUbasicRunning, basicRawOutput: '', basicIsBbc: false});
         try {
@@ -5682,8 +5705,10 @@ ${pseudo}`;
             if (stage?.exhausted) throw new Error('uBASIC did not finish within the allowed instruction budget.');
             if (stage?.exitCode) throw new Error(stage.screen.trim() || `uBASIC exited with code ${stage.exitCode}.`);
             const screen = (stage && stage.screen) || '';
+            if (!build.finish()) return;
             this.setState({output: screen.trim() || '(no output)', running: false, busy: false, status: ''});
         } catch (e) {
+            if (!build.finish()) return;
             this.setState({output: `Error: ${e.message}`, running: false, busy: false,
                 status: this.L.basicUbasicFailed(e.message)});
         }
@@ -6048,7 +6073,9 @@ ${pseudo}`;
         const circuit = live?.toJSON();
         const circuitAtStart = JSON.stringify(circuit);
         const editorAtStart = this.state.buffers;
-        const current = () => !this._unmounted && this.props.vm === vm && this.state.buffers === editorAtStart &&
+        const request = this._machineSwitchRequest = {};
+        const owns = () => !this._unmounted && this.props.vm === vm && this._machineSwitchRequest === request;
+        const current = () => owns() && this.state.buffers === editorAtStart &&
             vm.runtime?.circuitModel === live && JSON.stringify(live?.toJSON()) === circuitAtStart;
         const german = pickLocale(this.props.locale) === 'de';
         const name = DEVICE_BY_ID[deviceId]?.label || (deviceId ? deviceId : this.L.noChips);
@@ -6099,22 +6126,23 @@ ${pseudo}`;
                     preserveWiring: Boolean(replacement && replacement === plan?.rewired),
                     keepPythonDraft: Boolean(pythonProfile)});
             }
-            if (this._unmounted || this.props.vm !== vm ||
-                this.activeCodeMachine() !== (deviceId || null)) return;
+            if (!owns() || this.activeCodeMachine() !== (deviceId || null)) return;
             vm.stopAll?.();
             this.stopCodeRun();
             if (replacement) await this.applyMachineCircuit(replacement);
+            if (!owns() || this.activeCodeMachine() !== (deviceId || null)) return;
             if (pythonProfile) await this.applyPythonRunProfile(pythonProfile);
             const after = this.machineHistorySnapshot(before.circuit !== undefined, withCp1);
             if (saveProject) after.project = await vm.saveProjectSb3();
+            if (!owns()) return;
             const label = freshLanguage ? `Code: ${LANG_LABEL[freshLanguage]} · ${name}` :
                 (german ? `Code: Zielsystem → ${name}` : `Code: Switch machine to ${name}`);
             this.recordMachineHistory(label, before, after);
         } catch (error) {
-            if (changing && !this._unmounted && this.props.vm === vm) {
+            if (changing && owns()) {
                 try { await this.restoreMachineSnapshot(before, vm); } catch { /* report the original switch error */ }
             }
-            if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
+            if (owns()) this.setState({status: this.L.stError(error.message)});
         }
     }
 
