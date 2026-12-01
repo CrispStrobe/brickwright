@@ -544,12 +544,29 @@ MOVE 640,512
 DRAW 680,552
 END
 `;
+        // GCOL/MOVE/DRAW selects the VDU canvas for both text and graphics.
+        // Capture the text actually drawn and compare the final raster too.
+        await page.evaluate(() => {
+            const context = CanvasRenderingContext2D.prototype;
+            const fillText = context.fillText;
+            const text = new WeakMap();
+            context.fillText = function (value, ...args) {
+                if (this.canvas.closest('[data-testid="bw-vdu-terminal"]')) {
+                    text.set(this.canvas, (text.get(this.canvas) || '') + value);
+                }
+                return fillText.call(this, value, ...args);
+            };
+            window.bwProofReadVdu = canvas => ({text: text.get(canvas) || '', image: canvas.toDataURL()});
+            window.bwProofClearVdu = canvas => text.delete(canvas);
+        });
+        const canvas = page.getByTestId('bw-vdu-terminal').locator('canvas');
+        const readVdu = () => canvas.evaluate(node => window.bwProofReadVdu(node));
         await openCodeFile(page, 'roundtrip.bas', original);
         await page.getByTestId('bw-basic-run').click();
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
-        const originalOutput = await page.getByTestId('bw-basic-output').textContent();
-        assert.equal(originalOutput, '         2\r\n');
+        const originalOutput = await readVdu();
+        assert.equal(originalOutput.text, '         2');
         await selectCodeLanguage(page, '🧩 Pseudo');
         await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-editor"] .cm-content')
             ?.innerText.startsWith('# @crispbasic-portable 1'));
@@ -579,12 +596,13 @@ END
         assert.equal(await page.getByTestId('bw-basic-portable-library').isChecked(), true);
         record.regenerated = await page.getByTestId('bw-code-editor').locator('.cm-content').innerText();
         assert.match(record.regenerated, /PROCdigitalToggle\(13\)/);
+        if (await canvas.count()) await canvas.evaluate(node => window.bwProofClearVdu(node));
         await page.getByTestId('bw-basic-run').click();
         await finished(page);
         assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
-        assert.equal(await page.getByTestId('bw-basic-output').textContent(), originalOutput);
+        assert.deepEqual(await readVdu(), originalOutput);
         record.pseudocode = marked;
-        record.output = originalOutput;
+        record.output = originalOutput.text;
         await page.screenshot({path: resolve(artifacts, 'portable-roundtrip.png'), fullPage: true});
     });
 
