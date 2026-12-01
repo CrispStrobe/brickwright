@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import examples from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of a Brickwright production build');
@@ -73,14 +74,28 @@ try {
     await run.click();
     await output.filter({hasText: 'STOP AND RERUN OK'}).waitFor();
     await run.waitFor();
-    await page.getByTestId('bw-code-examples-trigger').click();
-    await page.getByTestId('bw-code-examples-picker').getByRole('button', {name: 'Draw a box', exact: true}).click();
-    await editor.filter({hasText: 'DRAW 300,100,2'}).waitFor();
-    assert.equal(await profile.inputValue(), 'cpcbasic');
-    await run.click();
-    await display.waitFor();
+    const answers = {'running-average': ['11', '15', '19'], 'personal-greeting': ['Ada, Grace'],
+        'pick-colour': ['3']};
+    const cpcExamples = examples.filter(example => example.profile === 'cpcbasic');
+    for (const example of cpcExamples) {
+        const id = example.id.replace('basic-cpcbasic-', '');
+        const picker = page.getByTestId('bw-code-examples-picker');
+        await page.getByTestId('bw-code-examples-trigger').click();
+        await picker.getByRole('searchbox').fill(example.title.en);
+        await picker.getByRole('button', {name: example.title.en, exact: true}).click();
+        await picker.waitFor({state: 'hidden'});
+        assert.equal(await profile.inputValue(), 'cpcbasic');
+        await run.click();
+        for (const answer of answers[id] || []) {
+            await input.fill(answer);
+            await input.press('Enter');
+        }
+        await page.locator('[data-testid="bw-basic-run"]:enabled').waitFor();
+        await display.waitFor();
+        assert.doesNotMatch(await output.innerText(), /Error:|time limit/i, example.id);
+    }
     assert.deepEqual(errors, []);
-    console.log('CPCBasic ran without remote requests, drew before INPUT, retained its draft, stopped and reran, and switched back from micro:bit through Other machines.');
+    console.log(`CPCBasic ran without remote requests, drew before INPUT, retained its draft, stopped and reran, and switched back from micro:bit through Other machines. All ${cpcExamples.length} catalog examples ran from the picker.`);
 } finally {
     await browser.close();
 }

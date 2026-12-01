@@ -8,6 +8,7 @@ import {
     basicProfileChoices, basicProfileCompatible, codeLanguageRoutes, codeProfileMachines, standaloneBasicDrafts
 } from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {createCpcBasicWorkerSource} from '../overlay/scratch-gui/src/lib/code-execution-workers.js';
+import examples from '../overlay/scratch-gui/src/lib/code-example-stage.js';
 
 const root = new URL('../overlay/scratch-gui/static/cpcbasic/', import.meta.url);
 
@@ -39,9 +40,10 @@ const workerSource = () => createCpcBasicWorkerSource('https://brickwright.test/
     return {ok: true, text: () => readFile(new URL(url.pathname.split('/').at(-1), root), 'utf8')};
 });
 
-async function runBasic (code, answer) {
+async function runBasic (code, answers = []) {
     const source = await workerSource();
     const messages = [];
+    let nextAnswer = 0;
     const scope = {setTimeout, clearTimeout, console: {log () {}, warn () {}, error () {}}};
     scope.self = scope;
     await new Promise(resolve => {
@@ -49,7 +51,7 @@ async function runBasic (code, answer) {
             messages.push(message);
             if (message.type === 'input') {
                 queueMicrotask(() => scope.onmessage({data: {type: 'input-reply', runId: message.runId,
-                    requestId: message.requestId, value: answer}}));
+                    requestId: message.requestId, value: answers[nextAnswer++]}}));
             }
             if (['done', 'error', 'output-limit'].includes(message.type)) resolve();
         };
@@ -60,7 +62,7 @@ async function runBasic (code, answer) {
 }
 
 test('CPCBasic draws, pauses for INPUT, and resumes with the reply', {timeout: 3000}, async () => {
-    const messages = await runBasic('10 MODE 1\n20 PLOT 100,100,2\n30 INPUT "NUMBER";n\n40 PRINT n*2\n50 END', '21');
+    const messages = await runBasic('10 MODE 1\n20 PLOT 100,100,2\n30 INPUT "NUMBER";n\n40 PRINT n*2\n50 END', ['21']);
     const index = messages.findIndex(message => message.type === 'input');
     assert.ok(index > 0);
     assert.match(messages[index].prompt, /NUMBER/);
@@ -79,7 +81,51 @@ test('CPCBasic reports a compiler error with the BASIC line', {timeout: 3000}, a
 });
 
 test('CPCBasic LINE INPUT preserves spaces and commas literally', {timeout: 3000}, async () => {
-    const messages = await runBasic('10 LINE INPUT "NAME";a$\n20 PRINT "["+a$+"]"', 'Ada, Grace');
+    const messages = await runBasic('10 LINE INPUT "NAME";a$\n20 PRINT "["+a$+"]"', ['Ada, Grace']);
     assert.equal(messages.at(-1).type, 'done');
     assert.match(messages.filter(message => message.type === 'out').map(message => message.text).join(''), /\[Ada, Grace\]/);
 });
+
+const catalogCases = {
+    'draw-a-box': {plot: [100, 299]},
+    'hello-colour': {output: /HELLO, CPC!/},
+    'times-table': {output: /7 x\s*10\s*=\s*70/},
+    'running-average': {answers: ['11', '15', '19'], output: /Mean:\s*15/},
+    'personal-greeting': {answers: ['Ada, Grace'], output: /\* Ada, Grace \*/},
+    'sort-temperatures': {output: /7\s+12\s+18\s+23/},
+    checksum: {output: /Total:\s*40/},
+    'string-reverse': {output: /KCIRB/},
+    'coordinate-grid': {plot: [320, 199]},
+    'radial-pattern': {plot: [320, 199]},
+    'bar-chart': {plot: [120, 299]},
+    'walk-frames': {output: /FINISH/, animation: true},
+    'pick-colour': {answers: ['3'], output: /Pen:\s*3/, plot: [170, 299]}
+};
+
+test('the CPCBasic catalog contains exactly the qualified examples', () => {
+    const ids = examples.filter(example => example.profile === 'cpcbasic').map(example => example.id);
+    assert.deepEqual(ids.sort(), Object.keys(catalogCases).map(id => 'basic-cpcbasic-' + id).sort());
+});
+
+for (const [id, expected] of Object.entries(catalogCases)) {
+    test(`CPCBasic example ${id} executes`, {timeout: 7000}, async () => {
+        const example = examples.find(item => item.id === 'basic-cpcbasic-' + id);
+        assert.equal(example.machine, null);
+        const messages = await runBasic(example.source, expected.answers);
+        assert.equal(messages.at(-1).type, 'done', messages.at(-1).text);
+        if (expected.output) {
+            assert.match(messages.filter(message => message.type === 'out').map(message => message.text).join(''), expected.output);
+        }
+        const frames = messages.filter(message => message.type === 'frame');
+        if (expected.plot) {
+            const frame = frames.at(-1);
+            const [x, y] = expected.plot;
+            const offset = (y * frame.width + x) * 4;
+            assert.notDeepEqual(frame.pixels.slice(offset, offset + 4), frame.pixels.slice(0, 4));
+        }
+        if (expected.animation) {
+            const frameDigest = frame => createHash('sha256').update(frame.pixels).digest('hex');
+            assert.ok(new Set(frames.map(frameDigest)).size > 2);
+        }
+    });
+}
