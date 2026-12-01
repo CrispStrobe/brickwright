@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/CrispStrobe/emu8051-stc",
+  "revision": "b3d28a7a45d5a49ca14e702f75f9f49d09b58e74",
+  "patch": "scripts/patches/emu8052-console.patch",
+  "patchSha256": "fe6a89ac007dc9046a5c1b9bd20c1dbc6c062cfae4419d9752fde48c4e2ff59a",
+  "emscripten": "6.0.2-git",
+  "sha256": {
+    "core.mjs": "35e8ffcb777ae33f5ea00965860db0fb5efd9051edac5a1117f9629a47f4e4c5",
+    "core.wasm": "a8bb1ae23866bdf6dc0d8b1edd922a11823f59bddb045ec577712881cd60ff95"
+  }
+}
