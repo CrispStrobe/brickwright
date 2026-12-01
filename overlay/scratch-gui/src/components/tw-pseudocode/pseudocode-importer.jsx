@@ -26,7 +26,7 @@ import {IMPORT_ACCEPT, isImportableArtefact} from '../../lib/bw-makecode/accept.
 // splitting.
 import {asmExamplesFor, riscvCExamplesFor, arduinoSketchExamplesFor} from '../../lib/bw-asm/examples.js';
 import {blinkChoices, blinkMachineLabel, blinkFamily, blinkMachines, blinkProgramSource, blinkSource, blinkStarter} from '../../lib/bw-asm/blink-machines.js';
-import {requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
+import {isArduboySketch, requestSketchBuild, sketchBoardFor, sketchFirmware} from '../../lib/bw-debug/arduino-sketch.js';
 import {prepareCompiledBasic, compiledBasicTarget, basicCompilerTarget, assertCompiledBasicRoute,
     requestCompiledBasicBuild, crispBasicAvrAvailable, crispBasicAvrEndpoint, crispBasicSourceTargets, crispBasicCpmAvailable} from '../../lib/crispbasic-compiler.js';
 import {armRunFor, imageFromIntelHex} from '../../lib/bw-asm/arm-image.js';
@@ -432,6 +432,7 @@ const L10N = {
         asmBuiltBench: (n, r, m) => `Assembled ${n} bytes ${r} — booting the ${m} bench…`,
         asmBuiltOnly: (n, r, t) => `Assembled OK (${n} bytes, ${r}). Auto-run from ASM is wired for the 6502/Z80/8086 benches; for ${t} use the compile path.`,
         asmBuiltArm: (n, r, t) => `Assembled ${n} bytes of Intel HEX ${r} — running it on the ${t} simulator.`,
+        arduboySourceTarget: 'This sketch uses Arduboy2. Select Arduboy to run it, or open a C example for the selected machine.',
         runCZ80: '▶ Run C on Z80',
         runCZ80Title: 'Compile this C for the Z80 bench (sdcc -mz80 on the hosted service) and boot it: ROM at $0000, RAM at $8000, the OUT latch and IN buffer on port 0.',
         runCZ80Building: 'Compiling C for the Z80 (hosted sdcc -mz80)…',
@@ -834,6 +835,7 @@ const L10N = {
         asmBuiltBench: (n, r, m) => `${n} Bytes assembliert ${r} — starte die ${m}-Werkbank…`,
         asmBuiltOnly: (n, r, t) => `Assembliert (${n} Bytes, ${r}). Auto-Start aus ASM ist für die 6502-/Z80-/8086-Werkbänke verdrahtet; für ${t} den Compile-Pfad nutzen.`,
         asmBuiltArm: (n, r, t) => `${n} Bytes Intel-HEX assembliert ${r} — läuft jetzt auf dem ${t}-Simulator.`,
+        arduboySourceTarget: 'Dieser Sketch verwendet Arduboy2. Wähle Arduboy zum Ausführen oder öffne ein C-Beispiel für das gewählte System.',
         runCZ80: '▶ C auf Z80 ausführen',
         runCZ80Title: 'Dieses C für die Z80-Werkbank übersetzen (sdcc -mz80 auf dem gehosteten Dienst) und starten: ROM ab $0000, RAM ab $8000, OUT-Latch und IN-Puffer auf Port 0.',
         runCZ80Building: 'C wird für den Z80 übersetzt (gehosteter sdcc -mz80)…',
@@ -1941,7 +1943,8 @@ class PseudocodeImporter extends React.Component {
         const device = this.codeDevice();
         const trainer = this.activeTrainer();
         const machine = trainer || device;
-        const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile : null;
+        const profile = lang === 'basic' ? basicProfile : ['python', 'micropython'].includes(lang) ? pythonRunProfile :
+            lang === 'c' ? this.codeActionPreference(`run:c:${device || ''}`) : null;
         const vm = this.props.vm;
         const before = this._codeRunRoute;
         if (before && before.machine === machine && before.lang === lang && before.profile === profile && before.vm === vm) return;
@@ -1951,8 +1954,17 @@ class PseudocodeImporter extends React.Component {
         if (!before) return;
         this.disposeCodeRun();
         this._libraryBuild?.abort();
+        const cBuild = this._codeCBuild;
+        this._codeCBuild = null;
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
-        this.setState(state => state.output != null || state.basicRawOutput ? {output: null, basicRawOutput: ''} : null);
+        const cProfileChanged = lang === 'c' && profile !== before.profile;
+        this.setState(state => {
+            const patch = {};
+            if (state.output != null || state.basicRawOutput) Object.assign(patch, {output: null, basicRawOutput: ''});
+            if (cProfileChanged || cBuild) patch.status = '';
+            if (cBuild) patch.busy = false;
+            return Object.keys(patch).length ? patch : null;
+        });
         if (this._crispBasicRun) this.disposeCrispBasic().catch(error => console.warn(error));
         if (this.props.isVisible === false || !vm?.runtime || typeof window === 'undefined') return;
         const deviceChanged = before.machine !== machine || before.vm !== vm;
@@ -1960,6 +1972,17 @@ class PseudocodeImporter extends React.Component {
             vm.runtime.bwCodeDebuggerTarget = {device: machine, core: DEVICE_BY_ID[machine]?.core || null};
         }
         if (window.__bwPendingMedia?.detail?.codeRoute) delete window.__bwPendingMedia;
+        if (machine !== 'arduboy' && (deviceChanged || cProfileChanged)) {
+            delete window.__bwArduboyPending;
+            let dock;
+            try {
+                dock = localStorage.getItem('bw-debug-dock');
+                if (dock === 'arduboy') localStorage.setItem('bw-debug-dock', 'right');
+            } catch { /* use the current pane without storage */ }
+            if (dock === 'arduboy') window.dispatchEvent(new CustomEvent('bw-settings-change', {
+                detail: {key: 'bw-debug-dock', value: 'right'}
+            }));
+        }
         window.dispatchEvent(new CustomEvent('bw-code-run-route-change', {detail: {vm, deviceChanged, trainer}}));
     }
 
@@ -5388,6 +5411,22 @@ ${pseudo}`;
         }));
     }
 
+    arduboySourceMismatch (source, device) {
+        return device !== 'arduboy' && isArduboySketch(source);
+    }
+
+    beginCodeCBuild (source) {
+        if (this._codeCBuild) return null;
+        const request = this._codeCBuild = {vm: this.props.vm, route: this._codeRunRoute};
+        return () => {
+            if (this._unmounted || this._codeCBuild !== request) return false;
+            this._codeCBuild = null;
+            if (this.props.vm === request.vm && this._codeRunRoute === request.route && this.state.buffers.c === source) return true;
+            this.setState({busy: false, status: ''});
+            return false;
+        };
+    }
+
     /**
      * ▶ Run C on Z80 (N1) — the C tab's route onto the Z80 bench.
      *
@@ -5401,19 +5440,28 @@ ${pseudo}`;
     async runCOnZ80 () {
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runCRiscvEmpty}); return; }
+        if (this.arduboySourceMismatch(source, this.codeDevice())) {
+            this.setState({status: this.L.arduboySourceTarget, output: null});
+            return;
+        }
+        const finish = this.beginCodeCBuild(source);
+        if (!finish) return;
         this.setState({busy: true, status: this.L.runCZ80Building, output: null});
         let out;
         try {
             out = await this.hostedCompileC(source, 'z80', 'bin');
         } catch (e) {
+            if (!finish()) return;
             const message = e && e.message ? e.message : String(e);
             const transport = (e && e.name === 'TypeError') || /failed to fetch|network/i.test(message);
             this.setState({busy: false, output: (e && e.log) || null,
                 status: transport ? this.L.runCZ80Unavailable(message) : this.L.runCZ80Refused(message)});
             return;
         }
+        if (!finish()) return;
         const rom = Uint8Array.from(atob(out.base64), c => c.charCodeAt(0));
-        const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom'};
+        const detail = {rom, image: null, listing: null, target: 'z80', slotId: 'rom', profile: null, format: 'rom',
+            codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -5441,6 +5489,12 @@ ${pseudo}`;
         const source = this.state.buffers.c || '';
         if (!source.trim()) { this.setState({status: this.L.runSketchEmpty}); return; }
         const device = this.currentDevice();
+        if (this.arduboySourceMismatch(source, device)) {
+            this.setState({status: this.L.arduboySourceTarget, output: null});
+            return;
+        }
+        const finish = this.beginCodeCBuild(source);
+        if (!finish) return;
         this.setState({busy: true, status: this.L.runSketchBuilding, output: null});
         let built;
         try {
@@ -5450,6 +5504,7 @@ ${pseudo}`;
                     await this.hostedCompileC(code, target, format, language, extra)
             });
         } catch (e) {
+            if (!finish()) return;
             // A refusal is the sketch's, and the compiler's own words name
             // the line (`main.ino:12: error: ...`); a transport failure is
             // not something an edit fixes. The full log goes to the output
@@ -5460,6 +5515,7 @@ ${pseudo}`;
                     : this.L.runSketchUnavailable(e && e.message ? e.message : String(e))});
             return;
         }
+        if (!finish()) return;
         if (built.kind === 'arduboy') {
             // The Arduboy's engine is its console: the same hand-off a picked
             // Arduboy .hex takes, screen and buttons included.
@@ -5469,7 +5525,7 @@ ${pseudo}`;
             return;
         }
         const detail = {format: 'avr-sketch', target: built.target, kind: built.kind,
-            firmware: sketchFirmware(built), rom: null, image: null, listing: null};
+            firmware: sketchFirmware(built), rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
         try { localStorage.setItem('bw-right-pane-hidden', '0'); } catch { /* private mode */ }
         window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         window.__bwPendingMedia = {type: 'asm', detail};
@@ -9022,6 +9078,11 @@ ${document.code}` : document.code;
         try { return localStorage.getItem(`bw-${key}`); } catch { return null; }
     }
 
+    setCodeActionPreference (key, selected) {
+        this.setState({[key]: selected});
+        try { localStorage.setItem(`bw-${key}`, selected); } catch { /* session choice remains active */ }
+    }
+
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
@@ -10088,10 +10149,6 @@ ${document.code}` : document.code;
             ? this.selectedBasicProfile() : null;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
         const actionChoice = (stateKey, options) => selectCodeAction(options, this.codeActionPreference(stateKey));
-        const chooseAction = (stateKey, selected) => {
-            this.setState({[stateKey]: selected});
-            try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
-        };
         const renderSplitAction = (stateKey, id, symbol, label, options) => {
             const choice = actionChoice(stateKey, options);
             if (!choice) return null;
@@ -10104,7 +10161,7 @@ ${document.code}` : document.code;
                     }} aria-label={choice.label} title={choice.label}>{symbol}</button>
                 <span aria-hidden="true" style={{...actionBtn, borderRadius: '0 6px 6px 0', paddingInline: 6}}>▾</span>
                 <select title={label} aria-label={label} data-testid={`${id}-options`} value={choice.id}
-                    onChange={event => chooseAction(stateKey, event.target.value)}
+                    onChange={event => this.setCodeActionPreference(stateKey, event.target.value)}
                     style={{position: 'absolute', insetBlock: 0, insetInlineEnd: 0, width: 24, opacity: 0, cursor: 'pointer'}}>
                     {options.map(option => <option key={option.id} value={option.id} disabled={option.disabled}>{option.label}</option>)}
                 </select>
@@ -10800,6 +10857,8 @@ ${document.code}` : document.code;
         </div>;
         const controls = machine ? null : renderCodeControls(true);
         const primary = collectCodeToolbarActions(controls);
+        const arduboySourceMismatch = this.state.lang === 'c' && this.arduboySourceMismatch(this.activeCode(), codeDevice);
+        if (arduboySourceMismatch) primary.run.forEach(option => { option.disabled = true; });
         const runStage = () => this.runStagePseudocode();
         if (!machine && this.state.lang === 'pseudocode') {
             const stage = {id: 'stage', label: german ? 'Auf Scratch-Bühne ausführen' : 'Run on Scratch stage',
@@ -11084,7 +11143,7 @@ ${document.code}` : document.code;
                 <label>{this.L.profile}{' '}
                     <select data-testid={`bw-${language}-profile`} value={choice?.id || ''}
                         disabled={this.state.busy || this.state.running || (!choice && !machineProfiles.length)}
-                        onChange={event => selectRuntimeProfile(event.target.value, selected => chooseAction(key, selected))}>
+                        onChange={event => selectRuntimeProfile(event.target.value, selected => this.setCodeActionPreference(key, selected))}>
                         {!choice && <option value="">{german ? 'Kein Compiler für diese Maschine' : 'No compiler for this machine'}</option>}
                         {renderRuntimeProfileChoices(genericProfiles)}
                     </select>
@@ -11503,6 +11562,10 @@ ${document.code}` : document.code;
                         {this.state.basicDiagnostic.message}
                     </div>
                 ) : null}
+                {arduboySourceMismatch && <div role="status" data-testid="bw-code-source-target-mismatch"
+                    style={{padding: '6px 10px', color: '#92400e', background: '#fffbeb'}}>
+                    {this.L.arduboySourceTarget}
+                </div>}
                 {this.state.output != null && !showBasicVdu ? (
                     <pre data-testid={['basic', 'fe', 'tcl'].includes(this.state.lang) ? `bw-${this.state.lang}-output` : 'bw-code-output'}
                         style={{marginTop: 10, padding: 12, background: '#0c3a44', color: '#c7f0e0', borderRadius: 8,
