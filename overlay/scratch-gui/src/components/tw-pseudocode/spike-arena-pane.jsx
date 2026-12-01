@@ -430,14 +430,19 @@ class SpikeArenaPane extends React.Component {
     }
 
     // New MicroPython selection glue: BSD-3-Clause, (c) 2026 Brickwright contributors.
-    async chooseMicroPythonImage () {
-        if (this.disposed || this.state.execution !== 'micropython') return false;
+    async chooseMicroPythonImage ({isCurrent = () => true} = {}) {
+        if (!isCurrent() || this.disposed || this.state.execution !== 'micropython') return false;
         const choose = this.nativeCapabilities()?.['renode.spike.micropython.image.choose'];
         if (!choose) throw new Error(this.locale === 'de' ? 'MicroPython benötigt das Desktop-Paket.' : 'MicroPython requires the desktop package.');
         const choice = this.imageChoice = {};
         const intent = this.programIntent;
-        const current = () => !this.disposed && this.imageChoice === choice &&
-            this.programIntent === intent && this.state.execution === 'micropython';
+        const current = () => {
+            if (this.disposed || this.imageChoice !== choice ||
+                this.programIntent !== intent || this.state.execution !== 'micropython') return false;
+            if (isCurrent()) return true;
+            this.setState({status: 'ready', message: ''});
+            return false;
+        };
         this.setState({microImageSelected: false, status: 'choosing', message: this.locale === 'de' ? 'Lokales MicroPython-Anwendungsimage auswählen…' : 'Choose a local MicroPython application image…'});
         try {
             const result = await choose({});
@@ -494,10 +499,21 @@ class SpikeArenaPane extends React.Component {
         } else this.setState({status: 'running', message});
     }
 
-    async startFirmware (program = null, {source = null, onOutput = () => {}, onStarting = () => {}, onCompleted = () => {}, onError = () => {}, onProgramState = () => {}, onStopped = () => {}} = {}) {
+    async startFirmware (program = null, {source = null, onOutput = () => {}, onStarting = () => {},
+        onCompleted = () => {}, onError = () => {}, onProgramState = () => {}, onStopped = () => {},
+        isCurrent = () => true, onStopReady = () => {}} = {}) {
         if (this.disposed) throw new Error("The arena pane is closed");
-        if (!this.bridge) return;
-        const micro = this.state.execution === 'micropython';
+        if (!this.bridge || !isCurrent()) return false;
+        const execution = this.state.execution;
+        const micro = execution === 'micropython';
+        const bindStop = session => {
+            const owner = this.firmwareStartOwner = {};
+            onStopReady(() => {
+                if (!this.disposed && this.firmwareSession === session && this.firmwareStartOwner === owner) {
+                    return this.stopProgram({restart: true, clearMessage: true});
+                }
+            });
+        };
         if (micro && (source === null || program)) throw new Error(this.locale === 'de' ? 'Python im Code-Tab ausführen.' : 'Run Python from the Code tab.');
         const topology = this.state.topology;
         if (this.firmwareSession && (this.firmwareSession.topology || 'default') !== topology) {
@@ -517,8 +533,9 @@ class SpikeArenaPane extends React.Component {
         if (program) encodeInstructions(program, {topology});
         if (this.firmwareSession?.storageSupported && (source !== null || this.state.execution === 'nuttx')) {
             const session = this.firmwareSession;
+            bindStop(session);
             const feedback = this.firmwareUploadFeedback = {active: true};
-            const owned = () => !this.disposed && this.firmwareUploadFeedback === feedback;
+            const owned = () => !this.disposed && this.firmwareSession === session && this.firmwareUploadFeedback === feedback;
             const consume = callback => (...args) => { if (owned() && feedback.active) return callback(...args); };
             const observe = callback => (...args) => { if (owned()) return callback(...args); };
             const reportError = consume(onError);
@@ -533,6 +550,7 @@ class SpikeArenaPane extends React.Component {
             try {
                 consume(onStarting)(this.locale === 'de' ? 'Aktueller Code wird in die laufende Firmware geladen…' : 'Uploading current code to the live firmware…');
                 await session.uploadProgram(program, source);
+                if (!owned() || !isCurrent()) return false;
                 this.firmwareStartedState(session, this.locale === 'de' ? 'Aktueller Code geladen; läuft in der ARM-Firmware.' : 'Current code uploaded and running in ARM firmware.');
             } catch (error) {
                 if (owned() && this.firmwareSession === session && !session.closed) {
@@ -545,8 +563,12 @@ class SpikeArenaPane extends React.Component {
             return;
         }
         this.firmwareUploadFeedback = null;
-        await this.stopProgram();
+        const stopped = this.stopProgram();
+        const intent = this.programIntent;
+        await stopped;
         if (this.disposed) throw new Error('The arena pane is closed');
+        if (!isCurrent() || this.programIntent !== intent || this.state.execution !== execution ||
+            this.state.topology !== topology) return false;
         this.hubState.setSimulationEnabled(true);
         if (topology === 'six-motors') this.bridge = new ArenaHubBridge({hubState: this.hubState, world: this.world, robot: {sensors: []}});
         if (topology === 'dual-ultrasonic') {
@@ -559,11 +581,16 @@ class SpikeArenaPane extends React.Component {
         const backend = micro ? 'micropython' : source !== null || this.state.execution === 'nuttx' ? 'nuttx' : 'guest';
         if (micro) this.setState({microImageSelected: false});
         const session = new RenodeArenaSession({bridge: this.bridge, capabilities, backend, topology, program, source, onOutput,
-            onCompleted: () => { onCompleted(); if (!this.disposed) this.setState({message: this.locale === 'de' ? 'Firmware-Programm abgeschlossen.' : 'Firmware program completed.'}); },
+            onCompleted: () => {
+                if (this.disposed || this.firmwareSession !== session) return;
+                onCompleted();
+                this.setState({message: this.locale === 'de' ? 'Firmware-Programm abgeschlossen.' : 'Firmware program completed.'});
+            },
             onFrame: snapshot => { if (!this.disposed && this.firmwareSession === session) {
                 this.setState({status: session.storageSupported && session.programState !== 2 ? 'paused' : 'running', readout: snapshot, verdict: snapshot.verdict}); this.draw();
             } }});
         this.firmwareSession = session;
+        bindStop(session);
         session.onProgramState = this.firmwareProgramObserver(session, onProgramState);
         session.onStopped = this.firmwareStoppedObserver(session, backend, program, onStopped);
         session.onError = this.firmwareErrorObserver(session, onError);
@@ -573,12 +600,13 @@ class SpikeArenaPane extends React.Component {
             const startup = session.start();
             onStarting(startingMessage);
             await startup;
+            if (this.disposed || this.firmwareSession !== session || !isCurrent()) return false;
             this.firmwareStartedState(session, program || source !== null ? (this.locale === 'de' ? 'Code-Programm läuft in der ARM-Firmware.' : 'Code program running in ARM firmware.') : (this.locale === 'de' ?
                 'Die eingebaute Fahrdemo läuft.' : 'Running the built-in driving demo.'));
         } catch (error) {
-            if (!this.disposed && this.firmwareSession === session) {
-                this.firmwareSession = null; this.setState({status: 'failed', message: error.message});
-            }
+            if (this.disposed || this.firmwareSession !== session || !isCurrent()) return false;
+            this.firmwareSession = null;
+            this.setState({status: 'failed', message: error.message});
         }
     }
 
@@ -613,6 +641,7 @@ class SpikeArenaPane extends React.Component {
         const session = this.firmwareSession;
         if (session?.storageSupported && !session.closed &&
             ((session.loaded && session.programState === 1) || [3, 4, 5].includes(session.programState))) {
+            this.firmwareStartOwner = null;
             this.setState({status: 'starting', message: this.locale === 'de' ? 'Firmware-Programm wird gestartet…' : 'Starting firmware program…'});
             try {
                 await (session.programState === 1 ? session.startProgram() : session.restartProgram());

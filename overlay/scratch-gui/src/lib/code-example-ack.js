@@ -195,10 +195,42 @@ END Bench.`,
     }
 };
 
-const emvmExamples = Object.keys(emvm.programs).flatMap(language =>
-    ackInAppRoutes(language).filter(route => route.platform === 'emvm' && ackUsesPackagedCompiler(route))
-        .map(route => example(emvm, language, route, null)));
+const em22 = {
+    id: 'check-em22-console',
+    title: {en: 'Print 42 in EM22', de: '42 in EM22 ausgeben'},
+    programs: {
+        c: `#include <stdio.h>
+int main(void) {
+    double value = 10.5;
+    printf("EM22 %d\\n", (int)(value * 4.0));
+    return 0;
+}`,
+        pascal: `program Bench(output);
+var value: real;
+begin
+  value := 10.5;
+  writeln('EM22 ', trunc(value * 4.0):2)
+end.`,
+        modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteInt, WriteLn;
+VAR value: REAL;
+BEGIN
+  value := 10.5;
+  IF value * 4.0 = 42.0 THEN
+    WriteString("EM22 "); WriteInt(42, 2); WriteLn
+  END
+END Bench.`,
+        'ack-basic': `10 LET N=10.5
+20 IF N*4.0=42 THEN PRINT "EM22 42"
+30 END`
+    }
+};
+
+const inAppLessons = [[emvm, 'emvm'], [em22, 'em22']];
+const inAppExamples = inAppLessons.flatMap(([lesson, platform]) => Object.keys(lesson.programs).flatMap(language =>
+    ackInAppRoutes(language).filter(route => route.platform === platform && ackUsesPackagedCompiler(route))
+        .map(route => example(lesson, language, route, null))));
 const machineLessons = [[generic8052, ACK_8052_DEVICE], [pdp11, PDP11_DEVICE]];
-export default [...shared, ...emvmExamples, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
+export default [...shared, ...inAppExamples, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
     ackAvailableRoutes(language, machine).filter(ackUsesPackagedCompiler)
         .map(route => example(lesson, language, route, machine))))];

@@ -19,7 +19,9 @@ test('ACK lessons offer exact in-app and machine variants of each packaged execu
             for (const machine of route.requiresMachine ? [route.device] : route.device ? [null, route.device] : [null]) {
                 const variants = selected.filter(example => example.machine === machine &&
                     example.routes.includes(`ack:${route.platform}`));
-                assert.equal(variants.length, route.requiresMachine ? 1 : 2, `${language}/${route.platform}/${machine}`);
+                const oneConsoleExample = !route.device && ['emvm', 'em22'].includes(route.platform);
+                assert.equal(variants.length, route.requiresMachine || oneConsoleExample ? 1 : 2,
+                    `${language}/${route.platform}/${machine}`);
                 for (const variant of variants) {
                     assert.equal(variant.kind, machine ? 'simulator' : 'stage', variant.id);
                     assert.equal(variant.runProfile, `${ackActionPrefix(route, machine)}-run`, variant.id);

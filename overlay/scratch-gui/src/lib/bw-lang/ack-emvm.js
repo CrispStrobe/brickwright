@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 export const ACK_EMVM_LABEL = 'EMVM console';
+export const ACK_EM22_LABEL = 'EM22 console';
 
-export function runAckEmvmWorker (image, {signal, onOutput, timeoutMs = 15000} = {}) {
+export const runAckEmvmWorker = (image, options) => runAckEmWorker('emvm', image, options);
+export const runAckEm22Worker = (image, options) => runAckEmWorker('em22', image, options);
+
+function runAckEmWorker (platform, image, {signal, onOutput, timeoutMs = 15000} = {}) {
     signal?.throwIfAborted();
-    const url = new URL('static/ack-emvm/worker.mjs', document.baseURI);
+    const name = platform.toUpperCase();
+    const url = new URL(`static/ack-${platform}/worker.mjs`, document.baseURI);
     const worker = new Worker(url, {type: 'module'});
     return new Promise((resolve, reject) => {
         let settled = false;
@@ -16,11 +21,11 @@ export function runAckEmvmWorker (image, {signal, onOutput, timeoutMs = 15000} =
             if (error) reject(error);
             else resolve(status);
         };
-        const timer = setTimeout(() => finish(new Error('EMVM execution timed out.')), timeoutMs);
+        const timer = setTimeout(() => finish(new Error(`${name} execution timed out.`)), timeoutMs);
         const abort = () => finish(signal.reason);
         signal?.addEventListener('abort', abort, {once: true});
-        worker.onerror = event => finish(new Error(event.message || 'EMVM worker failed.'));
-        worker.onmessageerror = () => finish(new Error('EMVM returned an invalid response.'));
+        worker.onerror = event => finish(new Error(event.message || `${name} worker failed.`));
+        worker.onmessageerror = () => finish(new Error(`${name} returned an invalid response.`));
         worker.onmessage = ({data}) => {
             if (settled) return;
             if (data?.type === 'output' && data.bytes instanceof Uint8Array) {
@@ -28,7 +33,7 @@ export function runAckEmvmWorker (image, {signal, onOutput, timeoutMs = 15000} =
             } else if (data?.type === 'done' && Number.isInteger(data.status) && data.status >= 0 && data.status <= 255) {
                 finish(null, data.status);
             } else {
-                finish(new Error(data?.message || 'Unexpected EMVM worker response.'));
+                finish(new Error(data?.message || `Unexpected ${name} worker response.`));
             }
         };
         try {
