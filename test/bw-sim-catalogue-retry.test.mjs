@@ -171,12 +171,16 @@ for (const reopen of [true, false]) test(`a part added from a ${reopen ? 'previo
     try {
         view.click('bw-sim-lab-catalogue-open');
         await view.finish(0);
-        act(() => view.instance.addFromCatalogue('beam.dat'));
+        let adding;
+        act(() => { adding = view.instance.addFromCatalogue('beam.dat'); });
         if (reopen) {
             view.click('bw-sim-lab-catalogue-back');
             view.click('bw-sim-lab-catalogue-open');
         }
-        await act(async () => { gate.resolve({meta: {name: 'Beam'}}); });
+        await act(async () => {
+            gate.resolve({meta: {name: 'Beam'}});
+            await adding;
+        });
         assert.equal(view.instance.state.catalogue, reopen);
         assert.equal(view.instance.state.adding, null);
         assert.equal(view.instance.state.note?.text, reopen ? undefined : 'Added Beam');
