@@ -277,8 +277,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [launching, setLaunching] = React.useState(null);
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
-    const importRequest = React.useRef(null);
-    React.useEffect(() => () => importRequest.current?.abort(), []);
+    const textRequest = React.useRef(null);
+    React.useEffect(() => () => textRequest.current?.abort(), []);
     const [localDisk, setLocalDisk] = React.useState(null);
     const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
@@ -332,7 +332,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     };
     const closeManager = event => {
         invalidateDosPackage();
-        importRequest.current?.abort();
+        textRequest.current?.abort();
         mediaLaunch.current?.abort();
         controllerRequest.current = null;
         if (onClose) onClose(event);
@@ -566,14 +566,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } catch (e) { setStatus(e.message); }
     };
 
-    const doImport = async () => {
-        const src = text.trim();
-        if (!src) return;
-        importRequest.current?.abort();
+    const runTextAction = async (action, errorPrefix = '') => {
+        textRequest.current?.abort();
         const request = new AbortController();
-        importRequest.current = request;
+        textRequest.current = request;
         const {signal} = request;
         try {
+            await action(signal);
+        } catch (error) {
+            if (!signal.aborted) setStatus(errorPrefix + error.message);
+        } finally {
+            if (textRequest.current === request) textRequest.current = null;
+        }
+    };
+
+    const doImport = () => {
+        const src = text.trim();
+        if (!src) return;
+        return runTextAction(async signal => {
             let cfg;
             if (/^https:\/\//i.test(src)) {
                 if (!remoteMachineImagesAllowed()) throw new Error('Remote machine images are disabled in this build.');
@@ -599,17 +609,21 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             signal.throwIfAborted();
             setOpenGroups(current => ({...current, [cfg.machine]: true}));
             setText(''); setStatus(t('imported')); await refresh();
-        } catch (error) {
-            if (!signal.aborted) setStatus(t('badImport') + error.message);
-        } finally {
-            if (importRequest.current === request) importRequest.current = null;
-        }
+        }, t('badImport'));
     };
 
-    const doExport = async () => {
-        try { setText(JSON.stringify(await store.export(), null, 2)); setStatus(t('exported')); }
-        catch (e) { setStatus(e.message); }
-    };
+    const doExport = () => runTextAction(async signal => {
+        const exported = await store.export();
+        signal.throwIfAborted();
+        setText(JSON.stringify(exported, null, 2));
+        setStatus(t('exported'));
+    });
+
+    const readLocalConf = file => runTextAction(async signal => {
+        const config = await file.text();
+        signal.throwIfAborted();
+        setText(config);
+    });
 
     const stop = e => e.stopPropagation();
     const availableGraphics = graphics8086Presets.filter(([title]) =>
@@ -1124,9 +1138,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 </label>
                                                 <label>DOSBox .conf{' '}
                                                     <input type="file" accept=".conf,.txt" data-testid="bw-mm-local-conf"
-                                                        onChange={async e => {
+                                                        onChange={e => {
                                                             const file = e.target.files?.[0];
-                                                            if (file) setText(await file.text());
+                                                            if (file) return readLocalConf(file);
                                                         }} />
                                                 </label>
                                                 <label>
@@ -1190,7 +1204,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 <div style={{borderTop: '1px solid #e2e8f0', padding: '8px 16px'}}>
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
                         rows={1} value={text} onChange={e => {
-                            importRequest.current?.abort();
+                            textRequest.current?.abort();
                             setText(e.target.value);
                         }}
                         placeholder={showLocal386 ? t('importL') : 'Paste a manifest URL or machine JSON'} data-testid="bw-mm-import-text"

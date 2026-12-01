@@ -648,6 +648,47 @@ for (const action of ['close', 'edit']) {
     });
 }
 
+for (const source of ['export', 'config file']) {
+    test(`a delayed Machines ${source} keeps newer text in the import field`, async () => {
+        const MachineManager = await loadManager();
+        let finish;
+        const delayed = value => new Promise(resolve => {
+            finish = () => resolve(value);
+        });
+        const store = {...createMemoryMachineStore(), export: () => delayed([])};
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {store, locale: 'en', preferredMachine: 'i80386'}));
+        });
+        try {
+            const input = renderer.root.findByProps({'data-testid': 'bw-mm-import-text'});
+            const start = () => {
+                if (source === 'export') {
+                    const button = renderer.root.findAllByType('button').find(node => node.props.children === 'Export all');
+                    return button.props.onClick();
+                }
+                const chooser = renderer.root.findByProps({'data-testid': 'bw-mm-local-conf'});
+                const config = {text: () => delayed('[dosbox]')};
+                return chooser.props.onChange({target: {files: [config]}});
+            };
+            let pending;
+            act(() => { pending = start(); });
+            act(() => input.props.onChange({target: {value: 'Keep my edits'}}));
+            await act(async () => { finish(); await pending; });
+            assert.equal(input.props.value, 'Keep my edits');
+
+            await act(async () => {
+                pending = start();
+                finish();
+                await pending;
+            });
+            assert.equal(input.props.value, source === 'export' ? '[]' : '[dosbox]');
+        } finally {
+            renderer.unmount();
+        }
+    });
+}
+
 for (const outcome of ['success', 'failure']) {
     test(`an older machine-list ${outcome} leaves the newer import visible`, async () => {
         const MachineManager = await loadManager();
