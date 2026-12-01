@@ -614,6 +614,40 @@ test('an HTTPS media manifest resolves relative ROM paths in the supplied reposi
     }
 });
 
+for (const action of ['close', 'edit']) {
+    test(`an HTTPS import is discarded after a Machines ${action}`, async t => {
+        const MachineManager = await loadManager();
+        const store = createMemoryMachineStore();
+        let finish;
+        let signal;
+        t.mock.method(globalThis, 'fetch', (_url, options) => {
+            signal = options.signal;
+            return new Promise(resolve => {
+                finish = () => resolve(Response.json({machine: 'z80', slots: {rom: 'hello.rom'}}));
+            });
+        });
+        let renderer;
+        await act(async () => {
+            renderer = create(React.createElement(MachineManager, {store, locale: 'en', onClose() {}}));
+        });
+        try {
+            const input = renderer.root.findByProps({'data-testid': 'bw-mm-import-text'});
+            const edit = value => act(() => input.props.onChange({target: {value}}));
+            edit('https://example.test/brickwright-media.json');
+            let pending;
+            act(() => { pending = renderer.root.findByProps({'data-testid': 'bw-mm-import'}).props.onClick(); });
+            if (action === 'close') act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+            else edit('{"title":"Another machine"}');
+            await act(async () => { finish(); await pending; });
+            assert.equal((await store.list()).length, 0);
+            assert.equal(signal?.aborted, true);
+            if (action === 'edit') assert.equal(input.props.value, '{"title":"Another machine"}');
+        } finally {
+            renderer.unmount();
+        }
+    });
+}
+
 test('firmware browsing filters machine-specific media, searches wired presets and opens on the current board', async () => {
     const MachineManager = await loadManager();
     const store = createMemoryMachineStore();
