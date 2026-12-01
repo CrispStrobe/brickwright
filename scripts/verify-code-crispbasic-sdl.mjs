@@ -175,17 +175,31 @@ try {
         await released();
         await start();
         await driving();
-        await page.evaluate(() => {
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-device-id', value: 'pico'}}));
-        });
-        await released();
+        await page.evaluate(() => { window.__compiledBasicPriorBoard = window.__circuit.board; });
+        const machine = page.getByTestId('bw-device-select');
+        const confirmations = [];
+        const acceptMachineSwitch = dialog => {
+            confirmations.push(dialog.message());
+            return dialog.accept();
+        };
+        page.on('dialog', acceptMachineSwitch);
+        await machine.selectOption('__all_machines__');
+        await machine.selectOption('pico');
+        assert.ok(confirmations.some(message => message.includes('removes the old controller')));
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === 'pico');
+        await page.waitForFunction(() =>
+            window.__compiledBasicPriorBoard.getPinStates().every(pin => pin.mode === 'input'));
         const circuitWorkers = () => page.workers().filter(worker => worker.url().endsWith('circuit-worker.mjs'));
         const deadline = Date.now() + 3000;
         while (circuitWorkers().length && Date.now() < deadline) {
             await new Promise(resolve => setTimeout(resolve, 20));
         }
         assert.equal(circuitWorkers().length, 0);
-        console.log('Compiled BASIC read a real Uno button, drove the LED, and released pins on Stop and target invalidation.');
+        if (await machine.locator('option[value=""]:disabled').count()) await machine.selectOption('__all_machines__');
+        await machine.selectOption('');
+        await page.waitForFunction(() => document.querySelector('[data-testid="bw-device-select"]')?.value === '');
+        page.off('dialog', acceptMachineSwitch);
+        console.log('Compiled BASIC read a real Uno button, drove the LED, and released pins on Stop and a machine switch.');
 
     }
 
