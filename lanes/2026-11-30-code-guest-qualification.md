@@ -30,3 +30,8 @@ browser module graph without a Node process global and reproduced the
 actual failure in the RISC-V assembler route. The browser fixture now
 substitutes the same compile-time property as webpack, with the endpoint
 disabled for the local BASIC fixture. The graph and 20 targeted tests pass.
+
+The subsequent hosted run mounted and passed both Compile BASIC cases.
+Run BASIC still stopped at a missing diagnostic import in the test shell.
+A focused test now calls the production Run handler and observes its
+interpreter dispatch with the real diagnostic binding.

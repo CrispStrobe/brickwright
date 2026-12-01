@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -44,6 +45,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
+        ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
@@ -300,3 +302,12 @@ for (const change of ['source', 'target', 'profile']) {
         assert.equal(editor._basicCompileRequest, null);
     });
 }
+
+test('Run BASIC reaches the browser interpreter after recording the production diagnostic', async () => {
+    const editor = shell();
+    let source;
+    editor.runCrispBasic = code => { source = code; };
+    editor.setActiveCode('PRINT "browser run"\n');
+    await editor.runBasic();
+    assert.equal(source, 'PRINT "browser run"\n');
+});
