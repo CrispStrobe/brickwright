@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import {readPartThumbnail, writePartThumbnail} from '../overlay/scratch-gui/src/lib/bw-sim/view/part-thumbnail-cache.js';
 
 test('generated thumbnails survive reinstantiation, keep build keys separate and evict old entries', async () => {
@@ -33,4 +34,29 @@ test('generated thumbnails survive reinstantiation, keep build keys separate and
         globalThis.caches = previous;
         globalThis.location = previousLocation;
     }
+});
+
+test('a failed Robot Lab thumbnail draw leaves no mesh in the shared scene', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-sim/view/part-thumbnails.js', import.meta.url), 'utf8');
+    const start = source.indexOf('    const render =');
+    const body = source.slice(start, source.indexOf('\n    return {', start));
+    const meshes = new Set();
+    let ringsDisposed = 0;
+    const bounds = {toArray: () => [0, 0, 0]};
+    const fixtures = {
+        color: 16, drawn: new Map(), key: part => part, remember() {}, colors: new Map(),
+        faces: [{color: {set() {}}}], linesFor() {},
+        bandThumbnailGeometry: () => ({
+            attributes: {position: {}}, boundingBox: {min: bounds, max: bounds},
+            dispose() { ringsDisposed++; }
+        }),
+        Mesh: class {}, scene: {add: mesh => meshes.add(mesh), remove: mesh => meshes.delete(mesh)},
+        thumbnailCamera: () => ({position: [], up: [], target: []}),
+        camera: {position: {fromArray() {}}, up: {fromArray() {}}, lookAt() {}, updateProjectionMatrix() {}},
+        renderer: {render() { throw new Error('WebGL context lost'); }}
+    };
+    const render = new Function(...Object.keys(fixtures), `${body}\nreturn render;`)(...Object.values(fixtures));
+    assert.equal(render('belt'), null);
+    assert.equal(meshes.size, 0);
+    assert.equal(ringsDisposed, 1);
 });
