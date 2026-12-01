@@ -178,7 +178,7 @@ export async function runMachineConfig(config, opts = {}) {
     if (serialMachine) detail.machineView = activated.videoWidget ? 'controller' : 'debugger';
     const awaitBoot = (activated.machinePreset === 'freedos-vga' || serialMachine ||
         (activated.targetKind === 'i80386' && ['dos-service', 'dos-boot'].includes(activated.machinePreset)) ||
-        (activated.targetKind === 'i80386' && ['bios', 'floppy'].includes(bm.slot)) ||
+        (activated.targetKind === 'i80386' && ['bios', 'floppy', 'hdd'].includes(bm.slot)) ||
         (activated.targetKind === 'i8086' && ['rom', 'com', 'exe', 'floppy', 'disk'].includes(bm.slot))) &&
         (opts.awaitBoot ?? typeof opts.dispatch !== 'function');
     let completion = null;
