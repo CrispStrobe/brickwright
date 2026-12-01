@@ -9,7 +9,10 @@ import {typeIntoEditor} from './lib/type-into-editor.mjs';
 const [url, mediaDir, ...filter] = process.argv.slice(2);
 assert.ok(url, 'Pass a Brickwright preview URL and optionally a directory with pinned FreeDOS and CWSDPMI media');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
-const stage = {device: ''};
+const targetFilter = new Set((process.env.BW_ACK_VERIFY_TARGETS || '').split(',').map(id => id.trim()).filter(Boolean));
+const verified = new Set();
+// Dedicated probes cover CP/M, DOS 8086, the Z80 ROM and the user-supplied V7 disk.
+const separateProbes = new Set(['cpm', 'msdos86', 'z80bench', 'pdpv7']);
 const languages = {c: '🔧 C', pascal: 'Pascal', modula2: 'Modula-2', 'ack-basic': 'ACK BAS'};
 const source = {
     c: text => `#include <stdio.h>\nint main(void) { puts("${text}"); return 0; }`,
@@ -51,17 +54,20 @@ const verify = async ([language, label]) => {
         await page.getByRole('tab', {name: 'Code', exact: true}).click();
         await selectCodeLanguage(page, label);
         const machine = page.getByTestId('bw-device-select');
-        const newRoutes = ackAvailableRoutes(language).filter(route => !['cpm', 'msdos86', 'z80bench'].includes(route.platform));
+        const newRoutes = ackAvailableRoutes(language).filter(route => !separateProbes.has(route.platform) &&
+            (!targetFilter.size || targetFilter.has(route.platform)));
         for (const route of newRoutes) {
-            for (const selected of [stage, route]) {
-                last = {language, target: route.platform, device: selected.device};
-                if (await machine.inputValue() !== selected.device) {
-                    await machine.selectOption(selected.device);
-                    await page.waitForFunction(device =>
-                        document.querySelector('[data-testid="bw-device-select"]')?.value === device, selected.device);
+            const devices = route.requiresMachine ? [route.device] : [...new Set(['', route.device ?? ''])];
+            for (const device of devices) {
+                last = {language, target: route.platform, device};
+                if (await machine.inputValue() !== device) {
+                    await machine.selectOption(device);
+                    await page.waitForFunction(value =>
+                        document.querySelector('[data-testid="bw-device-select"]')?.value === value, device);
+                    await selectCodeLanguage(page, label);
                 }
-                const testId = `${ackActionPrefix(route, selected.device)}-run`;
-                const text = `ACK ${route.platform} ${selected.device ? 'machine' : 'app'}`;
+                const testId = `${ackActionPrefix(route, device)}-run`;
+                const text = `ACK ${route.platform} ${device ? 'machine' : 'app'}`;
                 const code = route.flashBytes && route.flashBytes <= 8192 ? compactC(text) : source[language](text);
                 await typeIntoEditor(page, code);
                 const runOptions = page.getByTestId('bw-code-primary-run-options');
@@ -82,7 +88,8 @@ const verify = async ([language, label]) => {
                     await page.getByTestId('bw-serial-console').filter({hasText: text}).first().waitFor();
                 }
                 assert.equal(compilerRequests.length, requestsBefore);
-                assert.equal(await machine.inputValue(), selected.device);
+                assert.equal(await machine.inputValue(), device);
+                verified.add(route.platform);
                 console.log(JSON.stringify(last));
             }
         }
@@ -96,4 +103,6 @@ try {
     const entries = Object.entries(languages).filter(([id]) => !filter.length || filter.includes(id));
     assert.ok(entries.length, 'Pass valid language IDs');
     for (const entry of entries) await verify(entry);
+    assert.ok(verified.size, 'No ACK targets were exercised');
+    for (const target of targetFilter) assert.ok(verified.has(target), `ACK target was not exercised: ${target}`);
 } finally { await browser.close(); }
