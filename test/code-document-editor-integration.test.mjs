@@ -6,6 +6,7 @@ import {codeExampleMachines, resolveCodeExampleTarget} from '../overlay/scratch-
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
 import SB3Creator from '../overlay/scratch-gui/src/lib/sb3-creator.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {createCodeDocument, selectCodeDocumentLanguage,
@@ -139,6 +140,53 @@ test('loading a Code example replaces the old project title with the localized e
     assert.equal(editor.state.buffers.sql, 'SELECT 42;');
     assert.equal(title, 'Table worksheet');
 });
+
+for (const outcome of ['install', 'supersede']) {
+    test(`opening the STM32 C example handles a delayed PA5 bench fetch (${outcome})`, async () => {
+        const pause = deferred();
+        const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
+        const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
+            pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
+            fetch: url => {
+                assert.equal(url, `examples/${example.circuitPath}`);
+                return pause.promise;
+            },
+            window: {}
+        });
+        const editor = new Editor();
+        const applied = [], titles = [];
+        editor.props = {vm: {runtime: {}}, dispatch: action => titles.push(action.title)};
+        const program = {language: 'c', machine: 'i8086'};
+        editor.state = {lang: 'c', libraryTarget: 'i8086', libraryProgram: program, buffers: {c: 'old'},
+            codeExampleLibrary: {codeExampleMachines, resolveCodeExampleTarget, codeExampleBasicProfile: () => null}};
+        editor.L = {stError: String};
+        editor.setState = update => Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        editor.publishGameControls = () => {};
+        editor.applyMachineCircuit = async (data, {isCurrent}) => {
+            assert.equal(isCurrent(), true);
+            assert.equal(editor.state.buffers.c, 'old');
+            applied.push(data);
+        };
+        const selection = editor.chooseCodeExample(example, 'stm32f030');
+        await turn();
+        if (outcome === 'supersede') editor._codeRunRoute = {};
+        const data = {parts: [{id: 'stm321', kind: 'stm32f030'}], wires: []};
+        pause.resolve({ok: true, json: async () => data});
+        await selection;
+        if (outcome === 'supersede') {
+            assert.deepEqual(applied, []);
+            assert.deepEqual(titles, []);
+            assert.equal(editor.state.libraryProgram, program);
+        } else {
+            assert.deepEqual(applied, [data]);
+            assert.deepEqual(titles, [example.title.en]);
+            assert.equal(editor.state.libraryProgram, null);
+            assert.equal(editor.state.buffers.c, example.source);
+            assert.equal(editor.codeDevice(), 'stm32f030');
+            assert.equal(editor.state['run:c:stm32f030'], 'bw-run-direct-c');
+        }
+    });
+}
 
 test('selecting a fallback example never changes the active machine when the user cancels', async () => {
     const prompts = [];

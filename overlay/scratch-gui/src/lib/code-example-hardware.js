@@ -127,6 +127,16 @@ const microtronic = [
 ].map(([id, title, words, kind]) => [id, title, `; ${title}.\n00: ${words}`, kind]);
 
 export const hardwareCodeExamples = [
+    ...set('c', 'stm32f030', {routes: ['direct-c']}, [
+        ['pa5', {en: 'Turn on STM32 PA5 from C', de: 'STM32 PA5 mit C einschalten'}, `#define REG32(address) (*(volatile unsigned long *)(address))
+
+int main(void) {
+    REG32(0x40021014) |= 1UL << 17; /* RCC_AHBENR enables the GPIOA clock. */
+    REG32(0x48000000) = (REG32(0x48000000) & ~(3UL << 10)) | (1UL << 10);
+    REG32(0x48000018) = 1UL << 5;   /* GPIOA_BSRR sets PA5 high. */
+    for (;;) {}
+}`, 'circuit', {circuitPath: 'stm32f030-pa5-c/circuit.json', runProfile: 'bw-run-direct-c'}]
+    ]),
     ...set('c', 'arduboy', {routes: ['arduino']}, arduboy),
     ...set('micropython', 'microbit', {routes: ['microbit-python-simulator', 'microbit-hardware']}, microbit),
     ...set('micropython', 'calliopemini', {routes: ['microbit-python-simulator']}, microbit),
