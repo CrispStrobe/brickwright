@@ -1,19 +1,18 @@
 # Code target qualification, 1 December 2026
 
 The current Brickwright compiler package is ACK
-`445e667d9b64f3eed144818a7217542dcf7f5f1b`. It now supplies 42 additional
-download routes across 11 targets. These builds do not need a compiler
-service. All 42 emitted target artifacts at both -O0 and -O1 through the
-packaged compiler and passed the format gates. See
-[the artifact tests](../test/ack-build-artifacts.test.mjs).
+`445e667d9b64f3eed144818a7217542dcf7f5f1b`. It supplies 34 artifact-export routes across nine targets and eight
+Run and Download routes for EMVM and EM22. These builds compile locally.
+See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
+[EM22 execution tests](../test/ack-em22-console.test.mjs).
 
 ## ACK candidates
 
 The candidate inventory contains 148 pairs across 23 targets from the
-[ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/dcd315fa89833e6e5ff27c50e789e87a4f137667/wasm/targets.json).
-Brickwright has 44 Run pairs, including four generic 8052 routes, four
-PDP-11 UNIX V7 routes and four in-app EMVM routes. Another 30 pairs are
-download-only, and 74 candidates have no enabled route.
+[merged ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/919090f403c49f2df89ef40c3eafe16fbccf7ced/wasm/targets.json).
+Brickwright has 48 Run pairs, including four generic 8052 routes, four
+PDP-11 UNIX V7 routes, four in-app EMVM routes and four in-app EM22
+routes. Another 26 pairs are download-only, and 74 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need
 the wider compiler package, matching execution support, or both. BASIC in
@@ -22,7 +21,7 @@ this table means ACK BASIC.
 | Compiler target | Run profiles | Download profiles added | Other candidates |
 | --- | --- | --- | --- |
 | `cpm` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
-| `em22` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `em22` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `em24` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
 | `em44` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
 | `emvm` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
