@@ -348,7 +348,7 @@ class CircuitTab extends React.Component {
                 // The live board must be available even when the designer is
                 // hidden behind the debugger or controller while editing Code.
                 await this.loadFirmwareCircuit({
-                    data,
+                    data, isCurrent: asmBlinkReady.isCurrent,
                     onLoaded: () => asmBlinkReady.resolve(this.props.vm.runtime.circuitBoard),
                     onError: asmBlinkReady.reject
                 });
@@ -1326,12 +1326,16 @@ class CircuitTab extends React.Component {
 
     /** Install a firmware's real bench before its image reaches the debugger. */
     async loadFirmwareCircuit (detail) {
-        const {data, onLoaded, onError, machineSwitch} = detail || {};
+        const {data, onLoaded, onError, machineSwitch, isCurrent} = detail || {};
         try {
             if (!data || !Array.isArray(data.parts) || !Array.isArray(data.wires)) {
                 throw new Error('Firmware circuit needs parts and persistent wires');
             }
             await this.load({explicit: true});
+            if (isCurrent && !isCurrent()) {
+                onError?.(new Error('The circuit load was superseded'));
+                return;
+            }
             if (!this._Circuit) throw new Error('Circuit designer is unavailable');
             // Validate before replacing a live model. fromJSON catches solver
             // errors, so absence of an exception alone does not prove success.
@@ -1364,7 +1368,7 @@ class CircuitTab extends React.Component {
             }
             if (typeof onLoaded === 'function') onLoaded();
         } catch (error) {
-            this.setState({examplesError: error.message});
+            if (!isCurrent || isCurrent()) this.setState({examplesError: error.message});
             if (typeof onError === 'function') onError(error);
         }
     }

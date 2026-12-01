@@ -22,6 +22,8 @@ const signatures = [
     'async runCOn8086 () {',
     'selectAsmRunProfile (id) {',
     'async assembleAndRun (chosenMachine) {',
+    'deliverAssembly (detail, blink, status) {',
+    'runLibraryProgram = async () => {',
     'selectBasicProfile (id) {',
     'async runBasicOn8086 (code) {',
     'async runBasicOnRealDos (code) {',
@@ -47,7 +49,7 @@ const finished = {
 };
 const launchers = {arduboy: 'runSketchOnAvr', z80: 'runCOnZ80', i8086: 'runCOn8086', riscv32: 'runCOnRiscv'};
 
-function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c} = {}) {
+function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = 'c', compile, translate = async () => c, asmFamily = null} = {}) {
     const events = [], builds = [], launches = [], history = [];
     const storage = new Map([['bw-debug-dock', dock]]);
     const window = {
@@ -67,7 +69,8 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         confirmAsync: async () => true,
         remoteToolchainsAllowed: () => true, remoteMachineImagesAllowed: () => true,
         asmTargetForDevice: device => device, asmRouteFor: () => 'local',
-        blinkFamily: () => null, blinkProgramSource: source => source,
+        blinkFamily: () => asmFamily, blinkProgramSource: source => source,
+        asmBenchLabel: () => 'Bench', blinkMachineLabel: machine => machine.label,
         requestAssembly: options => compile?.('asm', options),
         requestBasicBuild: options => compile?.('basic', options),
         runDosToolchain: (_tool, source) => compile?.('dos', {source}),
@@ -102,6 +105,9 @@ function fixture ({device = 'arduboy', code = sketch, dock = 'arduboy', lang = '
         done?.();
     };
     editor._asmDevice = () => editor.codeDevice();
+    editor.asmChipsForSource = () => [];
+    editor.L.stError = String;
+    editor.L.asmBlinkRunning = () => 'Blink running';
     editor.setGenOpt = patch => editor.setState(patch);
     editor.machinePermitsEditorMode = () => true;
     editor.machineHistorySnapshot = () => ({editor: {...editor.state}});
@@ -374,3 +380,114 @@ for (const outcome of ['success', 'failure']) {
         assert.equal(f.history.length, 1);
     });
 }
+
+for (const mode of ['packaged program', 'DOS source', 'SmallC', 'custom rebuild']) {
+    for (const outcome of ['success', 'failure']) {
+        test(`switching the Code route retires a ${mode} run with a late ${outcome}`, async () => {
+            const f = fixture({device: 'i8086', code: c, dock: 'controller'});
+            const pending = Promise.withResolvers();
+            let handoff;
+            const program = {text: c, language: 'c', run: (_source, options) => {
+                handoff = options;
+                return pending.promise;
+            }};
+            if (mode === 'DOS source') program.dosSourceName = 'PROG.C';
+            if (mode === 'SmallC') program.compilerTarget = 'i8086-smallc';
+            if (mode === 'custom rebuild') program.rebuild = true;
+            f.editor.setState({libraryProgram: program});
+            const run = f.editor.runLibraryProgram();
+            assert.equal(handoff.isCurrent(), true);
+            await f.editor.chooseEditorMachine('z80');
+            assert.equal(handoff.signal.aborted, true);
+            assert.equal(handoff.isCurrent(), false);
+            assert.equal(f.editor.state.busy, false);
+            f.editor.setState({busy: true, status: 'new work'});
+            if (outcome === 'success') pending.resolve();
+            else pending.reject(new Error('old guest failure'));
+            await run;
+            assert.equal(f.editor.state.busy, true);
+            assert.equal(f.editor.state.status, 'new work');
+        });
+    }
+}
+
+const blinkMachine = {id: 'blink-8086', device: 'i8086', family: '8086', circuit: 'test/circuit.json', label: '8086 · Blink'};
+for (const stage of ['board lookup', 'assembly', 'circuit load']) {
+    test(`switching machines during ASM Blink ${stage} leaves the new route alone`, async () => {
+        const pending = Promise.withResolvers(), entered = Promise.withResolvers();
+        let compiles = 0, loads = 0;
+        const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right', asmFamily: '8086',
+            compile: () => {
+                compiles++;
+                if (stage === 'assembly') { entered.resolve(); return pending.promise; }
+                return finished.i8086;
+            }});
+        f.editor.activeBlinkMachine = () => { entered.resolve(); return pending.promise; };
+        f.editor.prepareBlinkCircuit = (_machine, isCurrent) => {
+            loads++;
+            assert.equal(isCurrent(), true);
+            entered.resolve();
+            return pending.promise;
+        };
+        const run = f.editor.assembleAndRun(stage === 'board lookup' ? undefined : blinkMachine);
+        await entered.promise;
+        await f.editor.chooseEditorMachine('z80');
+        f.editor.setState({busy: true, status: 'new work'});
+        pending.resolve(stage === 'board lookup' ? {machine: blinkMachine} : finished.i8086);
+        await run;
+        assert.equal(compiles, stage === 'board lookup' ? 0 : 1);
+        assert.equal(loads, stage === 'circuit load' ? 1 : 0);
+        assert.equal(f.window.__bwPendingMedia, undefined);
+        assert.equal(f.editor.state.busy, true);
+        assert.equal(f.editor.state.status, 'new work');
+    });
+}
+
+test('a late ASM Blink boot callback cannot affect the new machine', async () => {
+    const f = fixture({device: 'i8086', code: 'hlt', lang: 'asm', dock: 'right'});
+    f.editor.setState({busy: true});
+    const detail = {target: 'i8086'};
+    f.editor.deliverAssembly(detail, {id: 'blink'}, 'Old Blink');
+    await f.editor.chooseEditorMachine('z80');
+    assert.equal(f.window.__bwPendingMedia, undefined);
+    assert.equal(f.editor.state.busy, false);
+    f.editor.setState({busy: true, status: 'new work'});
+    detail.bootCompletion.reject(new Error('old boot failure'));
+    detail.bootCompletion.resolve();
+    assert.equal(f.editor.state.busy, true);
+    assert.equal(f.editor.state.status, 'new work');
+});
+
+test('ASM Blink can deliberately retarget to its chosen machine and acknowledge that boot', async () => {
+    const f = fixture({device: 'z80', code: 'hlt', lang: 'asm', dock: 'right', asmFamily: '8086',
+        compile: async () => finished.i8086});
+    f.editor.prepareBlinkCircuit = async () => ({});
+    await f.editor.assembleAndRun(blinkMachine);
+    const detail = f.window.__bwPendingMedia.detail;
+    assert.equal(detail.codeRoute, f.vm.runtime.bwCodeRunRoute);
+    assert.equal(detail.codeRoute.machine, 'i8086');
+    assert.equal(detail.asmBlink.id, blinkMachine.id);
+    detail.bootCompletion.resolve();
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.editor.state.status, 'Blink running');
+});
+
+test('editing guest source while a run prepares removes its old busy status without launching it', async () => {
+    const f = fixture({device: 'i8086', code: c, dock: 'right'});
+    const pending = Promise.withResolvers();
+    let owned;
+    const program = {text: c, compilerTarget: 'i8086-smallc', language: 'c', run: (_source, options) => {
+        owned = options.isCurrent;
+        return pending.promise;
+    }};
+    f.editor.L.smallCRunHint = 'Preparing';
+    f.editor.setState({libraryProgram: program});
+    const run = f.editor.runLibraryProgram();
+    assert.equal(f.editor.state.status, 'Preparing');
+    f.editor.setState(f.editor.authoredCodeState('c', c.replace('0', '1'), 'i8086'));
+    assert.equal(owned(), false);
+    pending.resolve();
+    await run;
+    assert.equal(f.editor.state.busy, false);
+    assert.equal(f.editor.state.status, '');
+});
