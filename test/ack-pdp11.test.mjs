@@ -138,3 +138,27 @@ test('the PDP-11 production worker boots the staged disk and stops on Abort',
         assert.equal(workers[1].stopped, true);
         assert.equal(sha256(disk), PDP11_IMAGE_SHA256);
     });
+
+test('staging writes direct and indirect data blocks on a copy of the RL02 image', () => {
+    const disk = new Uint8Array(PDP11_IMAGE_BYTES);
+    const view = new DataView(disk.buffer);
+    const root = 1024 + 64, slot = root + 64, directory = 4 * 512;
+    view.setUint16(root + 10, 16, true);
+    disk[root + 13] = 4;
+    view.setUint16(directory, 3, true);
+    disk.set(new TextEncoder().encode('rkunix'), directory + 2);
+    for (let index = 0; index < 10; index++) disk[slot + 13 + index * 3] = 8 + index;
+    disk[slot + 43] = 20;
+    view.setUint16(20 * 512 + 2, 21, true);
+
+    const artifact = new Uint8Array(10 * 512 + 3);
+    artifact.fill(42);
+    artifact.set([7, 1]);
+    const original = sha256(disk);
+    const staged = stagePdp11Program(disk, artifact);
+    assert.deepEqual(staged.subarray(8 * 512, 18 * 512), artifact.subarray(0, 10 * 512));
+    assert.deepEqual(staged.subarray(21 * 512, 21 * 512 + 4), Uint8Array.of(42, 42, 42, 0));
+    assert.equal(new DataView(staged.buffer).getUint16(slot + 10, true), artifact.length);
+    assert.equal(new TextDecoder().decode(staged.subarray(directory + 2, directory + 7)), 'bwrun');
+    assert.equal(sha256(disk), original);
+});
