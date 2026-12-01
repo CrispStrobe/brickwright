@@ -108,6 +108,11 @@ export async function runLinux68k (program, {maxCycles = 20_000_000, maxOutput =
     machine._bw68k_reset(entry, TOP - 12);
     while (status === null && !failure && cycles < maxCycles) {
         const used = machine._bw68k_run(Math.min(100000, maxCycles - cycles));
+        if (used === -2) {
+            const pc = (machine._bw68k_fpu_fault_pc() >>> 0).toString(16).padStart(8, '0');
+            const words = (machine._bw68k_fpu_fault_words() >>> 0).toString(16).padStart(8, '0');
+            throw new Error(`Unsupported 68K floating-point instruction 0x${words.slice(0, 4)} 0x${words.slice(4)} at 0x${pc}.`);
+        }
         if (used < 0) throw new Error('68K CPU accessed unmapped memory.');
         cycles += Math.max(used, 1);
     }

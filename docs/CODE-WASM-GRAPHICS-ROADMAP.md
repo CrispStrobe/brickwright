@@ -323,14 +323,16 @@ for standard and out-of-range descriptors, and denial of file opens.
 Code offers source import and export and one runnable gallery example
 per model, with the same profile for Run and .out download. Keep
 other machine runs gated by their own execution evidence. Fortran and
-Occam now also have CP/M and DOS 8086 profiles with exact output checks
-for their greetings and algorithms. Next qualify Fortran, Occam, and
-Algol 68S on the existing Linux 68K console. Check each supplier
-greeting and algorithm at both optimization levels, plus a fixture
-that requests an unsupported guest syscall. Add the language-specific
-profile and examples after those checks pass. Exercise profile
-selection, compiler cancellation, live Controller output and download
-in Code before counting a route as qualified.
+Occam have CP/M and DOS 8086 profiles with exact greeting and algorithm
+output checks. Both languages and Algol 68S also run on the Linux 68K
+console through the pinned Musashi package. The Algol fixtures require
+the scoped SoftFloat-backed decoder. Start the next batch with
+download-only ELF routes for Fortran, Occam, and Algol 68S on Linux
+i386, MIPS, and PowerPC. Compile fixtures at both optimization levels,
+verify the ELF machine, byte order, and entry point, then download
+the same artifact from Code with remote requests blocked. Add a Run
+profile only when a Brickwright runner executes the fixture and
+provides a Controller transcript for that ABI.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly

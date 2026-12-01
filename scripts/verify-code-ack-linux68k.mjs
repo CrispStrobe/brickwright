@@ -26,8 +26,10 @@ try {
     const action = 'bw-ack-in-app-linux68k-run';
     const run = page.getByTestId(action);
     const ready = () => page.locator('[data-testid="' + action + '"]:enabled').waitFor();
-    for (const [language, label] of [['fortran', 'Fortran'], ['occam', 'Occam']]) {
+    for (const [language, label] of [['fortran', 'Fortran'], ['occam', 'Occam'], ['algol68', 'Algol 68S']]) {
         await selectCodeLanguage(page, label);
+        const transcript = text => language === 'algol68' ?
+            `STARTING ...\n${text}\n\n ... AND YET ANOTHER ALGOL68 PROGRAM RUNS TO COMPLETION\n` : `${text}\n`;
         for (const [title, lesson, output] of [
             ['Greet the console', 'greeting', 'HELLO'], ['Add three squares', 'calculation', '14']
         ]) {
@@ -40,14 +42,14 @@ try {
             await run.click();
             await terminal.filter({hasText: output}).waitFor();
             await ready();
-            assert.equal((await terminal.textContent()).trim(), output);
+            assert.equal(await terminal.textContent(), transcript(output));
             assert.equal(await machine.inputValue(), '');
         }
         await page.getByTestId('bw-code-primary-download-options').selectOption({label: 'ACK .ELF · Linux 68K console'});
         const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('bw-code-primary-download').click()]);
         assert.equal(download.suggestedFilename(), 'ack-linux68k.elf');
         const result = await runLinux68k(await readFile(await download.path()));
-        assert.deepEqual([result.stdout, result.stderr, result.exitCode], ['14\n', '', 0]);
+        assert.deepEqual([result.stdout, result.stderr, result.exitCode], [transcript('14'), '', 0]);
         console.log(label + ': both Controller transcripts and downloaded ELF passed');
     }
 

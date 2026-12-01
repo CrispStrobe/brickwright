@@ -25,9 +25,9 @@ hashes passed consumer verification.
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [merged ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/919090f403c49f2df89ef40c3eafe16fbccf7ced/wasm/targets.json).
-Brickwright has 70 Run pairs, including four generic 8052 routes, four
+Brickwright has 71 Run pairs, including four generic 8052 routes, four
 PDP-11 UNIX V7 routes, and 24 in-app EM console routes. Another 28 pairs are
-download-only, and 50 have no enabled route.
+download-only, and 49 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need Code editor routes and matching execution
 support for Run. BASIC in this table means ACK BASIC.
@@ -40,7 +40,7 @@ support for Run. BASIC in this table means ACK BASIC.
 | `em44` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
 | `emvm` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `linux386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
-| `linux68k` | C, Pascal, Modula-2, BASIC, Fortran, Occam | — | Algol 68S |
+| `linux68k` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
 | `linuxmips` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `linuxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `mcs51` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
@@ -97,22 +97,19 @@ visible macOS WKWebView. A hidden view attached the guest but received
 zero animation frames, so it could not qualify guest execution.
 [Live gate](../scripts/verify-code-ack-retro-frontends.mjs)
 
-The Linux 68K profile runs the Fortran and Occam console lessons in
-Controller and offers a static ELF download. Both upstream Fortran and
-both upstream Occam fixtures passed at both optimization levels. The
-Linux 68K runner uses an integer CPU and a bounded set of console syscalls.
-Chromium verified both Code examples per language, both downloaded
+The Linux 68K profile runs the Fortran, Occam, and Algol 68S console lessons
+in Controller and offers a static ELF download. The upstream greeting and
+runtime fixtures for each language passed at both optimization levels.
+Chromium verified both Code examples per language, the downloaded
 executables, Stop during worker startup, and terminal cleanup after a
 machine change. The unit test also checks that the console refuses open.
 [Live Linux 68K check](../scripts/verify-code-ack-linux68k.mjs)
 
-Fortran programs requiring hardware floating point can use the EM
-console profiles. Algol 68S failed before its first print on an F-line
-opcode (`0xf23c` at guest PC `0x08000dea` in the greeting). The bundled
-Musashi build supports integer instructions. The guest entered the empty
-exception vector and ultimately reported unmapped memory. Leave the
-Linux 68K Algol Run profile gated until a supported floating-point CPU
-configuration executes both Algol fixtures.
+The previously failing Algol F-line opcode `0xf23c` now executes via the
+Musashi fork's scoped FPU decoder. The package source commit is
+`5314281ae0992237bba50e14565e245a744f328a`. The two Algol fixtures passed
+in Node, Chromium, and macOS WKWebView with the same worker API.
+[Musashi package and license manifest](https://github.com/CrispStrobe/Musashi/blob/c455953fc2d0129a2a81fbfc3c2b5284c0ab3ca5/dist/web/manifest.json)
 
 ## Cowgol build targets
 

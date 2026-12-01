@@ -17,7 +17,7 @@ machine loaders and guest emulators.
 | `em44` | Scratch stage profile and EM44 text console in Controller | C, Pascal, Modula-2, ACK BASIC |
 | `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
-| `linux68k` | Static Linux ELF with console output in Controller | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `linux68k` | Static Linux ELF with console output in Controller | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
@@ -147,6 +147,21 @@ node scripts/verify-code-ack-emvm.mjs http://localhost:8601/ em22
 node scripts/verify-code-ack-emvm.mjs http://localhost:8601/ em24
 node scripts/verify-code-ack-emvm.mjs http://localhost:8601/ em44
 ```
+
+## Linux 68K console
+
+Select **Scratch stage**, then **Fortran**, **Occam**, or **Algol 68S** and
+**ACK · Linux 68K console**. **Greet the console** and **Add three squares**
+run in Controller and download as `ack-linux68k.elf`. Stop cancels
+compilation or execution. Changing profiles or machines releases the
+worker and removes the terminal.
+
+The static-ELF runner uses a console subset of the Linux ABI and a scoped
+Motorola floating-point decoder backed by Berkeley SoftFloat Release 3e.
+The decoder executes the instructions used by the tested ACK Algol
+programs, including extended-precision register arithmetic. Unsupported
+FPU encodings report the guest opcode and PC.
+[Musashi source and qualification](https://github.com/CrispStrobe/Musashi/blob/c455953fc2d0129a2a81fbfc3c2b5284c0ab3ca5/wasm/ACK-FPU-QUALIFICATION.md)
 
 ## Other packaged targets
 

@@ -1,5 +1,5 @@
 {
-  "source": "5323493fb42362c5e5f205e39f07488406c99d30",
+  "source": "5314281ae0992237bba50e14565e245a744f328a",
   "toolchain": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.2-git",
   "files": {
     "Emscripten-AUTHORS.txt": {
@@ -15,28 +15,32 @@
       "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
     },
     "NOTICE.txt": {
-      "bytes": 1061,
-      "sha256": "397e09a3319dafc094c36a8626fd2b2ce761c6de3e3458d93cc5fd0a486600d5"
+      "bytes": 1205,
+      "sha256": "c6fc25c0ffddca53bb740fdcf6347a312c7eff710f4acf49573c000786c1c108"
+    },
+    "SoftFloat-3e-LICENSE.txt": {
+      "bytes": 1736,
+      "sha256": "76a12df56676e7113ec3dee7b9d9a8ce5dc2abb77f91949d5c25bf4ba1d4c522"
     },
     "compiler-rt-LICENSE.txt": {
       "bytes": 16708,
       "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
     },
     "linux68k.mjs": {
-      "bytes": 5476,
-      "sha256": "340be2b90ab7f085b405c24a978477eb2be5ac5c816b0781555e39d3a2aafc4e"
+      "bytes": 5833,
+      "sha256": "000de58feb8e00005b3c5c2665eb9ae752d2984e2a09e79809c14e9fbe670b21"
     },
     "llvm-libc-LICENSE.txt": {
       "bytes": 15140,
       "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
     },
     "musashi.mjs": {
-      "bytes": 10322,
-      "sha256": "1c9f4513e9a2a5dc1da750fc0a9a3759f0ba46de704b7fe7eedbb7e13815cfb9"
+      "bytes": 10542,
+      "sha256": "9b32717f9c3b92884db908dd0a4cefc3ef22ada17d83dda2086fead16e780846"
     },
     "musashi.wasm": {
-      "bytes": 352038,
-      "sha256": "717762453252fa2b9da78d2867a44e004f147249126739c048d93153612ac5a0"
+      "bytes": 362673,
+      "sha256": "625857bc1f25f98f708e2dfda318e43d1ac9acf0eb0d20b8bf80a95977481cc6"
     }
   }
 }

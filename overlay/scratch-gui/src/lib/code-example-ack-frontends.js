@@ -8,7 +8,9 @@ const retroFrontendLessons = [{
         fortran: `      PROGRAM HELLO
       WRITE (*, '(A)') 'HELLO'
       END`,
-        occam: "output ! 'H'; 'E'; 'L'; 'L'; 'O'; '*n'"
+        occam: "output ! 'H'; 'E'; 'L'; 'L'; 'O'; '*n'",
+        algol68: `.PR POINT .PR
+.BEGIN PRINT(("HELLO", NEWLINE)) .END`
     }
 }, {
     id: 'retro-console-calculation',
@@ -36,7 +38,13 @@ seq
                 squares ? term
                 total := total + term
     decout(output, total, 0)
-    output ! '*n'`
+    output ! '*n'`,
+        algol68: `.PR POINT .PR
+.BEGIN
+  .LOC .REAL X := 1.0, Y := 2.0, Z := 3.0;
+  .LOC .REAL TOTAL := X * X + Y * Y + Z * Z;
+  PRINT((WHOLE(.ENTIER TOTAL, 0), NEWLINE))
+.END`
     }
 }];
 

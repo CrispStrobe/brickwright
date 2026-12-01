@@ -10474,6 +10474,10 @@ ${document.code}` : document.code;
                             'The ACK Fortran profile uses fixed-form source. Start statements in column 7 and use columns 1–5 for labels.',
                             'ACK-Fortran verwendet das Festformat. Anweisungen beginnen in Spalte 7, Sprungmarken stehen in den Spalten 1–5.'
                         )}</p>}
+                        {this._codeRunRoute?.profile === 'bw-ack-in-app-linux68k-run' && <p>{local(
+                            'Linux 68K runs a static executable and shows console output in Controller. The simulator supports the floating-point instructions used by the ACK console lessons.',
+                            'Linux 68K startet ein statisches Programm und zeigt die Konsolenausgabe in Controller. Der Simulator unterstützt die Gleitkommabefehle der ACK-Konsolenbeispiele.'
+                        )}</p>}
                         {lang === 'c' && <>
                             <p>{local(
                                 'ACK C uses ANSI C (C89/C90). The packaged compiler accepts // comments and void main(void), and defines __ACK and _EM_WSIZE. CP/M uses 16-bit int and pointers. Keep declarations at the start of blocks. The CP/M target rejects long long, and floating-point code can trap at runtime.',

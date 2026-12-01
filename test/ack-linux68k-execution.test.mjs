@@ -17,7 +17,8 @@ const programs = {
 test('Musashi package verifies against the fork manifest', async () => {
     const base = new URL('../overlay/scratch-gui/static/musashi/', import.meta.url);
     const manifest = JSON.parse(await readFile(new URL('manifest.json', base)));
-    assert.match(manifest.source, /^[a-f0-9]{40}$/);
+    assert.equal(manifest.source, '5314281ae0992237bba50e14565e245a744f328a');
+    assert.ok(manifest.files['SoftFloat-3e-LICENSE.txt']);
     for (const [file, info] of Object.entries(manifest.files)) {
         const bytes = await readFile(new URL(file, base));
         assert.equal(bytes.length, info.bytes, file);
@@ -25,7 +26,7 @@ test('Musashi package verifies against the fork manifest', async () => {
     }
 });
 
-for (const language of ['fortran', 'occam']) {
+for (const language of ['fortran', 'occam', 'algol68']) {
     test(`${language} Linux 68K gallery runs both lessons at both optimization levels`, async () => {
         const route = ackInAppRoutes(language).find(item => item.platform === 'linux68k');
         const lessons = examples.filter(item => item.language === language && item.routes.includes('ack:linux68k'));
@@ -37,9 +38,10 @@ for (const language of ['fortran', 'occam']) {
             for (const optimize of [0, 1]) {
                 const bytes = await compileAck(lesson.source.trimEnd(), route, {loadCompiler, optimize});
                 const {stdout, stderr, exitCode} = await runLinux68k(bytes);
-                assert.deepEqual({stdout, stderr, exitCode}, {
-                    stdout: lesson.id.endsWith('-greeting') ? 'HELLO\n' : '14\n', stderr: '', exitCode: 0
-                });
+                const text = lesson.id.endsWith('-greeting') ? 'HELLO\n' : '14\n';
+                assert.deepEqual({stdout, stderr, exitCode}, {stderr: '', exitCode: 0,
+                    stdout: language === 'algol68' ?
+                        `STARTING ...\n${text}\n ... AND YET ANOTHER ALGOL68 PROGRAM RUNS TO COMPLETION\n` : text});
             }
         }
     });
