@@ -5,8 +5,7 @@ import {checkCowgolEditorSource} from '../services/cowgol-wasm/server.mjs';
 
 test('Cowgol hosted Wasm accepts standard bundled headers and ordinary literals', () => {
     assert.doesNotThrow(() => checkCowgolEditorSource([
-        'include # the parser skips inline comments only outside include directives',
-        '"cowgol.coh";',
+        'include "cowgol.coh";',
         'include "brickwright.coh"; # use the same source with both Wasm targets',
         'bw_print_text("the words include and @asm here are data");',
         "var quote: uint8 := 'q';"

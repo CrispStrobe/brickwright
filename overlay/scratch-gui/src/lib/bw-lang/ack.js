@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
+import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
@@ -37,7 +37,7 @@ const enabled = new Set(profiles.split(',').map(key => key.trim()));
 
 export const isAckSourceLanguage = lang => Object.hasOwn(ACK_SOURCE_LANGUAGES, lang);
 
-export const ackArtifactFormat = route => ACK_PLATFORMS[route.platform]?.format;
+export const ackArtifactFormat = route => route.exportOnly ? route.format : ACK_PLATFORMS[route.platform]?.format;
 
 export const ackActionPrefix = (route, device) => {
     if (!device) return `bw-ack-in-app-${route.platform}`;
@@ -55,6 +55,40 @@ const ackRoutesFor = (lang, device = null) => {
 export const ackRouteFor = (lang, device, platform) => device ?
     (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) :
     (platform ? ackRoutesFor(lang).find(route => route.device === null && route.platform === platform) || null : null);
+
+// These are build outputs for targets without a Brickwright Run adapter.
+const exportFormats = Object.freeze({
+    em22: 'out', emvm: 'out', linux386: 'elf', linuxmips: 'elf', linuxppc: 'elf', mcs51: 'ihx',
+    minix68k: 'out', osx386: 'macho', osxppc: 'macho', pdpv7: 'out', rpi: 'bin'
+});
+
+export const ackArtifactExportRoutes = lang => {
+    const meta = metaFor(lang);
+    if (!meta) return [];
+    return Object.entries(exportFormats).flatMap(([platform, format]) => {
+        const profile = ackWasmArtifactProfiles[platform];
+        return profile && ackWasmLanguagesByTarget[platform]?.includes(meta.language) ? [{
+            lang, language: meta.language, platform, device: null, format, label: profile.label,
+            compilerSuffix: profile.extension.slice(1), maxBytes: profile.maxBytes, exportOnly: true
+        }] : [];
+    });
+};
+
+function checkExportArtifact (route, bytes) {
+    const starts = (...signature) => signature.every((value, index) => bytes[index] === value);
+    const valid = {
+        em22: () => starts(0xad, 0x0e), emvm: () => starts(0xad, 0x0e),
+        linux386: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 1) && bytes[18] === 3 && bytes[19] === 0,
+        linuxmips: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 1) && bytes[18] === 8 && bytes[19] === 0,
+        linuxppc: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 2) && bytes[18] === 0 && bytes[19] === 20,
+        mcs51: () => /^:[0-9A-Fa-f]+/.test(new TextDecoder().decode(bytes)) &&
+            new TextDecoder().decode(bytes.subarray(-32)).trimEnd().endsWith(':00000001FF'),
+        minix68k: () => starts(4, 16, 3, 1), osx386: () => starts(0xce, 0xfa, 0xed, 0xfe, 7, 0, 0, 0),
+        osxppc: () => starts(0xfe, 0xed, 0xfa, 0xce, 0, 0, 0, 18),
+        pdpv7: () => starts(7, 1), rpi: () => bytes.length % 4 === 0
+    };
+    if (bytes.length < 20 || !valid[route.platform]()) throw new Error(`ACK returned an invalid ${route.label} artifact.`);
+}
 
 export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&
     metaFor(route.lang)?.language === route.language;
@@ -83,8 +117,10 @@ const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('sta
     globalThis.document?.baseURI || globalThis.location?.href).href);
 
 export async function compileAck (source, route, options = {}) {
-    const {fetcher = globalThis.fetch, url = endpoint, signal, loadCompiler = loadPackagedCompiler} = options;
-    const expected = route && ackRouteFor(route.lang, route.device, route.platform);
+    const {fetcher = globalThis.fetch, url = endpoint, signal, loadCompiler = loadPackagedCompiler, optimize = 1} = options;
+    const expected = route && (route.exportOnly ?
+        ackArtifactExportRoutes(route.lang).find(candidate => candidate.platform === route.platform) :
+        ackRouteFor(route.lang, route.device, route.platform));
     if (!expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
@@ -92,7 +128,7 @@ export async function compileAck (source, route, options = {}) {
     const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     const format = ackArtifactFormat(expected);
-    const limit = {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, elf: 1024 * 1024, ihx: 256 * 1024}[format];
+    const limit = expected.maxBytes || {bin: 0x8000, com: 0xff00, img: 0x10000, exe: 256 * 1024, elf: 1024 * 1024, ihx: 256 * 1024}[format];
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
@@ -101,12 +137,16 @@ export async function compileAck (source, route, options = {}) {
             const entry = `main.${metaFor(expected.lang).suffix}`;
             const output = `program.${expected.compilerSuffix || format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
-                output, optimize: 1, ...(ackWasmSupportsTargets && {target: platform})}, {signal});
+                output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal});
             const {artifact} = result;
             if (result.language !== language || result.filename !== output ||
                 (ackWasmSupportsTargets && result.target !== platform) ||
                 !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
+            }
+            if (expected.exportOnly) {
+                checkExportArtifact(expected, artifact);
+                return artifact;
             }
             if (format === 'img' && (artifact.length < 512 || artifact[510] !== 0x55 || artifact[511] !== 0xaa)) {
                 throw new Error('ACK returned a floppy without a valid boot sector.');

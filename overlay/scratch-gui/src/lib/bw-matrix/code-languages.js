@@ -1,5 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
-import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {asmRouteFor, asmTargetForDevice, cRouteFor} from '../bw-asm/assemble-route.js';
@@ -11,7 +11,7 @@ import {pythonCodeProfiles} from '../python-code-profiles.js';
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
 
 import {cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS} from '../bw-lang/cowgol-wasm-application.js';
-import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, CRISPBASIC_WASM_TARGETS,
+import {crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable, crispBasicWasmRunLabel, CRISPBASIC_WASM_TARGETS,
     CRISPBASIC_WASM_RUNS} from '../crispbasic-wasm-build.js';
 
 export const elksBasicProfile = {id: 'elks-basic', device: 'i8086', dialect: 'elks', standalone: true};
@@ -103,15 +103,19 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     if (!device && crispBasicWasmBuildAvailable()) {
         for (const id of CRISPBASIC_WASM_TARGETS) rows.push(run(id, `CrispBASIC · ${id}`, 'export'));
         for (const route of CRISPBASIC_WASM_RUNS) {
-            rows.push(run(route.id, route.label, 'browser', Boolean(crispBasicWasmRunAvailable())));
+            rows.push(run(route.id, crispBasicWasmRunLabel(route), 'browser', crispBasicWasmRunAvailable(route)));
         }
     }
     return rows;
 };
 
-const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
-    .filter(route => !route.guest || remoteImages)
-    .map(route => run(`ack:${route.platform}`, ackProfileLabel(route)));
+const ackRows = ({language, device, remoteImages}) => [
+    ...(device ? ackAvailableRoutes(language, device) : ackInAppRoutes(language))
+        .filter(route => !route.guest || remoteImages)
+        .map(route => run(`ack:${route.platform}`, ackProfileLabel(route))),
+    ...(!device ? ackArtifactExportRoutes(language).map(route =>
+        run(`ack-export:${route.platform}`, `ACK ${route.label} · .${route.format}`, 'export')) : [])
+];
 
 const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;

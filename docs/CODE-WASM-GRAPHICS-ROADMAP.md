@@ -171,7 +171,10 @@ and CPCBasic smoke tests green.
 [CrispBASIC Wasm compiler service](../services/crispbasic-wasm/README.md)
 builds edited source to WASI or Brickwright I/O. The SDL profile can run the
 WASI result in Controller Widgets and download the same bytes. Work still
-open includes a bundled compiler and qualification in the target WebViews.
+open includes a bundled compiler and full live SDL in the target WebViews.
+The macOS custom-scheme WebView has a separate completed-output VDU preview
+for WASI applications. It runs the same built Wasm in a worker and shows its
+captured bytes in Controller Widgets.
 The first GPIO binding uses the existing Circuit clock lease and requires an
 Arduino Uno circuit. The run menu qualifies button input on D2 and LED
 output on D13 in the production Chromium bundle. Stop and target changes
@@ -274,6 +277,13 @@ missing-media controls. Test Code Run/Stop/Download and offline claims with
 the actual payload. Count software simulation and physical execution separately.
 
 ## BWX-6 · ACK 148-pair intake and Wasm feasibility
+
+**First expanded Download batch.** The current packaged compiler now exposes
+42 additional language/target pairs across 11 targets under Download while
+Scratch stage is selected. Their output formats were checked at -O0 and
+-O1. The production Chromium test downloaded all 42 with no remote requests.
+The [next-batch inventory](code-target-qualification-20261201.md) maps all
+148 ACK candidates and 23 Cowgol build targets to current status.
 
 **6a, consume #68 after reconciliation.** Keep its exact catalog at
 `wasm/targets.json` as the candidate inventory. Tie every candidate to compiler

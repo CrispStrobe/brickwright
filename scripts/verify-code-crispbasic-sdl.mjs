@@ -263,6 +263,29 @@ try {
         throw new Error(await portable.locator('body').innerText(), {cause: error});
     });
     assert.equal(context.pages().length, 2);
+    if (compiler) {
+        await typeIntoEditor(portable, 'MODE 1\nGCOL 0,4\nMOVE 0,0\nDRAW 640,512\nEND');
+        const runOptions = portable.getByTestId('bw-code-primary-run-options');
+        await runOptions.selectOption('bw-crispbasic-wasm-build-run');
+        const wasm = portable.getByTestId('bw-crispbasic-wasm-build-run');
+        assert.equal((await runOptions.locator('option[value="bw-crispbasic-wasm-build-run"]').textContent()).trim(),
+            'Build Wasm and show VDU output');
+        const [response] = await Promise.all([
+            portable.waitForResponse(item => item.url() === compiler && item.request().method() === 'POST'),
+            wasm.click()
+        ]);
+        if (!response.ok()) throw new Error(await response.text().catch(() => response.statusText()));
+        await portable.waitForFunction(() => {
+            const canvas = document.querySelector('[data-testid="bw-controller-code-display"] canvas');
+            if (!canvas) return false;
+            const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+            return pixels.some((channel, index) => index % 4 === 2 && channel === 255 &&
+                pixels[index - 1] === 0 && pixels[index - 2] === 0);
+        });
+        await portable.locator('[data-testid="bw-crispbasic-wasm-build-run"]:enabled').waitFor();
+        assert.equal(await runOptions.locator('option[value="bw-crispbasic-wasm-circuit"]').count(), 0);
+        console.log('The non-isolated host built real Wasm and replayed its VDU bytes in Controller Widgets.');
+    }
     await portable.getByTestId('bw-basic-profile').selectOption('cpcbasic');
     await preview.waitFor({state: 'detached'});
     console.log('The non-isolated host rendered BBC BASIC VDU graphics in Controller Widgets.');

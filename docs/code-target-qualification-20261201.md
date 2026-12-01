@@ -1,0 +1,84 @@
+# Code target qualification, 1 December 2026
+
+The current Brickwright compiler package is ACK
+`445e667d9b64f3eed144818a7217542dcf7f5f1b`. It now supplies 42 additional
+download routes across 11 targets. These builds do not need a compiler
+service. All 42 emitted target artifacts at both -O0 and -O1 through the
+packaged compiler and passed the format gates. See
+[the artifact tests](../test/ack-build-artifacts.test.mjs).
+
+## ACK candidates
+
+The candidate inventory contains 148 pairs across 23 targets from the
+[ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/dcd315fa89833e6e5ff27c50e789e87a4f137667/wasm/targets.json).
+Brickwright has 32 existing Run pairs, 42 newly checked Download pairs
+and 74 candidates without an enabled route. The remaining candidates need
+the wider compiler package, matching execution support, or both. BASIC in
+this table means ACK BASIC.
+
+| Compiler target | Run profiles | Download profiles added | Other candidates |
+| --- | --- | --- | --- |
+| `cpm` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+| `em22` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `em24` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
+| `em44` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
+| `emvm` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `linux386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `linux68k` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
+| `linuxmips` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `linuxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `mcs51` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `minix68k` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `msdos386` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
+| `msdos86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+| `osx386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `osxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `pc86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+| `pdpv7` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `rpi` | — | C, BASIC | Pascal, Modula-2, Fortran, Occam |
+| `stc12` | C, Pascal | — | Modula-2, BASIC, Fortran, Occam |
+| `stc15` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+| `stc15w` | C | — | Pascal, Modula-2, BASIC, Fortran, Occam |
+| `stc89` | C | — | Pascal, Modula-2, BASIC, Fortran, Occam |
+| `z80bench` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+
+For the next Run batch, use the generic 8052 board with 32 KiB XDATA for
+`mcs51`. Bind the Code firmware action to a dedicated compatible board,
+check exact UART output for the four packaged frontends, and verify
+stop, reset, and wrong-board refusal. For PDP-11 V7, integrate the
+Open SIMH guest runner and media before offering Run for the three
+previously checked languages. Keep BASIC pending until the guest
+failure is fixed. For EM22 and EMVM, integrate the matching interpreter
+and compare console bytes and traps with the supplier oracle. For
+additional frontends, rerun the documented per-pair gates against the exact
+#68 successor package.
+
+## Cowgol build targets
+
+The [Cowgol main catalog](https://github.com/CrispStrobe/cowgol/blob/f140190f84062ab074ce036d55dd4f0ba8db9996/doc/brickwright-targets.json)
+enumerates 23 build targets. This checkpoint qualifies two new console
+routes. The in-app WASI and Brickwright builds start with the source in
+Code, run in a worker and offer the produced binary for download.
+
+| Target IDs | Brickwright status |
+| --- | --- |
+| `wasm32-wasi`, `wasm32-brickwright` | Console Run and Download tested. Requires the configured compiler. The Brickwright host supports print callbacks. |
+| `cpm8080`, `cpmz80` | Existing offline compiler and CP/M runtime. The updated supplier assembler/toolchain bundle still needs a consumer intake. |
+| `arduino-uno`, `arduino-nano`, `atmega168p`, `eater6502`, `riscv32`, `msdos` | Existing machine routes with a configured compiler. Requalify against the main pin before changing their build endpoints or claims. |
+| `cgen-host`, `cgen-console`, `wasm-tools` | Supplier build tools and C entry points. Need a standalone export or runtime contract before adding Code actions. |
+| `arduino-mega`, `rp2040-sram`, `microbit-v2`, `esp8266`, `stm32`, `pybadge`, `esp32`, `esp32-c3`, `esp32-s3`, `stc89c52rc` | Candidate firmware routes. Each needs its pinned driver, exact device loader, positive console or digital I/O evidence, and negative format checks. |
+
+## Upstream identities checked
+
+| Repository | Observed ref |
+| --- | --- |
+| ACK main | `ce51d6d67f7ae8f6577af817225016843c495955` |
+| ACK #68 candidate | `dcd315fa89833e6e5ff27c50e789e87a4f137667` |
+| Cowgol main | `f140190f84062ab074ce036d55dd4f0ba8db9996` |
+| CrispBASIC main | `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` |
+| bw-board master | `ac2ebc328e238042ae110229eab4a1dbcac4400c` |
+| bw-circuit-ui master | `a1f737d362e90371f43415544d0c44de6038e01c` |
+
+The ACK and board runtime pins remain the previously qualified packages.
+Cowgol's direct application compiler uses the main SHA above. The
+validated packaged Cowgol host was byte-identical to that main.

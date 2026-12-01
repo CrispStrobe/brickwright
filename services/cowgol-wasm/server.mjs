@@ -72,7 +72,9 @@ export function cowgolBuildFromCheckout (checkout) {
             } catch (error) {
                 const diagnostic = error.message.split('\n').find(line =>
                     line.includes('editor.cow') && /(?:error|editor\.cow[:(]\d)/i.test(line));
-                if (!signal.aborted && diagnostic) throw new SourceError(diagnostic.replaceAll(input, 'editor.cow'));
+                if (!signal.aborted && diagnostic) {
+                    throw new SourceError(diagnostic.slice(diagnostic.indexOf('editor.cow')));
+                }
                 throw error;
             }
             if ((await stat(output)).size > artifactLimit) throw new Error('Artifact exceeds the Wasm build size limit.');

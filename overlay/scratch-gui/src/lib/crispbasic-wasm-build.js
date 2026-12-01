@@ -5,13 +5,20 @@ import {buildWasmArtifact, compilerURL} from './wasm-artifact-build.js';
 export const CRISPBASIC_WASM_TARGETS = ['wasm32-wasi', 'wasm32-brickwright'];
 export const CRISPBASIC_WASM_RUNS = Object.freeze([
     {target: 'wasm32-wasi', id: 'bw-crispbasic-wasm-build-run', label: 'Build Wasm and run in SDL',
-        german: 'Wasm bauen und in SDL ausführen'},
+        german: 'Wasm bauen und in SDL ausführen',
+        portable: {label: 'Build Wasm and show VDU output', german: 'Wasm bauen und VDU-Ausgabe anzeigen'}},
     {target: 'wasm32-brickwright', id: 'bw-crispbasic-wasm-circuit', label: 'Build Wasm and run on Arduino Uno circuit',
         german: 'Wasm auf Arduino-Uno-Schaltung ausführen'}
 ]);
 
-export const crispBasicWasmRunAvailable = () => crispBasicWasmBuildAvailable() &&
-    globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
+export const crispBasicFullSdlAvailable = () =>
+    Boolean(globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function');
+
+export const crispBasicWasmRunAvailable = route => crispBasicWasmBuildAvailable() &&
+    (Boolean(route?.portable) || crispBasicFullSdlAvailable());
+
+export const crispBasicWasmRunLabel = (route, german) =>
+    (route.portable && !crispBasicFullSdlAvailable() ? route.portable : route)[german ? 'german' : 'label'];
 
 let endpoint;
 try { endpoint = process.env.BW_CRISPBASIC_WASM_ENDPOINT; } catch { /* No compiler configured. */ }

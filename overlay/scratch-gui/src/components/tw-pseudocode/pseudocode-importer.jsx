@@ -52,7 +52,7 @@ import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
-import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {buildCowgolApplication, cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS}
     from '../../lib/bw-lang/cowgol-wasm-application.js';
@@ -124,7 +124,8 @@ import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
 import {createCrispBasicCircuitSession} from '../../lib/crispbasic-circuit-session.js';
 import {resolveCrispBasicPinMap} from '../../lib/crispbasic-board-host.js';
-import {buildCrispBasicWasm, crispBasicWasmBuildAvailable, crispBasicWasmRunAvailable,
+import {buildCrispBasicWasm, crispBasicFullSdlAvailable, crispBasicWasmBuildAvailable,
+    crispBasicWasmRunAvailable, crispBasicWasmRunLabel,
     CRISPBASIC_WASM_RUNS, CRISPBASIC_WASM_TARGETS} from '../../lib/crispbasic-wasm-build.js';
 import {
     JAVASCRIPT_WORKER_SOURCE, createCowgolWasmWorkerSource, createCpcBasicWorkerSource, createPythonWorkerSource
@@ -7430,9 +7431,11 @@ ${pseudo}`;
         const {lang} = this.state;
         const device = this.codeDevice();
         const source = this.activeCode();
-        if ((device && device !== compilerDevice) || !ackRouteAvailable(lang, compilerDevice, platform) ||
-            this.state.busy || this.state.running || !source.trim()) return;
-        const route = ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform);
+        if ((device && device !== compilerDevice) || this.state.busy || this.state.running || !source.trim()) return;
+        const route = ackRouteAvailable(lang, compilerDevice, platform) ?
+            ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform) :
+            download && !device && !compilerDevice && ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform);
+        if (!route) return;
         const selection = this._codeRunRoute;
         const build = new AbortController();
         this._libraryBuild = build;
@@ -8213,9 +8216,10 @@ ${document.code}` : document.code;
 
     runCrispBasicSdl (code, compiled = false, artifact = null) {
         this.disposeCodeRun();
-        if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
+        if (!crispBasicFullSdlAvailable()) {
+            if (compiled && artifact) return this.runCompiledCrispBasicVdu(artifact);
             if (compiled) {
-                this.setState({status: this.L.stError('Compiled SDL needs an isolated Controller host.')});
+                this.setState({status: this.L.stError('Full SDL needs an isolated Controller host.')});
                 return;
             }
             const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
@@ -8251,6 +8255,51 @@ ${document.code}` : document.code;
                 basicDiagnostic: null, status: '', codeRunLabel: this.basicProfileLabel('crispbasic-sdl')});
         } catch (error) {
             this.setState({status: this.L.stError(error.message)});
+        }
+    }
+
+    async runCompiledCrispBasicVdu (artifact) {
+        const run = {};
+        const abort = new AbortController();
+        const display = window.bwMountCodeDisplay?.({vdu: true, output: ''});
+        if (!display) {
+            this.setState({status: this.L.stError('The Controller display is unavailable.')});
+            return;
+        }
+        this._crispSdlRun = run;
+        this._crispSdlDisplay = {
+            stop: () => abort.abort(),
+            dispose: () => {
+                abort.abort();
+                display.close();
+            }
+        };
+        const owns = () => this._crispSdlRun === run && !this._unmounted;
+        this.setState({running: true, codeSessionRunning: true, output: null, status: 'Running compiled BASIC…',
+            codeRunLabel: 'CrispBASIC Wasm · VDU'});
+        let application, status;
+        try {
+            const url = new URL('static/crispbasic-sdl/compiled-wasm-session.mjs', document.baseURI).href;
+            const {createCompiledWasmSession} = await import(/* webpackIgnore: true */ url);
+            abort.signal.throwIfAborted();
+            application = createCompiledWasmSession({timeoutMs: 30000, maxOutputBytes: 1024 * 1024});
+            const result = await application.run(artifact, {signal: abort.signal});
+            if (owns()) {
+                let output = '';
+                for (let offset = 0; offset < result.stdout.length; offset += 16384) {
+                    output += String.fromCharCode(...result.stdout.subarray(offset, offset + 16384));
+                }
+                display.update({output});
+            }
+            status = this.L.basicCrispCompleted(result.exitCode);
+        } catch (error) {
+            status = abort.signal.aborted ? this.L.codeStopped : this.L.stError(error.message);
+        } finally {
+            await application?.dispose();
+            if (owns()) {
+                this._crispSdlRun = null;
+                this.setState({running: false, codeSessionRunning: false, codeRunLabel: '', status});
+            }
         }
     }
 
@@ -9909,8 +9958,8 @@ ${document.code}` : document.code;
                             'Ein Profil legt den Quelldialekt, den Interpreter oder Compiler und die Laufzeitumgebung fest. Ein Exportprofil erzeugt Quellcode für einen separaten Build.'
                         )}</p>
                         {['c', 'pascal', 'modula2', 'ack-basic'].includes(lang) && <p>{local(
-                            'The packaged ACK compiler runs in the app as WASM and produces Intel 8080 CP/M .COM files. The DOS 8086 and Z80 bench ROM profiles use the hosted compiler when configured.',
-                            'Der mitgelieferte ACK-Compiler läuft als WASM in der App und erzeugt Intel-8080-CP/M-Dateien (.COM). Die Profile für DOS 8086 und Z80-ROM verwenden den Compiler-Dienst, wenn er konfiguriert ist.'
+                            'The packaged ACK compiler runs in the app as Wasm. Run uses the listed guest or simulator, such as CP/M, DOS or the Z80 ROM bench. Download also offers artifacts for platforms with their own runtime.',
+                            'Der mitgelieferte ACK-Compiler läuft als Wasm in der App. Ausführen nutzt den gewählten Simulator oder das Gastsystem, etwa CP/M, DOS oder den Z80-ROM-Prüfstand. Downloads umfassen auch Artefakte für Plattformen mit eigener Laufzeitumgebung.'
                         )}</p>}
                         {lang === 'c' && <>
                             <p>{local(
@@ -10774,11 +10823,11 @@ ${document.code}` : document.code;
                         {this.standaloneBasicProfile()?.id === 'crispbasic-sdl' && crispBasicWasmBuildAvailable() &&
                             this.activeCode().trim() &&
                             <>
-                                {crispBasicWasmRunAvailable() && CRISPBASIC_WASM_RUNS.map(route => (
+                                {CRISPBASIC_WASM_RUNS.filter(crispBasicWasmRunAvailable).map(route => (
                                     <button key={route.id} type="button" data-code-action="run" data-code-explicit-run
                                         data-testid={route.id} style={actionBtn} disabled={this.state.busy || this.state.running}
                                         onClick={() => this.buildEditorCrispBasicWasm(route.target, false)}>
-                                        {german ? route.german : route.label}
+                                        {crispBasicWasmRunLabel(route, german)}
                                     </button>
                                 ))}
                                 {CRISPBASIC_WASM_TARGETS.map(target => (
@@ -10863,6 +10912,13 @@ ${document.code}` : document.code;
                                 </button>
                             </React.Fragment>;
                         })}
+                        {!codeDevice && ackArtifactExportRoutes(this.state.lang).map(route => (
+                            <button key={route.platform} type="button" data-code-action="download"
+                                data-testid={`bw-ack-export-${route.platform}`} style={actionBtn}
+                                disabled={compilerActionDisabled} onClick={() => this.runAck(true, null, route.platform)}>
+                                ACK .{route.format.toUpperCase()} · {route.label}
+                            </button>
+                        ))}
                         {this.state.lang === 'cowgol' && !codeDevice && cowgolWasmBuildAvailable() &&
                             COWGOL_APPLICATION_RUNS.map(route => (
                                 <React.Fragment key={route.id}>

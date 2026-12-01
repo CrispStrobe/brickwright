@@ -33,6 +33,13 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 
 ## Other packaged targets
 
+Under Scratch stage, Code can now download supported artifacts for
+`em22`, `emvm`, `linux386`, `linuxmips`, `linuxppc`, `mcs51`,
+`minix68k`, `osx386`, `osxppc`, `pdpv7`, and `rpi`. The builds and
+their app routes are documented in the
+[expanded qualification inventory](code-target-qualification-20261201.md).
+The table below gives the remaining runtime requirements.
+
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
 | `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |

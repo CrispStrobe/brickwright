@@ -2,7 +2,9 @@
 
 The CrispBASIC SDL profile can build the active BASIC source into a
 `.wasm` file. The Run menu builds the WASI target and renders it in
-Controller Widgets. The Download menu offers WASI and Brickwright I/O
+Controller Widgets. Hosts with cross-origin isolation use live SDL. Other
+hosts, including the macOS Tauri custom scheme, offer a VDU preview of the
+Wasm program's completed output. The Download menu offers WASI and Brickwright I/O
 artifacts. An unchanged WASI program downloads the artifact already built
 for the widget.
 
@@ -21,9 +23,9 @@ Set `BW_CRISPBASIC_WASM_ENDPOINT=http://127.0.0.1:18751/compile` when
 building the GUI and serve Brickwright from the origin in the service's
 allowlist. The build actions appear when the distribution permits remote
 toolchains and has a compiler URL. They send the editor source and
-selected target to that URL. Running the Wasm in Controller Widgets
-requires the same cross-origin isolation as opening an existing Wasm
-file. Downloads also work from a GUI without isolation.
+selected target to that URL. Live SDL, opening an existing Wasm SDL
+file, and running with a circuit require cross-origin isolation. The VDU
+preview runs draw-only and console listings without isolation.
 
 The service binds to loopback by default. A deployment needs a trusted
 HTTPS endpoint, an exact UI origin allowlist, and a private build process
