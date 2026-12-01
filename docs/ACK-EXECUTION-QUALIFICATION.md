@@ -15,8 +15,9 @@ machine loaders and guest emulators.
 | `em22` | Scratch stage profile and EM22 text console in Controller | C, Pascal, Modula-2, ACK BASIC |
 | `em24` | Scratch stage profile and EM24 text console in Controller | C, Pascal, Modula-2, ACK BASIC |
 | `em44` | Scratch stage profile and EM44 text console in Controller | C, Pascal, Modula-2, ACK BASIC |
-| `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC |
-| `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC |
+| `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `linux68k` | Static Linux ELF with console output in Controller | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
@@ -158,7 +159,7 @@ The table below gives the remaining runtime requirements.
 
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
-| `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
+| `linux386`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |

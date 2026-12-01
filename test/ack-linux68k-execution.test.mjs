@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {ackInAppRoutes, ackRouteAvailable, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runLinux68k} from '../overlay/scratch-gui/static/musashi/linux68k.mjs';
+import examples from '../overlay/scratch-gui/src/lib/code-example-ack-frontends.js';
 
 const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
 const programs = {
@@ -22,6 +23,40 @@ test('Musashi package verifies against the fork manifest', async () => {
         assert.equal(bytes.length, info.bytes, file);
         assert.equal(createHash('sha256').update(bytes).digest('hex'), info.sha256, file);
     }
+});
+
+for (const language of ['fortran', 'occam']) {
+    test(`${language} Linux 68K gallery runs both lessons at both optimization levels`, async () => {
+        const route = ackInAppRoutes(language).find(item => item.platform === 'linux68k');
+        const lessons = examples.filter(item => item.language === language && item.routes.includes('ack:linux68k'));
+        assert.equal(lessons.length, 2);
+        assert.equal(ackRouteAvailable(language, 'i8086', 'linux68k'), false);
+        for (const lesson of lessons) {
+            assert.equal(lesson.machine, null);
+            assert.equal(lesson.runProfile, 'bw-ack-in-app-linux68k-run');
+            for (const optimize of [0, 1]) {
+                const bytes = await compileAck(lesson.source.trimEnd(), route, {loadCompiler, optimize});
+                const {stdout, stderr, exitCode} = await runLinux68k(bytes);
+                assert.deepEqual({stdout, stderr, exitCode}, {
+                    stdout: lesson.id.endsWith('-greeting') ? 'HELLO\n' : '14\n', stderr: '', exitCode: 0
+                });
+            }
+        }
+    });
+}
+
+test('Linux 68K guest cannot open files through the console runner', async () => {
+    const route = ackInAppRoutes('c').find(item => item.platform === 'linux68k');
+    const source = `#include <fcntl.h>
+#include <stdio.h>
+int main(void) {
+    if (open("guest-test.txt", O_RDONLY) != -1) return 7;
+    puts("guest open denied");
+    return 0;
+}`;
+    const bytes = await compileAck(source, route, {loadCompiler});
+    const {stdout, stderr, exitCode} = await runLinux68k(bytes);
+    assert.deepEqual({stdout, stderr, exitCode}, {stdout: 'guest open denied\n', stderr: '', exitCode: 0});
 });
 
 test('each ACK Linux 68K profile compiles and executes with the packaged tools', async t => {

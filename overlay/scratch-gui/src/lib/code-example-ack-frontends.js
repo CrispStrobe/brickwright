@@ -41,8 +41,9 @@ seq
 }];
 
 export default retroFrontendLessons.flatMap(({id, title, programs}) => Object.entries(programs)
-    .flatMap(([language, source]) => ackInAppRoutes(language).filter(route => ['cpm', 'msdos86'].includes(route.platform) && ackUsesPackagedCompiler(route))
-        .flatMap(route => [null, route.device].map(machine => ({
+    .flatMap(([language, source]) => ackInAppRoutes(language)
+        .filter(route => ['cpm', 'msdos86', 'linux68k'].includes(route.platform) && ackUsesPackagedCompiler(route))
+        .flatMap(route => (route.device ? [null, route.device] : [null]).map(machine => ({
             id: `${language}-ack-${machine || 'in-app'}-${route.platform}-${id}`,
             title, language, machine, source: source + '\n', kind: machine ? 'simulator' : 'stage',
             routes: [`ack:${route.platform}`], routeLabel: route.label, runProfile: `${ackActionPrefix(route, machine)}-run`

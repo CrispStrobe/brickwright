@@ -53,7 +53,7 @@ import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
-import {PDP11_DEVICE, PDP11_KIT_URL, PDP11_LABEL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
+import {PDP11_DEVICE, PDP11_KIT_URL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
 import {ackEmConsoleLabel, runAckFullEmWorker, runAckEmvmWorker} from '../../lib/bw-lang/ack-emvm.js';
 import {runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {ACK_SOURCE_LANGUAGES, isAckFullEm, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
@@ -7821,7 +7821,8 @@ ${pseudo}`;
                 'Load unix_v7_rl.dsk with the UNIX V7 disk button before running.'});
             return;
         }
-        const consoleRun = !download && (['mcs51', 'emvm'].includes(route.platform) || isAckFullEm(route.platform) || pdp11);
+        const consoleRun = !download && (['mcs51', 'emvm', 'linux68k'].includes(route.platform) ||
+            isAckFullEm(route.platform) || pdp11);
         if (consoleRun) this.disposeCodeRun();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
@@ -7851,14 +7852,7 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (job) {
-                await this.runAckConsole(job, image, current, route.platform);
-            } else if (route.platform === 'linux68k') {
-                const {runLinux68kWorker} = await import('../../lib/bw-lang/musashi.js');
-                if (!current()) return;
-                const result = await runLinux68kWorker(image, {signal: build.signal});
-                if (!current()) return;
-                this.setState({output: result.stdout + result.stderr || this.L.codeNoOutput});
-                if (result.exitCode !== 0) throw new Error(`Linux 68K exited with status ${result.exitCode}.`);
+                await this.runAckConsole(job, image, current, route);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
                 const {downloadAckFreedosGuest} = await import('../../lib/bw-lang/ack-freedos.js');
@@ -7883,14 +7877,14 @@ ${pseudo}`;
         }
     }
 
-    async runAckConsole (job, image, current, platform) {
+    async runAckConsole (job, image, current, {platform, label}) {
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
         setCircuitView({fullWidth: false, dock: 'controller'});
         job.unmirror = window.bwMirrorMachineTerminal?.({
-            title: platform === 'pdpv7' ? PDP11_LABEL : platform === 'mcs51' ? 'Generic 8052 · UART' :
-                ackEmConsoleLabel(platform),
+            title: isAckFullEm(platform) || platform === 'emvm' ? ackEmConsoleLabel(platform) :
+                platform === 'mcs51' ? 'Generic 8052 · UART' : label,
             subscribe: listener => {
                 listeners.add(listener);
                 listener(output);
@@ -7901,6 +7895,17 @@ ${pseudo}`;
             output += text;
             for (const listener of listeners) listener(output);
         };
+        if (platform === 'linux68k') {
+            const {runLinux68kWorker} = await import('../../lib/bw-lang/musashi.js');
+            if (!current()) return;
+            const operation = recordDiagnostic('ack', 'Linux 68K guest starting', {bytes: image.length, language: this.state.lang});
+            const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal: job.build.signal});
+            if (!current()) return;
+            recordDiagnostic('ack', 'Linux 68K guest exited', {operation, exitCode});
+            publish(stdout + stderr || this.L.codeNoOutput);
+            if (exitCode !== 0) throw new Error(`Linux 68K exited with status ${exitCode}.`);
+            return;
+        }
         if (platform === 'pdpv7') {
             const operation = recordDiagnostic('ack', 'PDP-11 guest starting', {bytes: image.length, language: this.state.lang});
             const {stdout, exitCode} = await runAckPdp11(this._pdp11Disk, image, {signal: job.build.signal});

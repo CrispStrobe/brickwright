@@ -73,7 +73,8 @@ const verify = async ([language, label]) => {
                 await page.evaluate(() => { window.__ackPriorBench = window.__benchTarget; });
                 await page.getByTestId(testId).click();
                 if (route.platform === 'linux68k') {
-                    await page.getByTestId('bw-code-output').filter({hasText: text}).waitFor();
+                    await page.getByTestId('bw-serial-console').and(page.getByLabel('Linux 68K console', {exact: true}))
+                        .filter({hasText: text}).waitFor();
                 } else if (route.guest) {
                     await page.waitForFunction(expected => {
                         const target = window.__benchTarget;

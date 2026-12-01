@@ -48,7 +48,7 @@ try {
                 assert.equal(await machine.inputValue(), '');
                 assert.equal(await select.inputValue(), action);
                 await page.getByTestId(action).click();
-                const terminal = page.getByTestId(platform === 'linux68k' ? 'bw-code-output' : 'bw-serial-console');
+                const terminal = page.getByTestId('bw-serial-console');
                 await terminal.filter({hasText: output}).first().waitFor();
                 assert.equal(await machine.inputValue(), '');
                 console.log(`${language}/${platform}: ${title}`);

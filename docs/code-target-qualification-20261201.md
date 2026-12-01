@@ -25,9 +25,9 @@ hashes passed consumer verification.
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [merged ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/919090f403c49f2df89ef40c3eafe16fbccf7ced/wasm/targets.json).
-Brickwright has 68 Run pairs, including four generic 8052 routes, four
+Brickwright has 70 Run pairs, including four generic 8052 routes, four
 PDP-11 UNIX V7 routes, and 24 in-app EM console routes. Another 28 pairs are
-download-only, and 52 have no enabled route.
+download-only, and 50 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need Code editor routes and matching execution
 support for Run. BASIC in this table means ACK BASIC.
@@ -40,7 +40,7 @@ support for Run. BASIC in this table means ACK BASIC.
 | `em44` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
 | `emvm` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `linux386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
-| `linux68k` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
+| `linux68k` | C, Pascal, Modula-2, BASIC, Fortran, Occam | — | Algol 68S |
 | `linuxmips` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `linuxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `mcs51` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
@@ -97,8 +97,17 @@ visible macOS WKWebView. A hidden view attached the guest but received
 zero animation frames, so it could not qualify guest execution.
 [Live gate](../scripts/verify-code-ack-retro-frontends.mjs)
 
-The Linux 68K probe passed both Fortran and both Occam fixtures at both
-optimization levels. Algol 68S failed before its first print on an F-line
+The Linux 68K profile runs the Fortran and Occam console lessons in
+Controller and offers a static ELF download. Both upstream Fortran and
+both upstream Occam fixtures passed at both optimization levels. The
+Linux 68K runner uses an integer CPU and a bounded set of console syscalls.
+Chromium verified both Code examples per language, both downloaded
+executables, Stop during worker startup, and terminal cleanup after a
+machine change. The unit test also checks that the console refuses open.
+[Live Linux 68K check](../scripts/verify-code-ack-linux68k.mjs)
+
+Fortran programs requiring hardware floating point can use the EM
+console profiles. Algol 68S failed before its first print on an F-line
 opcode (`0xf23c` at guest PC `0x08000dea` in the greeting). The bundled
 Musashi build supports integer instructions. The guest entered the empty
 exception vector and ultimately reported unmapped memory. Leave the
@@ -130,9 +139,11 @@ Code, run in a worker and offer the produced binary for download.
 | bw-board master | `17e4db8b3bfe3171a1571e184f84c8033642ce71` |
 | bw-circuit-ui master | `a1f737d362e90371f43415544d0c44de6038e01c` |
 
-The board and CrispBASIC runtime pins still use their previously qualified
-packages. Cowgol's direct application compiler still uses
-`f140190f84062ab074ce036d55dd4f0ba8db9996`.
+The board runtime still uses its previously qualified package. Brickwright
+main through #2052 incorporates the CrispBASIC compiler and interpreter
+source pin `f835e719ca5ee2c7172282a8a498fa6426acf119` and the Cowgol CP/M
+package with the owned assemblers. Cowgol's direct application compiler
+uses the separate `f140190f84062ab074ce036d55dd4f0ba8db9996` source pin.
 
 ### Supplier intake gates
 
@@ -142,10 +153,9 @@ packages. Cowgol's direct application compiler still uses
   All 31 payload hashes matched. The upstream compiler API built the ten
   existing Brickwright gallery programs on both CP/M profiles with the
   owned assemblers. All 20 .COM files terminated with the expected console
-  text in the Brickwright CP/M emulator. Adapt Brickwright's worker to the
-  supplier API and verified manifest, preserve cancellation and notices,
-  and pass offline Code Run and Download on both profiles before replacing
-  the bundled package.
+  text in the Brickwright CP/M emulator. Brickwright #2051 adopted the
+  owned assemblers through its packaged CP/M worker. This update leaves
+  the direct Cowgol Wasm application path on its separate compiler pin.
 - CrispBASIC #30 adds compiled structures, scoped error handling and
   additional control flow. Stage the compiler and runtime from the same
   upstream revision. Run a structure, error-handler and GOSUB fixture
