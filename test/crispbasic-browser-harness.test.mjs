@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import * as diagnosticApi from '../overlay/scratch-gui/src/lib/bw-diagnostic-log.js';
 import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
@@ -44,6 +45,7 @@ function shell (source = generated, compiler = compilerApi, {batched = false} = 
     }}};
     const namespaces = new Map([
         ['/test-gui/lib/bw-lang/ack.js', ackApi],
+        ['/test-gui/lib/bw-diagnostic-log.js', diagnosticApi],
         ['/test-gui/lib/code-source-document.js', documentApi],
         ['/test-gui/lib/bw-matrix/code-languages.js', profileApi],
         ['/test-gui/lib/crispbasic-compiler.js', {...compilerApi, ...compiler}],
@@ -79,13 +81,13 @@ function initialRenderBindings (editor, source = generated) {
     const body = start + '    render() {'.length;
     const end = source.indexOf('        return <main>', body);
     assert.ok(start >= 0 && end > body, 'the actual generated render initializer must be present');
-    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}` : this\.L\.runBasic/,
+    assert.match(source.slice(end), /guestBasic \? `▶ \$\{this\.state\.libraryProgram\.title\}`\s*:\s*basicInBrowser \?/,
         'the extracted BASIC Run control must still read the guest-profile binding');
     assert.match(source.slice(end), /\{showBasicVdu \? \(/,
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function(source.slice(body, end) + '\nreturn {guestBasic, showBasicVdu};').call(editor);
+    return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, basicMicrobitSource, showBasicVdu};').call(editor);
 }
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
@@ -105,6 +107,28 @@ test('the browser render control rejects a missing guest-profile binding or prod
         error => error instanceof ReferenceError && error.message === 'guestBasic is not defined');
     assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
         /CrispBASIC editor harness boundary changed: const guestBasic =/);
+});
+
+test('the generated browser control uses the active BASIC interpreter label binding', () => {
+    const editor = shell();
+    assert.equal(initialRenderBindings(editor).basicInBrowser, true);
+    editor.state.lang = 'pseudocode';
+    assert.equal(initialRenderBindings(editor).basicInBrowser, false);
+    const binding = "        const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();";
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
+        /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
+});
+
+test('the browser render can select the BASIC source download label for micro:bit', () => {
+    const editor = shell();
+    assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);
+    editor.state.libraryTarget = 'microbit';
+    assert.equal(initialRenderBindings(editor).basicMicrobitSource, true);
+    editor.state.lang = 'pseudocode';
+    assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(
+        "        const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';", '')),
+    /CrispBASIC editor harness boundary changed: const basicMicrobitSource =/);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {
@@ -278,3 +302,12 @@ for (const change of ['source', 'target', 'profile']) {
         assert.equal(editor._basicCompileRequest, null);
     });
 }
+
+test('Run BASIC reaches the browser interpreter after recording the production diagnostic', async () => {
+    const editor = shell();
+    let source;
+    editor.runCrispBasic = code => { source = code; };
+    editor.setActiveCode('PRINT "browser run"\n');
+    await editor.runBasic();
+    assert.equal(source, 'PRINT "browser run"\n');
+});

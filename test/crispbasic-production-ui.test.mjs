@@ -45,7 +45,7 @@ test('production chooses the public browser profile without rewriting a firmware
 test('portable production journey opens and closes public Code help around the controller disclosure', async () => {
     const prefix = section(source,
         "scenario('production portable source round trip survives reopening and preserves its required runtime',",
-        "        await page.getByTestId('bw-basic-portable-library').check();");
+        "        const original = `REM @bw device arduino-uno");
     const run = async text => {
         let helpOpen = false, disclosed = false, scenarioBody;
         const events = [], record = {};
