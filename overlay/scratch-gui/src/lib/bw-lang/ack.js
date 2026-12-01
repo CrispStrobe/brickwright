@@ -7,7 +7,9 @@ import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distributi
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
     modula2: {label: 'Modula-2', suffix: 'mod', language: 'modula2'},
-    'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'}
+    'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
+    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86']},
+    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86']}
 });
 
 const stcPlatform = (device, label, flashBytes, languages) => ({
@@ -47,7 +49,8 @@ export const ackActionPrefix = (route, device) => {
 const ackRoutesFor = (lang, device = null) => {
     const meta = metaFor(lang);
     if (!meta) return [];
-    return Object.entries(ACK_PLATFORMS).filter(([, info]) => (!device || info.device === device) &&
+    return Object.entries(ACK_PLATFORMS).filter(([platform, info]) => (!device || info.device === device) &&
+        (!meta.targets || meta.targets.includes(platform)) &&
         (!info.languages || info.languages.includes(meta.language)))
         .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
 };
@@ -66,7 +69,7 @@ export const ackProfileLabel = (route, locale = 'en') => {
 };
 
 const enabledRoute = route => (!route.guest || remoteMachineImagesAllowed()) && (ackUsesPackagedCompiler(route) ||
-    Boolean(route.abi && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`)));
+    Boolean(!metaFor(route.lang)?.targets && route.abi && endpoint && remoteToolchainsAllowed() && enabled.has(`${route.platform}:${route.language}`)));
 
 export const ackAvailableRoutes = (lang, device) => ackRoutesFor(lang, device).filter(enabledRoute);
 
@@ -85,13 +88,13 @@ const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('sta
     globalThis.document?.baseURI || globalThis.location?.href).href);
 
 export async function compileAck (source, route, options = {}) {
-    const {fetcher = globalThis.fetch, url = endpoint, signal, onProgress, loadCompiler = loadPackagedCompiler} = options;
+    const {fetcher = globalThis.fetch, url = endpoint, signal, onProgress, optimize = 1, loadCompiler = loadPackagedCompiler} = options;
     const expected = route && ackRouteFor(route.lang, route.device, route.platform);
     if (!expected) throw new Error('This ACK compiler route is unavailable.');
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
-    // The BASIC scanner needs an end-of-line token even on the final editor line.
-    const text = language === 'basic' && !source.endsWith('\n') ? `${source}\n` : source;
+    // These frontends consume line endings as source tokens.
+    const text = ['basic', 'fortran', 'occam'].includes(language) && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     assertAckSourceProfile(source, expected, {filename: options.filename});
     const format = ackArtifactFormat(expected);
@@ -104,7 +107,7 @@ export async function compileAck (source, route, options = {}) {
             const entry = `main.${metaFor(expected.lang).suffix}`;
             const output = `program.${format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
-                output, optimize: 1, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
+                output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
             const {artifact} = result;
             if (result.language !== language || result.filename !== output ||
                 (ackWasmSupportsTargets && result.target !== platform) ||
@@ -123,7 +126,7 @@ export async function compileAck (source, route, options = {}) {
             compiler.dispose();
         }
     }
-    if (!abi || !url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
+    if (metaFor(expected.lang)?.targets || !abi || !url || !remoteToolchainsAllowed()) throw new Error('This ACK compiler route is unavailable.');
     const response = await fetcher(url, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, signal,
         body: JSON.stringify({source: text, language, platform})
