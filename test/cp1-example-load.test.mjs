@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const tab = read('overlay/scratch-gui/src/components/tw-pseudocode/circuit-tab.jsx');
@@ -12,7 +13,9 @@ const index = JSON.parse(read(`${gallery}index.json`));
 function cp1Loader () {
     const events = [];
     const state = {machineBooted: false};
-    const host = {props: {vm: {runtime: {}}}, setState: patch => Object.assign(state, patch)};
+    const host = {state, props: {vm: {runtime: {}}},
+        setState: patch => Object.assign(state, patch), selectKim1 () {}, showControllerDock () {},
+        applyControllerLayout: async () => false, readStc: () => null, publishExampleTitle () {}};
     const storage = new Map();
     const localStorage = {setItem: (key, value) => storage.set(key, value)};
     const window = {dispatchEvent: event => {
@@ -23,21 +26,24 @@ function cp1Loader () {
             state.machineBooted = true;
         }
     }};
-    const fetch = async path => ({ok: true, text: async () => read(`overlay/scratch-gui/${path}`)});
-    const activation = tab.slice(tab.indexOf('    activateCp1Circuit (data,'),
-        tab.indexOf('\n    }', tab.indexOf('    activateCp1Circuit (data,')) + 6);
-    const begin = tab.indexOf('            if (ex.files?.cp1) {');
-    const end = tab.indexOf('            // The program first:', begin);
-    assert.ok(activation.includes('bw-cp1-circuit-detached') && begin >= 0 && end > begin);
-    const requestStart = tab.indexOf('        const request = {};\n        this._galleryExampleRequest = request;');
-    const requestEnd = tab.indexOf('        this.setState({loadingExample:', requestStart);
-    assert.ok(requestStart >= 0 && requestEnd > requestStart, 'the loader owns its pending example');
-    const ownership = tab.slice(requestStart, requestEnd);
-    const load = new Function('window', 'localStorage', 'fetch', `
-        return {${activation}, async load(ex, data) { ${ownership} ${tab.slice(begin, end)} }};
-    `)(window, localStorage, fetch);
-    Object.assign(host, load);
-    return {load: host.load.bind(host), invalidate: () => { host._galleryExampleRequest = null; },
+    const activate = codeEditorMethod(tab, 'activateCp1Circuit (data, useDefaultMonitor = false) {');
+    const loadExample = codeEditorMethod(tab, 'async loadExample (ex, opts) {');
+    let circuit;
+    let sourceRequested;
+    const pendingSource = new Promise(resolve => { sourceRequested = resolve; });
+    const fetch = async path => {
+        if (path === 'examples/bench.json') return {ok: true, json: async () => circuit};
+        sourceRequested();
+        return {ok: true, text: async () => read(`overlay/scratch-gui/${path}`)};
+    };
+    const Event = class { constructor(type, {detail} = {}) { Object.assign(this, {type, detail}); } };
+    Object.assign(host, new Function('window', 'localStorage', 'fetch', 'CustomEvent', 'normalizeDeviceId',
+        `return {${activate}, ${loadExample}};`)(window, localStorage, fetch, Event, value => value));
+    const load = (entry, data) => {
+        circuit = {wires: [], ...data};
+        return host.loadExample({...entry, files: {...entry.files, circuit: 'bench.json'}}, {circuitOnly: true});
+    };
+    return {load, pendingSource, invalidate: () => { host._galleryExampleRequest = null; },
         events, state, storage, window, runtime: host.props.vm.runtime};
 }
 
@@ -46,7 +52,8 @@ for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-sig
         const entry = index.find(ex => ex.id === id);
         const circuit = JSON.parse(read(`${gallery}${entry.files.circuit}`));
         const fixture = cp1Loader();
-        await fixture.load(entry, circuit);
+        const opened = await fixture.load(entry, circuit);
+        assert.equal(opened.ok, true, opened.error);
         const draft = JSON.parse(fixture.storage.get('bw-cp1-workspace'));
         assert.equal(draft.source, read(`${gallery}${entry.files.cp1}`));
         assert.deepEqual(draft.configuration, {expansion, clockHz: 6000000});
@@ -57,7 +64,8 @@ for (const [id, expansion] of [['cp1-first-display', false], ['cp1-cp4-relay-sig
         assert.equal(fixture.runtime.bwDeviceCore, 'cp1');
 
         fixture.window.__bwPendingMedia = {detail: {kind: 'cp1'}};
-        await fixture.load({files: {}}, {parts: [{kind: 'z80'}]});
+        const replaced = await fixture.load({id: 'z80', files: {}}, {parts: [{kind: 'z80'}]});
+        assert.equal(replaced.ok, true, replaced.error);
         assert.equal(fixture.events.at(-1).type, 'bw-cp1-circuit-detached');
         assert.equal(fixture.window.__bwMachineExtracted, undefined);
         assert.equal(fixture.window.__bwPendingMedia, undefined);
@@ -71,6 +79,7 @@ test('a replaced CP1 example cannot publish its late source', async () => {
     const circuit = JSON.parse(read(`${gallery}${entry.files.circuit}`));
     const fixture = cp1Loader();
     const pending = fixture.load(entry, circuit);
+    await fixture.pendingSource;
     fixture.invalidate();
     assert.deepEqual(await pending, {ok: false, cancelled: true});
     assert.equal(fixture.storage.has('bw-cp1-workspace'), false);
