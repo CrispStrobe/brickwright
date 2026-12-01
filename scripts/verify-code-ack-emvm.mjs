@@ -4,15 +4,19 @@ import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {typeIntoEditor} from './lib/type-into-editor.mjs';
+import {ACK_SOURCE_LANGUAGES, ackRouteAvailable} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {validateEmvmImage} from '../overlay/scratch-gui/static/ack-emvm/runtime.mjs';
 
 import {ACK_EM_MODELS, validateAckEmImage} from '../overlay/scratch-gui/static/ack-em22/runtime.mjs';
 
-const [url, platform = 'emvm'] = process.argv.slice(2);
+const [url, platform = 'emvm', ...selectedLanguages] = process.argv.slice(2);
 assert.ok(platform === 'emvm' || Object.hasOwn(ACK_EM_MODELS, platform));
 const name = platform.toUpperCase();
 const action = `bw-ack-in-app-${platform}-run`;
 const validateImage = platform === 'emvm' ? validateEmvmImage : image => validateAckEmImage(image, platform);
+const defaultLabels = {'c': '🔧 C', 'ack-basic': 'ACK BAS'};
+const languages = selectedLanguages.length ? selectedLanguages : ['c', 'pascal', 'modula2', 'ack-basic'];
+for (const language of languages) assert.ok(ackRouteAvailable(language, null, platform), `${language}/${platform}`);
 assert.ok(url, 'Pass the assembled Brickwright URL.');
 const browser = await chromium.launch({executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 try {
@@ -32,7 +36,8 @@ try {
     const awaitEnabled = async () => page.locator(`[data-testid="${action}"]:enabled`).waitFor();
     await page.goto(url);
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    for (const [label, language] of [['🔧 C', 'c'], ['Pascal', 'pascal'], ['Modula-2', 'modula2'], ['ACK BAS', 'ack-basic']]) {
+    for (const language of languages) {
+        const label = defaultLabels[language] || ACK_SOURCE_LANGUAGES[language].label;
         await selectCodeLanguage(page, label);
         const profile = page.getByTestId(`bw-${language}-profile`);
         if (await profile.isVisible()) await profile.selectOption(action);
@@ -45,7 +50,8 @@ try {
         await examples.waitFor({state: 'hidden'});
         if (await profile.isVisible()) assert.equal(await profile.inputValue(), action);
         await run.click();
-        await serial.getByText(`${name} 42`, {exact: true}).waitFor();
+        await (language === 'algol68' ? serial.filter({hasText: `${name} 42`}) :
+            serial.getByText(`${name} 42`, {exact: true})).waitFor();
         await awaitEnabled();
         assert.equal(await picker.inputValue(), '');
         const outputDownload = downloadChoices.getByRole('option', {name: `ACK .OUT · ${name} console`, exact: true});
@@ -59,7 +65,7 @@ try {
             await runChoices.selectOption('bw-ack-in-app-cpm-run');
             await serial.waitFor({state: 'detached'});
         }
-        console.log(`${label}: Scratch stage example ran in ${name} and downloaded 16-bit e.out bytecode.`);
+        console.log(`${label}: Scratch stage example ran in ${name} and downloaded validated e.out bytecode.`);
     }
 
     await selectCodeLanguage(page, '🔧 C');

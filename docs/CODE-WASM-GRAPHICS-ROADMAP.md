@@ -307,12 +307,11 @@ for C, Pascal, Modula-2, and ACK BASIC. Each verifies its own image widths,
 finite arithmetic, console output, and worker lifecycle. See
 [the EM console qualification](ACK-EXECUTION-QUALIFICATION.md#em22-em24-and-em44-consoles).
 
-The next ACK Code paths are those that the compiler can now build for
-Fortran, Occam, and Algol 68S. Add each language's editor and file handling
-before enabling it. For each target, qualify its examples and artifact
-format. Add Run only after an exact output or hardware-state check in
-the matching Brickwright runtime. Use the same compiler pin for both
-Run and Download.
+Fortran, Occam, and Algol 68S are available through the floating-point
+EM console profiles listed below. For other targets, qualify their
+examples and artifact formats, and add Run after an exact output or
+hardware-state check in the matching Brickwright runtime. Use the same
+compiler pin for both Run and Download.
 
 The packaged compiler and EM interpreter now pass both optimization
 levels for the pinned ACK greeting and channel fixtures in Occam on
@@ -321,12 +320,13 @@ pass on EM24 and EM44. The standard-stream seek fix in the EM interpreter
 allows the Fortran greeting and multi-file integer fixture to pass on
 all three models. The runtime tests check formatted output, seek errors
 for standard and out-of-range descriptors, and denial of file opens.
-Wire each new editor language to these exact tested EM models, with
-source import and export, one runnable gallery example per model,
-the appropriate profile, and matching Run and Download menu entries.
-Verify each profile through Code in Chromium and macOS WebKit before
-marking it qualified. Test Stop and machine changes against an active
-worker. Keep other machine runs gated by their own execution evidence.
+Code offers source import and export and one runnable gallery example
+per model, with the same profile for Run and .out download. Keep
+other machine runs gated by their own execution evidence. Next,
+qualify Fortran and Occam on CP/M and DOS against the actual Brickwright
+guests, with an exact transcript for the greeting and a nontrivial
+algorithm for each pair. Require a live Code example, artifact validation
+and Stop/machine change checks before exposing any new profile.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly

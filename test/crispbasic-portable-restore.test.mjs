@@ -9,6 +9,7 @@ import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document
 import {createCodeDocument, readCodeDocument, serializeCodeDocument}
     from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import {basicProfilesFor} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
+import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {isImportableArtefact} from '../overlay/scratch-gui/src/lib/bw-makecode/accept.js';
 import {conversionFailure} from '../overlay/scratch-gui/src/lib/bw-conversion-error.js';
 import basicToPseudocode from '../overlay/scratch-gui/src/lib/sb3-creator-basic.js';
@@ -21,7 +22,7 @@ const signatures = ['langForFile (name) {', 'openCodeFile (e) {', 'activeCode ()
     'async deriveBuffer (src, from, to) {', 'async switchTab (to) {', 'writeAutosave () {'];
 const codeFiles = source.match(/const CODE_FILES = (\{[\s\S]*?\n\});/)?.[1];
 assert.ok(codeFiles, 'use the importer\'s actual file-extension table');
-const CODE_FILES = new Function(`return (${codeFiles});`)();
+const CODE_FILES = new Function('ACK_SOURCE_LANGUAGES', `return (${codeFiles});`)(ACK_SOURCE_LANGUAGES);
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const basic = `REM @bw device arduino-uno
 REM @bw pin lamp D13 output
@@ -81,6 +82,16 @@ function fixture({editorSource = source} = {}) {
             reader.onload();
         }};
 }
+
+test('opening ACK frontend source retains the exact source in its own document', () => {
+    for (const [extension, language] of [['f', 'fortran'], ['ocm', 'occam'], ['a68', 'algol68'], ['8', 'algol68']]) {
+        const f = fixture();
+        f.open('source\n', `sample.${extension}`);
+        assert.equal(f.editor.state.lang, language);
+        assert.equal(f.editor.activeCode(), 'source\n');
+        assert.equal(f.editor.state.codeDocument.lang, language);
+    }
+});
 
 test('opening a portable .bw restores its browser runtime before BASIC conversion with the actual target defaults', async () => {
     const f = fixture();

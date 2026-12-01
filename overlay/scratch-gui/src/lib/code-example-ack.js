@@ -220,7 +220,19 @@ BEGIN
 END Bench.`,
     'ack-basic': `10 LET N=10.5
 20 IF N*4.0=42 THEN PRINT "EM22 42"
-30 END`
+30 END`,
+    fortran: `      PROGRAM CONSOLE
+      INTEGER N
+      N = 6 * 7
+      WRITE (*, '(A,I2)') 'EM22 ', N
+      END
+`,
+    algol68: `.PR POINT .PR
+.BEGIN
+  .LOC .INT N := 6 * 7;
+  PRINT(("EM22 ", WHOLE(N, 0), NEWLINE))
+.END
+`
 };
 
 const inAppLessons = [[emvm, 'emvm'], ...Object.keys(ACK_EM_MODELS).map(platform => {
@@ -228,8 +240,11 @@ const inAppLessons = [[emvm, 'emvm'], ...Object.keys(ACK_EM_MODELS).map(platform
     return [{
         id: `check-${platform}-console`,
         title: {en: `Print 42 in ${label}`, de: `42 in ${label} ausgeben`},
-        programs: Object.fromEntries(Object.entries(emPrograms)
-            .map(([lang, program]) => [lang, program.replaceAll('EM22', label)]))
+        programs: {
+            ...Object.fromEntries(Object.entries(emPrograms).map(([lang, program]) => [lang,
+                program.replaceAll('EM22', label)])),
+            occam: `output ! ${[...`${label} 42`].map(character => `'${character}'`).join('; ')}; '*n'\n`
+        }
     }, platform];
 })];
 const inAppExamples = inAppLessons.flatMap(([lesson, platform]) => Object.keys(lesson.programs).flatMap(language =>

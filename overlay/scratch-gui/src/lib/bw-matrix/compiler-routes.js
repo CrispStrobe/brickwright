@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackArtifactExportRoutes, ackRouteAvailable, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackRouteAvailable, ackSupportsRunProfile, ackUsesPackagedCompiler, ACK_PLATFORMS, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
 import {crispBasicAvrAvailable, crispBasicCpmAvailable, crispBasicSourceTargets} from '../crispbasic-compiler.js';
@@ -16,6 +16,7 @@ const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) 
 
 const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
+        if (!ackSupportsRunProfile(lang, platform)) return [];
         const language = ACK_SOURCE_LANGUAGES[lang]?.language || lang;
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
@@ -26,7 +27,6 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
                     .filter(Boolean).join(' · ') :
                 `Qualified ACK endpoint · ${platform}:${language}`
         };
-        if (machine.languages && !machine.languages.includes(language)) return [];
         return [
             ...(machine.device ? [{...info, machine: machine.label, device: machine.device, execution: machine.execution}] : []),
             ...(!machine.requiresMachine ? [{...info, machine: 'None / In-app',

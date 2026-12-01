@@ -1129,13 +1129,12 @@ const CODE_FILES = {
     // fe (rxi), a tiny Lisp run as fe.exe on the DOS bench (DOS_TOOLCHAINS 'fe').
     fe:          {ext: 'fe',  mime: 'text/plain',      base: 'program'},
     forth:       {ext: 'fth', mime: 'text/plain',      base: 'program'},
-    pascal:      {ext: 'pas', mime: 'text/plain', base: 'program'},
-    modula2:     {ext: 'mod', mime: 'text/plain', base: 'program'},
-    'ack-basic': {ext: 'bas', mime: 'text/plain', base: 'program'},
+    ...Object.fromEntries(Object.entries(ACK_SOURCE_LANGUAGES).map(([id, {suffix}]) =>
+        [id, {ext: suffix, mime: 'text/plain', base: 'program'}])),
     cowgol:      {ext: 'cow', mime: 'text/plain',      base: 'program'},
     tcl:         {ext: 'tcl', mime: 'text/plain',      base: 'program'}
 };
-const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg'].join(',');
+const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`)), '.s', '.lst', '.lg', '.8'].join(',');
 
 // The pseudocode buffer used to be the only thing kept across reloads, and it
 // was kept wrong: the editor's onChange (setActiveCode) CLEARS every buffer
@@ -1145,7 +1144,8 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
-    ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC']];
+    ...Object.entries(ACK_SOURCE_LANGUAGES).map(([id, {label}]) => id === 'ack-basic' ?
+        [id, 'ACK BAS', label] : [id, label, `ACK ${label}`])];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -2810,6 +2810,7 @@ class PseudocodeImporter extends React.Component {
         if (e === 's') return 'asm';           // gas-style suffix
         if (e === 'lst') return 'asm';
         if (e === 'lg') return 'logo';
+        if (e === '8') return 'algol68';
         if (CODE_FILES[this.state.lang] && CODE_FILES[this.state.lang].ext === e) return this.state.lang;
         return Object.keys(CODE_FILES).find(k => CODE_FILES[k].ext === e) || null;
     }
@@ -10446,7 +10447,7 @@ ${document.code}` : document.code;
                             'A profile chooses the source dialect, the interpreter or compiler, and where the program runs. A source export profile produces code for a separate build.',
                             'Ein Profil legt den Quelldialekt, den Interpreter oder Compiler und die Laufzeitumgebung fest. Ein Exportprofil erzeugt Quellcode für einen separaten Build.'
                         )}</p>
-                        {['c', 'pascal', 'modula2', 'ack-basic'].includes(lang) && <p>{local(
+                        {(lang === 'c' || isAckSourceLanguage(lang)) && <p>{local(
                             'The packaged ACK compiler runs in the app as Wasm. Run uses the listed guest or simulator, such as CP/M, DOS or the Z80 ROM bench. Download also offers artifacts for platforms with their own runtime.',
                             'Der mitgelieferte ACK-Compiler läuft als Wasm in der App. Ausführen nutzt den gewählten Simulator oder das Gastsystem, etwa CP/M, DOS oder den Z80-ROM-Prüfstand. Downloads umfassen auch Artefakte für Plattformen mit eigener Laufzeitumgebung.'
                         )}</p>}

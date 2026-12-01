@@ -72,14 +72,22 @@ question from whether the row agrees with the code.
 | ACK Pascal | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | EM22 console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | EM22 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | EM24 console | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | EM24 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | EM44 console | Packaged ACK WASM compiler |
+| ACK Algol 68S | None / In-app | EM44 console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | Linux 68K console | Packaged ACK WASM compiler |

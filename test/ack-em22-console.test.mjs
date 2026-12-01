@@ -59,7 +59,8 @@ int main(void) {
     return 0;
 }`;
 for (const platform of Object.keys(ACK_EM_MODELS)) {
-    for (const language of ['c', 'pascal', 'modula2', 'ack-basic']) {
+    for (const language of ['c', 'pascal', 'modula2', 'ack-basic', 'fortran', 'occam',
+        ...(platform === 'em22' ? [] : ['algol68'])]) {
         test(`runs the ACK ${language} example on ${platform} at both optimization levels`, async () => {
             assert.ok(ackRouteAvailable(language, null, platform));
             assert.equal(codeLanguageRoutes(language, null).filter(route => route.id === `ack:${platform}`).length, 1);
@@ -69,7 +70,9 @@ for (const platform of Object.keys(ACK_EM_MODELS)) {
             assert.equal(matching.length, 1);
             for (const optimize of [0, 1]) {
                 const artifact = await compile(language, matching[0].source, optimize, platform);
-                assert.deepEqual(await run(artifact, platform), {status: 0, output: `${platform.toUpperCase()} 42\n`});
+                const output = `${platform.toUpperCase()} 42\n`;
+                assert.deepEqual(await run(artifact, platform), {status: 0, output: language === 'algol68' ?
+                    `STARTING ...\n${output}\n ... AND YET ANOTHER ALGOL68 PROGRAM RUNS TO COMPLETION\n` : output});
             }
         });
     }
@@ -107,26 +110,15 @@ int main(void) {
     assert.deepEqual(await run(await compile('c', source)), {status: 0, output: 'console is a stream\n'});
 });
 
-for (const platform of Object.keys(ACK_EM_MODELS)) {
-    test(`formats Fortran console output on ${platform} at both optimization levels`, async () => {
-        const compiler = createCompiler({timeoutMs: 120000});
-        try {
-            const source = `      PROGRAM SUM
-      INTEGER N
-      N = 6 * 7
-      WRITE (*, '(A,I3)') 'Fortran:', N
-      END
-`;
-            for (const optimize of [0, 1]) {
-                const {artifact} = await compiler.compile({target: platform, language: 'fortran', optimize,
-                    files: {'main.f': source}, entrypoints: ['main.f'], output: 'program.out'});
-                assert.deepEqual(await run(artifact, platform), {status: 0, output: 'Fortran: 42\n'});
-            }
-        } finally {
-            compiler.dispose();
+test('new EM frontends are restricted to the qualified console profiles', () => {
+    for (const language of ['fortran', 'occam', 'algol68']) {
+        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44'] : ['ack:em22', 'ack:em24', 'ack:em44'];
+        assert.deepEqual(codeLanguageRoutes(language, null).map(route => route.id), wanted);
+        for (const device of ['z80', 'i8086', 'pdp11-v7', 'pico']) {
+            assert.deepEqual(codeLanguageRoutes(language, device), []);
         }
-    });
-}
+    }
+});
 
 test('bounds console output and initializes fresh interpreter state for the next run', async () => {
     const noisy = await compile('c', `#include <stdio.h>

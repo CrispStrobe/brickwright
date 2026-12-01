@@ -11,7 +11,10 @@ import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distributi
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
     modula2: {label: 'Modula-2', suffix: 'mod', language: 'modula2'},
-    'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'}
+    'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
+    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['em22', 'em24', 'em44']},
+    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['em22', 'em24', 'em44']},
+    algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44']}
 });
 
 const stcPlatform = (device, label, flashBytes, languages) => ({
@@ -26,7 +29,7 @@ export const ACK_PLATFORMS = Object.freeze({
         execution: 'EMVM · 16-bit integer bytecode console'},
     ...Object.fromEntries(Object.keys(ACK_EM_MODELS).map(platform => [platform, {
         device: null, label: ackEmConsoleLabel(platform), format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
-        languages: ['c', 'pascal', 'modula2', 'basic'], execution: 'ACK EM interpreter with floating point'
+        execution: 'ACK EM interpreter with floating point'
     }])),
     linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe', execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
@@ -62,13 +65,16 @@ export const ackActionPrefix = (route, device) => {
     return ['pc86', 'z80bench'].includes(route.platform) ? `bw-ack-${route.platform}` : 'bw-ack';
 };
 
-const ackRoutesFor = (lang, device = null) => {
+export const ackSupportsRunProfile = (lang, platform) => {
     const meta = metaFor(lang);
-    if (!meta) return [];
-    return Object.entries(ACK_PLATFORMS).filter(([, info]) => (!device || info.device === device) &&
-        (!info.languages || info.languages.includes(meta.language)))
-        .map(([platform, info]) => ({lang, language: meta.language, platform, ...info}));
+    const info = ACK_PLATFORMS[platform];
+    return Boolean(meta && info && (!meta.targets || meta.targets.includes(platform)) &&
+        (!info.languages || info.languages.includes(meta.language)));
 };
+
+const ackRoutesFor = (lang, device = null) => Object.entries(ACK_PLATFORMS)
+    .filter(([platform, info]) => (!device || info.device === device) && ackSupportsRunProfile(lang, platform))
+    .map(([platform, info]) => ({lang, language: metaFor(lang).language, platform, ...info}));
 
 export const ackRouteFor = (lang, device, platform) => device ?
     (ackRoutesFor(lang, device).find(route => !platform || route.platform === platform) || null) :
@@ -82,7 +88,7 @@ const exportFormats = Object.freeze({
 
 export const ackArtifactExportRoutes = lang => {
     const meta = metaFor(lang);
-    if (!meta) return [];
+    if (!meta || meta.targets) return [];
     return Object.entries(exportFormats).flatMap(([platform, format]) => {
         const profile = ackWasmArtifactProfiles[platform];
         return profile && ackWasmLanguagesByTarget[platform]?.includes(meta.language) ? [{
