@@ -34,3 +34,12 @@ They cover the two production imports, exact response bytes, HEAD, unrelated
 assets, POST refusal, path traversal, authored documents and compiler/Run
 ownership. JavaScript syntax and diff checks passed. This is HTTP and source
 qualification, not execution of the full browser GUI.
+
+
+Firefox 153.0 also loaded the actual ACK route module, both runtime validators
+and the pinned source-to-C compiler through this shared HTTP handler: 18
+successful HTTP responses, no page errors, native C output with no embedded
+interpreter and no diagnostics. This small module probe does not mount React,
+the production GUI, SDL, or a compiled guest. The exact source fingerprints and
+scope are saved in
+`docs/qualification/crispbasic-browser-runtime-imports-20261201/firefox.json`.
