@@ -7818,7 +7818,7 @@ ${pseudo}`;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
             state.lang === lang;
-        const build = {kind: 'ack', signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const build = {kind: 'ack', run: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
         const job = consoleRun ? {build} : null;
         this._libraryBuild = build;
         if (job) this._ackConsoleRun = job;
@@ -11238,7 +11238,7 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
-                        {this.state.codeSessionRunning ? (
+                        {this.state.codeSessionRunning || (this._libraryBuild?.kind === 'ack' && this._libraryBuild.run) ? (
                             <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}

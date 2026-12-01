@@ -24,8 +24,10 @@ try {
                 new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
             await page.addInitScript(() => {
                 localStorage.setItem('bw-starter-v1-complete', '1');
-                window.ackGuestLaunches = 0;
-                addEventListener('bw-machine-media-load', () => window.ackGuestLaunches++);
+                window.ackGuestLaunches = [];
+                addEventListener('bw-machine-media-load', ({detail}) => {
+                    if (detail?.slotId === 'com') window.ackGuestLaunches.push(detail.kind);
+                });
             });
             await page.goto(url);
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
@@ -57,11 +59,29 @@ try {
                     }
                     await gallery.waitFor({state: 'hidden'});
                     if (target === 'cpm' && !selected) {
-                        const count = await page.evaluate(() => window.ackGuestLaunches);
+                        const workerResource = '**/static/ack-wasm-cpm/worker.mjs';
+                        let workerRequested;
+                        let releaseWorker;
+                        const requested = new Promise(resolve => { workerRequested = resolve; });
+                        const held = new Promise(resolve => { releaseWorker = resolve; });
+                        await page.route(workerResource, async request => {
+                            workerRequested();
+                            await held;
+                            await request.continue().catch(() => {});
+                        });
+                        const launches = await page.evaluate(() => window.ackGuestLaunches);
                         await button.click();
-                        await page.getByTitle('Stop', {exact: true}).click();
-                        await page.locator('[data-testid="' + action + '"]:enabled').waitFor();
-                        assert.equal(await page.evaluate(() => window.ackGuestLaunches), count, 'Stop cancels the compile');
+                        try {
+                            await Promise.race([requested, page.waitForRequest(workerResource, {timeout: 15000})]);
+                            assert.equal(await button.isDisabled(), true);
+                            await page.getByTestId('bw-code-stop').click();
+                            await page.locator('[data-testid="' + action + '"]:enabled').waitFor({timeout: 5000});
+                            assert.deepEqual(await page.evaluate(() => window.ackGuestLaunches), launches,
+                                'Stop cancels the compile');
+                        } finally {
+                            releaseWorker();
+                            await page.unroute(workerResource);
+                        }
                     }
                     await button.click();
                     await terminal.getByText(output, {exact: true}).waitFor();
