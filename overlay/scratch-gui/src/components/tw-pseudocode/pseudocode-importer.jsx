@@ -1987,6 +1987,7 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
+        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.disposeCodeRun();
         this.cancelLibraryBuild();
         this.cancelLibraryProgramRun();
@@ -4015,6 +4016,7 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this._codeBuild?.controller?.abort();
         if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
@@ -7185,151 +7187,206 @@ ${pseudo}`;
         });
     }
 
-    /**
-     * LEGO SPIKE App 3 Python: read it into SPIKE blocks (the vendored reader,
-     * through compile()), then run those blocks on the virtual SPIKE hub —
-     * the one hub the arena, the word blocks and the panel share. print()
-     * lands in the console below via the VM's say events; what the reader could
-     * not express, and what it approximated, is listed there too.
-     */
-    async runOnNuttxPython () {
-        const caller = {cancelled: false};
-        this._nuttxCodeCaller = caller;
-        const owns = () => this._nuttxCodeCaller === caller;
-        const active = () => owns() && !caller.cancelled;
-        const publish = state => { if (owns()) this.setState(state); };
-        let pane = null;
-        this.openSpikeArena();
-        if (!owns()) return;
-        publish({busy: true});
-        const feedback = createCodeRunFeedback(publish, {
-            running: 'Python running in full NuttX firmware.', completed: 'Python firmware program completed.', stopped: this.L.spike3Stopped});
-        if (!owns()) return;
-        // Install cancellation before waiting for the arena or its state callback.
-        this._spike3Stop = () => {
-            if (!owns()) return;
-            caller.cancelled = true;
-            feedback.requestStop();
-            const stoppedPane = pane;
-            return Promise.resolve().then(() => {
-                if (!owns() || !stoppedPane || stoppedPane.disposed || window.__bwSpikeArena?._pane !== stoppedPane) return;
-                return stoppedPane.stopProgram();
-            }).catch(error => {
-                // The shared Stop handler has an unscoped async catch. Keep the
-                // error here so a former caller cannot publish into a new run.
-                publish({status: error.message});
-            });
+    beginSpikeCodeRun () {
+        const route = this._codeRunRoute;
+        const previous = this._spikeCodeRun;
+        previous?.cancelConversion();
+        if (previous?.stopBeforeReplacement) {
+            try { previous.stop(); } catch { /* the old VM may already be disposed */ }
+        }
+        const run = {cancelled: false, pending: true};
+        this._spikeCodeRun = run;
+        const owns = () => !this._unmounted && this._spikeCodeRun === run && this._codeRunRoute === route;
+        run.current = () => owns() && !run.cancelled;
+        run.publish = patch => { if (owns()) this.setState(() => owns() ? patch : null); };
+        run.finish = () => {
+            if (!run.pending) return;
+            run.pending = false;
+            run.publish({busy: false});
         };
-        try {
-            const source = this.activeCode();
-            const deadline = Date.now() + 15000;
-            while (active() && !window.__bwSpikeArena?.bridge && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-            if (!active()) return;
-            pane = window.__bwSpikeArena?._pane;
-            if (!pane?.bridge || pane.disposed) throw new Error('Open the SPIKE arena before running firmware');
-            await new Promise(resolve => pane.setState({execution: 'nuttx'}, resolve));
-            if (!active()) return;
-            if (pane.disposed || window.__bwSpikeArena?._pane !== pane) {
-                caller.cancelled = true; feedback.requestStop(); return;
+        run.cancelConversion = () => {
+            if (!run.conversion) return;
+            if (this._conversionRequest === run.conversion) this._conversionRequest = null;
+            if (this._conversionProjectLoad === run.conversion) this._conversionProjectLoad = null;
+        };
+        run.onStopReady = (stop, stopBeforeReplacement = false) => {
+            if (run.current()) Object.assign(run, {stop, stopBeforeReplacement});
+        };
+        this._spike3Stop = async () => {
+            if (!run.current()) return;
+            run.cancelled = true;
+            run.cancelConversion();
+            run.finish();
+            run.publish({spike3Running: false, status: this.L.spike3Stopped});
+            try {
+                await Promise.resolve();
+                if (owns()) await run.stop?.();
+            } catch (error) {
+                run.publish({status: error.message});
             }
-            const callbacks = Object.fromEntries(Object.entries(feedback.callbacks).map(([name, callback]) =>
-                [name, (...args) => { if (active()) return callback(...args); }]));
-            await pane.startFirmware(null, {source, ...callbacks,
-                onOutput: output => {
-                    if (active()) publish({spike3Log: [{kind: 'out', text: output.text + (output.truncated ? '\n… output truncated' : '')}]});
-                }});
-            if (!active()) return;
-            if (!pane.firmwareSession) throw new Error(pane.state.message || 'Full NuttX firmware could not start');
-            feedback.started();
-        } catch (error) { if (owns() && !feedback.cancelled) publish({status: error.message}); }
-        finally { publish({busy: false}); }
+        };
+        run.publish({busy: true, spike3Running: false, spike3Log: []});
+        return run;
+    }
+
+    cancelSpikeCodeRun () {
+        const run = this._spikeCodeRun;
+        this._spikeCodeRun = null;
+        this._spike3Stop = null;
+        run.cancelConversion();
+        // The registered stop belongs to the exact session that the old run acquired.
+        try { Promise.resolve(run.stop?.()).catch(() => {}); } catch { /* the old session may already be disposed */ }
+        if (!this._unmounted) this.setState({
+            ...(run.pending && {busy: false}), spike3Running: false, spike3Log: [], status: ''
+        });
+    }
+
+    async spikeCodeArena (run, name) {
+        const deadline = Date.now() + 15000;
+        while (run.current() && !window.__bwSpikeArena?.bridge && Date.now() < deadline) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        if (!run.current()) return null;
+        const pane = window.__bwSpikeArena?._pane;
+        if (!pane?.bridge || pane.disposed) throw new Error(`Open the SPIKE arena before running ${name}`);
+        return pane;
+    }
+
+    async startSpikeCodeFirmware (run, pane, {source = null, running, completed, failure}) {
+        const current = () => run.current() && !pane.disposed && window.__bwSpikeArena?._pane === pane;
+        if (!current()) return;
+        const feedback = createCodeRunFeedback(run.publish, {running, completed, stopped: this.L.spike3Stopped});
+        const callbacks = Object.fromEntries(Object.entries(feedback.callbacks).map(([name, callback]) =>
+            [name, (...args) => { if (current()) return callback(...args); }]));
+        const started = await pane.startFirmware(null, {source, ...callbacks, isCurrent: current, onStopReady: run.onStopReady,
+            onOutput: output => {
+                if (current()) run.publish({spike3Log: [{kind: 'out', text: output.text + (output.truncated ? '\n… output truncated' : '')}]});
+            }});
+        if (!current()) return;
+        if (started === false) { feedback.requestStop(); return; }
+        if (!pane.firmwareSession) throw new Error(pane.state.message || failure);
+        feedback.started();
+    }
+
+    async runOnNuttxPython () {
+        const source = this.activeCode();
+        const run = this.beginSpikeCodeRun();
+        try {
+            this.openSpikeArena();
+            const pane = await this.spikeCodeArena(run, 'firmware');
+            if (!pane || !run.current()) return;
+            await new Promise(resolve => pane.setState({execution: 'nuttx'}, resolve));
+            await this.startSpikeCodeFirmware(run, pane, {source,
+                running: 'Python running in full NuttX firmware.', completed: 'Python firmware program completed.',
+                failure: 'Full NuttX firmware could not start'});
+        } catch (error) {
+            if (run.current()) run.publish({spike3Running: false, status: error.message});
+        } finally {
+            run.finish();
+        }
     }
 
     // New MicroPython execution glue: BSD-3-Clause, (c) 2026 Brickwright contributors.
     async runOnMicroPythonImage () {
-        this.openSpikeArena();
-        this.setState({busy: true});
-        const feedback = createCodeRunFeedback(state => this.setState(state), {
-            running: 'Python running in the local MicroPython image.', completed: 'MicroPython program completed.', stopped: this.L.spike3Stopped});
+        const source = this.activeCode();
+        const run = this.beginSpikeCodeRun();
         try {
-            const source = this.activeCode();
+            this.openSpikeArena();
             const {encodeSource} = await import('../../lib/spike-micropython/raw-repl.js');
+            if (!run.current()) return;
             encodeSource(source);
-            const deadline = Date.now() + 15000;
-            while (!window.__bwSpikeArena?.bridge && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-            const pane = window.__bwSpikeArena?._pane;
-            if (!pane?.bridge || pane.disposed) throw new Error('Open the SPIKE arena before running MicroPython');
+            const pane = await this.spikeCodeArena(run, 'MicroPython');
+            if (!pane || !run.current()) return;
             await pane.stopProgram();
-            await new Promise(resolve => pane.setState({execution: 'micropython', topology: pane.state.sandbox && pane.state.topology === 'six-motors' ? 'six-motors' : 'default'}, resolve));
-            if (!pane.state.microImageSelected && !await pane.chooseMicroPythonImage()) {
-                this.setState({status: 'Image selection cancelled.'});
+            if (!run.current() || pane.disposed || window.__bwSpikeArena?._pane !== pane) return;
+            await new Promise(resolve => pane.setState({execution: 'micropython',
+                topology: pane.state.sandbox && pane.state.topology === 'six-motors' ? 'six-motors' : 'default'}, resolve));
+            const current = () => run.current() && !pane.disposed && window.__bwSpikeArena?._pane === pane;
+            if (!current()) return;
+            if (!pane.state.microImageSelected && !await pane.chooseMicroPythonImage({isCurrent: current})) {
+                if (current()) run.publish({status: 'Image selection cancelled.'});
                 return;
             }
-            this._spike3Stop = () => { feedback.requestStop(); return pane.stopProgram(); };
-            this.setState({spike3Running: true, spike3Log: [], status: 'Python running in the local MicroPython image.'});
-            await pane.startFirmware(null, {source, ...feedback.callbacks,
-                onOutput: output => this.setState({spike3Log: [{kind: 'out', text: output.text + (output.truncated ? '\n… output truncated' : '')}]})});
-            if (!pane.firmwareSession && pane.state.status === 'failed') throw new Error(pane.state.message || 'MicroPython could not start');
-        } catch (error) { if (!feedback.cancelled) this.setState({spike3Running: false, status: error.message}); }
-        finally { this.setState({busy: false}); }
+            await this.startSpikeCodeFirmware(run, pane, {source,
+                running: 'Python running in the local MicroPython image.', completed: 'MicroPython program completed.',
+                failure: 'MicroPython could not start'});
+        } catch (error) {
+            if (run.current()) run.publish({spike3Running: false, status: error.message});
+        } finally {
+            run.finish();
+        }
     }
 
     async runOnSpikeFirmware () {
-        this.openSpikeArena();
-        this.setState({busy: true});
-        const feedback = createCodeRunFeedback(state => this.setState(state), {
-            running: 'Code program running in ARM firmware.', completed: 'Firmware program completed.', stopped: this.L.spike3Stopped});
+        const run = this.beginSpikeCodeRun();
         try {
-            await this.compile({strict: true});
-            const deadline = Date.now() + 15000;
-            while (!window.__bwSpikeArena?.bridge && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 50));
-            const pane = window.__bwSpikeArena?._pane;
-            if (!pane?.bridge) throw new Error('Open the SPIKE arena before running firmware');
+            this.openSpikeArena();
+            const compilation = this.compile({strict: true});
+            run.conversion = this._conversionRequest;
+            const applied = await compilation;
+            if (!run.current() || !applied?.isCurrent()) return;
+            run.publish({busy: true});
+            const pane = await this.spikeCodeArena(run, 'firmware');
+            if (!pane || !run.current() || !applied.isCurrent()) return;
             await new Promise(resolve => pane.setState({execution: pane.state.execution === 'nuttx' ? 'nuttx' : 'program'}, resolve));
-            this._spike3Stop = () => { feedback.requestStop(); return pane.stopProgram(); };
-            await pane.startFirmware(null, feedback.callbacks);
-            if (!pane.firmwareSession) throw new Error(pane.state.message || 'Firmware could not start');
-            feedback.started();
-        } catch (error) { if (!feedback.cancelled) this.setState({status: error.message}); }
-        finally { this.setState({busy: false}); }
+            if (!applied.isCurrent()) return;
+            await this.startSpikeCodeFirmware(run, pane, {
+                running: 'Code program running in ARM firmware.', completed: 'Firmware program completed.',
+                failure: 'Firmware could not start'});
+        } catch (error) {
+            if (run.current()) run.publish({spike3Running: false, status: error.message});
+        } finally {
+            run.finish();
+        }
     }
 
     async runOnSpike3 () {
         const code = this.activeCode();
         if (!isSpike3Program(code)) return;
+        const run = this.beginSpikeCodeRun();
         const log = [];
-        const push = (kind, text) => { log.push({kind, text}); this.setState({spike3Log: log.slice()}); };
-        this.setState({spike3Log: [], spike3Running: false});
-        let report = null;
+        const push = (kind, text) => {
+            if (!run.current()) return;
+            log.push({kind, text});
+            run.publish({spike3Log: log.slice()});
+        };
         try {
-            report = (await import(/* webpackChunkName: "sb3-creator-readers" */ '../../lib/robot-lab-pseudocode.js')).readPython(code);
-        } catch (e) {
-            push('err', `${this.L.spike3Error}: ${e.message}`);
-            return;
+            const {readPython} = await import(/* webpackChunkName: "sb3-creator-readers" */ '../../lib/robot-lab-pseudocode.js');
+            if (!run.current()) return;
+            const report = readPython(code);
+            if (report.unsupported?.length) push('err', this.L.spike3Unsupported(report.unsupported.length));
+            (report.unsupported || []).forEach(item => push('err', `# unsupported: ${item}`));
+            (report.notes || []).forEach(note => push('note', `${this.L.spike3Note}: ${note}`));
+            const compilation = this.compile({strict: ['program', 'nuttx'].includes(window.__bwSpikeArena?._pane?.state.execution)});
+            run.conversion = this._conversionRequest;
+            const applied = await compilation;
+            if (!run.current() || !applied?.isCurrent()) return;
+            run.publish({busy: true});
+            let completed = false;
+            const result = await runSpike3OnVirtualHub(this.props.vm, {
+                isCurrent: () => run.current() && applied.isCurrent(), onStopReady: run.onStopReady,
+                onPrint: text => push('out', String(text)),
+                onCompleted: () => {
+                    completed = true;
+                    if (run.current()) run.publish({spike3Running: false, status: 'Firmware program completed.'});
+                }
+            });
+            if (!run.current() || result.reason === 'cancelled') return;
+            if (!result.ok) {
+                push('err', result.reason === 'firmware' ? result.detail : result.reason === 'no-hub' ?
+                    this.L.spike3NoHub : `${this.L.spike3NoConnect} ${result.detail || ''}`.trim());
+                return;
+            }
+            if (!completed) run.publish({spike3Running: true, status: this.L.spike3Running});
+        } catch (error) {
+            push('err', error.message);
+        } finally {
+            run.finish();
         }
-        if (report.unsupported && report.unsupported.length) push('err', this.L.spike3Unsupported(report.unsupported.length));
-        (report.unsupported || []).forEach(u => push('err', `# unsupported: ${u}`));
-        (report.notes || []).forEach(n => push('note', `${this.L.spike3Note}: ${n}`));
-        try { await this.compile({strict: ['program', 'nuttx'].includes(window.__bwSpikeArena?._pane?.state.execution)}); }
-        catch (error) { push('err', error.message); return; }
-        const result = await runSpike3OnVirtualHub(this.props.vm, {
-            onPrint: text => push('out', String(text)),
-            onCompleted: () => this.setState({spike3Running: false, status: 'Firmware program completed.'})
-        });
-        if (!result.ok) {
-            push('err', result.reason === 'firmware' ? result.detail : result.reason === 'no-hub' ? this.L.spike3NoHub : `${this.L.spike3NoConnect} ${result.detail || ''}`.trim());
-            return;
-        }
-        this._spike3Stop = result.stop;
-        this.setState({spike3Running: true, status: this.L.spike3Running});
     }
 
     stopSpike3 () {
-        if (this._spike3Stop) {
-            try { Promise.resolve(this._spike3Stop()).catch(error => this.setState({status: error.message})); } catch { /* teardown must not throw at the user */ }
-            this._spike3Stop = null;
-        }
-        this.setState({spike3Running: false, status: this.L.spike3Stopped});
+        this._spike3Stop?.();
     }
 
     _onMicrobitRunRequest (event) {
@@ -9860,6 +9917,7 @@ ${document.code}` : document.code;
         this.cancelLibraryBuild();
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
+        if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.stopCodeRun();
         this.disposeCodeRun();
         this.disposeCrispBasic().catch(() => {});
@@ -10585,7 +10643,7 @@ ${document.code}` : document.code;
                                 {this.L.runOnSpike3}
                             </button>
                         ) : null}
-                        {this.state.spike3Running ? (
+                        {(this.state.spike3Running || this._spikeCodeRun?.pending) ? (
                             <button data-code-action="stop" onClick={() => this.stopSpike3()} data-testid={menu ? "bw-spike3-stop-menu" : "bw-spike3-stop"}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#fa5252,#e03131)'}}>
                                 {this.L.spike3Stop}
