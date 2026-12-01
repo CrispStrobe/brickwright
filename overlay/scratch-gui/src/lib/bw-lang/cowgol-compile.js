@@ -14,9 +14,11 @@ const hostedTargets = new Set(configuredTargets.split(',').map(target => target.
 const hostedCowgolAvailable = target =>
     Boolean(COWGOL_COMPILE_ENDPOINT && remoteToolchainsAllowed() && hostedTargets.has(target));
 
-export const cowgolCompilerAvailable = target => Boolean(target && (
-    defaultCowgolLocalCompiler()?.supports(target) || hostedCowgolAvailable(target)
-));
+/** Compiler host, independent of the CPU that will execute its output. */
+export const cowgolCompilerLocation = target => !target ? null :
+    defaultCowgolLocalCompiler()?.supports(target) ? 'browser-wasm' :
+        hostedCowgolAvailable(target) ? 'hosted' : null;
+export const cowgolCompilerAvailable = target => cowgolCompilerLocation(target) !== null;
 export const COWGOL_IN_APP_TARGETS = Object.freeze(['z80-cpm', 'i8080-cpm']);
 export const cowgolInAppAvailable = target => COWGOL_IN_APP_TARGETS.includes(target) && cowgolCompilerAvailable(target);
 
