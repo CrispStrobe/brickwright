@@ -1597,8 +1597,9 @@ class PseudocodeImporter extends React.Component {
     };
 
     selectedSqlProfile () {
-        return this.state.sqlProfile || (this.state.libraryTarget === 'i80386' ||
-            this.state.libraryProgram?.language === 'sql' ? 'sqlite-dos' : 'sqlite-in-app');
+        const {sqlProfile, libraryTarget, libraryProgram, codeDocument} = this.state;
+        return sqlProfile || (libraryTarget === 'i80386' || libraryProgram?.language === 'sql' ||
+            (codeDocument?.lang === 'sql' && codeDocument.target === 'i80386') ? 'sqlite-dos' : 'sqlite-in-app');
     }
 
     runActiveSql = () => this.selectedSqlProfile() === 'sqlite-in-app' ?
@@ -1659,7 +1660,7 @@ class PseudocodeImporter extends React.Component {
         if (this.state.lang !== 'sql' || !source.trim() || this.state.busy) return;
         const setup = this.state.libraryProgram?.language === 'sql';
         if (!live && setup) return this.runLibraryProgram();
-        if (!live && (this.state.libraryTarget !== 'i80386' || !remoteMachineImagesAllowed())) return;
+        if (!live && (this.selectedSqlProfile() !== 'sqlite-dos' || !remoteMachineImagesAllowed())) return;
         const codeRoute = this._codeRunRoute;
         const build = new AbortController();
         const {signal} = build;
@@ -2883,7 +2884,8 @@ class PseudocodeImporter extends React.Component {
             // source that owns the in-memory conversion buffers.
             const {lang, buffers} = this.state;
             const document = isDosSourceLanguage(lang) ? createCodeDocument({
-                lang, code: buffers[lang] || '', target: DOS_SOURCE_LANGUAGES[lang]
+                lang, code: buffers[lang] || '',
+                target: lang === 'sql' && this.selectedSqlProfile() === 'sqlite-in-app' ? null : DOS_SOURCE_LANGUAGES[lang]
             }) : this.codeDocumentSnapshot();
             localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
             this._codeSaveError = null;
@@ -10335,7 +10337,7 @@ ${document.code}` : document.code;
         const code = lang === 'pseudocode' && device ? `DEVICE ${device.toUpperCase()}\n` : '';
         const document = createCodeDocument({lang, code, target: device, runtime: this.codeRuntimeFor(lang, device)});
         const reset = {
-            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null,
+            ...this.codeDocumentState(document), authoredSources: {}, codeExampleTitle: null, sqlProfile: null,
             libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
             basicProfileOverride: false, pythonProfileOverride: false, machineModeOverride: false,
             languageModeOverride: false, profileMachineOverride: null, langMenuOpen: false,
@@ -11729,7 +11731,7 @@ ${document.code}` : document.code;
                             this.setState({sqlProfile, libraryTarget: sqlProfile === 'sqlite-dos' ? 'i80386' : null, status: ''}, () => {
                                 if (this.state.lang === 'sql' && !this.activeCode().trim()) {
                                     this.setActiveCode(sqlProfile === 'sqlite-in-app' ? sqliteSandboxWorksheet : sqliteWorksheet);
-                                }
+                                } else this.writeAutosave();
                             });
                         }}>
                         <option value="sqlite-in-app">{german ? 'SQLite in der App' : 'SQLite in app'}</option>

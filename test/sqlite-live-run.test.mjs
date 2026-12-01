@@ -73,6 +73,7 @@ test('Code Run launches the pinned guest once and uses the existing SQLite sessi
     let worksheet = 'SELECT 19;';
     const editor = {
         props: {vm: {runtime}}, state: {lang: 'sql', libraryTarget: 'i80386'},
+        selectedSqlProfile: () => 'sqlite-dos',
         activeCode: () => worksheet,
         setState (change) { Object.assign(this.state, change); },
         finishLibraryBuild (build) {

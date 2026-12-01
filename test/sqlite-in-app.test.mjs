@@ -98,6 +98,10 @@ test('the Code editor lazily runs the in-app profile and discards a late result 
         setState(change) { Object.assign(this.state, change); }
     });
     assert.equal(editor.selectedSqlProfile(), 'sqlite-in-app');
+    editor.state.codeDocument = {lang: 'sql', target: 'i80386'};
+    assert.equal(editor.selectedSqlProfile(), 'sqlite-dos');
+    editor.state.codeDocument = {lang: 'sql', target: null};
+    assert.equal(editor.selectedSqlProfile(), 'sqlite-in-app');
     assert.equal(loads, 0);
     const first = editor.executeInAppSql('run');
     await started;

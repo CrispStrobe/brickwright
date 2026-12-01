@@ -19,7 +19,7 @@ const methods = [
     'async switchTab (to) {', 'openEmptyTab (to) {', 'setGenOpt (patch, {quiet = false} = {}) {',
     'async applyDeviceSelection (deviceId, {preserveHistory = false, keepCircuit = false, preserveWiring = false,\n' +
         '        keepPythonDraft = false} = {}) {',
-    'readAutosave () {', 'writeAutosave () {', 'async fromBlocks () {',
+    'readAutosave () {', 'writeAutosave () {', 'selectedSqlProfile () {', 'async fromBlocks () {',
     'async compile ({strict = false, pseudocode = null, scratchExample = false, preserveHistory = false} = {}) {'
 ].map(signature => codeEditorMethod(source, signature)).join('\n');
 const turn = () => new Promise(resolve => setImmediate(resolve));
@@ -481,10 +481,12 @@ test('actual source edits and an undo revoke a pending derivation even when sour
 test('Logo and SQL save their own source and machine through Code autosave', () => {
     for (const [language, target, code] of [
         ['logo', 'i8086', 'repeat 4 [fd 40 rt 90]\n'],
-        ['sql', 'i80386', 'SELECT 42;\n']
+        ['sql', 'i80386', 'SELECT 42;\n'],
+        ['sql', null, 'SELECT 84;\n']
     ]) {
         const f = fixture();
         f.editor.state.lang = language;
+        if (language === 'sql') f.editor.state.sqlProfile = target ? 'sqlite-dos' : 'sqlite-in-app';
         f.editor.setActiveCode(code);
         assert.equal(f.editor.state.codeDocument.lang, 'pseudocode', 'the guest draft leaves the prior author intact');
         assert.equal(f.editor.writeAutosave(), true);
