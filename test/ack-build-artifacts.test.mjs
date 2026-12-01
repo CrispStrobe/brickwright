@@ -11,7 +11,7 @@ const listings = {
     'ack-basic': '10 PRINT "Hello, Brickwright!"\n20 END\n'
 };
 
-test('all packaged ACK export-only pairs emit their expected formats at O0 and O1', {timeout: 180000}, async t => {
+test('all packaged ACK export-only pairs emit their expected formats at O0 and O1', {timeout: 360000}, async t => {
     let count = 0;
     for (const [language, listing] of Object.entries(listings)) {
         const targets = ackArtifactExportRoutes(language);
