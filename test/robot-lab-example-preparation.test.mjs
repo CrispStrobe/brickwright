@@ -54,6 +54,59 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+for (const outcome of ['newer selection', 'newer model', 'newer route', 'current model']) {
+    test(`a Robot Lab route change preserves the ${outcome}`, () => {
+        const start = source.indexOf('    setRoute (');
+        const code = source.slice(start, source.indexOf('\n    /**', start));
+        const setRoute = new Function(`return ({${code}}).setRoute;`)();
+        const reloaded = [];
+        let finish;
+        const pane = {
+            opened: {text: 'original model', name: 'original.ldr'},
+            state: {route: 'scratch', shipped: 'original'},
+            setState(update, callback) { Object.assign(this.state, update); finish = callback; },
+            openText: (...args) => { reloaded.push(args); }
+        };
+        setRoute.call(pane, 'firmware');
+        if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
+        if (outcome === 'newer model') {
+            pane.opened = {text: 'new model', name: 'new.ldr'};
+            pane.state.shipped = 'new';
+        }
+        if (outcome === 'newer route') pane.state.route = 'scratch';
+        finish();
+        assert.deepEqual(reloaded, outcome === 'current model' ? [['original model', 'original.ldr', 'original']] : []);
+    });
+}
+
+for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current scene']) {
+    test(`a Robot Lab mat change keeps a ${outcome} intact`, async () => {
+        const start = source.indexOf('    async setMat (');
+        const code = source.slice(start, source.indexOf('    // ---- Challenges:', start));
+        const setMat = new Function(`return ({${code}}).setMat;`)();
+        const opened = [];
+        let finish;
+        const pane = {
+            session: {model: 'original model'},
+            state: {modelFile: 'original.ldr', shipped: 'original'},
+            lib: {serializeModel: model => model},
+            pause() {},
+            setState(update, callback) { Object.assign(this.state, update); finish = callback; },
+            openText: async (...args) => { opened.push(args); }
+        };
+        const pending = setMat.call(pane, 'line-oval');
+        if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
+        if (outcome === 'newer scene') {
+            pane.session = {model: 'new model'};
+            Object.assign(pane.state, {modelFile: 'new.ldr', shipped: 'new'});
+        }
+        if (outcome === 'newer mat') pane.state.mat = 'wall';
+        finish();
+        await pending;
+        assert.deepEqual(opened, outcome === 'current scene' ? [['original model', 'original.ldr', 'original']] : []);
+    });
+}
+
 for (const outcome of ['newer selection', 'current import']) {
     test(`a Robot Lab file read handles a ${outcome}`, async () => {
         const start = source.indexOf('    async openImported (');
@@ -194,5 +247,172 @@ for (const outcome of ['compile failed', 'model changed', 'download superseded',
         assert.equal(downloads, ['download superseded', 'success'].includes(outcome) ? 1 : 0);
         assert.equal(runs, outcome === 'success' ? 1 : 0);
         assert.deepEqual(messages, outcome === 'compile failed' ? ['Invalid program'] : []);
+    });
+}
+
+const paneMethod = (signature, end, fixtures = {}) => {
+    const start = source.indexOf(`    ${signature}`);
+    const body = source.slice(start, source.indexOf(end, start));
+    const name = signature.replace(/^async /, '').split(' ')[0];
+    return new Function(...Object.keys(fixtures), `return ({${body}}).${name};`)(...Object.values(fixtures));
+};
+
+const gate = () => {
+    let resolve, reject;
+    const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+    return {promise, resolve, reject};
+};
+
+const applyState = function (patch) { Object.assign(this.state, patch); };
+
+test('a replaced Robot Lab model does not open its old Build editor', async () => {
+    const catalog = gate();
+    const enterBuild = paneMethod('async enterBuild ()', '\n    /**', {fetchBuildLDraw: async () => ({})});
+    let geometryReads = 0;
+    const pane = {
+        state: {}, lib: {
+            loadFullCatalog: () => catalog.promise, CATALOG: new Map(), createEditor: () => ({}), parseLDConfig: () => [],
+            createEditorView3D() { throw new Error('test has no view'); }
+        },
+        get catalogFiles() { geometryReads++; return {read: () => ''}; },
+        pause() {}, teardown() {}, teardownEditor() {}, setState: applyState, t: (_key, {error}) => error
+    };
+    const building = enterBuild.call(pane);
+    pane.shippedRequest = new AbortController();
+    catalog.resolve();
+    await building;
+    assert.equal(geometryReads, 0);
+});
+
+for (const stage of ['reload', 'start', 'stop']) {
+    test(`an obsolete Robot Lab firmware ${stage} leaves the replacement model alone`, async () => {
+        const pending = gate();
+        const key = JSON.stringify(['start']);
+        let starts = 0;
+        const program = {key, running: true, start: () => { starts++; return pending.promise; }, stop: () => pending.promise};
+        const pane = {
+            state: {route: 'firmware', status: 'ready'},
+            opened: {text: 'original', name: 'original.ldr'},
+            firmware: stage === 'reload' ? null : {program},
+            compileFirmware: () => ({program: {instructions: ['start']}}),
+            openText: () => pending.promise, text: {}, setState: applyState, t: (_key, {error}) => error
+        };
+        const run = paneMethod('async runFirmware ()', '\n    /**');
+        const stop = paneMethod('pauseFirmware ()', '\n    /**');
+        const work = stage === 'stop' ? stop.call(pane) : run.call(pane);
+        const replacement = {key, start: async () => { starts++; }};
+        pane.firmware = {program: replacement};
+        pane.shippedRequest = new AbortController();
+        pane.loadToken = {};
+        pane.state.status = 'ready';
+        if (stage === 'reload') pending.resolve();
+        else pending.reject(new Error('Old firmware failure'));
+        await work;
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(starts, stage === 'start' ? 1 : 0);
+        assert.equal(pane.state.status, 'ready');
+        assert.ok(!pane.state.message);
+    });
+}
+
+test('a stale Robot Lab reset does not arm a challenge for the replacement model', async () => {
+    const pending = gate();
+    let armed = 0;
+    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const pane = {
+        session: {}, state: {shipped: 'old', challenge: 'line'}, hub: {},
+        openShipped() { this.shippedRequest = new AbortController(); return pending.promise; },
+        armChallenge() { armed++; }
+    };
+    const resetting = reset.call(pane);
+    pane.shippedRequest = new AbortController();
+    pending.resolve();
+    await resetting;
+    assert.equal(armed, 0);
+});
+
+test('an earlier Robot Lab challenge setup does not arm the newer challenge', async () => {
+    const pending = gate();
+    let armed = 0;
+    const startChallenge = paneMethod('async startChallenge (id)', '\n    /**');
+    const pane = {
+        state: {mat: 'plain'}, session: {},
+        setState(patch, callback) { applyState.call(this, patch); callback?.(); },
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]},
+        setMat: () => pending.promise, armChallenge() { armed++; }
+    };
+    const starting = startChallenge.call(pane, 'line');
+    await Promise.resolve();
+    pane.state.challenge = 'another';
+    pending.resolve(true);
+    await starting;
+    assert.equal(armed, 0);
+});
+
+test('a same-mat Robot Lab challenge arms once after its selection is committed', async () => {
+    let armed = 0;
+    let commit;
+    const startChallenge = paneMethod('async startChallenge (id)', '\n    /**');
+    const reset = paneMethod('async reset ()', '\n    setManualOverride');
+    const pane = {
+        state: {mat: 'line-oval', shipped: 'example'}, session: {}, hub: {},
+        lib: {CHALLENGES: [{id: 'line', mat: 'line-oval'}]},
+        setState(patch, callback) { commit = () => { applyState.call(this, patch); callback(); }; },
+        async openShipped() { assert.equal(this.state.challenge, 'line'); },
+        armChallenge() { armed++; }, reset
+    };
+    const starting = startChallenge.call(pane, 'line');
+    assert.equal(armed, 0);
+    commit();
+    await starting;
+    assert.equal(armed, 1);
+});
+
+test('Simulate restores the previous model after Robot Lab Build fails before creating an editor', async () => {
+    const exitBuild = paneMethod('async exitBuild ()', '\n    /**', {MODEL_TITLE: 'Robot Lab'});
+    const opened = [];
+    const pane = {
+        state: {mode: 'build', shipped: 'example'}, opened: {text: 'retained model', name: 'retained.ldr'},
+        measurements: [], teardownEditor() {}, setState: applyState,
+        openText: async (...args) => { opened.push(args); }
+    };
+    await exitBuild.call(pane);
+    assert.equal(pane.state.mode, 'simulate');
+    assert.deepEqual(opened, [['retained model', 'retained.ldr', 'example', {measurements: []}]]);
+});
+
+test('Robot Lab reports a failed model export without starting a download', async () => {
+    const save = paneMethod('async saveAs (format)', '\n    /**', {
+        isStorableName: () => true, MODEL_TITLE: 'Robot Lab'
+    });
+    const pane = {
+        state: {menu: 'file', modelFile: 'model.ldr'}, session: {model: {}}, setState: applyState,
+        lib: {async saveModelFile() { throw new Error('Export unavailable'); }},
+        t: (key, {error}) => `${key}: ${error}`
+    };
+    await save.call(pane, 'io');
+    assert.equal(pane.state.menu, null);
+    assert.equal(pane.state.message, 'saveModelFailed: Export unavailable');
+});
+
+for (const outcome of ['replacement editor', 'newer part']) {
+    test(`a delayed catalogue part does not change the ${outcome}'s placing tool`, async () => {
+        const add = paneMethod('async addCatalogPart (part)', '\n    /**');
+        const older = gate();
+        const tools = [];
+        const tool = {setTool: part => tools.push(part)};
+        const pane = {
+            editor: {}, editView: tool, state: {mode: 'build', recent: []},
+            lib: {addCatalogPart: part => part === 'old.dat' ? older.promise : Promise.resolve(part),
+                pushRecent: (recent, part) => [...recent, part]},
+            requestThumb() {}, compact: () => false,
+            setState(patch) { applyState.call(this, typeof patch === 'function' ? patch(this.state) : patch); }
+        };
+        const pending = add.call(pane, 'old.dat');
+        if (outcome === 'replacement editor') pane.editor = {};
+        else await add.call(pane, 'new.dat');
+        older.resolve('old.dat');
+        assert.equal(await pending, 'old.dat');
+        assert.deepEqual(tools, outcome === 'replacement editor' ? [] : ['new.dat']);
     });
 }

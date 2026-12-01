@@ -29,6 +29,16 @@ const pane = () => {
         setState (update, callback) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); callback?.(); }};
     return p;
 };
+test('a project opened during Robot Lab Build setup restores in Simulate mode', async () => {
+    const p = pane();
+    p.state.mode = 'build';
+    p.teardownEditor = () => {};
+    let restoredMode;
+    p.openStored = async () => { restoredMode = p.state.mode; };
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+    assert.equal(restoredMode, 'simulate');
+});
+
 const browser = async callback => {
     const original = Object.fromEntries(['localStorage', 'window', 'CustomEvent'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
     const values = new Map();
