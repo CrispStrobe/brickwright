@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -11,6 +11,8 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
 const methods = [
     'syncCodeRunRoute () {',
     'stopCodeRun () {',
+    'disposeCodeRun () {',
+    'async runAckEmConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
@@ -29,7 +31,7 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
-        ackAvailableRoutes, ackRouteAvailable, ackUsesPackagedCompiler,
+        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckFullEm,
         ...bindings
     });
     const editor = new Editor();
@@ -312,4 +314,61 @@ test('Compiled CrispBASIC revokes a queued CP/M attachment after changing profil
     await active;
     assert.equal(editor.state.busy, false);
     assert.equal(editor.state.status, '');
+});
+
+test('the ACK EM console owns output and clears its Controller terminal on Stop or profile change', async () => {
+    const runs = [];
+    let terminal;
+    let displayed;
+    const editor = editorFor(null, 'fortran', '      END\n', {
+        ackArtifactFormat,
+        compileAck: async () => Uint8Array.of(42),
+        runAckEmWorker: (platform, image, options) => {
+            const job = deferred();
+            runs.push({...job, platform, image, ...options});
+            return job.promise;
+        },
+        window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: (session, focus) => {
+            assert.equal(focus, true);
+            assert.equal(session.focusOnOpen, true);
+            terminal = session;
+            const unsubscribe = session.subscribe(output => { displayed = output; });
+            return () => {
+                unsubscribe();
+                if (terminal === session) terminal = null;
+            };
+        }}
+    });
+    const output = new TextEncoder();
+    editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em22-run');
+    const first = editor.runAck(false, null, 'em22');
+    await Promise.resolve();
+    assert.equal(runs[0].platform, 'em22');
+    assert.equal(terminal.title, 'EM22 console');
+    runs[0].onOutput(output.encode('partial'));
+    assert.equal(displayed, 'partial');
+    editor.stopCodeRun();
+    assert.equal(runs[0].signal.aborted, true);
+    assert.equal(terminal, null);
+
+    editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em24-run');
+    const second = editor.runAck(false, null, 'em24');
+    await Promise.resolve();
+    assert.equal(terminal.title, 'EM24 console');
+    runs[0].onOutput(output.encode('stale'));
+    runs[0].resolve(0);
+    await first;
+    assert.equal(editor.state.busy, true);
+    assert.equal(displayed, '');
+    const hello = output.encode('Grüße\n');
+    runs[1].onOutput(hello.subarray(0, 3));
+    runs[1].onOutput(hello.subarray(3));
+    runs[1].resolve(0);
+    await second;
+    assert.equal(displayed, 'Grüße\n');
+    assert.equal(editor.state.output, 'Grüße\n');
+    assert.equal(editor.state.busy, false);
+
+    editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em44-run');
+    assert.equal(terminal, null);
 });

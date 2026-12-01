@@ -16,7 +16,10 @@ const cowgol = Object.entries(COWGOL_MACHINES).map(([device, {label, targets}]) 
 
 const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
     ['c', ...Object.keys(ACK_SOURCE_LANGUAGES)].flatMap(lang => {
-        const language = ACK_SOURCE_LANGUAGES[lang]?.language || lang;
+        const meta = ACK_SOURCE_LANGUAGES[lang];
+        const language = meta?.language || lang;
+        if ((meta?.targets && !meta.targets.includes(platform)) ||
+            (machine.languages && !machine.languages.includes(language))) return [];
         const info = {
             label: lang === 'c' ? 'ACK C' : lang === 'ack-basic' ? 'ACK BASIC' : `ACK ${ACK_SOURCE_LANGUAGES[lang].label}`,
             available: ({remoteImages} = {}) => (!machine.guest || remoteImages !== false) &&
@@ -25,11 +28,12 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
                 (machine.guest ? 'Packaged ACK WASM compiler · FreeDOS and CWSDPMI media' : 'Packaged ACK WASM compiler') :
                 `Qualified ACK endpoint · ${platform}:${language}`
         };
-        if (machine.languages && !machine.languages.includes(language)) return [];
-        return [
+        const stage = {...info, machine: 'None / In-app',
+            execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label};
+        return machine.device ? [
             {...info, machine: machine.label, device: machine.device, execution: machine.execution},
-            {...info, machine: 'None / In-app', execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label}
-        ];
+            stage
+        ] : [stage];
     })
 );
 
