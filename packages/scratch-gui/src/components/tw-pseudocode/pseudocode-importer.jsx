@@ -7072,6 +7072,9 @@ ${pseudo}`;
 
     stopCodeRun () {
         this._ackConsoleRun?.build.abort();
+        if (this._libraryBuild?.kind === 'ack' && this._ackConsoleRun?.build !== this._libraryBuild) {
+            this.cancelLibraryBuild();
+        }
         this.stopCrispBasicWasmBuild();
         this.stopCowgolWasmBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -7815,7 +7818,7 @@ ${pseudo}`;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
             state.lang === lang;
-        const build = {signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const build = {kind: 'ack', signal: controller.signal, abort: () => controller.abort(), matchesSource};
         const job = consoleRun ? {build} : null;
         this._libraryBuild = build;
         if (job) this._ackConsoleRun = job;

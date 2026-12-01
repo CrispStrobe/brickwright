@@ -48,6 +48,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK BASIC | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Fortran | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
+| ACK Occam | CP/M (8080) | Native .COM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | CP/M (8080) console | Packaged ACK WASM compiler |
 | ACK C | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK Pascal | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
@@ -56,6 +60,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK BASIC | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Fortran | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Fortran | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
+| ACK Occam | DOS 8086 | Native .COM | Packaged ACK WASM compiler |
+| ACK Occam | None / In-app | DOS 8086 console | Packaged ACK WASM compiler |
 | ACK C | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK Pascal | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |

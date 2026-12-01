@@ -110,13 +110,18 @@ int main(void) {
     assert.deepEqual(await run(await compile('c', source)), {status: 0, output: 'console is a stream\n'});
 });
 
-test('new EM frontends are restricted to the qualified console profiles', () => {
+test('new ACK frontends are restricted to the qualified console profiles', () => {
     for (const language of ['fortran', 'occam', 'algol68']) {
-        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44'] : ['ack:em22', 'ack:em24', 'ack:em44'];
+        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44'] :
+            ['ack:cpm', 'ack:msdos86', 'ack:em22', 'ack:em24', 'ack:em44'];
         assert.deepEqual(codeLanguageRoutes(language, null).map(route => route.id), wanted);
-        for (const device of ['z80', 'i8086', 'pdp11-v7', 'pico']) {
+        for (const device of ['pdp11-v7', 'pico']) {
             assert.deepEqual(codeLanguageRoutes(language, device), []);
         }
+        assert.deepEqual(codeLanguageRoutes(language, 'z80').map(route => route.id),
+            language === 'algol68' ? [] : ['ack:cpm']);
+        assert.deepEqual(codeLanguageRoutes(language, 'i8086').map(route => route.id),
+            language === 'algol68' ? [] : ['ack:msdos86']);
     }
 });
 

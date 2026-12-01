@@ -109,6 +109,50 @@ const shared = lessons.flatMap(lesson => Object.keys(lesson.programs).flatMap(la
         ])
 ));
 
+const retroFrontendLessons = [{
+    id: 'retro-console-greeting',
+    title: {en: 'Greet the console', de: 'Die Konsole begrüßen'},
+    programs: {
+        fortran: `      PROGRAM HELLO
+      WRITE (*, '(A)') 'HELLO'
+      END`,
+        occam: "output ! 'H'; 'E'; 'L'; 'L'; 'O'; '*n'"
+    }
+}, {
+    id: 'retro-console-calculation',
+    title: {en: 'Add three squares', de: 'Drei Quadratzahlen addieren'},
+    programs: {
+        fortran: `      PROGRAM SQUARES
+      INTEGER I, TOTAL
+      TOTAL = 0
+      DO 10 I = 1, 3
+   10 TOTAL = TOTAL + I * I
+      WRITE (*, '(I2)') TOTAL
+      END`,
+        occam: `#include <dec.ocm>
+
+chan squares:
+var total, term:
+
+seq
+    total := 0
+    par
+        seq i = [1 for 3]
+            squares ! i * i
+        seq i = [1 for 3]
+            seq
+                squares ? term
+                total := total + term
+    decout(output, total, 0)
+    output ! '*n'`
+    }
+}];
+
+const retroFrontendExamples = retroFrontendLessons.flatMap(lesson => Object.keys(lesson.programs).flatMap(language =>
+    ackInAppRoutes(language).filter(route => ['cpm', 'msdos86'].includes(route.platform) && ackUsesPackagedCompiler(route))
+        .flatMap(route => [example(lesson, language, route, null), example(lesson, language, route, route.device)])
+));
+
 const generic8052 = {
     id: 'check-8052-uart',
     title: {en: 'Send 42 over the 8052 UART', de: '42 über den 8052-UART senden'},
@@ -251,6 +295,6 @@ const inAppExamples = inAppLessons.flatMap(([lesson, platform]) => Object.keys(l
     ackInAppRoutes(language).filter(route => route.platform === platform && ackUsesPackagedCompiler(route))
         .map(route => example(lesson, language, route, null))));
 const machineLessons = [[generic8052, ACK_8052_DEVICE], [pdp11, PDP11_DEVICE]];
-export default [...shared, ...inAppExamples, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
+export default [...shared, ...retroFrontendExamples, ...inAppExamples, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
     ackAvailableRoutes(language, machine).filter(ackUsesPackagedCompiler)
         .map(route => example(lesson, language, route, machine))))];

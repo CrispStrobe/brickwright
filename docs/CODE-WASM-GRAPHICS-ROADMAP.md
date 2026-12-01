@@ -322,11 +322,15 @@ all three models. The runtime tests check formatted output, seek errors
 for standard and out-of-range descriptors, and denial of file opens.
 Code offers source import and export and one runnable gallery example
 per model, with the same profile for Run and .out download. Keep
-other machine runs gated by their own execution evidence. Next,
-qualify Fortran and Occam on CP/M and DOS against the actual Brickwright
-guests, with an exact transcript for the greeting and a nontrivial
-algorithm for each pair. Require a live Code example, artifact validation
-and Stop/machine change checks before exposing any new profile.
+other machine runs gated by their own execution evidence. Fortran and
+Occam now also have CP/M and DOS 8086 profiles with exact output checks
+for their greetings and algorithms. Next qualify Fortran, Occam, and
+Algol 68S on the existing Linux 68K console. Check each supplier
+greeting and algorithm at both optimization levels, plus a fixture
+that requests an unsupported guest syscall. Add the language-specific
+profile and examples after those checks pass. Exercise profile
+selection, compiler cancellation, live Controller output and download
+in Code before counting a route as qualified.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly

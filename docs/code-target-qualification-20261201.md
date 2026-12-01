@@ -17,16 +17,16 @@ record the package digest and the hash for each artifact.
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [merged ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/919090f403c49f2df89ef40c3eafe16fbccf7ced/wasm/targets.json).
-Brickwright has 64 Run pairs, including four generic 8052 routes, four
+Brickwright has 68 Run pairs, including four generic 8052 routes, four
 PDP-11 UNIX V7 routes, and 24 in-app EM console routes. Another 28 pairs are
-download-only, and 56 have no enabled route.
+download-only, and 52 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need Code editor routes and matching execution
 support for Run. BASIC in this table means ACK BASIC.
 
 | Compiler target | Run profiles | Download profiles added | Other candidates |
 | --- | --- | --- | --- |
-| `cpm` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+| `cpm` | C, Pascal, Modula-2, BASIC, Fortran, Occam | — | — |
 | `em22` | C, Pascal, Modula-2, BASIC, Fortran, Occam | All Run profiles | — |
 | `em24` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
 | `em44` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
@@ -38,7 +38,7 @@ support for Run. BASIC in this table means ACK BASIC.
 | `mcs51` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `minix68k` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `msdos386` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
-| `msdos86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
+| `msdos86` | C, Pascal, Modula-2, BASIC, Fortran, Occam | — | — |
 | `osx386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `osxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `pc86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
@@ -74,6 +74,13 @@ Chromium and macOS WKWebView. Chromium also verified the downloaded
 image widths, worker teardown after Stop and machine changes, and
 the diagnostic for denied file access. The unit test compiles and
 runs each gallery entry at both optimization levels.
+
+The Fortran and Occam profiles also run CP/M and DOS 8086 .COM files from
+Scratch stage or the matching machine. Both optimization levels passed
+each upstream greeting and algorithm fixture and both single-file Code
+examples per language. The upstream algorithms exercise formatted Fortran
+I/O and separate translation units, and Occam channel transfers with
+nested parallelism.
 
 ## Cowgol build targets
 

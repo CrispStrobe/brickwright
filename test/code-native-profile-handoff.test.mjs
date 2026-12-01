@@ -11,6 +11,7 @@ const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-ps
 const methods = [
     'syncCodeRunRoute () {',
     'disposeCodeRun () {',
+    'stopCodeRun () {',
     'setCodeActionPreference (key, selected) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
@@ -144,6 +145,27 @@ test('editing EM24 source cancels its console startup and releases the Run and S
     await second;
     assert.deepEqual(runs, [replacement]);
     assert.equal(editor.state.codeSessionRunning, false);
+});
+
+test('Stop cancels a pending compiled ACK guest launch', async () => {
+    const job = deferred();
+    const boots = [];
+    let signal;
+    const editor = editorFor('i8086', 'fortran', '      END\n', {
+        ackArtifactFormat, ackMachineConfig,
+        compileAck: (_text, _route, options) => {
+            signal = options.signal;
+            return job.promise;
+        },
+        runMachineConfig: async config => boots.push(config)
+    });
+    const run = editor.runAck(false, 'i8086', 'msdos86');
+    editor.stopCodeRun();
+    assert.equal(signal.aborted, true);
+    assert.equal(editor.state.busy, false);
+    job.resolve(Uint8Array.of(0xc3));
+    await run;
+    assert.deepEqual(boots, []);
 });
 
 test('Cowgol revokes the first run after changing the Scratch Stage CP/M profile and back', async () => {
