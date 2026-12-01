@@ -2000,6 +2000,7 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
+        if (this._codeExampleSelection && !this.ownsCodeExampleSelection(this._codeExampleSelection)) this.cancelCodeExampleSelection();
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
@@ -4108,6 +4109,7 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._activeMicrobitFlash) this.clearCodeMicrobitFlash();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
@@ -6145,19 +6147,26 @@ ${pseudo}`;
 
     async restoreMachineSnapshot (snapshot, vm) {
         if (this._unmounted || this.props.vm !== vm) throw new Error('The editor for this history entry is no longer open.');
+        const request = this.beginCodeExampleSelection();
+        const isCurrent = () => this.ownsCodeExampleSelection(request);
         vm.stopAll?.();
         this.stopCodeRun();
-        if (snapshot.project) await loadProjectPreservingHistory(vm, await snapshot.project.arrayBuffer());
+        if (snapshot.project) {
+            const bytes = await snapshot.project.arrayBuffer();
+            if (!isCurrent()) return;
+            await loadProjectPreservingHistory(vm, bytes);
+            if (!isCurrent()) return;
+        }
         if (snapshot.cp1Workspace !== undefined) {
             const key = 'bw-cp1-workspace';
             if (snapshot.cp1Workspace === null) localStorage.removeItem(key);
             else localStorage.setItem(key, snapshot.cp1Workspace);
             window.dispatchEvent(new StorageEvent('storage', {key, newValue: snapshot.cp1Workspace}));
         }
-        if (snapshot.circuit) await this.applyMachineCircuit(snapshot.circuit);
+        if (snapshot.circuit) await this.applyMachineCircuit(snapshot.circuit, {isCurrent});
+        if (!isCurrent() || !await this.applyCodeExamplePatch(request, {...snapshot.editor, output: null, status: ''})) return;
         vm.runtime.stc = snapshot.stc;
         this._lastCatalogExample = snapshot.catalogExample;
-        await new Promise(resolve => this.setState({...snapshot.editor, output: null, status: ''}, resolve));
         if (snapshot.editor.cardiacActive) {
             window.dispatchEvent(new CustomEvent('bw-cardiac-code-selection', {detail: {active: true}}));
         } else if (!snapshot.editor.cp1Active) {
@@ -9004,54 +9013,100 @@ ${document.code}` : document.code;
         return normalizeDeviceId(id);
     }
 
-    // Load a catalog example's program.bw into the pseudocode editor. If the
-    // program's DEVICE line differs from the selected device, retarget it via
-    // SB3Creator.retargetPseudocode; a refusal shows its reasons in the status
-    // line (the tab's existing warning surface) and loads nothing.
-    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
-        this.publishGameControls(null);
-        this._lastCatalogExample = ex;
-        // A row's device chip passes its device explicitly; a plain row
-        // click keeps the buffer's DEVICE. Before the chips existed the
-        // only way to pick was the separate device dropdown, which nobody
-        // found — 'we click Nano and receive stc12 anyway' (owner).
-        // kind:'full' examples (retro console, calculator) default to their
-        // AUTHORED device — current-chip-first loaded a generated LED bench
-        // where the curated build's matrices belonged (parity with cui's
-        // ExamplesBrowser ca6d810).
-        let device = (deviceOverride && this._normDevice(deviceOverride)) ||
-            null;
-        if (!device && ex.kind === 'full' && ex.authored) {
-            device = this._normDevice(ex.authored);
+    beginCodeExampleSelection () {
+        if (this._codeExampleSelection) this.cancelCodeExampleSelection();
+        const request = {vm: this.props.vm, buffers: this.state.buffers, route: this._codeRunRoute,
+            controller: new AbortController()};
+        this._codeExampleSelection = request;
+        return request;
+    }
+
+    ownsCodeExampleSelection (request, state = this.state) {
+        if (this._unmounted || this._codeExampleSelection !== request || this.props.vm !== request.vm) return false;
+        if (request.next) return state.buffers === request.next.buffers && state.lang === request.next.lang;
+        return this._codeRunRoute === request.route &&
+            (request.applied ? request.applied.isCurrent() : state.buffers === request.buffers);
+    }
+
+    cancelCodeExampleSelection () {
+        const request = this._codeExampleSelection;
+        this._codeExampleSelection = null;
+        request.controller.abort();
+        if (request.conversion && this._conversionRequest === request.conversion) this._conversionRequest = null;
+        if (request.conversion && this._conversionProjectLoad === request.conversion) this._conversionProjectLoad = null;
+        if (request.busy && !this._unmounted) this.setState({busy: false});
+    }
+
+    finishCodeExampleSelection (request) {
+        if (this._codeExampleSelection === request && request.busy && !this._unmounted) {
+            request.busy = false;
+            this.setState({busy: false});
         }
+    }
+
+    applyCodeExamplePatch (request, patch) {
+        return new Promise(resolve => this.setState(state => {
+            if (!this.ownsCodeExampleSelection(request, state)) return null;
+            request.next = patch;
+            return patch;
+        }, () => {
+            const accepted = Boolean(request.next && this.ownsCodeExampleSelection(request));
+            request.next = null;
+            if (accepted) {
+                request.buffers = this.state.buffers;
+                request.route = this._codeRunRoute;
+            }
+            resolve(accepted);
+        }));
+    }
+
+    async compileCodeExample (request, options) {
+        if (!this.ownsCodeExampleSelection(request)) return false;
+        const pending = this.compile(options);
+        request.conversion = this._conversionRequest;
+        const applied = await pending;
+        if (this._codeExampleSelection !== request || this._codeRunRoute !== request.route ||
+            !applied?.isCurrent() || this.props.vm !== request.vm || this._unmounted) return false;
+        request.applied = applied;
+        return true;
+    }
+
+    async loadCatalogExample (ex, deviceOverride, {useAuthoredTarget = false} = {}) {
+        const request = this.beginCodeExampleSelection();
+        const isCurrent = () => this.ownsCodeExampleSelection(request);
+        const {signal} = request.controller;
+        let device = (deviceOverride && this._normDevice(deviceOverride)) || null;
+        if (!device && ex.kind === 'full' && ex.authored) device = this._normDevice(ex.authored);
         if (!device && !useAuthoredTarget) device = this.currentDevice();
+        request.busy = true;
         this.setState({showCatalog: false, busy: true, status: ''});
         try {
-            const res = await fetch(`examples/${ex.files.program}`);
+            const res = await fetch(`examples/${ex.files.program}`, {signal});
             if (!res.ok) throw new Error(`program: HTTP ${res.status}`);
             let src = await res.text();
+            if (!isCurrent()) return;
             const exDevice = this._normDevice((src.match(/^DEVICE\s+([\w-]+)/im) || [])[1]);
             if (ex.files.rom && ex.files.circuit && /^(eater6502|6502|w65c02)$/.test(exDevice) &&
                 (!device || device === exDevice)) {
-                // The wired loader applies the circuit, faceplate and ROM in
-                // order. Compiling only the declaration leaves the VDP idle.
+                // The wired loader owns the circuit, faceplate and ROM once
+                // it accepts this selection.
                 const outcome = await new Promise(complete => {
                     const handled = !window.dispatchEvent(new CustomEvent('bw-open-wired-machine-example', {
-                        cancelable: true, detail: {example: ex, complete}
+                        cancelable: true, detail: {example: ex, complete, isCurrent}
                     }));
                     if (!handled) complete({ok: false, error: 'The Circuit example loader is unavailable.'});
                 });
-                this.setState({busy: false, status: outcome.error ? this.L.stError(outcome.error) : ''});
+                if (isCurrent()) this.setState({status: outcome.error ? this.L.stError(outcome.error) : ''});
                 return;
             }
             let warnings = [];
             if (device && exDevice && exDevice !== device) {
                 const SB3Creator = (await this.lib()).default;
+                if (!isCurrent()) return;
                 if (SB3Creator.retargetPseudocode) {
                     const result = SB3Creator.retargetPseudocode(src, device);
                     if (!result.ok) {
-                        this.setState({busy: false,
-                            status: `Cannot load "${ex.id}" for ${device}: ${(result.reasons || []).join('; ')}`});
+                        this.setState({status: `Cannot load "${ex.id}" for ${device}: ${(result.reasons || []).join('; ')}`});
                         return;
                     }
                     src = result.pseudocode;
@@ -9059,155 +9114,115 @@ ${document.code}` : document.code;
                 }
             }
             const resolvedBench = resolveExampleBench(ex, device, exDevice);
-            if (resolvedBench.error) {
-                this.setState({busy: false, status: resolvedBench.error});
-                return;
-            }
-            // The PROGRAM retargeted; the BENCH must follow or the runner
-            // falls back to an inferred, unseated board. But the AUTHORED
-            // circuit outranks any generated bench for the example's own
-            // device: the calculator's authored board has the real 16-button
-            // matrix and the OLED, while the generated bench is a generic
-            // LED-per-pin approximation (owner screenshots, 2026-08-17).
-            // Only a genuinely retargeted device gets its generated bench.
-            const benchPath = resolvedBench.path;
-            if (benchPath && typeof window !== 'undefined') {
-                const detail = {benchPath, exampleId: ex.id, device: device || exDevice};
-                // Stash before dispatch: the Circuit tab consumes the event,
-                // but the debug RUNNER may boot later (or without that tab
-                // ever mounting) and must find the example's real circuit
-                // instead of inferring a phantom bench (owner report — the
-                // multimeter showed 8 auto-LEDs where the LM358 build was).
-                window.__bwExampleBench = detail;
-                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail}));
-            }
-            // Loading an example must produce a RUNNABLE project, not just
-            // editor text: without the compile the VM kept the previous
-            // project's pins and device, the Circuit tab rendered the OLD
-            // chip and the debugger said 'no pins declared' (owner report:
-            // Nano + 8-LED chaser showed an stc12, 2026-08-17). setState is
-            // async — compile in its callback, on the NEW buffer.
+            if (resolvedBench.error) { this.setState({status: resolvedBench.error}); return; }
             const title = ex.title?.[pickLocale(this.props.locale)] || ex.title?.en || ex.id;
-            if (title) this.props.dispatch(setProjectTitle(title));
+            if (!await this.applyCodeExamplePatch(request, {...this.authoredCodeState('pseudocode', src),
+                libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+                kim1Active: false, microtronicActive: false, output: null, uploads: [], codeExampleTitle: title,
+                cardiacActive: false, cp1Active: false, status: warnings.join('; ')})) return;
+            this.leaveCardiac();
+            this.leaveCp1();
+            this.publishGameControls(null);
+            this._lastCatalogExample = ex;
             this._codeArtwork = null;
             this._animationImport = null;
             this._makeCodeRequest = null;
-            this.setState({...this.authoredCodeState('pseudocode', src), busy: false, output: null, uploads: [],
-                status: warnings.length ? warnings.join('; ') : ''},
-            () => {
-                Promise.resolve(this.compile({scratchExample: !device && !exDevice && !ex.files?.controller})).catch(e => this.setState(
-                    {status: `Loaded, but building the project failed: ${e.message}`}));
-            });
-            // A FACEPLATE example ships a controller layout beside its
-            // program (files.controller): restore it into the live panel so
-            // the widgets + variable bindings arrive ready-made. Same shape
-            // gui.jsx restores from runtime.stc.controller on PROJECT_LOADED.
-            if (ex.files && ex.files.controller) {
-                try {
-                    const cres = await fetch(`examples/${ex.files.controller}`);
-                    if (cres.ok) {
-                        const layout = await cres.json();
-                        const rt = this.props.vm && this.props.vm.runtime;
-                        const panel = rt && rt.controllerPanel;
-                        if (panel && layout && Array.isArray(layout.widgets)) {
-                            clearControllerPanel(panel);
-                            // ONE BAD WIDGET MUST NOT EMPTY THE PANEL. This loop
-                            // removes every existing widget before it adds any,
-                            // and used to sit inside the outer bare `catch` — so
-                            // a single `addWidget` throw (an unknown type, a
-                            // duplicate name) left the panel with nothing at all
-                            // and no message. `6502-terminal` declared a
-                            // `terminal` widget the model did not have, and lost
-                            // its keyboard along with its screen
-                            // (docs/LESSON-REVIEW-WAVE-4.md defect 8). Skip the
-                            // widget that fails, keep the rest, and say so.
-                            const skipped = [];
-                            for (const w of layout.widgets) {
-                                try {
-                                    const added = panel.addWidget(w.name, w.type, w.config || {}, w.layout || {});
-                                    if (w.binding) added.binding = { ...w.binding };
-                                } catch (err) {
-                                    skipped.push(`${w && w.name} (${w && w.type})`);
-                                }
-                            }
-                            if (skipped.length) {
-                                this.setState(st => ({status: [st.status,
-                                    `Controller layout: skipped ${skipped.join(', ')}`]
-                                    .filter(Boolean).join('; ')}));
-                            }
-                            // A layout that names no mode opens in `edit`, where
-                            // every input control renders disabled — so a
-                            // faceplate of buttons comes up dead. Four shipped
-                            // layouts were in that state; they now declare it,
-                            // and the panel's own toJSON carries it through a
-                            // save (Wave 4 defect 5b).
-                            panel.setHideBindings?.(!!layout.hideBindings);
-                            if (layout.mode) panel.setMode(layout.mode);
-                            if (rt.stc) rt.stc.controller = layout;
-                        }
-                    }
-                } catch { /* a faceplate without its layout still loads the program */ }
+            if (title) this.props.dispatch(setProjectTitle(title));
+            const bench = resolvedBench.path &&
+                {benchPath: resolvedBench.path, exampleId: ex.id, device: device || exDevice, isCurrent, signal};
+            if (typeof window !== 'undefined') {
+                if (bench) window.__bwExampleBench = bench;
+                else delete window.__bwExampleBench;
             }
-        } catch (e) {
-            this.setState({busy: false, status: this.L.stError(e.message)});
+            if (!await this.compileCodeExample(request, {scratchExample: !device && !exDevice && !ex.files.controller})) return;
+            if (bench && typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('bw-example-bench', {detail: bench}));
+            }
+            if (ex.files.controller) {
+                this.setState({busy: true});
+                await this.applyCodeExampleController(ex, request);
+            }
+        } catch (error) {
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            this.finishCodeExampleSelection(request);
         }
     }
 
+    async applyCodeExampleController (example, request) {
+        try {
+            const res = await fetch(`examples/${example.files.controller}`, {signal: request.controller.signal});
+            if (!res.ok) return;
+            const layout = await res.json();
+            if (!this.ownsCodeExampleSelection(request) || !Array.isArray(layout?.widgets)) return;
+            const rt = request.vm?.runtime;
+            const panel = rt?.controllerPanel;
+            if (!panel) return;
+            clearControllerPanel(panel);
+            const skipped = [];
+            for (const widget of layout.widgets) {
+                try {
+                    const added = panel.addWidget(widget.name, widget.type, widget.config || {}, widget.layout || {});
+                    if (widget.binding) added.binding = {...widget.binding};
+                } catch {
+                    skipped.push(`${widget?.name} (${widget?.type})`);
+                }
+            }
+            if (skipped.length) this.setState(state => this.ownsCodeExampleSelection(request) ?
+                {status: [state.status, `Controller layout: skipped ${skipped.join(', ')}`].filter(Boolean).join('; ')} : null);
+            panel.setHideBindings?.(!!layout.hideBindings);
+            if (layout.mode) panel.setMode(layout.mode);
+            if (rt.stc) rt.stc.controller = layout;
+        } catch { /* a faceplate without its layout still loads the program */ }
+    }
+
     async loadExample (key, {useAuthoredTarget = false} = {}) {
-        const request = {};
-        this._bundledExampleSelection = request;
-        const loaded = key && (await this._loadBundledExamples());
-        const src = loaded && loaded[key];
-        if (!src || this._unmounted || this._bundledExampleSelection !== request) return;
-        const exampleTitle = GROUPS.flatMap(group => group.items).find(([id]) => id === key)?.[1];
-        if (exampleTitle) this.props.dispatch(setProjectTitle(exampleTitle.replace(/^[^\p{L}\p{N}]+/u, '')));
-        this._codeArtwork = null;
-        this._animationImport = null;
-        this._makeCodeRequest = null;
-        this.setState({uploads: []});
-        this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
-        // Selection is an explicit request to replace the program, as in Circuit's
-        // example browser. Compile only after React has committed the new buffer.
-        const apply = patch => new Promise(resolve => {
-            if (this._unmounted || this._bundledExampleSelection !== request) { resolve(); return; }
-            this.setState({...patch, ...this.authoredCodeState('pseudocode', patch.buffers.pseudocode)}, () => {
-                if (this._unmounted || this._bundledExampleSelection !== request) { resolve(); return; }
-                Promise.resolve(this.compile({scratchExample: !device && !exampleDevice})).then(() => {
-                    if (patch.status && !this._unmounted && this._bundledExampleSelection === request) {
-                        this.setState(state => ({status: [patch.status, state.status].filter(Boolean).join(' · ')}));
-                    }
-                }).catch(error => {
-                    if (!this._unmounted) this.setState({status: this.L.stError(error.message)});
-                }).finally(resolve);
-            });
-        });
-        const device = useAuthoredTarget ? null : this.currentDevice();
-        const exampleDevice = (src.match(/^DEVICE\s+([\w-]+)/im) || [])[1];
-        // Retarget hardware examples when the selected device differs.
-        if (device && exampleDevice && device !== exampleDevice.toLowerCase()) {
-            const SB3Creator = (await this.lib()).default;
-            // A pool-less target (the i8086 DOS bench) has no MCU pins to remap;
-            // retargetPseudocode would refuse it ("unknown device"). Load the
-            // example with its DEVICE line switched instead — its PIN/PART lines
-            // are inert on the bench. Mirrors the setDevice guard.
-            if (!(SB3Creator.RETARGET_POOLS && SB3Creator.RETARGET_POOLS[device])) {
-                const switched = src.replace(/^DEVICE\s+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
-                return apply({lang: 'pseudocode', output: null, status: '',
-                    buffers: {pseudocode: switched, python: '', javascript: '', c: '', basic: '', asm: '', micropython: ''}});
+        const request = this.beginCodeExampleSelection();
+        try {
+            const loaded = key && (await this._loadBundledExamples());
+            const src = loaded && loaded[key];
+            if (!src || !this.ownsCodeExampleSelection(request)) return;
+            const device = useAuthoredTarget ? null : this.currentDevice();
+            const exampleDevice = codeTargetFromSource('pseudocode', src);
+            let source = src;
+            let status = '';
+            if (device && exampleDevice && device !== exampleDevice) {
+                const SB3Creator = (await this.lib()).default;
+                if (!this.ownsCodeExampleSelection(request)) return;
+                if (!SB3Creator.RETARGET_POOLS?.[device]) {
+                    source = src.replace(/^DEVICE\s+[\w-]+.*$/im, `DEVICE ${device.toUpperCase()}`);
+                } else {
+                    const result = SB3Creator.retargetPseudocode(src, device);
+                    if (result.ok) {
+                        source = result.pseudocode;
+                        status = result.warnings.join('; ');
+                    } else status = `Loaded for ${exampleDevice} (cannot retarget to ${device}: ${result.reasons.join('; ')})`;
+                }
             }
-            const result = SB3Creator.retargetPseudocode(src, device);
-            if (result.ok) {
-                return apply({lang: 'pseudocode', output: null,
-                    status: result.warnings.length ? result.warnings.join('; ') : '',
-                    buffers: {pseudocode: result.pseudocode, python: '', javascript: '', c: '', basic: '', asm: '', micropython: ''}});
+            const title = GROUPS.flatMap(group => group.items).find(([id]) => id === key)?.[1];
+            if (!await this.applyCodeExamplePatch(request, {...this.authoredCodeState('pseudocode', source),
+                libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
+                kim1Active: false, microtronicActive: false, cp1Active: false, cardiacActive: false,
+                output: null, uploads: [], codeExampleTitle: title || null, status})) return;
+            this.leaveCardiac();
+            this.leaveCp1();
+            if (title) this.props.dispatch(setProjectTitle(title.replace(/^[^\p{L}\p{N}]+/u, '')));
+            this._codeArtwork = null;
+            this._animationImport = null;
+            this._makeCodeRequest = null;
+            this._lastCatalogExample = null;
+            delete window.__bwExampleBench;
+            this.publishGameControls(GROUPS[0].items.some(([gameKey]) => gameKey === key) ? key : null);
+            request.busy = true;
+            if (await this.compileCodeExample(request, {scratchExample: !device && !exampleDevice}) && status) {
+                this.setState(state => this.ownsCodeExampleSelection(request) ?
+                    {status: [status, state.status].filter(Boolean).join(' · ')} : null);
             }
-            // Show what blocked the retarget — the example stays loaded in its original form.
-            return apply({lang: 'pseudocode', output: null,
-                status: `Loaded for ${exampleDevice} (cannot retarget to ${device}: ${result.reasons.join('; ')})`,
-                buffers: {pseudocode: src, python: '', javascript: '', c: '', basic: '', asm: '', micropython: ''}});
+        } catch (error) {
+            if (this.ownsCodeExampleSelection(request)) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            this.finishCodeExampleSelection(request);
         }
-        return apply({lang: 'pseudocode', output: null, status: '',
-            buffers: {pseudocode: src, python: '', javascript: '', c: '', basic: '', asm: '', micropython: ''}});
     }
 
     publishGameControls (gameKey) {
@@ -9818,10 +9833,8 @@ ${document.code}` : document.code;
     async chooseCodeExample (example, selectedMachine) {
         const locale = pickLocale(this.props.locale);
         const library = this.state.codeExampleLibrary;
-        const vm = this.props.vm, buffers = this.state.buffers;
-        const route = this._codeRunRoute;
-        const isCurrent = () => !this._unmounted && this.props.vm === vm &&
-            this.state.buffers === buffers && this._codeRunRoute === route;
+        const request = this.beginCodeExampleSelection();
+        const isCurrent = () => this.ownsCodeExampleSelection(request);
         const currentMachine = this.activeCodeMachine();
         const operation = recordDiagnostic('examples', 'selection requested', {example: example.id, language: example.language,
             machine: currentMachine || 'scratch-stage', catalogMachine: selectedMachine || 'any',
@@ -9842,7 +9855,7 @@ ${document.code}` : document.code;
                 `Load “${title}” for ${machineLabel(exampleMachine)} and switch from ${machineLabel(currentMachine)}?`;
             recordDiagnostic('examples', 'machine switch needs confirmation', {operation,
                 from: currentMachine || 'scratch-stage', to: exampleMachine || 'scratch-stage'});
-            if (!await confirmAsync(prompt) || this._unmounted || this.activeCodeMachine() !== currentMachine) {
+            if (!await confirmAsync(prompt) || !isCurrent()) {
                 recordDiagnostic('examples', 'machine switch cancelled', {operation});
                 return;
             }
@@ -9856,24 +9869,20 @@ ${document.code}` : document.code;
             if (changesAction || changesCompiler) {
                 const prompt = locale === 'de' ? `„${title}“ verwendet ein anderes Ausführungsprofil. Profil wechseln und Beispiel laden?` :
                     `“${title}” uses a different run profile. Switch profiles and load the example?`;
-                if (!await confirmAsync(prompt) || this._unmounted) return;
+                if (!await confirmAsync(prompt) || !isCurrent()) return;
             }
         }
         if (exampleProfile && selectedProfile && exampleProfile !== selectedProfile.id) {
             const profile = this.basicProfileLabel(exampleProfile);
             const prompt = locale === 'de' ? `„${title}“ benötigt das Profil ${profile}. Profil wechseln und Beispiel laden?` :
                 `“${title}” uses the ${profile} profile. Switch profiles and load the example?`;
-            if (!await confirmAsync(prompt) || this._unmounted) return;
+            if (!await confirmAsync(prompt) || !isCurrent()) return;
         }
         recordDiagnostic('examples', 'loading variant', {operation, origin: example.origin || 'source',
             example: example.id, machine: exampleMachine || 'scratch-stage'});
-        this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false, codeExampleTitle: title});
+        this.setState({actionsOpen: false, showCatalogFull: false, quickExamplesOpen: false});
         try {
             if (example.origin === 'bundled' || example.files?.program) {
-                this.leaveCardiac();
-                this.leaveCp1();
-                this.setState({libraryProgram: null, libraryTarget: null, picoBasicMachine: null, basicProfileDevice: null,
-                    kim1Active: false, microtronicActive: false});
                 if (example.origin === 'bundled') {
                     await this.loadExample(example.id, {useAuthoredTarget: true});
                     return;
@@ -9891,18 +9900,19 @@ ${document.code}` : document.code;
             }
             if (example.files?.circuit) {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                    id: `code-example:${example.id}`, exampleId: example.id, mode: 'circuit-only'
+                    id: `code-example:${example.id}`, exampleId: example.id, mode: 'circuit-only', isCurrent
                 }}));
                 return;
             }
             if (['cp1', 'cardiac', 'kim1', 'microtronic'].includes(example.language)) {
                 if (await this.openTrainerCodeExample(example) && !this._unmounted) {
+                    this.setState({codeExampleTitle: title});
                     this.props.dispatch(setProjectTitle(title));
                 }
                 return;
             }
             if (example.circuitPath) {
-                const response = await fetch(`examples/${example.circuitPath}`);
+                const response = await fetch(`examples/${example.circuitPath}`, {signal: request.controller.signal});
                 if (!isCurrent()) return;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
                 const data = await response.json();
@@ -9912,11 +9922,11 @@ ${document.code}` : document.code;
             }
             if (example.circuitId && !await new Promise((resolve, reject) => {
                 window.dispatchEvent(new CustomEvent('bw-start-journey', {detail: {
-                    id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only',
+                    id: `code-example:${example.id}`, exampleId: example.circuitId, mode: 'circuit-only', isCurrent,
                     onResult: result => result.ok ? resolve(true) : result.error ? reject(new Error(result.error)) : resolve(false)
                 }}));
             })) return;
-            if (this._unmounted) return;
+            if (!isCurrent()) return;
             const {language, source} = example;
             const machine = exampleMachine;
             const activeProfile = language === 'basic' && selectedProfile &&
@@ -9939,7 +9949,7 @@ ${document.code}` : document.code;
             }
             if (isDosSourceLanguage(language)) {
                 this.setState(state => ({lang: language, libraryTarget: machine, libraryProgram,
-                    buffers: {...state.buffers, [language]: source}, output: null, status: ''}));
+                    buffers: {...state.buffers, [language]: source}, codeExampleTitle: title, output: null, status: ''}));
                 this.props.dispatch(setProjectTitle(title));
                 return;
             }
@@ -9948,7 +9958,7 @@ ${document.code}` : document.code;
                 runtime: this.codeRuntimeFor(language, machine), generationOptions: options});
             const editor = this.codeDocumentState(document);
             this.setState({
-                ...editor, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
+                ...editor, codeExampleTitle: title, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
                 ...(example.runProfile && {[`run:${language}:${machine || ''}`]: example.runProfile}),
                 ...(example.riscvCRoute && {riscvCRoute: example.riscvCRoute}),
@@ -9964,7 +9974,7 @@ ${document.code}` : document.code;
                 machine: machine || 'scratch-stage'});
         } catch (error) {
             recordDiagnostic('examples', 'load failed', {operation, example: example.id, ...diagnosticErrorFields(error)}, 'error');
-            if (!this._unmounted && (!example.circuitPath || isCurrent())) this.setState({status: this.L.stError(error.message)});
+            if (isCurrent()) this.setState({status: this.L.stError(error.message)});
         }
     }
 
@@ -10516,7 +10526,7 @@ ${document.code}` : document.code;
         const build = this._codeBuild;
         this._codeBuild = null;
         build?.controller?.abort();
-        this._bundledExampleSelection = null;
+        if (this._codeExampleSelection) this.cancelCodeExampleSelection();
         this._lastCatalogExample = null;
         this._makeCodeRequest = null;
         this._makeCodeProject = null;
