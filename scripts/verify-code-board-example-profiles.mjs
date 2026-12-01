@@ -53,7 +53,7 @@ try {
     const quick = page.getByTestId('bw-code-examples-picker');
     const example = quick.getByRole('button', {name: 'A first message', exact: true});
     await example.waitFor();
-    assert.equal(await quick.getByTestId('bw-catalog-item').count(), 10);
+    assert.equal(await quick.getByRole('button', {name: 'Send a Z80 arithmetic result with SDCC', exact: true}).count(), 1);
     await example.click();
     assert.equal(await machine.inputValue(), 'z80');
     const run = page.getByTestId('bw-ack-run');
@@ -64,7 +64,7 @@ try {
     await help.getByText('What is a language profile?', {exact: true}).click();
     await help.getByText(/ACK C uses ANSI C/).waitFor();
     assert.match(await help.innerText(), /__ACK/);
-    console.log('The board example menus exposed ten lessons each. micro:bit Python and Z80 C ran in their selected simulators.');
+    console.log('The board example menus exposed their machine-specific lessons. micro:bit Python and Z80 C ran in their selected simulators.');
 } finally {
     await browser.close();
 }

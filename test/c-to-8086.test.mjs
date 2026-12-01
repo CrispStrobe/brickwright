@@ -1,4 +1,5 @@
 import {importPackageSource} from './helpers/package-source.mjs';
+import examples from '../overlay/scratch-gui/src/lib/code-example-board-gaps.js';
 // C IN, A RUNNING PROGRAM OUT — the whole browser-side chain, in one test.
 //
 //   C source -> SmallerC (BSD-2, compiled to WASM) -> NASM `bits 16`
@@ -184,4 +185,11 @@ test('main(argc, argv) gets 0 and NULL, not whatever was on the stack', {timeout
         'TWO words must be pushed before main: argv then argc, right-to-left');
     assert.match(plain.built.asm, /call\s+_main[\s\S]*?add\s+sp,\s*4/i,
         'and the caller must clean its own 4 bytes — cdecl');
+});
+
+test('the Smaller C gallery listing prints its result on the DOS bench', async () => {
+    const example = examples.find(item => item.id === 'c-smallerc-triangular');
+    const run = await runC(example.source);
+    assert.equal(run.exitCode, 0);
+    assert.equal(run.screen[0], '21');
 });

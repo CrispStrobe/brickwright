@@ -9085,9 +9085,12 @@ ${document.code}` : document.code;
             }
             recordDiagnostic('examples', 'machine switch confirmed', {operation});
         }
-        if (example.runProfile && this.state.lang === example.language && currentMachine === exampleMachine) {
+        if ((example.runProfile || example.riscvCRoute) && this.state.lang === example.language &&
+            currentMachine === exampleMachine) {
             const choice = this.codeActionPreference(`run:${example.language}:${exampleMachine || ''}`);
-            if (choice && choice !== example.runProfile) {
+            const changesAction = example.runProfile && choice && choice !== example.runProfile;
+            const changesCompiler = example.riscvCRoute && this.state.riscvCRoute !== example.riscvCRoute;
+            if (changesAction || changesCompiler) {
                 const prompt = locale === 'de' ? `„${title}“ verwendet ein anderes Ausführungsprofil. Profil wechseln und Beispiel laden?` :
                     `“${title}” uses a different run profile. Switch profiles and load the example?`;
                 if (!await confirmAsync(prompt) || this._unmounted) return;
@@ -9175,6 +9178,7 @@ ${document.code}` : document.code;
                 ...editor, ...(standalone && {buffers: {...editor.buffers, [profileId]: source}}),
                 authoredSources: {[language]: source}, libraryTarget: machine, libraryProgram,
                 ...(example.runProfile && {[`run:${language}:${machine || ''}`]: example.runProfile}),
+                ...(example.riscvCRoute && {riscvCRoute: example.riscvCRoute}),
                 basicProfileDevice: language === 'basic' && (exampleProfile || activeProfile) ? machine : null,
                 basicPortableLibrary: false, basicConnectCircuit: Boolean(example.connectCircuit), basicConnectCad: false,
                 basicWarnings: [], basicDiagnostic: null, basicGenerationFailed: false,
@@ -9251,7 +9255,7 @@ ${document.code}` : document.code;
             const targets = getMachines(example);
             return (showOtherLanguages ?
                 library.matchesCodeExampleScope(example, {machine}) : inScope(example)) &&
-                (!query || [title(example), example.id, getProfile(example) && this.basicProfileLabel(getProfile(example)),
+                (!query || [title(example), example.id, example.routeLabel, getProfile(example) && this.basicProfileLabel(getProfile(example)),
                     ...targets.map(machineLabel), ...getLanguages(example).map(languageLabel)]
                     .some(value => String(value).toLowerCase().includes(query)));
         });
@@ -9325,6 +9329,7 @@ ${document.code}` : document.code;
                         const describe = variant => [
                             ...getLanguages(variant).map(languageLabel),
                             getProfile(variant) && this.basicProfileLabel(getProfile(variant)),
+                            variant.routeLabel,
                             ...(getMachines(variant).length ? getMachines(variant).map(machineLabel) :
                                 library.codeExampleSurfaces(variant).includes('stage') ? [this.L.noChips] : []),
                             ...library.codeExampleSurfaces(variant).filter(id => id !== 'stage').map(id => surfaceNames[id])

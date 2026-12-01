@@ -65,7 +65,8 @@ test('all ten Scratch-stage C examples compile through packaged ACK and execute 
         'powers-of-two': ['1', '2', '4', '8', '16', '32'],
         swap: ['25', '14']
     };
-    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}));
+    const examples = examplesForCode.filter(example => example.runProfile === 'bw-ack-in-app-cpm-run' &&
+        matchesCodeExampleScope(example, {machine: 'stage', language: 'c'}));
     assert.equal(examples.length, Object.keys(expected).length);
     const route = ackRouteFor('c', 'z80', 'cpm');
     const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
@@ -94,7 +95,8 @@ test('the Python tabs share board examples only when they use the same interpret
 });
 
 test('Z80 C has ten examples for the packaged ACK CP/M profile', () => {
-    const examples = examplesForCode.filter(example => matchesCodeExampleScope(example, {machine: 'z80', language: 'c'}));
+    const examples = examplesForCode.filter(example => example.runProfile === 'bw-ack-run' &&
+        matchesCodeExampleScope(example, {machine: 'z80', language: 'c'}));
     assert.equal(examples.length, 10);
     for (const example of examples) {
         assert.equal(example.runProfile, 'bw-ack-run');

@@ -68,6 +68,27 @@ pixels or guest files. Repeat offline when the route is advertised as offline.
 Use a failing result or incompatible target as a control. Save a per-route
 list of covered and remaining IDs.
 
+### Initial gallery increment
+
+The starter set adds two lessons per enabled ACK Pascal, Modula-2 and ACK
+BASIC runtime pair, plus explicit ACK C profiles, direct C, Arduino, SDCC,
+shecc, Smaller C, and selected AVR and 8051 ASM. It also adds compiled
+CrispBASIC CP/M and conditional AVR examples, Cowgol DOS/6502/RISC-V,
+in-app fe/Forth/Tcl, and SPIKE Python. The ACK coverage applies to the
+current app payload. Add other languages and targets as BWX-6 qualifies them.
+
+Use these tests with the built app URL and the shared Chromium executable:
+
+- `node scripts/verify-code-ack-examples.mjs <url>`
+- `node scripts/verify-code-c-gallery-routes.mjs <url>`
+- `node scripts/verify-code-runtime-gaps.mjs <url>`
+- `node scripts/verify-code-cpcbasic.mjs <url>`
+
+Open cases include ZX Spectrum ASM machine-image loading, compiled CrispBASIC
+AVR execution on the binary64 path where that service is unavailable for
+testing, and newly enabled guest or Wasm targets. Keep the corresponding
+qualifiers in the inventory until their execution proof exists.
+
 ## BWX-2 · First SDL screen in Code
 
 **Standalone reference verified.** Reuse the web artifact from the successful
