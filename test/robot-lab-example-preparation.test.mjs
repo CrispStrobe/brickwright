@@ -54,6 +54,33 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+test('a later Robot Lab program request aborts an older response body', async () => {
+    const start = source.indexOf('    async loadExample (');
+    const loader = source.slice(start, source.indexOf('\n    /**', start));
+    const reads = [];
+    const loadExample = new Function('fetch', `return ({${loader}}).loadExample;`)(async (_url, options) => ({
+        ok: true, text: () => new Promise(resolve => reads.push({resolve, signal: options?.signal}))
+    }));
+    const imported = [];
+    const entry = {example: 'bot.blocks.json'};
+    const pane = {
+        loadExample, shippedModel: () => entry, props: {vm: {editingTarget: {id: 'target'}}},
+        state: {}, lib: {PROGRAMS_BASE: ''}, text: {exampleGoal: {}, exampleLoaded: 'Loaded'},
+        withIntro: text => text, loadBlocksExample: async code => { imported.push(code); return true; },
+        setState(update, done) { Object.assign(this.state, update); done?.(); }
+    };
+    const first = pane.loadExample();
+    await new Promise(resolve => setImmediate(resolve));
+    const second = pane.loadExample();
+    await new Promise(resolve => setImmediate(resolve));
+    reads[0].resolve('old code');
+    reads[1].resolve('new code');
+    assert.deepEqual(await Promise.all([first, second]), [false, true]);
+    assert.deepEqual(imported, ['new code']);
+    assert.equal(reads[0].signal?.aborted, true);
+    assert.equal(reads[1].signal?.aborted, false);
+});
+
 for (const outcome of ['model changed', 'sprite changed', 'extension failed', 'success']) {
     test(`Robot Lab Blocks import handles ${outcome} during extension loading`, async () => {
         const methodSource = (name, next) => {

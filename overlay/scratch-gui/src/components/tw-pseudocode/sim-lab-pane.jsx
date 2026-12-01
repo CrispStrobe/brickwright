@@ -903,6 +903,7 @@ class SimLabPane extends React.Component {
         if (this.coarseQuery && this.coarseQuery.removeEventListener) this.coarseQuery.removeEventListener('change', this.onPointerKind);
         this.disposed = true;
         this.shippedRequest?.abort();
+        this.programRequest?.abort();
         cancelAnimationFrame(this.raf);
         this.stopClock();
         this.teardown();
@@ -1329,6 +1330,7 @@ class SimLabPane extends React.Component {
         if (this.disposed) return;
         if (this.shippedRequest !== request) this.shippedRequest?.abort();
         this.shippedRequest = request;
+        this.programRequest?.abort();
         this.programRequest = null;
         if (includeProgram && this.session) this.pause();
         const entry = this.lib.MODELS.find(m => modelKey(m) === key);
@@ -1378,6 +1380,7 @@ class SimLabPane extends React.Component {
         if (!entry) throw new Error(this.text.failed);
         if (entry.blocked) throw new Error(entry.intro[this.locale] || entry.intro.en);
         this.shippedRequest?.abort();
+        this.programRequest?.abort();
         const request = this.shippedRequest = new AbortController();
         const current = () => !this.disposed && this.shippedRequest === request;
         try {
@@ -1442,18 +1445,22 @@ class SimLabPane extends React.Component {
      * onto the mat the program is written for.
      */
     async loadExample ({onlyIfEmpty = false} = {}) {
-        const request = this.programRequest = {};
+        this.programRequest?.abort();
+        const request = this.programRequest = new AbortController();
         const entry = this.shippedModel();
         if (!entry?.example) return false;
         const matchesEntry = () => !this.disposed && this.programRequest === request && this.shippedModel() === entry;
         const {loadToken, shippedRequest} = this;
-        const current = () => matchesEntry() && this.loadToken === loadToken && this.shippedRequest === shippedRequest;
+        const {signal} = request;
+        const current = () => !signal.aborted && matchesEntry() &&
+            this.loadToken === loadToken && this.shippedRequest === shippedRequest;
         const blocksExample = entry.example.endsWith('.blocks.json');
         const target = blocksExample ? this.props.vm?.editingTarget : null;
         this.setState({programLoading: true});
         let code;
         try {
-            const response = await fetch(`${this.lib.PROGRAMS_BASE}${entry.example}`);
+            const response = await fetch(`${this.lib.PROGRAMS_BASE}${entry.example}`, {signal});
+            if (!current()) return false;
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             code = await response.text();
         } catch (error) {
@@ -1528,7 +1535,10 @@ class SimLabPane extends React.Component {
         if (shippedRequest !== null && this.shippedRequest !== shippedRequest) return;
         // Inline/UI opens supersede pending shipped fetches. The owning shipped
         // loader retains its identity for its later program/title publication.
-        if (shippedRequest === null) this.shippedRequest?.abort();
+        if (shippedRequest === null) {
+            this.shippedRequest?.abort();
+            this.programRequest?.abort();
+        }
         this.shippedRequest = shippedRequest;
         try { this.rememberMeasurementHistory(); } catch (error) {
             this.setState({message: error.message});
