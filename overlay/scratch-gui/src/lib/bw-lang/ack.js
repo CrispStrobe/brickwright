@@ -12,9 +12,9 @@ export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
     modula2: {label: 'Modula-2', suffix: 'mod', language: 'modula2'},
     'ack-basic': {label: 'ACK BASIC', suffix: 'bas', language: 'basic'},
-    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', ...emTargets]},
-    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', ...emTargets]},
-    algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44']}
+    fortran: {label: 'Fortran', suffix: 'f', language: 'fortran', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
+    occam: {label: 'Occam', suffix: 'ocm', language: 'occam', targets: ['cpm', 'msdos86', ...emTargets, 'linux68k']},
+    algol68: {label: 'Algol 68S', suffix: 'a68', language: 'algol68', targets: ['em24', 'em44', 'linux68k']}
 });
 
 const stcPlatform = (device, label, flashBytes, languages) => ({
@@ -29,6 +29,8 @@ export const ACK_PLATFORMS = Object.freeze({
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
         execution: 'ACK EM interpreter with floating point', languages: ackWasmLanguagesByTarget[platform]
     }])),
+    linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe',
+        maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
@@ -105,7 +107,7 @@ export async function compileAck (source, route, options = {}) {
     if (typeof source !== 'string' || !source.trim()) throw new Error('Write a program first.');
     const {language, platform, cpu, abi} = expected;
     // These frontends consume line endings as source tokens.
-    const text = ['basic', 'fortran', 'occam'].includes(language) && !source.endsWith('\n') ? `${source}\n` : source;
+    const text = ['basic', 'fortran', 'occam', 'algol68'].includes(language) && !source.endsWith('\n') ? `${source}\n` : source;
     if (new TextEncoder().encode(text).byteLength > 512 * 1024) throw new Error('ACK source exceeds 512 KiB.');
     assertAckSourceProfile(source, expected, {filename: options.filename});
     const format = ackArtifactFormat(expected);
@@ -116,7 +118,7 @@ export async function compileAck (source, route, options = {}) {
         const compiler = createCompiler({timeoutMs: packagedCompileTimeoutMs});
         try {
             const entry = `main.${metaFor(expected.lang).suffix}`;
-            const output = `program.${format}`;
+            const output = `program.${expected.compilerSuffix || format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
                 output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
             const {artifact} = result;
@@ -126,6 +128,11 @@ export async function compileAck (source, route, options = {}) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
             if (isAckFullEm(platform)) validateAckEmImage(artifact, platform);
+            if (format === 'elf' && (artifact.length < 52 ||
+                ![0x7f, 0x45, 0x4c, 0x46, 1, 2, 1].every((byte, index) => artifact[index] === byte) ||
+                artifact[16] !== 0 || artifact[17] !== 2 || artifact[18] !== 0 || artifact[19] !== 4)) {
+                throw new Error('ACK returned an invalid Linux 68K ELF executable.');
+            }
             if (format === 'img' && (artifact.length < 512 || artifact[510] !== 0x55 || artifact[511] !== 0xaa)) {
                 throw new Error('ACK returned a floppy without a valid boot sector.');
             }
