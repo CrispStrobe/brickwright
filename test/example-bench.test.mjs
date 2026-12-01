@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {scopeAfter} from './helpers/js-scope.mjs';
+import {codeEditorMethod} from './helpers/code-document-editor.mjs';
 import {
     normalizeDeviceId,
     resolveExampleBench
@@ -47,10 +47,11 @@ test('simulator-only boards retarget without requiring a fictional circuit bench
 
 test('device switching refuses before committing firmware when its reseated bench is unavailable', () => {
     const importer = readFileSync(resolve('overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx'), 'utf8');
-    const setDevice = scopeAfter(importer, 'async setDevice (deviceId)');
+    const setDevice = codeEditorMethod(importer, 'async applyDeviceSelection (deviceId, {preserveHistory = false, ' +
+        'keepCircuit = false, preserveWiring = false,\n        keepPythonDraft = false} = {}) {');
     assert.match(setDevice, /resolveExampleBench\(ex, deviceId, sourceDevice\)/);
     const refusal = setDevice.indexOf('if (resolvedBench && resolvedBench.error)');
-    const commit = setDevice.indexOf('...this.retargetCodeState(result.pseudocode)');
+    const commit = setDevice.indexOf('...this.retargetCodeState(pseudocode)');
     assert.ok(refusal >= 0, 'missing-bench refusal must exist');
     assert.ok(commit >= 0, 'retarget must atomically commit the authored source document');
     assert.ok(refusal < commit, 'missing-bench refusal must precede the source-document commit');
