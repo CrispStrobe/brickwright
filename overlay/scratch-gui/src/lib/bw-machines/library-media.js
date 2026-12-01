@@ -10,6 +10,7 @@ import {createGifsicleMachine, gifsicleDownload, gifsicleLicenseUrl} from './gif
 import {createWdeMachine, wdeDownload, wdeLicenseUrl} from './wde-dos.js';
 import {createMicroWebMachine, microWebDownload, microWebSourceUrl} from './microweb-dos.js';
 import {createLdebugMachine, ldebugDownload, ldebugManual} from './ldebug-dos.js';
+import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision, relayRoomZip} from './relay-room.js';
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
@@ -190,6 +191,13 @@ export const libraryMedia = [
         freedosGuest: createSopwithMachine, freedosFormat: '120m', freedosHelp: 'sopwithHelp',
         guestPackage: {url: sopwithDosUrl, title: 'Sopwith Author’s Edition ZIP', localOnly: true},
         supportSource: {title: 'Sopwith source ZIP', url: sopwithSourceUrl}},
+    {id: 'relay-room-dos', project: 'punyinform-zmachine', revision: relayRoomRevision,
+        title: 'Relay Room (DOS)', machine: 'i8086', license: 'MIT story · GPL-2.0-or-later Frotz',
+        licenseFile: 'README.md', freedosGuest: createRelayRoomMachine, freedosHelp: 'relayRoomHelp',
+        guestPackage: {url: frotzDosZip, title: 'Frotz 2.55 DOS ZIP', localOnly: true},
+        guestFile: {label: 'relayRoomPackage', accept: '.zip', url: relayRoomZip,
+            testId: 'bw-mm-relay-room-package', required: true, optionalWithDownloads: true},
+        supportSource: {title: 'Relay Room source and notices', url: relayRoomProject}},
     {id: 'tinyasm-dos', title: 'TinyASM (DOS)', machine: 'i8086', license: 'BSD-2-Clause',
         licenseFile: tinyasmLicenseUrl, freedosGuest: createTinyasmMachine, readGuestCode: readTinyasmCode, freedosHelp: 'tinyasmHelp',
         guestPackage: {url: tinyasmDownloadUrl, title: 'FreeDOS TinyASM 2020-11-27a ZIP', localOnly: true},
