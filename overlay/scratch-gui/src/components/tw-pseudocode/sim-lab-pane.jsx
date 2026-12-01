@@ -2366,13 +2366,18 @@ class SimLabPane extends React.Component {
     }
     /** Puts the current model on another mat (its start pose, if the mat has one) and reloads it. */
     async setMat (mat) {
-        if (!this.session) return;
-        const text = this.lib.serializeModel(this.session.model, {name: this.state.modelFile || 'model.ldr', precision: 12});
+        const {session, loadToken, shippedRequest} = this;
+        if (!session) return;
+        const {modelFile, shipped} = this.state;
+        const text = this.lib.serializeModel(session.model, {name: modelFile || 'model.ldr', precision: 12});
         this.pause();
         const challenge = this.state.challenge && this.lib.CHALLENGES.find(c => c.id === this.state.challenge);
         if (challenge && challenge.mat !== (mat || 'plain')) this.endChallenge();
-        await new Promise(resolve => this.setState({mat: mat || null}, resolve));
-        await this.openText(text, this.state.modelFile, this.state.shipped);
+        const nextMat = mat || null;
+        await new Promise(resolve => this.setState({mat: nextMat}, resolve));
+        if (this.disposed || this.session !== session || this.loadToken !== loadToken ||
+            this.shippedRequest !== shippedRequest || this.state.mat !== nextMat) return;
+        await this.openText(text, modelFile, shipped);
     }
 
     // ---- Challenges: a goal on a mat, judged while the robot runs (lib/bw-sim/world/challenges.js) ----

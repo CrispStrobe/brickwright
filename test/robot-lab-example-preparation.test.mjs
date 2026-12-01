@@ -54,6 +54,34 @@ for (const outcome of ['success', 'failure']) {
     });
 }
 
+for (const outcome of ['newer selection', 'newer scene', 'newer mat', 'current scene']) {
+    test(`a Robot Lab mat change keeps a ${outcome} intact`, async () => {
+        const start = source.indexOf('    async setMat (');
+        const code = source.slice(start, source.indexOf('    // ---- Challenges:', start));
+        const setMat = new Function(`return ({${code}}).setMat;`)();
+        const opened = [];
+        let finish;
+        const pane = {
+            session: {model: 'original model'},
+            state: {modelFile: 'original.ldr', shipped: 'original'},
+            lib: {serializeModel: model => model},
+            pause() {},
+            setState(update, callback) { Object.assign(this.state, update); finish = callback; },
+            openText: async (...args) => { opened.push(args); }
+        };
+        const pending = setMat.call(pane, 'line-oval');
+        if (outcome === 'newer selection') pane.shippedRequest = new AbortController();
+        if (outcome === 'newer scene') {
+            pane.session = {model: 'new model'};
+            Object.assign(pane.state, {modelFile: 'new.ldr', shipped: 'new'});
+        }
+        if (outcome === 'newer mat') pane.state.mat = 'wall';
+        finish();
+        await pending;
+        assert.deepEqual(opened, outcome === 'current scene' ? [['original model', 'original.ldr', 'original']] : []);
+    });
+}
+
 for (const outcome of ['newer selection', 'current import']) {
     test(`a Robot Lab file read handles a ${outcome}`, async () => {
         const start = source.indexOf('    async openImported (');
