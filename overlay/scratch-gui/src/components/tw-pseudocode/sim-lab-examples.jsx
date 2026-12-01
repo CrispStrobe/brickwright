@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026 Brickwright contributors
 import PropTypes from 'prop-types';
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {MODEL_LESSONS} from '../../lib/bw-sim/model/example-catalog.js';
 import {EXPERIMENTAL_MODEL_DETAILS} from '../../lib/bw-sim/model/experimental-models.js';
 import {EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels} from '../../lib/bw-sim/model/example-browser.js';
@@ -65,7 +65,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const canObserve = typeof IntersectionObserver === 'function';
     const visible = canObserve ? filtered.slice(0, limit) : filtered;
     const hasMore = visible.length < filtered.length;
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!hasMore || !scrollArea.current || !loadSentinel.current) return;
         let active = true;
         const observer = new IntersectionObserver(entries => {
@@ -78,7 +78,7 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
             active = false;
             observer.disconnect();
         };
-    }, [hasMore, limit, filtered.length]);
+    }, [hasMore, limit, filtered]);
 
     const changeFilter = (setter, value) => {
         setLimit(EXAMPLES_BATCH_SIZE);
