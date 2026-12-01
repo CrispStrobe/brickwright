@@ -48,16 +48,17 @@ test('the actual Assemble & Run method publishes loadable STC firmware and opens
         setState (patch) { Object.assign(this.state, patch); }
     };
     const requests = [];
-    const methods = ['async assembleAndRun (chosenMachine) {', 'deliverAssembly (detail, blink, status) {']
+    const methods = ['async assembleAndRun (chosenMachine) {', 'beginCodeBuild (readSource, {running = false} = {}) {',
+        'deliverAssembly (detail, blink, status) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
-    const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'stcRunFor',
+    const Compiler = new Function('requestAssembly', 'asmTargetForDevice', 'asmRouteFor', 'asmBenchLabel', 'stcRunFor',
         'stcAssemblyFirmware', 'blinkFamily', 'blinkProgramSource', 'remoteToolchainsAllowed', 'window', 'localStorage', 'CustomEvent',
         `return class {${methods}};`)(
         async request => {
             requests.push(request);
             return {target: 'stc15w408as', bytes: new TextEncoder().encode(hex), warnings: []};
         },
-        d => d, () => 'hosted', stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource, () => true,
+        d => d, () => 'hosted', () => null, stcRunFor, stcAssemblyFirmware, blinkFamily, blinkProgramSource, () => true,
         window, localStorage, CustomEvent);
     Object.setPrototypeOf(component, Compiler.prototype);
     await component.assembleAndRun();

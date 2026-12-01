@@ -39,9 +39,11 @@ const mediaInfo = makeT({
         gwBasic: 'Edit the numbered sample in BAS and run it. The program and the interactive Ok prompt appear in Controller.',
         msdos40: 'Click the Controller screen for keyboard input. At A>, try VER or DIR.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
+        svardosInstaller: 'Choose the original publisher ZIP or its floppy. Click the Controller screen at the language menu. Press Esc for the recovery shell and try VER or DIR INSTALL.COM.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
         minix: 'Click the screen and press = to boot MINIX. Log in as root and try ls.', sieve: 'CP/M Sieve',
+        minixXt: 'Click the Controller screen. Press Esc at the boot monitor, enter rootdev=fd0, then enter boot. At the date prompt, enter 010196120000. Log in as root. To reopen a saved image, use Boot a local 8086 floppy.',
         animation6502: 'Watch the 6502 copy four frames to video RAM at $2000. The screen updates when the guest publishes a frame.',
         tali65c02: 'Choose ACIA in Controller. Define a word, or write grayscale pixels at $3000. Switch to Screen to see the framebuffer.', forthCpm: 'zForth on CP/M',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
@@ -55,9 +57,11 @@ const mediaInfo = makeT({
         gwBasic: 'Bearbeite das nummerierte Beispiel in BAS und führe es aus. Das Programm und die interaktive Ok-Eingabe erscheinen im Controller.',
         msdos40: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Probiere VER oder DIR bei A>.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
+        svardosInstaller: 'Wähle die Original-ZIP-Datei des Herausgebers oder das Diskettenabbild daraus. Klicke im Sprachmenü auf den Controller-Bildschirm. Drücke Esc für die Wiederherstellungskonsole und probiere VER oder DIR INSTALL.COM.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
         minix: 'Klicke auf den Bildschirm und drücke =, um MINIX zu starten. Melde dich als root an und probiere ls.', sieve: 'CP/M-Primzahlsieb',
+        minixXt: 'Klicke auf den Controller-Bildschirm. Drücke im Boot-Menü Esc und gib rootdev=fd0 und danach boot ein. Gib bei der Datumsabfrage 010196120000 ein. Melde dich als root an. Gespeicherte Abbilder lassen sich über die lokale 8086-Diskette öffnen.',
         animation6502: 'Der 6502 kopiert vier Bilder in den Bildspeicher ab $2000. Die Anzeige übernimmt fertige Bilder.',
         tali65c02: 'Wähle im Controller ACIA. Definiere ein Wort oder schreibe Graustufenpixel ab $3000. Wähle Bildschirm für die Bildausgabe.', forthCpm: 'zForth unter CP/M',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
@@ -136,6 +140,11 @@ const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', licens
             archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
                 member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
 
+const minixXt = {id: 'minix-1.7', title: 'MINIX 1.7.5 (XT)', machine: 'i8086',
+    license: 'BSD-3-Clause', licenseFile: 'LICENSE', infoKey: 'minixXt',
+    revision: '56b3db06ba4a9019297268ba3863aa12d8f1fed7'};
+const minixXtDisk = 'minix17.img';
+
 const gwBasicMedia = {id: gwBasicProfile.guestLibrary, title: 'GW-BASIC (FreeDOS XT)', machine: gwBasicProfile.device,
     license: 'MIT interpreter and sample; GPL FreeDOS components', licenseFile: 'README.md', infoKey: 'gwBasic',
     revision: 'c5175dad632c609d22c03b7031f52bb5d8b41e1d'};
@@ -161,6 +170,10 @@ export const libraryMedia = [
         localFloppy: {name: 'gwbasic-720.img', file: 'gwbasic-720.img', cylinders: 80,
             url: new URL('gwbasic-720.img', mediaDirectory(gwBasicMedia)).href,
             sha256: '2812409a9422de4fa86ddfa3ab3533aac07c20fe817d59c4cb0e1b9446822eeb'}},
+    {...minixXt, localFloppy: {
+        name: minixXtDisk, file: minixXtDisk, url: new URL(minixXtDisk, mediaDirectory(minixXt)).href,
+        cylinders: 80, sectors: 18, sha256: 'a582fdffd79045b8ff3d1be2a1b35e5f83fa69a99bac444c919097b6409bf359'
+    }},
     {id: 'freedos-xt', project: 'dos-guest-media', revision: freedosBootRevision, title: 'FreeDOS 1.4 (XT)',
         machine: 'i8086', license: 'GPL-2.0-or-later', licenseFile: 'README.md', infoKey: 'freedosXt',
         localFloppy: {name: 'freedos-720.img', file: guestWebMedia.freedos720.file, url: guestWebMedia.freedos720.url,
@@ -283,6 +296,16 @@ export const libraryMedia = [
         summary: 'Boots xv6 with two ATA disks and opens COM1 in Controller. Type bwlesson to run the pipe exercise.'},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {...edrDos, id: 'edr-dos-at', title: 'EDR-DOS 20260309 (AT)', machine: 'i80386'},
+    {id: 'svardos-installer', project: 'svardos', title: 'SvarDOS 20250427 installer (AT)', machine: 'i80386',
+        revision: '268db7ab0087479f87dfa5231d4a521305851625', infoKey: 'svardosInstaller',
+        license: 'MIT and package-specific terms', licenseFile: 'README.md',
+        localFloppy: {
+            name: 'Publisher ZIP or svdos-1.44M-disk-1.img',
+            url: 'http://svardos.org/download/20250427/svardos-20250427-floppy-1.44M.zip',
+            cylinders: 80, sectors: 18, sha256: '4db7fcab7388909d8e1d1cd4433f30d96cf3740ae363c889243e9f39bcdccda5',
+            archive: {size: 1350716, sha256: '3a648ab160167d0e5cc96db35d3bef487c5995a9da93f1262be02ec5c1aca6dd',
+                member: 'svdos-1.44M-disk-1.img'}
+        }},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
     {id: 'alice-pascal', title: 'ALICE Pascal', machine: 'i80386', license: 'Artistic-1.0',
