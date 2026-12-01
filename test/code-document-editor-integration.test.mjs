@@ -410,6 +410,34 @@ test('generator controls retain authored JavaScript and BASIC instead of regener
     }
 });
 
+for (const initial of ['basic', 'ack-basic']) {
+    test(`BBC BASIC and ACK BASIC keep independent authored source when starting in ${initial}`, async () => {
+        const programs = {
+            basic: 'REM authored BBC program\r\nPROChello\r\nEND\r\nDEF PROChello\r\nPRINT "BBC"\r\nENDPROC',
+            'ack-basic': '10 REM authored ACK program\n20 PRINT "ACK"\n30 END'
+        };
+        const other = initial === 'basic' ? 'ack-basic' : 'basic';
+        const f = fixture({lang: initial, code: programs[initial], target: null});
+        await f.editor.switchTab(other);
+        assert.equal(f.editor.activeCode(), '', 'opening a different dialect does not copy or translate source');
+        assert.equal(f.editor.state.buffers[initial], programs[initial]);
+        f.editor.setActiveCode(programs[other]);
+        assert.equal(f.editor.activeCode(), programs[other]);
+        for (const language of [initial, other, initial]) {
+            await f.editor.switchTab(language);
+            assert.equal(f.editor.state.lang, language);
+            assert.equal(f.editor.activeCode(), programs[language]);
+            assert.equal(f.editor.state.buffers[language === 'basic' ? 'ack-basic' : 'basic'],
+                programs[language === 'basic' ? 'ack-basic' : 'basic']);
+            assert.equal(f.editor.writeAutosave(), true);
+            const restored = f.editor.readAutosave();
+            assert.equal(restored.lang, language);
+            assert.equal(restored.code, programs[language]);
+        }
+        assert.equal(f.libraryCalls, 0, 'dialect switches never call a generator or reverse reader');
+    });
+}
+
 test('an older supplier cannot silently replace a requested owned JavaScript view with classic output', async () => {
     const f = fixture({owned: true, generatedJavaScript: 'console.log("old compiler");'});
     const document = f.editor.state.codeDocument;

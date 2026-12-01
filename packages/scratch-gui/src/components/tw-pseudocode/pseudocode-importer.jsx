@@ -2765,12 +2765,15 @@ class PseudocodeImporter extends React.Component {
         // source load. Merely opening a tab must not overwrite it with emptiness.
         if (this._codeRestoreError) return false;
         try {
-            // DOS worksheets keep an independent in-session draft. Persist
+            // DOS worksheets and ACK languages keep independent in-session drafts. Persist
             // the active draft as a Code document without replacing the
             // source that owns the in-memory conversion buffers.
             const {lang, buffers} = this.state;
             const document = isDosSourceLanguage(lang) ? createCodeDocument({
                 lang, code: buffers[lang] || '', target: DOS_SOURCE_LANGUAGES[lang]
+            }) : isAckSourceLanguage(lang) && this.state.codeDocument?.lang !== lang ? createCodeDocument({
+                lang, code: buffers[lang] || '', target: this.codeDevice(),
+                generationOptions: this.codeGenerationOptions()
             }) : this.codeDocumentSnapshot();
             localStorage.setItem(BW_AUTOSAVE_KEY, serializeCodeDocument(document));
             this._codeSaveError = null;
@@ -4147,9 +4150,10 @@ class PseudocodeImporter extends React.Component {
 
     /** Bridge older source-loading routes to the same authored-document owner. */
     codeDocumentSnapshot (state = this.state) {
-        // Guest worksheets are session drafts outside the authored Code model.
+        // Guest worksheets and independent ACK editors are session drafts outside the authored Code model.
         // Keep the existing document as the source for conversions and saves.
         const guestDraft = isDosSourceLanguage(state.lang) ||
+            (isAckSourceLanguage(state.lang) && state.codeDocument && state.codeDocument.lang !== state.lang) ||
             (state.lang === 'basic' && state.libraryProgram?.basicProfile?.standalone);
         if (guestDraft && state.codeDocument) return state.codeDocument;
         const lang = guestDraft ? 'pseudocode' : state.lang;
@@ -4276,8 +4280,9 @@ class PseudocodeImporter extends React.Component {
                     ['Remove or replace the generation-error banner before running or converting BASIC.']) : [],
                 basicGenerationFailed: generationFailed};
             // An independent draft beside a document of another language stays a
-            // draft; when ASM/NQC IS the authored document, the edit revises it.
-            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc') && s.codeDocument && s.codeDocument.lang !== s.lang)) {
+            // draft; when ASM/NQC/ACK IS the authored document, the edit revises it.
+            if (isDosSourceLanguage(s.lang) || ((s.lang === 'asm' || s.lang === 'nqc' || isAckSourceLanguage(s.lang)) &&
+                s.codeDocument && s.codeDocument.lang !== s.lang)) {
                 return {buffers: {...s.buffers, [s.lang]: text}, ...basicState};
             }
             const document = s.codeDocument;
