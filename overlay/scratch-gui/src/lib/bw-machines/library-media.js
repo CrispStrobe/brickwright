@@ -262,6 +262,13 @@ export const libraryMedia = [
     {...mikeos, id: 'mikeos-basic', title: 'MikeOS BASIC', infoKey: 'mikeosBasic', codeFromFloppy: mikeosBasicCode},
     {...msdos40, id: 'ms-dos-4.00-at', title: 'MS-DOS 4.00 (AT)', machine: 'i80386',
         localFloppy: msdos40Floppy('msdos40-at.img', 80, 18, 'b4c31f5da532939a7a47d5f1dd4e940af780099ba121b9fe2362b912142bcf68')},
+    {id: 'xv6-x86', title: 'xv6 (extended 386 AT)', machine: 'i80386', license: 'MIT',
+        licenseFile: 'media/LICENSE', revision: '23dc1e2616f53be6f1972a07709e4abcd1882951',
+        summary: 'Boots xv6 with two ATA disks and opens COM1 in Controller. Type bwlesson to run the pipe exercise.',
+        xv6Disks: {
+            hdd: {url: 'media/xv6.img', sha256: 'c96f862ba7566137db1a73a311d07593a03ca9cbe1d42d68beedb92f682c067d'},
+            filesystem: {url: 'media/fs.img', sha256: 'd661684804b357c89104440604168329813b99520ab2a77494d4aa9a5ca7f239'}
+        }},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
@@ -295,8 +302,10 @@ export async function readMediaManifest (url, {signal} = {}) {
 
 export async function openLibraryMedia (item, {signal} = {}) {
     const baseUrl = mediaDirectory(item);
-    const source = new URL('brickwright-media.json', baseUrl).href;
-    const manifest = await readMediaManifest(source, {signal});
+    const source = new URL(item.xv6Disks ? 'README.md' : 'brickwright-media.json', baseUrl).href;
+    const manifest = item.xv6Disks ? {title: item.title, machine: item.machine, license: item.license,
+        machineConfig: 'xv6-4m', bios: {kind: 'bochs-lgpl'}, slots: item.xv6Disks}
+        : await readMediaManifest(source, {signal});
     // ACK's pinned manifest predates the license field. Its sibling COPYING.ACK
     // and the per-program hashes were reviewed when these entries were admitted.
     const reviewedLegacyLicense = item.project === 'ack' && item.licenseFile === 'COPYING.ACK' &&

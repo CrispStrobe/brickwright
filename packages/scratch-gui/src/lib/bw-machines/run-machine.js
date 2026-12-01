@@ -151,7 +151,7 @@ export async function runMachineConfig(config, opts = {}) {
         detail.linuxSnapshot = activated.media.snapshot.bytes;
     }
     if (activated.targetKind === 'i80386') {
-        for (const slot of ['bios', 'vga-rom', 'hdd', 'floppy']) {
+        for (const slot of ['bios', 'vga-rom', 'hdd', 'floppy', 'filesystem']) {
             const bytes = activated.media?.[slot]?.bytes;
             if (bytes) (detail.i80386Media ||= {})[slot] = bytes;
         }
@@ -175,7 +175,9 @@ export async function runMachineConfig(config, opts = {}) {
     // dispatchers keep the old synchronous contract unless a test opts in.
     const serialMachine = ['z80', 'rp2040js', 'eater6502', 'riscv32'].includes(activated.targetKind);
     if (serialMachine) detail.machineView = activated.videoWidget ? 'controller' : 'debugger';
-    const awaitBoot = (activated.machinePreset === 'freedos-vga' || serialMachine ||
+    const xv6 = activated.machinePreset === 'xv6-4m';
+    if (xv6) detail.machineView = 'controller';
+    const awaitBoot = (activated.machinePreset === 'freedos-vga' || xv6 || serialMachine ||
         (activated.targetKind === 'i80386' && ['dos-service', 'dos-boot'].includes(activated.machinePreset)) ||
         (activated.targetKind === 'i80386' && ['bios', 'floppy'].includes(bm.slot)) ||
         (activated.targetKind === 'i8086' && ['rom', 'com', 'exe', 'floppy', 'disk'].includes(bm.slot))) &&
