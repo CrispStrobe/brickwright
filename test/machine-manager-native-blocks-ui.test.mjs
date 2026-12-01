@@ -9,6 +9,7 @@ import {createMemoryMachineStore} from
     '../overlay/scratch-gui/src/lib/bw-machines/machine-store.js';
 import {newMachineConfig} from
     '../overlay/scratch-gui/src/lib/bw-machines/machine-config.js';
+import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
 const root = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const guiRequire = createRequire(join(root, 'packages/scratch-gui/package.json'));
@@ -70,6 +71,39 @@ test('Machine Manager checkbox persists and runs the 386 native opt-in', async (
     renderer.unmount();
 });
 
+test('closing Machines during a saved machine download prevents boot', async t => {
+    const MachineManager = await loadManager();
+    const store = createMemoryMachineStore([config('i8086', 'Saved DOS')]);
+    let finish;
+    let signal;
+    t.mock.method(globalThis, 'fetch', (url, opts) => {
+        assert.equal(url, 'disk.img');
+        signal = opts?.signal;
+        return new Promise(resolve => { finish = () => resolve(new Response(Uint8Array.of(0))); });
+    });
+    let boots = 0;
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store, locale: 'en', preferredMachine: 'i8086',
+            onRun: (cfg, opts) => runMachineConfig(cfg, {...opts, dispatch: () => { boots++; }}),
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        let launch;
+        act(() => { launch = renderer.root.findByProps({'data-testid': 'bw-mm-run'}).props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finish(); await launch; });
+        assert.equal(boots, 0);
+        assert.equal(signal?.aborted, true);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+    }
+});
+
 test('local DOSBox disk boot passes its native opt-in to the 386 run', async () => {
     const MachineManager = await loadManager();
     const store = createMemoryMachineStore();
@@ -99,6 +133,48 @@ test('local DOSBox disk boot passes its native opt-in to the 386 run', async () 
     assert.equal(runs[1].cfg.nativeBlocks, true);
     assert.equal(typeof runs[1].opts.fetcher, 'function');
     renderer.unmount();
+});
+
+test('closing Machines during a local XT floppy read prevents boot', async () => {
+    const MachineManager = await loadManager();
+    const size = 360 * 1024;
+    let finishRead;
+    const floppy = {name: 'boot.img', size, arrayBuffer: () => new Promise(resolve => {
+        finishRead = () => resolve(new ArrayBuffer(size));
+    })};
+    const boots = [];
+    let closes = 0;
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), locale: 'en', preferredMachine: 'i8086',
+            onRun: (cfg, opts) => runMachineConfig(cfg, {...opts, dispatch: detail => { boots.push(detail); }}),
+            onClose: () => { closes++; }
+        }));
+    });
+    try {
+        const input = renderer.root.findByProps({'data-testid': 'bw-mm-local-xt-floppy'});
+        act(() => input.props.onChange({target: {files: [floppy]}}));
+        const run = renderer.root.findByProps({'data-testid': 'bw-mm-local-xt-run'});
+        let launch;
+        act(() => { launch = run.props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishRead(); await launch; });
+        assert.equal(boots.length, 0);
+        assert.equal(closes, 1);
+
+        await act(async () => {
+            launch = run.props.onClick();
+            finishRead();
+            await launch;
+        });
+        assert.equal(boots.length, 1);
+        assert.equal(boots[0].slotId, 'floppy');
+        assert.deepEqual(boots[0].geometry, {cylinders: 40, heads: 2, sectors: 9, bytesPerSector: 512});
+        assert.equal(closes, 2);
+    } finally {
+        renderer.unmount();
+    }
 });
 
 test('FreeDOS VGA action selects the named profile and keeps four local files in the run fetcher', async () => {
@@ -143,6 +219,45 @@ test('FreeDOS VGA action selects the named profile and keeps four local files in
     assert.equal(runs[1].cfg.nativeBlocks, true);
     assert.equal(runs[1].cfg.machineConfig, 'freedos-vga');
     renderer.unmount();
+});
+
+test('closing Machines during a FreeDOS 386 disk read skips the remaining media', async () => {
+    const MachineManager = await loadManager();
+    let finishDisk;
+    let biosReads = 0;
+    let boots = 0;
+    let closes = 0;
+    const disk = {name: 'disk.img', size: 306 * 4 * 17 * 512, arrayBuffer: () => new Promise(resolve => {
+        finishDisk = () => resolve(new ArrayBuffer(512));
+    })};
+    const bios = {name: 'bios.rom', size: 65536, arrayBuffer: async () => {
+        biosReads++;
+        return new ArrayBuffer(65536);
+    }};
+    let renderer;
+    await act(async () => {
+        renderer = create(React.createElement(MachineManager, {
+            store: createMemoryMachineStore(), preferredMachine: 'i80386', locale: 'en',
+            onRun: () => { boots++; }, onClose: () => { closes++; }
+        }));
+    });
+    try {
+        act(() => {
+            for (const [slot, file] of [['hdd', disk], ['bios', bios]]) {
+                renderer.root.findByProps({'data-testid': `bw-mm-free386-${slot}`}).props
+                    .onChange({target: {files: [file]}});
+            }
+        });
+        let launch;
+        act(() => { launch = renderer.root.findByProps({'data-testid': 'bw-mm-free386-run'}).props.onClick(); });
+        act(() => renderer.root.findByProps({'data-testid': 'bw-mm-close'}).props.onClick());
+        await act(async () => { finishDisk(); await launch; });
+        assert.equal(biosReads, 0);
+        assert.equal(boots, 0);
+        assert.equal(closes, 1);
+    } finally {
+        renderer.unmount();
+    }
 });
 
 test('FreeDOS VGA with no selected disk attempts only the pinned AT floppy', async t => {
