@@ -10,6 +10,7 @@ and witnessed guest output.
 | ACK target | Brickwright execution | Qualified languages |
 | --- | --- | --- |
 | `emvm` | Scratch stage profile and EMVM text console in Controller | C, Pascal, Modula-2, ACK BASIC |
+| `em22` | Scratch stage profile and EM22 text console in Controller | C, Pascal, Modula-2, ACK BASIC |
 | `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC |
 | `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
@@ -111,10 +112,33 @@ Set `BW_EMVM_NATIVE` to an ACK native `emvm` binary for the byte-for-byte
 oracle in the unit test. The browser compiler and interpreter are both
 local assets.
 
+## EM22 console
+
+With **Scratch stage** selected, choose **ACK (in-app WASM) · EM22 console**
+and load **Print 42 in EM22**. Run opens Controller and Download saves
+`ack-em22.out`. Each example exercises floating-point arithmetic and produces
+`EM22 42`.
+
+Brickwright builds ACK's full interpreter from
+[ACK main after PR #68](https://github.com/CrispStrobe/ack/tree/919090f403c49f2df89ef40c3eafe16fbccf7ced)
+with a console-specific patch. The worker uses a fresh in-memory filesystem and
+provides EOF as input. The console accepts standard I/O monitor calls and
+rejects guest file access and unordered floating-point comparisons. The
+worker limits are 64 MiB Wasm memory, 64 KiB console output, and a 15-second
+deadline. The compiler and its V7 archive overlay stay on their existing pin
+until the successor package is qualified.
+
+```sh
+python3 scripts/package-ack-em22.py --ack /absolute/path/to/ack
+python3 scripts/package-ack-em22.py --check
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-em22-console.test.mjs
+node scripts/verify-code-ack-emvm.mjs http://localhost:8601/ em22
+```
+
 ## Other packaged targets
 
 Under Scratch stage, Code can now download supported artifacts for
-`em22`, `linux386`, `linuxmips`, `linuxppc`, `mcs51`,
+`linux386`, `linuxmips`, `linuxppc`, `mcs51`,
 `minix68k`, `osx386`, `osxppc`, `pdpv7`, and `rpi`. The builds and
 their app routes are documented in the
 [expanded qualification inventory](code-target-qualification-20261201.md).
@@ -122,7 +146,6 @@ The table below gives the remaining runtime requirements.
 
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
-| `em22` | Qualify the full ACK EM interpreter contract. The EMVM profile uses the compact integer runtime. |
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |

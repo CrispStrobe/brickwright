@@ -59,8 +59,9 @@ See [PDP-11 instructions and tests](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v
 EMVM uses the compact integer runtime from ACK main `462a80f53`.
 C, Pascal, Modula-2 and BASIC each ran the same example under the native
 ACK runner and the packaged Wasm interpreter. Code retains the .out
-download on the EMVM profile. Full EM22 remains download-only pending
-its separate interpreter qualification. See [the EMVM qualification](ACK-EXECUTION-QUALIFICATION.md#emvm-console). For
+download on the EMVM profile. EM22 has a separate console profile for the
+same languages with floating-point support. See [the EMVM qualification](ACK-EXECUTION-QUALIFICATION.md#emvm-console)
+and [the EM22 qualification](ACK-EXECUTION-QUALIFICATION.md#em22-console). For
 additional frontends, rerun the documented per-pair gates against the exact
 #68 successor package.
 

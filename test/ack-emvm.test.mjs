@@ -40,7 +40,6 @@ test('each EMVM frontend has one in-app route and a matching runnable example', 
         assert.equal(codeLanguageRoutes(language, 'pdp11-v7').filter(route => route.id === 'ack:emvm').length, 0);
         assert.equal(ackArtifactExportRoutes(language).filter(route => route.platform === 'emvm').length, 0);
         assert.equal(examples.filter(example => example.language === language && example.routes.includes('ack:emvm')).length, 1);
-        assert.ok(ackArtifactExportRoutes(language).some(route => route.platform === 'em22'));
     }
 });
 

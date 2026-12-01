@@ -304,30 +304,19 @@ and two-optimization-level checks. See
 
 The compact `emvm` target has four qualified Scratch stage profiles. Code
 runs integer EM bytecode in a worker and streams output to Controller.
-For standard `em22`, [ACK #68](https://github.com/CrispStrobe/ack/pull/68)
-merged a fuller loader fix to ACK main `919090f403c49f2df89ef40c3eafe16fbccf7ced`.
-The original loader rejected `inf` in the linked C and BASIC runtimes.
-Using that merged interpreter, both the native executable and fresh Chromium
-workers ran the four console listings. The float fixture checked signed
-infinity and quiet NaN storage plus finite arithmetic at `-O0` and `-O1`.
-The local Wasm stage was built from ACK's generated recipes. The hosted
-successor package and its receipts are a separate input to Code integration.
-Standard EM22 remains download-only in Code. Complete these steps before
-offering its Run profile:
+The `em22` profile runs the full 2/2 EM interpreter as a console worker
+for C, Pascal, Modula-2, and ACK BASIC. The console-specific build pins
+the merged loader fix in [ACK #68](https://github.com/CrispStrobe/ack/pull/68)
+and checks image format, floating-point initialization and arithmetic,
+refused monitor calls, output limits, and route cancellation.
+See [EM22 qualification](ACK-EXECUTION-QUALIFICATION.md#em22-console).
 
-1. Intake the pinned ACK successor package and verify its compiler and
-   `stage-em-int` asset hashes. Compare the full target catalog with the
-   current package, verify the V7 runtime includes the signal fix, and rerun
-   its Code and guest qualification after removing the temporary overlay.
-2. Run fixtures from a fresh Wasm worker instance with bounded output,
-   memory, and deadline. Initialize only the app-owned image and scratch
-   files. Define the supported console and monitor calls explicitly and
-   test a refused host operation. Verify integer, finite float, unordered
-   comparison and trap behavior against the documented EM contracts.
-3. Check all four Code languages at both optimization levels, then test
-   the profile, example, Controller, Download, Stop and machine switch in
-   Chromium and macOS WebKit. Preserve the package pin and receipts.
-
+The compiler package intake remains separate. Verify the successor package
+hashes, compare its full target catalog with the current package, verify
+the V7 runtime includes the signal fix, and rerun the V7 and EM22 Code
+checks after removing the temporary V7 overlay. For EM24 and EM44, qualify
+their own image widths, library model, representative output from each
+language, and the same runtime controls before adding Code profiles.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly

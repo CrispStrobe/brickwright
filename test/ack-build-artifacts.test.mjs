@@ -15,7 +15,7 @@ test('all packaged ACK export-only pairs emit their expected formats at O0 and O
     let count = 0;
     for (const [language, listing] of Object.entries(listings)) {
         const targets = ackArtifactExportRoutes(language);
-        assert.equal(targets.length, ['c', 'ack-basic'].includes(language) ? 10 : 9);
+        assert.equal(targets.length, ['c', 'ack-basic'].includes(language) ? 9 : 8);
         for (const route of targets) {
             assert.equal(route.device, null);
             assert.equal(route.exportOnly, true);
@@ -30,7 +30,7 @@ test('all packaged ACK export-only pairs emit their expected formats at O0 and O
             count++;
         }
     }
-    assert.equal(count, 38);
+    assert.equal(count, 34);
 });
 
 test('ACK exports reject incorrect target bytes and unknown targets', async () => {
