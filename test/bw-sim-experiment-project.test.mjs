@@ -129,13 +129,15 @@ test('project metadata keeps recorded missing-target gaps as gaps through save a
     const row = restored.snapshot().runs[0].samples[0].readings[0];
     assert.equal(row.available, false); assert.equal(row.value, null); assert.equal(row.reason, 'missing-target');
 });
-test('a superseded stored-model load cannot publish an old save failure into the new model', async () => browser(async values => {
+for (const stage of ['selection', 'installation']) test(`a new model ${stage} suppresses an old Robot Lab save notice`, async () => browser(async values => {
     const p = pane(); values.set(SIM_LAB_STORAGE_KEY, JSON.stringify(p.currentRecord()));
     refuseSimLabSave('Old model could not be saved');
     let release;
     p.openText = () => { p.loadToken = {}; return new Promise(resolve => { release = resolve; }); };
     const pending = p.openStored();
-    p.loadToken = {}; p.state.message = 'New model'; release(); await pending;
+    if (stage === 'selection') p.shippedRequest = new AbortController();
+    else p.loadToken = {};
+    p.state.message = 'New model'; release(); await pending;
     assert.equal(p.state.message, 'New model'); assert.equal(p.measurementSaveError, null);
 }));
 
