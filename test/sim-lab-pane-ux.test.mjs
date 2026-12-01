@@ -2,6 +2,7 @@
 import test, {after, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fixture from './helpers/sim-lab-pane-ux.cjs';
+import * as exampleBrowser from '../overlay/scratch-gui/src/lib/bw-sim/model/example-browser.js';
 const {gui, load, paneClass, css, texts, source} = fixture;
 const React = gui('react'), jsdom = gui('jsdom');
 const document = jsdom.JSDOM ? new jsdom.JSDOM('<!doctype html><body></body>', {url: 'http://localhost'}).window.document : jsdom.jsdom('<!doctype html><body></body>');
@@ -9,7 +10,7 @@ globalThis.window = document.defaultView; globalThis.document = document;
 Object.defineProperty(globalThis, 'navigator', {value: window.navigator, configurable: true});
 window.requestAnimationFrame = cb => setTimeout(cb, 0); window.cancelAnimationFrame = clearTimeout;
 const channel = globalThis.MessageChannel; globalThis.MessageChannel = undefined;
-const ReactDOM = gui('react-dom'), {act} = gui('react-dom/test-utils'); globalThis.MessageChannel = channel;
+const ReactDOM = gui('react-dom'), {act, Simulate} = gui('react-dom/test-utils'); globalThis.MessageChannel = channel;
 let Notice = load('sim-lab-notice.jsx').default, Pane = paneClass(React, Notice);
 after(() => window.close());
 const sessionValues = new Map();
@@ -51,6 +52,86 @@ test('English close label and native focusable close control', () => {
         v.render([{code: 'no-hub'}]); const close = v.box.querySelector('button[data-testid$="-close"]'); close.focus();
         assert.equal(document.activeElement, close); assert.equal(close.tabIndex, 0); assert.equal(close.getAttribute('aria-label'), 'Close: Notes about this model');
     } finally {v.close();}
+});
+for (const withObserver of [true, false]) test(`the Robot Lab gallery appends cards and resets filters ${withObserver ? 'with' : 'without'} an observer`, async () => {
+    const models = Array.from({length: 26}, (_, index) => ({
+        id: `model-${index}`,
+        title: {en: index === 0 ? 'Alpha' : index === 25 ? 'Beta' : `Alpha Beta ${index}`}
+    }));
+    const details = Object.fromEntries(models.map(({id}) => [id, {
+        topic: 'motion', description: {en: 'Test model'}, pieces: 2, motors: 0, hubs: []
+    }]));
+    const Gallery = load('sim-lab-examples.jsx', {
+        '../../lib/bw-sim/model/example-catalog.js': {MODEL_LESSONS: details},
+        '../../lib/bw-sim/model/experimental-models.js': {EXPERIMENTAL_MODEL_DETAILS: {}},
+        '../../lib/bw-sim/model/example-browser.js': exampleBrowser,
+        '../../lib/gallery-artwork.js': {loadGalleryArtwork: async () => ({}), galleryArtworkUrl: () => undefined}
+    }).default;
+    const box = document.createElement('div');
+    document.body.appendChild(box);
+    const previousObserver = globalThis.IntersectionObserver;
+    let observe;
+    globalThis.IntersectionObserver = withObserver ? class {
+        constructor(callback) { observe = callback; }
+        observe() {}
+        disconnect() {}
+    } : undefined;
+    try {
+        await act(async () => {
+            ReactDOM.render(React.createElement(Gallery, {models, locale: 'en', onChoose() {}, onLesson() {}, onClose() {}}), box);
+        });
+        const scroll = box.querySelector('[data-testid="bw-sim-example-scroll"]');
+        const cards = () => [...scroll.querySelectorAll('article')];
+        Object.defineProperties(scroll, {
+            clientHeight: {value: 300},
+            scrollHeight: {get: () => cards().length * 100}
+        });
+        const scrollEvent = () => scroll.dispatchEvent(new window.Event('scroll'));
+        const advance = () => act(() => {
+            if (withObserver) observe([{isIntersecting: true}]);
+            else {
+                scroll.scrollTop = scroll.scrollHeight - scroll.clientHeight;
+                scrollEvent();
+            }
+        });
+        assert.equal(scroll.tabIndex, 0);
+        assert.equal(scroll.getAttribute('aria-label'), 'Example results');
+        scroll.focus();
+        assert.equal(document.activeElement, scroll);
+        act(() => { scrollEvent(); });
+        assert.equal(cards().length, 24);
+        const firstCard = cards()[0];
+        advance();
+        assert.equal(cards().length, 26);
+        assert.equal(cards()[0], firstCard);
+        assert.equal(document.activeElement, scroll);
+
+        const search = box.querySelector('input[type="search"]');
+        const filter = value => act(() => {
+            search.value = value;
+            Simulate.change(search);
+        });
+        filter('Alpha');
+        const beforeFilterChange = observe;
+        assert.equal(cards().length, 24);
+        scroll.scrollTop = 500;
+        filter('Beta');
+        assert.equal(scroll.scrollTop, 0);
+        assert.equal(cards()[0].getAttribute('data-model'), 'model-1');
+        assert.equal(cards().length, 24);
+        if (withObserver) {
+            act(() => beforeFilterChange([{isIntersecting: true}]));
+            assert.equal(cards().length, 24, 'a queued callback from the previous filter is ignored');
+        }
+        advance();
+        assert.equal(cards().length, 25);
+        assert.equal(cards().at(-1).getAttribute('data-model'), 'model-25');
+    } finally {
+        act(() => { ReactDOM.unmountComponentAtNode(box); });
+        box.remove();
+        if (previousObserver === undefined) delete globalThis.IntersectionObserver;
+        else globalThis.IntersectionObserver = previousObserver;
+    }
 });
 test('pane root uses scoped CSS selection guard with native editable exceptions, no drag event guard', () => {
     assert.match(source, /ref=\{this.root\} className=\{paneStyles.root\}/);

@@ -164,7 +164,41 @@ test('actual chooser through existing activation/dispatch resolves exactly its d
     assert.equal(events[0].kind,'i80386');assert.equal(events[0].slotId,'hdd');
     assert.deepEqual(events[0].geometry,{cylinders:1,heads:4,sectors:17});assert.deepEqual(Buffer.from(events[0].bytes),boot);
     assert.equal(events[0].nativeBlocks,false);
+    c.dispose();
+    assert.equal(events[0].launchControl.signal.aborted, false, 'closing after a successful handoff lets attachment finish');
 });
+
+for (const mode of ['selection', 'unmount']) {
+    test(`DOS package ${mode} cancels a boot after the disk has been resolved`, async () => {
+        const ready = deferred();
+        const finish = deferred();
+        const events = [];
+        let signal;
+        const c = chooser((config, options) => {
+            signal = options.signal;
+            return runMachineConfig(config, {
+                ...options,
+                fetcher: async ref => {
+                    const media = await options.fetcher(ref);
+                    ready.resolve();
+                    await finish.promise;
+                    return media;
+                },
+                dispatch: detail => events.push(detail)
+            });
+        });
+        c.selectDosPackage(file(archive().bytes));
+        const pending = c.runDosPackage();
+        await ready.promise;
+        if (mode === 'selection') c.selectDosPackage(file(archive().bytes));
+        else c.dispose();
+        finish.resolve();
+        await pending;
+        assert.equal(events.length, 0);
+        assert.equal(signal?.aborted, true);
+        assert.equal(c.closed.length, 0);
+    });
+}
 
 // Cross-action tests evaluate the actual JSX callback expressions and actual
 // existing raw/free/library/lesson handlers, not a duplicate package guard.
@@ -185,8 +219,8 @@ function crossChooser (phase = 'file') {
     // rewriting it. In V1 neither exists and actual close callback is direct.
     const prefixStart=manager.indexOf('    const invalidateDosPackage =');
     const prefix=prefixStart>=0?manager.slice(prefixStart,first):'';
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
-        dosPackageOwner:owner,controllerRequest,mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+        dosPackageOwner:owner,controllerRequest,textRequest:{current:null},mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
         onRun:async (cfg,options)=>{
             if(cfg.kind==='raw') await options.fetcher({url:'local-media:disk'});

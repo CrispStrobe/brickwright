@@ -36,6 +36,7 @@ const mediaInfo = makeT({
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         gwBasic: 'Edit the numbered sample in BAS and run it. The program and the interactive Ok prompt appear in Controller.',
+        msdos40: 'Click the Controller screen for keyboard input. At A>, try VER or DIR.',
         freedosXt: 'Click the Controller screen and enter DIR or VER at the FreeDOS prompt.',
         pdos86At: 'Wait for PCOMM, then click the Controller screen. The AT clock supports timestamps for files created by PDOS/86.',
         kim1TinyBasic: 'Enter BASIC in Controller. Try PRINT 7*6, or enter numbered lines followed by LIST and RUN.',
@@ -50,6 +51,7 @@ const mediaInfo = makeT({
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         gwBasic: 'Bearbeite das nummerierte Beispiel in BAS und führe es aus. Das Programm und die interaktive Ok-Eingabe erscheinen im Controller.',
+        msdos40: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Probiere VER oder DIR bei A>.',
         freedosXt: 'Klicke auf den Controller-Bildschirm und gib DIR oder VER ein.',
         pdos86At: 'Warte auf PCOMM und klicke auf den Controller-Bildschirm. Die AT-Uhr liefert Zeitstempel für Dateien, die PDOS/86 anlegt.',
         kim1TinyBasic: 'Gib BASIC im Controller ein. Probiere PRINT 7*6 oder nummerierte Zeilen mit LIST und RUN.',
@@ -99,6 +101,17 @@ const pdos86 = {
         sha256: 'e977ac9a1c95d283777dbcb0a25e913d977770c6ebbc47ebdda10e46b7d75e0f'}
 };
 
+const msdos40 = {
+    project: 'ms-dos-4.00',
+    revision: 'c819ba42ecbcddf5fdd5be1f90bdd16c1439b3d4',
+    license: 'MIT',
+    licenseFile: 'LICENSE',
+    infoKey: 'msdos40'
+};
+const msdos40Floppy = (file, cylinders, sectors, sha256) => ({
+    name: file, file, url: new URL(file, mediaDirectory(msdos40)).href, cylinders, sectors, sha256
+});
+
 const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', license: 'BSD-3-Clause',
         infoKey: 'mikeos', licenseFile: 'LICENSE.TXT', project: 'mikeos-at',
         revision: '5537d067efcce3f188a9b2764c4862cff7e93e66',
@@ -137,6 +150,8 @@ export const libraryMedia = [
         machine: 'i8086', license: 'GPL-2.0-or-later', licenseFile: 'README.md', infoKey: 'freedosXt',
         localFloppy: {name: 'freedos-720.img', file: guestWebMedia.freedos720.file, url: guestWebMedia.freedos720.url,
             cylinders: 80, sha256: guestWebMedia.freedos720.sha256}},
+    {...msdos40, id: 'ms-dos-4.00', title: 'MS-DOS 4.00 (PC/XT)', machine: 'i8086',
+        localFloppy: msdos40Floppy('msdos40.img', 40, 9, '0321a6ee20cba5e9b1f590a855167c4f972d90a94ede6669c644fdd21a85572a')},
     {...pdos86, id: 'pdos86', title: 'PDOS/86', machine: 'i8086', infoKey: 'pdos86'},
     {id: 'berkeley-logo-dos', title: 'Berkeley Logo 3.6 (DOS)', machine: 'i8086', license: 'GPL-2.0-or-later',
         licenseFile: berkeleyLogoDosUrl, freedosGuest: createBerkeleyLogoMachine, freedosFormat: '120m', readGuestCode: readBerkeleyLogoCode, freedosHelp: 'berkeleyLogoHelp',
@@ -245,6 +260,8 @@ export const libraryMedia = [
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
     mikeos,
     {...mikeos, id: 'mikeos-basic', title: 'MikeOS BASIC', infoKey: 'mikeosBasic', codeFromFloppy: mikeosBasicCode},
+    {...msdos40, id: 'ms-dos-4.00-at', title: 'MS-DOS 4.00 (AT)', machine: 'i80386',
+        localFloppy: msdos40Floppy('msdos40-at.img', 80, 18, 'b4c31f5da532939a7a47d5f1dd4e940af780099ba121b9fe2362b912142bcf68')},
     {...pdos86, id: 'pdos86-at', title: 'PDOS/86 (AT with RTC)', machine: 'i80386', infoKey: 'pdos86At'},
     {id: 'minix-2.0', title: 'MINIX 2.0.4', machine: 'i80386', license: 'BSD-3-Clause',
         licenseFile: 'LICENSE', infoKey: 'minix', revision: 'b424a9a6d2826360351d1ed1fbcd7548c4edf9f8'},
