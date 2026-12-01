@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {runLinux68k} from '../overlay/scratch-gui/static/musashi/linux68k.mjs';
+import examples from '../overlay/scratch-gui/src/lib/code-example-ack-frontends.js';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the assembled Brickwright URL.');
@@ -36,11 +38,14 @@ try {
             await page.getByTestId('bw-code-examples-trigger').click();
             await picker.getByTestId('bw-catalog-search').fill(title);
             await picker.getByRole('button', {name: title, exact: true}).click();
+            const id = language + '-ack-in-app-linux68k-retro-console-' + lesson;
             if (language !== 'algol68') {
-                const id = language + '-ack-in-app-linux68k-retro-console-' + lesson;
                 await picker.getByTestId('bw-catalog-variant').and(page.getByTitle(id, {exact: true})).click();
             }
             await picker.waitFor({state: 'hidden'});
+            if (language === 'algol68' && lesson === 'calculation') {
+                await typeIntoEditor(page, examples.find(item => item.id === id).source.trimEnd());
+            }
             await run.click();
             await terminal.filter({hasText: output}).waitFor();
             await ready();
