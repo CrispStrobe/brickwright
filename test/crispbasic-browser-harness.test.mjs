@@ -85,7 +85,7 @@ function initialRenderBindings (editor, source = generated) {
         'the extracted output must still read the actual VDU visibility binding');
     // Execute the generated render locals, without replacing the production
     // profile expression or requiring a JSX compiler in this Node-only gate.
-    return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, showBasicVdu};').call(editor);
+    return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, basicMicrobitSource, showBasicVdu};').call(editor);
 }
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
@@ -115,6 +115,18 @@ test('the generated browser control uses the active BASIC interpreter label bind
     const binding = "        const basicInBrowser = this.state.lang === 'basic' && this.usesCrispBasicInterpreter();";
     assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(binding, '')),
         /CrispBASIC editor harness boundary changed: const basicInBrowser =/);
+});
+
+test('the browser render can select the BASIC source download label for micro:bit', () => {
+    const editor = shell();
+    assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);
+    editor.state.libraryTarget = 'microbit';
+    assert.equal(initialRenderBindings(editor).basicMicrobitSource, true);
+    editor.state.lang = 'pseudocode';
+    assert.equal(initialRenderBindings(editor).basicMicrobitSource, false);
+    assert.throws(() => createCrispBasicEditorHarness(editorSource.replace(
+        "        const basicMicrobitSource = basicInBrowser && codeDevice === 'microbit';", '')),
+    /CrispBASIC editor harness boundary changed: const basicMicrobitSource =/);
 });
 
 test('the browser render uses the actual BASIC VDU predicate without hiding plain text', () => {

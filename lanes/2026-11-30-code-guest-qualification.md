@@ -19,3 +19,8 @@ deploy handler and its language predicates. Hosted qualification is pending.
 The CP1 fixture also failed on the clean base because it omitted the
 production gallery request owner. It now executes that owner and confirms
 that a revoked request publishes no CP1 source. All 90 focused tests passed.
+
+The hosted browser fixture timed out because its rendered Compile BASIC
+button referenced a missing micro:bit source-download predicate. The harness
+now uses the production predicate. The focused Node tests and a CLI render of
+the generated JSX pass for both the Scratch stage and micro:bit.
