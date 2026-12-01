@@ -49,7 +49,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
-import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
+import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
@@ -342,6 +342,8 @@ const L10N = {
         basicUbasicFailed: (m) => `The uBASIC (on DOS) route could not run: ${m}`,
         feRunning: 'Running your fe (Lisp) on the libre fe interpreter on the DOS bench…',
         feFailed: (m) => `The fe (Lisp on DOS) route could not run: ${m}`,
+        forthCpmRunning: 'Starting zForth on CP/M…',
+        forthCpmFailed: m => `Could not run zForth on CP/M: ${m}`,
         forthRunning: 'Running your Forth on zForth, a libre interpreter, on the DOS bench…',
         forthFailed: (m) => `The Forth (zForth on DOS) route could not run: ${m}`,
         tclRunning: 'Running your Tcl on Jim Tcl, a libre interpreter, on the DOS bench…',
@@ -751,6 +753,8 @@ const L10N = {
         basicUbasicFailed: (m) => `Die uBASIC-(auf-DOS)-Route lief nicht: ${m}`,
         feRunning: 'Führe dein fe (Lisp) mit dem freien fe-Interpreter auf der DOS-Werkbank aus…',
         feFailed: (m) => `Die fe-(Lisp-auf-DOS)-Route lief nicht: ${m}`,
+        forthCpmRunning: 'Starte zForth unter CP/M…',
+        forthCpmFailed: m => `zForth unter CP/M konnte nicht ausgeführt werden: ${m}`,
         forthRunning: 'Führe dein Forth mit dem freien zForth-Interpreter auf der DOS-Werkbank aus…',
         forthFailed: (m) => `Die Forth-(zForth-auf-DOS)-Route lief nicht: ${m}`,
         tclRunning: 'Führe dein Tcl mit dem freien Jim-Tcl-Interpreter auf der DOS-Werkbank aus…',
@@ -1139,7 +1143,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // user is actually working in, and it is never emptied by that rule.
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
-const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
+const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS or CP/M, or via Blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC'],
     ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
@@ -5912,6 +5916,32 @@ ${pseudo}`;
         });
     }
 
+    async runForthOnCpm () {
+        const source = this.activeCode();
+        if (this.state.running || this.state.busy || !source.trim() || !remoteMachineImagesAllowed() ||
+            this.codeDevice() !== 'z80' || this.state.lang !== 'forth') return;
+        const codeRoute = this._codeRunRoute;
+        const item = libraryMedia.find(entry => entry.id === 'forth-cpm');
+        const build = new AbortController();
+        const {signal} = build;
+        this._libraryBuild = build;
+        build.matchesSource = () => this.activeCode() === source;
+        const current = () => !this._unmounted && !signal.aborted && this._codeRunRoute === codeRoute &&
+            this.state.lang === 'forth' && this.codeDevice() === 'z80' && build.matchesSource();
+        this.setState({busy: true, status: this.L.forthCpmRunning, output: null});
+        try {
+            const config = await openLibraryMedia(item, {signal});
+            if (!current()) return;
+            await runCpmForth(config, source, {signal, isCurrent: current, codeRoute,
+                awaitBoot: true, controllerConsole: true});
+            if (current()) this.setState({status: ''});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.forthCpmFailed(error.message)});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     runForthOnDosInterp (code) {
         // DOS Forth's pin! writes to 0x378 + pin. The Controller GPIO strip
         // uses the same event interface as the FPGA tab.
@@ -9006,8 +9036,7 @@ ${document.code}` : document.code;
             asmTargetForDevice(this.currentDevice()) === 'i8086';
     }
 
-    // fe, Tcl and Forth interpreters exist only as DOS programs. On any other
-    // board the program runs as its blocks, which the debugger builds as C.
+    // The Blocks route lets supported hardware run the program through its normal debugger.
     async runViaBlocksOnDevice () {
         await this.compile();
         if (this.state.conversionReport?.preserved) showCircuitDebugger();
@@ -11125,6 +11154,13 @@ ${document.code}` : document.code;
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
                                 data-testid={menu ? "bw-fe-run-riscv-menu" : "bw-fe-run-riscv"}>
                                 {this.L.runFeRiscv}
+                            </button>
+                        ) : null}
+                        {this.state.lang === 'forth' && codeDevice === 'z80' && remoteMachineImagesAllowed() && this.activeCode().trim() ? (
+                            <button type="button" data-code-action="run" data-code-action-id="forth-cpm"
+                                onClick={() => this.runForthOnCpm()} disabled={this.state.running || this.state.busy}
+                                style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                ▶ Forth · CP/M
                             </button>
                         ) : null}
                         {this.state.lang === 'forth' && retroTarget === 'dos' && this.activeCode().trim() ? (
