@@ -8,6 +8,7 @@ import {EXAMPLE_TOPICS, filterModelExamples, visibleExampleModels} from '../../l
 import {galleryArtworkUrl, loadGalleryArtwork} from '../../lib/gallery-artwork.js';
 const EXAMPLE_DETAILS = Object.freeze({...MODEL_LESSONS, ...EXPERIMENTAL_MODEL_DETAILS});
 const EXAMPLES_BATCH_SIZE = 24;
+const EXAMPLES_PREFETCH_PX = 240;
 
 export const EXAMPLES_TEXT = {
     en: {title: 'Robot Lab examples', results: 'Example results', search: 'Search models and physics', topics: 'Physics topic', all: 'All topics',
@@ -63,22 +64,39 @@ const SimLabExamples = ({models, locale, selected, onChoose, onLesson, onClose})
     const filtered = useMemo(() => filterModelExamples(visibleModels, EXAMPLE_DETAILS, {query, topic, size, locale: lang}),
         [visibleModels, query, topic, size, lang]);
     const canObserve = typeof IntersectionObserver === 'function';
-    const visible = canObserve ? filtered.slice(0, limit) : filtered;
+    const visible = filtered.slice(0, limit);
     const hasMore = visible.length < filtered.length;
     useLayoutEffect(() => {
-        if (!hasMore || !scrollArea.current || !loadSentinel.current) return;
+        const root = scrollArea.current;
+        if (!hasMore || !root) return;
+        const append = () => setLimit(Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length));
+        if (!canObserve) {
+            const checkScroll = () => {
+                if (root.clientHeight > 0 && root.scrollHeight - root.scrollTop - root.clientHeight <= EXAMPLES_PREFETCH_PX) {
+                    append();
+                }
+            };
+            root.addEventListener('scroll', checkScroll, {passive: true});
+            window.addEventListener('resize', checkScroll);
+            checkScroll();
+            return () => {
+                root.removeEventListener('scroll', checkScroll);
+                window.removeEventListener('resize', checkScroll);
+            };
+        }
+        if (!loadSentinel.current) return;
         let active = true;
         const observer = new IntersectionObserver(entries => {
             if (active && entries.some(entry => entry.isIntersecting)) {
-                setLimit(Math.min(limit + EXAMPLES_BATCH_SIZE, filtered.length));
+                append();
             }
-        }, {root: scrollArea.current, rootMargin: '0px 0px 240px 0px'});
+        }, {root, rootMargin: `0px 0px ${EXAMPLES_PREFETCH_PX}px 0px`});
         observer.observe(loadSentinel.current);
         return () => {
             active = false;
             observer.disconnect();
         };
-    }, [hasMore, limit, filtered]);
+    }, [canObserve, hasMore, limit, filtered]);
 
     const changeFilter = (setter, value) => {
         setLimit(EXAMPLES_BATCH_SIZE);
