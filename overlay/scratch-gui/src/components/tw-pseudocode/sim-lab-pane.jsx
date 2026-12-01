@@ -566,10 +566,13 @@ class SimLabPane extends React.Component {
         if (!request?.example) return;
         if (runtime) delete runtime.bwRobotLabCodeExample;
         this.openGalleryExample(request.example, !request.source).then(async opened => {
-            if (opened && !this.disposed && request.source && this.rcxHub()) {
-                await this.loadRcxExample(request.source);
-                if (!this.disposed && this.rcxHub()?.status === 'ready') this.runRcx();
-            }
+            if (!opened || this.disposed || !request.source) return;
+            const hub = this.rcxHub();
+            if (!hub) return;
+            const {session, shippedRequest} = this;
+            const current = () => !this.disposed && this.session === session &&
+                this.shippedRequest === shippedRequest && this.rcxHub() === hub;
+            if (await this.loadRcxExample(request.source, current) && current() && hub.status === 'ready') this.runRcx();
         }).catch(error => {
             if (!this.disposed) this.setState({message: error.message});
         });
@@ -1448,8 +1451,12 @@ class SimLabPane extends React.Component {
             return false;
         }
         if (this.state.status === 'running') this.pause();
-        if (entry.example.endsWith('.nqc')) await this.loadRcxExample(code);
-        else if (entry.example.endsWith('.blocks.json')) await this.loadBlocksExample(code);
+        if (entry.example.endsWith('.nqc')) {
+            if (!await this.loadRcxExample(code, current)) {
+                if (current()) this.setState({programLoading: false});
+                return false;
+            }
+        } else if (entry.example.endsWith('.blocks.json')) await this.loadBlocksExample(code);
         else {
             try {
                 await new Promise((resolve, reject) => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
@@ -2023,17 +2030,26 @@ class SimLabPane extends React.Component {
     }
 
     /** An NQC example: into the NQC tab, compiled, and downloaded to the Lab's RCX (the target chosen for it). */
-    async loadRcxExample (code) {
+    async loadRcxExample (code, current) {
+        if (!current()) return false;
         window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {detail: {code, lang: 'nqc', source: 'sim-lab'}}));
         const runtime = this.props.vm && this.props.vm.runtime;
-        const fail = error => this.setState({message: this.t('rcxFailed', {error})});
+        const fail = error => {
+            if (current()) this.setState({message: this.t('rcxFailed', {error})});
+            return false;
+        };
         if (!runtime || typeof runtime.nqcCompile !== 'function' || typeof runtime.rcxDownload !== 'function') return fail('no NQC compiler');
-        const compiled = await runtime.nqcCompile(code, 'RCX2');
-        if (this.disposed) return;
-        if (!compiled.ok) return fail(compiled.log);
-        this.lib.selectRcxTarget(runtime, this.lib.ROBOT_LAB_RCX_TARGET);
-        const sent = await runtime.rcxDownload(compiled.bytes, {target: this.lib.ROBOT_LAB_RCX_TARGET, run: false});
-        if (!sent.ok) fail(sent.log);
+        try {
+            const compiled = await runtime.nqcCompile(code, 'RCX2');
+            if (!current()) return false;
+            if (!compiled.ok) return fail(compiled.log);
+            this.lib.selectRcxTarget(runtime, this.lib.ROBOT_LAB_RCX_TARGET);
+            const sent = await runtime.rcxDownload(compiled.bytes, {target: this.lib.ROBOT_LAB_RCX_TARGET, run: false});
+            if (!current()) return false;
+            return sent.ok || fail(sent.log);
+        } catch (error) {
+            return fail(error.message);
+        }
     }
 
     /** 'ev3' or 'nxt' when the scene's hub is a MINDSTORMS brick its blocks reach over Scratch Link (hubs/ev3, hubs/nxt), else null. */
