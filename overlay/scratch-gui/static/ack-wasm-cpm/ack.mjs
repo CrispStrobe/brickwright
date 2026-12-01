@@ -1,9 +1,14 @@
 /* ACK hosted compiler facade. No compiler work runs on the UI thread. */
 const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_INPUT_BYTES = 1024 * 1024;
+const MAX_DEFINES = 64;
+const MAX_DEFINE_BYTES = 16 * 1024;
 const SOURCE_LANGUAGES = new Map([
   ['.c', 'c'], ['.p', 'pascal'], ['.pas', 'pascal'],
   ['.mod', 'modula2'], ['.bas', 'basic'],
+  ['.f', 'fortran'],
+  ['.ocm', 'occam'],
+  ['.8', 'algol68'], ['.a68', 'algol68'],
 ]);
 const LANGUAGES = new Set(SOURCE_LANGUAGES.values());
 
@@ -24,12 +29,55 @@ function relativePath(path) {
     path.split('/').every(part => part && part !== '.' && part !== '..');
 }
 
+function normalizeDefines(value = {}) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'defines must be a plain record of scalar values');
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length > MAX_DEFINES) {
+    throw failure('RangeError', 'INPUT_LIMIT', 'Supply at most 64 preprocessor defines');
+  }
+  const defines = Object.create(null);
+  let total = 0;
+  for (const name of keys) {
+    if (typeof name !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(name)) {
+      throw failure('TypeError', 'INVALID_REQUEST', 'Define names must be C identifiers of at most 64 characters');
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(value, name);
+    if (!Object.hasOwn(descriptor, 'value')) {
+      throw failure('TypeError', 'INVALID_REQUEST', 'Define values must be scalar properties');
+    }
+    const scalar = descriptor.value;
+    if (scalar !== null && scalar !== undefined &&
+        typeof scalar !== 'string' && typeof scalar !== 'boolean' &&
+        !(typeof scalar === 'number' && Number.isFinite(scalar))) {
+      throw failure('TypeError', 'INVALID_REQUEST', 'Define values must be text, finite numbers, booleans or null');
+    }
+    // Keep the legacy -D convention: true/null/undefined mean a bare -DNAME.
+    // All other scalar values retain their literal token spelling, including false.
+    const text = scalar === true || scalar == null ? null : String(scalar);
+    if (text !== null && text.length > 256) {
+      throw failure('RangeError', 'INPUT_LIMIT', 'Each define value is limited to 256 bytes');
+    }
+    if (text !== null && /[^\x20-\x7e]/.test(text)) {
+      throw failure('TypeError', 'INVALID_REQUEST', 'Define values must contain printable ASCII without line breaks');
+    }
+    total += 2 + name.length + (text === null ? 0 : 1 + text.length);
+    if (total > MAX_DEFINE_BYTES) {
+      throw failure('RangeError', 'INPUT_LIMIT', 'Preprocessor defines exceed the 16 KiB argument limit');
+    }
+    defines[name] = text;
+  }
+  return defines;
+}
+
 function normalizeRequest(request) {
   if (!request || !request.files || typeof request.files !== 'object' ||
       Array.isArray(request.files)) {
     throw failure('TypeError', 'INVALID_REQUEST', 'files must map relative paths to source text or bytes');
   }
-  const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize']);
+  const supported = new Set(['files', 'entrypoints', 'language', 'target', 'output', 'optimize', 'defines']);
   for (const key of Object.keys(request)) {
     if (!supported.has(key)) {
       throw failure('TypeError', 'UNSUPPORTED_OPTION', `Unsupported compiler option: ${key}`);
@@ -72,7 +120,7 @@ function normalizeRequest(request) {
   let language = request.language;
   if (language !== undefined && !LANGUAGES.has(language)) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION',
-      'language must be c, pascal, modula2, or basic');
+      'language must be c, pascal, modula2, basic, fortran, occam, or algol68');
   }
   // A Modula-2 definition module is an auxiliary input, like a C header. Only
   // implementation/program sources become driver arguments. Explicit ordering
@@ -83,7 +131,7 @@ function normalizeRequest(request) {
       entrypoints.some(path => !relativePath(path) || !sourceLanguage(path) ||
         !Object.hasOwn(files, path)) || new Set(entrypoints).size !== entrypoints.length) {
     throw failure('TypeError', 'INVALID_REQUEST',
-      'entrypoints must name 1–32 distinct supplied .c, .p, .pas, .mod, or .bas source files');
+      'entrypoints must name 1–32 distinct supplied .c, .p, .pas, .mod, .bas, .f, .ocm, .8, or .a68 source files');
   }
   language ??= sourceLanguage(entrypoints[0]);
   if (entrypoints.some(path => sourceLanguage(path) !== language)) {
@@ -115,7 +163,8 @@ function normalizeRequest(request) {
   if (optimize !== 0 && optimize !== 1) {
     throw failure('RangeError', 'UNSUPPORTED_OPTION', 'Supported optimization values are 0 and 1');
   }
-  return { files, entrypoints: [...entrypoints], language, target, output, optimize };
+  const defines = normalizeDefines(request.defines);
+  return { files, entrypoints: [...entrypoints], language, target, output, optimize, defines };
 }
 
 /**
@@ -189,7 +238,8 @@ export function createCompiler({ baseURL = new URL('./', import.meta.url), timeo
             if (typeof globalThis.Worker === 'function') {
               worker = new globalThis.Worker(workerURL, { type: 'module' });
               worker.addEventListener('message', event => receive(event.data));
-              worker.addEventListener('error', event => finish(failure('Error', 'WORKER_ERROR', event.message)));
+              worker.addEventListener('error', event => finish(failure('Error', 'WORKER_ERROR',
+                event.message || 'Compiler worker failed to start or load')));
               worker.addEventListener('messageerror', () => finish(failure('Error', 'WORKER_ERROR', 'Invalid worker message')));
             } else {
               const { Worker } = await import('node:worker_threads');
@@ -221,4 +271,51 @@ export function createCompiler({ baseURL = new URL('./', import.meta.url), timeo
 export async function getCompilerCapabilities({ baseURL = new URL('./', import.meta.url) } = {}) {
   const { readCompilerCapabilities } = await import('./runtime.mjs');
   return readCompilerCapabilities(new URL(baseURL, import.meta.url).href);
+}
+
+async function loadPackage(baseURL, options, load) {
+  const deadline = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  if (!Number.isFinite(deadline) || deadline <= 0 || deadline > 300000) {
+    throw failure('RangeError', 'INVALID_REQUEST', 'timeoutMs must be between 0 and 300000');
+  }
+  const signal = options.signal;
+  if (signal != null && (typeof signal.aborted !== 'boolean' ||
+      typeof signal.addEventListener !== 'function' || typeof signal.removeEventListener !== 'function')) {
+    throw failure('TypeError', 'INVALID_REQUEST', 'signal must be an AbortSignal');
+  }
+  if (signal?.aborted) throw failure('AbortError', 'ABORTED', 'Package loading cancelled');
+  const controller = new AbortController();
+  let stop;
+  const cancelled = new Promise((resolve, reject) => {
+    stop = error => { controller.abort(); reject(error); };
+  });
+  const abort = () => stop(failure('AbortError', 'ABORTED', 'Package loading cancelled'));
+  signal?.addEventListener('abort', abort, {once: true});
+  const timer = setTimeout(() => stop(failure('TimeoutError', 'TIMEOUT',
+    `Package loading exceeded ${deadline} ms`)), deadline);
+  try {
+    return await Promise.race([
+      load(new URL(baseURL, import.meta.url), {signal: controller.signal}), cancelled,
+    ]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+    controller.abort();
+  }
+}
+
+/** Read the validated canonical manifest, including package identity and assets. */
+export async function getCompilerManifest({baseURL = new URL('./', import.meta.url), ...options} = {}) {
+  return loadPackage(baseURL, options, async (base, io) => {
+    const {readCompilerManifest} = await import('./runtime.mjs');
+    return readCompilerManifest(base, io);
+  });
+}
+
+/** Warm a target's package resources without instantiating or running compiler stages. */
+export async function preloadCompiler({baseURL = new URL('./', import.meta.url), target, ...options} = {}) {
+  return loadPackage(baseURL, options, async (base, io) => {
+    const {preloadCompilerResources} = await import('./runtime.mjs');
+    return preloadCompilerResources(base, target, io);
+  });
 }

@@ -296,27 +296,24 @@ Mac and VideoCore IV. Use Musashi for the existing verified Linux 68K
 contract. Treat guest media availability, 8051 RAM/serial and Algol data
 models as explicit per-pair constraints. PDP-11 C, Pascal, Modula-2 and ACK
 BASIC run through the local RL02 disk and packaged Open SIMH worker.
-The current compiler includes the merged ACK #97 fix through a verified
-V7 archive overlay. On successor package intake, confirm the V7 library
-includes the fix, remove the overlay, and rerun the four editor-to-Controller
-and two-optimization-level checks. See
+The compiler now uses merged ACK #68. Its V7 archive contains the merged
+signal fix from ACK #97 directly. See
 [the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 The compact `emvm` target has four qualified Scratch stage profiles. Code
 runs integer EM bytecode in a worker and streams output to Controller.
-The `em22` profile runs the full 2/2 EM interpreter as a console worker
-for C, Pascal, Modula-2, and ACK BASIC. The console-specific build pins
-the merged loader fix in [ACK #68](https://github.com/CrispStrobe/ack/pull/68)
-and checks image format, floating-point initialization and arithmetic,
-refused monitor calls, output limits, and route cancellation.
-See [EM22 qualification](ACK-EXECUTION-QUALIFICATION.md#em22-console).
+The `em22`, `em24`, and `em44` profiles share the full EM console interpreter
+for C, Pascal, Modula-2, and ACK BASIC. Each verifies its own image widths,
+finite arithmetic, console output, and worker lifecycle. See
+[the EM console qualification](ACK-EXECUTION-QUALIFICATION.md#em22-em24-and-em44-consoles).
 
-The compiler package intake remains separate. Verify the successor package
-hashes, compare its full target catalog with the current package, verify
-the V7 runtime includes the signal fix, and rerun the V7 and EM22 Code
-checks after removing the temporary V7 overlay. For EM24 and EM44, qualify
-their own image widths, library model, representative output from each
-language, and the same runtime controls before adding Code profiles.
+The next ACK Code paths are those that the compiler can now build for
+Fortran, Occam, and Algol 68S. Add each language's editor and file handling
+before enabling it. For each target, qualify its examples and artifact
+format. Add Run only after an exact output or hardware-state check in
+the matching Brickwright runtime. Check the restricted monitor-call
+contract when testing the three EM consoles. Use the same compiler pin
+for both Run and Download.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly

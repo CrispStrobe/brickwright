@@ -1,8 +1,8 @@
 # Code target qualification, 1 December 2026
 
 The current Brickwright compiler package is ACK
-`445e667d9b64f3eed144818a7217542dcf7f5f1b`. It supplies 34 artifact-export routes across nine targets and eight
-Run and Download routes for EMVM and EM22. These builds compile locally.
+`919090f403c49f2df89ef40c3eafe16fbccf7ced`. It supplies 36 artifact-export routes across nine targets and 16
+Run and Download routes for EMVM, EM22, EM24, and EM44. These builds compile locally.
 See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
 [EM22 execution tests](../test/ack-em22-console.test.mjs).
 
@@ -10,9 +10,9 @@ See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [merged ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/919090f403c49f2df89ef40c3eafe16fbccf7ced/wasm/targets.json).
-Brickwright has 48 Run pairs, including four generic 8052 routes, four
-PDP-11 UNIX V7 routes, four in-app EMVM routes and four in-app EM22
-routes. Another 26 pairs are download-only, and 74 have no enabled route.
+Brickwright has 56 Run pairs, including four generic 8052 routes, four
+PDP-11 UNIX V7 routes, and 16 in-app EM console routes. Another 28 pairs are
+download-only, and 64 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need
 the wider compiler package, matching execution support, or both. BASIC in
@@ -22,8 +22,8 @@ this table means ACK BASIC.
 | --- | --- | --- | --- |
 | `cpm` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
 | `em22` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
-| `em24` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
-| `em44` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
+| `em24` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `em44` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `emvm` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `linux386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `linux68k` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
@@ -37,7 +37,7 @@ this table means ACK BASIC.
 | `osxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `pc86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
 | `pdpv7` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
-| `rpi` | — | C, BASIC | Pascal, Modula-2, Fortran, Occam |
+| `rpi` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `stc12` | C, Pascal | — | Modula-2, BASIC, Fortran, Occam |
 | `stc15` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
 | `stc15w` | C | — | Pascal, Modula-2, BASIC, Fortran, Occam |
@@ -60,9 +60,8 @@ C, Pascal, Modula-2 and BASIC each ran the same example under the native
 ACK runner and the packaged Wasm interpreter. Code retains the .out
 download on the EMVM profile. EM22 has a separate console profile for the
 same languages with floating-point support. See [the EMVM qualification](ACK-EXECUTION-QUALIFICATION.md#emvm-console)
-and [the EM22 qualification](ACK-EXECUTION-QUALIFICATION.md#em22-console). For
-additional frontends, rerun the documented per-pair gates against the exact
-#68 successor package.
+and [the EM22 qualification](ACK-EXECUTION-QUALIFICATION.md#em22-em24-and-em44-consoles). EM24 and EM44 use the same checked runner with distinct word and pointer widths.
+The other frontends still need Code editor routes and corresponding execution tests.
 
 ## Cowgol build targets
 
