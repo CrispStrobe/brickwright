@@ -381,6 +381,21 @@ test('the actual API loader carries caller preservation through shipped and inli
         ['0 inline model', 'my-model.ldr', null, {preserveProgram: true}]]);
 });
 
+test('a replaced Robot Lab API load cannot report the replacement model as its own success', async () => {
+    const begin = source.indexOf('    async apiLoadModel (');
+    const end = source.indexOf('    /** start from a block:', begin);
+    const load = new Function('modelKey', `return ({${source.slice(begin, end)}}).apiLoadModel`)(entry => entry.id);
+    const pending = deferred();
+    const pane = {
+        lib: {MODELS: [{id: 'original'}]}, state: {status: 'ready', issues: []}, session: {},
+        openShipped() { this.shippedRequest = new AbortController(); return pending.promise; }
+    };
+    const opening = load.call(pane, 'original');
+    pane.shippedRequest = new AbortController();
+    pending.resolve();
+    assert.deepEqual(await opening, {ok: false, code: 'superseded'});
+});
+
 test('actual pane teardown forwards caller preservation and still disposes old world resources', () => {
     const {pane, events} = fixture();
     pane.teardown = method('teardown', '    /** Opens a MODELS entry', {}, {});
@@ -480,6 +495,48 @@ test('a replaced asynchronous API load cannot install its scene or leak preserva
         ['scene', session, {preserveProgram: false}], 'old-disposed']);
 });
 
+test('a pending model build cannot install after a new gallery selection starts', async () => {
+    const {pane, calls, openText} = modelLoaderFixture();
+    const pending = deferred();
+    const built = deferred();
+    pane.lib.SimSession.fromText = () => {
+        built.resolve();
+        return pending.promise;
+    };
+    const opening = openText.call(pane, 'Stored model', 'old.ldr');
+    await built.promise;
+    pane.shippedRequest = new AbortController();
+    const model = parseModel('0 Old model\n').model;
+    const session = {time: 0, dispose: () => { calls.push('old-disposed'); }};
+    pending.resolve({session, issues: [], model, runModel: model});
+    await opening;
+    assert.deepEqual(calls, [['teardown', {preserveProgram: false}], 'old-disposed']);
+    assert.equal(pane.session, undefined);
+});
+
+test('a late drawing failure leaves the replacement Robot Lab view and status alone', async () => {
+    const {pane, openText} = modelLoaderFixture();
+    const reading = deferred();
+    let rejectOld;
+    let downloads = 0;
+    pane.lib.fetchModelDrawing = () => {
+        if (downloads++ > 0) return Promise.reject(new Error('Current drawing unavailable'));
+        return new Promise((_resolve, reject) => {
+            rejectOld = reject;
+            reading.resolve();
+        });
+    };
+    const opening = openText.call(pane, 'Old model', 'old.ldr');
+    await reading.promise;
+    await openText.call(pane, 'New model', 'new.ldr');
+    assert.equal(pane.state.message, 'Current drawing unavailable');
+    assert.equal(pane.state.view3d, 'fallback');
+    const currentState = {...pane.state};
+    rejectOld(new Error('Old drawing unavailable'));
+    await opening;
+    assert.deepEqual(pane.state, currentState);
+});
+
 const shippedLoader = fetch => {
     const start = source.indexOf('    async openShipped (');
     const end = source.indexOf('    /** The gallery', start);
@@ -491,11 +548,16 @@ for (const ok of [true, false]) test(`a pending shipped API fetch cannot replace
     pane.lib.MODELS = [{id: 'old', file: 'old.ldr'}];
     pane.openText = openText;
     pane.shippedModel = () => null;
-    const first = shippedLoader(() => pending.promise).call(pane, 'old', {preserveProgram: true});
+    let signal;
+    const first = shippedLoader((_url, options) => {
+        signal = options?.signal;
+        return pending.promise;
+    }).call(pane, 'old', {preserveProgram: true});
     await openText.call(pane, 'new UI model', 'new.ldr');
     const feedback = pane.state.message;
     pending.resolve({ok, status: 500, text: async () => 'old shipped model'});
     await first;
+    assert.equal(signal?.aborted, true);
     assert.deepEqual(pane.opened, {text: 'new UI model', name: 'new.ldr'});
     assert.equal(pane.session, session);
     assert.equal(pane.state.status, 'ready');

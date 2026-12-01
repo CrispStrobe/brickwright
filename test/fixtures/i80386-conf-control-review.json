@@ -1,0 +1,7 @@
+{
+  "file": "test/i80386-hdd-gui-actual.test.mjs",
+  "previousBytes": 656117,
+  "previousSha256": "bd80660fa4ab5c18dced69c3b5b7004b377c5fea6ca39fde4db49e2faf705e22",
+  "before": "    const inputHandler=between(manager,'const file = e.target.files?.[0];','}} />');\n    let rendered='',pending='',bootText=null,changed,release;\n    const scope=vm.createContext({assert,Buffer,setText:value=>{pending=value;},document:{querySelector:()=>({value:rendered})}});\n    vm.runInContext(`const actualConfChange=async e=>{${inputHandler}};${extract('forwardLocalMedia')}`,scope);\n",
+  "after": "    const confInput = between(manager, 'data-testid=\"bw-mm-local-conf\"', '</label>');\n    const inputHandler = between(confInput, 'const file = e.target.files?.[0];', '}} />');\n    const textAction = between(manager, 'const runTextAction =', '\\n\\n    const doImport');\n    const readConf = between(manager, 'const readLocalConf =', '\\n\\n    const stop =');\n    let rendered='',pending='',bootText=null,changed,release;\n    const scope = vm.createContext({\n        assert, Buffer, AbortController, textRequest: {current: null},\n        setStatus: message => assert.fail(message),\n        setText: value => {pending = value;},\n        document: {querySelector: () => ({value: rendered})}\n    });\n    vm.runInContext(`${textAction}\\n${readConf}\\nconst actualConfChange = async e => {${inputHandler}};\\n${extract('forwardLocalMedia')}`, scope);\n"
+}
