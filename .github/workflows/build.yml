@@ -4538,6 +4538,11 @@ jobs:
         timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
         if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
         run: node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-thermostat-arduboy.mjs http://127.0.0.1:8617/
+      - name: Browser gate — Packaged CrispBASIC on CP/M
+        id: bw_browser_crispbasic_packaged_cpm
+        timeout-minutes: 8  # PROVISIONAL — 0 reading(s), fewer than 5; derived once 5 green runs exist (gen-gate-budgets.mjs)
+        if: ${{ !cancelled() && steps.serve.outcome == 'success' && matrix.shard == 'light' }}
+        run: node scripts/verify-code-crispbasic-cpm.mjs http://127.0.0.1:8617/
 
       # A GREEN JOB MUST NOT HIDE A SKIPPED GATE. Twice on 2026-09-05 a job
       # reported success while a browser gate inside it was `skipped` — once an
@@ -4909,6 +4914,7 @@ jobs:
             bw_browser_code_example_profiles	${{ steps['bw_browser_code_example_profiles'].outcome }}	${{ steps['bw_browser_code_example_profiles'].conclusion }}
             bw_browser_code_in_app_compilers	${{ steps['bw_browser_code_in_app_compilers'].outcome }}	${{ steps['bw_browser_code_in_app_compilers'].conclusion }}
             bw_browser_thermostat_arduboy	${{ steps['bw_browser_thermostat_arduboy'].outcome }}	${{ steps['bw_browser_thermostat_arduboy'].conclusion }}
+            bw_browser_crispbasic_packaged_cpm	${{ steps['bw_browser_crispbasic_packaged_cpm'].outcome }}	${{ steps['bw_browser_crispbasic_packaged_cpm'].conclusion }}
         run: node scripts/audit-job-steps.mjs --shard ${{ matrix.shard }} --runner-terminals-v1
 
   corpus:

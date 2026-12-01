@@ -160,6 +160,16 @@ CI passes `--ack-cowgol-only` to run the bundled Cowgol and ACK profiles.
 Run without that flag against a build with the CrispBASIC interpreter assets
 to include the CrispBASIC interpreter and compiled CP/M example.
 
+CI also runs `verify-code-crispbasic-cpm.mjs` directly with the packaged
+CrispBASIC and ACK compilers. It blocks remote requests and checks the result
+in Controller and source retention in Code. It needs no interpreter assets.
+
+Set `BW_ACK_VERIFY_TARGETS` to a comma-separated list such as
+`linux68k,mcs51,msdos386` to exercise a subset of the firmware, console and
+DOS guest probe. Pass language IDs after the media directory to narrow the
+source languages. The probe checks that each requested target ran. The
+dedicated PDP-11 probe loads the UNIX V7 disk independently.
+
 The execution unit tests use the bundled compiler workers, the production disk
 and firmware loaders, and actual CPU emulators. The editor tests use the Code
 Run controls and read live serial or VGA text. Supplying the local DOS media

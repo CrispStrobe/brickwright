@@ -69,11 +69,8 @@ const KNOWN_UNWIRED = {
         + "Run `node scripts/verify-code-ack-pdp11.mjs <served-editor-url> <unix_v7_rl.dsk>`. "
         + "See docs/ACK-EXECUTION-QUALIFICATION.md.",
     'verify-code-ack-execution.mjs': "manual/local: ACK firmware, console and DOS guest routes. "
-        + "Requires a served editor, Chromium and the pinned FreeDOS and CWSDPMI media. Current qualification needs separate setup for machine-required routes. "
+        + "Requires a served editor, Chromium and pinned FreeDOS and CWSDPMI media. The PDP-11 disk setup is covered by its dedicated probe. "
         + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-code-ack-execution.mjs <url> <media-dir>`.",
-    'verify-code-crispbasic-cpm.mjs': "manual/local: CrispBASIC C89 array initialization, ACK CP/M execution and editor source retention. "
-        + "Requires a served editor built with an ACK CP/M service endpoint because the script checks its POST response. "
-        + "Run `node scripts/verify-code-crispbasic-cpm.mjs <served-editor-url>`.",
     'verify-cowgol-nano-example.mjs': "manual/local: Cowgol examples, AVR execution and cancellation on Arduino Nano. "
         + "Requires a served editor configured with an AVR Cowgol service because the script checks the Nano POST binding. "
         + "Run `node scripts/verify-cowgol-nano-example.mjs <served-editor-url>`.",
@@ -81,8 +78,8 @@ const KNOWN_UNWIRED = {
         + "Requires a served editor, Chromium and live access to the pinned GitHub disk downloads. "
         + "Run `node scripts/verify-direct-freedos-media.mjs <served-editor-url> [xt|at]`.",
     'verify-kim1-cpm65-editor.mjs': "manual/local: CP/M-65 text editing, assembly, file listing and execution. "
-        + "Requires the original pinned kim-1-sdshield.zip media. "
-        + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-kim1-cpm65-editor.mjs <kim-1-sdshield.zip>`.",
+        + "Accepts the original pinned kim-1-sdshield.zip or loads the pinned development image with --hosted. "
+        + "Run `node --import ./scripts/lib/register-gui-scope.mjs scripts/verify-kim1-cpm65-editor.mjs <kim-1-sdshield.zip|--hosted>`.",
     'verify-kim1-tiny-basic.mjs': "manual/local: KIM-1 Tiny BASIC firmware launch, keyboard input, fullscreen and Stop. "
         + "Requires a served editor, Chromium and access to the remote firmware used by the Machines catalog. "
         + "Run `node scripts/verify-kim1-tiny-basic.mjs <served-editor-url>`.",
