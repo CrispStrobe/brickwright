@@ -39,6 +39,12 @@ before(async () => {
         'components/tw-pseudocode/vdu-terminal.jsx'), 'utf8'),
     {loader: 'jsx', format: 'esm', target: 'es2020'})).code);
     dynamic.set('/adapter.js', "export {createCrispBasicRunner} from '/test-gui/lib/crispbasic-runner.js';");
+    // The full webpack build substitutes this endpoint. Keep the fixture local
+    // and apply the same compile-time substitution before serving the route.
+    const assembleRoute = await readFile(resolve(gui, 'lib/bw-asm/assemble-route.js'), 'utf8');
+    dynamic.set('/test-gui/lib/bw-asm/assemble-route.js', (await transform(assembleRoute, {
+        format: 'esm', target: 'es2020', define: {'process.env.BW_RISCV_CC_ENDPOINT': 'null'}
+    })).code);
     dynamic.set('/test/circuit-fixture.js', await readFile(resolve(root, 'scripts/lib/crispbasic-circuit-fixture.mjs')));
     // Mount the production clock-owner handler against the small host shell.
     // The solver, adapter and ownership event code are real; the surrounding
@@ -144,7 +150,11 @@ async function pageFor (t, setup) {
     });
     if (setup) await setup(page);
     await page.goto(origin);
-    await page.waitForFunction(() => Boolean(window.crispBasicEditor));
+    try {
+        await page.waitForFunction(() => Boolean(window.crispBasicEditor), null, {timeout: 8000});
+    } catch (error) {
+        throw new Error(`The BASIC editor shell did not mount: ${errors.join('; ') || error.message}`, {cause: error});
+    }
     return {page, requests};
 }
 

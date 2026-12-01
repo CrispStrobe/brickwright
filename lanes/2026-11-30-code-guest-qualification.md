@@ -24,3 +24,9 @@ The hosted browser fixture timed out because its rendered Compile BASIC
 button referenced a missing micro:bit source-download predicate. The harness
 now uses the production predicate. The focused Node tests and a CLI render of
 the generated JSX pass for both the Scratch stage and micro:bit.
+
+The next hosted run still timed out before mounting. A Node VM loaded the
+browser module graph without a Node process global and reproduced the
+actual failure in the RISC-V assembler route. The browser fixture now
+substitutes the same compile-time property as webpack, with the endpoint
+disabled for the local BASIC fixture. The graph and 20 targeted tests pass.
