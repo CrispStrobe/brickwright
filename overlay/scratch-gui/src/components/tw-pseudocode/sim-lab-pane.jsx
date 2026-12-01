@@ -1433,8 +1433,10 @@ class SimLabPane extends React.Component {
         const entry = this.shippedModel();
         if (!entry?.example) return false;
         const matchesEntry = () => !this.disposed && this.programRequest === request && this.shippedModel() === entry;
-        const token = this.loadToken;
-        const current = () => matchesEntry() && this.loadToken === token;
+        const {loadToken, shippedRequest} = this;
+        const current = () => matchesEntry() && this.loadToken === loadToken && this.shippedRequest === shippedRequest;
+        const blocksExample = entry.example.endsWith('.blocks.json');
+        const target = blocksExample ? this.props.vm?.editingTarget : null;
         this.setState({programLoading: true});
         let code;
         try {
@@ -1451,13 +1453,15 @@ class SimLabPane extends React.Component {
             return false;
         }
         if (this.state.status === 'running') this.pause();
-        if (entry.example.endsWith('.nqc')) {
-            if (!await this.loadRcxExample(code, current)) {
+        if (entry.example.endsWith('.nqc') || blocksExample) {
+            const loaded = blocksExample
+                ? await this.loadBlocksExample(code, current, target)
+                : await this.loadRcxExample(code, current);
+            if (!loaded) {
                 if (current()) this.setState({programLoading: false});
                 return false;
             }
-        } else if (entry.example.endsWith('.blocks.json')) await this.loadBlocksExample(code);
-        else {
+        } else {
             try {
                 await new Promise((resolve, reject) => window.dispatchEvent(new CustomEvent('bw-load-pseudocode', {
                     detail: {code, source: `sim-lab:${entry.file}`, onComplete: result => result.ok ? resolve() : reject(new Error(result.message))}
@@ -2176,18 +2180,23 @@ class SimLabPane extends React.Component {
     }
 
     /** A blocks example (`.blocks.json`: an extension's blocks for a sprite): the extension in, the script onto the editing sprite. */
-    async loadBlocksExample (code) {
+    async loadBlocksExample (code, current, target) {
         const vm = this.props.vm;
-        if (!vm || !vm.editingTarget) return;
+        const canImport = () => current() && vm.editingTarget === target;
+        if (!vm || !target || !canImport()) return false;
         try {
             const example = JSON.parse(code);
             for (const id of example.extensions || []) {
                 if (!vm.extensionManager.isExtensionLoaded(id)) await vm.extensionManager.loadExtensionURL(id);
+                if (!canImport()) return false;
             }
-            await vm.shareBlocksToTarget(this.lib.vmBlocksOf(example.blocks), vm.editingTarget.id);
+            await vm.shareBlocksToTarget(this.lib.vmBlocksOf(example.blocks), target.id);
+            if (!canImport()) return false;
             vm.emitWorkspaceUpdate();
+            return true;
         } catch (error) {
-            this.setState({message: this.t('exampleFailed', {error: error.message})});
+            if (canImport()) this.setState({message: this.t('exampleFailed', {error: error.message})});
+            return false;
         }
     }
 
