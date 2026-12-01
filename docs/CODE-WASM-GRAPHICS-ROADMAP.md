@@ -304,10 +304,29 @@ and two-optimization-level checks. See
 
 The compact `emvm` target has four qualified Scratch stage profiles. Code
 runs integer EM bytecode in a worker and streams output to Controller.
-For standard `em22`, qualify the fork's full `util/int` interpreter in a
-worker against its native oracle. Use both optimization levels, four
-console listings, a floating-point fixture, and a monitor-call or trap
-control before enabling Run. See [the EMVM qualification](ACK-EXECUTION-QUALIFICATION.md#emvm-console).
+For standard `em22`, the full `util/int` interpreter now has a native and
+Node/Wasm proof from [ACK #98](https://github.com/CrispStrobe/ack/pull/98).
+The original loader rejected `inf` in the linked C and BASIC runtimes.
+With the loader fix, all four console listings ran and the new float
+fixture verified signed infinity and quiet NaN storage plus finite
+arithmetic at `-O0` and `-O1`. Standard EM22 remains download-only in Code.
+Complete these steps before offering its Run profile:
+
+1. Build the pinned `util/int` source with the ACK-generated includes and
+   EM-data tables. Generate `DoCases` and `PrCases` with
+   `util/int/switch/{mkiswitch,mkswitch}.c` and `etc/ip_spec.t`. Generate
+   warning and trap fragments with `M.warn_h`, `M.warn_msg` and
+   `M.trap_msg` from `doc/int/appA` and `etc/traps`. Compile host and Wasm
+   builds with signed `char` and explicit definitions for host flags.
+2. Run fixtures from a fresh Wasm worker instance with bounded output,
+   memory, and deadline. Initialize only the app-owned image and scratch
+   files. Define the supported console and monitor calls explicitly and
+   test a refused host operation. Verify integer, finite float, unordered
+   comparison and trap behavior against the documented EM contracts.
+3. Check all four Code languages at both optimization levels, then test
+   the profile, example, Controller, Download, Stop and machine switch in
+   Chromium and macOS WebKit. Preserve the package pin and receipts.
+
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly
