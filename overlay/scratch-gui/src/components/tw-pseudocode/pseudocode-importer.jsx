@@ -1987,6 +1987,7 @@ class PseudocodeImporter extends React.Component {
         recordDiagnostic('code', 'route selected', {machine: machine || 'scratch-stage', language: trainer || lang, profile});
         if (vm?.runtime) vm.runtime.bwCodeRunRoute = this._codeRunRoute;
         if (!before) return;
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.disposeCodeRun();
         this.cancelLibraryBuild();
@@ -3477,14 +3478,15 @@ class PseudocodeImporter extends React.Component {
         if (imported && imported.files && !(builtFromImport && original.status === 'stale')) return imported;
         if (original.status === 'current') return {files: original.files, name: original.name, target: original.target};
         const source = this.state.buffers.pseudocode || '';
-        if (!['microbit', 'calliopemini'].includes(this.currentDevice()) || !source.trim()) return null;
+        const device = this.currentDevice();
+        if (!['microbit', 'calliopemini'].includes(device) || !source.trim()) return null;
         const SB3Creator = (await this.lib()).default;
         const project = new SB3Creator().parse(source);
         const {exportToMakeCode} = await import(
             /* webpackChunkName: "bw-makecode" */ '../../lib/bw-makecode/index.js');
         const name = ((source.match(/^#\s*(.+)$/m) || [])[1] || 'brickwright').trim().slice(0, 40);
         const files = exportToMakeCode(project, {name}).files;
-        if (this.currentDevice() === 'calliopemini') {
+        if (device === 'calliopemini') {
             // The Calliope's API is the micro:bit's for everything the export
             // writes; its firmware base is for MakeCode's Calliope default set.
             const cfg = JSON.parse(files['pxt.json']);
@@ -3581,33 +3583,42 @@ class PseudocodeImporter extends React.Component {
      * is saved, so a failing board leaves no half set to flash.
      */
     async downloadBoardsFirmware (source) {
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        let status;
         this.setState({busy: true, status: this.L.mcBoardsFirmwareBuilding((source.match(/^DEVICE\s+[\w-]+\s+AS\s+/gim) || []).length)});
         try {
             const {name, subjects} = await this.boardSubjects(source);
+            if (!build.current()) return;
             const {compileMakeCode, firmwareFile} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
+            if (!build.current()) return;
             const slug = t => String(t).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
             const built = [];
             for (const subject of subjects) {
                 const ext = MAKECODE_FIRMWARE[subject.target];
                 const title = `${name} — ${subject.name}`;
-                const out = await compileMakeCode({target: subject.target, files: subject.files, native: true, hwVariant: '',
+                const out = await compileMakeCode({target: subject.target, files: subject.files, native: true, signal: build.signal, hwVariant: '',
                     embedSource: {files: subject.files, name: title, editorUrl: MAKECODE_EDITOR[subject.target]}});
+                if (!build.current()) return;
                 const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles[`binary.${ext}`]}) : null;
                 if (!fw) {
                     const d = out.diagnostics[0];
-                    this.setState({busy: false, status: this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
-                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '')});
+                    status = this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
+                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '');
                     return;
                 }
                 built.push({filename: `${[subject.target, slug(name) || 'program', slug(subject.name) || 'board'].join('-')}.${ext}`, bytes: fw.bytes});
             }
             for (const file of built) {
+                if (!build.current()) return;
                 await downloadBlob(file.filename, new Blob([file.bytes], {type: 'application/octet-stream'}));
             }
-            this.setState({busy: false, status: this.L.mcBoardsFirmwareDone(built.map(f => f.filename))});
+            status = this.L.mcBoardsFirmwareDone(built.map(f => f.filename));
         } catch (err) {
-            this.setState({busy: false, status: this.boardsFailure(err)});
+            status = this.boardsFailure(err);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3632,65 +3643,104 @@ class PseudocodeImporter extends React.Component {
         }
     }
 
+    beginMakeCodeBuild (readSource = () => this.state.buffers.pseudocode || '') {
+        if (this.state.busy) return null;
+        const project = this._makeCodeProject;
+        return this.beginCodeBuild(() => this._makeCodeProject === project ? readSource() : null);
+    }
+
+    publishMakeCodeProgram (program) {
+        program = {...program, codeRoute: this._codeRunRoute};
+        this._activeMakeCodeProgram = program;
+        window.__bwMakeCodePending = program;
+        try {
+            localStorage.setItem('bw-stage-circuit', '1');
+            localStorage.setItem('bw-debug-dock', 'makecode');
+            localStorage.setItem('bw-right-pane-hidden', '0');
+        } catch { /* the dock also receives settings events */ }
+        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+        window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
+        window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
+    }
+
+    clearCodeMakeCodeProgram () {
+        const program = this._activeMakeCodeProgram;
+        this._activeMakeCodeProgram = null;
+        if (!this._unmounted && this.state.conversionReport?.operation === 'run') this.setState({conversionReport: null});
+        if (window.__bwMakeCodePending === program) delete window.__bwMakeCodePending;
+        window.dispatchEvent(new CustomEvent('bw-makecode-unload', {detail: program}));
+        let dock;
+        try {
+            dock = localStorage.getItem('bw-debug-dock');
+            if (dock === 'makecode') localStorage.setItem('bw-debug-dock', 'right');
+        } catch { /* use the current dock when storage is unavailable */ }
+        if (dock === 'makecode') window.dispatchEvent(new CustomEvent('bw-settings-change', {
+            detail: {key: 'bw-debug-dock', value: 'right'}
+        }));
+    }
+
     async runBoardsInMakeCode (source) {
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
         this.setState({busy: true, status: this.L.mcBoardsCompiling((source.match(/^DEVICE\s+[\w-]+\s+AS\s+/gim) || []).length)});
+        let status;
         try {
             const {name, subjects} = await this.boardSubjects(source);
+            if (!build.current()) return;
             const {compileMakeCode} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
+            if (!build.current()) return;
             const boards = [];
             for (const subject of subjects) {
-                const out = await compileMakeCode({target: subject.target, files: subject.files});
+                const out = await compileMakeCode({target: subject.target, files: subject.files, signal: build.signal});
+                if (!build.current()) return;
                 if (!out.success) {
                     const d = out.diagnostics[0];
-                    this.setState({busy: false, status: this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
-                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '')});
+                    status = this.L.mcBoardCompileErrors(subject.name, out.diagnostics.length,
+                        (d && `${d.file}:${d.line + 1} ${d.message}`) || '');
                     return;
                 }
                 boards.push({name: subject.name, target: subject.target, js: out.outfiles['binary.js']});
             }
-            const program = {boards, name};
-            window.__bwMakeCodePending = program;
-            localStorage.setItem('bw-stage-circuit', '1');
-            localStorage.setItem('bw-debug-dock', 'makecode');
-            localStorage.setItem('bw-right-pane-hidden', '0');
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
-            window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
-            this.setState({busy: false, status: this.L.mcBoardsStarted(boards.map(b => b.name))});
+            this.publishMakeCodeProgram({boards, name});
+            status = this.L.mcBoardsStarted(boards.map(b => b.name));
         } catch (err) {
-            this.setState({busy: false, status: this.boardsFailure(err)});
+            status = this.boardsFailure(err);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
     async runInMakeCode () {
         const boardSource = this.state.buffers.pseudocode || '';
         if (this.hasBoards(boardSource)) { await this.runBoardsInMakeCode(boardSource); return; }
-        const subject = await this.makeCodeSubject().catch(() => null);
-        if (!subject) { this.setState({status: this.L.mcNothingToRun}); return; }
-        const target = subject.target;
-        this.setState({busy: true, status: this.L.mcRunCompiling(subject.name)});
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let target, status;
         try {
+            const subject = await this.makeCodeSubject().catch(() => null);
+            if (!build.current()) return;
+            if (!subject) { status = this.L.mcNothingToRun; return; }
+            target = subject.target;
+            this.setState({status: this.L.mcRunCompiling(subject.name)});
             const {compileMakeCode} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const out = await compileMakeCode({target, files: subject.files});
+            if (!build.current()) return;
+            const out = await compileMakeCode({target, files: subject.files, signal: build.signal});
+            if (!build.current()) return;
             if (!out.success) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
-                this.setState({busy: false, status: this.L.mcCompileErrors(out.diagnostics.length, first)});
+                status = this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
-            const program = {target, js: out.outfiles['binary.js'], name: subject.name};
-            window.__bwMakeCodePending = program;
-            localStorage.setItem('bw-stage-circuit', '1');
-            localStorage.setItem('bw-debug-dock', 'makecode');
-            localStorage.setItem('bw-right-pane-hidden', '0');
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
-            window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
-            this.setState({busy: false, status: this.L.mcRunStarted(subject.name, target) + this.fetchedNote(out)});
+            this.publishMakeCodeProgram({target, js: out.outfiles['binary.js'], name: subject.name});
+            status = this.L.mcRunStarted(subject.name, target) + this.fetchedNote(out);
         } catch (err) {
-            this.setState({busy: false, status: err && err.code === 'UNSUPPORTED_TARGET' ?
-                this.L.mcUnsupportedTarget(target) : this.makeCodeFailure(err, target)});
+            status = err && err.code === 'UNSUPPORTED_TARGET' ?
+                this.L.mcUnsupportedTarget(target) : this.makeCodeFailure(err, target);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3703,40 +3753,50 @@ class PseudocodeImporter extends React.Component {
      * ELF, so the plain V2 .hex becomes one where its records say (vector table at 0).
      */
     async runOnEmulatedMicrobit () {
-        const subject = await this.makeCodeSubject().catch(() => null);
-        if (!subject || subject.target !== 'microbit') { this.setState({status: this.L.mcNothingToRun}); return; }
-        this.setState({busy: true, status: this.L.mcEmulateBuilding(subject.name)});
+        const build = this.beginMakeCodeBuild();
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let status;
         try {
+            const subject = await this.makeCodeSubject().catch(() => null);
+            if (!build.current()) return;
+            if (!subject || subject.target !== 'microbit') { status = this.L.mcNothingToRun; return; }
+            this.setState({status: this.L.mcEmulateBuilding(subject.name)});
             const {compileMakeCodeForEmulator, firmwareFile} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const out = await compileMakeCodeForEmulator({target: 'microbit', files: subject.files});
+            if (!build.current()) return;
+            const out = await compileMakeCodeForEmulator({target: 'microbit', files: subject.files, signal: build.signal});
+            if (!build.current()) return;
             const fw = out.success ? firmwareFile({'binary.hex': out.outfiles['binary.hex']}) : null;
             if (!out.success || !fw) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
-                this.setState({busy: false, status: out.success ? this.L.mcEmulateNoBases : this.L.mcCompileErrors(out.diagnostics.length, first)});
+                status = out.success ? this.L.mcEmulateNoBases : this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
             const [{hexToSegments}, {binToElf}] = await Promise.all([
                 import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/hex-app-region.js'),
                 import(/* webpackChunkName: "labwired-catalog" */ 'bw-board/bin-to-elf.js')]);
+            if (!build.current()) return;
             const [first, ...rest] = hexToSegments(new TextDecoder().decode(fw.bytes));
             if (!first || first.addr !== 0) throw new Error('the emulator image has no vector table at 0');
             const elf = binToElf(first.data, {loadAddress: 0, extraSegments: rest.map(r => ({address: r.addr, bytes: r.data}))});
             const slug = String(subject.name).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'program';
             const detail = {format: 'firmware', kind: 'labwired', labwiredChip: 'board:microbit-v2', target: 'microbit',
                 firmware: {name: `${slug}-microbit-v2-emu.elf`, bytes: elf, text: null, fCpu: null},
-                rom: null, image: null, listing: null};
+                rom: null, image: null, listing: null, codeRoute: this._codeRunRoute};
             // The Debug pane must be on screen to receive the image: a 'top' or
             // device dock, or a hidden stage circuit, leaves it in the Circuit tab.
             showDebuggerOnStage({storage: localStorage, dispatch: (key, value) =>
                 window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key, value}}))});
+            if (!build.current()) return;
             window.__bwPendingMedia = {type: 'asm', detail};
             window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
-            this.setState({busy: false, status: this.L.mcEmulateStarted(subject.name) + this.fetchedNote(out)});
+            status = this.L.mcEmulateStarted(subject.name) + this.fetchedNote(out);
         } catch (err) {
-            if (err && err.code === 'NO_BASE_HEX') { this.setState({busy: false, status: this.L.mcEmulateNoBases}); return; }
-            if (err && /BASE$/.test(String(err.code || ''))) { this.setState({busy: false, status: this.L.mcEmulateRefused(err.message)}); return; }
-            this.setState({busy: false, status: this.makeCodeFailure(err, 'microbit')});
+            status = err?.code === 'NO_BASE_HEX' ? this.L.mcEmulateNoBases : /BASE$/.test(String(err?.code || '')) ?
+                this.L.mcEmulateRefused(err.message) : this.makeCodeFailure(err, 'microbit');
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3763,39 +3823,46 @@ class PseudocodeImporter extends React.Component {
     async downloadMakeCodeFirmware () {
         const boardSource = this.state.buffers.pseudocode || '';
         if (this.hasBoards(boardSource)) { await this.downloadBoardsFirmware(boardSource); return; }
-        const subject = await this.makeCodeSubject().catch(() => null);
-        let board = null;
-        if (subject && subject.target === 'arcade') {
-            board = (this.state.arcadeBoards || []).find(b => arcadeBoardKey(b) === this.state.arcadeBoard) || null;
-            if (!board) { this.setState({status: this.L.mcBoardNone}); return; }
-        }
-        const ext = board ? board.ext : subject && MAKECODE_FIRMWARE[subject.target];
-        if (!ext) {
-            this.setState({status: this.L.mcNothingToRun});
-            return;
-        }
-        this.setState({busy: true, status: this.L.mcFirmwareBuilding(subject.name)});
+        const boardKey = this.state.arcadeBoard;
+        const build = this.beginMakeCodeBuild(() => this.state.arcadeBoard === boardKey ?
+            (this.state.buffers.pseudocode || '') : null);
+        if (!build) return;
+        this.setState({busy: true, status: ''});
+        let target, status;
         try {
+            const subject = await this.makeCodeSubject().catch(() => null);
+            if (!build.current()) return;
+            target = subject?.target;
+            const board = target === 'arcade' ?
+                (this.state.arcadeBoards || []).find(item => arcadeBoardKey(item) === boardKey) : null;
+            if (target === 'arcade' && !board) { status = this.L.mcBoardNone; return; }
+            const ext = board ? board.ext : MAKECODE_FIRMWARE[target];
+            if (!ext) { status = this.L.mcNothingToRun; return; }
+            this.setState({status: this.L.mcFirmwareBuilding(subject.name)});
             const {compileMakeCode, firmwareFile} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const out = await compileMakeCode({target: subject.target, files: subject.files, native: true,
+            if (!build.current()) return;
+            const out = await compileMakeCode({target, files: subject.files, native: true, signal: build.signal,
                 hwVariant: board ? board.variant : '',
                 embedSource: {files: subject.files, name: subject.name, editorUrl: MAKECODE_EDITOR[subject.target]}});
+            if (!build.current()) return;
             // pxt returns a .uf2 as BASE64 (measured: 'VUYyCl…' = "UF2\n"), a .hex as
             // text; firmwareFile gives the bytes either way. Decoding a .uf2 as a
             // binary string would write a corrupt file.
             const fw = out.success ? firmwareFile({[`binary.${ext}`]: out.outfiles[`binary.${ext}`]}) : null;
             if (!fw) {
                 const first = (out.diagnostics[0] && `${out.diagnostics[0].file}:${out.diagnostics[0].line + 1} ${out.diagnostics[0].message}`) || '';
-                this.setState({busy: false, status: this.L.mcCompileErrors(out.diagnostics.length, first)});
+                status = this.L.mcCompileErrors(out.diagnostics.length, first);
                 return;
             }
             const slug = t => String(t).replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase();
             const filename = `${[subject.target, slug(subject.name) || 'program', board && slug(board.name)].filter(Boolean).join('-')}.${ext}`;
             await downloadBlob(filename, new Blob([fw.bytes], {type: 'application/octet-stream'}));
-            this.setState({busy: false, status: (board ? this.L.mcBoardFirmwareDone(filename, board.name) : this.L.mcFirmwareDone(filename)) + this.fetchedNote(out)});
+            status = (board ? this.L.mcBoardFirmwareDone(filename, board.name) : this.L.mcFirmwareDone(filename)) + this.fetchedNote(out);
         } catch (err) {
-            this.setState({busy: false, status: this.makeCodeFailure(err, subject.target)});
+            status = this.makeCodeFailure(err, target);
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -3881,7 +3948,7 @@ class PseudocodeImporter extends React.Component {
     }
 
     beginArcadeReport () {
-        const request = {vm: this.props.vm, revision: this._arcadeReportRevision || 0};
+        const request = {vm: this.props.vm, route: this._codeRunRoute, revision: this._arcadeReportRevision || 0};
         this._arcadeReportRequest = request;
         return request;
     }
@@ -3889,12 +3956,12 @@ class PseudocodeImporter extends React.Component {
     publishArcadeReport (request, out, operation, outcome) {
         // Report ownership only. This does not alter download, compilation,
         // player publication, asset collection or their original errors.
-        if (this._unmounted || this._arcadeReportRequest !== request || request.vm !== this.props.vm ||
-            request.revision !== (this._arcadeReportRevision || 0)) return;
+        const current = () => !this._unmounted && this._arcadeReportRequest === request && request.vm === this.props.vm &&
+            request.route === this._codeRunRoute && request.revision === (this._arcadeReportRevision || 0);
+        if (!current()) return;
         try {
             this.setState(() => {
-                if (this._unmounted || this._arcadeReportRequest !== request || request.vm !== this.props.vm ||
-                    request.revision !== (this._arcadeReportRevision || 0)) return null;
+                if (!current()) return null;
                 try {
                     let observation=null;
                     try {
@@ -3911,33 +3978,34 @@ class PseudocodeImporter extends React.Component {
     }
 
     async runAsArcade () {
+        const build = this.beginMakeCodeBuild(() => this._arcadeReportRevision || 0);
+        if (!build) return;
         const request = this.beginArcadeReport();
         this.setState({busy: true, status: this.L.mcRunCompiling('Arcade'), conversionReport: null});
-        let out;
+        let out, status;
         try {
             out = await this.arcadeFromStage();
+            if (!build.current()) return;
             const {compileMakeCode} = await import(
                 /* webpackChunkName: "bw-makecode-pxt" */ '../../lib/bw-makecode/pxt-runtime.js');
-            const built = await compileMakeCode({target: 'arcade', files: out.files});
+            if (!build.current()) return;
+            const built = await compileMakeCode({target: 'arcade', files: out.files, signal: build.signal});
+            if (!build.current()) return;
             if (!built.success) {
                 this.publishArcadeReport(request, out, 'run', 'The compiler rejected the generated Arcade source.');
                 const d = built.diagnostics[0] || {};
-                this.setState({busy: false, status: this.L.mcCompileErrors(built.diagnostics.length, `${d.file}:${(d.line || 0) + 1} ${d.message || ''}`)});
+                status = this.L.mcCompileErrors(built.diagnostics.length, `${d.file}:${(d.line || 0) + 1} ${d.message || ''}`);
                 return;
             }
-            const program = {target: 'arcade', js: built.outfiles['binary.js'], name: 'Arcade'};
-            window.__bwMakeCodePending = program;
-            localStorage.setItem('bw-stage-circuit', '1');
-            localStorage.setItem('bw-debug-dock', 'makecode');
-            localStorage.setItem('bw-right-pane-hidden', '0');
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-            window.dispatchEvent(new CustomEvent('bw-settings-change', {detail: {key: 'bw-debug-dock', value: 'makecode'}}));
-            window.dispatchEvent(new CustomEvent('bw-makecode-load', {detail: program}));
+            this.publishMakeCodeProgram({target: 'arcade', js: built.outfiles['binary.js'], name: 'Arcade'});
             this.publishArcadeReport(request, out, 'run', 'Arcade source compiled and sent to the player; behavior is not verified.');
-            this.setState({busy: false, status: this.L.arcStarted(out.unsupported.length)});
+            status = this.L.arcStarted(out.unsupported.length);
         } catch (err) {
-            if (out) this.publishArcadeReport(request, out, 'run', 'Arcade run failed; the original error is shown in the status.');
-            this.setState({busy: false, status: this.makeCodeFailure(err, 'arcade')});
+            if (out && build.current()) this.publishArcadeReport(request, out, 'run',
+                'Arcade run failed; the original error is shown in the status.');
+            status = this.makeCodeFailure(err, 'arcade');
+        } finally {
+            if (build.finish()) this.setState({busy: false, status});
         }
     }
 
@@ -4017,6 +4085,7 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this._codeBuild?.controller?.abort();
         if (this._academyRecord) this.retainAcademyWorkspace();
@@ -9928,6 +9997,7 @@ ${document.code}` : document.code;
         this.cancelLibraryBuild();
         this._deviceRequest = null;
         this._cancelCodeTarget?.();
+        if (this._activeMakeCodeProgram) this.clearCodeMakeCodeProgram();
         if (this._spikeCodeRun) this.cancelSpikeCodeRun();
         this.stopCodeRun();
         this.disposeCodeRun();
