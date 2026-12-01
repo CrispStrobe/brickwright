@@ -304,6 +304,13 @@ pristine image, and check the exact output and exit zero. Add the BASIC
 Code profile and example, regenerate the matrix, and exercise the real
 editor, Controller, Download, Stop and machine switch. See [the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
+The compact `emvm` target has four qualified Scratch stage profiles. Code
+runs integer EM bytecode in a worker and streams output to Controller.
+For standard `em22`, qualify the fork's full `util/int` interpreter in a
+worker against its native oracle. Use both optimization levels, four
+console listings, a floating-point fixture, and a monitor-call or trap
+control before enabling Run. See [the EMVM qualification](ACK-EXECUTION-QUALIFICATION.md#emvm-console).
+
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly
 backend with explicit runtime/startup/link contracts. Use C console

@@ -9,6 +9,7 @@ and witnessed guest output.
 
 | ACK target | Brickwright execution | Qualified languages |
 | --- | --- | --- |
+| `emvm` | Scratch stage profile and EMVM text console in Controller | C, Pascal, Modula-2, ACK BASIC |
 | `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC |
 | `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
@@ -81,10 +82,39 @@ levels from the pristine disk and check its hash after execution. The
 browser script checks the selector, examples, Controller, downloads,
 incorrect media, Stop, route switching and local-only compilation.
 
+## EMVM console
+
+With **Scratch stage** selected, choose **ACK (in-app WASM) · EMVM
+console** under Profile and load **Print 42 in EMVM** from Examples.
+Run compiles source with the packaged ACK compiler and opens the
+Controller text console. Download saves the same kind of 16-bit
+`ack-emvm.out` bytecode. The interpreter supports integer arithmetic
+and a compact set of monitor calls. The console sends EOF on input.
+The worker has a 15-second deadline and a 256 KiB output limit.
+
+The interpreter is built from ACK main
+[462a80f53](https://github.com/CrispStrobe/ack/tree/462a80f53c55852299be1eb69b6cbf90f46db029/util/emvm).
+The native and Wasm interpreters agreed on exact output and exit zero for
+the four Code examples at `-O0` and `-O1`. Unit tests also cover invalid
+headers, a nonzero exit, console EOF, and a divide-by-zero trap. The
+live Code test covers the example, profile, downloads, the trap notice,
+streamed output from a running program, Stop, and machine changes.
+
+```sh
+node scripts/package-ack-emvm.mjs /absolute/path/to/ack
+node scripts/package-ack-emvm.mjs --check
+node --test test/ack-emvm.test.mjs
+node scripts/verify-code-ack-emvm.mjs http://localhost:8601/
+```
+
+Set `BW_EMVM_NATIVE` to an ACK native `emvm` binary for the byte-for-byte
+oracle in the unit test. The browser compiler and interpreter are both
+local assets.
+
 ## Other packaged targets
 
 Under Scratch stage, Code can now download supported artifacts for
-`em22`, `emvm`, `linux386`, `linuxmips`, `linuxppc`, `mcs51`,
+`em22`, `linux386`, `linuxmips`, `linuxppc`, `mcs51`,
 `minix68k`, `osx386`, `osxppc`, `pdpv7`, and `rpi`. The builds and
 their app routes are documented in the
 [expanded qualification inventory](code-target-qualification-20261201.md).
@@ -92,7 +122,7 @@ The table below gives the remaining runtime requirements.
 
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
-| `em22`, `emvm` | An ACK EM bytecode interpreter integrated into the app. |
+| `em22` | Qualify the full ACK EM interpreter contract. The EMVM profile uses the compact integer runtime. |
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |

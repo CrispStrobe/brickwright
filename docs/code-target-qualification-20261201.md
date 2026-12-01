@@ -11,9 +11,9 @@ packaged compiler and passed the format gates. See
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/dcd315fa89833e6e5ff27c50e789e87a4f137667/wasm/targets.json).
-Brickwright has 39 Run pairs, including four generic 8052 routes and three
-PDP-11 UNIX V7 routes. Another 35 pairs are download-only, and 74 candidates
-have no enabled route.
+Brickwright has 43 Run pairs, including four generic 8052 routes, three
+PDP-11 UNIX V7 routes and four in-app EMVM routes. Another 31 pairs are
+download-only, and 74 candidates have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need
 the wider compiler package, matching execution support, or both. BASIC in
@@ -25,7 +25,7 @@ this table means ACK BASIC.
 | `em22` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `em24` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
 | `em44` | — | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S |
-| `emvm` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `emvm` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `linux386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `linux68k` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
 | `linuxmips` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
@@ -57,8 +57,11 @@ download-only in the app while the multi-target Wasm compiler awaits
 the [signal-wrapper fix](https://github.com/CrispStrobe/ack/pull/97).
 See [PDP-11 instructions and tests](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
-For EM22 and EMVM, integrate the matching interpreter
-and compare console bytes and traps with the supplier oracle. For
+EMVM uses the compact integer runtime from ACK main `462a80f53`.
+C, Pascal, Modula-2 and BASIC each ran the same example under the native
+ACK runner and the packaged Wasm interpreter. Code retains the .out
+download on the EMVM profile. Full EM22 remains download-only pending
+its separate interpreter qualification. See [the EMVM qualification](ACK-EXECUTION-QUALIFICATION.md#emvm-console). For
 additional frontends, rerun the documented per-pair gates against the exact
 #68 successor package.
 

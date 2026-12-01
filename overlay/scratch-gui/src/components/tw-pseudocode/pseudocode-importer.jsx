@@ -53,6 +53,7 @@ import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {PDP11_DEVICE, PDP11_KIT_URL, PDP11_LABEL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
+import {ACK_EMVM_LABEL, runAckEmvmWorker} from '../../lib/bw-lang/ack-emvm.js';
 import {runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
@@ -7467,7 +7468,7 @@ ${pseudo}`;
             this.pdp11DiskPicker?.click();
             return;
         }
-        const consoleRun = !download && (route.platform === 'mcs51' || pdp11);
+        const consoleRun = !download && (route.platform === 'mcs51' || route.platform === 'emvm' || pdp11);
         if (consoleRun) this.disposeCodeRun();
         const selection = this._codeRunRoute;
         const build = new AbortController();
@@ -7486,7 +7487,7 @@ ${pseudo}`;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
             } else if (job) {
-                await this.runAckConsole(job, image, current, pdp11);
+                await this.runAckConsole(job, image, current, route.platform);
             } else if (route.platform === 'linux68k') {
                 const {runLinux68kWorker} = await import('../../lib/bw-lang/musashi.js');
                 if (!current()) return;
@@ -7520,13 +7521,13 @@ ${pseudo}`;
         }
     }
 
-    async runAckConsole (job, image, current, pdp11) {
+    async runAckConsole (job, image, current, platform) {
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
         setCircuitView({fullWidth: false, dock: 'controller'});
         job.unmirror = window.bwMirrorMachineTerminal?.({
-            title: pdp11 ? PDP11_LABEL : 'Generic 8052 · UART',
+            title: {pdpv7: PDP11_LABEL, emvm: ACK_EMVM_LABEL, mcs51: 'Generic 8052 · UART'}[platform],
             subscribe: listener => {
                 listeners.add(listener);
                 listener(output);
@@ -7537,7 +7538,7 @@ ${pseudo}`;
             output += text;
             for (const listener of listeners) listener(output);
         };
-        if (pdp11) {
+        if (platform === 'pdpv7') {
             const operation = recordDiagnostic('ack', 'PDP-11 guest starting', {bytes: image.length, language: this.state.lang});
             const {stdout, exitCode} = await runAckPdp11(this._pdp11Disk, image, {signal: job.build.signal});
             if (!current()) return;
@@ -7546,12 +7547,20 @@ ${pseudo}`;
             if (exitCode !== 0) throw new Error(`PDP-11 UNIX V7 exited with status ${exitCode}.`);
             return;
         }
-        const status = await runAck8052Worker(image, {signal: job.build.signal, onOutput: bytes => {
+        const emvm = platform === 'emvm';
+        const operation = emvm && recordDiagnostic('ack', 'EMVM starting', {bytes: image.length, language: this.state.lang});
+        const run = emvm ? runAckEmvmWorker : runAck8052Worker;
+        const status = await run(image, {signal: job.build.signal, onOutput: bytes => {
             if (!current()) return;
             publish(decoder.decode(bytes, {stream: true}));
         }});
         if (!current()) return;
         publish(decoder.decode());
+        if (emvm) {
+            recordDiagnostic('ack', 'EMVM exited', {operation, exitCode: status});
+            if (status !== 0) throw new Error(`EMVM exited with status ${status}.`);
+            return;
+        }
         if (status !== 0) throw new Error(`ACK 8052 exited with UART status 0x${status.toString(16).padStart(2, '0')}.`);
     }
 
@@ -9944,6 +9953,10 @@ ${document.code}` : document.code;
                             trigger?.focus();
                         }}>×</button>
                 </div>
+                {!this.codeDevice() && ackRouteAvailable(lang, null, 'emvm') && <p>{local(
+                    'EMVM runs 16-bit integer programs in the app. It has a text console and treats input as end of file.',
+                    'EMVM führt 16-Bit-Ganzzahlprogramme in der App aus. Die Konsole zeigt Text an und jede Eingabe ergibt ein Dateiende.'
+                )}</p>}
                 {this.codeDevice() === PDP11_DEVICE && <section>
                     <p>{local(
                         'Run asks for unix_v7_rl.dsk from the UNIX V7 kit. Extract the disk from the ZIP after reviewing its license. Program output appears in Controller when the run finishes.',
@@ -10546,6 +10559,9 @@ ${document.code}` : document.code;
         const is8086Pseudocode = this.state.lang === 'pseudocode' && asmTargetForDevice(this.currentDevice()) === 'i8086';
         const actionChoice = (stateKey, options) => selectCodeAction(options, this.codeActionPreference(stateKey));
         const chooseAction = (stateKey, selected) => {
+            if (stateKey.startsWith('run:') && this._ackConsoleRun && selected !== this.codeActionPreference(stateKey)) {
+                this.disposeCodeRun();
+            }
             this.setState({[stateKey]: selected});
             try { localStorage.setItem(`bw-${stateKey}`, selected); } catch { /* session choice remains active */ }
         };

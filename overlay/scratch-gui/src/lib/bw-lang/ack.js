@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {PDP11_DEVICE, PDP11_LABEL, PDP11_PROGRAM_MAX_BYTES} from './ack-pdp11.js';
+import {EMVM_MAX_IMAGE_BYTES, validateEmvmImage} from '../../../static/ack-emvm/runtime.mjs';
+import {ACK_EMVM_LABEL} from './ack-emvm.js';
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
 import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
@@ -19,6 +21,8 @@ export const ACK_PLATFORMS = Object.freeze({
     cpm: {device: 'z80', cpu: 'i8080', abi: 'cpm', label: 'CP/M (8080)', format: 'com', execution: 'Native .COM'},
     msdos86: {device: 'i8086', cpu: 'i8086', abi: 'dos', label: 'DOS 8086', format: 'com', execution: 'Native .COM'},
     z80bench: {device: 'z80', cpu: 'i8080', abi: 'z80bench', label: 'Z80 bench ROM', format: 'bin', execution: 'Native ROM'},
+    emvm: {device: null, label: ACK_EMVM_LABEL, format: 'out', maxBytes: EMVM_MAX_IMAGE_BYTES,
+        execution: 'EMVM · 16-bit integer bytecode console'},
     linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe', execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
@@ -65,7 +69,7 @@ export const ackRouteFor = (lang, device, platform) => device ?
 
 // These are build outputs for targets without a Brickwright Run adapter.
 const exportFormats = Object.freeze({
-    em22: 'out', emvm: 'out', linux386: 'elf', linuxmips: 'elf', linuxppc: 'elf', mcs51: 'ihx',
+    em22: 'out', linux386: 'elf', linuxmips: 'elf', linuxppc: 'elf', mcs51: 'ihx',
     minix68k: 'out', osx386: 'macho', osxppc: 'macho', pdpv7: 'out', rpi: 'bin'
 });
 
@@ -84,7 +88,7 @@ export const ackArtifactExportRoutes = lang => {
 function checkExportArtifact (route, bytes) {
     const starts = (...signature) => signature.every((value, index) => bytes[index] === value);
     const valid = {
-        em22: () => starts(0xad, 0x0e), emvm: () => starts(0xad, 0x0e),
+        em22: () => starts(0xad, 0x0e),
         linux386: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 1) && bytes[18] === 3 && bytes[19] === 0,
         linuxmips: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 1) && bytes[18] === 8 && bytes[19] === 0,
         linuxppc: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 2) && bytes[18] === 0 && bytes[19] === 20,
@@ -152,7 +156,11 @@ export async function compileAck (source, route, options = {}) {
                 !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
-            if (expected.exportOnly || platform === 'pdpv7') {
+            if (platform === 'emvm') {
+                validateEmvmImage(artifact);
+                return artifact;
+            }
+            if (expected.exportOnly || format === 'out') {
                 checkExportArtifact(expected, artifact);
                 return artifact;
             }

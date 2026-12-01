@@ -163,7 +163,39 @@ END Bench.`
     }
 };
 
+const emvm = {
+    id: 'check-emvm-console',
+    title: {en: 'Print 42 in EMVM', de: '42 in EMVM ausgeben'},
+    programs: {
+        c: `#include <stdio.h>
+int main(void) {
+    unsigned value = 6;
+    printf("EMVM %u\\n", value * 7);
+    return 0;
+}`,
+        pascal: `program Bench(output);
+var value: integer;
+begin
+  value := 6;
+  writeln('EMVM ', value * 7:2)
+end.`,
+        modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteInt, WriteLn;
+VAR value: INTEGER;
+BEGIN
+  value := 6;
+  WriteString("EMVM "); WriteInt(value * 7, 2); WriteLn
+END Bench.`,
+        'ack-basic': `10 LET N%=6
+20 IF N%*7=42 THEN PRINT "EMVM 42"
+30 END`
+    }
+};
+
+const emvmExamples = Object.keys(emvm.programs).flatMap(language =>
+    ackInAppRoutes(language).filter(route => route.platform === 'emvm' && ackUsesPackagedCompiler(route))
+        .map(route => example(emvm, language, route, null)));
 const machineLessons = [[generic8052, ACK_8052_DEVICE], [pdp11, PDP11_DEVICE]];
-export default [...shared, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
+export default [...shared, ...emvmExamples, ...machineLessons.flatMap(([lesson, machine]) => Object.keys(lesson.programs).flatMap(language =>
     ackAvailableRoutes(language, machine).filter(ackUsesPackagedCompiler)
         .map(route => example(lesson, language, route, machine))))];

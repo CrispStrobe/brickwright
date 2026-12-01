@@ -1656,6 +1656,14 @@ Emscripten's runtime glue (MIT / University of Illinois).
   local UART patch and build command are recorded in
   [the 8052 build notes](scripts/patches/emu8052-console.md).
 
+## ACK EMVM interpreter
+
+The freestanding Wasm binary in
+`overlay/scratch-gui/static/ack-emvm/` is built from
+[CrispStrobe/ack 462a80f53](https://github.com/CrispStrobe/ack/tree/462a80f53c55852299be1eb69b6cbf90f46db029/util/emvm).
+The directory contains the ACK copyright and the source and artifact hashes.
+The build script is `scripts/package-ack-emvm.mjs`.
+
 ## Open SIMH for the PDP-11
 
 The WebAssembly runtime, worker, license and toolchain notices in

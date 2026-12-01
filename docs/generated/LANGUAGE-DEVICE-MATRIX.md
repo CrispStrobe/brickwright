@@ -64,6 +64,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
 | ACK BASIC | Z80 bench ROM | Native ROM | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | Z80 bench ROM | Packaged ACK WASM compiler |
+| ACK C | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK Pascal | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK Modula-2 | None / In-app | EMVM console | Packaged ACK WASM compiler |
+| ACK BASIC | None / In-app | EMVM console | Packaged ACK WASM compiler |
 | ACK C | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Pascal | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
 | ACK Modula-2 | None / In-app | Linux 68K console | Packaged ACK WASM compiler |
@@ -108,7 +112,6 @@ question from whether the row agrees with the code.
 | ACK C | STC89C52RC (compact C) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC89C52RC (compact C) | Packaged ACK WASM compiler |
 | ACK C | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
-| ACK C | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | ACK C | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | ACK C | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | ACK C | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
@@ -119,7 +122,6 @@ question from whether the row agrees with the code.
 | ACK C | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | ACK C | Raspberry Pi VideoCore IV GPU | Download .BIN for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
-| Pascal | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
@@ -129,7 +131,6 @@ question from whether the row agrees with the code.
 | Pascal | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | Pascal | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
-| Modula-2 | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
@@ -139,7 +140,6 @@ question from whether the row agrees with the code.
 | Modula-2 | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | Modula-2 | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | EM 2-byte abstract machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
-| ACK BASIC | EM virtual machine | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
