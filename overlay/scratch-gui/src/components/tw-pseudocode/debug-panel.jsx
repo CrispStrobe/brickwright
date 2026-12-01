@@ -19,6 +19,8 @@ import DebugCorrelatedTargets from './debug-correlated-targets.jsx';
 import {mergeTargetKinds} from '../../lib/bw-debug/target-kinds.js';
 import {reverseCycleControlStatus} from '../../lib/bw-debug/reverse-cycle-ui.js';
 import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
+import {codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {createCodeDebugAdapter} from '../../lib/code-ide-debug-adapter.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
 import {add6502ControllerDevices} from '../../lib/bw-debug/6502-controller-devices.js';
@@ -467,7 +469,7 @@ class DebugPanel extends React.Component {
             i8086Hardware,
             i8086Assembly,
             asmBlink: e.detail?.asmBlink,
-            codeRoute: Boolean(e.detail?.codeRoute),
+            codeRoute: e.detail?.codeRoute || null,
             dosArgs,
             dosFiles,
             dosVariant,
@@ -889,6 +891,7 @@ class DebugPanel extends React.Component {
         this._teardownRunner();
         this._bootMedia = null;
         this._codeFirmware = false;
+        this._codeFirmwareRoute = null;
         this._userFirmware = null;
         this._lastMediaDetail = null;
         this._lastAsmDetail = null;
@@ -958,6 +961,7 @@ class DebugPanel extends React.Component {
             bytes: isText ? null : buf,
             text: isText ? new TextDecoder().decode(buf) : null
         };
+        this._codeFirmwareRoute = null;
         // The next Start must attach fresh with this image.
         this._teardownRunner();
         this.setState({firmwareName: file.name, runner: null, ui: {phase: 'idle', message: ''}});
@@ -983,6 +987,7 @@ class DebugPanel extends React.Component {
             !this._runnerStoppedExplicitly && this.state.ui.phase !== 'error') return;
         this._userFirmware = firmware;
         this._codeFirmware = Boolean(detail?.codeRoute);
+        this._codeFirmwareRoute = detail?.codeRoute || null;
         this._teardownRunner();
         return new Promise(resolve => this.setState({
             firmwareName: firmware.name,
@@ -998,6 +1003,7 @@ class DebugPanel extends React.Component {
 
     onFirmwareClear () {
         this._userFirmware = null;
+        this._codeFirmwareRoute = null;
         this._teardownRunner();
         this.setState({firmwareName: null, runner: null, ui: {phase: 'idle', message: ''}});
     }
@@ -1071,6 +1077,8 @@ class DebugPanel extends React.Component {
         const p = this._runnerPromise;
         this._runnerPromise = null;
         this._runnerOwnership.release();
+        this._ideDebug?.release();
+        this._ideDebug = null;
         this._consolePanel?.removeListener(this._onConsoleWidgetsChanged);
         this._consolePanel = null;
         if (this._routed6502Console) this._publish6502Console();
@@ -1120,6 +1128,8 @@ class DebugPanel extends React.Component {
         const {kind, machineConfig, labwiredChip, esp32s3Console, esp32S040McuId} = this.state;
         const bootMedia = this._bootMedia;
         const userFirmware = this._userFirmware;
+        const codeRoute = bootMedia ? bootMedia.codeRoute || null : userFirmware ? this._codeFirmwareRoute || null : null;
+        let idePublication = null;
         const {createDebugRunner} = await import(
             /* webpackChunkName: "bw-debug" */ '../../lib/bw-debug/debug-runner.js');
         const runner = createDebugRunner({
@@ -1142,6 +1152,7 @@ class DebugPanel extends React.Component {
                 // render/commit passes. Batching changes only when React flushes
                 // these synchronous consumers, not which snapshot either sees.
                 ReactDOM.unstable_batchedUpdates(() => {
+                    idePublication?.publish(ui);
                     if (runner.console6502Source) {
                         this._watchConsoleWidgets(runner);
                         this._publish6502Console(runner, ui);
@@ -1166,6 +1177,12 @@ class DebugPanel extends React.Component {
         // Torn down while the chunk import was pending: the teardown destroys
         // this instance, so it must not become the panel's runner either.
         if (!this._runnerOwnership.isCurrent(claim)) return runner;
+        idePublication = codeIdeSessionFor(vm).register(createCodeDebugAdapter({
+            runner, target: kind, route: codeRoute,
+            onStop: () => this.onStop(),
+            beforeCommand: () => this._invalidateHddDownload()
+        }));
+        this._ideDebug = idePublication;
         if (this.props.onRunnerChange) this.props.onRunnerChange(runner, this.state.ui);
         // setState is async, so hand the instance back directly rather than
         // reading it out of state on the very next line.

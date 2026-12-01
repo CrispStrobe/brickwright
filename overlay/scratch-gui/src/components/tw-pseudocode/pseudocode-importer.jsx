@@ -7,6 +7,9 @@ import {usesScratchStage} from './code-example-view.js';
 import {isMachinePickerBackdrop} from './machine-picker-view.js';
 import {collectCodeNotices} from './code-notices.js';
 import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from './code-toolbar-options.js';
+import CodeIdeToolbar from './code-ide-toolbar.jsx';
+import {codeIdeOwnsRoute, codeIdeSessionFor} from '../../lib/code-ide-session.js';
+import {codeIdeRouteSummary} from '../../lib/code-ide-routes.js';
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
@@ -1441,6 +1444,9 @@ class PseudocodeImporter extends React.Component {
             codeNotices: [], codeNoticeId: 0,
             showArt: false, output: null, running: false, picoSimRunning: false,
             codeSessionRunning: false, codeInput: null, codeInputValue: '', codeRunLabel: '',
+            ideSnapshot: null, ideAttachedGeneration: null, ideAttachedRoute: null, ideAttachedVm: null,
+            ideCursor: null, ideEditorReady: false, ideStepKind: null,
+            ideInspection: null, ideError: '', ideHighlightedLine: null, ideHighlightIdentity: null,
             // Hardware-extension codegen options (see reference/runtime-drivers.md): the emitted
             // driver (shim / remote / on-brick), plus async/await and event-hat switches.
             driverMode: 'shim', asyncMode: false, eventsMode: false, jsExecution: 'classic',
@@ -1655,6 +1661,7 @@ class PseudocodeImporter extends React.Component {
     updateCompactChrome = () => this.setState({compactChrome: document.body.classList.contains('bw-compact-chrome')});
 
     componentDidMount () {
+        this.bindCodeIde();
         window.addEventListener('bw-project-ribbon-changed', this.updateCompactChrome);
         this.updateCompactChrome();
         window.addEventListener('beforeunload', this._onAcademyBeforeUnload);
@@ -1983,6 +1990,7 @@ class PseudocodeImporter extends React.Component {
         }
         if (prevProps.vm !== this.props.vm) {
             this.bindCodeStopRuntime();
+            this.bindCodeIde();
         }
         if (prevProps.vm !== this.props.vm || prevState.lang !== this.state.lang ||
             prevState.buffers[this.state.lang] !== this.state.buffers[this.state.lang]) this.invalidateArcadeReport();
@@ -3950,6 +3958,8 @@ class PseudocodeImporter extends React.Component {
     componentWillUnmount () {
         window.removeEventListener('beforeunload', this._onAcademyBeforeUnload);
         this._unmounted = true;
+        this._unsubscribeCodeIde?.();
+        this._unsubscribeCodeIde = null;
         if (this._academyRecord) this.retainAcademyWorkspace();
         if (this._academyDraftTimer) clearTimeout(this._academyDraftTimer);
         window.removeEventListener('bw-hardware-state', this.onHardwareState);
@@ -8902,12 +8912,167 @@ ${document.code}` : document.code;
         }
     }
 
-    /** Imperative API: highlight a source line (1-based) in the editor.
-     *  Used by the debugger for BASIC TRACE glow and current-PC highlight. */
-    setHighlightedLine (n) {
-        if (this._cmEditor && this._cmEditor.setHighlightedLine) {
-            this._cmEditor.setHighlightedLine(n);
+    bindCodeIde () {
+        this._unsubscribeCodeIde?.();
+        const vm = this.props.vm;
+        const session = vm ? codeIdeSessionFor(vm) : null;
+        this._ideSession = session;
+        const ownsView = () => !this._unmounted && this.props.vm === vm && this._ideSession === session;
+        this.setState(() => ownsView() ? {ideAttachedGeneration: null, ideAttachedRoute: null,
+            ideAttachedVm: null, ideSnapshot: session?.read() || null, ideInspection: null, ideError: ''} : null);
+        this._unsubscribeCodeIde = session?.subscribe(snapshot => {
+            if (!ownsView()) return;
+            this.setState(state => ownsView() ? {ideSnapshot: snapshot,
+                ideInspection: snapshot.phase === 'paused' && !snapshot.pending &&
+                    state.ideSnapshot?.generation === snapshot.generation &&
+                    state.ideSnapshot?.phase === snapshot.phase ? state.ideInspection : null} : null);
+        });
+    }
+
+    // Buffers have revision identity even for independent ASM/guest drafts.
+    // Comparing text alone would let edit-and-revert revive an old location.
+    ideEditorIdentity () {
+        const key = [this.props.vm, this.state.buffers, this.state.lang, this.state.asmMode,
+            this.state.basicProfile, this.state.codeDocument];
+        if (!this._ideEditorKey || key.some((value, i) => value !== this._ideEditorKey[i])) {
+            this._ideEditorKey = key;
+            this._ideEditorRevision = (this._ideEditorRevision || 0) + 1;
         }
+        return `code-editor-${this._ideEditorRevision}`;
+    }
+
+    captureCodeIdeEditor = editor => {
+        this._cmEditor = editor;
+        if (!this._unmounted && this.state.ideEditorReady !== Boolean(editor)) {
+            this.setState({ideEditorReady: Boolean(editor)});
+        }
+    };
+
+    onCodeIdeCursor = cursor => {
+        if (!this._unmounted) this.setState({ideCursor: cursor});
+    };
+
+    codeIdeHostRunLabel () {
+        if (this.state.crispBasicActive) return 'CrispBASIC';
+        if (this.state.codeSessionRunning) return this.state.codeRunLabel || LANG_LABEL[this.state.lang];
+        if (this.state.picoSimRunning) return 'MicroPython';
+        if (this.state.running) return this.state.codeRunLabel || LANG_LABEL[this.state.lang] || 'Code';
+        return null;
+    }
+
+    codeIdeHostCanStop () {
+        return Boolean(this.state.crispBasicActive || this._codeSession || this._retroBasicRun ||
+            this._picoSimRequest || this._picoSimStop);
+    }
+
+    codeIdeConnected (snapshot = this.state.ideSnapshot) {
+        if (!snapshot || this.codeIdeHostRunLabel()) return false;
+        const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        return codeIdeOwnsRoute(snapshot, route) || (snapshot.attached &&
+            this.state.ideAttachedVm === this.props.vm && snapshot.generation === this.state.ideAttachedGeneration &&
+            route === this.state.ideAttachedRoute);
+    }
+
+    attachCodeIde = () => {
+        const snapshot = this._ideSession?.read();
+        if (!snapshot?.attached || this.codeIdeHostRunLabel()) return;
+        this.setState({ideAttachedGeneration: snapshot.generation, ideAttachedVm: this.props.vm,
+            ideAttachedRoute: this.props.vm?.runtime?.bwCodeRunRoute, ideError: '', ideInspection: null});
+    };
+
+    codeIdeCommand = async command => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        if (!snapshot || !this.codeIdeConnected(snapshot)) return false;
+        this.setState({ideError: '', ideInspection: null});
+        const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        const result = await session.command(snapshot.generation, command,
+            codeIdeOwnsRoute(snapshot, route) ? route : undefined);
+        const ownsResult = () => !this._unmounted && this._ideSession === session &&
+            this.props.vm?.runtime?.bwCodeRunRoute === route && !this.codeIdeHostRunLabel() &&
+            (session.read().generation === snapshot.generation || result.accepted);
+        if (ownsResult()) this.setState(() => ownsResult() ?
+            {ideError: result.accepted ? '' : result.reason || result.code} : null);
+        return result.accepted;
+    };
+
+    inspectCodeIde = async () => {
+        const session = this._ideSession;
+        const snapshot = session?.read();
+        if (!snapshot || !this.codeIdeConnected(snapshot)) return;
+        const route = this.props.vm?.runtime?.bwCodeRunRoute;
+        const result = await session.inspect(snapshot.generation);
+        const ownsResult = () => !this._unmounted && this._ideSession === session &&
+            session.read().generation === snapshot.generation && session.read().canInspect &&
+            this.props.vm?.runtime?.bwCodeRunRoute === route && this.codeIdeConnected(session.read());
+        if (!ownsResult()) return;
+        this.setState(() => ownsResult() ? {ideInspection: result.accepted ? result.value : null,
+            ideError: result.accepted ? '' : result.reason || result.code} : null);
+    };
+
+    stopCodeIdeHost = () => {
+        if (!this.codeIdeHostCanStop()) return;
+        if (this.state.crispBasicActive) this.stopCrispBasic();
+        else this.stopCodeRun();
+    };
+
+    onCodeIdeKeyDown = event => {
+        if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+            this.props.isVisible === false || !event.target.closest?.('.cm-editor,textarea')) return;
+        const snapshot = this._ideSession?.read();
+        const connected = this.codeIdeConnected(snapshot);
+        const commands = connected ? snapshot.commands : [];
+        const debugActive = connected && (snapshot.pending ||
+            ['building', 'attaching', 'running', 'stepping', 'paused'].includes(snapshot.phase));
+        const step = snapshot?.steps.includes(this.state.ideStepKind) ? this.state.ideStepKind :
+            snapshot?.steps.find(kind => ['line', 'block', 'insn', 'cycle'].includes(kind));
+        let command;
+        if (event.key === 'F5' && event.shiftKey) {
+            if (this.codeIdeHostRunLabel()) {
+                if (this.codeIdeHostCanStop()) { event.preventDefault(); this.stopCodeIdeHost(); }
+                return;
+            }
+            command = 'stop';
+        } else if (event.key === 'F5') {
+            if (commands.includes('continue')) command = 'continue';
+            else if (!debugActive && !this.codeIdeHostRunLabel() && !this.state.busy && !this.state.running && this._committedCodeRun?.choice &&
+                !this._committedCodeRun.choice.disabled && !this._committedCodeRun.choice.explicit) {
+                this.runActiveCode({detail: {}, preventDefault: () => event.preventDefault()});
+                return;
+            }
+        } else if (event.key === 'F10' && !event.shiftKey) command = commands.includes('step:over') ? 'step:over' : `step:${step}`;
+        else if (event.key === 'F11') command = event.shiftKey ? 'step:out' : `step:${step}`;
+        if (commands.includes(command)) {
+            event.preventDefault();
+            this.codeIdeCommand(command);
+        }
+    };
+
+    renderCodeIde (readOnly) {
+        const snapshot = this.state.ideSnapshot;
+        const connected = this.codeIdeConnected(snapshot);
+        const language = this.activeTrainer() || this.state.lang;
+        const device = this.activeTrainer() || this.codeDevice();
+        const options = this.codeProfileEnvironment();
+        const key = JSON.stringify([language, device, options]);
+        if (this._ideSummaryKey !== key) {
+            this._ideSummaryKey = key;
+            this._ideSummary = codeIdeRouteSummary(language, device, options);
+        }
+        return <CodeIdeToolbar locale={this.props.locale} snapshot={snapshot} connected={connected}
+            canAttach={Boolean(snapshot?.attached && !connected && !this.codeIdeHostRunLabel())}
+            onAttach={this.attachCodeIde} onCommand={this.codeIdeCommand} onInspect={this.inspectCodeIde}
+            onOpenDebugger={() => showCircuitDebugger()} inspection={connected && snapshot.canInspect ? this.state.ideInspection : null}
+            error={this.state.ideError} cursor={this.state.ideCursor}
+            onEditorCommand={command => this._cmEditor?.runCommand(command)}
+            editorReady={this.state.ideEditorReady} readOnly={readOnly} summary={this._ideSummary}
+            hostRunLabel={this.codeIdeHostRunLabel()} hostCanStop={this.codeIdeHostCanStop()} onHostStop={this.stopCodeIdeHost}
+            stepKind={this.state.ideStepKind} onStepKind={ideStepKind => this.setState({ideStepKind})} />;
+    }
+
+    /** A validated position belongs to the source revision visible on arrival. */
+    setHighlightedLine (n) {
+        this.setState({ideHighlightedLine: n, ideHighlightIdentity: this.ideEditorIdentity()});
     }
 
     setMaximizedChrome (active) {
@@ -11130,7 +11295,7 @@ ${document.code}` : document.code;
             {maximizeButton}
         </div>;
         return (
-            <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor"
+            <div style={{...wrap, position: 'relative'}} data-testid="bw-code-editor" onKeyDown={this.onCodeIdeKeyDown}
                 ref={node => {
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
                 }}
@@ -11165,6 +11330,7 @@ ${document.code}` : document.code;
                 {this.renderAcademyPanel()}
                 {this.renderBlinkMachinePicker()}
                 {this.renderCodeTargetDialog()}
+                {this.renderCodeIde(!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly)}
                 {this.state.microtronicActive ? (
                     <div style={{minHeight: 0, overflow: 'auto'}} ref={node => { this.machineCodeRoot = node; }}>
                         <React.Suspense fallback={null}>
@@ -11318,12 +11484,15 @@ ${document.code}` : document.code;
                     />
                     }>
                         <CMEditor
-                            ref={ref => { this._cmEditor = ref; }}
+                            ref={this.captureCodeIdeEditor}
                             value={this.activeCode()}
                             onChange={text => this.setActiveCode(text)}
                             readOnly={!TWO_WAY.has(this.state.lang) && !EDITABLE_ONE_WAY(this.state.lang, this.state.asmMode) || academyReadOnly}
                             lang={this.state.lang}
                             isVisible={this.props.isVisible}
+                            sourceIdentity={this.ideEditorIdentity()}
+                            highlightedLine={this.state.ideHighlightIdentity === this.ideEditorIdentity() ? this.state.ideHighlightedLine : null}
+                            onCursorChange={this.onCodeIdeCursor}
                         />
                     </React.Suspense>
                 ) : (

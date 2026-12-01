@@ -10,6 +10,7 @@ import {ACK_PLATFORMS, ACK_SOURCE_LANGUAGES, ackAvailableRoutes}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {ackWasmLanguagesByTarget} from '../overlay/scratch-gui/src/lib/bw-lang/ack-packaged-profiles.js';
 import {COWGOL_COMPILE_TARGETS} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
+import {STC_ASM_TARGETS} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {basicCompilerTarget, crispBasicSourceTargets, prepareCompiledBasic}
     from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {listCompilerTargets} from '../packages/crisp-basic/src/compiler-targets.mjs';
@@ -123,6 +124,19 @@ test('RISC-V editor handoffs are program images, separately from Cowgol download
     }
     const cowgol = codeIdeRouteSummary('cowgol').buildTargets.find(target => target.id === 'riscv32');
     assert.equal(cowgol.output.format, 'elf');
+});
+
+test('direct STC C routes preserve compiler selection instead of promising a hosted build', () => {
+    for (const device of STC_ASM_TARGETS) {
+        const route = codeIdeRouteSummary('c', device).routes.find(item => item.id === 'direct-c');
+        assert.equal(route.compiler.id, 'selected-toolchain', device);
+        assert.equal(route.output.format, 'ihx', device);
+        assert.ok(!codeIdeRouteSummary('c', device, {remoteToolchains: false}).routes
+            .some(item => item.id === 'direct-c'), 'the summary does not bypass the existing policy gate');
+    }
+    assert.equal(codeIdeRouteSummary('c', 'pico').routes.find(item => item.id === 'direct-c').compiler.id, 'hosted');
+    assert.equal(codeIdeRouteSummary('c', 'stc89c52rc').routes.find(item => item.id === 'ack:stc89').compiler.id,
+        'browser-wasm', 'the separate packaged ACK route keeps its actual host');
 });
 
 test('Cowgol metadata uses real compiler selection without starting a worker or fetching assets', () => {

@@ -7,7 +7,10 @@
  * Design:
  * - CM6 is uncontrolled internally; we sync external `value` changes via
  *   dispatch and prevent feedback loops with an `_updating` flag.
- * - `setHighlightedLine(n)` for debugger use (line decoration).
+ * - Controlled `highlightedLine` and imperative `setHighlightedLine(n)` for
+ *   debugger positions. Edits/source replacement clear stale decorations.
+ * - `onCursorChange` reports 1-based source positions; `runCommand` exposes
+ *   the editor's existing search/navigation commands to the IDE toolbar.
  * - Theme follows `bw-circuit-theme` localStorage (light/dark).
  * - Language modes switch when the `lang` prop changes.
  * - Auto-indent rule: increase indent after lines ending with a colon
@@ -36,6 +39,7 @@ import {
 import {Decoration, ViewPlugin} from '@codemirror/view';
 import {StateField, StateEffect} from '@codemirror/state';
 import {activateUndoSurface, notifyUndoState, registerUndoSurface} from './global-undo.js';
+import {validCodeEditorLine, codeEditorPosition, sameCodeEditorPosition} from './code-editor-state.js';
 
 // ── Highlighted-line decoration (for debugger) ─────────────────────
 const setHighlightEffect = StateEffect.define();
@@ -43,15 +47,19 @@ const setHighlightEffect = StateEffect.define();
 const highlightedLineField = StateField.define({
     create: () => Decoration.none,
     update (decos, tr) {
+        // A position describes the source that ran. Mapping it through an edit
+        // would imply that an unexecuted revision is stopped at that new line.
+        if (tr.docChanged) decos = Decoration.none;
         for (const e of tr.effects) {
             if (e.is(setHighlightEffect)) {
-                if (e.value === null) return Decoration.none;
-                const line = tr.state.doc.line(Math.min(e.value, tr.state.doc.lines));
+                const lineNumber = validCodeEditorLine(e.value, tr.state.doc.lines);
+                if (lineNumber === null) return Decoration.none;
+                const line = tr.state.doc.line(lineNumber);
                 const deco = Decoration.line({class: 'cm-bw-highlighted-line'}).range(line.from);
                 return Decoration.set([deco]);
             }
         }
-        return decos.map(tr.changes);
+        return decos;
     },
     provide: f => EditorView.decorations.from(f)
 });
@@ -184,6 +192,7 @@ class CodeMirrorEditor extends React.Component {
                     this._trackHistoryNames(update);
                     notifyUndoState();
                 }
+                if (update.docChanged || update.selectionSet) this._notifyCursorChange();
             }),
             EditorView.lineWrapping
         ];
@@ -215,6 +224,9 @@ class CodeMirrorEditor extends React.Component {
 
         window.addEventListener('bw-settings-change', this._onSettingsChange);
         window.addEventListener('bw-code-editor-command', this._onMenuCommand);
+        // The lazy editor may mount after a paused position was published.
+        this.setHighlightedLine(this.props.highlightedLine ?? null);
+        this._notifyCursorChange();
     }
 
     // History list names for CodeMirror's history events (typing merges into
@@ -266,6 +278,19 @@ class CodeMirrorEditor extends React.Component {
             this._languageRequest.select(this.props.lang);
         }
 
+        const sourceChanged = this.props.sourceIdentity !== prevProps.sourceIdentity ||
+            this.props.lang !== prevProps.lang;
+        if (sourceChanged) this.setHighlightedLine(null);
+        // An unchanged number from the previous source is not a new position.
+        // A caller can publish a fresh position after clearing the old one.
+        if (this.props.highlightedLine !== prevProps.highlightedLine) {
+            this.setHighlightedLine(this.props.highlightedLine ?? null);
+        }
+        // Inline callback identities may change on every parent render. A
+        // forced notification for each would create a parent/child render loop.
+        if ((typeof this.props.onCursorChange === 'function' && typeof prevProps.onCursorChange !== 'function') ||
+            (this.props.isVisible && !prevProps.isVisible)) this._notifyCursorChange(true);
+
         // ReadOnly change
         if (this.props.readOnly !== prevProps.readOnly) {
             this._view.dispatch({
@@ -288,14 +313,31 @@ class CodeMirrorEditor extends React.Component {
     }
 
     _onMenuCommand (event) {
+        // Other embedded editors can share this wrapper without owning the
+        // app's Code menu. Only the explicitly visible Code surface handles it.
+        if (!this.props.isVisible) return false;
+        return this.runCommand(event.detail && event.detail.command);
+    }
+
+    /** The menu and IDE toolbar share commands and keep search-panel focus. */
+    runCommand (name) {
         // Tabs stay mounted when hidden. Never edit or focus an inactive editor.
-        if (!this._view || !this.props.isVisible) return false;
-        const commands = {find: openSearchPanel, 'go-to-line': gotoLine, 'select-all': selectAll};
-        const command = event.detail && event.detail.command;
-        if (!Object.prototype.hasOwnProperty.call(commands, command)) return false;
+        if (!this._view || this.props.isVisible === false) return false;
+        const commands = {find: openSearchPanel, replace: openSearchPanel,
+            'go-to-line': gotoLine, gotoLine, 'select-all': selectAll};
+        if (!Object.prototype.hasOwnProperty.call(commands, name)) return false;
+        if (name === 'replace' && this.props.readOnly) return false;
         // Focus before invoking: search and line panels must keep their own focus.
         this._view.focus();
-        return commands[command](this._view);
+        return commands[name](this._view);
+    }
+
+    _notifyCursorChange (force = false) {
+        if (!this._view || typeof this.props.onCursorChange !== 'function') return;
+        const position = codeEditorPosition(this._view.state);
+        if (!force && sameCodeEditorPosition(this._lastCursorPosition, position)) return;
+        this._lastCursorPosition = position;
+        this.props.onCursorChange(position);
     }
 
     _isDark () {
@@ -314,17 +356,19 @@ class CodeMirrorEditor extends React.Component {
 
     /** Imperative API for the debugger: highlight line n (1-based), or null to clear. */
     setHighlightedLine (n) {
-        if (!this._view) return;
+        if (!this._view) return false;
+        const lineNumber = validCodeEditorLine(n, this._view.state.doc.lines);
         this._view.dispatch({
-            effects: setHighlightEffect.of(n)
+            effects: setHighlightEffect.of(lineNumber)
         });
         // Scroll the highlighted line into view
-        if (n !== null && n >= 1 && n <= this._view.state.doc.lines) {
-            const line = this._view.state.doc.line(n);
+        if (lineNumber !== null && this.props.isVisible !== false) {
+            const line = this._view.state.doc.line(lineNumber);
             this._view.dispatch({
                 effects: EditorView.scrollIntoView(line.from, {y: 'center'})
             });
         }
+        return lineNumber !== null;
     }
 
     /** Insert an authoring resource at the user's selection as one undoable edit. */
@@ -363,7 +407,10 @@ CodeMirrorEditor.propTypes = {
     onChange: PropTypes.func,
     readOnly: PropTypes.bool,
     lang: PropTypes.string,
-    isVisible: PropTypes.bool
+    isVisible: PropTypes.bool,
+    highlightedLine: PropTypes.number,
+    sourceIdentity: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    onCursorChange: PropTypes.func
 };
 
 export default CodeMirrorEditor;

@@ -1,0 +1,338 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {codeIdeOwnsRoute, codeIdeSessionFor} from '../overlay/scratch-gui/src/lib/code-ide-session.js';
+import {codeIdeRouteSummary} from '../overlay/scratch-gui/src/lib/code-ide-routes.js';
+import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {runCodeActionFromFlag} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-toolbar-options.js';
+
+const gui = createRequire(process.env.BW_INTEGRATED_ROOT ?
+    pathToFileURL(resolve(process.env.BW_INTEGRATED_ROOT, 'package.json')) :
+    new URL('../packages/scratch-gui/package.json', import.meta.url));
+const React = gui('react');
+const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
+const extract = (start, end) => {
+    const first = source.indexOf(start), last = source.indexOf(end, first);
+    assert.ok(first >= 0 && last > first, `production method boundary: ${start.trim()}`);
+    return source.slice(first, last);
+};
+// Execute the actual importer methods. The shell supplies only the unrelated
+// app services and React state plumbing, not a second implementation of routing,
+// session lifetime, source identity, keyboard handling or toolbar construction.
+const methods = extract('    bindCodeIde () {', '    setMaximizedChrome (active) {') +
+    extract('    runActiveCode = event => {', '    updateCompactChrome = ') +
+    extract('    syncCodeRunRoute () {', '    componentDidUpdate (prevProps, prevState) {') +
+    extract('    codeProfileEnvironment () {', '    renderMatrixPanel () {') +
+    extract('    componentWillUnmount () {', '    // Current-locale string table');
+const labels = extract('const LANG_LABEL = ', '\n');
+const generated = gui('@babel/core').transformSync(`${labels}\nclass Editor {${methods}}`, {
+    filename: 'code-ide-editor-fixture.jsx', babelrc: false, configFile: false,
+    presets: [gui.resolve('@babel/preset-react')]
+}).code;
+const Toolbar = () => null;
+const createEditorClass = new Function('React', 'codeIdeOwnsRoute', 'codeIdeSessionFor', 'codeIdeRouteSummary',
+    'CodeIdeToolbar', 'ACK_SOURCE_LANGUAGES', 'runCodeActionFromFlag', 'recordDiagnostic',
+    'showCircuitDebugger', 'remoteToolchainsAllowed', 'remoteMachineImagesAllowed', 'RISCV_CC_ENDPOINT',
+    'window', 'navigator', 'CustomEvent', 'DEVICE_BY_ID', `${generated}\nreturn Editor;`);
+
+const deferred = () => {
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    return {promise, resolve};
+};
+const flush = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };
+
+function fixture ({vm = {runtime: {bwCodeRunRoute: {}}}, state = {}, policy = {remote: false, images: false}} = {}) {
+    const window = new EventTarget();
+    const calls = [];
+    class DetailEvent extends Event {constructor (name, options) {super(name); this.detail = options.detail;}}
+    const Editor = createEditorClass(React, codeIdeOwnsRoute, codeIdeSessionFor, codeIdeRouteSummary,
+        Toolbar, ACK_SOURCE_LANGUAGES, runCodeActionFromFlag, () => {}, () => calls.push('open-debugger'),
+        () => policy.remote, () => policy.images, 'https://compiler.example/compile', window, {}, DetailEvent, {});
+    const editor = new Editor();
+    editor.props = {vm, locale: 'en', isVisible: true};
+    editor.state = {lang: 'basic', basicProfile: 'bbc', pythonRunProfile: null, buffers: {basic: 'PRINT 1'},
+        asmMode: 'source', codeDocument: {}, ideSnapshot: null, ideAttachedGeneration: null,
+        ideAttachedRoute: null, ideInspection: null, ideError: '', ideStepKind: null,
+        ideEditorReady: false, ideCursor: null, ideHighlightedLine: null, ideHighlightIdentity: null, ...state};
+    editor._unmounted = false;
+    editor.setState = update => {
+        const patch = typeof update === 'function' ? update(editor.state) : update;
+        if (patch) editor.state = {...editor.state, ...patch};
+    };
+    editor.device = null;
+    editor.trainer = null;
+    editor.activeTrainer = () => editor.trainer;
+    editor.codeDevice = () => editor.device;
+    editor.setMaximizedChrome = () => {};
+    editor.disposeCodeRun = () => calls.push('dispose-host');
+    editor.disposeCrispBasic = async () => {};
+    editor.stopCrispBasic = () => calls.push('stop-basic');
+    editor.stopCodeRun = () => calls.push('stop-host');
+    editor.stopPicoSim = () => calls.push('stop-pico');
+    editor.bindCodeIde();
+    return {editor, calls, policy, window, close: () => editor.componentWillUnmount()};
+}
+
+function machine (vm, options = {}) {
+    const session = codeIdeSessionFor(vm), calls = [];
+    let raw = {phase: 'paused', session: {}, capabilities: {steps: ['insn']}, ...options.state};
+    const route = Object.hasOwn(options, 'route') ? options.route : vm.runtime.bwCodeRunRoute;
+    const handle = session.register({target: options.target || 'z80', route,
+        controls: {pause: true, continue: true, stop: true}, read: () => raw,
+        execute: command => {
+            calls.push(command);
+            if (options.execute) return options.execute(command);
+            raw = {...raw, phase: command === 'continue' ? 'running' : command === 'stop' ? 'idle' : 'paused'};
+        }, ...(options.inspect ? {inspect: options.inspect} : {})});
+    return {session, handle, calls, route, set: patch => {raw = {...raw, ...patch}; handle.publish(raw);}};
+}
+
+const key = (name, overrides = {}) => ({key: name, target: {closest: () => true}, prevents: 0,
+    preventDefault () {this.defaultPrevented = true; this.prevents++;}, ...overrides});
+
+test('the actual editor controls its captured route and requires explicit attachment to another machine', async () => {
+    const f = fixture(), {editor} = f;
+    try {
+        const own = machine(editor.props.vm);
+        assert.equal(editor.codeIdeConnected(), true);
+        assert.equal(await editor.codeIdeCommand('step:insn'), true);
+        assert.deepEqual(own.calls, ['step:insn']);
+        const other = machine(editor.props.vm, {route: {}, target: 'other'});
+        assert.equal(editor.codeIdeConnected(), false);
+        assert.equal(await editor.codeIdeCommand('stop'), false);
+        assert.deepEqual(other.calls, []);
+        editor.attachCodeIde();
+        assert.equal(editor.codeIdeConnected(), true);
+        assert.equal(await editor.codeIdeCommand('step:insn'), true);
+        assert.deepEqual(other.calls, ['step:insn']);
+        editor.props.vm.runtime.bwCodeRunRoute = {};
+        assert.equal(editor.codeIdeConnected(), false, 'changing the selected Code route revokes manual attachment');
+        assert.equal(await editor.codeIdeCommand('stop'), false);
+        const replacement = machine(editor.props.vm, {route: {}});
+        assert.equal(editor.codeIdeConnected(), false, 'the replacement does not inherit manual attachment');
+        assert.equal(own.handle.publish({phase: 'error'}), false);
+        assert.equal(editor.state.ideSnapshot.generation, replacement.handle.generation);
+    } finally { f.close(); }
+});
+
+test('manual attachment and inspection cannot cross VM identity even when generations and missing routes coincide', () => {
+    const first = {runtime: {}}, second = {runtime: {}};
+    const f = fixture({vm: first}), {editor} = f;
+    try {
+        const a = machine(first, {route: {}, target: 'first'});
+        editor.attachCodeIde();
+        assert.equal(editor.codeIdeConnected(), true);
+        editor.setState({ideInspection: {registers: {pc: 1}}});
+        const b = machine(second, {route: {}, target: 'second'});
+        assert.equal(a.handle.generation, b.handle.generation, 'exercise the coincident-generation case');
+        editor.props = {...editor.props, vm: second};
+        editor.bindCodeIde();
+        assert.equal(editor.codeIdeConnected(), false, 'manual consent belongs to the old VM');
+        assert.equal(editor.state.ideInspection, null);
+        a.set({phase: 'running'});
+        assert.equal(editor.state.ideSnapshot.target, 'second', 'old VM notifications are unsubscribed');
+        editor.props = {...editor.props, vm: null};
+        editor.bindCodeIde();
+        assert.equal(editor.codeIdeConnected(), false);
+        assert.equal(editor.state.ideInspection, null);
+    } finally { f.close(); }
+});
+
+test('host workers take priority over machine controls and Shift+F5 stops the host owner', async () => {
+    const f = fixture(), {editor} = f;
+    try {
+        const m = machine(editor.props.vm);
+        for (const host of [{crispBasicActive: true}, {codeSessionRunning: true, codeRunLabel: 'Python console'}, {picoSimRunning: true}]) {
+            editor.setState({crispBasicActive: false, codeSessionRunning: false, picoSimRunning: false, ...host});
+            editor._codeSession = host.codeSessionRunning ? {stop () {}} : null;
+            editor._picoSimRequest = host.picoSimRunning ? {} : null;
+            assert.equal(editor.codeIdeConnected(), false);
+            editor.attachCodeIde();
+            assert.equal(editor.state.ideAttachedGeneration, null);
+            assert.equal(await editor.codeIdeCommand('stop'), false);
+            const event = key('F5', {shiftKey: true});
+            editor.onCodeIdeKeyDown(event);
+            assert.equal(event.prevents, 1);
+        }
+        assert.deepEqual(m.calls, []);
+        assert.deepEqual(f.calls, ['stop-basic', 'stop-host', 'stop-host']);
+    } finally { f.close(); }
+});
+
+test('legacy host execution hides unrelated machine controls without advertising a nonexistent Stop owner', () => {
+    const f = fixture({state: {lang: 'javascript', running: true, codeRunLabel: 'Classic JavaScript'}}), {editor} = f;
+    try {
+        const m = machine(editor.props.vm);
+        editor._codeRunRequest = {};
+        assert.equal(editor.codeIdeConnected(), false);
+        const toolbar = editor.renderCodeIde(false);
+        assert.equal(toolbar.props.hostRunLabel, 'Classic JavaScript');
+        assert.equal(toolbar.props.hostCanStop, false);
+        const event = key('F5', {shiftKey: true});
+        editor.onCodeIdeKeyDown(event);
+        assert.equal(event.prevents, 0);
+        assert.deepEqual(m.calls, []);
+        assert.deepEqual(f.calls, []);
+    } finally { f.close(); }
+});
+
+test('late command completion cannot overwrite a newly selected route status', async () => {
+    const f = fixture(), {editor} = f, completion = deferred();
+    try {
+        machine(editor.props.vm, {execute: () => completion.promise});
+        const running = editor.codeIdeCommand('step:insn');
+        editor.props.vm.runtime.bwCodeRunRoute = {};
+        editor.setState({ideError: 'The new route has its own status.'});
+        completion.resolve({accepted: true});
+        await running;
+        assert.equal(editor.state.ideError, 'The new route has its own status.');
+    } finally { f.close(); }
+});
+
+test('inspection uses paused values and drops late results after a host run starts', async () => {
+    const f = fixture(), {editor} = f;
+    try {
+        let next = {registers: {pc: 256}, variables: [{name: 'counter', value: 7}]};
+        const m = machine(editor.props.vm, {inspect: () => next});
+        await editor.inspectCodeIde();
+        assert.deepEqual(editor.state.ideInspection, next);
+        editor.setState({codeSessionRunning: true, codeRunLabel: 'JavaScript console'});
+        assert.equal(editor.renderCodeIde(false).props.inspection, null, 'existing machine values stay hidden behind a host run');
+        editor.setState({codeSessionRunning: false});
+        m.set({phase: 'running'});
+        assert.equal(editor.state.ideInspection, null);
+        await editor.inspectCodeIde();
+        assert.equal(editor.state.ideInspection, null);
+        m.set({phase: 'paused'});
+        const completion = deferred();
+        next = completion.promise;
+        const inspecting = editor.inspectCodeIde();
+        editor.setState({codeSessionRunning: true, codeRunLabel: 'JavaScript console'});
+        completion.resolve({registers: {pc: 257}});
+        await inspecting;
+        assert.equal(editor.state.ideInspection, null, 'a machine result must not appear over the new host owner');
+    } finally { f.close(); }
+});
+
+test('keyboard commands respect editor focus, modifiers, capability and the committed Run route', async () => {
+    const f = fixture(), {editor} = f;
+    try {
+        const m = machine(editor.props.vm, {state: {capabilities: {steps: ['insn']}}});
+        for (const extra of [{defaultPrevented: true}, {repeat: true}, {ctrlKey: true}, {metaKey: true},
+            {altKey: true}, {target: {closest: () => false}}]) {
+            const event = key('F11', extra);
+            editor.onCodeIdeKeyDown(event);
+            assert.equal(event.prevents, 0);
+        }
+        editor.props.isVisible = false;
+        editor.onCodeIdeKeyDown(key('F11'));
+        assert.deepEqual(m.calls, []);
+        editor.props.isVisible = true;
+        const unsupported = key('F11', {shiftKey: true});
+        editor.onCodeIdeKeyDown(unsupported);
+        assert.equal(unsupported.prevents, 0);
+        const instruction = key('F11');
+        editor.onCodeIdeKeyDown(instruction);
+        await flush();
+        assert.equal(instruction.prevents, 1);
+        assert.deepEqual(m.calls, ['step:insn']);
+        const resume = key('F5');
+        editor.onCodeIdeKeyDown(resume);
+        await flush();
+        assert.deepEqual(m.calls, ['step:insn', 'continue']);
+        const unavailable = key('F11');
+        editor.onCodeIdeKeyDown(unavailable);
+        assert.equal(unavailable.prevents, 0);
+        m.handle.release();
+        let runs = 0;
+        editor._committedCodeRun = {language: 'basic', device: null,
+            choice: {id: 'real-run', disabled: false, action: () => runs++}};
+        const run = key('F5');
+        editor.onCodeIdeKeyDown(run);
+        assert.equal(run.prevents, 1);
+        assert.equal(runs, 1);
+        editor._committedCodeRun = {...editor._committedCodeRun, language: 'python'};
+        editor.onCodeIdeKeyDown(key('F5'));
+        assert.equal(runs, 1, 'a stale language selection cannot invoke the committed action');
+        editor._committedCodeRun = {...editor._committedCodeRun, language: 'basic',
+            choice: {...editor._committedCodeRun.choice, explicit: true}};
+        const explicit = key('F5');
+        editor.onCodeIdeKeyDown(explicit);
+        assert.equal(explicit.prevents, 0);
+        assert.equal(runs, 1, 'physical/deployment actions still require their explicit control');
+    } finally { f.close(); }
+});
+
+test('source identity tracks revisions and cannot revive an old highlight after edit-and-revert', () => {
+    const f = fixture(), {editor} = f;
+    try {
+        const initial = editor.ideEditorIdentity();
+        editor.setHighlightedLine(1);
+        assert.equal(editor.state.ideHighlightIdentity, initial);
+        assert.equal(editor.ideEditorIdentity(), initial);
+        editor.setState({ideCursor: {line: 1, column: 2}});
+        assert.equal(editor.ideEditorIdentity(), initial, 'cursor movement is not a source revision');
+        editor.setState({buffers: {basic: 'PRINT 2'}});
+        const edited = editor.ideEditorIdentity();
+        assert.notEqual(edited, initial);
+        editor.setState({buffers: {basic: 'PRINT 1'}});
+        assert.notEqual(editor.ideEditorIdentity(), initial);
+        assert.notEqual(editor.ideEditorIdentity(), editor.state.ideHighlightIdentity);
+        const beforeLanguage = editor.ideEditorIdentity();
+        editor.setState({lang: 'python'});
+        assert.notEqual(editor.ideEditorIdentity(), beforeLanguage);
+        const beforeVm = editor.ideEditorIdentity();
+        editor.props = {...editor.props, vm: {runtime: {}}};
+        assert.notEqual(editor.ideEditorIdentity(), beforeVm);
+    } finally { f.close(); }
+});
+
+test('the real toolbar constructor receives current policy, language, machine and editor callbacks', () => {
+    const f = fixture(), {editor} = f;
+    try {
+        let first = editor.renderCodeIde(false);
+        assert.equal(first.type, Toolbar);
+        assert.equal(first.props.summary.language, 'basic');
+        assert.equal(first.props.editorReady, false);
+        const commands = [];
+        editor.captureCodeIdeEditor({runCommand: command => commands.push(command)});
+        editor.onCodeIdeCursor({line: 3, column: 4, selectedChars: 0, lines: 7});
+        const next = editor.renderCodeIde(true);
+        assert.equal(next.props.summary, first.props.summary, 'cursor changes reuse immutable route metadata');
+        assert.equal(next.props.editorReady, true);
+        assert.equal(next.props.readOnly, true);
+        assert.equal(next.props.cursor.line, 3);
+        next.props.onEditorCommand('find');
+        next.props.onOpenDebugger();
+        assert.deepEqual(commands, ['find']);
+        assert.deepEqual(f.calls, ['open-debugger']);
+        editor.setState({lang: 'pascal'}); editor.device = 'z80';
+        first = editor.renderCodeIde(false);
+        assert.equal(first.props.summary.language, 'pascal');
+        assert.equal(first.props.summary.device, 'z80');
+        assert.deepEqual(first.props.summary, codeIdeRouteSummary('pascal', 'z80', {
+            remoteToolchains: false, remoteImages: false, riscvHosted: false, usbAvailable: false}));
+        editor.trainer = 'cardiac';
+        assert.equal(editor.renderCodeIde(false).props.summary.language, 'cardiac');
+        editor.trainer = null;
+        f.policy.remote = true;
+        assert.notEqual(editor.renderCodeIde(false).props.summary, first.props.summary);
+    } finally { f.close(); }
+});
+
+test('actual unmount cleanup unsubscribes and ignores late cursor/editor callbacks', () => {
+    const f = fixture(), {editor} = f;
+    const m = machine(editor.props.vm);
+    f.close();
+    const state = editor.state;
+    m.set({phase: 'error', message: 'late'});
+    editor.onCodeIdeCursor({line: 99, column: 1, lines: 100, selectedChars: 0});
+    editor.captureCodeIdeEditor({});
+    assert.equal(editor.state, state);
+    assert.equal(editor._unsubscribeCodeIde, null);
+});

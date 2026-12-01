@@ -54,6 +54,8 @@ export function createCodeIdeSession () {
         const controls = raw.controls || record.adapter.controls || {};
         const attached = raw.attached === true || Boolean(raw.session);
         const phase = typeof raw.phase === 'string' ? raw.phase : 'idle';
+        if (phase !== record.phase) record.stateRevision++;
+        record.phase = phase;
         const paused = attached && phase === 'paused';
         const active = attached && ACTIVE_PHASES.has(phase);
         const commands = [];
@@ -99,7 +101,7 @@ export function createCodeIdeSession () {
             if (!adapter || typeof adapter.read !== 'function' || typeof adapter.execute !== 'function') {
                 throw new TypeError('IDE adapter requires read() and execute()');
             }
-            const record = {adapter, generation: ++generation, pending: false};
+            const record = {adapter, generation: ++generation, pending: false, stateRevision: 0, released: false};
             current = record;
             refresh(record);
             return Object.freeze({
@@ -108,24 +110,34 @@ export function createCodeIdeSession () {
                 isCurrent: () => current === record,
                 release () {
                     if (current !== record) return false;
+                    record.released = true;
                     current = null;
-                    notify(idle(++generation));
+                    record.releaseGeneration = ++generation;
+                    notify(idle(generation));
                     return true;
                 }
             });
         },
-        async command (expectedGeneration, command) {
+        async command (expectedGeneration, command, expectedRoute) {
             const record = current;
             if (!record || record.generation !== expectedGeneration) {
                 return refused('stale-session', 'This debug session has been replaced.');
+            }
+            if (expectedRoute !== undefined && record.adapter.route !== expectedRoute) {
+                return refused('wrong-route', 'This debug session belongs to another Code route.');
             }
             if (!refresh(record) || !view.commands.includes(command)) {
                 return refused('unavailable-command', 'This operation is unavailable in the current debug state.');
             }
             record.pending = true;
+            record.stateRevision++;
             refresh(record);
             try {
                 const result = await record.adapter.execute(command);
+                if (!current && record.released && record.releaseGeneration === generation && command === 'stop' &&
+                    result?.accepted === true && result.stopped === true) {
+                    return {accepted: true};
+                }
                 if (current !== record) return refused('stale-session', 'This debug session has been replaced.');
                 if (result?.accepted === false) return result;
                 if (result?.unsupported) return refused('unsupported-command', String(result.unsupported));
@@ -148,11 +160,16 @@ export function createCodeIdeSession () {
             if (!refresh(record) || !view.canInspect) {
                 return refused('inspection-unavailable', 'Pause this session before inspecting it.');
             }
-            const result = await record.adapter.inspect();
-            if (current !== record || !refresh(record) || view.phase !== 'paused') {
-                return refused('stale-inspection', 'The debug session changed while reading its state.');
+            const revision = record.stateRevision;
+            try {
+                const result = await record.adapter.inspect();
+                if (current !== record || !refresh(record) || view.phase !== 'paused' || record.stateRevision !== revision) {
+                    return refused('stale-inspection', 'The debug session changed while reading its state.');
+                }
+                return {accepted: true, value: result};
+            } catch (error) {
+                return refused('inspection-error', String(error?.message || error));
             }
-            return {accepted: true, value: result};
         }
     });
 }

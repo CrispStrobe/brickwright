@@ -6,6 +6,7 @@ import {codeLanguageRoutes, codeProfileLanguages, codeProfileMachines, directCPr
     from './bw-matrix/code-languages.js';
 import {cell} from './bw-matrix/capabilities.js';
 import {asmRouteFor, asmTargetForDevice} from './bw-asm/assemble-route.js';
+import {stcRunFor} from './bw-asm/stc-image.js';
 import {crispBasicSourceTargets} from './crispbasic-compiler.js';
 import {ACK_PLATFORMS, ACK_SOURCE_LANGUAGES, ackAvailableRoutes, ackUsesPackagedCompiler}
     from './bw-lang/ack.js';
@@ -96,7 +97,12 @@ function routeDetails (language, device, route, options) {
     if (language === 'c') {
         const direct = route.id === 'direct-c' ? directCProfile(device, options.remoteToolchains !== false) : null;
         const native = cell('c', device)?.native;
-        return {...details, compiler: ['smallerc', 'shecc'].includes(route.id) ? compiler.wasm : compiler.hosted,
+        // The supported STC request may be intercepted by the opted-in SDCC
+        // WASM compiler. Its execution owner resolves that setting at build
+        // time; a passive route view must not promise a hosted compiler.
+        const host = direct && stcRunFor(direct.target) ? compiler.selected :
+            ['smallerc', 'shecc'].includes(route.id) ? compiler.wasm : compiler.hosted;
+        return {...details, compiler: host,
             output: route.id === 'shecc' ? riscvOutput() : targetOutput(direct?.format || native?.artefact)};
     }
     if (['fe', 'forth', 'tcl'].includes(language) && route.id === 'riscv32') {
