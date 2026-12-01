@@ -58,6 +58,19 @@ export async function downloadGuestWebArtifact ({url, file, size, sha256}, signa
     return new Blob([bytes]);
 }
 
+export async function downloadGuestNativeArtifact (artifactId, {invoke, artifacts, signal}) {
+    signal?.throwIfAborted();
+    if (!artifacts || !Object.hasOwn(artifacts, artifactId)) throw new Error(`Unknown machine media: ${artifactId}`);
+    const {size, sha256} = artifacts[artifactId];
+    const bytes = new Uint8Array(await invoke('download_machine_media', {artifactId}));
+    signal?.throwIfAborted();
+    if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
+        throw new Error(`Download checksum differs for ${artifactId}.`);
+    }
+    signal?.throwIfAborted();
+    return new Blob([bytes]);
+}
+
 export const canDownloadGuest = id => Object.hasOwn(guestDownloads, id);
 export const canDownloadGuestOnWeb = id => canDownloadGuest(id) &&
     guestDownloads[id].every(artifact => Object.hasOwn(guestWebMedia, artifact));
@@ -74,13 +87,7 @@ export async function resolveGuestDownloads (id, localFiles, {invoke, signal, ar
             files[index] = await downloadGuestWebArtifact(guestWebMedia[artifactId], signal);
             continue;
         }
-        const {size, sha256} = artifacts[artifactId];
-        const bytes = new Uint8Array(await invoke('download_machine_media', {artifactId}));
-        signal?.throwIfAborted();
-        if (bytes.length !== size || await sha256Hex(bytes) !== sha256) {
-            throw new Error(`Download checksum differs for ${artifactId}.`);
-        }
-        files[index] = new Blob([bytes]);
+        files[index] = await downloadGuestNativeArtifact(artifactId, {invoke, artifacts, signal});
     }
     return files;
 }
