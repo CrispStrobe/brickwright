@@ -9238,7 +9238,7 @@ ${document.code}` : document.code;
                 return;
             }
             if (example.circuitPath) {
-                const response = await fetch(`examples/${example.circuitPath}`);
+                const response = await fetch(`static/code-examples/${example.circuitPath}`);
                 if (!isCurrent()) return;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
                 const data = await response.json();

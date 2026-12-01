@@ -148,7 +148,7 @@ for (const outcome of ['install', 'supersede']) {
         const Editor = codeDocumentEditorClass(source, codeEditorMethod(source, 'async chooseCodeExample (example, selectedMachine) {'), {
             pickLocale: () => 'en', confirmAsync: async () => true, setProjectTitle: title => ({title}),
             fetch: url => {
-                assert.equal(url, `examples/${example.circuitPath}`);
+                assert.equal(url, 'static/code-examples/stm32f030-pa5-c.json');
                 return pause.promise;
             },
             window: {}
@@ -170,7 +170,7 @@ for (const outcome of ['install', 'supersede']) {
         const selection = editor.chooseCodeExample(example, 'stm32f030');
         await turn();
         if (outcome === 'supersede') editor._codeRunRoute = {};
-        const data = {parts: [{id: 'stm321', kind: 'stm32f030'}], wires: []};
+        const data = JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url)));
         pause.resolve({ok: true, json: async () => data});
         await selection;
         if (outcome === 'supersede') {
