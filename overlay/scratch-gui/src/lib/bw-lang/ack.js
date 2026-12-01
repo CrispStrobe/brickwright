@@ -131,11 +131,15 @@ export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
+// The packaged toolchain has to initialize its virtual filesystem before the first stage.
+const packagedCompileTimeoutMs = 90000;
+
 const loadPackagedCompiler = () => import(/* webpackIgnore: true */ new URL('static/ack-wasm-cpm/ack.mjs',
     globalThis.document?.baseURI || globalThis.location?.href).href);
 
 export async function compileAck (source, route, options = {}) {
-    const {fetcher = globalThis.fetch, url = endpoint, signal, loadCompiler = loadPackagedCompiler, optimize = 1} = options;
+    const {fetcher = globalThis.fetch, url = endpoint, signal, onProgress,
+        loadCompiler = loadPackagedCompiler, optimize = 1} = options;
     const expected = route && (route.exportOnly ?
         ackArtifactExportRoutes(route.lang).find(candidate => candidate.platform === route.platform) :
         ackRouteFor(route.lang, route.device, route.platform));
@@ -150,12 +154,12 @@ export async function compileAck (source, route, options = {}) {
     if (!Object.hasOwn(options, 'url') && ackUsesPackagedCompiler(expected)) {
         const {createCompiler} = await loadCompiler();
         signal?.throwIfAborted();
-        const compiler = createCompiler();
+        const compiler = createCompiler({timeoutMs: packagedCompileTimeoutMs});
         try {
             const entry = `main.${metaFor(expected.lang).suffix}`;
             const output = `program.${expected.compilerSuffix || format}`;
             const result = await compiler.compile({language, files: {[entry]: text}, entrypoints: [entry],
-                output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal});
+                output, optimize, ...(ackWasmSupportsTargets && {target: platform})}, {signal, onProgress});
             const {artifact} = result;
             if (result.language !== language || result.filename !== output ||
                 (ackWasmSupportsTargets && result.target !== platform) ||
