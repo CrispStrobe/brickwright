@@ -130,3 +130,22 @@ Code, run in a worker and offer the produced binary for download.
 The board and CrispBASIC runtime pins still use their previously qualified
 packages. Cowgol's direct application compiler still uses
 `f140190f84062ab074ce036d55dd4f0ba8db9996`.
+
+### Supplier intake gates
+
+- Cowgol #35 adopts its own Z80 assembler for the portable CP/M path.
+  Stage the package from the Cowgol fork with its license and hash inventory.
+  Compile the ten existing Cowgol console lessons on both CP/M profiles,
+  execute the actual .COM files, and verify offline Code Run and Download
+  for each profile before replacing the packaged compiler.
+- CrispBASIC #30 adds compiled structures, scoped error handling and
+  additional control flow. Stage the compiler and runtime from the same
+  upstream revision. Run a structure, error-handler and GOSUB fixture
+  through the in-app compiler. Render a program with text and graphics
+  through the Controller SDL widget and verify cancellation and a retained
+  completed frame before updating the profile pin.
+- bw-board's XT changes move the motherboard into the existing source
+  graph. Update the board package and verify the external BIOS reaches
+  POST, the existing ACK PC/XT boot image runs, and the 8086 DOS route
+  still boots. Exercise machine switch and Stop with a live Controller
+  terminal before replacing the board package.
