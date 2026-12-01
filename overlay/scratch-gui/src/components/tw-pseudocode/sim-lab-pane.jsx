@@ -81,7 +81,8 @@ const modelKey = m => m.id || m.file;
 const TEXT = {
     en: {
         model: 'Model', importHelp: 'Open a model: LDraw (.ldr, .mpd), BrickLink Studio (.io), LEGO Digital Designer (.lxf) or LeoCAD (.lcd)', loading: 'Loading the model and the physics engine…', ready: 'Ready', running: 'Running', paused: 'Paused',
-        failed: 'Could not load the model: {error}', physicsFailed: 'The physics stopped: {error}. Press Reset to start again.', noWebgl: 'This browser cannot show the 3D view ({error}). The simulation still runs.',
+        failed: 'Could not load the model: {error}', saveModelFailed: 'Could not export the model: {error}',
+        physicsFailed: 'The physics stopped: {error}. Press Reset to start again.', noWebgl: 'This browser cannot show the 3D view ({error}). The simulation still runs.',
         connectFailed: 'Could not connect the program to the virtual hub: {error}',
         noProgram: 'No SPIKE program is loaded yet, so nothing tells the motors to turn. Write one in the Code tab and press ⇦ To blocks (or build it with blocks), then press Run — or drive the robot with the arrows below.',
         example: 'Load example program', exampleOffer: 'Choose an example to load its model and program, then press Run.',
@@ -201,7 +202,8 @@ const TEXT = {
     },
     de: {
         model: 'Modell', importHelp: 'Ein Modell öffnen: LDraw (.ldr, .mpd), BrickLink Studio (.io), LEGO Digital Designer (.lxf) oder LeoCAD (.lcd)', loading: 'Modell und Physik-Engine werden geladen…', ready: 'Bereit', running: 'Läuft', paused: 'Pausiert',
-        failed: 'Das Modell konnte nicht geladen werden: {error}', physicsFailed: 'Die Physik ist stehen geblieben: {error}. Mit Zurücksetzen geht es neu los.', noWebgl: 'Dieser Browser kann die 3D-Ansicht nicht zeigen ({error}). Die Simulation läuft trotzdem.',
+        failed: 'Das Modell konnte nicht geladen werden: {error}', saveModelFailed: 'Das Modell konnte nicht exportiert werden: {error}',
+        physicsFailed: 'Die Physik ist stehen geblieben: {error}. Mit Zurücksetzen geht es neu los.', noWebgl: 'Dieser Browser kann die 3D-Ansicht nicht zeigen ({error}). Die Simulation läuft trotzdem.',
         connectFailed: 'Das Programm konnte nicht mit dem virtuellen Hub verbunden werden: {error}',
         noProgram: 'Es ist noch kein SPIKE-Programm geladen, darum dreht sich kein Motor. Schreibe eins im Code-Tab und drücke ⇦ Zu Blöcken (oder baue es aus Blöcken), dann Start — oder fahre den Roboter mit den Pfeilen unten.',
         example: 'Beispielprogramm laden', exampleOffer: 'Wähle ein Beispiel, um Modell und Programm zu laden. Drücke dann Start.',
@@ -709,15 +711,22 @@ class SimLabPane extends React.Component {
         const entry = this.lib.MODELS.find(m => modelKey(m).replace(/\.ldr$/i, '') === spec);
         if (entry?.blocked) return {ok: false, code: 'experimental-blocked', message: entry.intro[this.locale] || entry.intro.en};
         if (this.state.status === 'running') this.apiStop();
-        if (this.editor) {
+        if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
             this.setState({mode: 'simulate', placing: null, selection: []});
         }
-        if (entry) await this.openShipped(modelKey(entry), {preserveProgram: true});
-        else {
-            this.lastText = spec;
-            await this.openText(spec, 'my-model.ldr', null, {preserveProgram: true});
+        if (!entry) this.lastText = spec;
+        const opening = entry ? this.openShipped(modelKey(entry), {preserveProgram: true}) :
+            this.openText(spec, 'my-model.ldr', null, {preserveProgram: true});
+        const {shippedRequest, loadToken} = this;
+        const current = () => !this.disposed && this.shippedRequest === shippedRequest &&
+            (Boolean(entry) || this.loadToken === loadToken);
+        try {
+            await opening;
+        } catch (error) {
+            if (current()) throw error;
         }
+        if (!current()) return {ok: false, code: 'superseded'};
         return {ok: Boolean(this.session), status: this.state.status, issues: this.state.issues.length};
     }
 
@@ -1234,7 +1243,7 @@ class SimLabPane extends React.Component {
         // Mount reads storage itself once the chunk is in.
         if (!this.lib || this.disposed) return;
         if (this.state.status === 'running') this.pause();
-        if (this.editor) {
+        if (this.editor || this.state.mode === 'build') {
             this.teardownEditor();
             this.setState({mode: 'simulate', placing: null, selection: []});
         }
@@ -1278,11 +1287,18 @@ class SimLabPane extends React.Component {
 
     /** Back to simulation: compile what was built. */
     async exitBuild () {
-        const text = this.lib.serializeModel(this.editor.model, {name: 'my-model.ldr', title: MODEL_TITLE, precision: 12});
-        this.lastText = text;
+        const {editor, opened} = this;
+        const {shipped} = this.state;
+        const name = 'my-model.ldr';
+        const text = editor ? this.lib.serializeModel(editor.model, {name, title: MODEL_TITLE, precision: 12}) : null;
         this.teardownEditor();
         this.setState({mode: 'simulate', placing: null, selection: []});
-        await this.openText(text, 'my-model.ldr', null, {measurements: this.measurements});
+        if (editor) {
+            this.lastText = text;
+            await this.openText(text, name, null, {measurements: this.measurements});
+        } else if (opened) {
+            await this.openText(opened.text, opened.name, shipped, {measurements: this.measurements});
+        } else await this.openStored();
     }
 
     /** "Save as…": the model on show (built or simulated) as a .ldr, .mpd or .io file (lib/bw-sim/model/model-file.js). */
@@ -1293,13 +1309,18 @@ class SimLabPane extends React.Component {
         const name = !this.editor && isStorableName(this.state.modelFile) ? this.state.modelFile : 'my-model.ldr';
         // The model's own author line (an imported model's stays: Brickwright would make it one of ours).
         const author = (/^0 Author: (.*?)\r?$/m.exec(this.lastText || '') || [])[1];
-        const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
-        const url = URL.createObjectURL(new Blob([data], {type: mime}));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        try {
+            const {data, filename, mime} = await this.lib.saveModelFile(model, format, {name, title: MODEL_TITLE, ...(author ? {author} : {})});
+            if (this.disposed) return;
+            const url = URL.createObjectURL(new Blob([data], {type: mime}));
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+        } catch (error) {
+            if (!this.disposed) this.setState({message: this.t('saveModelFailed', {error: error.message})});
+        }
     }
 
     /**
@@ -2758,9 +2779,12 @@ class SimLabPane extends React.Component {
      * the editor's (the view and the palette pictures read from that one map), and armed for placing.
      */
     async addCatalogPart (part) {
+        const {editor, editView} = this;
+        const request = this.catalogPartRequest = {};
         // the files join the editor's map before the part joins the catalogue (sim-lab.js addCatalogPart)
         const added = await this.lib.addCatalogPart(part, {into: this.catalogFiles ? this.catalogFiles.files : null});
-        if (this.disposed) return added;
+        if (this.disposed || this.editor !== editor || this.editView !== editView ||
+            this.state.mode !== 'build' || this.catalogPartRequest !== request) return added;
         this.requestThumb(part); // its picture, now that its files are here (a draw before them kept none)
         this.editView?.setTool(part);
         this.setState(s => ({placing: part, recent: this.lib.pushRecent(s.recent, part),
