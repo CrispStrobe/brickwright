@@ -294,15 +294,13 @@ i51 coverage on the new bundle, then Fortran/Occam/Algol cases on qualified
 hosts, then PDP-11 V7, EM22/24/44/EMVM, Linux i386/MIPS/PPC, Minix 68K, legacy
 Mac and VideoCore IV. Use Musashi for the existing verified Linux 68K
 contract. Treat guest media availability, 8051 RAM/serial and Algol data
-models as explicit per-pair constraints. The PDP-11 C, Pascal and Modula-2
-Code routes now use the local RL02 disk and packaged Open SIMH worker. ACK
-BASIC stays download-only until the runtime fix in
-[ACK #97](https://github.com/CrispStrobe/ack/pull/97) is in the multi-target
-Wasm package. Compile `tests/wasm/basic/{hello,integers}.bas` with that
-package at `-O0` and `-O1`, boot each artifact on a fresh copy of the
-pristine image, and check the exact output and exit zero. Add the BASIC
-Code profile and example, regenerate the matrix, and exercise the real
-editor, Controller, Download, Stop and machine switch. See [the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
+models as explicit per-pair constraints. PDP-11 C, Pascal, Modula-2 and ACK
+BASIC run through the local RL02 disk and packaged Open SIMH worker.
+The current compiler includes the merged ACK #97 fix through a verified
+V7 archive overlay. On successor package intake, confirm the V7 library
+includes the fix, remove the overlay, and rerun the four editor-to-Controller
+and two-optimization-level checks. See
+[the V7 qualification](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 The compact `emvm` target has four qualified Scratch stage profiles. Code
 runs integer EM bytecode in a worker and streams output to Controller.

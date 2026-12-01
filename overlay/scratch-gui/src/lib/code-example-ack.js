@@ -159,7 +159,10 @@ VAR value: INTEGER;
 BEGIN
   value := 6;
   WriteString("UNIX V7 "); WriteInt(value * 7, 2); WriteLn
-END Bench.`
+END Bench.`,
+        'ack-basic': `10 LET N%=6
+20 IF N%*7=42 THEN PRINT "UNIX V7 42"
+30 END`
     }
 };
 

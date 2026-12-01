@@ -11,8 +11,8 @@ packaged compiler and passed the format gates. See
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/dcd315fa89833e6e5ff27c50e789e87a4f137667/wasm/targets.json).
-Brickwright has 43 Run pairs, including four generic 8052 routes, three
-PDP-11 UNIX V7 routes and four in-app EMVM routes. Another 31 pairs are
+Brickwright has 44 Run pairs, including four generic 8052 routes, four
+PDP-11 UNIX V7 routes and four in-app EMVM routes. Another 30 pairs are
 download-only, and 74 candidates have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need
@@ -37,7 +37,7 @@ this table means ACK BASIC.
 | `osx386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `osxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `pc86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
-| `pdpv7` | C, Pascal, Modula-2 | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `pdpv7` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `rpi` | — | C, BASIC | Pascal, Modula-2, Fortran, Occam |
 | `stc12` | C, Pascal | — | Modula-2, BASIC, Fortran, Occam |
 | `stc15` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
@@ -52,9 +52,8 @@ Stop, target switching and downloading the firmware. See the
 [8052 build notes](../scripts/patches/emu8052-console.md).
 For PDP-11 V7, Code stages the executable in a fresh copy of the user's
 verified RL02 disk and boots it with the packaged Open SIMH worker. C,
-Pascal and Modula-2 each have a runnable example. ACK BASIC remains
-download-only in the app while the multi-target Wasm compiler awaits
-the [signal-wrapper fix](https://github.com/CrispStrobe/ack/pull/97).
+Pascal, Modula-2 and ACK BASIC each have a runnable example. The packaged
+V7 archive incorporates the merged [signal-wrapper fix](https://github.com/CrispStrobe/ack/pull/97).
 See [PDP-11 instructions and tests](ACK-EXECUTION-QUALIFICATION.md#pdp-11-unix-v7).
 
 EMVM uses the compact integer runtime from ACK main `462a80f53`.

@@ -28,7 +28,7 @@ try {
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
     await selectCodeLanguage(page, '🔧 C');
     await picker.selectOption('pdp11-v7');
-    for (const [index, language] of ['🔧 C', 'Pascal', 'Modula-2'].entries()) {
+    for (const [index, language] of ['🔧 C', 'Pascal', 'Modula-2', 'ACK BAS'].entries()) {
         await selectCodeLanguage(page, language);
         await page.getByTestId('bw-code-examples-trigger').click();
         const examples = page.getByTestId('bw-code-examples-picker');

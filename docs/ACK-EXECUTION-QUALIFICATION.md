@@ -15,7 +15,7 @@ and witnessed guest output.
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
-| `pdpv7` | PDP-11/45 UNIX V7 with Open SIMH and a local RL02 image | C, Pascal, Modula-2 |
+| `pdpv7` | PDP-11/45 UNIX V7 with Open SIMH and a local RL02 image | C, Pascal, Modula-2, ACK BASIC |
 | `mcs51` | Generic 8052, 32 KiB external XDATA, UART output in Controller | C, Pascal, Modula-2, integer ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
@@ -43,7 +43,7 @@ UART patch and execution scope.
 
 ## PDP-11 UNIX V7
 
-Select **PDP-11 UNIX V7**, then **C**, **Pascal** or **Modula-2** and open
+Select **PDP-11 UNIX V7**, then **C**, **Pascal**, **Modula-2** or **ACK BASIC** and open
 **Print 42 on UNIX V7** from Examples. The first Run asks for
 `unix_v7_rl.dsk`. Review the license in the
 [SIMH UNIX V7 kit](https://simh.trailing-edge.com/kits/uv7swre.zip) and extract
@@ -59,26 +59,26 @@ deadline. Stop or changing routes releases the guest worker. The machine
 profile also downloads `ack-pdpv7.out`; Scratch stage offers the wider
 artifact export including ACK BASIC.
 
-The current app compiler carries the older PDP-11 signal wrapper. When V7
-rejects a signal registration during BASIC startup, the wrapper returns
-with an extra stack word. The bad return lands outside the program text.
-The supplier fixtures reported exit 132, and a fresh disposable image
-reproduced the fault with exit 139. Native SIMH instruction history showed
-a failed `signal` syscall followed by the bad return.
-[ACK PR #97](https://github.com/CrispStrobe/ack/pull/97) restores the old
-handler and unwinds the stack. The rebuilt native ACK compiler's C
-regression fixture and BASIC greeting and arithmetic fixtures all passed
-under the pinned Open SIMH Wasm engine at `-O0` and `-O1`. Enable BASIC
-Run once the fix is in the multi-target Wasm package and the Code example
-passes the same editor-to-Controller test.
+The old V7 runtime returned with an extra stack word when UNIX rejected
+a signal registration during BASIC startup. The merged fix restores the
+handler and unwinds the stack. Brickwright applies it to the pinned
+multi-target Wasm compiler by replacing only `signal.o` and rebuilding
+the symbol index in the V7 `libsys.a`. The package manifest records the
+original compiler revision and the merged runtime revision
+`ce8e09ba702ae85148672a33f5cfcd11bcd6cf65`.
+The [intake script](../scripts/package-ack-pdp11-runtime.py) verifies the
+source, object and base filesystem hashes and compares every archive member.
+Retire this overlay when the reconciled multi-target package ships the fix.
+[ACK PR #97](https://github.com/CrispStrobe/ack/pull/97)
 
 ```sh
 BW_PDP11_V7_DISK=/absolute/path/unix_v7_rl.dsk node --test test/ack-pdp11.test.mjs
 node scripts/verify-code-ack-pdp11.mjs http://localhost:8601/ /absolute/path/unix_v7_rl.dsk
 ```
 
-Unit tests compile and boot all three Code examples at both optimization
-levels from the pristine disk and check its hash after execution. The
+Unit tests compile and boot all four Code examples at both optimization
+levels from the pristine disk and check its hash after execution. The BASIC
+arithmetic control also runs at both optimization levels. The
 browser script checks the selector, examples, Controller, downloads,
 incorrect media, Stop, route switching and local-only compilation.
 
@@ -126,7 +126,6 @@ The table below gives the remaining runtime requirements.
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
-| `pdpv7` (ACK BASIC) | Adopt the signal fix from ACK #97 in the multi-target Wasm package, then qualify hello and arithmetic at both optimization levels and through Code. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
 ## Repeat the checks

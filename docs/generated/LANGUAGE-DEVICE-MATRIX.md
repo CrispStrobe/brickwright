@@ -95,6 +95,7 @@ question from whether the row agrees with the code.
 | ACK C | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
 | ACK Pascal | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
 | ACK Modula-2 | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
+| ACK BASIC | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler · Local UNIX V7 RL02 disk (unix_v7_rl.dsk) |
 | ACK C | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |
 | ACK C | None / In-app | STC12C5A60S2 (limited RAM) | Packaged ACK WASM compiler |
 | ACK Pascal | STC12C5A60S2 (limited RAM) | 8051 firmware | Packaged ACK WASM compiler |

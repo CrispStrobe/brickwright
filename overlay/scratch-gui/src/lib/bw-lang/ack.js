@@ -29,7 +29,7 @@ export const ACK_PLATFORMS = Object.freeze({
     mcs51: {device: ACK_8052_DEVICE, label: ACK_8052_LABEL, format: 'ihx',
         execution: 'Standard 8052 UART console', requiresMachine: true},
     pdpv7: {device: PDP11_DEVICE, label: PDP11_LABEL, format: 'out', maxBytes: PDP11_PROGRAM_MAX_BYTES,
-        languages: ['c', 'pascal', 'modula2'], execution: 'Open SIMH · RL02 guest console',
+        languages: ['c', 'pascal', 'modula2', 'basic'], execution: 'Open SIMH · RL02 guest console',
         media: 'Local UNIX V7 RL02 disk (unix_v7_rl.dsk)', requiresMachine: true},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
     stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),

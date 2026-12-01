@@ -1,4 +1,11 @@
 {
+  "brickwrightV7SignalOverlay": {
+    "baseArchiveSha256": "5779e5770b4ce2ef2b1227be2d9ddcf9395ba49265b92aba9098dff0d38042b6",
+    "baseFilesystemSha256": "4a397df968efddaa7be2dcfd1aa65175ec6e3035c3e788883c5c8328d56c5094",
+    "objectSha256": "58630d815daaaf678e47d02d4b146f5b9a26666e3200bf32ec8ea028c520c674",
+    "revision": "ce8e09ba702ae85148672a33f5cfcd11bcd6cf65",
+    "sourceSha256": "3a352d60d1afc5b793fa78f1375e4cdb2cac42be186aa9a5cce3f159a164c711"
+  },
   "capabilities": {
     "defaultTarget": "cpm",
     "languages": [
@@ -723,9 +730,9 @@
       "sha256": "d574cf6ab21fc0ffa592b0af43e075ecc84372a569b4511b8d17f4ac21946ee3"
     },
     {
-      "bytes": 16590820,
+      "bytes": 16590848,
       "path": "filesystem.json",
-      "sha256": "4a397df968efddaa7be2dcfd1aa65175ec6e3035c3e788883c5c8328d56c5094"
+      "sha256": "5810493f5dfdcc99688850b21e711d2cec01329d8d957604a9730bc26fb6f1f5"
     },
     {
       "bytes": 3648,
@@ -3330,10 +3337,9 @@
       "sha256": "0bde04d8a617bbf5a76e618df33236c99b0d5004dda232fe38b0dc3605af9f55"
     },
     {
-      "bytes": 25486,
-      "nativeSha256": "bfe7570eff8d685c75459513a70c6bf099a1722aa8c1fc6b6cc14e47c83188b1",
+      "bytes": 25507,
       "path": "/ack/share/ack/pdpv7/libsys.a",
-      "sha256": "5779e5770b4ce2ef2b1227be2d9ddcf9395ba49265b92aba9098dff0d38042b6"
+      "sha256": "0ad74068e57864ef07afdbc0e059e33840745668230c01c8c1a590aa1104451a"
     },
     {
       "bytes": 721,

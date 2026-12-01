@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -13,7 +14,8 @@ import {runV7} from '../overlay/scratch-gui/static/pdp11/v7.mjs';
 
 const directory = new URL('../overlay/scratch-gui/static/pdp11/', import.meta.url);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const languages = ['c', 'pascal', 'modula2'];
+const languages = ['c', 'pascal', 'modula2', 'ack-basic'];
+const loadCompiler = async () => ({createCompiler: () => createCompiler({timeoutMs: 120000})});
 
 test('PDP-11 assets and notices match the pinned Open SIMH manifest', async () => {
     const manifest = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'));
@@ -26,7 +28,12 @@ test('PDP-11 assets and notices match the pinned Open SIMH manifest', async () =
     }
 });
 
-test('V7 is an explicit machine route for C, Pascal, and Modula-2 with a BASIC download', () => {
+test('the bundled ACK runtime contains the merged V7 signal object', () => {
+    const script = new URL('../scripts/package-ack-pdp11-runtime.py', import.meta.url);
+    execFileSync('python3', [decodeURIComponent(script.pathname), '--check']);
+});
+
+test('V7 has four explicit machine routes and Scratch-stage downloads', () => {
     for (const lang of languages) {
         const route = ackRouteFor(lang, PDP11_DEVICE, 'pdpv7');
         assert.equal(route.format, 'out');
@@ -36,8 +43,6 @@ test('V7 is an explicit machine route for C, Pascal, and Modula-2 with a BASIC d
         assert.ok(ackArtifactExportRoutes(lang).some(candidate => candidate.platform === 'pdpv7'));
         assert.equal(examples.filter(example => example.language === lang && example.machine === PDP11_DEVICE).length, 1);
     }
-    assert.equal(ackRouteFor('ack-basic', PDP11_DEVICE, 'pdpv7'), null);
-    assert.ok(ackArtifactExportRoutes('ack-basic').some(route => route.platform === 'pdpv7'));
 });
 
 test('V7 loader rejects incorrect media and staging rejects executable overflow', async () => {
@@ -54,7 +59,7 @@ for (const lang of languages) {
             const {source} = examples.find(example => example.language === lang && example.machine === PDP11_DEVICE);
             for (const optimize of [0, 1]) {
                 const artifact = await compileAck(source, ackRouteFor(lang, PDP11_DEVICE, 'pdpv7'), {
-                    loadCompiler: async () => ({createCompiler}), optimize
+                    loadCompiler, optimize
                 });
                 assert.ok(artifact.length > 10 * 512, 'Fixture must use indirect data blocks');
                 assert.deepEqual(await runV7(stagePdp11Program(disk, artifact), 'bwrun'), {
@@ -64,3 +69,24 @@ for (const lang of languages) {
             assert.equal(sha256(disk), PDP11_IMAGE_SHA256);
         });
 }
+
+test('V7 BASIC arithmetic executes at both optimization levels with the packaged signal fix',
+    {skip: !diskPath && 'Set BW_PDP11_V7_DISK to the original unix_v7_rl.dsk'}, async () => {
+        const disk = await readPdp11Disk(new Blob([await readFile(diskPath)]));
+        const source = `10 LET S%=0
+20 LET I%=1
+30 LET S%=S%+I%*I%
+40 LET I%=I%+1
+50 IF I%<=5 THEN 30
+60 PRINT "BASIC sum="; S%
+70 END
+`;
+        for (const optimize of [0, 1]) {
+            const artifact = await compileAck(source, ackRouteFor('ack-basic', PDP11_DEVICE, 'pdpv7'),
+                {loadCompiler, optimize});
+            assert.deepEqual(await runV7(stagePdp11Program(disk, artifact), 'bwrun'), {
+                stdout: 'BASIC sum= 55 \n', exitCode: 0
+            });
+        }
+        assert.equal(sha256(disk), PDP11_IMAGE_SHA256);
+    });
