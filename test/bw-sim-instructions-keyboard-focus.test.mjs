@@ -23,19 +23,21 @@ const Panel=module.exports.default;
 const flush=fn=>act(async()=>{fn?.();await Promise.resolve();await Promise.resolve();});
 const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return{promise,resolve,reject};};
 
-async function mount(status='ready') {
+async function mount(status='ready', options={}) {
  const launcher=document.createElement('button');launcher.textContent='Building instructions';document.body.appendChild(launcher);launcher.focus();
  const container=document.createElement('div');document.body.appendChild(container);
- const drawing=deferred(),canvas=document.createElement('canvas');let closes=0;
+ const drawing=deferred(),canvas=document.createElement('canvas'),shown=[];let closes=0;
  const lib={CATALOG:{},buildSteps:()=>({source:'meta',groups:[],steps:[0,1].map(()=>({parts:[],attach:[]}))}),
- fetchModelDrawing:()=>drawing.promise,parseLDConfig:()=>({}),createInstructionsView:()=>({canvas,resize(){},show(){},dispose(){}}),
- createPartThumbnails:()=>null,partsList:()=>[]};
- await flush(()=>{ReactDOM.render(React.createElement(Panel,{lib,model:{parts:[]},locale:'en',onClose:()=>{closes++;}}),container);});
+ fetchModelDrawing:()=>drawing.promise,parseLDConfig:()=>({}),createInstructionsView:()=>({canvas,resize(){},show(page){shown.push(page);},dispose(){}}),
+ createPartThumbnails:()=>null,partsList:()=>[],...options};
+ const model={parts:[]},onClose=()=>{closes++;};
+ const render=locale=>flush(()=>{ReactDOM.render(React.createElement(Panel,{lib,model,locale,onClose}),container);});
+ await render('en');
  if(status==='ready')await flush(()=>drawing.resolve({read:()=>''}));
  if(status==='failed')await flush(()=>drawing.reject(Error('drawing failed')));
  const byId=id=>container.querySelector(`[data-testid="bw-sim-instructions${id?'-'+id:''}"]`);
- const key=(key,shiftKey=false)=>{const event=new window.KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true});document.activeElement.dispatchEvent(event);return event;};
- return{container,launcher,byId,key,get closes(){return closes;},close:()=>flush(()=>{ReactDOM.unmountComponentAtNode(container);container.remove();}),cleanup:()=>launcher.remove()};
+ const key=(key,shiftKey=false,options={})=>{const event=new window.KeyboardEvent('keydown',{key,shiftKey,bubbles:true,cancelable:true,...options});document.activeElement.dispatchEvent(event);return event;};
+ return{container,launcher,byId,key,render,canvas,shown,get closes(){return closes;},close:()=>flush(()=>{ReactDOM.unmountComponentAtNode(container);container.remove();}),cleanup:()=>launcher.remove()};
 }
 
 test('dialog receives initial focus and Tab wraps enabled controls in both directions',async()=>{
@@ -102,4 +104,75 @@ test('a different focused window keeps its focus on Tab and when the modal close
   assert.equal(v.key('Tab').defaultPrevented,false);assert.equal(document.activeElement,v.byId(''));
   await v.close();assert.equal(focused,0,'closing must not focus the launcher behind a print window');
  }finally{document.hasFocus=hasFocus;v.cleanup();}
+});
+
+test('rapid page turns accumulate inside one React batch and paint the committed step', async () => {
+    const v = await mount();
+    try {
+        await flush(() => ReactDOM.unstable_batchedUpdates(() => {
+            Simulate.click(v.byId('next'));
+            v.key('ArrowRight');
+        }));
+        assert.equal(v.byId('').getAttribute('data-page'), '2');
+        assert.deepEqual(v.shown, [0]);
+        await flush(() => ReactDOM.unstable_batchedUpdates(() => {
+            v.key('ArrowLeft');
+            v.key('ArrowRight');
+            v.key('ArrowLeft');
+        }));
+        assert.equal(v.byId('').getAttribute('data-page'), '1');
+        assert.deepEqual(v.shown, [0, 1]);
+    } finally { await v.close(); v.cleanup(); }
+});
+
+test('instructions leave other controls and modified shortcuts alone', async () => {
+    const v = await mount();
+    try {
+        v.launcher.focus();
+        for (const key of ['Home', 'End', 'ArrowRight', 'Escape']) {
+            assert.equal(v.key(key).defaultPrevented, false);
+        }
+        v.byId('').focus();
+        assert.equal(v.key('ArrowRight', false, {altKey: true}).defaultPrevented, false);
+        assert.equal(v.key('End', false, {ctrlKey: true}).defaultPrevented, false);
+        assert.equal(v.closes, 0);
+        assert.equal(v.byId('').getAttribute('data-page'), '0');
+    } finally { await v.close(); v.cleanup(); }
+});
+
+test('closing an older dialog preserves the replacement dialog and its keyboard shortcuts', async () => {
+    const old = await mount();
+    const next = await mount();
+    try {
+        const api = window.__bwSimLabInstructions;
+        await old.close();
+        assert.equal(window.__bwSimLabInstructions, api);
+        await flush(() => next.key('ArrowRight'));
+        assert.equal(api.page, 1);
+    } finally { old.cleanup(); await next.close(); next.cleanup(); }
+    assert.equal(window.__bwSimLabInstructions, undefined);
+});
+
+test('building steps and the parts list work when the thumbnail renderer fails', async () => {
+    const v = await mount('ready', {
+        createPartThumbnails() { throw new Error('thumbnail renderer unavailable'); },
+        partsList: () => [{part: 'pin.dat', color: 0, count: 2, name: {en: 'Pin'}}]
+    });
+    try {
+        assert.equal(v.byId('').getAttribute('data-status'), 'ready');
+        assert.deepEqual(v.shown, [0]);
+        await flush(() => v.key('End'));
+        assert.match(v.byId('').textContent, /Pin/);
+    } finally { await v.close(); v.cleanup(); }
+});
+
+test('language changes update visible controls and canvas accessibility without turning the page', async () => {
+    const v = await mount();
+    try {
+        await flush(() => v.key('ArrowRight'));
+        await v.render('de');
+        assert.equal(v.byId('close').textContent, INSTRUCTIONS_TEXT.de.close);
+        assert.equal(v.canvas.getAttribute('aria-label'), INSTRUCTIONS_TEXT.de.canvasLabel.replace('{n}', '2').replace('{total}', '2'));
+        assert.deepEqual(v.shown, [0, 1]);
+    } finally { await v.close(); v.cleanup(); }
 });

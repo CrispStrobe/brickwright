@@ -27,7 +27,6 @@ const THUMB_CSS_PX = 52;
 class SimLabInstructions extends React.Component {
     constructor (props) {
         super(props);
-        this.text = INSTRUCTIONS_TEXT[props.locale] || INSTRUCTIONS_TEXT.en;
         this.state = {status: 'loading', page: 0, message: '', printing: false};
         this.box = React.createRef();
         this.dialog = React.createRef();
@@ -38,9 +37,13 @@ class SimLabInstructions extends React.Component {
         this.thumbs = null;
     }
 
+    get text () {
+        return INSTRUCTIONS_TEXT[this.props.locale] || INSTRUCTIONS_TEXT.en;
+    }
+
     async componentDidMount () {
         const pane = this;
-        window.__bwSimLabInstructions = {
+        this.instructionsApi = {
             get status () { return pane.state.status; },
             get page () { return pane.state.page; },
             get steps () { return pane.plan ? pane.plan.steps.length : 0; },
@@ -48,6 +51,7 @@ class SimLabInstructions extends React.Component {
             get stats () { return pane.view ? pane.view.stats() : null; },
             get printing () { return pane.state.printing; }
         };
+        window.__bwSimLabInstructions = this.instructionsApi;
         // Capture: the pages take ← → and Esc before the Scratch stage hears them as key presses.
         window.addEventListener('keydown', this.onKey, true);
         window.addEventListener('resize', this.onResize);
@@ -66,13 +70,30 @@ class SimLabInstructions extends React.Component {
             if (this.disposed) return;
             const colors = parseLDConfig(read('ldconfig.ldr'));
             this.view = createInstructionsView({container: this.box.current, model, plan: this.plan, read, colors, catalog: CATALOG});
-            // Callout pictures: null without WebGL (the callout then shows names).
-            this.thumbs = createPartThumbnails({read, colors, color: DEFAULT_COLOR});
+            try {
+                // Callout pictures are optional when a preview renderer is unavailable.
+                this.thumbs = createPartThumbnails({read, colors, color: DEFAULT_COLOR});
+            } catch {
+                this.thumbs = null;
+            }
         } catch (error) {
             if (!this.disposed) this.setState({status: 'failed', message: fill(this.text.failed, {error: error.message})});
             return;
         }
-        this.setState({status: 'ready'}, () => this.showPage(0));
+        this.setState({status: 'ready'});
+    }
+
+    componentDidUpdate (previousProps, previousState) {
+        const {page, status} = this.state;
+        if (status !== 'ready' || !this.view || page >= this.plan.steps.length) return;
+        const drawingChanged = page !== previousState.page || status !== previousState.status;
+        if (drawingChanged) {
+            this.view.resize();
+            this.view.show(page);
+        }
+        if (drawingChanged || previousProps.locale !== this.props.locale) {
+            this.view.canvas.setAttribute('aria-label', fill(this.text.canvasLabel, {n: page + 1, total: this.plan.steps.length}));
+        }
     }
 
     componentWillUnmount () {
@@ -88,7 +109,7 @@ class SimLabInstructions extends React.Component {
         if (this.thumbs) { try { this.thumbs.dispose(); } catch { /* as above */ } }
         this.view = null;
         this.thumbs = null;
-        delete window.__bwSimLabInstructions;
+        if (window.__bwSimLabInstructions === this.instructionsApi) delete window.__bwSimLabInstructions;
     }
 
     /** Pages: one per step, then the parts list. */
@@ -98,20 +119,16 @@ class SimLabInstructions extends React.Component {
 
     showPage (page) {
         const last = this.pageCount() - 1;
-        const next = Math.max(0, Math.min(last, page));
-        this.setState({page: next}, () => {
-            if (this.view && next < this.plan.steps.length) {
-                this.view.resize();
-                this.view.show(next);
-                this.view.canvas.setAttribute('aria-label', fill(this.text.canvasLabel, {n: next + 1, total: this.plan.steps.length}));
-            }
-        });
+        this.setState(state => ({
+            page: Math.max(0, Math.min(last, typeof page === 'function' ? page(state.page) : page))
+        }));
     }
 
     onKey (event) {
+        if (window.__bwSimLabInstructions !== this.instructionsApi || document.hasFocus?.() === false) return;
+        const dialog = this.dialog.current;
+        if (!dialog || event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.key === 'Tab') {
-            const dialog = this.dialog.current;
-            if (!dialog || document.hasFocus?.() === false) return;
             const controls = [...dialog.querySelectorAll('button:not(:disabled)')];
             const first = controls[0], last = controls[controls.length - 1];
             const outsideControls = !controls.includes(document.activeElement);
@@ -123,12 +140,16 @@ class SimLabInstructions extends React.Component {
             }
             return;
         }
+        if (!dialog.contains(document.activeElement)) return;
         const turn = {ArrowRight: 1, ArrowLeft: -1}[event.key];
         if (event.key !== 'Escape' && event.key !== 'Home' && event.key !== 'End' && !turn) return;
         event.preventDefault();
         event.stopPropagation();
         if (event.key === 'Escape') this.props.onClose();
-        else if (this.state.status === 'ready') this.showPage(event.key === 'Home' ? 0 : event.key === 'End' ? this.pageCount() - 1 : this.state.page + turn);
+        else if (this.state.status === 'ready') {
+            if (turn) this.showPage(page => page + turn);
+            else this.showPage(event.key === 'Home' ? 0 : this.pageCount() - 1);
+        }
     }
 
     onResize () {
@@ -289,12 +310,12 @@ class SimLabInstructions extends React.Component {
                     </div>
                     <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
                         <button type="button" style={button} data-testid="bw-sim-instructions-prev"
-                            disabled={status !== 'ready' || page === 0} onClick={() => this.showPage(page - 1)}>◀ {T.previous}</button>
+                            disabled={status !== 'ready' || page === 0} onClick={() => this.showPage(current => current - 1)}>◀ {T.previous}</button>
                         <span role="status" data-testid="bw-sim-instructions-counter" style={{fontSize: 18, fontWeight: 700, minWidth: 90, textAlign: 'center'}}>
                             {status === 'ready' ? counter : ''}
                         </span>
                         <button type="button" style={button} data-testid="bw-sim-instructions-next"
-                            disabled={status !== 'ready' || page >= steps.length} onClick={() => this.showPage(page + 1)}>{T.next} ▶</button>
+                            disabled={status !== 'ready' || page >= steps.length} onClick={() => this.showPage(current => current + 1)}>{T.next} ▶</button>
                         <span style={{fontSize: 12, color: '#475569', flex: '1 1 auto'}}>{T.keys}</span>
                         <button type="button" style={button} data-testid="bw-sim-instructions-print" title={T.printHelp}
                             disabled={status !== 'ready' || printing} onClick={() => this.printAll()}>

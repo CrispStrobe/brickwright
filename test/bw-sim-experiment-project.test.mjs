@@ -81,6 +81,17 @@ test('actual project-load hook clears previous histories even when a vanilla pro
         assert.deepEqual(p.measurementRecording.snapshot().runs, []);
     }
 });
+test('switching projects dismisses the previous model’s building instructions before restoring', async () => {
+    for (const outcome of ['loaded', 'legacy']) {
+        const p = pane();
+        p.state.instructions = p.session.model;
+        p.openStored = async () => { assert.equal(p.state.instructions, null); };
+        await p.onBundleLoaded({detail: {outcome: 'failed'}});
+        assert.equal(p.state.instructions, p.session.model);
+        await p.onBundleLoaded({detail: {outcome}});
+        assert.equal(p.state.instructions, null);
+    }
+});
 test('actual stored-open hook forwards admitted history and legacy projects open without it', async () => browser(async values => {
     const p = pane(); const record = p.currentRecord();
     values.set(SIM_LAB_STORAGE_KEY, JSON.stringify(record));
