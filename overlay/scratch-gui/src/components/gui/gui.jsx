@@ -589,6 +589,7 @@ const GUIComponent = props => {
     const controllerPanel = controllerPanelRef.current;
     const [machineConsole, setMachineConsole] = React.useState(null);
     const [machineTerminal, setMachineTerminal] = React.useState(null);
+    const [codeDisplay, setCodeDisplay] = React.useState(null);
     const [aceKimMachine, setAceKimMachine] = React.useState(null);
     const ownedControllerSession = React.useRef(null);
     React.useEffect(() => {
@@ -820,6 +821,7 @@ const GUIComponent = props => {
                 : (typeof p.name === 'string' ? {name: p.name, type: 'simplevga'} : null);
             if (!videoFn || !widget) return;
             stop();                                 // replace any prior machine mirror
+            setCodeDisplay(null);
             mirror = createMachineVideoMirror({panel: controllerPanel, videoFn, widget, transient: p.transient});
             mirror.start();
             setMachineConsole({widget: mirror.widget, keyboardSet: p.keyboardSet,
@@ -844,6 +846,7 @@ const GUIComponent = props => {
         const onTrainerSelected = ({detail}) => {
             if (!['cp1', 'cardiac', 'kim1'].includes(detail?.kind)) return;
             setMachineTerminal(null);
+            setCodeDisplay(null);
             stop();
             stopKbd();
             stopAudio();
@@ -854,6 +857,7 @@ const GUIComponent = props => {
         // Imperative API so a run path need not know the event names.
         window.bwMirrorMachineVideo = payload => start(payload);
         window.bwMirrorMachineTerminal = (session, focus) => {
+            if (session) setCodeDisplay(null);
             setMachineTerminal(session);
             if (focus) {
                 controllerPanel.setMode('play');
@@ -861,6 +865,19 @@ const GUIComponent = props => {
                     {detail: {key: 'bw-debug-dock', value: 'controller'}}));
             }
             return () => setMachineTerminal(active => active === session ? null : active);
+        };
+        window.bwMountCodeDisplay = display => {
+            stop();
+            setMachineTerminal(null);
+            const owner = {};
+            setCodeDisplay({...display, owner});
+            controllerPanel.setMode('play');
+            window.dispatchEvent(new CustomEvent('bw-settings-change',
+                {detail: {key: 'bw-debug-dock', value: 'controller'}}));
+            return {
+                update: patch => setCodeDisplay(active => active?.owner === owner ? {...active, ...patch} : active),
+                close: () => setCodeDisplay(active => active?.owner === owner ? null : active)
+            };
         };
         window.bwStopMachineVideo = () => stop();
         // "Run this machine config": resolve its media and boot it via the
@@ -878,6 +895,8 @@ const GUIComponent = props => {
             window.removeEventListener('bw-machine-video-stop', onStop);
             if (window.bwMirrorMachineVideo) delete window.bwMirrorMachineVideo;
             delete window.bwMirrorMachineTerminal;
+            delete window.bwMountCodeDisplay;
+            setCodeDisplay(null);
             setMachineTerminal(null);
             if (window.bwStopMachineVideo) delete window.bwStopMachineVideo;
             if (window.bwRunMachine) delete window.bwRunMachine;
@@ -1620,6 +1639,7 @@ const GUIComponent = props => {
                                             vm={vm}
                                             machineConsole={machineConsole}
                                             machineTerminal={machineTerminal}
+                                            codeDisplay={codeDisplay}
                                             aceKimMachine={aceKimMachine}
                                             sendBasicLine={vm?.runtime?.bwBasicSerial}
                                             cp1WidgetSlot={cp1Attached ? setCp1ControllerSlot : undefined}
