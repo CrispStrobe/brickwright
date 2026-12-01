@@ -1686,24 +1686,27 @@ class CircuitTab extends React.Component {
             window.dispatchEvent(new CustomEvent('bw-cardiac-selected'));
             return;
         }
-        if (window.__bwMachineExtracted?.kind !== 'cardiac') return;
-        this._cardiacAttachedBoard = null;
-        setCardiacWorkspaceActive(localStorage, false);
-        delete window.__bwMachineExtracted;
+        const active = window.__bwMachineExtracted?.kind === 'cardiac';
         const runtime = this.props.vm?.runtime;
-        if (runtime?.bwDeviceCore === 'cardiac') runtime.bwDeviceCore = this._cardiacNormalCore;
-        this._cardiacNormalCore = undefined;
         const panel = runtime?.controllerPanel;
         const faces = panel?.getWidgets().filter(isCardiacFace) || [];
+        if (!active && !faces.length && runtime?.bwDeviceCore !== 'cardiac') return;
+        this._cardiacAttachedBoard = null;
+        setCardiacWorkspaceActive(localStorage, false);
+        if (active) delete window.__bwMachineExtracted;
+        if (runtime?.bwDeviceCore === 'cardiac') runtime.bwDeviceCore = this._cardiacNormalCore;
+        this._cardiacNormalCore = undefined;
         for (const widget of faces) panel.removeWidget(widget.name);
         if (faces.length) window.dispatchEvent(new CustomEvent('bw-controller-changed', {
             detail: {data: serializeControllerPanel(panel)}
         }));
-        if (this.state.debugDock === 'controller') window.dispatchEvent(new CustomEvent('bw-settings-change', {
-            detail: {key: 'bw-debug-dock', value: this._cardiacNormalDock || 'top'}
-        }));
+        if (this.state.debugDock === 'controller' && (active || (faces.length && !panel.getWidgets().length))) {
+            window.dispatchEvent(new CustomEvent('bw-settings-change', {
+                detail: {key: 'bw-debug-dock', value: this._cardiacNormalDock || 'top'}
+            }));
+        }
         this._cardiacNormalDock = null;
-        this.setState({machineBooted: false});
+        if (active) this.setState({machineBooted: false});
         window.dispatchEvent(new CustomEvent('bw-cardiac-detached'));
     };
 
