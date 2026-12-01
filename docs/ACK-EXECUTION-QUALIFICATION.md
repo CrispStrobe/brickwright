@@ -43,6 +43,24 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | `pdpv7` | A PDP-11 UNIX V7 guest. |
 | `rpi` | A VideoCore IV runner. Brickwright's Raspberry Pi Pico engine simulates RP2040. |
 
+## Stage a released compiler package
+
+ACK's **Brickwright ACK Wasm package** workflow builds the compiler with its
+pinned SDK and verifies four CP/M source languages offline before publishing.
+The prerelease tag is `brickwright-wasm-<full ACK revision>`. Download
+`ack-wasm.zip`, `manifest.json`, `build-receipt.json`, and `SHA256SUMS`
+from that release into one directory.
+
+```sh
+node scripts/package-ack-wasm.mjs --stage-release /path/to/release FULL_ACK_REVISION
+node scripts/package-ack-wasm.mjs --check
+```
+
+Staging checks the receipt, source revision, archive inventory, and each
+file's SHA-256 before replacing the packaged compiler and its generated
+profile registry. Re-run the guest execution checks below before adopting
+a new supplier revision.
+
 ## Repeat the checks
 
 Set `BW_ACK_FREEDOS_MEDIA` to a directory containing the pinned
