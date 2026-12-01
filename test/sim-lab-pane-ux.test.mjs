@@ -53,7 +53,7 @@ test('English close label and native focusable close control', () => {
         assert.equal(document.activeElement, close); assert.equal(close.tabIndex, 0); assert.equal(close.getAttribute('aria-label'), 'Close: Notes about this model');
     } finally {v.close();}
 });
-test('the Robot Lab gallery appends cards without losing focus and resets scrolling on filter changes', async () => {
+for (const withObserver of [true, false]) test(`the Robot Lab gallery appends cards and resets filters ${withObserver ? 'with' : 'without'} an observer`, async () => {
     const models = Array.from({length: 26}, (_, index) => ({
         id: `model-${index}`,
         title: {en: index === 0 ? 'Alpha' : index === 25 ? 'Beta' : `Alpha Beta ${index}`}
@@ -71,24 +71,37 @@ test('the Robot Lab gallery appends cards without losing focus and resets scroll
     document.body.appendChild(box);
     const previousObserver = globalThis.IntersectionObserver;
     let observe;
-    globalThis.IntersectionObserver = class {
+    globalThis.IntersectionObserver = withObserver ? class {
         constructor(callback) { observe = callback; }
         observe() {}
         disconnect() {}
-    };
+    } : undefined;
     try {
         await act(async () => {
             ReactDOM.render(React.createElement(Gallery, {models, locale: 'en', onChoose() {}, onLesson() {}, onClose() {}}), box);
         });
         const scroll = box.querySelector('[data-testid="bw-sim-example-scroll"]');
         const cards = () => [...scroll.querySelectorAll('article')];
+        Object.defineProperties(scroll, {
+            clientHeight: {value: 300},
+            scrollHeight: {get: () => cards().length * 100}
+        });
+        const scrollEvent = () => scroll.dispatchEvent(new window.Event('scroll'));
+        const advance = () => act(() => {
+            if (withObserver) observe([{isIntersecting: true}]);
+            else {
+                scroll.scrollTop = scroll.scrollHeight - scroll.clientHeight;
+                scrollEvent();
+            }
+        });
         assert.equal(scroll.tabIndex, 0);
         assert.equal(scroll.getAttribute('aria-label'), 'Example results');
         scroll.focus();
         assert.equal(document.activeElement, scroll);
+        act(() => { scrollEvent(); });
         assert.equal(cards().length, 24);
         const firstCard = cards()[0];
-        act(() => observe([{isIntersecting: true}]));
+        advance();
         assert.equal(cards().length, 26);
         assert.equal(cards()[0], firstCard);
         assert.equal(document.activeElement, scroll);
@@ -106,9 +119,11 @@ test('the Robot Lab gallery appends cards without losing focus and resets scroll
         assert.equal(scroll.scrollTop, 0);
         assert.equal(cards()[0].getAttribute('data-model'), 'model-1');
         assert.equal(cards().length, 24);
-        act(() => beforeFilterChange([{isIntersecting: true}]));
-        assert.equal(cards().length, 24, 'a queued callback from the previous filter is ignored');
-        act(() => observe([{isIntersecting: true}]));
+        if (withObserver) {
+            act(() => beforeFilterChange([{isIntersecting: true}]));
+            assert.equal(cards().length, 24, 'a queued callback from the previous filter is ignored');
+        }
+        advance();
         assert.equal(cards().length, 25);
         assert.equal(cards().at(-1).getAttribute('data-model'), 'model-25');
     } finally {
