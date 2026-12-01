@@ -67,6 +67,13 @@ with 1 MiB of guest RAM and bounded execution and output. Standard input
 returns end-of-file and the console denies guest file access. **Stop**
 handles both the offline compilation and the emulator worker.
 
+In **Code → Scratch Stage**, the **Download** menu also offers ELF files
+for **Linux i386**, **Linux MIPS**, and **Linux PowerPC**. All seven ACK
+source languages in the Linux 68K row can build these files at optimization
+levels 0 and 1. Run the downloaded file on its matching Linux target.
+Brickwright checks the architecture, byte order, and executable entry point
+before saving the file.
+
 PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
 media. The 386 DOS service bench alone cannot run these DPMI executables.
@@ -84,7 +91,7 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
 | `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
-| `linux386`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
+| `linux386`, `linuxmips`, `linuxppc` | ELF download is available. Running in Brickwright requires a matching guest and loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `pdpv7` | A PDP-11 UNIX V7 guest. |
