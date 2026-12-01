@@ -117,8 +117,8 @@ int main(void) {
 
 test('new ACK frontends are restricted to the qualified console profiles', () => {
     for (const language of ['fortran', 'occam', 'algol68']) {
-        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44'] :
-            ['ack:cpm', 'ack:msdos86', 'ack:em22', 'ack:em24', 'ack:em44'];
+        const wanted = language === 'algol68' ? ['ack:em24', 'ack:em44', 'ack:linux68k'] :
+            ['ack:cpm', 'ack:msdos86', 'ack:em22', 'ack:em24', 'ack:em44', 'ack:linux68k'];
         assert.deepEqual(codeLanguageRoutes(language, null).map(route => route.id), wanted);
         for (const device of ['pdp11-v7', 'pico']) {
             assert.deepEqual(codeLanguageRoutes(language, device), []);

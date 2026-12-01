@@ -12,7 +12,7 @@ const methods = [
     'syncCodeRunRoute () {',
     'stopCodeRun () {',
     'disposeCodeRun () {',
-    'async runAckEmConsole (route, image, signal, current) {',
+    'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
@@ -370,5 +370,51 @@ test('the ACK EM console owns output and clears its Controller terminal on Stop 
     assert.equal(editor.state.busy, false);
 
     editor.setCodeActionPreference('run:fortran:', 'bw-ack-in-app-em44-run');
+    assert.equal(terminal, null);
+});
+
+test('the Linux 68K ACK profile revokes an old worker and shows its replacement in Controller', async () => {
+    const workers = [];
+    let terminal;
+    let displayed;
+    const editor = editorFor(null, 'algol68', '.BEGIN .END', {
+        ackArtifactFormat,
+        compileAck: async () => Uint8Array.of(42),
+        runLinux68kWorker: (_bytes, {signal}) => {
+            const job = deferred();
+            workers.push({...job, signal});
+            return job.promise;
+        },
+        window: {dispatchEvent: () => {}, bwMirrorMachineTerminal: session => {
+            terminal = session;
+            const unsubscribe = session.subscribe(output => { displayed = output; });
+            return () => {
+                unsubscribe();
+                if (terminal === session) terminal = null;
+            };
+        }}
+    });
+    editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-linux68k-run');
+    const old = editor.runAck(false, null, 'linux68k');
+    await Promise.resolve();
+    assert.equal(terminal.title, 'Linux 68K console');
+    editor.stopCodeRun();
+    assert.equal(workers[0].signal.aborted, true);
+    assert.equal(terminal, null);
+
+    const replacement = editor.runAck(false, null, 'linux68k');
+    await Promise.resolve();
+    workers[0].resolve({stdout: 'stale', stderr: '', exitCode: 0});
+    await old;
+    assert.equal(displayed, '');
+    assert.equal(editor.state.busy, true);
+
+    workers[1].resolve({stdout: 'new output\n', stderr: 'guest stderr\n', exitCode: 6});
+    await replacement;
+    assert.equal(displayed, 'new output\nguest stderr\n');
+    assert.equal(editor.state.output, displayed);
+    assert.match(editor.state.status, /Linux 68K console exited with status 6/);
+    assert.equal(editor.state.busy, false);
+    editor.setCodeActionPreference('run:algol68:', 'bw-ack-in-app-em24-run');
     assert.equal(terminal, null);
 });

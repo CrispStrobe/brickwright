@@ -16,6 +16,7 @@ machine loaders and guest emulators.
 | `em22` | Scratch Stage console, 2-byte words and 2-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `em24` | Scratch Stage console, 2-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `em44` | Scratch Stage console, 4-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
+| `linux68k` | Scratch Stage console on Musashi with the 68K FPU | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
@@ -41,6 +42,14 @@ The EM console interpreter is built from ACK revision
 The Node regression suite exercises all gallery language and model pairs at
 both optimization levels.
 
+Choose **Linux 68K console** from the Scratch Stage Run menu. Fortran,
+Occam, and Algol 68S have greeting and sum-of-squares examples. Run opens
+Controller and presents output when the guest exits. Download saves a
+big-endian 68K ELF executable as `.elf`. The console runs static executables
+with 1 MiB of guest RAM and bounded execution and output. Standard input
+returns end-of-file and the console denies guest file access. **Stop**
+handles both the offline compilation and the emulator worker.
+
 PC/XT images are padded to the bench's 360 KiB floppy geometry. DOS 386
 compilation is local and launching downloads the pinned FreeDOS and CWSDPMI
 media. The 386 DOS service bench alone cannot run these DPMI executables.
@@ -59,7 +68,7 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | --- | --- |
 | `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
 | `emvm` | The compact integer-only EMVM runtime integrated into the app. |
-| `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
+| `linux386`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
 | `pdpv7` | A PDP-11 UNIX V7 guest. |

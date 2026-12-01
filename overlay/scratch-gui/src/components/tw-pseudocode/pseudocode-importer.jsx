@@ -56,6 +56,7 @@ import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckFullEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
+import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
 import {feProgramToC} from '../../lib/bw-lang/fe-target-c.js';
@@ -7082,7 +7083,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
-        this._ackEmUnmirror?.();
+        this._ackConsoleUnmirror?.();
         const sdl = this._crispSdlRun;
         this._crispSdlRun = null;
         sdl?.session.dispose();
@@ -7762,7 +7763,7 @@ ${pseudo}`;
         const route = compilerDevice ? ackAvailableRoutes(lang, compilerDevice)
             .find(candidate => !platform || candidate.platform === platform) : ackRouteFor(lang, null, platform);
         if (!route) return;
-        if (!download) this._ackEmUnmirror?.();
+        if (!download) this._ackConsoleUnmirror?.();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
         const buffers = this.state.buffers;
@@ -7787,8 +7788,8 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
-            } else if (isAckFullEm(route.platform)) {
-                await this.runAckEmConsole(route, image, build.signal, current);
+            } else if (route.platform === 'linux68k' || isAckFullEm(route.platform)) {
+                await this.runAckConsole(route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
                 const {downloadAckFreedosGuest} = await import('../../lib/bw-lang/ack-freedos.js');
@@ -7810,7 +7811,7 @@ ${pseudo}`;
         }
     }
 
-    async runAckEmConsole (route, image, signal, current) {
+    async runAckConsole (route, image, signal, current) {
         const decoder = new TextDecoder();
         const listeners = new Set();
         let output = '';
@@ -7824,12 +7825,12 @@ ${pseudo}`;
             }
         }, true);
         const clear = () => {
-            if (this._ackEmUnmirror !== clear) return;
-            this._ackEmUnmirror = null;
+            if (this._ackConsoleUnmirror !== clear) return;
+            this._ackConsoleUnmirror = null;
             unmirror?.();
             listeners.clear();
         };
-        this._ackEmUnmirror = clear;
+        this._ackConsoleUnmirror = clear;
         signal.addEventListener('abort', clear, {once: true});
         const publish = text => {
             if (!text || !current()) return;
@@ -7838,10 +7839,18 @@ ${pseudo}`;
         };
         this.setState({status: route.label});
         try {
-            const status = await runAckEmWorker(route.platform, image, {signal,
-                onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))});
+            let status;
+            if (route.platform === 'linux68k') {
+                const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal});
+                publish(stdout);
+                publish(stderr);
+                status = exitCode;
+            } else {
+                status = await runAckEmWorker(route.platform, image, {signal,
+                    onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))});
+                publish(decoder.decode());
+            }
             if (!current()) return;
-            publish(decoder.decode());
             if (status !== 0) throw new Error(`${route.label} exited with status ${status}.`);
             this.setState({output: output || this.L.codeNoOutput});
         } catch (error) {

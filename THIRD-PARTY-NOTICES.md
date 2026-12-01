@@ -2938,3 +2938,12 @@ The upstream BBCSDL revision and compiler inputs are in the build receipt.
 Runtime, dependency, and source notices ship in
 `overlay/scratch-gui/static/crispbasic-sdl/licenses/` and are included in the
 viewer page.
+
+### Musashi WebAssembly for the ACK Linux 68K console
+
+The console uses the WebAssembly build of
+[CrispStrobe/Musashi](https://github.com/CrispStrobe/Musashi/tree/5314281ae0992237bba50e14565e245a744f328a/dist/web),
+including Berkeley SoftFloat Release 3e. The pinned source revision and build
+digests are recorded in `overlay/scratch-gui/static/musashi/manifest.json`.
+The same directory includes the Musashi, SoftFloat, and compiler-runtime
+notices.
