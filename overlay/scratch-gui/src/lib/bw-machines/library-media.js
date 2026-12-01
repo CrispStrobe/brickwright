@@ -345,6 +345,21 @@ export async function openLibraryMedia (item, {signal} = {}) {
     return config;
 }
 
+export async function openLibraryXv6 (item, file, signal) {
+    signal?.throwIfAborted();
+    if (!item.xv6Disks) throw new Error('Choose an xv6 machine.');
+    const config = await openLibraryMedia(item, {signal});
+    if (!file) return {config};
+    const size = 512000;
+    if (file.size !== size) throw new Error('Choose the 512,000-byte filesystem image saved from xv6.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    signal?.throwIfAborted();
+    if (bytes.length !== size) throw new Error('The xv6 filesystem image size changed while reading it.');
+    const url = 'local-media:xv6-filesystem';
+    config.slots = {...config.slots, filesystem: {url}};
+    return {config, fetcher: (ref, opts) => ref.url === url ? {bytes} : defaultImageFetcher(ref, opts)};
+}
+
 export function libraryLicenseUrl (item) {
     return item.licenseFile ? new URL(item.licenseFile, mediaDirectory(item)).href : null;
 }

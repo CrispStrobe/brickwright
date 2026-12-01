@@ -1666,6 +1666,7 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         disposeTerminal = null;
         delete runner.terminal;
         delete runner.captureFloppy;
+        delete runner.captureXv6Filesystem;
         terminalFrame = null;
         const device = String(built?.device || userFirmware?.device || projectStc(null)?.device || '').toLowerCase();
         const selectedTargetKind = selectDebugTargetKind(device, targetKind);
@@ -4101,7 +4102,22 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const send = data => !destroyed && pcSerialInput === input && input.enqueue(data);
         runner.sendSerial = send;
         runner.i8086MediaIo = {serial: true};
-        runner.terminal = {id: `xv6-com1-${++xv6TerminalSequence}`, cols: 80, rows: 24,
+        if (typeof result.adapter.captureXv6Filesystem === 'function') {
+            const capture = () => {
+                if (destroyed || runner.captureXv6Filesystem !== capture || i8086ExecutionResult !== result) {
+                    throw new Error('The xv6 machine session has ended.');
+                }
+                if (!shellReady || serialLines.at(-1) !== '$ ' || input.pending || uart.rxFifo.length) {
+                    throw new Error('Wait for the xv6 shell prompt before saving the filesystem.');
+                }
+                // runFor and ATA I/O are synchronous with this ownership check.
+                const {bytes, refused} = result.adapter.captureXv6Filesystem();
+                if (refused) throw new Error(refused.reason);
+                return bytes;
+            };
+            runner.captureXv6Filesystem = capture;
+        }
+        runner.terminal = {kind: 'xv6', id: `xv6-com1-${++xv6TerminalSequence}`, cols: 80, rows: 24,
             subscribe: sink => output.subscribe(sink), send};
         terminalFrame = () => {
             if (!shellReady && serialLines.at(-1) === '$ ' &&

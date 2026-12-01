@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {libraryLicenseUrl, libraryMedia, openLibraryMedia} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
+import {libraryLicenseUrl, libraryMedia, openLibraryMedia, openLibraryXv6} from '../overlay/scratch-gui/src/lib/bw-machines/library-media.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 
 const item = libraryMedia.find(row => row.id === 'xv6-x86');
@@ -45,4 +45,40 @@ test('a missing or mismatched xv6 filesystem never dispatches a half-built machi
     await assert.rejects(runMachineConfig(config, {dispatch, fetcher: async ref => ({
         bytes: Uint8Array.of(1), sha256: ref.url.endsWith('/xv6.img') ? hdd.sha256 : '0'.repeat(64)
     })}), /filesystem: sha256 mismatch/);
+});
+
+test('xv6 reopens an owned raw filesystem while keeping the reviewed boot reference', async () => {
+    const bytes = new Uint8Array(512000).fill(42);
+    const {config, fetcher} = await openLibraryXv6(item, {
+        size: bytes.length, arrayBuffer: async () => bytes.slice().buffer
+    });
+    const stock = await openLibraryMedia(item);
+    assert.deepEqual(config.slots.hdd, stock.slots.hdd);
+    assert.equal(config.slots.filesystem.sha256, undefined);
+    const result = await runMachineConfig(config, {
+        fetcher: (ref, opts) => ref.url.startsWith('local-media:') ? fetcher(ref, opts) :
+            {bytes: Uint8Array.of(1), sha256: ref.sha256},
+        dispatch: detail => assert.deepEqual(detail.i80386Media.filesystem, bytes)
+    });
+    assert.equal(result.mode, 'functional');
+    assert.match(stock.slots.filesystem.url, /\/media\/fs\.img$/);
+});
+
+test('xv6 rejects an oversized, short or cancelled local override', async () => {
+    await assert.rejects(openLibraryXv6(item, {
+        size: 512001, arrayBuffer: async () => assert.fail('reject size before reading')
+    }), /512,000-byte/);
+    await assert.rejects(openLibraryXv6(item, {
+        size: 512000, arrayBuffer: async () => new ArrayBuffer(512)
+    }), /size changed/);
+    const abort = new AbortController();
+    await assert.rejects(openLibraryXv6(item, {
+        size: 512000, async arrayBuffer () {
+            abort.abort();
+            return new ArrayBuffer(512000);
+        }
+    }, abort.signal), {name: 'AbortError'});
+    const stock = await openLibraryXv6(item, null);
+    assert.equal(stock.fetcher, undefined);
+    assert.match(stock.config.slots.filesystem.url, /\/media\/fs\.img$/);
 });

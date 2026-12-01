@@ -33,7 +33,7 @@ import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activat
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, openLibraryXv6, readKim1LibraryTape, readLibraryCode, readMediaManifest
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -81,6 +81,7 @@ const T = {
         bootFreeDos: 'Boot FreeDOS VGA',
         freedosMedia: 'FreeDOS media',
         localFloppyOverride: 'Local image (optional)',
+        xv6Restore: 'Reopen saved filesystem (optional)',
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
@@ -144,6 +145,7 @@ const T = {
         bootFreeDos: 'FreeDOS VGA starten',
         freedosMedia: 'FreeDOS-Medium',
         localFloppyOverride: 'Lokales Abbild (optional)',
+        xv6Restore: 'Gespeichertes Dateisystem öffnen (optional)',
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
@@ -861,6 +863,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             setGuestMedia(current => ({...current, [item.id]: selected}));
                                                         }} />
                                                 </label>}
+                                                {item.xv6Disks && <label style={fieldsStyle}>
+                                                    {t('xv6Restore')}{' '}
+                                                    <input type="file" accept=".img" data-testid="bw-mm-xv6-filesystem"
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const file = event.target.files?.[0] || null;
+                                                            setGuestMedia(current => ({...current, [item.id]: file}));
+                                                        }} />
+                                                </label>}
                                                 {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
                                                     <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
                                                         disabled={launching !== null}
@@ -971,6 +982,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;
+                                                            if (item.xv6Disks) {
+                                                                const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
+                                                                return await onRun(config, {fetcher, signal});
+                                                            }
                                                             const [config, code] = await Promise.all([
                                                                 openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
                                                             ]);
