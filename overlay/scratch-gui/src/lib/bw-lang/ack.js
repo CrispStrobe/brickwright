@@ -87,10 +87,17 @@ const exportFormats = Object.freeze({
     minix68k: 'out', osx386: 'macho', osxppc: 'macho', pdpv7: 'out', rpi: 'bin'
 });
 
+const linuxExportTargets = Object.freeze({
+    linux386: {machine: 3, littleEndian: true},
+    linuxmips: {machine: 8, littleEndian: true},
+    linuxppc: {machine: 20, littleEndian: false}
+});
+
 export const ackArtifactExportRoutes = lang => {
     const meta = metaFor(lang);
-    if (!meta || meta.targets) return [];
+    if (!meta) return [];
     return Object.entries(exportFormats).flatMap(([platform, format]) => {
+        if (meta.targets && !Object.hasOwn(linuxExportTargets, platform)) return [];
         const profile = ackWasmArtifactProfiles[platform];
         return profile && ackWasmLanguagesByTarget[platform]?.includes(meta.language) ? [{
             lang, language: meta.language, platform, device: null, format, label: profile.label,
@@ -99,19 +106,40 @@ export const ackArtifactExportRoutes = lang => {
     });
 };
 
+function validLinuxExport (bytes, {machine, littleEndian}) {
+    if (bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 69 || bytes[2] !== 76 || bytes[3] !== 70 ||
+        bytes[4] !== 1 || bytes[5] !== (littleEndian ? 1 : 2) || bytes[6] !== 1) return false;
+    const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const word = at => header.getUint16(at, littleEndian);
+    const long = at => header.getUint32(at, littleEndian);
+    const entry = long(24), table = long(28), count = word(44);
+    if (word(16) !== 2 || word(18) !== machine || long(20) !== 1 || word(40) !== 52 ||
+        word(42) !== 32 || !count || table < 52 || table + count * 32 > bytes.length) return false;
+    let executableEntry = false;
+    for (let index = 0; index < count; index++) {
+        const segment = table + index * 32;
+        if (long(segment) !== 1) continue;
+        const offset = long(segment + 4), start = long(segment + 8);
+        const fileSize = long(segment + 16), memorySize = long(segment + 20);
+        if (fileSize > memorySize || offset + fileSize > bytes.length || start + memorySize > 0x100000000) return false;
+        if ((long(segment + 24) & 1) && entry >= start && entry < start + fileSize) executableEntry = true;
+    }
+    return executableEntry;
+}
+
 function checkExportArtifact (route, bytes) {
     const starts = (...signature) => signature.every((value, index) => bytes[index] === value);
     const valid = {
-        linux386: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 1) && bytes[18] === 3 && bytes[19] === 0,
-        linuxmips: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 1) && bytes[18] === 8 && bytes[19] === 0,
-        linuxppc: () => starts(0x7f, 0x45, 0x4c, 0x46, 1, 2) && bytes[18] === 0 && bytes[19] === 20,
         mcs51: () => /^:[0-9A-Fa-f]+/.test(new TextDecoder().decode(bytes)) &&
             new TextDecoder().decode(bytes.subarray(-32)).trimEnd().endsWith(':00000001FF'),
         minix68k: () => starts(4, 16, 3, 1), osx386: () => starts(0xce, 0xfa, 0xed, 0xfe, 7, 0, 0, 0),
         osxppc: () => starts(0xfe, 0xed, 0xfa, 0xce, 0, 0, 0, 18),
         pdpv7: () => starts(7, 1), rpi: () => bytes.length % 4 === 0
     };
-    if (bytes.length < 20 || !valid[route.platform]()) throw new Error(`ACK returned an invalid ${route.label} artifact.`);
+    const linux = linuxExportTargets[route.platform];
+    if (!(linux ? validLinuxExport(bytes, linux) : bytes.length >= 20 && valid[route.platform]())) {
+        throw new Error(`ACK returned an invalid ${route.label} artifact.`);
+    }
 }
 
 export const ackUsesPackagedCompiler = route => ackWasmLanguagesByTarget[route.platform]?.includes(route.language) === true &&

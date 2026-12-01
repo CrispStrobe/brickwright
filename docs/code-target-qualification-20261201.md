@@ -1,7 +1,7 @@
 # Code target qualification, 1 December 2026
 
 The current Brickwright compiler package is ACK
-`ac29fdc5988477925998cc3a63ad9b5840137f14`. It supplies 36 artifact-export routes across nine targets and 24
+`ac29fdc5988477925998cc3a63ad9b5840137f14`. It supplies 45 artifact-export routes across nine targets and 24
 Run and Download routes for EMVM, EM22, EM24, and EM44. These builds compile locally.
 See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
 [EM22 execution tests](../test/ack-em22-console.test.mjs).
@@ -26,8 +26,8 @@ hashes passed consumer verification.
 The candidate inventory contains 148 pairs across 23 targets from the
 [merged ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/919090f403c49f2df89ef40c3eafe16fbccf7ced/wasm/targets.json).
 Brickwright has 71 Run pairs, including four generic 8052 routes, four
-PDP-11 UNIX V7 routes, and 24 in-app EM console routes. Another 28 pairs are
-download-only, and 49 have no enabled route.
+PDP-11 UNIX V7 routes, and 24 in-app EM console routes. Another 37 pairs are
+download-only, and 40 have no enabled route.
 The 8052 pairs still support the earlier Scratch-stage artifact export.
 The remaining candidates need Code editor routes and matching execution
 support for Run. BASIC in this table means ACK BASIC.
@@ -39,10 +39,10 @@ support for Run. BASIC in this table means ACK BASIC.
 | `em24` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
 | `em44` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
 | `emvm` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
-| `linux386` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `linux386` | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | — |
 | `linux68k` | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | All Run profiles | — |
-| `linuxmips` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
-| `linuxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
+| `linuxmips` | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | — |
+| `linuxppc` | — | C, Pascal, Modula-2, BASIC, Fortran, Occam, Algol 68S | — |
 | `mcs51` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `minix68k` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `msdos386` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
@@ -110,6 +110,13 @@ Musashi fork's scoped FPU decoder. The package source commit is
 `5314281ae0992237bba50e14565e245a744f328a`. The two Algol fixtures passed
 in Node, Chromium, and macOS WKWebView with the same worker API.
 [Musashi package and license manifest](https://github.com/CrispStrobe/Musashi/blob/c455953fc2d0129a2a81fbfc3c2b5284c0ab3ca5/dist/web/manifest.json)
+
+Fortran, Occam, and Algol 68S also export static Linux ELF files for i386,
+little-endian MIPS, and big-endian PowerPC from Scratch stage. The
+artifact validator checks the architecture, byte order, segment bounds, and
+that the entry points to file-backed executable data. The live download
+gate checks the same bytes from Code with remote requests blocked.
+[Live download check](../scripts/verify-code-ack-downloads.mjs)
 
 ## Cowgol build targets
 

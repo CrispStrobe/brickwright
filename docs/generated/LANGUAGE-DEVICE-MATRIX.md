@@ -179,6 +179,15 @@ question from whether the row agrees with the code.
 | ACK BASIC | Mac OS X PowerPC | Download .MACHO for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Unix V7 PDP-11 | Download .OUT for an external runtime | Packaged ACK Wasm compiler |
 | ACK BASIC | Raspberry Pi VideoCore IV GPU | Download .BIN for an external runtime | Packaged ACK Wasm compiler |
+| Fortran | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Fortran | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Fortran | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Occam | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Occam | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Occam | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Algol 68S | Linux i386 | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Algol 68S | Linux MIPS | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
+| Algol 68S | Linux PowerPC | Download .ELF for an external runtime | Packaged ACK Wasm compiler |
 | CrispBASIC | Browser / Scratch stage | WASM interpreter | Built in |
 | CrispBASIC | micro:bit project | Browser WASM interpreter | Runs in the app. Connect Circuit can let it drive the circuit model. |
 | CrispBASIC | Raspberry Pi Pico | PicoBB firmware and portable BASIC library | PicoBB machine image |

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {ackArtifactExportRoutes, ackInAppRoutes, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import examples from '../overlay/scratch-gui/src/lib/code-example-ack.js';
 
 const loadCompiler = async () => {
     const {createCompiler} = await import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
@@ -49,4 +50,35 @@ test('ACK exports reject incorrect target bytes and unknown targets', async () =
         })
     })}), /invalid Linux MIPS artifact/);
     await assert.rejects(compileAck(listings.c, {...route, platform: 'unknown'}), /unavailable/);
+});
+
+test('a same-architecture ELF with an entry outside executable file data is rejected', async () => {
+    const route = ackArtifactExportRoutes('c').find(item => item.platform === 'linux386');
+    const artifact = await compileAck(listings.c, route, {loadCompiler});
+    new DataView(artifact.buffer, artifact.byteOffset, artifact.byteLength).setUint32(24, 0xffffffff, true);
+    await assert.rejects(compileAck(listings.c, route, {loadCompiler: async () => ({
+        createCompiler: () => ({
+            compile: async input => ({target: input.target, filename: input.output, language: input.language, artifact}),
+            dispose() {}
+        })
+    })}), /invalid Linux i386 artifact/);
+});
+
+test('Fortran, Occam and Algol emit Linux executable downloads at O0 and O1', {timeout: 300000}, async t => {
+    for (const language of ['fortran', 'occam', 'algol68']) {
+        const source = examples.find(example => example.language === language && example.routes.includes('ack:em24')).source;
+        const routes = ackArtifactExportRoutes(language);
+        assert.deepEqual(routes.map(route => route.platform), ['linux386', 'linuxmips', 'linuxppc']);
+        for (const route of routes) {
+            await t.test(`${language} → ${route.platform}`, async () => {
+                assert.equal(route.device, null);
+                assert.equal(route.exportOnly, true);
+                assert.ok(!ackInAppRoutes(language).some(active => active.platform === route.platform));
+                for (const optimize of [0, 1]) {
+                    const bytes = await compileAck(source, route, {loadCompiler, optimize});
+                    assert.ok(bytes instanceof Uint8Array && bytes.length >= 52);
+                }
+            });
+        }
+    }
 });

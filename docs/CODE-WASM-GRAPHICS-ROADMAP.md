@@ -326,13 +326,15 @@ other machine runs gated by their own execution evidence. Fortran and
 Occam have CP/M and DOS 8086 profiles with exact greeting and algorithm
 output checks. Both languages and Algol 68S also run on the Linux 68K
 console through the pinned Musashi package. The Algol fixtures require
-the scoped SoftFloat-backed decoder. Start the next batch with
-download-only ELF routes for Fortran, Occam, and Algol 68S on Linux
-i386, MIPS, and PowerPC. Compile fixtures at both optimization levels,
-verify the ELF machine, byte order, and entry point, then download
-the same artifact from Code with remote requests blocked. Add a Run
-profile only when a Brickwright runner executes the fixture and
-provides a Controller transcript for that ABI.
+the scoped SoftFloat-backed decoder. The Linux i386, MIPS, and PowerPC
+profiles provide ELF downloads for Fortran, Occam, and Algol 68S. The
+artifact gate compiles at both optimization levels and checks the ELF
+machine, byte order, segment bounds, and entry point. The live Code gate
+compares each download with the packaged compiler while blocking remote
+requests. Add a Run profile for a new ABI after a Brickwright runner
+executes both a greeting and an arithmetic fixture and shows the exact
+output in Controller. Verify Stop, machine-change cleanup, and a fresh run
+after cancellation in the same Code gate.
 
 **6b, Wasm application research.** Scope feasibility upstream in ACK first.
 Compare translating EM bytecode into validating Wasm against a WebAssembly
