@@ -196,9 +196,12 @@ function putFile(FS, path, data) {
   FS.writeFile(path, data);
 }
 
-function decodeBase64(data) {
+export function decodeBase64(data) {
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(data);
   const binary = atob(data);
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+  return bytes;
 }
 
 function runMain(module, args) {

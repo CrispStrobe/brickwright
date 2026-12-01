@@ -1,7 +1,7 @@
 # Code target qualification, 1 December 2026
 
 The current Brickwright compiler package is ACK
-`919090f403c49f2df89ef40c3eafe16fbccf7ced`. It supplies 36 artifact-export routes across nine targets and 24
+`ac29fdc5988477925998cc3a63ad9b5840137f14`. It supplies 36 artifact-export routes across nine targets and 24
 Run and Download routes for EMVM, EM22, EM24, and EM44. These builds compile locally.
 See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
 [EM22 execution tests](../test/ack-em22-console.test.mjs).
@@ -12,6 +12,14 @@ pairs emitted an artifact at both optimization levels. The receipts
 record the package digest and the hash for each artifact.
 [`-O0` receipt](receipts/ack-main-20261201-compile.json)
 [`-O1` receipt](receipts/ack-main-20261201-compile-o1.json)
+
+The source-addressed release reuses the verified native and Wasm compiler
+outputs and updates the filesystem decoder. Its archive SHA-256 is
+`3366296ab2c63d8b35feab9f4729bd19e5fae53122b0a36e0efe1d3d2760a30e`.
+All 296 repeat compiles from the release produced byte-identical artifacts
+against the two receipts above. The release manifest and all 145 payload
+hashes passed consumer verification.
+[ACK source-addressed release](https://github.com/CrispStrobe/ack/releases/tag/brickwright-wasm-ac29fdc5988477925998cc3a63ad9b5840137f14)
 
 ## ACK candidates
 
@@ -81,6 +89,18 @@ each upstream greeting and algorithm fixture and both single-file Code
 examples per language. The upstream algorithms exercise formatted Fortran
 I/O and separate translation units, and Occam channel transfers with
 nested parallelism.
+The Chromium gate covers eight live Code runs, executes each downloaded
+.COM, verifies terminal cleanup on machine changes, and checks that Stop
+cancels a held compiler startup before it launches a guest.
+[Live gate](../scripts/verify-code-ack-retro-frontends.mjs)
+
+The Linux 68K probe passed both Fortran and both Occam fixtures at both
+optimization levels. Algol 68S failed before its first print on an F-line
+opcode (`0xf23c` at guest PC `0x08000dea` in the greeting). The bundled
+Musashi build supports integer instructions. The guest entered the empty
+exception vector and ultimately reported unmapped memory. Leave the
+Linux 68K Algol Run profile gated until a supported floating-point CPU
+configuration executes both Algol fixtures.
 
 ## Cowgol build targets
 
@@ -101,12 +121,12 @@ Code, run in a worker and offer the produced binary for download.
 
 | Repository | Observed ref |
 | --- | --- |
-| ACK main and packaged compiler | `919090f403c49f2df89ef40c3eafe16fbccf7ced` |
-| Cowgol main | `f140190f84062ab074ce036d55dd4f0ba8db9996` |
-| CrispBASIC main | `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` |
-| bw-board master | `ac2ebc328e238042ae110229eab4a1dbcac4400c` |
+| ACK main and packaged compiler | `ac29fdc5988477925998cc3a63ad9b5840137f14` |
+| Cowgol master | `d371255e5611e4ab4b0c34a2023e4f4f9d296740` |
+| CrispBASIC main | `38117d7cfda90e2b782a88719858b7973ed9f134` |
+| bw-board master | `17e4db8b3bfe3171a1571e184f84c8033642ce71` |
 | bw-circuit-ui master | `a1f737d362e90371f43415544d0c44de6038e01c` |
 
-The board runtime pins remain the previously qualified packages.
-Cowgol's direct application compiler uses the main SHA above. The
-validated packaged Cowgol host was byte-identical to that main.
+The board and CrispBASIC runtime pins still use their previously qualified
+packages. Cowgol's direct application compiler still uses
+`f140190f84062ab074ce036d55dd4f0ba8db9996`.

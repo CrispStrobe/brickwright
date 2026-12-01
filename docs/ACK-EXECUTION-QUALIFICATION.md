@@ -128,8 +128,9 @@ with a console-specific patch. The worker uses a fresh in-memory filesystem and
 provides EOF as input. The console accepts standard I/O monitor calls and
 rejects guest file access and unordered floating-point comparisons. The
 worker limits are 64 MiB Wasm memory, 64 KiB console output, and a 15-second
-deadline. The compiler package is built from the same pinned ACK source.
-Its V7 archive incorporates the signal fix directly.
+deadline. The source-addressed compiler release reuses the compiler stage
+and archive bytes from that source and updates the host filesystem decoder.
+The V7 archive incorporates the signal fix directly.
 
 ```sh
 python3 scripts/package-ack-em22.py --ack /absolute/path/to/ack
