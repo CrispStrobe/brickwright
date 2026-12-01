@@ -39,7 +39,9 @@ try {
         else await runChoices.selectOption(action);
         await page.getByTestId('bw-code-examples-trigger').click();
         const examples = page.getByTestId('bw-code-examples-picker');
-        await examples.getByRole('button', {name: `Print 42 in ${name}`, exact: true}).click();
+        const title = `Print 42 in ${name}`;
+        await examples.getByTestId('bw-catalog-search').fill(title);
+        await examples.getByRole('button', {name: title, exact: true}).click();
         await examples.waitFor({state: 'hidden'});
         if (await profile.isVisible()) assert.equal(await profile.inputValue(), action);
         await run.click();
@@ -73,7 +75,7 @@ try {
         await page.getByText(/EMVM trap 6 at PC/).waitFor();
     } else {
         await page.getByText(`Error: ${name} exited with status 1.`, {exact: true}).waitFor();
-        await serial.getByText(/ACK EM console does not support monitor call 5/).waitFor();
+        await serial.getByText(/ACK EM console does not support monitor call 63/).waitFor();
     }
     await page.getByTestId('bw-code-info').click();
 

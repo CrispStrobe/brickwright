@@ -6,6 +6,11 @@ Run and Download routes for EMVM, EM22, EM24, and EM44. These builds compile loc
 See [artifact format tests](../test/ack-build-artifacts.test.mjs) and
 [EM22 execution tests](../test/ack-em22-console.test.mjs).
 
+The local build used Emscripten 4.0.23 and the completed native staging
+tree from the same ACK commit. All 148 upstream fixture pairs emitted
+artifacts at `-O0`. The [compilation receipt](receipts/ack-main-20261201-compile.json)
+records the package digest and a hash for each artifact.
+
 ## ACK candidates
 
 The candidate inventory contains 148 pairs across 23 targets from the

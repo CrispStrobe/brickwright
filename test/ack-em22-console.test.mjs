@@ -86,7 +86,7 @@ test('rejects filesystem calls and unordered comparison with precise diagnostics
     const file = await run(await compile('c', `#include <stdio.h>
 int main(void) { return fopen("notes.txt", "r") ? 0 : 7; }`));
     assert.equal(file.status, 1);
-    assert.match(file.output, /does not support monitor call 5/);
+    assert.match(file.output, /does not support monitor call 63/);
     const unordered = await run(await compile('c', `#include <math.h>
 static volatile double value = NAN;
 int main(void) { return value == 0.0; }`));
