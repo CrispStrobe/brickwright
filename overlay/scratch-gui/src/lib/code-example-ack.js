@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import {ackActionPrefix, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
+import {ACK_8052_DEVICE} from './bw-lang/ack-8052.js';
+import {ackActionPrefix, ackAvailableRoutes, ackInAppRoutes, ackUsesPackagedCompiler} from './bw-lang/ack.js';
 
 // Every listed target has run both lessons on its Brickwright CPU or guest adapter.
 const qualifiedPlatforms = new Set(['cpm', 'msdos86', 'z80bench', 'linux68k', 'msdos386', 'pc86', 'stc12', 'stc15']);
@@ -98,10 +99,43 @@ const example = (lesson, language, route, machine) => ({
     routes: [`ack:${route.platform}`]
 });
 
-export default lessons.flatMap(lesson => Object.keys(lesson.programs).flatMap(language =>
+const shared = lessons.flatMap(lesson => Object.keys(lesson.programs).flatMap(language =>
     ackInAppRoutes(language).filter(route => qualifiedPlatforms.has(route.platform) && ackUsesPackagedCompiler(route))
         .flatMap(route => [
             example(lesson, language, route, null),
             ...(route.device ? [example(lesson, language, route, route.device)] : [])
         ])
 ));
+
+const generic8052 = {
+    id: 'check-8052-uart',
+    title: {en: 'Send 42 over the 8052 UART', de: '42 über den 8052-UART senden'},
+    programs: {
+        c: `#include <stdio.h>
+int main(void) {
+    int value = 6;
+    if (value * 7 == 42) puts("8052 UART 42");
+    return 0;
+}`,
+        pascal: `program Bench(output);
+var value: integer;
+begin
+  value := 6;
+  if value * 7 = 42 then writeln('8052 UART 42')
+end.`,
+        modula2: `MODULE Bench;
+FROM InOut IMPORT WriteString, WriteLn;
+VAR value: INTEGER;
+BEGIN
+  value := 6;
+  IF value * 7 = 42 THEN WriteString('8052 UART 42'); WriteLn END
+END Bench.`,
+        'ack-basic': `10 LET N%=6
+20 IF N%*7=42 THEN PRINT "8052 UART 42"
+30 END`
+    }
+};
+
+export default [...shared, ...Object.keys(generic8052.programs).flatMap(language =>
+    ackAvailableRoutes(language, ACK_8052_DEVICE).filter(ackUsesPackagedCompiler)
+        .map(route => example(generic8052, language, route, ACK_8052_DEVICE)))];

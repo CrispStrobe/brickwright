@@ -52,6 +52,7 @@ import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
+import {runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {buildCowgolApplication, cowgolWasmBuildAvailable, COWGOL_APPLICATION_RUNS}
@@ -6796,6 +6797,7 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
+        this._ack8052Run?.build.abort();
         this.stopCrispBasicWasmBuild();
         this.stopCowgolWasmBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -6809,11 +6811,15 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        const ack8052 = this._ack8052Run;
+        this._ack8052Run = null;
+        ack8052?.build.abort();
+        ack8052?.unmirror?.();
         this.stopCrispBasicWasmBuild();
         this.stopCowgolWasmBuild();
         const retro = this._retroBasicRun;
         const sdl = this._crispSdlRun;
-        const owned = this._codeRunRequest || this._codeSession || retro || sdl;
+        const owned = this._codeRunRequest || this._codeSession || retro || sdl || ack8052;
         const session = this._codeSession;
         // Revoke the component owner BEFORE cleanup callbacks or lazy loads can
         // publish. A subsequent run must not inherit this run's final output.
@@ -7436,12 +7442,17 @@ ${pseudo}`;
             ackAvailableRoutes(lang, compilerDevice).find(candidate => !platform || candidate.platform === platform) :
             download && !device && !compilerDevice && ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform);
         if (!route) return;
+        const uart = !download && route.platform === 'mcs51';
+        if (uart) this.disposeCodeRun();
         const selection = this._codeRunRoute;
         const build = new AbortController();
+        const job = uart ? {build} : null;
         this._libraryBuild = build;
+        if (job) this._ack8052Run = job;
         const current = () => !this._unmounted && !build.signal.aborted && this._codeRunRoute === selection &&
             this.state.lang === lang && this.codeDevice() === device && this.activeCode() === source;
-        this.setState({busy: true, status: `ACK · ${route.label}…`});
+        this.setState({busy: true, status: `ACK · ${route.label}…`,
+            ...(uart && {running: true, codeSessionRunning: true, output: null, codeRunLabel: route.label})});
         try {
             const bytes = await compileAck(source, route, {signal: build.signal});
             if (!current()) return;
@@ -7449,6 +7460,8 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
+            } else if (job) {
+                await this.runAck8052Console(job, image, current);
             } else if (route.platform === 'linux68k') {
                 const {runLinux68kWorker} = await import('../../lib/bw-lang/musashi.js');
                 if (!current()) return;
@@ -7475,9 +7488,35 @@ ${pseudo}`;
         } finally {
             if (this._libraryBuild === build) {
                 this._libraryBuild = null;
-                if (!this._unmounted) this.setState({busy: false});
+                if (!this._unmounted) this.setState({busy: false,
+                    ...(uart && {running: false, codeSessionRunning: false, codeRunLabel: '',
+                        ...(this._ack8052Run === job && build.signal.aborted && {status: this.L.codeStopped})})});
             }
         }
+    }
+
+    async runAck8052Console (job, image, current) {
+        const decoder = new TextDecoder();
+        const listeners = new Set();
+        let output = '';
+        setCircuitView({fullWidth: false, dock: 'controller'});
+        job.unmirror = window.bwMirrorMachineTerminal?.({
+            title: 'Generic 8052 · UART',
+            subscribe: listener => {
+                listeners.add(listener);
+                listener(output);
+                return () => listeners.delete(listener);
+            }
+        }, true);
+        const status = await runAck8052Worker(image, {signal: job.build.signal, onOutput: bytes => {
+            if (!current()) return;
+            output += decoder.decode(bytes, {stream: true});
+            for (const listener of listeners) listener(output);
+        }});
+        if (!current()) return;
+        output += decoder.decode();
+        for (const listener of listeners) listener(output);
+        if (status !== 0) throw new Error(`ACK 8052 exited with UART status 0x${status.toString(16).padStart(2, '0')}.`);
     }
 
     async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {

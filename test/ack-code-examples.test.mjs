@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import examples from '../overlay/scratch-gui/src/lib/code-example-ack.js';
-import {ackActionPrefix, ackInAppRoutes, ackRouteFor, ackUsesPackagedCompiler, compileAck}
+import {ackActionPrefix, ackAvailableRoutes, ackInAppRoutes, ackRouteFor, ackUsesPackagedCompiler, compileAck}
     from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {runCpmProgram} from '../overlay/scratch-gui/src/lib/bw-debug/cpm-compile.js';
 
@@ -13,13 +13,13 @@ test('ACK lessons offer exact in-app and machine variants of each packaged execu
     assert.equal(new Set(ids).size, ids.length);
     for (const language of languages) {
         const selected = examples.filter(example => example.language === language);
-        const routes = ackInAppRoutes(language).filter(ackUsesPackagedCompiler);
+        const routes = ackAvailableRoutes(language).filter(ackUsesPackagedCompiler);
         assert.ok(routes.some(route => route.platform === 'cpm'), language);
         for (const route of routes) {
-            for (const machine of route.device ? [null, route.device] : [null]) {
+            for (const machine of route.requiresMachine ? [route.device] : route.device ? [null, route.device] : [null]) {
                 const variants = selected.filter(example => example.machine === machine &&
                     example.routes.includes(`ack:${route.platform}`));
-                assert.equal(variants.length, 2, `${language}/${route.platform}/${machine}`);
+                assert.equal(variants.length, route.requiresMachine ? 1 : 2, `${language}/${route.platform}/${machine}`);
                 for (const variant of variants) {
                     assert.equal(variant.kind, machine ? 'simulator' : 'stage', variant.id);
                     assert.equal(variant.runProfile, `${ackActionPrefix(route, machine)}-run`, variant.id);
@@ -28,6 +28,7 @@ test('ACK lessons offer exact in-app and machine variants of each packaged execu
                 }
             }
         }
+        assert.ok(!ackInAppRoutes(language).some(route => route.platform === 'mcs51'));
         for (const variant of selected) {
             assert.ok(routes.some(route => variant.routes.includes(`ack:${route.platform}`) &&
                 (!variant.machine || variant.machine === route.device)), variant.id);

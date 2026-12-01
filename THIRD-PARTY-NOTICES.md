@@ -1651,6 +1651,10 @@ Emscripten's runtime glue (MIT / University of Illinois).
   upstream BUILD-INFO.
 - **Licence:** MIT
 - **Usage:** the 8051 debugger and the offline STC12 compile-and-run path.
+  The generic 8052 Code console ships a separate build in
+  `overlay/scratch-gui/static/emu8052/` with the same licence. Its pinned source,
+  local UART patch and build command are recorded in
+  [the 8052 build notes](scripts/patches/emu8052-console.md).
 
 ## MicroPython for RP2040 (Raspberry Pi Pico firmware) — MIT
 

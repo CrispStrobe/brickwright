@@ -14,6 +14,7 @@ and witnessed guest output.
 | `z80bench` | Z80 ROM with a port-0 console | C, Pascal, Modula-2, ACK BASIC |
 | `pc86` | PC/XT BIOS-service bench booting the generated disk | C, Pascal, Modula-2, ACK BASIC |
 | `msdos386` | 386 AT/VGA booting FreeDOS with CWSDPMI | C, Pascal, Modula-2, ACK BASIC |
+| `mcs51` | Generic 8052, 32 KiB external XDATA, UART output in Controller | C, Pascal, Modula-2, integer ACK BASIC |
 | `stc12` | STC12C5A60S2 firmware and serial | Small C and Pascal programs |
 | `stc15` | STC15F2K60S2 firmware and serial | C, Pascal, Modula-2, ACK BASIC within the board's RAM limits |
 | `stc15w` | STC15W408AS firmware and serial | Compact C |
@@ -31,6 +32,13 @@ ran the BASIC greeting, while a larger BASIC arithmetic fixture also reached
 Their tested Pascal console programs hit the runtime's memory limit.
 The hosted compiler can still produce artifacts for some of the excluded pairs.
 
+Select **Generic 8052 (32 KiB XDATA)** to run generic ACK firmware. The
+Controller shows UART output, and Code reports the firmware's exit or trap
+byte. Use the **Send 42 over the 8052 UART** example in each supported
+language. Scratch stage continues to offer the Intel HEX download. The
+[8052 core build notes](../scripts/patches/emu8052-console.md) record the
+UART patch and execution scope.
+
 ## Other packaged targets
 
 Under Scratch stage, Code can now download supported artifacts for
@@ -42,7 +50,6 @@ The table below gives the remaining runtime requirements.
 
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
-| `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
 | `em22`, `emvm` | An ACK EM bytecode interpreter integrated into the app. |
 | `linux386`, `linux68k`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |

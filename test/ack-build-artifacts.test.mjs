@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {ackArtifactExportRoutes, ackAvailableRoutes, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {ackArtifactExportRoutes, ackInAppRoutes, compileAck} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 
 const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
 const listings = {
@@ -19,7 +19,7 @@ test('all packaged ACK export-only pairs emit their expected formats at O0 and O
         for (const route of targets) {
             assert.equal(route.device, null);
             assert.equal(route.exportOnly, true);
-            assert.ok(!ackAvailableRoutes(language).some(active => active.platform === route.platform));
+            assert.ok(!ackInAppRoutes(language).some(active => active.platform === route.platform));
             await t.test(`${language} → ${route.platform}`, async () => {
                 for (const optimize of [0, 1]) {
                     const bytes = await compileAck(listing, route,

@@ -1,3 +1,4 @@
+import {ACK_8052_DEVICE, ACK_8052_LABEL} from '../bw-lang/ack-8052.js';
 /**
  * The language x device matrix — one table, read by the GUI and the docs.
  *
@@ -200,6 +201,7 @@ const avr8 = {pickerCompile: true, pickerEmulator: 'avr8js', sim: [eng('avr8js',
  * equivalence check against the old literal is what caught it.
  */
 export const DEVICE_GROUP_CORE = Object.freeze({
+    '8052': '8052',
     'STC12 (8051)': '8051',
     'Arduino (AVR)': 'arduino',
     'Raspberry Pi': 'rp2040',
@@ -215,6 +217,9 @@ export const DEVICE_GROUP_CORE = Object.freeze({
 });
 
 export const DEVICES = Object.freeze([
+    dev(ACK_8052_DEVICE, ACK_8052_LABEL, '8052', '8052-console', {
+        pickerEmulator: 'emu8052', sim: [eng('emu8052', ['ihx'])]
+    }),
     ...STC_IDS.map(id => dev(id, id.toUpperCase(), 'STC12 (8051)', '8051', {
         pickerCompile: true,
         pickerEmulator: 'emu8051',

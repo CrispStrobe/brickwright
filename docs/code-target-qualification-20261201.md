@@ -11,8 +11,10 @@ packaged compiler and passed the format gates. See
 
 The candidate inventory contains 148 pairs across 23 targets from the
 [ACK #68 catalog](https://github.com/CrispStrobe/ack/blob/dcd315fa89833e6e5ff27c50e789e87a4f137667/wasm/targets.json).
-Brickwright has 32 existing Run pairs, 42 newly checked Download pairs
-and 74 candidates without an enabled route. The remaining candidates need
+Brickwright has 36 Run pairs, including the four generic 8052 routes.
+Another 38 pairs are download-only, and 74 candidates have no enabled route.
+The 8052 pairs still support the earlier Scratch-stage artifact export.
+The remaining candidates need
 the wider compiler package, matching execution support, or both. BASIC in
 this table means ACK BASIC.
 
@@ -27,7 +29,7 @@ this table means ACK BASIC.
 | `linux68k` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
 | `linuxmips` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `linuxppc` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
-| `mcs51` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam |
+| `mcs51` | C, Pascal, Modula-2, BASIC | C, Pascal, Modula-2, BASIC | Fortran, Occam |
 | `minix68k` | — | C, Pascal, Modula-2, BASIC | Fortran, Occam, Algol 68S |
 | `msdos386` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam, Algol 68S |
 | `msdos86` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
@@ -42,13 +44,16 @@ this table means ACK BASIC.
 | `stc89` | C | — | Pascal, Modula-2, BASIC, Fortran, Occam |
 | `z80bench` | C, Pascal, Modula-2, BASIC | — | Fortran, Occam |
 
-For the next Run batch, use the generic 8052 board with 32 KiB XDATA for
-`mcs51`. Bind the Code firmware action to a dedicated compatible board,
-check exact UART output for the four packaged frontends, and verify
-stop, reset, and wrong-board refusal. For PDP-11 V7, integrate the
-Open SIMH guest runner and media before offering Run for the three
-previously checked languages. Keep BASIC pending until the guest
-failure is fixed. For EM22 and EMVM, integrate the matching interpreter
+The generic 8052 Run profile boots the packaged C, Pascal, Modula-2 and
+integer ACK BASIC listings on a standard 8052 console core with 32 KiB XDATA.
+Unit tests run both optimization levels. The Code test checks UART output,
+Stop, target switching and downloading the firmware. See the
+[8052 build notes](../scripts/patches/emu8052-console.md).
+For PDP-11 V7, the pinned Open SIMH browser worker already boots a
+10 MiB RL02 image. The consumer still needs a reviewed boot image and a
+validated step to install each compiler result in a fresh image before
+boot. Start with C, Pascal and Modula-2. Keep BASIC pending until the
+guest's illegal-instruction failure is fixed. For EM22 and EMVM, integrate the matching interpreter
 and compare console bytes and traps with the supplier oracle. For
 additional frontends, rerun the documented per-pair gates against the exact
 #68 successor package.

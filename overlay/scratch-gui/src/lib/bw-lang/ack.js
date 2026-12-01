@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
-import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
+import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
+import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
@@ -20,6 +21,8 @@ export const ACK_PLATFORMS = Object.freeze({
     linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe', execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
+    mcs51: {device: ACK_8052_DEVICE, label: ACK_8052_LABEL, format: 'ihx',
+        execution: 'Standard 8052 UART console', requiresMachine: true},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
     stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),
     stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact C)', 8185, ['c']),
@@ -109,6 +112,7 @@ export const ackRouteAvailable = (lang, device, platform) =>
     ackAvailableRoutes(lang, device).some(route => route.device === device && (!platform || route.platform === platform));
 
 export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
+    .filter(route => !route.requiresMachine)
     .sort((left, right) => Number(ackUsesPackagedCompiler(right)) - Number(ackUsesPackagedCompiler(left)));
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
@@ -158,7 +162,8 @@ export async function compileAck (source, route, options = {}) {
                 artifact[1] !== 0x45 || artifact[2] !== 0x4c || artifact[3] !== 0x46)) {
                 throw new Error('ACK returned an invalid Linux ELF executable.');
             }
-            if (format === 'ihx') ackFirmware(expected, artifact);
+            if (expected.platform === 'mcs51') validate8051Hex(new TextDecoder().decode(artifact));
+            else if (format === 'ihx') ackFirmware(expected, artifact);
             return artifact;
         } finally {
             compiler.dispose();
