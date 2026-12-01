@@ -1725,10 +1725,13 @@ class SimLabPane extends React.Component {
     /** Switches the program route and reloads the model on it (the firmware route starts the emulator). */
     setRoute (route) {
         if (route === this.state.route) return;
-        const opened = this.opened;
+        const {opened, shippedRequest} = this;
+        const {shipped} = this.state;
         if (this.state.status === 'running') this.pause();
         this.setState({route}, () => {
-            if (opened) this.openText(opened.text, opened.name, this.state.shipped);
+            if (!opened || this.disposed || this.opened !== opened ||
+                this.shippedRequest !== shippedRequest || this.state.route !== route) return;
+            this.openText(opened.text, opened.name, shipped);
         });
     }
 
