@@ -29,7 +29,9 @@ for (const outcome of ['success', 'failure']) {
         const galleryMethod = source.slice(start, source.indexOf('    closeExamples ()', start));
         const requests = new Map();
         const methods = new Function('fetch', 'modelKey', `return ({${method}, ${galleryMethod}});`)(
-            file => new Promise((resolve, reject) => requests.set(file, {resolve, reject})), model => model.file);
+            (file, options) => new Promise((resolve, reject) => {
+                requests.set(file, {resolve, reject, signal: options?.signal});
+            }), model => model.file);
         const {p, events} = make();
         p.lib.MODELS_BASE = '';
         p.lib.MODELS.push({file: 'new.ldr', title: {en: 'New model'}});
@@ -44,6 +46,8 @@ for (const outcome of ['success', 'failure']) {
         const oldResult = await old;
         assert.deepEqual(events, []);
         assert.equal(oldResult, false);
+        assert.equal(requests.get('example.ldr').signal?.aborted, true);
+        assert.equal(requests.get('new.ldr').signal?.aborted, false);
         requests.get('new.ldr').resolve(response);
         assert.equal(await current, true);
         assert.deepEqual(events, ['New model', 'close']);

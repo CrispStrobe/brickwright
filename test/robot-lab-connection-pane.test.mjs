@@ -491,11 +491,16 @@ for (const ok of [true, false]) test(`a pending shipped API fetch cannot replace
     pane.lib.MODELS = [{id: 'old', file: 'old.ldr'}];
     pane.openText = openText;
     pane.shippedModel = () => null;
-    const first = shippedLoader(() => pending.promise).call(pane, 'old', {preserveProgram: true});
+    let signal;
+    const first = shippedLoader((_url, options) => {
+        signal = options?.signal;
+        return pending.promise;
+    }).call(pane, 'old', {preserveProgram: true});
     await openText.call(pane, 'new UI model', 'new.ldr');
     const feedback = pane.state.message;
     pending.resolve({ok, status: 500, text: async () => 'old shipped model'});
     await first;
+    assert.equal(signal?.aborted, true);
     assert.deepEqual(pane.opened, {text: 'new UI model', name: 'new.ldr'});
     assert.equal(pane.session, session);
     assert.equal(pane.state.status, 'ready');
