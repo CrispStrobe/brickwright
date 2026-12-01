@@ -52,8 +52,13 @@ Stop, target switching and downloading the firmware. See the
 For PDP-11 V7, the pinned Open SIMH browser worker already boots a
 10 MiB RL02 image. The consumer still needs a reviewed boot image and a
 validated step to install each compiler result in a fresh image before
-boot. Start with C, Pascal and Modula-2. Keep BASIC pending until the
-guest's illegal-instruction failure is fixed. For EM22 and EMVM, integrate the matching interpreter
+boot. A preflight placed a newly compiled 16,406-byte ACK C artifact in a
+test copy of the RL02 image. The pinned Open SIMH Wasm guest printed
+`PDP-11 Code batch 42` and exited zero. Qualify the Code entry point with C,
+Pascal and Modula-2. Keep BASIC pending until the guest's illegal-instruction
+failure is fixed.
+
+For EM22 and EMVM, integrate the matching interpreter
 and compare console bytes and traps with the supplier oracle. For
 additional frontends, rerun the documented per-pair gates against the exact
 #68 successor package.
