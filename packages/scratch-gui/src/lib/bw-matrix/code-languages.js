@@ -1,4 +1,5 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
@@ -235,7 +236,7 @@ const profileContext = (language, device, {
 } = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
 
 export function codeLanguageAvailable (lang, device, options) {
-    if (device === ACK_8052_DEVICE) return ackAvailableRoutes(lang, device).length > 0;
+    if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) return ackAvailableRoutes(lang, device).length > 0;
     if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
         (device === 'kosmos-cp1' && lang === 'pseudocode');
     const profile = definitions[lang];

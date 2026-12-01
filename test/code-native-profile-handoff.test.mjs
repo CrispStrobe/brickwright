@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {ackArtifactExportRoutes, ackArtifactFormat, ackAvailableRoutes, ackMachineConfig, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
+import {PDP11_DEVICE} from '../overlay/scratch-gui/src/lib/bw-lang/ack-pdp11.js';
 import {cowgolTargetForDevice} from '../overlay/scratch-gui/src/lib/bw-lang/cowgol-compile.js';
 import {codeDocumentEditorClass, codeEditorMethod} from './helpers/code-document-editor.mjs';
 
@@ -14,6 +15,7 @@ const methods = [
     'disposeCodeRun () {',
     'async runAckConsole (route, image, signal, current) {',
     'setCodeActionPreference (key, selected) {',
+    'async loadPdp11Disk (file) {',
     'async runAck (download = false, compilerDevice = this.codeDevice(), platform) {',
     "async runNativeCowgol ({download = false, surface = 'bench', compilerTarget} = {}) {",
     'async runPicoBasic (source, profile) {',
@@ -31,7 +33,7 @@ function editorFor (device, lang, text, bindings, state = {}) {
     const Editor = codeDocumentEditorClass(source, methods, {
         remoteMachineImagesAllowed: () => true,
         setCircuitView: () => {},
-        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm,
+        ackAvailableRoutes, ackRouteAvailable, ackRouteFor, ackUsesPackagedCompiler, isAckEm, PDP11_DEVICE,
         ...bindings
     });
     const editor = new Editor();
@@ -491,4 +493,51 @@ test('the generic 8052 Run and Download use the ACK UART profile', async () => {
     await editor.runAck(true, 'generic-8052', 'mcs51');
     assert.deepEqual(downloads, [['ack-mcs51.ihx', image]]);
     assert.equal(editor.state.busy, false);
+});
+
+test('PDP-11 Run waits for the selected disk and discards a stale verification', async () => {
+    const reads = [];
+    const boots = [];
+    let picks = 0;
+    let displayed;
+    const firmware = Uint8Array.of(7, 1);
+    const v7Disk = Uint8Array.of(42);
+    const editor = editorFor('pdp11-v7', 'c', 'int main(void) { return 0; }', {
+        ackArtifactFormat,
+        readPdp11Disk: file => {
+            const job = deferred();
+            reads.push({...job, file});
+            return job.promise;
+        },
+        compileAck: async (_source, route) => {
+            assert.equal(route.platform, 'pdpv7');
+            return firmware;
+        },
+        runAckPdp11: async (disk, image, {signal}) => {
+            boots.push({disk, image, signal});
+            return {stdout: 'UNIX V7 42\n', exitCode: 0};
+        },
+        window: {bwMirrorMachineTerminal: session => session.subscribe(text => { displayed = text; })}
+    });
+    editor.pdp11DiskPicker = {click: () => { picks++; }};
+
+    await editor.runAck(false);
+    assert.equal(picks, 1);
+    assert.equal(boots.length, 0);
+    const first = editor.loadPdp11Disk('original');
+    editor.stopCodeRun();
+    reads[0].resolve(v7Disk);
+    await first;
+    assert.equal(boots.length, 0);
+
+    await editor.runAck(false);
+    assert.equal(picks, 2);
+    const second = editor.loadPdp11Disk('replacement');
+    reads[1].resolve(v7Disk);
+    await second;
+    assert.equal(boots.length, 1);
+    assert.equal(boots[0].image, firmware);
+    assert.equal(boots[0].disk, v7Disk);
+    assert.equal(displayed, 'UNIX V7 42\n');
+    assert.equal(editor.state.output, displayed);
 });

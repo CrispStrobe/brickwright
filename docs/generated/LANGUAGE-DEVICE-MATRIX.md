@@ -119,6 +119,10 @@ question from whether the row agrees with the code.
 | ACK Modula-2 | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
 | ACK BASIC | PC/XT boot floppy | Bootable floppy | Packaged ACK WASM compiler |
 | ACK BASIC | None / In-app | PC/XT boot floppy | Packaged ACK WASM compiler |
+| ACK C | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK Pascal | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK Modula-2 | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
+| ACK BASIC | PDP-11 UNIX V7 | Open SIMH · RL02 guest console | Packaged ACK WASM compiler |
 | ACK C | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
 | ACK Pascal | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
 | ACK Modula-2 | Generic 8052 (32 KiB XDATA) | Standard 8052 UART console | Packaged ACK WASM compiler |
@@ -222,6 +226,7 @@ comma-separated list of qualified compiler targets).
 | device | group | family | simulator runs | silicon accepts | overrides |
 | --- | --- | --- | --- | --- | --- |
 | generic-8052 | 8052 | Code console profiles | emu8052 [hex] · tier 2c | — |  |
+| pdp11-v7 | PDP-11 | Code console profiles | simh-pdp11 [out] · tier 2c | — |  |
 | stc12c5a60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc12c5a16s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |
 | stc15f2k60s2 | STC12 (8051) | 8051 | emu8051 [hex] · tier 2a · needs emu8051 (standing) | stc-isp-webserial [hex] |  |

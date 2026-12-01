@@ -1,3 +1,4 @@
+import {PDP11_DEVICE, PDP11_LABEL} from '../bw-lang/ack-pdp11.js';
 import {ACK_8052_DEVICE, ACK_8052_LABEL} from '../bw-lang/ack-8052.js';
 /**
  * The language x device matrix — one table, read by the GUI and the docs.
@@ -93,6 +94,7 @@ export const ARTEFACTS = Object.freeze([
     'uf2', // RP2040 / SAMD UF2 container
     'py', // MicroPython / CircuitPython source
     'bas', // BASIC text typed into a ROM interpreter
+    'out', // Unix V7 a.out executable
     'com', // DOS .COM program
     'exe', // DOS MZ executable
     'cpm', // CP/M-80 (Z80) .COM program, run on the CP/M BDOS service layer
@@ -202,6 +204,7 @@ const avr8 = {pickerCompile: true, pickerEmulator: 'avr8js', sim: [eng('avr8js',
  */
 export const DEVICE_GROUP_CORE = Object.freeze({
     '8052': '8052',
+    'PDP-11': 'pdp11',
     'STC12 (8051)': '8051',
     'Arduino (AVR)': 'arduino',
     'Raspberry Pi': 'rp2040',
@@ -219,6 +222,9 @@ export const DEVICE_GROUP_CORE = Object.freeze({
 export const DEVICES = Object.freeze([
     dev(ACK_8052_DEVICE, ACK_8052_LABEL, '8052', '8052-console', {
         programmable: false, pickerEmulator: 'emu8052', sim: [eng('emu8052', ['hex'])], silicon: []
+    }),
+    dev(PDP11_DEVICE, PDP11_LABEL, 'PDP-11', 'pdp11-v7', {
+        programmable: false, pickerEmulator: 'simh-pdp11', sim: [eng('simh-pdp11', ['out'])], silicon: []
     }),
     ...STC_IDS.map(id => dev(id, id.toUpperCase(), 'STC12 (8051)', '8051', {
         pickerCompile: true,
