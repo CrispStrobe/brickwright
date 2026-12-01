@@ -2947,3 +2947,11 @@ including Berkeley SoftFloat Release 3e. The pinned source revision and build
 digests are recorded in `overlay/scratch-gui/static/musashi/manifest.json`.
 The same directory includes the Musashi, SoftFloat, and compiler-runtime
 notices.
+
+### ACK EMVM WebAssembly console
+
+The compact integer console uses ACK's
+[EMVM interpreter](https://github.com/CrispStrobe/ack/tree/462a80f53c55852299be1eb69b6cbf90f46db029/util/emvm).
+The source revision and build hashes are recorded in
+`overlay/scratch-gui/static/ack-emvm/manifest.json`. The same directory includes
+the ACK copyright and license in `ACK-Copyright.txt`.

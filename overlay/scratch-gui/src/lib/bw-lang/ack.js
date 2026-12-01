@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../../static/ack-em22/runtime.mjs';
+import {EMVM_MAX_IMAGE_BYTES, validateEmvmImage} from '../../../static/ack-emvm/runtime.mjs';
 import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
 import {assertAckSourceProfile} from './ack-source-profile.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
 const emTargets = Object.keys(ACK_EM_MODELS);
-export const isAckFullEm = platform => Object.hasOwn(ACK_EM_MODELS, platform);
+export const isAckEm = platform => platform === 'emvm' || Object.hasOwn(ACK_EM_MODELS, platform);
 
 export const ACK_SOURCE_LANGUAGES = Object.freeze({
     pascal: {label: 'Pascal', suffix: 'pas', language: 'pascal'},
@@ -29,6 +30,8 @@ export const ACK_PLATFORMS = Object.freeze({
         device: null, label: `${platform.toUpperCase()} console`, format: 'out', maxBytes: ACK_EM_MAX_IMAGE_BYTES,
         execution: 'ACK EM interpreter with floating point', languages: ackWasmLanguagesByTarget[platform]
     }])),
+    emvm: {device: null, label: 'EMVM console', format: 'out', maxBytes: EMVM_MAX_IMAGE_BYTES,
+        execution: 'EMVM · 16-bit integer bytecode console', languages: ['c', 'pascal', 'modula2', 'basic']},
     linux68k: {device: null, label: 'Linux 68K console', format: 'elf', compilerSuffix: 'exe',
         maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
@@ -127,7 +130,8 @@ export async function compileAck (source, route, options = {}) {
                 !(artifact instanceof Uint8Array) || artifact.length < 1 || artifact.length > limit) {
                 throw new Error(`ACK WASM returned an invalid ${expected.label} executable.`);
             }
-            if (isAckFullEm(platform)) validateAckEmImage(artifact, platform);
+            if (platform === 'emvm') validateEmvmImage(artifact);
+            else if (isAckEm(platform)) validateAckEmImage(artifact, platform);
             if (format === 'elf' && (artifact.length < 52 ||
                 ![0x7f, 0x45, 0x4c, 0x46, 1, 2, 1].every((byte, index) => artifact[index] === byte) ||
                 artifact[16] !== 0 || artifact[17] !== 2 || artifact[18] !== 0 || artifact[19] !== 4)) {

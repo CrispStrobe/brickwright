@@ -13,6 +13,7 @@ machine loaders and guest emulators.
 | --- | --- | --- |
 | `cpm` | CP/M console on the Z80 bench | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `msdos86` | 8086 DOS services | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
+| `emvm` | Scratch Stage console on the compact 16-bit integer EMVM | C, Pascal, Modula-2, ACK BASIC |
 | `em22` | Scratch Stage console, 2-byte words and 2-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam |
 | `em24` | Scratch Stage console, 2-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
 | `em44` | Scratch Stage console, 4-byte words and 4-byte pointers | C, Pascal, Modula-2, ACK BASIC, Fortran, Occam, Algol 68S |
@@ -42,6 +43,22 @@ The EM console interpreter is built from ACK revision
 The Node regression suite exercises all gallery language and model pairs at
 both optimization levels.
 
+For compact integer bytecode, open **Print 42 in EMVM** in the Scratch
+Stage Code gallery. **Run** streams output to Controller and **Download**
+saves `ack-emvm.out`. The interpreter treats input as end-of-file and the
+worker enforces a 15-second deadline and a 256 KiB output limit. The
+pinned source revision and artifact hashes are in
+`overlay/scratch-gui/static/ack-emvm/manifest.json`.
+
+```sh
+node scripts/package-ack-emvm.mjs --check
+node --test --import ./scripts/lib/register-gui-scope.mjs test/ack-emvm.test.mjs
+```
+
+Pass a local ACK checkout containing the pinned revision to the packaging
+script to rebuild the runtime. Set `BW_EMVM_NATIVE` to a matching native
+EMVM executable to compare the gallery output and exit status in the tests.
+
 Choose **Linux 68K console** from the Scratch Stage Run menu. Fortran,
 Occam, and Algol 68S have greeting and sum-of-squares examples. Run opens
 Controller and presents output when the guest exits. Download saves a
@@ -67,7 +84,6 @@ The hosted compiler can still produce artifacts for some of the excluded pairs.
 | ACK targets | Requirement for a Brickwright Run profile |
 | --- | --- |
 | `mcs51` | A selectable generic 8052 machine model with 32 KiB of external XDATA. A low-level emulator probe ran the four console programs with standard 8052 initialization. |
-| `emvm` | The compact integer-only EMVM runtime integrated into the app. |
 | `linux386`, `linuxmips`, `linuxppc` | A matching Linux guest and executable loader for each CPU/ABI. |
 | `minix68k` | A 68K MINIX guest. Brickwright's existing PC MINIX disks use x86. |
 | `osx386`, `osxppc` | A compatible Darwin guest for each architecture. |
