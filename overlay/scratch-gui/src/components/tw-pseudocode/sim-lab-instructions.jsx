@@ -22,6 +22,7 @@ const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, k) => Stri
 /** Size of a printed step picture (px). */
 const PRINT_W = 1200;
 const PRINT_H = 800;
+const PRINT_IMAGE_TIMEOUT_MS = 10000;
 const THUMB_CSS_PX = 52;
 
 class SimLabInstructions extends React.Component {
@@ -101,6 +102,7 @@ class SimLabInstructions extends React.Component {
         // Keep deliberate focus moves elsewhere; return only focus this dialog owns.
         const ownsFocus = this.dialog.current?.contains(document.activeElement) || document.activeElement === document.body;
         if (ownsFocus && document.hasFocus?.() !== false && document.contains(this.returnFocus)) this.returnFocus.focus();
+        this.cancelPrintImages?.();
         if (this.printWindow) { try { this.printWindow.close(); } catch { /* the window may already be gone */ } }
         this.printWindow = null;
         window.removeEventListener('keydown', this.onKey, true);
@@ -168,6 +170,31 @@ class SimLabInstructions extends React.Component {
         return this.plan.groups.find(g => g.id === id)?.name || id;
     }
 
+    placementNote (step) {
+        if (!step.loose) return null;
+        return step.parts.every(id => this.props.model.parts.find(p => p.id === id)?.load) ? 'payload' : 'loose';
+    }
+
+    async waitForPrintImages (win) {
+        if (win.closed) return false;
+        let timer;
+        const stopped = new Promise((resolve, reject) => {
+            this.cancelPrintImages = () => resolve(false);
+            win.addEventListener('pagehide', this.cancelPrintImages);
+            timer = window.setTimeout(() => reject(new Error('Print images timed out')), PRINT_IMAGE_TIMEOUT_MS);
+        });
+        try {
+            const decoded = Promise.all([...win.document.images].map(async img => {
+                try { await img.decode?.(); } catch { /* an unavailable image must not block other pages */ }
+            })).then(() => true);
+            return await Promise.race([stopped, decoded]);
+        } finally {
+            window.clearTimeout(timer);
+            win.removeEventListener('pagehide', this.cancelPrintImages);
+            this.cancelPrintImages = null;
+        }
+    }
+
     /** Every step drawn to a picture, written into a new window, and printed. */
     async printAll () {
         if (this.disposed || this.printPending || this.state.status !== 'ready') return;
@@ -190,6 +217,7 @@ class SimLabInstructions extends React.Component {
                 parts: this.rows(step.parts, step.belts).map(cell),
                 attach: step.attach.map(id => this.groupName(id)),
                 subassembly: step.subassembly ? this.groupName(step.subassembly) : null,
+                placement: this.placementNote(step),
                 pins: Boolean(step.pins),
                 belts: Boolean(step.belts?.length),
                 turned: turnedFrom(step, this.plan.steps[i - 1])
@@ -197,13 +225,13 @@ class SimLabInstructions extends React.Component {
             const html = lib.instructionsPrintHtml({lang: locale === 'de' ? 'de' : 'en',
                 title: fill(T.documentTitle, {name: this.props.title || T.title}),
                 text: {step: T.step, partsNeeded: T.partsNeeded, partsList: T.partsList, total: T.total, attach: T.attach, subassembly: T.subassembly, pins: T.pins,
-                    turned: T.turned, belts: T.belts},
+                    turned: T.turned, belts: T.belts, payload: T.payload, loose: T.loose},
                 steps, bom: this.rows().map(cell)});
             win.document.open();
             win.document.write(html);
             win.document.close();
-            await Promise.all([...win.document.images].map(img => (img.decode ? img.decode().catch(() => null) : null)));
-            if (!this.disposed && !win.closed) {
+            const ready = await this.waitForPrintImages(win);
+            if (ready && !this.disposed && !win.closed) {
                 win.focus();
                 win.print();
             }
@@ -241,11 +269,12 @@ class SimLabInstructions extends React.Component {
 
     renderStepAside (step, before) {
         const T = this.text;
+        const placement = this.placementNote(step);
         const notes = [
             ...(turnedFrom(step, before) ? [T.turned] : []),
             ...(step.subassembly ? [fill(T.subassembly, {name: this.groupName(step.subassembly)})] : []),
             ...step.attach.map(id => fill(T.attach, {name: this.groupName(id)})),
-            ...(step.loose ? [step.parts.every(id => this.props.model.parts.find(p => p.id === id)?.load) ? T.payload : T.loose] : []),
+            ...(placement ? [T[placement]] : []),
             ...(step.pins ? [T.pins] : []),
             ...(step.belts?.length ? [T.belts] : [])
         ];
