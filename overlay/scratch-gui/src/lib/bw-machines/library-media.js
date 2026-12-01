@@ -435,11 +435,11 @@ export async function readLibraryCode (item, {signal} = {}) {
         machine: item.machine, url: url.href, compilerTarget: item.code.compilerTarget, dosSourceName: item.code.dosSourceName};
 }
 
-export async function loadPicoBasicFirmware (profile) {
+export async function loadPicoBasicFirmware (profile, {signal} = {}) {
     const entry = libraryMedia.find(item => item.id === profile.media);
-    const config = await openLibraryMedia(entry);
+    const config = await openLibraryMedia(entry, {signal});
     if (!config.slots.flash?.sha256) throw new Error('Pico BASIC firmware has no pinned SHA-256.');
-    const {bootMedia} = await activateConfig(config);
+    const {bootMedia} = await activateConfig(config, {signal});
     if (bootMedia?.slot !== 'flash' || bootMedia.picoBasicConsole !== profile.dialect) {
         throw new Error('Pico BASIC firmware does not match the selected profile.');
     }

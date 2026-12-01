@@ -64,10 +64,12 @@ class MakeCodeMultiPane extends React.Component {
     }
 
     run (index) {
+        if (this.props.isCurrent && !this.props.isCurrent()) return;
         this.post(index, {type: 'bw-makecode-run', js: this.props.program.boards[index].js, peerRadio: true});
     }
 
     onMessage (event) {
+        if (this.props.isCurrent && !this.props.isCurrent()) return;
         const index = this.frames.findIndex(f => f && f.contentWindow === event.source);
         if (index < 0) return;
         const m = event.data || {};
@@ -175,6 +177,7 @@ class MakeCodeMultiPane extends React.Component {
 }
 
 MakeCodeMultiPane.propTypes = {
+    isCurrent: PropTypes.func,
     labels: PropTypes.shape({
         error: PropTypes.func, motor: PropTypes.func, loading: PropTypes.string, radio: PropTypes.func, restart: PropTypes.string,
         running: PropTypes.string, stop: PropTypes.string, stopped: PropTypes.string, target: PropTypes.func

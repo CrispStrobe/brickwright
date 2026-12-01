@@ -1574,7 +1574,7 @@ const GUIComponent = props => {
                                     <div style={{padding: 24, color: '#64748b'}}>{/^de/i.test(navigator.language) ? 'micro:bit-Simulator wird geladen…' : 'Loading micro:bit simulator…'}</div>
                                 }>
                                     <div style={dockFullScreenStyle || {position: 'relative', flex: 1, minHeight: 0}}>
-                                        <MicrobitSimPane />
+                                        <MicrobitSimPane vm={vm} />
                                     </div>
                                 </React.Suspense>
                             ) : dockMode === 'spikearena' ? (

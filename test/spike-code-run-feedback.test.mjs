@@ -3,15 +3,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {spikeCodeMethod} from './helpers/spike-code-dispatcher.mjs';
 import {createCodeRunFeedback} from '../overlay/scratch-gui/src/lib/spike-arena/code-run-feedback.js';
 import {encodePython, encodeInstructions} from '../overlay/scratch-gui/src/lib/spike-nuttx/upload-protocol.js';
 
 const importer = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
 const paneSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/spike-arena-pane.jsx', import.meta.url), 'utf8');
-const runMethod = window => {
-    const body = importer.slice(importer.indexOf('    async runOnNuttxPython () {'), importer.indexOf('    // New MicroPython execution glue:'));
-    return new Function('window', 'createCodeRunFeedback', `return ({${body}}).runOnNuttxPython;`)(window, createCodeRunFeedback);
-};
+const runMethod = window => spikeCodeMethod(importer, 'runOnNuttxPython', window);
 const feedbackFixture = () => {
     const state = {};
     const feedback = createCodeRunFeedback(next => Object.assign(state, next), {running: 'running', completed: 'completed'});
@@ -72,7 +70,7 @@ test('actual Code-tab method handles Arena Stop and completion during startup', 
                 if (earlyCompletion) options.onCompleted();
             }};
         const editor = {state: {}, L: {spike3Stopped: 'Stopped.'}, openSpikeArena() {}, activeCode: () => 'pass',
-            setState(next) {Object.assign(this.state, next);}};
+            setState(next) {Object.assign(this.state, typeof next === 'function' ? next(this.state) : next);}};
         await runMethod({__bwSpikeArena: {_pane: pane, bridge: pane.bridge}}).call(editor);
         assert.equal(editor.state.spike3Running, !earlyCompletion);
         if (!earlyCompletion) callbacks.onProgramState(4, true, 0);
@@ -121,11 +119,12 @@ test('actual Code Stop handler is usable during startup before any firmware obse
         async stopProgram() {stopped++; this.firmwareSession = null; callbacks.onStopped();},
         async startFirmware(program, options) {
             callbacks = options; this.firmwareSession = {};
+            options.onStopReady(() => this.stopProgram());
             options.onStarting('Starting firmware simulation…');
             await new Promise(resolve => {finish = resolve;});
         }};
     const editor = {state: {}, L: {spike3Stopped: 'Stopped.'}, openSpikeArena() {}, activeCode: () => 'pass',
-        setState(next) {Object.assign(this.state, next);}};
+        setState(next) {Object.assign(this.state, typeof next === 'function' ? next(this.state) : next);}};
     const result = runMethod({__bwSpikeArena: {_pane: pane, bridge: pane.bridge}}).call(editor);
     while (!finish) await new Promise(resolve => setImmediate(resolve));
     assert.equal(editor.state.spike3Running, true);
@@ -209,7 +208,7 @@ test('automatic STOP during reupload does not hide a subsequent upload error', a
             throw new Error('upload rejected');
         }};
     const editor = {state: {}, L: {spike3Stopped: 'Stopped.'}, openSpikeArena() {}, activeCode: () => 'pass',
-        setState(next) {Object.assign(this.state, next);}};
+        setState(next) {Object.assign(this.state, typeof next === 'function' ? next(this.state) : next);}};
     await runMethod({__bwSpikeArena: {_pane: pane, bridge: pane.bridge}}).call(editor);
     assert.equal(editor.state.spike3Running, false);
     assert.equal(editor.state.status, 'upload rejected');
@@ -221,7 +220,7 @@ test('early terminal state is preserved in the arena even without storage suppor
     for (const state of [3, 4, 5]) {
         const session = {storageSupported: false, programState: state};
         const pane = {state: {message: 'observed failure'}, firmwareSession: session,
-            setState(next) {Object.assign(this.state, next);}};
+            setState(next) {Object.assign(this.state, typeof next === 'function' ? next(this.state) : next);}};
         methods.firmwareStartedState.call(pane, session, 'incorrect running text');
         assert.equal(pane.state.status, 'paused');
         assert.notEqual(pane.state.message, 'incorrect running text');
