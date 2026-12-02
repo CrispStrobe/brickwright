@@ -15,6 +15,7 @@
  * VM, target, engine, project or input state. Expected pixels stay in Node.
  */
 import assert from 'node:assert/strict';
+import {openCodeDebugger} from './lib-code-actions.mjs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -159,7 +160,7 @@ async function openApp () {
     assert.ok(navigation?.ok(), 'The application navigation must return its main document');
     report.documentUrl = navigation.url();
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-open-circuit-debugger').click();
+    await openCodeDebugger(page);
     panel = page.locator('[data-debug-panel]:visible');
     await panel.waitFor({state: 'visible', timeout: 45_000});
     check('empty project exposes one real debugger without PIN/PART declarations',
