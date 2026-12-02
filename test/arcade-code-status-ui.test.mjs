@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parse} from 'acorn';
-import {waitForBlocksLoaded, waitForProjectRead, dismissConversionReport} from '../scripts/lib-code-actions.mjs';
+import {waitForArcadeImport, waitForBlocksLoaded, waitForProjectRead, dismissConversionReport} from '../scripts/lib-code-actions.mjs';
 import {collectCodeNotices} from '../overlay/scratch-gui/src/components/tw-pseudocode/code-notices.js';
 
 function fixture ({status = 'Blocks loaded.', history = [], open = false,
@@ -45,6 +45,12 @@ function fixture ({status = 'Blocks loaded.', history = [], open = false,
             assert.equal(found.length, 1, 'the exact current status must resolve uniquely');
             assert.ok(visible(found[0]), 'the observed status must be visible');
         },
+        async innerText () {
+            const found = select();
+            assert.equal(found.length, 1, 'the read status must resolve uniquely');
+            assert.ok(visible(found[0]), 'the read status must remain visible');
+            return found[0].text;
+        },
         getByTestId (id) {
             return locator(() => select().flatMap(descendants).filter(node => node.testId === id), id);
         },
@@ -80,6 +86,25 @@ test('closed Info is opened, the latest completion is observed, and the public C
     assert.equal(f.isOpen(), false);
     assert.deepEqual(f.events.filter(event => event.operation === 'click').map(event => event.target),
         ['bw-code-info', 'Close Code help']);
+});
+
+test('Arcade import reads the visible latest notice, keeps its deadline, and closes Code Help', async () => {
+    const status = 'Imported the Arcade game "New game" from new-game.mkcd: 1 sprite(s), 2 costume(s).';
+    const options = {timeout: 60000};
+    const f = fixture({status, history: ['Imported the Arcade game "Old game" from old-game.mkcd.']});
+    assert.equal(await waitForArcadeImport(f.page, /Imported the Arcade game.*new-game\.mkcd/, options), status);
+    assert.deepEqual(f.events.filter(event => event.operation === 'click').map(event => event.target),
+        ['bw-code-info', 'Close Code help']);
+    const wait = f.events.find(event => event.operation === 'waitFor' && event.target === 'bw-code-status');
+    assert.equal(wait.options, options);
+    assert.equal(f.isOpen(), false);
+});
+
+test('a historical Arcade file notice cannot satisfy an import observation', async () => {
+    const f = fixture({status: 'Unable to import this project.', open: true,
+        history: ['Imported the Arcade game "Old game" from old-game.mkcd.']});
+    await assert.rejects(waitForArcadeImport(f.page, /Imported the Arcade game/), assert.AssertionError);
+    assert.equal(f.isOpen(), true);
 });
 
 test('an already-open Info popup remains open until the exact completion is read', async () => {
@@ -487,6 +512,38 @@ test('Arcade and artwork probes read current completion through Code Help', () =
             assert.equal(wait.arguments[0].name, 'page', probe);
             const options = wait.arguments[1];
             assert.equal(options?.properties.find(option => option.key.name === 'timeout')?.value.value, timeout, probe);
+        }
+    }
+});
+
+test('Arcade import probes use the public notice and completion helpers', () => {
+    const probes = [
+        ['arcade-animation-resource-browser', 3, 1],
+        ['arcade-button-registration-browser', 1, 1],
+        ['arcade-callback-completion-browser', 2, 2],
+        ['arcade-carnival-browser', 1, 1],
+        ['arcade-forever-registration-browser', 1, 1],
+        ['arcade-info-registration-browser', 1, 1],
+        ['arcade-instance-registration-browser', 1, 1],
+        ['arcade-legacy-layout', 1, 0],
+        ['arcade-parallel-registration-browser', 1, 1],
+        ['arcade-rotation-browser', 27, 7],
+        ['arcade-sprite-registration-browser', 1, 1],
+        ['arcade-tile-identity', 1, 0],
+        ['arcade-tilemap-painter', 1, 0],
+        ['arcade-update-registration-browser', 1, 1],
+        ['makecode-assets-roundtrip', 1, 1]
+    ];
+    for (const [probe, imports, conversions] of probes) {
+        const source = readFileSync(new URL(`../scripts/verify-${probe}.mjs`, import.meta.url), 'utf8');
+        assert.doesNotMatch(source, /getByText\(\s*(?:\/Imported the Arcade game|'Blocks loaded\.')/, probe);
+        const ast = parse(source, {ecmaVersion: 'latest', sourceType: 'module'});
+        const calls = nodes(ast).filter(node => node.type === 'CallExpression');
+        const importWaits = calls.filter(node => node.callee.name === 'waitForArcadeImport');
+        assert.equal(importWaits.length, imports, probe);
+        assert.equal(calls.filter(node => node.callee.name === 'waitForBlocksLoaded').length, conversions, probe);
+        for (const wait of importWaits) {
+            assert.match(wait.arguments[1].regex.pattern, /^Imported the Arcade game/, probe);
         }
     }
 });

@@ -89,6 +89,16 @@ export async function openCodeInfo (page) {
     return panel;
 }
 
+/** Read the latest Arcade import notice and close Code help to resume editing. */
+export async function waitForArcadeImport (page, message, options) {
+    const panel = await openCodeInfo(page);
+    const notice = panel.getByTestId('bw-code-status').filter({hasText: message});
+    await notice.waitFor(options);
+    const text = await notice.innerText();
+    await panel.getByRole('button', {name: 'Close Code help', exact: true}).click();
+    return text;
+}
+
 // Busy progress does not replace historical notices. Require the live operation
 // status and the visible current notice in the same wait, with one deadline.
 const codeInfoForOperation = (page, status) => page.locator(

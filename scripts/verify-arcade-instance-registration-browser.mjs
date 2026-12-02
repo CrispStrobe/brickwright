@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import {waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import fs from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {makeCodeProjectFile} from '../overlay/scratch-gui/src/lib/bw-makecode/project-file.js';
@@ -23,9 +24,9 @@ try{
  await page.waitForFunction(()=>window.__brickwrightStore.getState().scratchGui.vm.runtime.bwDeviceId==='arcade');
  const project=makeCodeProjectFile({'main.ts':INSTANCE_REGISTRATION_SOURCE,'pxt.json':JSON.stringify({name:'Instance registration',dependencies:{device:'*','color-coded-tilemap':'*'},files:['main.ts']})},{target:'arcade',name:'Instance registration'});
  await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'instance-registration.mkcd',mimeType:'application/json',buffer:Buffer.from(project)});
- await page.getByText(/Imported the Arcade game.*instance-registration/).first().waitFor({state:'visible'});
+ await waitForArcadeImport(page, /Imported the Arcade game.*instance-registration/);
  await page.getByRole('button',{name:'⇦ To blocks',exact:true}).click();
- await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible',timeout:30000});
+ await waitForBlocksLoaded(page, {timeout: 30000});
  await page.waitForFunction(()=>window.__brickwrightStore.getState().scratchGui.vm.extensionManager.isExtensionLoaded('arcade'));
  await page.getByRole('tab',{name:'Blocks',exact:true}).click();await editor.waitFor({state:'hidden'});
  await page.getByTitle('Game Console',{exact:true}).click();
