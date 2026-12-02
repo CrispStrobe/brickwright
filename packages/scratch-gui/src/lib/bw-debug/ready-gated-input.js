@@ -22,8 +22,8 @@
  * the machine ran), so a burst is never more than one FIFO's worth. Without
  * `canAccept` (a UART that cannot say) bytes pass straight through, as before.
  *
- * Nothing is dropped silently: the queue is bounded, and a write that does not
- * fit is refused whole with `false`, which the caller can show.
+ * When the guest refuses a byte, the queue keeps it for the next refill. The
+ * queue is bounded, and a write that does not fit is refused whole.
  *
  * Framework-free and injectable, so it is tested in Node against the real
  * bw-board machine (a stand-in kernel for the boot race; the real Linux 6.1
@@ -38,7 +38,7 @@ export const READY_GATED_INPUT_LIMIT = 1 << 20;
 export const UART_FIFO_DEPTH = 16;
 
 /**
- * @param {{isReady: () => boolean, send: (byte: number) => boolean,
+ * @param {{isReady: () => boolean, send: (byte: number) => boolean|void,
  *          canAccept?: () => boolean, burst?: number, limit?: number}} opts
  * @returns {{push: (byte: number) => boolean, write: (bytes: ArrayLike<number>) => boolean,
  *            flush: () => number, pending: () => number}}
@@ -60,9 +60,14 @@ export function createReadyGatedInput ({isReady, send, canAccept = null,
         if (!pending() || !isReady()) return 0;
         if (canAccept && !canAccept()) return 0;
         const n = canAccept ? Math.min(burst, pending()) : pending();
-        for (let i = 0; i < n; i++) send(queue[head++]);
+        let delivered = 0;
+        while (delivered < n) {
+            if (send(queue[head]) === false) break;
+            head++;
+            delivered++;
+        }
         if (head === queue.length) { queue = []; head = 0; }
-        return n;
+        return delivered;
     };
     const write = bytes => {
         const n = bytes.length;

@@ -1875,6 +1875,7 @@ class Generator {
     constructor(prepared, parser, target, numericProfile, {debug = false} = {}) {
         this.prepared = prepared;
         this.parser = parser;
+        this.basicLines = new Map(prepared.lines.map(({line, basicLine}) => [line, basicLine]));
         this.target = target;
         this.numericProfile = numericProfile;
         this.debug = debug;
@@ -1896,6 +1897,14 @@ class Generator {
     }
     emit(line = '') {
         this.lines.push('    '.repeat(this.indent) + line);
+    }
+    sourceLine(line, condition = null) {
+        const prefix = condition === null ? '' : `if (${condition}) `;
+        this.emit(`${prefix}cb_line = ${line};`);
+        // Expression lookahead and argument evaluation already select the
+        // physical cursor. ERL must follow the same cursor in numbered source.
+        if (this.parser.hasErrorTrapping)
+            this.emit(`${prefix}cb_basic_line = ${this.basicLines.get(line)};`);
     }
     fresh(prefix = 't') {
         return `cb_${prefix}_${++this.serial}`;
@@ -2113,14 +2122,14 @@ class Generator {
                 this.emit(`${converted} = (int32_t)((uint32_t)${converted} & 255u);`);
             this.emit(`${arguments_}[${index}] = ${converted};`);
         });
-        this.emit(`cb_line = ${this.parser.hasContinuations ? endLine : t.line};`);
+        this.sourceLine(this.parser.hasContinuations ? endLine : t.line);
         this.emit(`cb_platform_graphics_request(${operation}, ${args.length ? arguments_ : 'NULL'}, ${args.length}, ${resultCount ? results : 'NULL'}, ${resultCount});`);
         return results;
     }
     expression(e) {
-        if (this.parser.hasContinuations) this.emit(`cb_line = ${e.t.line};`);
+        if (this.parser.hasContinuations) this.sourceLine(e.t.line);
         const value = this.expressionValue(e);
-        if (e.afterLine !== undefined) this.emit(`cb_line = ${e.afterLine};`);
+        if (e.afterLine !== undefined) this.sourceLine(e.afterLine);
         return value;
     }
     expressionValue(e) {
@@ -2170,7 +2179,7 @@ class Generator {
                 return this.temp(`cb_get(${this.pointer(e)})`);
             case 'graphics-value': {
                 const result = this.graphicsRequest(e.operation, e.args, 1, e.t, e.endLine);
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
                 if (!e.name.endsWith('$')) return this.temp(`cb_integer_value(${result}[0])`);
                 if (e.operation === 15) {
                     const buf = this.fresh('screen_bytes'), len = this.fresh('screen_len'), packed = this.fresh('screen_packed');
@@ -2188,7 +2197,7 @@ class Generator {
                 this.emit(`cb_string *${text} = cb_text(${value});`);
                 this.emit(`if (${text}->length > 65536u) cb_fail("WIDTH string exceeds 65536-byte graphics host limit");`);
                 this.emit(`int32_t ${results}[1] = {0};`);
-                this.emit(`cb_line = ${this.parser.hasContinuations ? e.endLine : e.t.line};`);
+                this.sourceLine(this.parser.hasContinuations ? e.endLine : e.t.line);
                 this.emit(`cb_platform_graphics_request(16, (const int32_t *)(const void *)(${text}->length ? ${text}->data : (const unsigned char *)""), (int32_t)${text}->length, ${results}, 1);`);
                 this.emit(`cb_release(${value});`);
                 return this.temp(`cb_integer_value(${results}[0])`);
@@ -2221,9 +2230,9 @@ class Generator {
             case 'array-query': {
                 const array = this.fresh('array'), name = this.name(e.variable);
                 if (this.parser.hasContinuations) {
-                    this.emit(`cb_line = ${e.variable.t.line};`);
+                    this.sourceLine(e.variable.t.line);
                     this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("array not dimensioned");`);
-                    this.emit(`cb_line = ${e.variable.endLine};`);
+                    this.sourceLine(e.variable.endLine);
                 }
                 // Axis evaluation can SWAP global arrays or temporarily
                 // localize the binding. Query the originally resolved shape.
@@ -2231,15 +2240,15 @@ class Generator {
                 const axis = e.axis && this.expression(e.axis);
                 const result = this.temp(axis ? `cb_array_dimension(&${array}, ${axis})`
                     : `cb_integer_value((int64_t)${array}.dimensions)`);
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
                 return result;
             }
             case 'array-reduce': {
                 const array = this.fresh('array'), name = this.name(e.variable);
                 if (this.parser.hasContinuations) {
-                    this.emit(`cb_line = ${e.variable.t.line};`);
+                    this.sourceLine(e.variable.t.line);
                     this.emit(`if (!${name}.dimensions && ${name}.kind >= 0) cb_fail("array not dimensioned");`);
-                    this.emit(`cb_line = ${e.endLine};`);
+                    this.sourceLine(e.endLine);
                 }
                 this.emit(`cb_array ${array} = cb_array_snapshot(&${name});`);
                 return this.temp(e.name === 'MOD' ? `cb_array_norm(&${array})`
@@ -2281,7 +2290,7 @@ class Generator {
                     if (check && index + 1 < e.args.length) this.emit(`(void)${check}(${value});`);
                     return value;
                 });
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+                if (this.parser.hasContinuations) this.sourceLine(e.endLine);
                 return this.temp(
                     `cb_builtin(${cstring(e.name)}, ${e.args.length}, ${values[0] ?? 'cb_number_value(0)'}, ${values[1] ?? 'cb_number_value(0)'}, ${values[2] ?? 'cb_number_value(0)'}, ${e.hex ? 1 : 0})`
                 );
@@ -2386,7 +2395,7 @@ class Generator {
                 if (parameter.returnParameter && variableKind(parameter.name) !== variableKind(argument.name))
                     this.error('RETURN array parameters require exactly matching element types; raw descriptor reinterpretation is outside the compiled subset',
                         argument.t, 'unsupported-return-array-type');
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
+                if (this.parser.hasContinuations) this.sourceLine(argument.t.line);
                 const value = this.fresh('argument');
                 if (parameter.returnParameter) {
                     const target = this.fresh('return_target');
@@ -2395,7 +2404,7 @@ class Generator {
                     returned.set(index, target);
                 } else this.emit(`cb_array ${value} = cb_array_argument(&${this.name(argument)});`);
                 stage(index, 2, 'array', value);
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.endLine};`);
+                if (this.parser.hasContinuations) this.sourceLine(argument.endLine);
                 if (variableKind(parameter.name) !== variableKind(argument.name))
                     this.emit('cb_fail("type mismatch in array argument");');
                 return value;
@@ -2407,11 +2416,11 @@ class Generator {
                 if (argument.kind !== 'variable' || !argument.callLvalue)
                     this.error('RETURN parameters require an unparenthesized scalar variable or array element',
                         argument.t, 'unsupported-return-argument');
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.t.line};`);
+                if (this.parser.hasContinuations) this.sourceLine(argument.t.line);
                 const pointer = this.pointer(argument, owners, owner => stage(count + index, 2, 'array', owner)),
                     target = this.fresh('return_target');
                 this.emit(`cb_var *${target} = ${pointer};`);
-                if (this.parser.hasContinuations) this.emit(`cb_line = ${argument.callEndLine};`);
+                if (this.parser.hasContinuations) this.sourceLine(argument.callEndLine);
                 this.emit(`cb_ensure(${target});`);
                 value = this.temp(`cb_get(${target})`);
                 returned.set(index, target);
@@ -2422,7 +2431,7 @@ class Generator {
             if (parameter) this.emit(`(void)${parameter.name.endsWith('$') ? 'cb_text' : 'cb_number'}(${value});`);
             return value;
         });
-        if (def && this.parser.hasContinuations) this.emit(`cb_line = ${e.endLine};`);
+        if (def && this.parser.hasContinuations) this.sourceLine(e.endLine);
         const arguments_ = values.flatMap((value, index) => returned.has(index) ? [value, returned.get(index)] : [value]);
         const call = `${def ? `cb_function_${this.parser.definitions.indexOf(def)}` : builtin[1]}(${(def ? [scope, ...arguments_] : values).join(', ')})`;
         if (e.kind === 'procedure') {
@@ -2435,13 +2444,9 @@ class Generator {
         if (stagedStructCall) this.emit(`cb_pending_top = ${pending}.prev;`);
         for (const owner of owners) this.emit(`cb_free_array(&${owner});`);
         const callerLine = this.parser.hasContinuations ? e.endLine : e.t.line;
-        this.emit(`cb_line = ${callerLine};`);
-        if (this.parser.hasErrorTrapping) {
-            // Conversion of a returned value happens at the caller. Match
-            // both source identities, including a continued closing argument.
-            const basicLine = this.prepared.lines.find(line => line.line === callerLine).basicLine;
-            this.emit(`cb_basic_line = ${basicLine};`);
-        }
+        // Conversion of a returned value happens at the caller, including a
+        // continued closing argument. A failed call never reaches this reset.
+        this.sourceLine(callerLine);
         return result;
     }
     analyzeFrame(body, def = null) {
@@ -2704,7 +2709,7 @@ class Generator {
                 if (s.commas.length) {
                     this.emit(`if (${array}.count < ${s.values.length}u) {`);
                     this.indent++;
-                    s.commas.forEach((comma, index) => this.emit(`if (${array}.count == ${index + 1}u) cb_line = ${comma.line};`));
+                    s.commas.forEach((comma, index) => this.sourceLine(comma.line, `${array}.count == ${index + 1}u`));
                     this.emit('cb_fail("too many array initializers");');
                     this.indent--;
                     this.emit('}');
@@ -2717,17 +2722,17 @@ class Generator {
                 this.emit(`cb_var *${values} = cb_array_expression_start(&${array});`);
                 for (const operation of s.operations) {
                     if (operation.op === '.') {
-                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.left.t.line};`);
+                        if (this.parser.hasContinuations) this.sourceLine(operation.left.t.line);
                         const lhs = this.fresh('array_lhs'), rhs = this.fresh('array_rhs');
                         this.emit(`cb_array ${lhs} = cb_array_snapshot(&${this.name(operation.left)});`);
                         this.emit(`cb_array ${rhs} = cb_array_snapshot(&${this.name(operation.right)});`);
-                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.endLine};`);
+                        if (this.parser.hasContinuations) this.sourceLine(operation.endLine);
                         this.emit(`cb_array_expression_dot(&${array}, ${values}, &${lhs}, &${rhs});`);
                     } else if (operation.array) {
-                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.array.t.line};`);
+                        if (this.parser.hasContinuations) this.sourceLine(operation.array.t.line);
                         const rhs = this.fresh('array_rhs');
                         this.emit(`cb_array ${rhs} = cb_array_snapshot(&${this.name(operation.array)});`);
-                        if (this.parser.hasContinuations) this.emit(`cb_line = ${operation.endLine};`);
+                        if (this.parser.hasContinuations) this.sourceLine(operation.endLine);
                         this.emit(`cb_array_expression_array(&${array}, ${values}, &${rhs}, ${cstring(operation.op)});`);
                     } else {
                         const value = this.expression(operation.value);
@@ -2745,7 +2750,7 @@ class Generator {
                 if (s.commas.length) {
                     this.emit(`if (${array}.count < ${s.values.length + 1}u) {`);
                     this.indent++;
-                    s.commas.forEach((comma, index) => this.emit(`if (${array}.count == ${index + 1}u) cb_line = ${comma.line};`));
+                    s.commas.forEach((comma, index) => this.sourceLine(comma.line, `${array}.count == ${index + 1}u`));
                     this.emit('cb_fail("too many array initializers");');
                     this.indent--;
                     this.emit('}');
@@ -3525,13 +3530,14 @@ class Generator {
         this.emit('static void cb_read_item(cb_var *target) {');
         this.indent++;
         this.emit('unsigned long saved_line = cb_line;');
+        if (this.parser.hasErrorTrapping) this.emit('int32_t saved_basic_line = cb_basic_line;');
         this.emit('switch (cb_data_pos) {');
         this.indent++;
         data.states.forEach((state, i) => {
             const record = data.records[state.record];
             this.emit(`case ${i}: {`);
             this.indent++;
-            this.emit(`cb_line = ${record.line};`);
+            this.sourceLine(record.line);
             if (state.invalid) this.emit('cb_fail("invalid DATA separator");');
             else {
                 this.emit('if (target->kind == 2) {');
@@ -3550,6 +3556,7 @@ class Generator {
                 this.emit('}');
             }
             this.emit('cb_line = saved_line;');
+            if (this.parser.hasErrorTrapping) this.emit('cb_basic_line = saved_basic_line;');
             this.emit('return;');
             this.indent--;
             this.emit('}');

@@ -247,10 +247,14 @@ or `bw-board`. [PORTABILITY.md](PORTABILITY.md) gives the exact support inventor
 
 The independent C99 compiler has an explicit `debug: true` native process
 protocol. Generated statement hooks report physical and BASIC source lines,
-stop on selected physical lines, and implement step, next and step-out using
-PROC/FN depth. The depth is restored after scoped error unwinding. Scalar
+stop on selected physical or BASIC lines, and implement step, next and step-out
+using PROC/FN depth. The depth is restored after scoped error unwinding. Scalar
 snapshots retain BASIC byte strings and represent integer/real values as
 decimal strings, avoiding JavaScript number rounding during inspection.
+Physical lines remain the default. The session's `lineKind` selector replaces
+one bounded breakpoint set in either coordinate system; it does not change
+statement hooks or the source map. The CLI exposes the same choice through
+`--line-kind physical|basic`.
 
 The host owns its POSIX process group and uses bounded command/event pipes,
 input and output. It reaps processes on ordinary completion, protocol errors,

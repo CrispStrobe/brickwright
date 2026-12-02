@@ -142,8 +142,9 @@ node bin/crispbasic.mjs debug examples/structured.bas --break 3
 node bin/crispbasic.mjs debug examples/structured.bas --commands 'step; vars; continue' --json
 ```
 
-Breakpoints use physical source lines. `step`, `next` and `out` follow
-procedure/function calls; `vars`, `print` and `watch` inspect exact scalar
+Breakpoints use physical source lines by default. For numbered BASIC source,
+`--line-kind basic --break 200` stops at BASIC line 200. `step`, `next` and `out`
+follow procedure/function calls; `vars`, `print` and `watch` inspect exact scalar
 values. Program input comes from `--input FILE`, leaving the terminal for
 debug commands. The [debugger guide](docs/debug-protocol.md#command-line-debugger)
 describes scripting, limits and process cleanup. This initial debugger covers

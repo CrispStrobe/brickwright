@@ -41,11 +41,13 @@ export function createTerminalOutput ({replayLimit = TERMINAL_REPLAY_LIMIT} = {}
             if (!pending.length) return 0;
             const chunk = Uint8Array.from(pending);
             pending = [];
-            log.push(chunk);
-            logBytes += chunk.length;
-            // Drop whole old chunks past the bound; a split escape sequence at
-            // the cut is harmless (the emulator resynchronises on the next one).
-            while (logBytes > replayLimit && log.length > 1) logBytes -= log.shift().length;
+            if (replayLimit > 0) {
+                const retained = chunk.length > replayLimit ? chunk.slice(-replayLimit) : chunk;
+                log.push(retained);
+                logBytes += retained.length;
+                // Drop whole old chunks. The emulator resynchronises after a partial escape sequence.
+                while (logBytes > replayLimit) logBytes -= log.shift().length;
+            }
             for (const sink of sinks) sink(chunk);
             return chunk.length;
         },
