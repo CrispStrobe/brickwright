@@ -20,6 +20,7 @@
  *   PROOF_URL=http://localhost:8617/ node scripts/verify-debug-dock.mjs
  */
 import {createServer} from 'node:http';
+import {openCodeActions} from './lib-code-actions.mjs';
 import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {extname, join, normalize, resolve, dirname} from 'node:path';
@@ -161,9 +162,9 @@ try {
     // dock 'right' while coding. This must be the debugger shell saying WHY
     // it is empty, never a squeezed designer and never a blank strip.
     await page.locator('[role="tab"]', {hasText: 'Code'}).first().click();
-    await page.waitForTimeout(1000);
-    const codeEntry = page.locator('[data-testid="bw-open-circuit-debugger"]');
-    check('Code has one direct debugger entry point', await codeEntry.count() === 1);
+    await openCodeActions(page);
+    const codeEntry = page.getByTestId('bw-code-actions-menu').getByTestId('bw-open-circuit-debugger-menu');
+    check('Code actions has one debugger entry point', await codeEntry.count() === 1);
     await codeEntry.click();
     const freshRight = await waitFor(() => hostState(page), s => s.soloPane, 15000);
     check('Code entry reopens the hidden right pane',

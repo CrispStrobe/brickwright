@@ -38,6 +38,7 @@
  * block's appearance is evidence about the program rather than about the page.
  */
 import {createServer} from 'node:http';
+import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {existsSync} from 'node:fs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
@@ -137,7 +138,7 @@ try {
         await page.waitForFunction(() =>
             document.querySelector('[data-testid="bw-device-select"]')?.value === 'i8086',
         null, {timeout: 20000});
-        await page.getByTestId('bw-lang-row').getByRole('button', {name: /ASM/}).click();
+        await selectCodeLanguage(page, '🔩 ASM');
         const editor = page.locator('.cm-content').first();
         await editor.click();
         await page.keyboard.press('ControlOrMeta+a');

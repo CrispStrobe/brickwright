@@ -6,6 +6,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {prepareHistoryMachine} from './lib/prepare-debug-history-machine.mjs';
 
 if (!process.env.CI && process.env.BW_ALLOW_LOCAL_BROWSER_PROOF !== '1') {
     throw new Error('This resource-intensive browser proof is CI-only; set BW_ALLOW_LOCAL_BROWSER_PROOF=1 explicitly');
@@ -59,7 +60,7 @@ let url = process.env.PROOF_URL || process.env.BW_URL;
 try {
     if (!url) ({server, url} = await serveBuild());
     browser = await chromium.launch({headless: true});
-    page = await browser.newPage({viewport: {width: 1600, height: 1100}});
+    page = await browser.newPage({viewport: {width: 1600, height: 1100}, locale: 'en-US'});
     page.on('pageerror', error => diagnostics.push(`pageerror: ${error.stack || error.message}`));
     page.on('console', message => {
         if (message.type() === 'error') diagnostics.push(`console.error: ${message.text()}`);
@@ -74,21 +75,11 @@ try {
         localStorage.clear();
         localStorage.setItem('bw-starter-v1-complete', '1');
         localStorage.setItem('bw-right-pane-hidden', '0');
-        localStorage.setItem('bw-debug-dock', 'right');
     });
     await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 90000});
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-device-select').selectOption('z80');
-    await page.getByRole('tab', {name: /Circuit/}).click();
-    await page.evaluate(() => {
-        // A deterministic local ROM enters through the same public event as
-        // the ASM tab, avoiding both a hosted assembler and an unlogged board.
-        const detail = {rom: Uint8Array.of(0x3e, 0, 0x32, 0, 0x80, 0x3c, 0xc3, 2, 0),
-            target: 'z80', slotId: 'rom'};
-        window.__bwPendingMedia = {type: 'asm', detail};
-        window.dispatchEvent(new CustomEvent('bw-asm-rom-ready', {detail}));
-    });
-    const panel = page.locator('[data-debug-panel]').first();
+    await prepareHistoryMachine(page);
+    const panel = page.locator('[data-debug-panel]:visible').first();
     await panel.waitFor({state: 'visible', timeout: 30000});
     check('debug panel mounted after the public machine-media event', await panel.count() === 1);
     await page.waitForFunction(() => document.querySelector('[data-debug-panel]')

@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
+import {findCircuitGalleryExample} from './lib/circuit-gallery-example.mjs';
 
 const base = process.argv[2];
 assert.ok(base, 'Pass the URL of the assembled Brickwright frontend.');
@@ -45,21 +47,8 @@ try {
     }
 
     async function openExample(id, title) {
-        await page.getByRole('tab', {name: 'Circuit', exact: true}).click();
-        const examples = page.locator('[data-testid="bw-circuit-panel-examples"]:visible').first();
-        const more = page.getByRole('button', {name: 'More circuit controls'}).first();
-        await examples.or(more).first().waitFor();
-        if (!await examples.isVisible()) await more.click();
-        await examples.click();
-        await page.getByPlaceholder(/^Search \d+ examples/).first().fill(title);
-        await chooseExample(id, page.locator(`[data-example-id="${id}"]:visible`).getByText(title, {exact: true}));
+        await chooseExample(id, await findCircuitGalleryExample(page, id, title));
         await page.getByTestId('bw-circuit-panel-designer').first().waitFor();
-    }
-
-    async function rightView(label) {
-        const picker = page.getByTestId('bw-right-pane-view');
-        if (await picker.isVisible()) await picker.selectOption({label});
-        else await page.getByRole('button', {name: label, exact: true}).click();
     }
 
     async function presets() {
@@ -91,7 +80,7 @@ try {
                 [1, 2, 3, 4, 5, 6, 7].every(pin => board?.ledBrightness(`led${pin}`) === 0);
         }, lit);
     }
-    await rightView('Debugger');
+    await selectRightPaneView(page, 'Debugger');
     assert.equal(await page.getByTestId('bw-switch-panel').count(), 0);
     console.log('The wired 8086 blinks PB0, and Controller follows the physical LED.');
     await presets();
