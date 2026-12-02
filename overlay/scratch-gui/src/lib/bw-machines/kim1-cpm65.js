@@ -108,13 +108,16 @@ function cpmCommandPrompt () {
     };
 }
 
-export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en') {
+export function createKim1CpmTerminal ({profile, program, disk}, locale = 'en', {prepareDisk, startup} = {}) {
     return createKim1Tty({
         locale,
-        setup: control => {
-            control(profile.mount, profile.id === 'k1013' ? {drive: 0, image: disk} : disk);
+        setup: (control, machine) => {
+            const mount = image => control(profile.mount, profile.id === 'k1013' ? {drive: 0, image} : image);
+            mount(disk);
+            if (prepareDisk) mount(prepareDisk(mountedDiskImage(machine, profile.id)));
             control('loadProgram', program);
         },
+        startup,
         boot: '0200 G', bootPrompt: /CP\/M-65 for the KIM-1[\s\S]*A>\s*$/,
         commandPrompt: cpmCommandPrompt(),
         captureImage: (machine, ready) => {
