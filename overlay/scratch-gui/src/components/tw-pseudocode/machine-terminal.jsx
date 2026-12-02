@@ -13,6 +13,7 @@ export default function MachineTerminal({session, isFullScreen, onToggleFullScre
     const fileInput = React.useRef(null);
     const {runExport, exportBusy, exportError} = useMachineExport(session);
     React.useEffect(() => session.raw ? undefined : session.subscribe(setText), [session]);
+    React.useLayoutEffect(() => { setLine(''); }, [session]);
     React.useLayoutEffect(() => {
         if (output.current) output.current.scrollTop = output.current.scrollHeight;
     }, [text]);

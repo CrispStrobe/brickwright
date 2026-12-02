@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {scopeAfter} from './helpers/js-scope.mjs';
 import {createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, localizedMedia, kim1TinyBasicListing,
     parseKim1TinyBasicListing} from
@@ -212,4 +215,53 @@ test('the Controller adopts a verified listing only while its original terminal 
     assert.equal(abandoned.closed, true);
     assert.equal(abandoned.starts, 0);
     assert.equal(shown, newer);
+});
+
+test('opening a listing clears unsent input when Controller reuses its terminal component', () => {
+    const requireGui = createRequire(process.env.BW_INTEGRATED_ROOT ?
+        pathToFileURL(resolve(process.env.BW_INTEGRATED_ROOT, 'package.json')) :
+        new URL('../packages/scratch-gui/package.json', import.meta.url));
+    const React = requireGui('react');
+    const jsdom = requireGui('jsdom');
+    const document = jsdom.JSDOM ? new jsdom.JSDOM('<div></div>').window.document : jsdom.jsdom('<div></div>');
+    const window = document.defaultView;
+    window.requestAnimationFrame = callback => setTimeout(callback, 0);
+    window.cancelAnimationFrame = clearTimeout;
+    const globals = {window, document};
+    const descriptors = Object.fromEntries(Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+    Object.assign(globalThis, globals);
+    const root = document.querySelector('div');
+    const channel = globalThis.MessageChannel;
+    globalThis.MessageChannel = undefined;
+    const ReactDOM = requireGui('react-dom');
+    globalThis.MessageChannel = channel;
+    try {
+        const {act, Simulate} = requireGui('react-dom/test-utils');
+        const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/machine-terminal.jsx',
+            import.meta.url), 'utf8');
+        const js = requireGui('@babel/core').transformSync(source, {configFile: false, babelrc: false,
+            presets: [requireGui.resolve('@babel/preset-react')],
+            plugins: [requireGui.resolve('@babel/plugin-transform-modules-commonjs')]}).code;
+        const module = {exports: {}};
+        const imports = {react: React, './machine-screen-header.jsx': () => null,
+            './use-machine-export.js': () => ({})};
+        new Function('require', 'module', 'exports', js)(key => imports[key], module, module.exports);
+        const first = {title: 'Tiny BASIC', inputLabel: 'BASIC', subscribe: () => () => {}, send: () => true};
+        const render = session => act(() => { ReactDOM.render(React.createElement(module.exports.default, {session}), root); });
+        render(first);
+        const input = root.querySelector('[data-testid="bw-serial-input"]');
+        input.value = 'RUN';
+        act(() => Simulate.change(input));
+        render(first);
+        assert.equal(input.value, 'RUN');
+        render({...first});
+        assert.equal(input.value, '');
+    } finally {
+        ReactDOM.unmountComponentAtNode(root);
+        window.close();
+        for (const [key, descriptor] of Object.entries(descriptors)) {
+            if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+            else delete globalThis[key];
+        }
+    }
 });
