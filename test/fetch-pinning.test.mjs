@@ -794,6 +794,13 @@ const CENSUS = [
            + 'The catalog test checks every override. Manifest and source reads refuse redirects.'
     },
     {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/library-media.js',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/icebreaker/floppybird/${floppyBirdRevision}/build/iso/floppybird.img',
+        class: 'sha-const',
+        why: 'Boots the original publisher floppy from a full commit and verifies its SHA-256 and exact geometry.'
+    },
+    {
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${mediaRevision}/projects/dos-guest-media/',
@@ -1117,6 +1124,7 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const kim1TinyBasicRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/grafx2-dos.js', /const revision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const mediaRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const floppyBirdRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const toolsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const freedosBootRevision = '([^']+)'/],
