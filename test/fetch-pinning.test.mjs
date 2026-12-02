@@ -877,6 +877,13 @@ const CENSUS = [
         class: 'content-hash',
         why: 'Run downloads the original archive directly and checks the exact size and SHA-256 before building a guest disk.'
     })),
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/23e7838ab732a5f0a1a2c15ebfe468e1bfe31403/projects/dos-guest-media/freedos-1200.img',
+        class: 'content-hash',
+        why: 'Use the same pinned 1.2 MiB boot floppy in the desktop downloader and the browser.'
+    },
     ...['js', 'json'].map(extension => ({
         file: `overlay/scratch-gui/src/lib/bw-machines/guest-downloads.${extension}`,
         kind: 'raw',

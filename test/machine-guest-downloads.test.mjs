@@ -148,3 +148,26 @@ test('ImgEdit can resolve a hosted launch on both platforms and rejects a damage
     assert.deepEqual(await resolveGuestDownloads('imgedit-dos', files, {web: true}), files);
     assert.equal(fetch.mock.callCount(), 1);
 });
+
+test('uHex desktop uses the matching FreeDOS floppy and pinned publisher ZIP for each machine', async () => {
+    const {uhexDownloadUrl} = await import('../overlay/scratch-gui/src/lib/bw-machines/uhex-dos.js');
+    assert.equal(artifacts.uhex.url, uhexDownloadUrl);
+    const {file, ...freedos1200} = guestWebMedia.freedos14;
+    assert.equal(file, 'freedos-1200.img');
+    assert.deepEqual(artifacts.freedos1200, freedos1200);
+    const local = new Blob(['local override']);
+    for (const [profile, boot] of [['uhex-dos', 'freedos1200'], ['uhex-dos-xt', 'freedos720']]) {
+        assert.equal(canDownloadGuest(profile), true);
+        assert.equal(canDownloadGuestOnWeb(profile), false);
+        assert.deepEqual(await resolveGuestDownloads(profile, [local], {web: true, invoke: assert.fail}), [local]);
+        for (const [expected, overrides] of [[boot, [null, local]], ['uhex', [local]]]) {
+            await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
+                assert.equal(command, 'download_machine_media');
+                assert.deepEqual(args, {artifactId: expected});
+                return new Uint8Array(artifacts[expected].size);
+            }}), new RegExp(`Download checksum differs for ${expected}`));
+        }
+        const allLocal = [local, local];
+        assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
+    }
+});

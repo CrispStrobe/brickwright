@@ -12,6 +12,8 @@ const guestDownloads = {
     'tpasm-dos': ['freedos14', 'tpasm', 'djgpp205'],
     'grafx2-dos': ['freedos14', 'grafx2', 'cwsdpmi', 'djgpp205', 'cutemouse'],
     'imgedit-dos': ['freedos14', 'imgedit', 'cutemouse'],
+    'uhex-dos': ['freedos1200', 'uhex'],
+    'uhex-dos-xt': ['freedos720', 'uhex'],
     'wde-dos': ['freedos14', 'wde'],
     'ldebug-dos': ['freedos14', 'ldebug'],
     'gifsicle-dos': ['freedos14', 'gifsicle', 'cwsdpmi']

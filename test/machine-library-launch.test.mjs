@@ -287,7 +287,7 @@ test('386 floppy boot passes a companion hard disk and its own geometry', async 
     });
 });
 
-test('uHex requires the selected FreeDOS package and pins the original download', async () => {
+test('uHex accepts the original FreeDOS package as a local override', async () => {
     const entry = libraryMedia.find(row => row.id === 'uhex-dos');
     assert.equal(entry.machine, 'i80386');
     assert.equal(entry.guestPackage.localOnly, true);
