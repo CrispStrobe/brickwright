@@ -1553,7 +1553,10 @@ class PseudocodeImporter extends React.Component {
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
         const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65';
+        const authored = program.language === 'c' && program.rebuild
+            ? this.authoredCodeState('c', program.text, program.machine) : null;
         this.setState(state => ({
+            ...authored,
             lang: program.language, libraryProgram: program, picoBasicMachine: null,
             libraryTarget: program.basicProfile || virtualOnly ? program.machine : null,
             status: '', output: null,
@@ -10798,7 +10801,8 @@ ${document.code}` : document.code;
             /_[a-z]+\.|Driver/.test(this.activeCode());
         const directC = this.state.lang === 'c' && !this.state.libraryProgram && this.directCExecutionTarget();
         const profileEnvironment = this.codeProfileEnvironment();
-        const cProfiles = this.state.lang === 'c' ? codeLanguageRoutes('c', codeDevice, profileEnvironment) : [];
+        const cProfiles = this.state.lang === 'c' && !this.state.libraryProgram?.rebuild
+            ? codeLanguageRoutes('c', codeDevice, profileEnvironment) : [];
         const hasCProfile = id => cProfiles.some(profile => profile.id === id && profile.available !== false);
         const asmProfiles = this.state.lang === 'asm' ? codeLanguageRoutes('asm', this._asmDevice(), profileEnvironment) : [];
         const asmBuildOnly = asmProfiles.some(profile => profile.kind === 'build');
