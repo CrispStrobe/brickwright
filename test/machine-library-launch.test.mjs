@@ -617,13 +617,16 @@ test('GrafX2 boots on the 386 with required DOS and mouse packages and an option
     await assert.rejects(createGrafx2Machine(new Blob()), /Choose 120m\/x86BOOT.img/);
 });
 
-test('DeSmet C only opens compatible local 1.44 MiB work floppies', async t => {
+test('DeSmet C rejects unrelated stock media and unrelated saved floppies', async t => {
     const item = libraryMedia.find(entry => entry.id === 'elks-desmet-c');
     assert.equal(item.machine, 'i8086');
     assert.match(item.localFloppy.url, /\/blob\/[0-9a-f]{40}\/projects\/elks-desmet-c\/README\.md$/);
     t.mock.method(globalThis, 'fetch', () => assert.fail('DeSmet work floppies are supplied locally'));
-    await assert.rejects(loadLibraryFloppy(item, null), /1440 KiB/);
-    await assert.rejects(loadLibraryFloppy(item, new Blob([new Uint8Array(1440 * 1024)])), /boot sector differs/);
+    await assert.rejects(loadLibraryFloppy(item, null), /original ELKS 0.9.2 fd1440-fat.img/);
+    const badFloppy = new Blob([new Uint8Array(1440 * 1024)]);
+    await assert.rejects(loadLibraryFloppy(item, null, undefined, undefined, [badFloppy]), /fd1440-fat.img checksum/);
+    await assert.rejects(loadLibraryFloppy(item, badFloppy, undefined, undefined, [badFloppy]), /boot sector differs/,
+        'a selected work disk overrides the original release images');
 });
 
 test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {

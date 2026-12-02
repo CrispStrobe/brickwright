@@ -47,7 +47,7 @@ import {
 } from '../../lib/bw-matrix/capabilities.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileCompatible, codeLanguageAvailable, hiddenCodeDrafts,
     picoBasicProfileForDialect, standaloneBasicDrafts, codeRunsInApp, gwBasicProfile, basicProfileName, basicProfileAvailable,
-    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes,
+    codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes, compiledWasmDisplayFor,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
@@ -128,6 +128,7 @@ import {createCodeRunFeedback} from '../../lib/spike-arena/code-run-feedback.js'
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import {mathWithRandom, runWithReplayedInput} from '../../lib/replay-input.js';
 import {mountCrispBasicSdl} from '../../lib/crispbasic-sdl-session.js';
+import {mountCompiledWasiDisplay} from '../../lib/compiled-wasi-display.js';
 import {createCodeExecutionSession} from '../../lib/code-execution-session.js';
 import {JAVASCRIPT_WORKER_SOURCE, createPythonWorkerSource} from '../../lib/code-execution-workers.js';
 import AcademyPanel from './academy-panel.jsx';
@@ -7189,6 +7190,7 @@ ${pseudo}`;
 
     stopCodeRun () {
         this._pdp11DiskRequest = null;
+        this._compiledFileRequest = null;
         if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         if (this.state.libraryProgram?.compilerTarget === 'kim1-cpm65') this.cancelLibraryProgramRun();
         if (this._retroBasicRun) this.disposeCodeRun();
@@ -7203,6 +7205,7 @@ ${pseudo}`;
 
     disposeCodeRun () {
         this._pdp11DiskRequest = null;
+        this._compiledFileRequest = null;
         this._ackConsoleUnmirror?.();
         const sdl = this._crispSdlRun;
         this._crispSdlRun = null;
@@ -8350,6 +8353,58 @@ ${document.code}` : document.code;
             }
         }
         return result;
+    }
+
+    compiledWasmDisplay () {
+        const language = this.state.lang;
+        return compiledWasmDisplayFor(language, this.codeDevice(), language === 'basic' ? this.selectedBasicProfile()?.id : null);
+    }
+
+    pickCompiledWasmApplication = () => {
+        const mode = this.compiledWasmDisplay();
+        if (!mode || !this.compiledWasmPicker || this.state.busy) return;
+        this._compiledFileRequest = {mode, route: this._codeRunRoute};
+        this.compiledWasmPicker.click();
+    };
+
+    async openCompiledWasmApplication (file) {
+        const request = this._compiledFileRequest;
+        const current = () => request && this._compiledFileRequest === request && !this._unmounted &&
+            this.compiledWasmDisplay() === request.mode && this._codeRunRoute === request.route;
+        if (!file || !current()) return;
+        let application;
+        try {
+            if (file.size > 64 * 1024 * 1024) throw new Error('The Wasm application exceeds 64 MiB.');
+            application = new Uint8Array(await file.arrayBuffer());
+            if (!current()) return;
+            if (application.length < 8 || application[0] !== 0 || application[1] !== 97 ||
+                application[2] !== 115 || application[3] !== 109) throw new Error('Choose a compiled .wasm application.');
+        } catch (error) {
+            if (current()) {
+                this._compiledFileRequest = null;
+                this.setState({status: this.L.stError(error.message)});
+            }
+            return;
+        }
+        this.disposeCodeRun();
+        const run = {active: true};
+        const ownsDisplay = () => !this._unmounted && this._crispSdlRun === run;
+        const onFinish = status => {
+            run.active = false;
+            if (ownsDisplay()) this.setState({running: false, codeSessionRunning: false, status});
+        };
+        try {
+            const vdu = request.mode === 'graphics';
+            const fullSdl = vdu && globalThis.crossOriginIsolated && typeof SharedArrayBuffer === 'function';
+            const onStatus = status => { if (ownsDisplay()) this.setState({status}); };
+            run.session = fullSdl ? mountCrispBasicSdl(application, file.name, {onStatus, onFinish}) :
+                mountCompiledWasiDisplay(application, {vdu, onStatus, onFinish});
+            this._crispSdlRun = run;
+            this.setState({running: true, codeSessionRunning: true, output: null, basicRawOutput: '',
+                basicDiagnostic: null, status: 'Loading Wasm application…'});
+        } catch (error) {
+            this.setState({status: this.L.stError(error.message)});
+        }
     }
 
     runCrispBasicSdl (code) {
@@ -10609,9 +10664,9 @@ ${document.code}` : document.code;
         const cellStyle = {padding: '5px 8px', border: '1px solid #bfdbfe', textAlign: 'left'};
         const kinds = german ?
             {browser: 'In der App', simulator: 'Simulator', hardware: 'Gerät', export: 'Export',
-                conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek'} :
+                conversion: 'Konvertierung', build: 'Build', guest: 'Maschinenbibliothek', artifact: 'Programmdatei'} :
             {browser: 'In app', simulator: 'Simulator', hardware: 'Physical device', export: 'Export',
-                conversion: 'Conversion', build: 'Build only', guest: 'Machine library'};
+                conversion: 'Conversion', build: 'Build only', guest: 'Machine library', artifact: 'Application file'};
         return (
             <section data-testid="bw-matrix-panel" aria-label={this.L.matrixHeading}
                 style={{padding: 8, background: '#eff6ff', border: '1px solid #bfdbfe', overflow: 'auto',
@@ -10838,6 +10893,11 @@ ${document.code}` : document.code;
         );
         const renderCodeControls = menu => (
             <React.Fragment>
+                    {menu && this.compiledWasmDisplay() && <button type="button" data-overflow-action
+                        disabled={this.state.busy} onClick={this.pickCompiledWasmApplication}
+                        data-testid="bw-open-compiled-wasm-menu">
+                        {pickLocale(this.props.locale) === 'de' ? 'Kompilierte Wasm-Datei öffnen…' : 'Open compiled Wasm…'}
+                    </button>}
                     <div data-testid={menu ? undefined : "bw-code-action-row"} style={{display: 'inline-flex', alignSelf: 'center',
                         alignItems: 'center', gap: 6, flexWrap: 'nowrap', flexShrink: 0}}>
                         <button onClick={this.compile}
@@ -11868,6 +11928,13 @@ ${document.code}` : document.code;
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
                 }}
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                {this.compiledWasmDisplay() && <input type="file" hidden accept=".wasm,application/wasm"
+                    data-testid="bw-compiled-wasm-file" ref={input => { this.compiledWasmPicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.openCompiledWasmApplication(file);
+                    }} />}
                 {codeDevice === PDP11_DEVICE && <input type="file" hidden accept=".dsk"
                     data-testid="bw-pdp11-disk-file" ref={input => { this.pdp11DiskPicker = input; }}
                     onChange={event => {

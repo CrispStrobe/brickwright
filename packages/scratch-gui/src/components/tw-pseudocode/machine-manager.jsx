@@ -854,9 +854,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
                                             const autoFloppy = nativeFloppy || Boolean(mediaAllowed && item.localFloppy?.file);
                                             const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
-                                            const autoGuest = webGuest || (nativeGuestDownloads && canDownloadGuest(item.id));
+                                            const autoGuest = webGuest || (mediaAllowed && nativeGuestDownloads && canDownloadGuest(item.id));
                                             const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !autoGuest);
-                                            const needsFloppy = !autoGuest && !autoGuestBoot &&
+                                            const preparesFloppy = Boolean(item.localFloppy?.prepare);
+                                            const hasFloppy = Boolean(guestMedia[item.id]);
+                                            const originalFilesReady = preparesFloppy && selectedFiles.every(Boolean);
+                                            const needsFloppy = !autoGuest && !autoGuestBoot && !originalFilesReady &&
                                                 (item.freedosGuest || (item.localFloppy && !autoFloppy));
                                             const optionalHostedInput = input => mediaAllowed && input.optionalWithDownloads;
                                             const renderInput = input => <label style={fieldsStyle} key={input.testId}>
@@ -926,14 +929,16 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 </div>) : item.licenseFile ? <a href={libraryLicenseUrl(item)} target="_blank" rel="noopener noreferrer">
                                                     {item.license}
                                                 </a> : (/^de/i.test(locale) ? `Lizenz · ${item.license}` : `License · ${item.license}`)}
-                                                {autoGuest ? fileInputs : inputs.filter(optionalHostedInput).map(renderInput)}
+                                                {autoGuest || preparesFloppy ? fileInputs : inputs.filter(optionalHostedInput).map(renderInput)}
                                             </>}
                                             actions={<>
                                                 {(group.path !== 'circuit' || !item.wiredExample) &&
                                                 <button type="button" disabled={launching !== null || (item.aceKim ? !onRunAceKim :
                                                         item.kim1Tape ? !onOpenExample : item.kim1Basic ? !onRunKim1Tty : !item.benchmark && !onRun) ||
-                                                        (needsFloppy && !guestMedia[item.id]) || (!autoGuest && ((item.guestPackage && !guestPackages[item.id]) ||
-                                                            inputs.some((input, index) => input.required && !optionalHostedInput(input) && !selectedFiles[index])))} style={btn}
+                                                        (needsFloppy && !hasFloppy) || (!autoGuest && (
+                                                            (item.guestPackage && !guestPackages[item.id]) ||
+                                                            ((!preparesFloppy || !hasFloppy) && inputs.some((input, index) =>
+                                                                input.required && !optionalHostedInput(input) && !selectedFiles[index]))))} style={btn}
                                                     onClick={() => launch(item.id, async () => {
                                                         if (item.benchmark) {
                                                             window.dispatchEvent(new CustomEvent('bw-open-native-benchmarks',
@@ -957,7 +962,12 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             if (item.kim1Basic) return await runKim1Basic(item, build.signal);
                                                             if (item.localFloppy) {
                                                                 const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
-                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal, download);
+                                                                const sources = preparesFloppy && !hasFloppy && autoGuest ?
+                                                                    await resolveGuestDownloads(item.id, selectedFiles, {
+                                                                        invoke: window.__TAURI__?.core?.invoke, signal: build.signal,
+                                                                        artifacts: guestArtifacts, web: webGuest
+                                                                    }) : selectedFiles;
+                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal, download, sources);
                                                                 const code = item.codeFromFloppy?.(media);
                                                                 if (code) media = await code.rebuild(code.text, build.signal);
                                                                 return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});

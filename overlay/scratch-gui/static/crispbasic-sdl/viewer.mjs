@@ -11,6 +11,7 @@ function startSession (id) {
     const report = (type, message) => channel.postMessage({type, message});
     let lastPing = Date.now();
     let frame;
+    let compiled;
     let active = true;
     let received = false;
     let lastStatus;
@@ -20,6 +21,7 @@ function startSession (id) {
         clearInterval(timer);
         // Keep the channel open with the final frame so Code can dispose it on replacement.
         if (type !== 'finished') {
+            compiled?.dispose();
             frame?.contentWindow?.crispbasicSDL?.stop();
             frame?.remove();
             status.hidden = false;
@@ -49,13 +51,27 @@ function startSession (id) {
         if (!active) return;
         if (data?.type === 'ping') lastPing = Date.now();
         if (data?.type !== 'start' || received || typeof data.title !== 'string' ||
-            typeof data.source !== 'string') return;
+            (typeof data.source !== 'string' && !(data.application instanceof Uint8Array))) return;
         received = true;
         if (!crossOriginIsolated || typeof SharedArrayBuffer !== 'function') {
             shutdown('error', 'SDL needs a cross-origin isolated viewer. Serve this page with the documented SDL headers.');
             return;
         }
         try {
+            if (data.application instanceof Uint8Array) {
+                const {mountCompiledSdl} = await import('./compiled-viewer.mjs');
+                if (!active) return;
+                compiled = mountCompiledSdl(data.application, {
+                    onReady: () => {
+                        status.hidden = true;
+                        report('status', 'Press Start in Controller Widgets.');
+                    },
+                    onStatus: message => report('status', message),
+                    onFinish: message => shutdown('finished', message),
+                    onError: message => shutdown('error', message)
+                });
+                return;
+            }
             const page = await makeStandaloneSdl(data.source, data.title);
             if (!active) return;
             frame = document.createElement('iframe');
