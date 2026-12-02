@@ -14,7 +14,7 @@ extern int putkey(char);
 extern int crisp_sdl_main(int, char **);
 extern void crisp_sdl_shutdown(void);
 extern void oswrch(unsigned char);
-extern int vpoint(int, int), vtint(int, int), oskey(int);
+extern int vpoint(int, int), vtint(int, int), vgetc(int, int), widths(unsigned char *, int), oskey(int);
 extern void getcsr(int *, int *), mouse(int *, int *, int *);
 extern void mouseon(int), mouseoff(void), mouseto(int, int);
 extern void sound(short, signed char, unsigned char, unsigned char), quiet(void);
@@ -46,12 +46,18 @@ static int crisp_disposed;
  * position. Only the main thread submits; only the SDL interpreter worker
  * executes. Release/acquire publication protects every argument and result. */
 static int32_t crisp_request_buffer[20];
+/* WIDTH's byte payload is separate from the fixed integer mailbox. Include
+ * trailing zero bytes for the pinned renderer's bounded UTF-8 conversion. */
+#define CRISP_SDL_REQUEST_TEXT_CAPACITY 65536u
+static unsigned char crisp_request_bytes[CRISP_SDL_REQUEST_TEXT_CAPACITY + 4];
+static uint32_t crisp_request_length;
 static uint32_t crisp_request_state, crisp_request_operation, crisp_request_boundary;
 static uint32_t crisp_dispatch_active;
 static SDL_threadID crisp_dispatch_thread;
-static const unsigned char crisp_request_counts[12][2] = {
+static const unsigned char crisp_request_counts[16][2] = {
     {2,1}, {2,1}, {1,1}, {0,1}, {0,3}, {1,0},
-    {4,0}, {14,0}, {0,0}, {1,0}, {0,0}, {2,0}
+    {4,0}, {14,0}, {0,0}, {1,0}, {0,0}, {2,0},
+    {0,1}, {0,1}, {2,1}, {0,1}
 };
 
 static int crisp_request_cancelled(void) {
@@ -87,7 +93,9 @@ static void crisp_request_run(void) {
     /* A display event is also a fence for earlier queued oswrch commands.
      * Input/timing/audio must observe preceding drawing just like readback. */
     if (crisp_request_operation != 1 && crisp_request_operation != 2 &&
-        crisp_request_operation != 5 && crisp_request_operation != 12) getcsr(NULL, NULL);
+        crisp_request_operation != 5 && crisp_request_operation != 12 &&
+        crisp_request_operation != 13 && crisp_request_operation != 14 &&
+        crisp_request_operation != 15) getcsr(NULL, NULL);
     crisp_sdl_stream_check_cancelled();
     switch (crisp_request_operation) {
         case 1: r[0] = vpoint(a[0], a[1]); break;
@@ -114,6 +122,10 @@ static void crisp_request_run(void) {
         case 10: mouseon(a[0]); break;
         case 11: mouseoff(); break;
         case 12: mouseto(a[0], a[1]); break;
+        case 13: getcsr(&r[0], NULL); break;
+        case 14: getcsr(NULL, &r[0]); break;
+        case 15: r[0] = vgetc(a[0], a[1]); break;
+        case 16: r[0] = widths(crisp_request_bytes, (int)crisp_request_length); break;
     }
     __atomic_store_n(&crisp_request_state, 2, __ATOMIC_RELEASE);
 }
@@ -202,16 +214,25 @@ int crisp_sdl_stream_run(void) {
 }
 
 EMSCRIPTEN_KEEPALIVE int32_t *crisp_sdl_request_buffer(void) { return crisp_request_buffer; }
+EMSCRIPTEN_KEEPALIVE uint32_t crisp_sdl_request_revision(void) { return 2; }
+EMSCRIPTEN_KEEPALIVE unsigned char *crisp_sdl_request_bytes_buffer(void) { return crisp_request_bytes; }
+EMSCRIPTEN_KEEPALIVE uint32_t crisp_sdl_request_bytes_capacity(void) { return CRISP_SDL_REQUEST_TEXT_CAPACITY; }
 EMSCRIPTEN_KEEPALIVE uint32_t crisp_sdl_request_state(void) {
     return __atomic_load_n(&crisp_request_state, __ATOMIC_ACQUIRE);
 }
 EMSCRIPTEN_KEEPALIVE int crisp_sdl_request_submit(int operation, int arguments, int results) {
-    if (operation < 1 || operation > 12 || arguments != crisp_request_counts[operation - 1][0] ||
+    if (operation < 1 || operation > 16 || (operation == 16
+        ? arguments < 0 || (uint32_t)arguments > CRISP_SDL_REQUEST_TEXT_CAPACITY
+        : arguments != crisp_request_counts[operation - 1][0]) ||
         results != crisp_request_counts[operation - 1][1]) return -1;
     if (!__atomic_load_n(&crisp_stream_ready, __ATOMIC_ACQUIRE) ||
         __atomic_load_n(&crisp_request_state, __ATOMIC_ACQUIRE) == 1 ||
         __atomic_load_n(&crisp_stream_closed, __ATOMIC_ACQUIRE) || crisp_request_cancelled()) return 0;
     crisp_request_operation = (uint32_t)operation;
+    if (operation == 16) {
+        crisp_request_length = (uint32_t)arguments;
+        memset(crisp_request_bytes + crisp_request_length, 0, 4);
+    }
     crisp_request_boundary = __atomic_load_n(&crisp_stream_head, __ATOMIC_ACQUIRE);
     __atomic_store_n(&crisp_request_state, 1, __ATOMIC_RELEASE);
     return 1;

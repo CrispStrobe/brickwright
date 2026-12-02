@@ -1,0 +1,2151 @@
+{
+  "schemaVersion": 1,
+  "suite": "compiled-graphics-browser-transport",
+  "engine": "firefox",
+  "scope": "Independent ABI guests and custom providers; no SDL or BASIC-language parity claim",
+  "node": "v24.22.3",
+  "startedAt": "2026-12-01T16:25:33.114Z",
+  "sourceInputs": [
+    {
+      "path": "scripts/test-graphics-protocol-browser.mjs",
+      "bytes": 19768,
+      "sha256": "6ec2e9e76323978f4659fb2e034f233810273ac006c63716fa5ada31ef3431bb"
+    },
+    {
+      "path": "src/board-target-catalog.mjs",
+      "bytes": 34187,
+      "sha256": "6f5c35a02f0108789df9ecf9bbf6f716efea4b9e0f6fd42f948040407fe77f0c"
+    },
+    {
+      "path": "src/board-targets.mjs",
+      "bytes": 7053,
+      "sha256": "c4c1fb7fd5b1bd81296cbd5aa1fed74c0d29966a902d65817d2d3a43394dca7d"
+    },
+    {
+      "path": "src/cli-simulation.mjs",
+      "bytes": 2810,
+      "sha256": "46c063c79c3cc9fb69cd4b1f9f9b27d198e3e91ae5fb3144e5f4490288ec0ba1"
+    },
+    {
+      "path": "src/compiled-wasm-session.mjs",
+      "bytes": 21442,
+      "sha256": "f85338a2efcb5cb170eafbf42a391f4d5b33eeda7fa0a4a227d257cd0de90808"
+    },
+    {
+      "path": "src/compiled-wasm-worker.mjs",
+      "bytes": 4366,
+      "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+    },
+    {
+      "path": "src/compiled-wasm.mjs",
+      "bytes": 33336,
+      "sha256": "3187452b9a689d0a050579e0eb0c7032cfb82c9f968e91ee917154e4130ed10d"
+    },
+    {
+      "path": "src/graphics-protocol.mjs",
+      "bytes": 3080,
+      "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+    },
+    {
+      "path": "src/simulation-host.mjs",
+      "bytes": 7912,
+      "sha256": "fd797c59a0339ac2c9ed413f9c88845127d7dc0dc3617886c0c299214f374090"
+    },
+    {
+      "path": "src/simulation-protocol.mjs",
+      "bytes": 3106,
+      "sha256": "e6e2c83925be7fa05b0b612af403776bd31b38fa8ec53a58058c463fad7c3929"
+    },
+    {
+      "path": "tests/fixtures/compiled-graphics-wasm.mjs",
+      "bytes": 2971,
+      "sha256": "70b83bbbd4ca297b738f6b57ed84a9c432a0784ce7159ae20d4d3b507eecbb2d"
+    }
+  ],
+  "tests": [
+    {
+      "name": "fixed graphics operations preserve signed values and output order on pages and workers",
+      "status": "passed",
+      "executions": [
+        {
+          "route": "page",
+          "operation": 1,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              1,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 2,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              2,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 3,
+          "args": [
+            2147483647
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              3,
+              [
+                2147483647
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 4,
+          "args": [],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              4,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 5,
+          "args": [],
+          "reply": [
+            2147483647,
+            -2147483648,
+            -1
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              5,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127,
+                0,
+                0,
+                0,
+                128,
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647,
+            -2147483648,
+            -1
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 6,
+          "args": [
+            2147483647
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              6,
+              [
+                2147483647
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 7,
+          "args": [
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              7,
+              [
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 8,
+          "args": [
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              8,
+              [
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 9,
+          "args": [],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              9,
+              []
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 10,
+          "args": [
+            2147483647
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              10,
+              [
+                2147483647
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 11,
+          "args": [],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              11,
+              []
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 12,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              12,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 13,
+          "args": [],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              13,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 14,
+          "args": [],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              14,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "operation": 15,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              15,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "page"
+        },
+        {
+          "route": "worker",
+          "operation": 1,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              1,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 2,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              2,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 3,
+          "args": [
+            2147483647
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              3,
+              [
+                2147483647
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 4,
+          "args": [],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              4,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 5,
+          "args": [],
+          "reply": [
+            2147483647,
+            -2147483648,
+            -1
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              5,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127,
+                0,
+                0,
+                0,
+                128,
+                255,
+                255,
+                255,
+                255
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647,
+            -2147483648,
+            -1
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 6,
+          "args": [
+            2147483647
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              6,
+              [
+                2147483647
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 7,
+          "args": [
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              7,
+              [
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 8,
+          "args": [
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647,
+            -2147483648
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              8,
+              [
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648,
+                2147483647,
+                -2147483648
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 9,
+          "args": [],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              9,
+              []
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 10,
+          "args": [
+            2147483647
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              10,
+              [
+                2147483647
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 11,
+          "args": [],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              11,
+              []
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 12,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              12,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 13,
+          "args": [],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              13,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 14,
+          "args": [],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              14,
+              []
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "operation": 15,
+          "args": [
+            2147483647,
+            -2147483648
+          ],
+          "reply": [
+            2147483647
+          ],
+          "events": [
+            [
+              "output",
+              [
+                0,
+                128,
+                255,
+                13,
+                10
+              ]
+            ],
+            [
+              "request",
+              15,
+              [
+                2147483647,
+                -2147483648
+              ]
+            ],
+            [
+              "output",
+              [
+                255,
+                255,
+                255,
+                127
+              ]
+            ]
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "values": [
+            2147483647
+          ],
+          "idle": "idle"
+        }
+      ],
+      "durationMs": 2117
+    },
+    {
+      "name": "WIDTH snapshots empty binary and maximum-size strings across repeated real requests",
+      "status": "passed",
+      "executions": [
+        {
+          "route": "page",
+          "bytes": 0,
+          "events": [
+            "output",
+            "request",
+            "output",
+            "request",
+            "output"
+          ],
+          "observations": [
+            {
+              "operation": 16,
+              "bytes": 0
+            },
+            {
+              "operation": 16,
+              "bytes": 0
+            }
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "replies": [
+            0,
+            0
+          ]
+        },
+        {
+          "route": "page",
+          "bytes": 4,
+          "events": [
+            "output",
+            "request",
+            "output",
+            "request",
+            "output"
+          ],
+          "observations": [
+            {
+              "operation": 16,
+              "bytes": 4
+            },
+            {
+              "operation": 16,
+              "bytes": 4
+            }
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "replies": [
+            64,
+            64
+          ]
+        },
+        {
+          "route": "page",
+          "bytes": 65536,
+          "events": [
+            "output",
+            "request",
+            "output",
+            "request",
+            "output"
+          ],
+          "observations": [
+            {
+              "operation": 16,
+              "bytes": 65536
+            },
+            {
+              "operation": 16,
+              "bytes": 65536
+            }
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "replies": [
+            1048576,
+            1048576
+          ]
+        },
+        {
+          "route": "worker",
+          "bytes": 0,
+          "events": [
+            "output",
+            "request",
+            "output",
+            "request",
+            "output"
+          ],
+          "observations": [
+            {
+              "operation": 16,
+              "bytes": 0
+            },
+            {
+              "operation": 16,
+              "bytes": 0
+            }
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "replies": [
+            0,
+            0
+          ]
+        },
+        {
+          "route": "worker",
+          "bytes": 4,
+          "events": [
+            "output",
+            "request",
+            "output",
+            "request",
+            "output"
+          ],
+          "observations": [
+            {
+              "operation": 16,
+              "bytes": 4
+            },
+            {
+              "operation": 16,
+              "bytes": 4
+            }
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "replies": [
+            64,
+            64
+          ]
+        },
+        {
+          "route": "worker",
+          "bytes": 65536,
+          "events": [
+            "output",
+            "request",
+            "output",
+            "request",
+            "output"
+          ],
+          "observations": [
+            {
+              "operation": 16,
+              "bytes": 65536
+            },
+            {
+              "operation": 16,
+              "bytes": 65536
+            }
+          ],
+          "exitCode": 0,
+          "stderr": [],
+          "prefix": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "replies": [
+            1048576,
+            1048576
+          ]
+        }
+      ],
+      "durationMs": 445
+    },
+    {
+      "name": "invalid guest ranges and request budgets refuse browser effects and preserve prior bytes",
+      "status": "passed",
+      "executions": [
+        {
+          "route": "page",
+          "override": {
+            "operation": 17
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "argsCount": -1
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "argsCount": 65537
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "argsPointer": -1
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "argsPointer": 65535,
+            "argsCount": 2
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "resultPointer": 65535
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "resultCount": 0
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "page",
+          "override": {
+            "requests": 2
+          },
+          "calls": 1,
+          "failure": {
+            "code": "graphics-limit",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10,
+              7,
+              0,
+              0,
+              0
+            ],
+            "stderr": []
+          },
+          "idle": "page"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "operation": 17
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "argsCount": -1
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "argsCount": 65537
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "argsPointer": -1
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "argsPointer": 65535,
+            "argsCount": 2
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "resultPointer": 65535
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "resultCount": 0
+          },
+          "calls": 0,
+          "failure": {
+            "code": "invalid-graphics",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        },
+        {
+          "route": "worker",
+          "override": {
+            "requests": 2
+          },
+          "calls": 1,
+          "failure": {
+            "code": "graphics-limit",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10,
+              7,
+              0,
+              0,
+              0
+            ],
+            "stderr": []
+          },
+          "idle": "idle"
+        }
+      ],
+      "durationMs": 684
+    },
+    {
+      "name": "worker cancellation ignores late providers and permits fresh graphics sessions",
+      "status": "passed",
+      "executions": [
+        {
+          "late": "resolve",
+          "accepted": true,
+          "failure": {
+            "code": "cancelled",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ]
+          },
+          "signalAborted": true,
+          "afterCancel": "idle",
+          "stdout": [
+            0,
+            128,
+            255,
+            13,
+            10,
+            42,
+            0,
+            0,
+            0
+          ],
+          "exitCode": 0,
+          "afterFresh": "idle"
+        },
+        {
+          "late": "reject",
+          "accepted": true,
+          "failure": {
+            "code": "cancelled",
+            "stdout": [
+              0,
+              128,
+              255,
+              13,
+              10
+            ]
+          },
+          "signalAborted": true,
+          "afterCancel": "idle",
+          "stdout": [
+            0,
+            128,
+            255,
+            13,
+            10,
+            42,
+            0,
+            0,
+            0
+          ],
+          "exitCode": 0,
+          "afterFresh": "idle"
+        }
+      ],
+      "durationMs": 427
+    },
+    {
+      "name": "provider failures and deadlines release real browser workers",
+      "status": "passed",
+      "executions": [
+        {
+          "mode": "reject",
+          "called": true,
+          "code": "graphics-callback",
+          "stdout": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "signalAborted": true,
+          "idle": "idle"
+        },
+        {
+          "mode": "invalid-reply",
+          "called": true,
+          "code": "graphics-callback",
+          "stdout": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "signalAborted": true,
+          "idle": "idle"
+        },
+        {
+          "mode": "timeout",
+          "called": true,
+          "code": "timeout",
+          "stdout": [
+            0,
+            128,
+            255,
+            13,
+            10
+          ],
+          "signalAborted": true,
+          "idle": "idle"
+        }
+      ],
+      "durationMs": 3458
+    },
+    {
+      "name": "ordinary pages execute direct providers and diagnose unavailable worker isolation",
+      "status": "passed",
+      "result": {
+        "stdout": [
+          0,
+          128,
+          255,
+          13,
+          10,
+          7,
+          0,
+          0,
+          0
+        ],
+        "exitCode": 0,
+        "calls": 0,
+        "code": "graphics-unavailable"
+      },
+      "durationMs": 304
+    }
+  ],
+  "browserVersion": "153.0",
+  "cleanupErrors": [],
+  "sourceInputsUnchanged": true,
+  "expectedTests": 6,
+  "completedAt": "2026-12-01T16:25:41.806Z",
+  "passed": true
+}

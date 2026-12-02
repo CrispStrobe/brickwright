@@ -1,0 +1,13 @@
+{
+  "tests/compiler-file-io-native.test.mjs": "0895ea6051a8de9ba51bd7ee7557ac305e9e696af2e86ef42618f99f30546a33",
+  "tests/fixtures/compiler-file-io.mjs": "748ac2c56af04590e84466dce42786bbe07790cfd849df065a801c6ec8ef10b9",
+  "tests/compiler-regression-helpers.mjs": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+  "tests/native-test-target.mjs": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce",
+  "scripts/run-compiler-cpu-tests.py": "3e164c9f82ef584abae59939769d21f45ce82f2c01846a35106230809eac67c1",
+  "src/compiler/index.mjs": "b604a4556dbba083428bdaa427300ce90002902c46ab99b5cd6e147887e79c27",
+  "src/compiler/runtime.mjs": "a898b1b421a827cb30b20302cb69a5819a479f15c7132bbc4c930fccd13455c1",
+  "src/compiler/platform.mjs": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14",
+  "upstream.lock.json": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35",
+  "native/crispbasic.c": "12b8bfa119424d01ea8c922039bae80bee1e20fbb25911328390c92c1276ccbe",
+  "native/patch-upstream.mjs": "93d7bfbbe729c10c2968cee692cd41dddb68d3a328d18a378b6b43332121241f"
+}

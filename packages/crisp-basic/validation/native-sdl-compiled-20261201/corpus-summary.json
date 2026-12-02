@@ -1,0 +1,14 @@
+{
+  "totals": {
+    "prepared": 97,
+    "emitted": 340,
+    "expectedRefusals": 48,
+    "interpreterExecutions": 156,
+    "unavailableNativePinReferences": 38,
+    "compiledExecutions": 170,
+    "exactComparisons": 154,
+    "failures": 0
+  },
+  "fullReportSha256": "82b09e5c47ce7c9b76256a22743ef7b583447c1ff4583c28bddd6e2e0808bff0",
+  "stdoutReportLog": "qualification-logs.tar.gz:corpus-audit.log"
+}

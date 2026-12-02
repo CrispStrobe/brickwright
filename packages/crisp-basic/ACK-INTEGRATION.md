@@ -1,12 +1,14 @@
 # CrispBASIC and the ACK integration plan
 
-Status: compact C89/ACK compilation implemented; the downstream dialect and
-source-preservation boundary is qualified in
-[Brickwright PR #2039](https://github.com/CrispStrobe/brickwright/pull/2039).
-That consumer change is under review; supplier adoption and deployed-editor
-availability remain separate results, 2026-12-01.
-Standalone source inspected: `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c`.
-Qualified consumer candidate: `0d65d1e98b778a9ab283d812f9f77a83c0777d2c`.
+Status, 2026-12-01: compact C89/ACK compilation is implemented. The downstream
+dialect and source-preservation boundary in
+[Brickwright PR #2039](https://github.com/CrispStrobe/brickwright/pull/2039)
+is merged as `5d500ad1aea27f3d54d6d68293209c22aa50b28d`.
+The downstream `main` snapshot inspected for this reconciliation is
+`e529507670cd9614d7a725aadf72d068d0c0481c`; its CrispBASIC supplier pin and
+compiler lock both select `f835e719ca5ee2c7172282a8a498fa6426acf119`.
+Merged source, qualification of an exact snapshot, and deployed-editor
+availability remain separate results.
 
 The [Brickwright language plan](https://github.com/CrispStrobe/brickwright/blob/main/docs/ACK-LANGUAGE-PLAN.md)
 adds an explicit retro-language route using the existing
@@ -55,9 +57,10 @@ compiler in the editor:
 - [x] Treat an ACK service response, a successful retro-machine run and an
   available deployed editor route as independent acceptance results.
 
-These checked items describe the implementation and tests of the exact consumer
-candidate above. They do not assert that its PR is merged or that a deployed
-editor has adopted it. The owning
+These checked items describe the boundary implementation merged through #2039.
+Its original tests qualify the immutable consumer snapshot
+`0d65d1e98b778a9ab283d812f9f77a83c0777d2c`; their results are not a fresh
+qualification of every later consumer change or a deployment claim. The owning
 [consumer contract and reproduction commands](https://github.com/CrispStrobe/brickwright/blob/0d65d1e98b778a9ab283d812f9f77a83c0777d2c/docs/CRISPBASIC-ACK-BOUNDARY.md)
 record the detailed scope.
 
@@ -93,90 +96,128 @@ The consumer's narrow CP/M handoff does not reduce the standalone compact
 target catalog below. For example, standalone DOS MZ packaging and an editor
 DOS COM wrapper have different startup contracts even if both use ACK C.
 
-### Evidence and adoption
+### Current adoption and browser qualification
 
-| Layer | Result for the qualified consumer candidate |
+The inspected downstream `main` already incorporates the bounded supplier and
+compiler adoption from [#2051](https://github.com/CrispStrobe/brickwright/pull/2051)
+and [#2052](https://github.com/CrispStrobe/brickwright/pull/2052), the
+[SDL Controller profile in #2054](https://github.com/CrispStrobe/brickwright/pull/2054),
+and the [rendering/unmount harness repair in #2045](https://github.com/CrispStrobe/brickwright/pull/2045).
+Its [supplier pin](https://github.com/CrispStrobe/brickwright/blob/e529507670cd9614d7a725aadf72d068d0c0481c/vendor-pins.json)
+and [compiler lock](https://github.com/CrispStrobe/brickwright/blob/e529507670cd9614d7a725aadf72d068d0c0481c/crispbasic-compiler.lock.json)
+agree on `f835e719ca5ee2c7172282a8a498fa6426acf119`. This adoption is already
+on main; the older stacked [#2042](https://github.com/CrispStrobe/brickwright/pull/2042)
+is not a prerequisite for it.
+
+Reconciliation of #2042 against that main found that the editor-harness helper
+and runtime-packaging script are already byte-identical. Its remaining test
+assertions describe the older adoption branch's Run label and SDL behavior;
+they cannot be applied wholesale to main's newer Controller lifecycle tests.
+Its exact restaging receipts remain useful historical evidence. Preserve that
+branch and the broader draft [#1974](https://github.com/CrispStrobe/brickwright/pull/1974)
+separately instead of treating their complete stacks as missing main adoption.
+
+A different, current-main failure is repaired in draft
+[Brickwright #2058](https://github.com/CrispStrobe/brickwright/pull/2058), saved at
+`44c4200a238668eef41a46b2a7324b620f7d7698`. The production ACK route module
+now imports the EM and EMVM validators from relative static-module URLs. The
+focused CrispBASIC browser server returned HTTP 404 for both resolved URLs,
+although its 23 Node browser-shell checks passed through filesystem imports.
+The repair serves the two exact, unchanged validator modules and shares the
+HTTP handler with the regression tests. Production editor/runtime behavior
+and both supplier pins are unchanged.
+
+The corrected gate passed **25 browser-shell and actual HTTP checks**, without
+skips: exact module bytes and MIME, GET/HEAD, package URL prefixes, method and
+traversal refusals, authored documents, and compiler/Run ownership. **Firefox
+153.0** also loaded the actual ACK route module, both validators and the pinned
+source-to-C compiler through that handler: **18 successful HTTP responses**,
+no page errors, native C output without an embedded interpreter, and no compiler
+diagnostics. The [immutable receipt](https://github.com/CrispStrobe/brickwright/blob/44c4200a238668eef41a46b2a7324b620f7d7698/docs/qualification/crispbasic-browser-runtime-imports-20261201/firefox.json)
+records all 20 source fingerprints and the exact implementation identity.
+
+That Firefox probe uses a minimal page. It does not mount React or the full
+production GUI, exercise SDL, or run a generated guest. The full Chromium
+worker/runtime and production workflow remains a separate gate; #2058 is
+still draft at this reconciliation. No deployment is inferred from these
+checks.
+
+### Historical boundary and restaging evidence
+
+The following results retain their original immutable source and supplier
+identities. They establish those snapshots, not fresh execution of current
+main or the new browser-server repair.
+
+| Layer | Result for the original qualified consumer snapshot |
 | --- | --- |
 | Source policy, document persistence, editor methods, route lifetime, language choices and tracked mirrors | 99 focused checks passed; both edited BASIC drafts survive fresh restore |
 | Admission plus actual compiler/CP-M execution | 10 checks passed, including two execution test functions with six exact-output anchors; these counts overlap the source suite and are not additive |
 | Packaged ACK BASIC and CP/M guest | Fixed outputs `ACK PROFILE\r\n`, `ARRAY\r\n`, `MATRIX\r\n`, `ON ARRAY NAME\r\n`, and `COMPACT ON\r\n`, each with exit 0 and empty stderr |
 | CrispBASIC compact output, ACK C and CP/M guest | `PRINT 42` prints exactly eight spaces followed by `42\r\n`, exits 0 and has empty stderr |
 | Combined boundary and adoption snapshot | 311 source/editor/host/route checks and two real execution test functions with the same six anchors passed |
-| Hosted service, full production build and deployed editor | Not established by these local checks; separate hosted qualification remains required |
-| Adoption of the latest merged supplier | Existing [Brickwright PR #1974](https://github.com/CrispStrobe/brickwright/pull/1974) selects `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c`; additive reconciliation and restaging remain in [PR #2042](https://github.com/CrispStrobe/brickwright/pull/2042) |
+| Hosted service, full production build and deployed editor | Not established by these local checks |
 
-The boundary implementation is
-`33fe17ec34e6d17c62dd8ddb19925e0d2667f338`, with its complete qualification
-record in `0d65d1e98b778a9ab283d812f9f77a83c0777d2c`. It incorporates main
-`112388107b3cf63ed4c9938fd82b149ad2ba40a6`. Independent review and real ACK
-execution exposed false rejections of array lvalues with a `PROC` prefix and
-legal `ON` selectors. The repair preserves those valid programs while retaining
-BBC procedure diagnostics, including when an `ELSE GOTO` fallback follows the
-call. The new controls failed against the earlier guard before passing with
-the repair. The [boundary receipt and complete logs](https://github.com/CrispStrobe/brickwright/blob/0d65d1e98b778a9ab283d812f9f77a83c0777d2c/docs/qualification/crispbasic-ack-boundary-20261201/receipt.json)
-retain exact input identities and separate admission-only controls from
-successful guest execution.
-
-The standalone boundary branch still vendors CrispBASIC
+The [boundary receipt and complete logs](https://github.com/CrispStrobe/brickwright/blob/0d65d1e98b778a9ab283d812f9f77a83c0777d2c/docs/qualification/crispbasic-ack-boundary-20261201/receipt.json)
+record the corrected boundary at
+`0d65d1e98b778a9ab283d812f9f77a83c0777d2c`. That snapshot vendors CrispBASIC
 `73ba4b79b676aa1285d38446b62cadff8c2d8be7` and ACK
-`68e4084addf1bed99f559ac32c9795af71c4927a`. Its results do not silently stand
-in for adoption of the newer suppliers. The additive restaging snapshot
-`08e3c103f957f844f9e66ed78fd05f0cd35878f4` incorporates adoption PR #1974 at
+`68e4084addf1bed99f559ac32c9795af71c4927a`. Independent review and actual
+ACK execution found the array-lvalue and `ON`-selector false rejections
+described above; the new controls failed against the earlier guard before
+passing with the repair.
+
+The historical restaging snapshot
+`08e3c103f957f844f9e66ed78fd05f0cd35878f4` incorporates adoption #1974 at
 `d5fea5fd875960e2c817fcc467357ceacca370f4` and uses CrispBASIC
 `f4307b7a44b7e0ec54f5dd2de6c245ded030c56c` plus ACK
-`919090f403c49f2df89ef40c3eafe16fbccf7ced`. Both
-`package:crispbasic:check` and `package:crispbasic:compiler:check` pass with
-unchanged manifests. The supplier export retains 680 unmodified files,
-40 runtime payload assets plus manifest, and 11 compiler assets plus manifest.
-This continuation reran all 148 runtime/electrical/CAD checks successfully.
-The existing rendering-harness repair from
-[PR #2045](https://github.com/CrispStrobe/brickwright/pull/2045) is incorporated
-with its original ancestry; its implementation is not duplicated.
-The [complete restaging continuation record](https://github.com/CrispStrobe/brickwright/blob/e94c503d6a08d5f55e5567f6a16614ac36c18fb8/docs/CRISPBASIC-RESTAGING-20261201.md)
-and its linked receipt retain the exact tested snapshots and complete logs.
+`919090f403c49f2df89ef40c3eafe16fbccf7ced`. Both package checks passed with
+unchanged manifests: 680 supplier files, 40 runtime payload assets and 11
+compiler assets, plus their manifests. All 148 runtime/electrical/CAD checks
+passed. The [restaging continuation record](https://github.com/CrispStrobe/brickwright/blob/e94c503d6a08d5f55e5567f6a16614ac36c18fb8/docs/CRISPBASIC-RESTAGING-20261201.md)
+retains the exact tested snapshots and complete logs. These old pins and counts
+do not describe the later main adoption above.
 
 The separately saved [combined proof](https://github.com/CrispStrobe/brickwright/commit/762f44c0f3e59c7ee32a3678fc8e3f7667b42d2b)
-merges that restaging snapshot with the corrected boundary implementation.
-Its exact tree is `e042d60d30cc8c56d83124b1d488e26d16e31956`.
-The 311 integration checks and the six real execution anchors above ran on
-that composition. Keep the qualification branch separate from `main`; the
-implementation remains in the existing PRs. Any subsequent adoption/main
-advancement needs its own reconciliation or evidence that the qualified inputs
-are unchanged.
+composes that restaging snapshot with the corrected boundary implementation.
+Its tree is `e042d60d30cc8c56d83124b1d488e26d16e31956`; the 311 integration
+checks and six real execution anchors ran on that composition. Keep this
+qualification branch separate from main. Later changes need their own affected
+checks or evidence that the relevant qualified inputs are unchanged.
 
-The final reconciliation check observed adoption
-`8a0311869ccae18b89abb43bc3c2f68fdba57ec6` and main
-`f7f16ce7b2bd299d28e111e356c630d945e80467`. Those concurrent changes affect
-the same editor/ACK interfaces: source/VM-identity cancellation, compiler
-progress and timeout handling, release-archive staging, and an EM22 runtime
-payload with Fortran qualification. They are outside the proved composition
-above. The owning adoption PR remains draft; these changes require the next
-reconciliation and affected integration checks before a combined merge.
+The numeric `DEF FNA(X)=X+1` / `PRINT FNA(41)` probe on both historical ACK
+suppliers printed `TRAP!\r\n` despite exit 0. No later successful qualification
+is supplied here; that case remains **unqualified by this evidence**. The
+preserved probe, artifact identities and observations live in the consumer
+receipt. No test treats the trap as successful expected output. Preserving
+valid ACK syntax is not a claim of numeric runtime compatibility: output bytes
+are required in addition to compilation and exit status.
 
-PR #2042 remains stacked on the active adoption PR. Local HTTP binding is now
-available, but the actual Chromium process fails at a restricted socket call
-before a page opens. Full production dependencies are unavailable locally.
-Consequently these results do not claim a browser execution, production bundle
-or deployment.
-
-The numeric `DEF FNA(X)=X+1` / `PRINT FNA(41)` probe was rerun on both ACK
-suppliers listed above. Both CP/M guests still print `TRAP!\r\n` despite exit
-0. That case remains **unqualified**. The preserved probe script, artifact
-identities and observations live in the consumer receipt; no test treats the
-trap as successful expected output. Preserving valid ACK syntax is not a claim
-of numeric runtime compatibility: output bytes are required in addition to
-compilation and exit status.
-
-The upstream [CP/M platform](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/cpm/README)
+The cited upstream [CP/M platform](https://github.com/CrispStrobe/ack/blob/7afa32a0a0f13e865fa2e8104e442689005cd627/plat/cpm/README)
 does not support floating point. This is particularly relevant to BASIC:
 simple-looking expressions may still use floating-point runtime operations.
 An ACK BASIC CP/M build must not be presented as a qualified execution route
 until the actual guest has passed its declared numeric profile.
 
-The separate [upstream desktop/graphics continuation record](https://github.com/CrispStrobe/crispbasic/blob/81bd3765cc8b4a667f6c8734a9cd427523e6819c/validation/desktop-graphics-integration-20261201/README.md)
-preserves the combined source, compiler, corpus and browser-transport evidence.
-Those implementation PRs are not yet merged, so neither the downstream pin nor
-the external corpus lock is advanced to their unmerged heads.
+### Upstream desktop and graphics continuation
+
+Compiler [#30](https://github.com/CrispStrobe/crispbasic/pull/30) and the
+[source-language graphics emitter in #34](https://github.com/CrispStrobe/crispbasic/pull/34)
+have merged. The earlier compiler-file freeze and deferred-emitter statement
+are historical. At this reconciliation, desktop
+[#31](https://github.com/CrispStrobe/crispbasic/pull/31) remains at
+`5fb8ea98b6b8a21ecbe4375e7f61ae5c7c19a489` with
+[four native SDL platform qualifications](https://github.com/CrispStrobe/crispbasic/blob/ee0c5aa84f949f770ba1371a9b6ef8d1182ebfcf/validation/desktop-native-20261201/README.md)
+complete: all eight SDL workflow jobs passed. Its separate native-compiler and
+portable-host jobs remain queued. Graphics [#32](https://github.com/CrispStrobe/crispbasic/pull/32) remains under
+review at `b8458b77f98d3f033d7e4c0129416323c2a45b36` with fresh hosted
+qualification pending. These workstreams require
+their own current qualification and integration before the consumer advances
+its exact supplier identity again.
+
+The [earlier combined desktop/graphics record](https://github.com/CrispStrobe/crispbasic/blob/81bd3765cc8b4a667f6c8734a9cd427523e6819c/validation/desktop-graphics-integration-20261201/README.md)
+preserves its original source, compiler, corpus and browser-transport evidence.
+It remains an immutable historical snapshot, not evidence that newer PR heads,
+consumer pins, external corpus locks or deployed editors have been qualified.
 
 ## Implemented compact C89/ACK route
 

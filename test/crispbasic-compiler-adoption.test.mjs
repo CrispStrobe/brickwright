@@ -28,7 +28,7 @@ async function actualCompiler(t) {
     })};
 }
 
-async function executeGeneratedC(fixture, source, filename, {gccEnv = process.env} = {}) {
+async function executeGeneratedC(fixture, source, filename, {gccEnv = process.env, input: stdin = ''} = {}) {
     const compiled = await fixture.compile(source, filename);
     assert.equal(compiled.target, 'native');
     assert.equal(compiled.metadata.interpreterEmbedded, false);
@@ -38,7 +38,7 @@ async function executeGeneratedC(fixture, source, filename, {gccEnv = process.en
     // gate-shapes-allow: missing/nonzero GCC controls below prove refusal; this external C99 oracle's host version remains unpinned.
     execFileSync('gcc', ['-std=c99', '-O0', input, '-lm', '-o', output],
         {encoding: 'utf8', stdio: 'pipe', timeout: 30000, env: gccEnv});
-    const result = spawnSync(output, [], {encoding: 'utf8', timeout: 3000});
+    const result = spawnSync(output, [], {encoding: 'utf8', timeout: 3000, input: stdin});
     assert.equal(result.error, undefined);
     assert.equal(result.signal, null);
     assert.equal(result.status, 0, result.stderr);
@@ -105,6 +105,30 @@ test('the packaged compiler handles a matrix product written back to its input',
         ''
     ].join('\n');
     assert.equal(await executeGeneratedC(fixture, source, 'in-place-matrix-product.bas'), '7|10|15|22\r\n');
+});
+
+test('the adopted compiler composes continued DIM, structure-array parameters and shared INPUT prompts', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM rows{(1) qty%,\\', '\\tag$}',
+        'PROCread(rows{()})',
+        'PRINT ;DIM(rows{()});":";rows{(1)}.qty%;":";rows{(1)}.tag$',
+        'END', 'DEF PROCread(items{()})',
+        'INPUT "Qty";items{(1)}.qty%," Tag"items{(1)}.tag$', 'ENDPROC', ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'combined-supplier.bas', {input: '12,blue\n'}),
+        'Qty? \r\n Tag1:12:blue\r\n');
+});
+
+test('the adopted compiler maps invalid whole structure-array expressions back to authored source', async t => {
+    const fixture = await actualCompiler(t);
+    await assert.rejects(fixture.compile(
+        '10 DIM rows{(1) value%}\n20 PRINT rows{()}\n30 END\n', 'invalid-structure-expression.bas'), error => {
+        assert.equal(error.code, 'forbidden-feature');
+        assert.equal(error.line, 2);
+        assert.equal(error.basicLine, 20);
+        return true;
+    });
 });
 
 test('missing GCC fails the actual adoption path without a skip or fallback', async t => {
