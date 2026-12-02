@@ -1060,11 +1060,22 @@ const GUIComponent = props => {
     const startKim1Terminal = session => {
         props.vm.stopAll();
         window.bwStopMachineVideo?.();
-        const unmirror = window.bwMirrorMachineTerminal(session, true);
-        ownedControllerSession.current = () => {
+        const importFile = session.openBasic && (async (file, signal) => {
+            const replacement = await session.openBasic(file, signal);
+            if (signal.aborted || ownedControllerSession.current !== release) {
+                replacement.dispose();
+                return;
+            }
+            release();
+            ownedControllerSession.current = null;
+            startKim1Terminal(replacement);
+        });
+        const unmirror = window.bwMirrorMachineTerminal(importFile ? {...session, importFile} : session, true);
+        const release = () => {
             session.dispose();
             unmirror();
         };
+        ownedControllerSession.current = release;
         window.dispatchEvent(new CustomEvent('bw-settings-change',
             {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
         session.start();

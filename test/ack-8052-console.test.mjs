@@ -10,10 +10,9 @@ import {ackInAppRoutes, ackRouteFor, compileAck} from '../overlay/scratch-gui/sr
 import {ACK_8052_DEVICE, runAck8052Worker} from '../overlay/scratch-gui/src/lib/bw-lang/ack-8052.js';
 import {codeLanguageRoutes} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {examplesForCode, matchesCodeExampleScope} from '../overlay/scratch-gui/src/lib/code-example-library.js';
-import {createCompiler} from '../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs';
+import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
 const languages = ['c', 'pascal', 'modula2', 'ack-basic'];
-const loadCompiler = async () => ({createCompiler});
 const routeFor = language => ackRouteFor(language, ACK_8052_DEVICE, 'mcs51');
 
 test('8052 engine assets and source patch match their pinned hashes', async () => {
@@ -45,7 +44,7 @@ for (const language of languages) {
         assert.equal(matching.length, 1);
         assert.equal(matching[0].runProfile, 'bw-ack-run');
         for (const optimize of [0, 1]) {
-            const artifact = await compileAck(matching[0].source, route, {loadCompiler, optimize,
+            const artifact = await compileAck(matching[0].source, route, {loadCompiler: loadAckCompiler, optimize,
                 fetcher: () => assert.fail('8052 compiles offline')});
             const bench = await createAck8052Bench(artifact);
             let output = '';
@@ -62,7 +61,7 @@ for (const language of languages) {
 }
 
 async function runCProgram (source, optimize) {
-    const image = await compileAck(source, routeFor('c'), {loadCompiler, optimize});
+    const image = await compileAck(source, routeFor('c'), {loadCompiler: loadAckCompiler, optimize});
     const bench = await createAck8052Bench(image);
     let output = '';
     let status = null;
@@ -110,6 +109,41 @@ ${calls}    if (value != 192U) return 1;
     }
 });
 
+test('generic 8052 preserves caller locals across sibling calls and recursion', async () => {
+    const source = `#include <stdio.h>
+volatile int seed = 3;
+
+static int child(int n) {
+    volatile int words[3];
+    words[0] = n;
+    words[1] = n + 1;
+    words[2] = n + 2;
+    return words[0] + words[1] + words[2];
+}
+
+static int total(int n) {
+    volatile int kept[2];
+    int rest;
+    if (!n) return 0;
+    kept[0] = n * 10;
+    kept[1] = child(n);
+    rest = total(n - 1);
+    return rest + kept[0] + kept[1];
+}
+
+int main(void) {
+    volatile int kept[2];
+    kept[0] = total(seed);
+    kept[1] = total(seed + 1);
+    if (kept[0] != 87 || kept[1] != 142) return 1;
+    puts("8052 frames 87 142");
+    return 0;
+}`;
+    for (const optimize of [0, 1]) {
+        assert.equal(await runCProgram(source, optimize), '8052 frames 87 142');
+    }
+});
+
 test('8052 rejects wrong machine selection and malformed firmware', () => {
     assert.equal(ackRouteFor('c', 'stc89c52rc', 'mcs51'), null);
     assert.ok(!ackInAppRoutes('c').some(route => route.platform === 'mcs51'));
@@ -117,6 +151,7 @@ test('8052 rejects wrong machine selection and malformed firmware', () => {
 });
 
 test('8052 separates the ACK exit status from UART text', async () => {
+    const {createCompiler} = await loadAckCompiler();
     const compiler = createCompiler();
     try {
         const {artifact} = await compiler.compile({language: 'c', target: 'mcs51',
@@ -139,7 +174,7 @@ test('8052 separates the ACK exit status from UART text', async () => {
 
 test('the 8052 worker streams UART bytes, reports status and terminates on Abort', async t => {
     const source = '#include <stdio.h>\nint main(void) { puts("worker"); return 17; }';
-    const bytes = await compileAck(source, routeFor('c'), {loadCompiler});
+    const bytes = await compileAck(source, routeFor('c'), {loadCompiler: loadAckCompiler});
     const gui = new URL('../overlay/scratch-gui/', import.meta.url);
     const workers = [];
     class BrowserWorker {

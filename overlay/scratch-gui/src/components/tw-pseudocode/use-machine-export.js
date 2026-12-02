@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import React from 'react';
 
-/** Keep asynchronous export state scoped to the console that started it. */
+/** Keep asynchronous file operations scoped to the console that started them. */
 export default function useMachineExport (session) {
     const owner = React.useRef(null);
     const [exportBusy, setExportBusy] = React.useState(false);
@@ -9,17 +9,20 @@ export default function useMachineExport (session) {
     React.useEffect(() => {
         setExportBusy(false);
         setExportError('');
-        return () => { owner.current = null; };
+        return () => {
+            owner.current?.abort();
+            owner.current = null;
+        };
     }, [session]);
     const runExport = async action => {
         if (owner.current) return;
-        const request = {};
+        const request = new AbortController();
         owner.current = request;
         const current = () => owner.current === request;
         setExportBusy(true);
         setExportError('');
         try {
-            await action(current);
+            await action(current, request.signal);
         } catch (error) {
             if (current()) setExportError(error.message || String(error));
         } finally {

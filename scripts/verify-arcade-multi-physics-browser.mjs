@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Author fast crossings and pixel-mask tests through the visible Code/Blocks editor and controller.
 import assert from 'node:assert/strict';
+import {waitForProjectRead} from './lib-code-actions.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:http';
@@ -96,7 +97,7 @@ try{
     await page.getByTestId('bw-arcade-down').click();await waitValue('pixelMaskTouch',false);const disjoint=await state(),disjointPixels=await pixels();assert.deepEqual(disjointPixels,initialPixels);
     await page.getByRole('tab',{name:'Code',exact:true}).click();
     await page.getByRole('button',{name:'From blocks ⇨',exact:true}).click();
-    await page.getByText('Read the current project into all languages. Edit any of them, then “To blocks”.',{exact:true}).waitFor({state:'visible',timeout:30000});
+    await waitForProjectRead(page, {timeout: 30000});
     const decompiled=await editor.evaluate(el=>el.cmTile?.root?.view?.state?.doc?.toString());assert.equal(typeof decompiled,'string');
     assert.match(decompiled,/arcade event/);assert.match(decompiled,/arcade [^\n]* overlaps /);
     assert.deepEqual((await state()).errors,[]);assert.deepEqual(errors,[]);

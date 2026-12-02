@@ -10,11 +10,12 @@ const fixtures = [
     ['sqlite-dos', 'sqlite', 'cwsdpmi'],
     ['dojs-dos', 'dojs', 'djgpp205'],
     ['tpasm-dos', 'tpasm', 'djgpp205'],
-    ['grafx2-dos', 'grafx2', 'cwsdpmi']
+    ['grafx2-dos', 'grafx2', 'cwsdpmi'],
+    ['imgedit-dos', 'imgedit', 'cutemouse']
 ];
 
 for (const [profile, program, runtime] of [
-    ...fixtures, ['wde-dos', 'wde'], ['ldebug-dos', 'ldebug'], ['gifsicle-dos', 'gifsicle', 'cwsdpmi']
+    ...fixtures, ['sopwith-dos', 'sopwith'], ['wde-dos', 'wde'], ['ldebug-dos', 'ldebug'], ['gifsicle-dos', 'gifsicle', 'cwsdpmi']
 ]) {
     test(`${profile} resolves missing files by approved ID and respects local overrides`, async () => {
         assert.equal(canDownloadGuest(profile), true);
@@ -67,6 +68,56 @@ test('browser auto-launch requires a hosted artifact for every dependency', asyn
     assert.equal(fetch.mock.callCount(), 1);
 });
 
+test('AMB Reader and TinyASM download the exact XT disk and publisher ZIP on desktop', async () => {
+    const {ambReaderUrl} = await import('../overlay/scratch-gui/src/lib/bw-machines/amb-dos.js');
+    const {tinyasmDownloadUrl} = await import('../overlay/scratch-gui/src/lib/bw-machines/tinyasm-dos.js');
+    const local = new Blob(['local override']);
+    for (const [profile, program, url] of [
+        ['amb-reader', 'amb', ambReaderUrl],
+        ['tinyasm-dos', 'tinyasm', tinyasmDownloadUrl]
+    ]) {
+        assert.equal(artifacts[program].url, url);
+        assert.equal(canDownloadGuest(profile), true);
+        assert.equal(canDownloadGuestOnWeb(profile), false);
+        assert.deepEqual(await resolveGuestDownloads(profile, [local], {web: true, invoke: assert.fail}), [local]);
+        for (const [expected, overrides] of [['freedos720', [null, local]], [program, [local]]]) {
+            await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
+                assert.equal(command, 'download_machine_media');
+                assert.deepEqual(args, {artifactId: expected});
+                return new Uint8Array(artifacts[expected].size);
+            }}), new RegExp(`Download checksum differs for ${expected}`));
+        }
+        const allLocal = [local, local, local];
+        assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
+    }
+});
+
+test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on desktop', async () => {
+    const {microWebDownload} = await import('../overlay/scratch-gui/src/lib/bw-machines/microweb-dos.js');
+    assert.equal(artifacts.microweb.url, microWebDownload);
+    assert.match(new URL(artifacts.zmiy.url).pathname, /repositories\/1\.4\/games\/zmiy\.zip$/);
+    const local = new Blob(['local override']);
+    for (const [profile, program, boot, extras] of [
+        ['microweb-dos', 'microweb', 'freedos1200', [new Blob(['<h1>Local page</h1>'])]],
+        ['zmiy', 'zmiy', 'freedos720', []]
+    ]) {
+        assert.equal(canDownloadGuest(profile), true);
+        assert.equal(canDownloadGuestOnWeb(profile), false);
+        const browserFiles = [null, local, ...extras];
+        assert.deepEqual(await resolveGuestDownloads(profile, browserFiles, {web: true, invoke: assert.fail}),
+            browserFiles);
+        for (const [expected, overrides] of [[boot, browserFiles], [program, [local, null, ...extras]]]) {
+            await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
+                assert.equal(command, 'download_machine_media');
+                assert.deepEqual(args, {artifactId: expected});
+                return new Uint8Array(artifacts[expected].size);
+            }}), new RegExp(`Download checksum differs for ${expected}`));
+        }
+        const allLocal = [local, local, ...extras];
+        assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
+    }
+});
+
 test('applications which already fetch publisher media need only the hosted boot floppy', async t => {
     const local = new Blob(['boot override']);
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
@@ -114,4 +165,59 @@ test('hosted guest boot picks the correct XT or AT image and verifies the pinned
     assert.deepEqual(fetch.mock.calls.map(call => call.arguments[0]), [
         guestWebMedia.freedos720.url, guestWebMedia.freedos14.url
     ]);
+});
+
+test('Sopwith fetches its pinned original DOS ZIP and accepts local overrides', async t => {
+    assert.equal(canDownloadGuestOnWeb('sopwith-dos'), true);
+    assert.deepEqual(guestWebMedia.sopwith, artifacts.sopwith);
+    const artifact = new URL(artifacts.sopwith.url);
+    assert.equal(artifact.host, 'raw.githubusercontent.com');
+    assert.match(artifact.pathname, /^\/fragglet\/sdl-sopwith\/[0-9a-f]{40}\/original-files\/swauth\.zip$/);
+    const local = new Blob(['local override']);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, artifact.href);
+        return new Response(new Uint8Array(artifacts.sopwith.size));
+    });
+    await assert.rejects(resolveGuestDownloads('sopwith-dos', [local], {web: true}), /sha256 mismatch/);
+    const allLocal = [local, local];
+    assert.deepEqual(await resolveGuestDownloads('sopwith-dos', allLocal, {web: true}), allLocal);
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('ImgEdit can resolve a hosted launch on both platforms and rejects a damaged editor ZIP', async t => {
+    assert.equal(canDownloadGuestOnWeb('imgedit-dos'), true);
+    assert.deepEqual(guestWebMedia.imgedit, artifacts.imgedit);
+    assert.match(new URL(artifacts.imgedit.url).pathname, /[0-9a-f]{40}\/projects\/imgedit-dos\/imgedit\.zip$/);
+    const local = new Blob(['local override']);
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, artifacts.imgedit.url);
+        return new Response(new Uint8Array(artifacts.imgedit.size));
+    });
+    await assert.rejects(resolveGuestDownloads('imgedit-dos', [local, null, local], {web: true}), /sha256 mismatch/);
+    const files = [local, local, local];
+    assert.deepEqual(await resolveGuestDownloads('imgedit-dos', files, {web: true}), files);
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('uHex desktop uses the matching FreeDOS floppy and pinned publisher ZIP for each machine', async () => {
+    const {uhexDownloadUrl} = await import('../overlay/scratch-gui/src/lib/bw-machines/uhex-dos.js');
+    assert.equal(artifacts.uhex.url, uhexDownloadUrl);
+    const {file, ...freedos1200} = guestWebMedia.freedos14;
+    assert.equal(file, 'freedos-1200.img');
+    assert.deepEqual(artifacts.freedos1200, freedos1200);
+    const local = new Blob(['local override']);
+    for (const [profile, boot] of [['uhex-dos', 'freedos1200'], ['uhex-dos-xt', 'freedos720']]) {
+        assert.equal(canDownloadGuest(profile), true);
+        assert.equal(canDownloadGuestOnWeb(profile), false);
+        assert.deepEqual(await resolveGuestDownloads(profile, [local], {web: true, invoke: assert.fail}), [local]);
+        for (const [expected, overrides] of [[boot, [null, local]], ['uhex', [local]]]) {
+            await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
+                assert.equal(command, 'download_machine_media');
+                assert.deepEqual(args, {artifactId: expected});
+                return new Uint8Array(artifacts[expected].size);
+            }}), new RegExp(`Download checksum differs for ${expected}`));
+        }
+        const allLocal = [local, local];
+        assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
+    }
 });
