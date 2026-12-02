@@ -92,6 +92,27 @@ int main(void) {
     }
 });
 
+test('generic 8052 copies initialized local arrays with partial words', async () => {
+    const source = `#include <stdio.h>
+int main(void) {
+    volatile char before = 31;
+    volatile char short_text[] = "ab";
+    volatile char bytes[] = {1, 2, 3, 4, 5};
+    volatile char padded[7] = "xyz";
+    volatile char after = 37;
+
+    if (before != 31 || after != 37) return 1;
+    if (short_text[0] != 'a' || short_text[1] != 'b' || short_text[2] != 0) return 2;
+    if (bytes[0] != 1 || bytes[3] != 4 || bytes[4] != 5) return 3;
+    if (padded[2] != 'z' || padded[3] != 0 || padded[6] != 0) return 4;
+    puts("8052 initialized arrays");
+    return 0;
+}`;
+    for (const optimize of [0, 1]) {
+        assert.equal(await runCProgram(source, optimize), '8052 initialized arrays');
+    }
+});
+
 test('generic 8052 returns through repeated calls with the correct accumulator', async () => {
     const calls = '    value = increment(value);\n'.repeat(128);
     const source = `#include <stdio.h>

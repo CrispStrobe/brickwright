@@ -1552,7 +1552,8 @@ class CircuitTab extends React.Component {
                 const res = await fetch('examples/index.json');
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
-                const list = Array.isArray(data) ? data : (data.examples || []);
+                const list = Array.isArray(data) ? data : data?.examples;
+                if (!Array.isArray(list)) throw new Error('Invalid example catalog');
                 this._markReactUpdate('host:examples');
                 const previousError = this.examplesLoadError;
                 this.examplesLoadError = null;
