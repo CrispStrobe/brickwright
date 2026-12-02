@@ -854,6 +854,13 @@ const CENSUS = [
         class: 'sha-const',
         why: 'FreeDOS boot floppies use one reviewed immutable revision and exact checksums.'
     })),
+    ...['js', 'json'].map(extension => ({
+        file: `overlay/scratch-gui/src/lib/bw-machines/guest-downloads.${extension}`,
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/bc9ae6b01598cce3eef4472a316cce98f7262e01/projects/imgedit-dos/imgedit.zip',
+        class: 'content-hash',
+        why: 'Browser and desktop verify the pinned byte count and SHA-256 of the original FreeDOS archive.'
+    })),
     ...['wde', 'ldebug', 'gifsicle'].map(tool => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'raw',
