@@ -55,9 +55,11 @@ export async function readLibraryFloppy (file, {title, machine, localFloppy}, si
         bytes = await zip.file(archive.member).async('uint8array');
     }
     const hash = await sha256Hex(bytes);
-    if (bytes.length !== size || (hash !== sha256 && (zipped || hash !== hostedSha256))) {
+    const matchesOriginal = hash === sha256 || (!zipped && hash === hostedSha256);
+    if (bytes.length !== size || (!matchesOriginal && (zipped || !localFloppy.verifySaved))) {
         throw new Error(`${name} checksum differs. Choose the original disk image.`);
     }
+    if (!matchesOriginal) await localFloppy.verifySaved(bytes, signal);
     signal?.throwIfAborted();
     if (machine === 'i80386') {
         return localFloppyMedia(localFreedosVgaMachine({floppy: {size: bytes.length, name: title}}), bytes);
