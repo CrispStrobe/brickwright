@@ -1,0 +1,45 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "tests/compiler-file-io-native.test.mjs"
+  ],
+  "cwd": "/workspace/scratch/b6a1cb36a977/crispbasic",
+  "environment": {
+    "CRISP_BASIC_C99_CC": "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/gcc-through-qemu",
+    "CRISP_BASIC_TEST_NATIVE_TARGET": "linux-arm64",
+    "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/native-oracle-build/.build/targets/linux-arm64/crispbasic-native",
+    "CRISP_BASIC_TEST_NATIVE_RUNNER": "{\"executable\": \"/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64\", \"args\": [\"-cpu\", \"cortex-a53\", \"-L\", \"/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu\"]}"
+  },
+  "status": 0,
+  "counts": {
+    "tests": 47,
+    "pass": 47,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "elapsedSeconds": 33.82168065899987,
+  "sourceCommit": "d2c2e2333faab2cbabeafa2a5cd57126b4e63fa9",
+  "oracleReceipt": {
+    "version": 1,
+    "backend": "bbcsdl-native",
+    "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+    "platform": "linux",
+    "architecture": "arm64",
+    "target": "linux-arm64",
+    "buildHost": "linux-x64",
+    "crossCompiled": true,
+    "compilerFlags": [],
+    "assemblerSource": "src/bbasmb_arm_64.c",
+    "dataSource": "src/bbdata_arm_64.s",
+    "compiler": "aarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "assembler": "GNU assembly via the selected C compiler",
+    "binarySha256": "a83fb8baf88aa878690abb67a0631b808799d6d6f35a9c9e179394aca9c25c3d"
+  },
+  "compiledElfCount": 94,
+  "logSha256": "6110afa05d57a31415fab0fc863526b17d11a4baa65a7ff2b2075d44af110aeb",
+  "sourceInputsUnchanged": true,
+  "sourceInputCount": 11
+}

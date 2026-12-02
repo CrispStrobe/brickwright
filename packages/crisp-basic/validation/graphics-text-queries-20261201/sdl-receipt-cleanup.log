@@ -1,0 +1,34 @@
+✔ SDL browser receipt includes successful teardown (97.561648ms)
+✔ SDL browser receipt includes context failure (83.704951ms)
+✔ SDL browser receipt includes browser failure (104.049873ms)
+✔ SDL browser receipt includes abort failure (83.50016ms)
+✔ live SDL snapshots typed-array subviews and serializes concurrent binary writes (3.348902ms)
+✔ live SDL queue limit is immediate and does not poison accepted writes (2.070198ms)
+✔ live SDL cancellation interrupts a blocked write, pending close and worker lifetime (0.591631ms)
+✔ live SDL refuses an old runtime, lack of isolation and invalid API values (0.706771ms)
+✔ live SDL times out startup and releases a late runtime (32.387285ms)
+✔ live SDL cancellation before preRun releases preloaded workers without calling uninitialized C exports (21.353708ms)
+✔ live SDL empty EOF is empty and capture is optional (0.477333ms)
+✔ live SDL capture overflow and premature renderer exit fail explicitly (16.594238ms)
+✔ live SDL polling exceptions settle completion and release its workers (8.894899ms)
+✔ live SDL close-export failures settle both promises and retain partial capture (0.41408ms)
+✔ live SDL cancellation keeps byte snapshots after disposal and repeated disposal is harmless (0.355824ms)
+✔ live SDL invalid capture does not replace the original renderer failure (8.545205ms)
+✔ SDL graphics requests preserve byte/query order, snapshots and three-value replies (1.808934ms)
+✔ SDL request admission and queue limits leave already accepted work intact (6.823208ms)
+✔ cancelling an active SDL request releases its wait, queued output and full display lifetime (10.767417ms)
+✔ old SDL packs remain one-way compatible and reject interactive requests explicitly (0.499385ms)
+✔ extended SDL queries share the output queue and own exact WIDTH byte snapshots (1.063046ms)
+✔ WIDTH consumes the bounded queue and releases capacity after completion or cancellation (10.076259ms)
+✔ revision-one and unknown-revision SDL hosts refuse new queries before reading mailbox memory (2.618957ms)
+✔ invalid SDL byte mailboxes fail without writing fixed request or unrelated runtime memory (1.267757ms)
+✔ invalid SDL request memory, submission and completion fail without leaking an active stream (0.909629ms)
+✔ SDL sound reserves the user gesture before asynchronous startup and releases its audio owner (0.625881ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 683.391144

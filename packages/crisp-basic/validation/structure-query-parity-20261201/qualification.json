@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "recordedUtc": "2026-12-01T22:00:50.210925+00:00",
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 42,
+  "baseCommit": "f0754af21cfffb276ce8c04f9d9efca3629ec463",
+  "baseTree": "c17c497bc3f75e8d48b1606127a23cb2178d0f38",
+  "localImplementationCommit": "fdd1aba7a1171eac3397742bc50a0c44432510fd",
+  "publishedImplementationCommit": "7f917a0ba90a70523bd09ccf979bcce1d80a161e",
+  "implementationTree": "795eecf2ba874964719fd38a5d379a8fc2548cd1",
+  "environment": {
+    "platform": "linux",
+    "machine": "x86_64",
+    "node": "v24.22.3",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "sourceFingerprints": "source-fingerprints.json",
+  "runtimeReferences": "runtime-references.json",
+  "checks": [
+    {
+      "name": "focused",
+      "argv": [
+        "node",
+        "--test",
+        "tests/compiler-struct-core.test.mjs",
+        "tests/compiler-struct.test.mjs",
+        "tests/compiler-struct-wasm.test.mjs"
+      ],
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "Path to the pinned native executable in runtime-references.json; WASM reference at .build/wasm/"
+      },
+      "publishedImplementationCommit": "7f917a0ba90a70523bd09ccf979bcce1d80a161e",
+      "implementationTree": "795eecf2ba874964719fd38a5d379a8fc2548cd1",
+      "testMetadataChanges": [
+        {
+          "path": "tests/compiler-struct-core.test.mjs",
+          "implementationSha256": "aeb6894510b5ef61549f4df8eb40d3121183045dc24ac743f3ad9bfac79f0093",
+          "focusedRunSha256": "37e6663c0c83832f170ea2693a955d38617608025b00d731c90c7efc3d4052cd",
+          "change": "Test display title only: verifies zero leaks -> checks memory access. No implementation, fixture, assertion or sanitizer setting changed."
+        }
+      ],
+      "log": "focused.log",
+      "logSha256": "766d39fceb2244cdbd2eda3a8f9f685699dbbcfa7511eff25c7220b40aa91241",
+      "logCompletedUtc": "2026-12-01T21:59:05.031187+00:00",
+      "result": {
+        "tests": 75,
+        "suites": 0,
+        "pass": 75,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "durationMs": 10339.071748
+    },
+    {
+      "name": "adjacent",
+      "argv": [
+        "node",
+        "--test",
+        "tests/compiler-array-query-core.test.mjs",
+        "tests/compiler-array-query.test.mjs",
+        "tests/compiler-array-query-wasm.test.mjs",
+        "tests/compiler-on-error-core.test.mjs",
+        "tests/compiler-on-error.test.mjs",
+        "tests/compiler-on-error-wasm.test.mjs"
+      ],
+      "environment": {
+        "CRISP_BASIC_TEST_NATIVE_EXECUTABLE": "Path to the pinned native executable in runtime-references.json; WASM reference at .build/wasm/"
+      },
+      "publishedImplementationCommit": "7f917a0ba90a70523bd09ccf979bcce1d80a161e",
+      "implementationTree": "795eecf2ba874964719fd38a5d379a8fc2548cd1",
+      "testMetadataChanges": [],
+      "log": "adjacent.log",
+      "logSha256": "d6413152af3315c19988312490301721c9695837e7bad86fcbe025d8607e285e",
+      "logCompletedUtc": "2026-12-01T21:58:49.590937+00:00",
+      "result": {
+        "tests": 124,
+        "suites": 0,
+        "pass": 124,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "durationMs": 13431.48728
+    }
+  ],
+  "scopeAndLimitations": [
+    "Compiler and runtime match the published implementation tree exactly. The focused run includes only the sanitizer test-title correction described in source-fingerprints.json.",
+    "The adjacent 124-test run was repeated on the final implementation, replacing the earlier checkpoint result.",
+    "LeakSanitizer cannot run under this executor ptrace environment. ASan/UBSan ran with detect_leaks=0; no LSan success is claimed.",
+    "A separate independent malloc/realloc/free counter compared live allocations after 1 and 25 caught query errors in native-bbcsdl and binary64; the unchanged count checks for accumulation in those fixtures, not a general zero-leak proof.",
+    "All-target emission and refusal checks do not imply execution on every target architecture."
+  ],
+  "hostedQualification": "This is local evidence only. Hosted validation must qualify the final PR head; no hosted pass is claimed."
+}

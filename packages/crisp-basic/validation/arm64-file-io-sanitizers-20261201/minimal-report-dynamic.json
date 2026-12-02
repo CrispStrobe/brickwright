@@ -1,0 +1,147 @@
+{
+  "source": "#include <unistd.h>\nint main(void) { return write(1, \"entered main\\n\", 13) != 13; }\n",
+  "sourceSha256": "ee6b692d6a52c1cd8a41aba4ed43267f0a1bd96f85f9a9362713fee329de7dba",
+  "tests": [
+    {
+      "label": "ordinary",
+      "compileCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/aarch64-linux-gnu-gcc-13",
+        "-B/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/",
+        "--sysroot=/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root",
+        "-std=c99",
+        "-pedantic-errors",
+        "-O1",
+        "-g",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/minimal.c",
+        "-o",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/ordinary"
+      ],
+      "compileStatus": 0,
+      "compileStdout": "",
+      "compileStderr": "",
+      "elfSha256": "496e767df4aa97884b18dc5289bd8d6eba888da21f6c11e9c3aaa3674eb69c9c",
+      "runCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+        "-cpu",
+        "cortex-a53",
+        "-L",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/ordinary"
+      ],
+      "status": 0,
+      "stdout": "entered main\n",
+      "stderr": "",
+      "elapsedSeconds": 0.014617539000028046
+    },
+    {
+      "label": "ubsan",
+      "compileCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/aarch64-linux-gnu-gcc-13",
+        "-B/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/",
+        "--sysroot=/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root",
+        "-std=c99",
+        "-pedantic-errors",
+        "-O1",
+        "-g",
+        "-fsanitize=undefined",
+        "-fno-sanitize-recover=all",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/minimal.c",
+        "-o",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/ubsan"
+      ],
+      "compileStatus": 0,
+      "compileStdout": "",
+      "compileStderr": "",
+      "elfSha256": "c6decffdc8ac0e914f04555fcead1930b4d2d457dfeddb3f00a4fcebac8e390a",
+      "runCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+        "-cpu",
+        "cortex-a53",
+        "-L",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/ubsan"
+      ],
+      "status": 0,
+      "stdout": "entered main\n",
+      "stderr": "",
+      "elapsedSeconds": 0.028690991000075883
+    },
+    {
+      "label": "asan",
+      "compileCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/aarch64-linux-gnu-gcc-13",
+        "-B/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/",
+        "--sysroot=/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root",
+        "-std=c99",
+        "-pedantic-errors",
+        "-O1",
+        "-g",
+        "-fsanitize=address",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/minimal.c",
+        "-o",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/asan"
+      ],
+      "compileStatus": 0,
+      "compileStdout": "",
+      "compileStderr": "",
+      "elfSha256": "143c066c8acc95ea4cfd7225972e48aa953381d425015b1f740206741366a740",
+      "runCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+        "-cpu",
+        "cortex-a53",
+        "-L",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/asan"
+      ],
+      "status": -11,
+      "stdout": "",
+      "stderr": "qemu: uncaught target signal 11 (Segmentation fault) - core dumped\n",
+      "elapsedSeconds": 0.05478480599958857
+    },
+    {
+      "label": "asan-ubsan",
+      "compileCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/aarch64-linux-gnu-gcc-13",
+        "-B/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/",
+        "--sysroot=/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root",
+        "-std=c99",
+        "-pedantic-errors",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/minimal.c",
+        "-o",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/asan-ubsan"
+      ],
+      "compileStatus": 0,
+      "compileStdout": "",
+      "compileStderr": "",
+      "elfSha256": "cbd8e9777c3cea99e504dabd50a8696fec2a8a52c7890f5d230a59fc4ad563c1",
+      "runCommand": [
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/bin/qemu-aarch64",
+        "-cpu",
+        "cortex-a53",
+        "-L",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/root/usr/aarch64-linux-gnu",
+        "/workspace/scratch/b6a1cb36a977/asan-qemu-investigation/asan-ubsan"
+      ],
+      "status": -11,
+      "stdout": "",
+      "stderr": "qemu: uncaught target signal 11 (Segmentation fault) - core dumped\n",
+      "elapsedSeconds": 0.06105509400003939
+    }
+  ],
+  "compiler": {
+    "version": "aarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+    "stderr": "",
+    "status": 0,
+    "sha256": "cd90adc7801f4595267f61a5d25bd3a0c6beb2f9f1f107ab919a97a12972dc9a"
+  },
+  "qemu": {
+    "version": "qemu-aarch64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)\nCopyright (c) 2003-2023 Fabrice Bellard and the QEMU Project developers\n",
+    "stderr": "",
+    "status": 0,
+    "sha256": "0338d0ed6013abe5e0f41c5a22976ac6fe2f1b5869edf05d4a9098c121248f02"
+  }
+}

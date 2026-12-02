@@ -1,0 +1,1484 @@
+{
+  "schemaVersion": 1,
+  "scope": "Hosted prior-head SDL host-query qualification; does not qualify subsequently merged source emitter",
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 32,
+  "head": "fe78434129cb91c5030cd8eea34dad6c889e982f",
+  "testedMergeCommit": "768838a5b49b628030af6d4729006c17131b79da",
+  "workflowRun": 46691556137,
+  "jobId": 142800077841,
+  "artifactId": 15516464340,
+  "artifactSha256": "ada388461e3276f0914a70610b23a3371062b6797d0c0ed1b0eb7626ce33b8b6",
+  "browsers": [
+    {
+      "receipt": "sdl-interaction-chromium.json",
+      "receiptSha256": "08bb30fbb67482372db41be7d33b8eb4beaad4611977eae2684950f037cd5ab3",
+      "engine": "chromium",
+      "browserVersion": "151.0.7922.34",
+      "expectedTests": 14,
+      "passed": true,
+      "sourceInputsUnchanged": true,
+      "runtimeUnchanged": true,
+      "runtime": {
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+        "receiptSha256": "7d5a53edf6f4dc46da0e737065d4449ad8f141c572880c8cbb2fb4d00aada459",
+        "moduleSha256": "ad99917ec71ab4d5cbbac1aa452473c617fb3d1212ba20ed428a3fcfa695c900",
+        "wasmSha256": "dc7c63b796df2c96321487febfd6599761b5ac4a3971761920f2348242a61c96"
+      },
+      "sourceInputs": [
+        {
+          "path": "scripts/test-sdl-interaction-browser.mjs",
+          "bytes": 34610,
+          "sha256": "dc20240c76c92fc2f0cadc68fe2ef2f4cf17970f652d6c25bb4b9d028b5de395"
+        },
+        {
+          "path": "examples/compiler/interactive-readback.bas",
+          "bytes": 418,
+          "sha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04"
+        },
+        {
+          "path": "examples/compiler/interactive-keyboard.bas",
+          "bytes": 189,
+          "sha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292"
+        },
+        {
+          "path": "examples/compiler/interactive-mouse.bas",
+          "bytes": 106,
+          "sha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289"
+        },
+        {
+          "path": "examples/compiler/interactive-timing.bas",
+          "bytes": 140,
+          "sha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9"
+        },
+        {
+          "path": "examples/compiler/interactive-sound.bas",
+          "bytes": 100,
+          "sha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-get.bas",
+          "bytes": 28,
+          "sha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-wait.bas",
+          "bytes": 32,
+          "sha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-point.bas",
+          "bytes": 107,
+          "sha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-tint.bas",
+          "bytes": 106,
+          "sha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-sound.bas",
+          "bytes": 82,
+          "sha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b"
+        },
+        {
+          "path": "examples/compiler/interactive-escape-inkey.bas",
+          "bytes": 37,
+          "sha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a"
+        },
+        {
+          "path": "src/sdl-stream.mjs",
+          "bytes": 21719,
+          "sha256": "3e00e58b5f728c2b4d3c9f51db33946612c0090c194e2544c5f6b79ae8f4f59e"
+        },
+        {
+          "path": "src/graphics-protocol.mjs",
+          "bytes": 3080,
+          "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+        },
+        {
+          "path": "src/compiled-wasm.mjs",
+          "bytes": 33336,
+          "sha256": "3187452b9a689d0a050579e0eb0c7032cfb82c9f968e91ee917154e4130ed10d"
+        },
+        {
+          "path": "src/compiled-wasm-worker.mjs",
+          "bytes": 4366,
+          "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+        },
+        {
+          "path": "src/compiled-wasm-session.mjs",
+          "bytes": 21442,
+          "sha256": "f85338a2efcb5cb170eafbf42a391f4d5b33eeda7fa0a4a227d257cd0de90808"
+        },
+        {
+          "path": "src/compiler/index.mjs",
+          "bytes": 119849,
+          "sha256": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0"
+        },
+        {
+          "path": "src/compiler/runtime.mjs",
+          "bytes": 57788,
+          "sha256": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92"
+        },
+        {
+          "path": "src/compiler/extended-platforms.mjs",
+          "bytes": 8475,
+          "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+        },
+        {
+          "path": "sdl/vdu-stream.h",
+          "bytes": 2645,
+          "sha256": "5a0e2caa3ca1fd14a8333045833a0ebafc7ce6870f8fc1bcf74009cf265f38f9"
+        },
+        {
+          "path": "sdl/web-host.c",
+          "bytes": 12757,
+          "sha256": "1530ed4d02d26f990811740ec26a6ede44b0136be13910aee9230c36956f9c3b"
+        },
+        {
+          "path": "sdl/patch-web.mjs",
+          "bytes": 4693,
+          "sha256": "8c42c9b4f5120a0780d645d377df78031ae8af67cfe03b58a55448f00ca74ac4"
+        },
+        {
+          "path": "tests/fixtures/sdl-text-queries.mjs",
+          "bytes": 3677,
+          "sha256": "ac8cd285f1eb4bae73ff8f0d0d84b8f5c37fa6379e7964dc78a403f59dab0ab9"
+        }
+      ],
+      "sourceInputsMatchPrHead": true,
+      "tests": [
+        {
+          "name": "wasm32-wasi readback matches actual full SDL source",
+          "status": "passed",
+          "hostTextQueries": {
+            "scope": "revision-2 host operations; compiler source emitter not used",
+            "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+            "groups": [
+              {
+                "name": "MODE, CLS, TAB and binary string widths",
+                "values": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  0,
+                  1,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ],
+                "packed": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  -1,
+                  65,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ]
+              },
+              {
+                "name": "Text-window-relative cursor and character coordinates",
+                "values": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ],
+                "packed": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ]
+              },
+              {
+                "name": "Latin-1 screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  1,
+                  1,
+                  128,
+                  255
+                ],
+                "packed": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  128,
+                  255,
+                  128,
+                  255
+                ]
+              },
+              {
+                "name": "UTF-8 packed screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  2,
+                  3,
+                  195,
+                  169,
+                  226,
+                  130,
+                  172
+                ],
+                "packed": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  43459,
+                  11305698,
+                  43459,
+                  43459,
+                  11305698,
+                  11305698,
+                  11305698
+                ]
+              },
+              {
+                "name": "Changed screen mode and font cell metrics",
+                "values": [
+                  5,
+                  1,
+                  65,
+                  128
+                ],
+                "packed": [
+                  5,
+                  1,
+                  65,
+                  128
+                ]
+              }
+            ],
+            "queryCount": 44,
+            "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+            "cleanup": {
+              "workerTerminated": [
+                true,
+                true
+              ],
+              "listeners": [],
+              "pool": {
+                "running": 0,
+                "unused": 0
+              },
+              "canvas": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "wasm32-wasi keyboard matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi mouse matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi timing matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi sound matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi cancellation releases blocked input timing sound and readback requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi physical Escape stops pending input and timing requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright readback matches actual full SDL source",
+          "status": "passed",
+          "hostTextQueries": {
+            "scope": "revision-2 host operations; compiler source emitter not used",
+            "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+            "groups": [
+              {
+                "name": "MODE, CLS, TAB and binary string widths",
+                "values": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  0,
+                  1,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ],
+                "packed": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  -1,
+                  65,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ]
+              },
+              {
+                "name": "Text-window-relative cursor and character coordinates",
+                "values": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ],
+                "packed": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ]
+              },
+              {
+                "name": "Latin-1 screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  1,
+                  1,
+                  128,
+                  255
+                ],
+                "packed": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  128,
+                  255,
+                  128,
+                  255
+                ]
+              },
+              {
+                "name": "UTF-8 packed screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  2,
+                  3,
+                  195,
+                  169,
+                  226,
+                  130,
+                  172
+                ],
+                "packed": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  43459,
+                  11305698,
+                  43459,
+                  43459,
+                  11305698,
+                  11305698,
+                  11305698
+                ]
+              },
+              {
+                "name": "Changed screen mode and font cell metrics",
+                "values": [
+                  5,
+                  1,
+                  65,
+                  128
+                ],
+                "packed": [
+                  5,
+                  1,
+                  65,
+                  128
+                ]
+              }
+            ],
+            "queryCount": 44,
+            "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+            "cleanup": {
+              "workerTerminated": [
+                true,
+                true
+              ],
+              "listeners": [],
+              "pool": {
+                "running": 0,
+                "unused": 0
+              },
+              "canvas": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "wasm32-brickwright keyboard matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright mouse matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright timing matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright sound matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright cancellation releases blocked input timing sound and readback requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright physical Escape stops pending input and timing requests",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "receipt": "sdl-interaction-firefox.json",
+      "receiptSha256": "5ad2949fc9bf01859e9ab58d48e24166c170b026ada7eccc03db4190adf85a1a",
+      "engine": "firefox",
+      "browserVersion": "153.0",
+      "expectedTests": 14,
+      "passed": true,
+      "sourceInputsUnchanged": true,
+      "runtimeUnchanged": true,
+      "runtime": {
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+        "receiptSha256": "7d5a53edf6f4dc46da0e737065d4449ad8f141c572880c8cbb2fb4d00aada459",
+        "moduleSha256": "ad99917ec71ab4d5cbbac1aa452473c617fb3d1212ba20ed428a3fcfa695c900",
+        "wasmSha256": "dc7c63b796df2c96321487febfd6599761b5ac4a3971761920f2348242a61c96"
+      },
+      "sourceInputs": [
+        {
+          "path": "scripts/test-sdl-interaction-browser.mjs",
+          "bytes": 34610,
+          "sha256": "dc20240c76c92fc2f0cadc68fe2ef2f4cf17970f652d6c25bb4b9d028b5de395"
+        },
+        {
+          "path": "examples/compiler/interactive-readback.bas",
+          "bytes": 418,
+          "sha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04"
+        },
+        {
+          "path": "examples/compiler/interactive-keyboard.bas",
+          "bytes": 189,
+          "sha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292"
+        },
+        {
+          "path": "examples/compiler/interactive-mouse.bas",
+          "bytes": 106,
+          "sha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289"
+        },
+        {
+          "path": "examples/compiler/interactive-timing.bas",
+          "bytes": 140,
+          "sha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9"
+        },
+        {
+          "path": "examples/compiler/interactive-sound.bas",
+          "bytes": 100,
+          "sha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-get.bas",
+          "bytes": 28,
+          "sha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-wait.bas",
+          "bytes": 32,
+          "sha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-point.bas",
+          "bytes": 107,
+          "sha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-tint.bas",
+          "bytes": 106,
+          "sha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-sound.bas",
+          "bytes": 82,
+          "sha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b"
+        },
+        {
+          "path": "examples/compiler/interactive-escape-inkey.bas",
+          "bytes": 37,
+          "sha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a"
+        },
+        {
+          "path": "src/sdl-stream.mjs",
+          "bytes": 21719,
+          "sha256": "3e00e58b5f728c2b4d3c9f51db33946612c0090c194e2544c5f6b79ae8f4f59e"
+        },
+        {
+          "path": "src/graphics-protocol.mjs",
+          "bytes": 3080,
+          "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+        },
+        {
+          "path": "src/compiled-wasm.mjs",
+          "bytes": 33336,
+          "sha256": "3187452b9a689d0a050579e0eb0c7032cfb82c9f968e91ee917154e4130ed10d"
+        },
+        {
+          "path": "src/compiled-wasm-worker.mjs",
+          "bytes": 4366,
+          "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+        },
+        {
+          "path": "src/compiled-wasm-session.mjs",
+          "bytes": 21442,
+          "sha256": "f85338a2efcb5cb170eafbf42a391f4d5b33eeda7fa0a4a227d257cd0de90808"
+        },
+        {
+          "path": "src/compiler/index.mjs",
+          "bytes": 119849,
+          "sha256": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0"
+        },
+        {
+          "path": "src/compiler/runtime.mjs",
+          "bytes": 57788,
+          "sha256": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92"
+        },
+        {
+          "path": "src/compiler/extended-platforms.mjs",
+          "bytes": 8475,
+          "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+        },
+        {
+          "path": "sdl/vdu-stream.h",
+          "bytes": 2645,
+          "sha256": "5a0e2caa3ca1fd14a8333045833a0ebafc7ce6870f8fc1bcf74009cf265f38f9"
+        },
+        {
+          "path": "sdl/web-host.c",
+          "bytes": 12757,
+          "sha256": "1530ed4d02d26f990811740ec26a6ede44b0136be13910aee9230c36956f9c3b"
+        },
+        {
+          "path": "sdl/patch-web.mjs",
+          "bytes": 4693,
+          "sha256": "8c42c9b4f5120a0780d645d377df78031ae8af67cfe03b58a55448f00ca74ac4"
+        },
+        {
+          "path": "tests/fixtures/sdl-text-queries.mjs",
+          "bytes": 3677,
+          "sha256": "ac8cd285f1eb4bae73ff8f0d0d84b8f5c37fa6379e7964dc78a403f59dab0ab9"
+        }
+      ],
+      "sourceInputsMatchPrHead": true,
+      "tests": [
+        {
+          "name": "wasm32-wasi readback matches actual full SDL source",
+          "status": "passed",
+          "hostTextQueries": {
+            "scope": "revision-2 host operations; compiler source emitter not used",
+            "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+            "groups": [
+              {
+                "name": "MODE, CLS, TAB and binary string widths",
+                "values": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  0,
+                  1,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ],
+                "packed": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  -1,
+                  65,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ]
+              },
+              {
+                "name": "Text-window-relative cursor and character coordinates",
+                "values": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ],
+                "packed": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ]
+              },
+              {
+                "name": "Latin-1 screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  1,
+                  1,
+                  128,
+                  255
+                ],
+                "packed": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  128,
+                  255,
+                  128,
+                  255
+                ]
+              },
+              {
+                "name": "UTF-8 packed screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  2,
+                  3,
+                  195,
+                  169,
+                  226,
+                  130,
+                  172
+                ],
+                "packed": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  43459,
+                  11305698,
+                  43459,
+                  43459,
+                  11305698,
+                  11305698,
+                  11305698
+                ]
+              },
+              {
+                "name": "Changed screen mode and font cell metrics",
+                "values": [
+                  5,
+                  1,
+                  65,
+                  128
+                ],
+                "packed": [
+                  5,
+                  1,
+                  65,
+                  128
+                ]
+              }
+            ],
+            "queryCount": 44,
+            "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+            "cleanup": {
+              "workerTerminated": [
+                true,
+                true
+              ],
+              "listeners": [],
+              "pool": {
+                "running": 0,
+                "unused": 0
+              },
+              "canvas": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "wasm32-wasi keyboard matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi mouse matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi timing matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi sound matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi cancellation releases blocked input timing sound and readback requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi physical Escape stops pending input and timing requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright readback matches actual full SDL source",
+          "status": "passed",
+          "hostTextQueries": {
+            "scope": "revision-2 host operations; compiler source emitter not used",
+            "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+            "groups": [
+              {
+                "name": "MODE, CLS, TAB and binary string widths",
+                "values": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  0,
+                  1,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ],
+                "packed": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  -1,
+                  65,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ]
+              },
+              {
+                "name": "Text-window-relative cursor and character coordinates",
+                "values": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ],
+                "packed": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ]
+              },
+              {
+                "name": "Latin-1 screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  1,
+                  1,
+                  128,
+                  255
+                ],
+                "packed": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  128,
+                  255,
+                  128,
+                  255
+                ]
+              },
+              {
+                "name": "UTF-8 packed screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  2,
+                  3,
+                  195,
+                  169,
+                  226,
+                  130,
+                  172
+                ],
+                "packed": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  43459,
+                  11305698,
+                  43459,
+                  43459,
+                  11305698,
+                  11305698,
+                  11305698
+                ]
+              },
+              {
+                "name": "Changed screen mode and font cell metrics",
+                "values": [
+                  5,
+                  1,
+                  65,
+                  128
+                ],
+                "packed": [
+                  5,
+                  1,
+                  65,
+                  128
+                ]
+              }
+            ],
+            "queryCount": 44,
+            "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+            "cleanup": {
+              "workerTerminated": [
+                true,
+                true
+              ],
+              "listeners": [],
+              "pool": {
+                "running": 0,
+                "unused": 0
+              },
+              "canvas": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "wasm32-brickwright keyboard matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright mouse matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright timing matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright sound matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright cancellation releases blocked input timing sound and readback requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright physical Escape stops pending input and timing requests",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "receipt": "sdl-interaction-webkit.json",
+      "receiptSha256": "51cf2623f00885f65eebd5f914c89e3cab2a8fac70972ed4121723d60d426866",
+      "engine": "webkit",
+      "browserVersion": "26.5",
+      "expectedTests": 14,
+      "passed": true,
+      "sourceInputsUnchanged": true,
+      "runtimeUnchanged": true,
+      "runtime": {
+        "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+        "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+        "receiptSha256": "7d5a53edf6f4dc46da0e737065d4449ad8f141c572880c8cbb2fb4d00aada459",
+        "moduleSha256": "ad99917ec71ab4d5cbbac1aa452473c617fb3d1212ba20ed428a3fcfa695c900",
+        "wasmSha256": "dc7c63b796df2c96321487febfd6599761b5ac4a3971761920f2348242a61c96"
+      },
+      "sourceInputs": [
+        {
+          "path": "scripts/test-sdl-interaction-browser.mjs",
+          "bytes": 34610,
+          "sha256": "dc20240c76c92fc2f0cadc68fe2ef2f4cf17970f652d6c25bb4b9d028b5de395"
+        },
+        {
+          "path": "examples/compiler/interactive-readback.bas",
+          "bytes": 418,
+          "sha256": "7dab3fb9705d5821d0d4dc2cee074cbee55f80df5ba9e1d807c282d25913fa04"
+        },
+        {
+          "path": "examples/compiler/interactive-keyboard.bas",
+          "bytes": 189,
+          "sha256": "53582a7514fa3bc3f02e6874c96803f079d789ca644040c624239332e01af292"
+        },
+        {
+          "path": "examples/compiler/interactive-mouse.bas",
+          "bytes": 106,
+          "sha256": "b1938073df7835e7af03cacd8d230da27dc35767559b4120915d52a99a774289"
+        },
+        {
+          "path": "examples/compiler/interactive-timing.bas",
+          "bytes": 140,
+          "sha256": "64714c0911cf22c6c41f193eee8d54d2e46d183bbf34426c75bc09fc4923baa9"
+        },
+        {
+          "path": "examples/compiler/interactive-sound.bas",
+          "bytes": 100,
+          "sha256": "cb54b59a0024b38d5144004591f21e6454a9c312f04f15d161aa598483ef1445"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-get.bas",
+          "bytes": 28,
+          "sha256": "7a5c1dc6352a81046d8a454eb83c10d225407a1d45bd18bd21cf512162ef3982"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-wait.bas",
+          "bytes": 32,
+          "sha256": "0996b6b16a9d9c7170b1308d8feb7c9ae28b5e5cc453582e42d8ca0ec2eae84d"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-point.bas",
+          "bytes": 107,
+          "sha256": "0d55147135bb0cb537f4ae4892f0802c45f053b5d9804c0f4424f1ab4c9ac0b2"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-tint.bas",
+          "bytes": 106,
+          "sha256": "013a66b1f190ec6d095de23cacb6403392c6c5cbee8de38462b4bb4308768ba3"
+        },
+        {
+          "path": "examples/compiler/interactive-cancel-sound.bas",
+          "bytes": 82,
+          "sha256": "075ed61a9cac4157267d31fe8850050ec661902135eedca3629cd8f93a6cc58b"
+        },
+        {
+          "path": "examples/compiler/interactive-escape-inkey.bas",
+          "bytes": 37,
+          "sha256": "f85ac2bd06443e9de464ac519ecc8b09b3e421ef48a03b461c0152823c59b39a"
+        },
+        {
+          "path": "src/sdl-stream.mjs",
+          "bytes": 21719,
+          "sha256": "3e00e58b5f728c2b4d3c9f51db33946612c0090c194e2544c5f6b79ae8f4f59e"
+        },
+        {
+          "path": "src/graphics-protocol.mjs",
+          "bytes": 3080,
+          "sha256": "a732c5f81e6bccfb0e3f25056f086f711d0eb514985a23d96717b017980895e4"
+        },
+        {
+          "path": "src/compiled-wasm.mjs",
+          "bytes": 33336,
+          "sha256": "3187452b9a689d0a050579e0eb0c7032cfb82c9f968e91ee917154e4130ed10d"
+        },
+        {
+          "path": "src/compiled-wasm-worker.mjs",
+          "bytes": 4366,
+          "sha256": "0429db6e18bda611689e942578d4f75d7e4a36162f208b485b864c8ce58e6ab2"
+        },
+        {
+          "path": "src/compiled-wasm-session.mjs",
+          "bytes": 21442,
+          "sha256": "f85338a2efcb5cb170eafbf42a391f4d5b33eeda7fa0a4a227d257cd0de90808"
+        },
+        {
+          "path": "src/compiler/index.mjs",
+          "bytes": 119849,
+          "sha256": "294b1a99e020afdcdedac80c858f8929caffda7bbdae43ec06918c8590b3bac0"
+        },
+        {
+          "path": "src/compiler/runtime.mjs",
+          "bytes": 57788,
+          "sha256": "a4e8d0a0381755b0bc89937849c0c3b23f7cfb84bd949f9dfa242202f4374e92"
+        },
+        {
+          "path": "src/compiler/extended-platforms.mjs",
+          "bytes": 8475,
+          "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+        },
+        {
+          "path": "sdl/vdu-stream.h",
+          "bytes": 2645,
+          "sha256": "5a0e2caa3ca1fd14a8333045833a0ebafc7ce6870f8fc1bcf74009cf265f38f9"
+        },
+        {
+          "path": "sdl/web-host.c",
+          "bytes": 12757,
+          "sha256": "1530ed4d02d26f990811740ec26a6ede44b0136be13910aee9230c36956f9c3b"
+        },
+        {
+          "path": "sdl/patch-web.mjs",
+          "bytes": 4693,
+          "sha256": "8c42c9b4f5120a0780d645d377df78031ae8af67cfe03b58a55448f00ca74ac4"
+        },
+        {
+          "path": "tests/fixtures/sdl-text-queries.mjs",
+          "bytes": 3677,
+          "sha256": "ac8cd285f1eb4bae73ff8f0d0d84b8f5c37fa6379e7964dc78a403f59dab0ab9"
+        }
+      ],
+      "sourceInputsMatchPrHead": true,
+      "tests": [
+        {
+          "name": "wasm32-wasi readback matches actual full SDL source",
+          "status": "passed",
+          "hostTextQueries": {
+            "scope": "revision-2 host operations; compiler source emitter not used",
+            "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+            "groups": [
+              {
+                "name": "MODE, CLS, TAB and binary string widths",
+                "values": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  0,
+                  1,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ],
+                "packed": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  -1,
+                  65,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ]
+              },
+              {
+                "name": "Text-window-relative cursor and character coordinates",
+                "values": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ],
+                "packed": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ]
+              },
+              {
+                "name": "Latin-1 screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  1,
+                  1,
+                  128,
+                  255
+                ],
+                "packed": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  128,
+                  255,
+                  128,
+                  255
+                ]
+              },
+              {
+                "name": "UTF-8 packed screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  2,
+                  3,
+                  195,
+                  169,
+                  226,
+                  130,
+                  172
+                ],
+                "packed": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  43459,
+                  11305698,
+                  43459,
+                  43459,
+                  11305698,
+                  11305698,
+                  11305698
+                ]
+              },
+              {
+                "name": "Changed screen mode and font cell metrics",
+                "values": [
+                  5,
+                  1,
+                  65,
+                  128
+                ],
+                "packed": [
+                  5,
+                  1,
+                  65,
+                  128
+                ]
+              }
+            ],
+            "queryCount": 44,
+            "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+            "cleanup": {
+              "workerTerminated": [
+                true,
+                true
+              ],
+              "listeners": [],
+              "pool": {
+                "running": 0,
+                "unused": 0
+              },
+              "canvas": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "wasm32-wasi keyboard matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi mouse matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi timing matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi sound matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi cancellation releases blocked input timing sound and readback requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-wasi physical Escape stops pending input and timing requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright readback matches actual full SDL source",
+          "status": "passed",
+          "hostTextQueries": {
+            "scope": "revision-2 host operations; compiler source emitter not used",
+            "sourceSha256": "80839e6642d47db032d4fc80aeb3bf67359caf412fabf8267e8244e345713dbb",
+            "groups": [
+              {
+                "name": "MODE, CLS, TAB and binary string widths",
+                "values": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  0,
+                  1,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ],
+                "packed": [
+                  9,
+                  3,
+                  65,
+                  66,
+                  -1,
+                  -1,
+                  -1,
+                  65,
+                  65,
+                  0,
+                  32,
+                  32,
+                  32,
+                  16,
+                  32,
+                  1048576
+                ]
+              },
+              {
+                "name": "Text-window-relative cursor and character coordinates",
+                "values": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ],
+                "packed": [
+                  2,
+                  1,
+                  81,
+                  32,
+                  -1
+                ]
+              },
+              {
+                "name": "Latin-1 screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  1,
+                  1,
+                  128,
+                  255
+                ],
+                "packed": [
+                  2,
+                  0,
+                  128,
+                  255,
+                  128,
+                  255,
+                  128,
+                  255
+                ]
+              },
+              {
+                "name": "UTF-8 packed screen bytes and string readback",
+                "values": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  2,
+                  3,
+                  195,
+                  169,
+                  226,
+                  130,
+                  172
+                ],
+                "packed": [
+                  2,
+                  0,
+                  43459,
+                  11305698,
+                  43459,
+                  11305698,
+                  43459,
+                  43459,
+                  11305698,
+                  11305698,
+                  11305698
+                ]
+              },
+              {
+                "name": "Changed screen mode and font cell metrics",
+                "values": [
+                  5,
+                  1,
+                  65,
+                  128
+                ],
+                "packed": [
+                  5,
+                  1,
+                  65,
+                  128
+                ]
+              }
+            ],
+            "queryCount": 44,
+            "referenceOutputSha256": "d8f648f775f2b909c8a59a419b15c2460ed1e7af0e574fde865e989e59011a41",
+            "cleanup": {
+              "workerTerminated": [
+                true,
+                true
+              ],
+              "listeners": [],
+              "pool": {
+                "running": 0,
+                "unused": 0
+              },
+              "canvas": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "name": "wasm32-brickwright keyboard matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright mouse matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright timing matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright sound matches actual full SDL source",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright cancellation releases blocked input timing sound and readback requests",
+          "status": "passed"
+        },
+        {
+          "name": "wasm32-brickwright physical Escape stops pending input and timing requests",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}
