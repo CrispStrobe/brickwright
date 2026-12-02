@@ -10,7 +10,7 @@ import {collectCodeToolbarActions, runCodeActionFromFlag, selectCodeAction} from
 import {editBasicLineNumbers} from '../../lib/basic-line-numbers.js';
 import {Icon, Popup, toolStyles} from './sim-lab-toolbar.jsx';
 import ScrollRow from './toolbar-scroll-row.jsx';
-import {toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
+import {codeExportMenuScopes, toolbarActionApplies} from '../../lib/code-toolbar-actions.js';
 import {notifyEditorMenuActions, registerEditorMenuActions} from '../../lib/editor-menu-actions.js';
 import {hasCardiacFace} from '../../lib/controller-machine-faces.js';
 import {clearControllerPanel} from '../../lib/controller-inputs.js';
@@ -52,6 +52,7 @@ import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia
 import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
+import {readSqliteCode, sqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
 import {loadProjectPreservingHistory} from '../../lib/bw-project-history.js';
 import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
@@ -1147,7 +1148,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
 const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS or CP/M, or via Blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC'],
-    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
+    ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'], ['nqc', 'NQC', 'NQC · LEGO RCX'], ['sql', 'SQL', 'SQLite (DOS)'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
 const readExtraLangs = () => {
     try {
@@ -1599,6 +1600,49 @@ class PseudocodeImporter extends React.Component {
 `) +
                 (state.buffers.pseudocode || '').replace(/^DEVICE[^\n]*\n?/im, '')}
         }));
+    };
+
+    canRunSqlWorksheet () {
+        return this.state.lang === 'sql' && this.codeDevice() === 'i80386' &&
+            !this.state.busy && !this.state.running && Boolean(this.activeCode().trim()) &&
+            (Boolean(this.props.vm?.runtime?.bwSqliteSession) ||
+                this.state.libraryProgram?.language === 'sql' || remoteMachineImagesAllowed());
+    }
+
+    runSqlWorksheet = async () => {
+        if (!this.canRunSqlWorksheet()) return;
+        const source = this.activeCode();
+        const vm = this.props.vm;
+        const live = vm?.runtime?.bwSqliteSession;
+        if (!live && this.state.libraryProgram?.language === 'sql') return this.runLibraryProgram();
+        const codeRoute = this._codeRunRoute;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const matchesSource = () => this.state.lang === 'sql' && this.activeCode() === source;
+        const build = {signal, matchesSource, stopOnCodeStop: true, abort: () => controller.abort()};
+        this._libraryBuild = build;
+        const isCurrent = () => !this._unmounted && !signal.aborted && this.props.vm === vm &&
+            this._codeRunRoute === codeRoute && this.codeDevice() === 'i80386' && matchesSource();
+        this.setState({busy: true, output: null});
+        try {
+            if (live) {
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await live.run(source, isCurrent);
+            } else {
+                const files = await resolveGuestDownloads('sqlite-dos', [], {signal, web: true});
+                if (!isCurrent()) return;
+                const program = readSqliteCode(...files);
+                const {config, fetcher} = await program.rebuild(source, signal);
+                if (!isCurrent()) return;
+                setCircuitView({fullWidth: false, dock: 'controller'});
+                await runMachineConfig(config, {fetcher, isCurrent, signal, codeRoute, awaitBoot: true});
+            }
+            if (isCurrent()) this.setState({status: ''});
+        } catch (error) {
+            if (isCurrent()) this.setState({status: error.message});
+        } finally {
+            this.finishLibraryBuild(build, isCurrent);
+        }
     };
 
     runHostedLogo = async () => {
@@ -4599,7 +4643,7 @@ ${pseudo}`;
     /** The optional languages the row shows: active, written in, or added from "+". */
     visibleOptionalLangs () {
         return BW_OPTIONAL_LANGS.filter(([l]) => this.state.lang === l ||
-            (this.state.buffers[l] || '').trim() || this.state.extraLangs.includes(l));
+            (this.state.buffers[l] || '').trim() || this.state.extraLangs.includes(l) || (l === 'nqc' && this.rcxLoaded()));
     }
     /** Add an optional language to the row (remembered per browser) and open it. */
     addOptionalLang (l) {
@@ -6090,7 +6134,7 @@ ${pseudo}`;
         if (this.selectedPicoBasicMachine()) return lang === 'basic';
         if (isDosSourceLanguage(lang)) {
             const device = this.codeDevice();
-            if (lang === 'logo' && (!device || device === 'i8086') && remoteMachineImagesAllowed()) return true;
+            if ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && remoteMachineImagesAllowed()) return true;
             return libraryProgram?.language === lang || this.state.lang === lang ||
                 ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
         }
@@ -10045,8 +10089,8 @@ ${document.code}` : document.code;
         };
         const basicProfile = lang === 'basic' && this.selectedBasicProfile();
         const sqlSetup = lang === 'sql' && this.state.libraryProgram?.language !== 'sql' && local(
-            'Open SQLite (DOS) in Machines to run this worksheet.',
-            'Öffne SQLite (DOS) unter Maschinen, um dieses Arbeitsblatt auszuführen.'
+            'Select SQLite on FreeDOS in the SQL profile, then click Run SQL. Machines also accepts local setup media and a saved database.',
+            'Wähle SQLite unter FreeDOS im SQL-Profil und klicke auf SQL ausführen. Unter Maschinen kannst du lokale Startmedien und eine gespeicherte Datenbank verwenden.'
         );
         const logoSetup = lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && local(
             'Run Logo boots the FreeDOS guest and shows its turtle display in Controller.',
@@ -10384,6 +10428,11 @@ ${document.code}` : document.code;
         const item = {...csel, ...toolStyles(false).button, display: 'flex', alignItems: 'center', justifyContent: 'flex-start',
             width: '100%', boxSizing: 'border-box', textAlign: 'left', cursor: 'pointer', height: 'auto',
             minHeight: 32, padding: '6px 8px', whiteSpace: 'normal', fontSize: 12};
+        const {lang, libraryProgram} = this.state;
+        const scratchSource = !libraryProgram && TWO_WAY.has(lang) &&
+            (lang !== 'basic' || !this.standaloneBasicProfile());
+        const {stage, arcade, makeCode} = codeExportMenuScopes({device: this.activeCodeMachine(), lang, scratchSource});
+        const microPython = lang === 'micropython';
         return (
             <Popup id="code-actions" overflowMenu anchorTestId="bw-code-actions" testId="bw-code-actions-menu"
                 open={this.props.isVisible !== false && this.state.actionsOpen} align="right" width={270} keepMounted
@@ -10447,14 +10496,15 @@ ${document.code}` : document.code;
                         <Icon name="save" />{this.L.saveFile}
                     </button>
                     </div>
-                    <div data-code-menu-group role="group" aria-label={this.L.actionPrograms}>
-                    {this.state.lang === 'micropython' ? (
+                    {(microPython || makeCode) && <div data-code-menu-group role="group" aria-label={this.L.actionPrograms}>
+                    {microPython ? (
                         <button type="button" onClick={() => this.downloadMicrobitHex()} data-overflow-action style={item}
                             disabled={this.state.busy || !this.state.buffers.micropython.trim() || /^# ===/.test(this.state.buffers.micropython)}
                             title={this.L.microbitNeedFirmware} data-testid="bw-microbit-download-hex">
                             {this.L.downloadHex}
                         </button>
                     ) : null}
+                    {makeCode && <>
                     <button type="button" onClick={this.openMakeCodeShare} data-overflow-action style={item}
                         title={this.L.mcShareTitle} data-testid="bw-makecode-share">
                         <Icon name="link" />{this.L.mcShare.replace(/^🔗\s*/, '')}
@@ -10506,25 +10556,30 @@ ${document.code}` : document.code;
                                 title={this.L.mcFirmwareTitle} disabled={this.state.busy}
                                 data-testid="bw-makecode-firmware">{this.L.mcFirmware}</button>
                         ) : null}
+                    </>}
+                    {arcade && <>
                     <button type="button" onClick={() => this.runAsArcade()} data-overflow-action style={item}
                         title={this.L.arcRunTitle} disabled={this.state.busy}
                         data-testid="bw-makecode-arcade-run"><Icon name="run" />{this.L.arcRun.replace(/^▶\s*/, '')}</button>
                     <button type="button" onClick={() => this.exportArcade()} data-overflow-action style={item}
                         title={this.L.arcExportTitle} disabled={this.state.busy}
                         data-testid="bw-makecode-arcade-export"><Icon name="save" />{this.L.arcExport.replace(/^⬆\s*/, '')}</button>
+                    </>}
+                    {stage && <>
                     <button type="button" onClick={() => this.exportPlayableGame('web')} data-overflow-action style={item}
                         title={this.L.gameWebTitle} disabled={this.state.busy}
                         data-testid="bw-game-export-web"><Icon name="save" />{this.L.gameWeb.replace(/^⬆\s*/, '')}</button>
                     <button type="button" onClick={() => this.exportPlayableGame('pygame')} data-overflow-action style={item}
                         title={this.L.gamePyTitle} disabled={this.state.busy}
                         data-testid="bw-game-export-pygame"><Icon name="save" />{this.L.gamePy.replace(/^⬆\s*/, '')}</button>
-                    </div>
-                    <div data-code-menu-group role="group" aria-label={this.L.reference}>
+                    </>}
+                    </div>}
+                    {stage && <div data-code-menu-group role="group" aria-label={this.L.reference}>
                     <button type="button" onClick={() => this.setState(s => ({showArt: !s.showArt}))}
                         data-overflow-action style={item} title={this.L.customArtTitle}>
                         <Icon name="view-fit" />{this.L.customArt}{this.state.uploads.length ? ` (${this.state.uploads.length})` : ''}
                     </button>
-                    </div>
+                    </div>}
                 </>}
             </Popup>
         );
@@ -11252,6 +11307,13 @@ ${document.code}` : document.code;
                                     (german ? 'Assemblieren' : 'Assemble') : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
                         </>}
+                        {this.state.lang === 'sql' && (
+                            <button data-code-action="run" type="button" onClick={this.runSqlWorksheet} style={actionBtn}
+                                disabled={!this.canRunSqlWorksheet()}
+                                data-testid={menu ? 'bw-code-sql-run-menu' : 'bw-code-sql-run'}>
+                                <Icon name="run" />{this.L.runSql}
+                            </button>
+                        )}
                         {this.state.lang === 'logo' && codeDevice === 'i8086' && this.state.libraryProgram?.language !== 'logo' && (
                             <button data-code-action="run" type="button" onClick={this.runHostedLogo} style={actionBtn}
                                 disabled={this.state.busy || this.state.running || !this.activeCode().trim() || !remoteMachineImagesAllowed()}
@@ -11259,11 +11321,11 @@ ${document.code}` : document.code;
                                 <Icon name="run" />{this.L.runLogo}
                             </button>
                         )}
-                        {isDosSourceLanguage(this.state.lang) && this.state.libraryProgram?.language === this.state.lang && (
+                        {this.state.lang === 'logo' && this.state.libraryProgram?.language === 'logo' && (
                             <button data-code-action="run" type="button" onClick={this.runLibraryProgram} style={actionBtn}
                                 disabled={this.state.busy || !this.activeCode().trim()}
-                                data-testid={`bw-code-${this.state.lang}-run${menu ? '-menu' : ''}`}>
-                                <Icon name="run" />{this.state.lang === 'logo' ? this.L.runLogo : this.L.runSql}
+                                data-testid={menu ? 'bw-code-logo-run-menu' : 'bw-code-logo-run'}>
+                                <Icon name="run" />{this.L.runLogo}
                             </button>
                         )}
                         {!guestAsm && !guestBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
@@ -11324,7 +11386,6 @@ ${document.code}` : document.code;
         const languageAvailable = lang => !machine && this.allowsCodeLanguage(lang);
         const basicProfile = this.selectedBasicProfile();
         const languageRows = [['pseudocode', '🧩 Pseudo'], ['python', '🐍 Py'], ['javascript', '🟨 JS'], ['c', '🔧 C'], ['basic', '📺 BAS'], ['asm', '🔩 ASM'],
-                        ['sql', 'SQL'],
                         ...this.visibleOptionalLangs().map(([l, label]) => [l, label]),
                         // The tab follows the DEVICE line, except when a
                         // MicroPython program was imported from a .hex: there
@@ -11332,19 +11393,12 @@ ${document.code}` : document.code;
                         // the Run button of the one program we can run as-is.
                         ...(['microbit', 'calliopemini'].includes(codeDevice) ||
                             (!codeDevice && (this.state.buffers.micropython || '').trim()) ?
-                            [['micropython', this.currentDevice() === 'calliopemini' ? '🤖 Calliope' : '🤖 micro:bit']] : []),
-                        // NQC appears for people who have an RCX and stays out
-                        // of everyone else's way. The RCX is not a DEVICE line
-                        // — it is reached through an extension — so the test
-                        // is whether that extension is loaded, plus the usual
-                        // "there is already something in the buffer" so a
-                        // file you opened does not vanish when you switch tabs.
-                        ...(this.rcxLoaded() || (this.state.buffers.nqc || '').trim() ?
-                            [['nqc', '🧱 NQC']] : [])];
+                            [['micropython', this.currentDevice() === 'calliopemini' ? '🤖 Calliope' : '🤖 micro:bit']] : [])];
+
         // Keep the current language visible even if it was chosen from More.
         const narrowLanguages = new Set([this.state.lang,
             ...languageRows.filter(([lang]) => languageAvailable(lang) && lang !== this.state.lang).slice(0, 2).map(([lang]) => lang)]);
-        const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython'], ['nqc', 'NQC']]
+        const unavailableLanguages = [...languageRows, ...BW_OPTIONAL_LANGS, ['micropython', 'MicroPython']]
             .filter(([lang], index, all) => !languageAvailable(lang) && all.findIndex(([id]) => id === lang) === index);
         const renderUnavailableLanguages = () => unavailableLanguages.length > 0 && <>
             {unavailableLanguages.map(([lang]) => <button key={lang} type="button"
@@ -11503,7 +11557,7 @@ ${document.code}` : document.code;
                 .filter(device => device.id !== (codeDevice || null) && this.machinePermitsEditorMode(device.id))
                 .map(device => ({id: `machine:${device.id || ''}`, label: device.id ? device.label : this.L.noChips,
                     otherMachine: true})) : [];
-        const profileKind = hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
+        const profileKind = !machine && language === 'sql' ? 'sql' : hasBasicOptions ? 'basic' : !machine && pythonProfile ? 'python' : hasAsmOptions ? 'asm' :
             !machine && (['c', 'javascript', 'cowgol'].includes(language) ||
                 isAckSourceLanguage(language) || (!['basic', 'pseudocode'].includes(language) && primary.run.length > 0)) ?
                 language : null;
@@ -11712,6 +11766,28 @@ ${document.code}` : document.code;
             }
             chooseProfile(selected);
         };
+        const renderSqlProfile = () => {
+            const attached = this.state.libraryProgram?.language === 'sql';
+            const selected = attached || this.state.libraryTarget === 'i80386';
+            return <label style={{whiteSpace: 'nowrap'}}>{this.L.profile}{' '}
+                <select data-testid="bw-sql-profile" value={selected ? 'sqlite-dos' : ''}
+                    disabled={this.state.busy || attached}
+                    onChange={event => {
+                        this.cancelLibraryBuild();
+                        const target = event.target.value ? 'i80386' : null;
+                        this.setState({libraryTarget: target, status: ''}, () => {
+                            if (target && this.state.lang === 'sql' && !this.activeCode().trim()) {
+                                this.setActiveCode(sqliteWorksheet);
+                            }
+                        });
+                    }}>
+                    <option value="">{german ? 'Maschine auswählen…' : 'Choose machine…'}</option>
+                    <option value="sqlite-dos" disabled={!remoteMachineImagesAllowed() && !attached}>
+                        {german ? 'SQLite unter FreeDOS (386)' : 'SQLite on FreeDOS (386)'}
+                    </option>
+                </select>
+            </label>;
+        };
         const renderRuntimeOptions = menu => language === 'javascript' ? <>
             <label title={this.L.jsGenerationHint}>
                 {this.L.profile}{' '}
@@ -11751,7 +11827,8 @@ ${document.code}` : document.code;
         const profileInMenu = compactCode || this.state[collapseKey];
         const profileOptions = profileKind && renderProfileOptions(profileInMenu,
             hasBasicOptions ? renderBasicOptions() : hasAsmOptions ? renderAsmOptions(profileInMenu) :
-                profileKind === 'python' ? renderPythonOptions() : renderRuntimeOptions(profileInMenu));
+                profileKind === 'python' ? renderPythonOptions() :
+                    profileKind === 'sql' ? renderSqlProfile() : renderRuntimeOptions(profileInMenu));
         const profileOptionsInMenu = profileKind && profileInMenu ? {
             label: german ? `${profileName}-Optionen` : `${profileName} options`,
             content: profileOptions
