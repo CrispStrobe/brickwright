@@ -11,12 +11,21 @@ const release = {
     files: ['sudoku86.exe', 'sudoku86.dat', 'sudoku86.lev', 'readme.txt', 'history.txt']
 };
 
-export function createSudoku86Machine (floppy, signal, gameArchive) {
+const freedosRelease = {
+    ...release,
+    size: 241976,
+    sha256: '12c13caecd098748f5a8ace6667bbcacc333da209a70f26e49504fd11cb21eb3',
+    directory: 'GAMES/SUDOKU86',
+    files: release.files.map(name => name.toUpperCase())
+};
+
+export function createSudoku86Machine (floppy, signal, gameArchive, mouseArchive) {
+    const packageSpec = gameArchive?.size === freedosRelease.size ? freedosRelease : release;
     return createFreedosGuest(floppy, {
         title: release.title,
         readFiles: async () => {
-            const files = await readFreedosGuestPackage(gameArchive, release);
-            const mouse = await loadCuteMouse(null, signal);
+            const files = await readFreedosGuestPackage(gameArchive, packageSpec);
+            const mouse = await loadCuteMouse(mouseArchive, signal);
             return [...files, ...mouse];
         },
         startup: ['CTMOUSE /P', 'SUDOKU86']

@@ -76,6 +76,7 @@ test('Code Run launches the pinned guest once and uses the existing SQLite sessi
     let worksheet = 'SELECT 19;';
     const editor = {
         props: {vm: {runtime}}, state: {lang: 'sql', libraryTarget: 'i80386'},
+        selectedSqlProfile: () => 'sqlite-dos',
         activeCode: () => worksheet,
         canRunSqlWorksheet: canRun(true),
         codeDevice() { return this.state.libraryTarget; },
@@ -130,6 +131,7 @@ test('Code Stop cancels a pending SQLite download and prevents a late guest laun
     }, () => assert.fail('an obsolete download reached the media builder'));
     const editor = {
         props: {vm: {runtime: {}}}, state: {lang: 'sql', libraryTarget: 'i80386'},
+        selectedSqlProfile: () => 'sqlite-dos',
         activeCode: () => 'SELECT 42;',
         canRunSqlWorksheet: canRun(true),
         codeDevice() { return this.state.libraryTarget; },

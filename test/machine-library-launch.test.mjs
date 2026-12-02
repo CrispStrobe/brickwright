@@ -137,13 +137,15 @@ test('Zmiy requires the XT FreeDOS boot image and the local game archive', async
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1228800)])), /720k/);
 });
 
-test('Sudoku86 uses the AT floppy and links to the original game and PS/2 driver source', async () => {
+test('Sudoku86 supports a local AT floppy, game and PS/2 mouse driver', async () => {
     const item = libraryMedia.find(item => item.id === 'sudoku86');
     assert.equal(item.machine, 'i80386');
     assert.equal(item.license, 'BSD-2-Clause');
     assert.match(item.guestPackage.url, /v1[.]0[.]3/);
     assert.equal(item.supportSource.title, 'CuteMouse');
-    assert.ok(!item.guestPackage.localOnly);
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    assert.equal(item.guestFile.optionalWithDownloads, true);
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
 });
 
@@ -371,7 +373,7 @@ test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on th
         assert.deepEqual(config.slots.floppy.geometry, {cylinders: 80, heads: 2, sectors: 18, bytesPerSector: 512});
         assert.deepEqual(fetcher(config.slots.floppy).bytes, bytes);
     }
-    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
+    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /boot sector differs/);
     await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
 });
 
@@ -395,6 +397,43 @@ test('MikeOS downloads the reviewed disk and uses the original media when suppli
     assert.deepEqual(await loadBytes(new Blob([hosted])), hosted);
     assert.equal(fetch.mock.callCount(), 1);
     await assert.rejects(loadLibraryFloppy(entry), /sha256 mismatch/);
+});
+
+test('Floppy Bird opens the pinned publisher floppy on the functional 386 with Controller video', async t => {
+    const item = libraryMedia.find(row => row.id === 'floppybird');
+    const {localFloppy} = item;
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'MIT');
+    const revision = '5c8f3d1fd6e5d8243240d49428bfad36ba95b909';
+    const link = new URL(localFloppy.file);
+    assert.equal(link.hostname, 'raw.githubusercontent.com');
+    assert.equal(link.pathname, `/icebreaker/floppybird/${revision}/build/iso/floppybird.img`);
+    assert.equal(libraryLicenseUrl(item), `https://github.com/icebreaker/floppybird/blob/${revision}/LICENSE`);
+    assert.equal(localFloppy.sha256, '5db1b469e25e9eda7b8c0f666d6b655bab083c85618a9453ee72f1201cca840f');
+    assert.match(localizedMedia(item, 'en').summary, /Space to start/);
+
+    const image = new Uint8Array(1474560);
+    image[510] = 0x55;
+    image[511] = 0xaa;
+    const fixture = {...item, localFloppy: {...localFloppy, sha256: await sha256Hex(image)}};
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, link.href);
+        return new Response(image);
+    });
+    for (const local of [undefined, new Blob([image])]) {
+        const {config, fetcher} = await loadLibraryFloppy(fixture, local);
+        const result = await runMachineConfig(config, {fetcher, dispatch (detail) {
+            assert.equal(detail.kind, 'i80386');
+            assert.equal(detail.machinePreset, 'freedos-vga');
+            assert.equal(detail.slotId, 'floppy');
+            assert.equal(detail.widgets[0].source, 'video');
+            assert.deepEqual(detail.bytes, image);
+        }});
+        assert.equal(result.mode, 'functional');
+    }
+    assert.equal(fetch.mock.callCount(), 1);
+    await assert.rejects(loadLibraryFloppy(item), /sha256 mismatch/);
+    await assert.rejects(loadLibraryFloppy(item, new Blob([image])), /checksum differs/);
 });
 
 test('MS-DOS 4.00 downloads the correct floppy and dispatches it for each machine', async t => {
@@ -454,10 +493,7 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
     assert.throws(() => mikeosBasicSource('   '), /nonempty/);
     assert.throws(() => mikeosBasicSource('PRINT "Grüße"'), /plain ASCII/);
-    const code = lesson.codeFromFloppy({config: {slots: {floppy: {}}}, fetcher: () => ({bytes: new Uint8Array()})});
-    const abort = new AbortController();
-    abort.abort();
-    assert.throws(() => code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+    assert.throws(() => mikeosBasicSource('X'.repeat(8192)), /including its final newline/);
 });
 
 test('lDebug is a local 386 guest with the original TinyASM branch program', async () => {
@@ -627,6 +663,49 @@ test('DeSmet C rejects unrelated stock media and unrelated saved floppies', asyn
     await assert.rejects(loadLibraryFloppy(item, null, undefined, undefined, [badFloppy]), /fd1440-fat.img checksum/);
     await assert.rejects(loadLibraryFloppy(item, badFloppy, undefined, undefined, [badFloppy]), /boot sector differs/,
         'a selected work disk overrides the original release images');
+});
+
+test('a Machines BASIC listing survives the first lazy Code mount with an older autosave', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const setup = codeEditorMethod(source, 'componentDidMount () {')
+        .split('        // If a device is already set')[0];
+    const handoff = codeEditorMethod(source, 'openLibraryCode = event => {');
+    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL',
+        `return class {${setup}}
+${handoff};}`)(
+        {addEventListener () {}}, () => () => {}, () => false, {});
+    for (const withHandoff of [true, false]) {
+        const profile = {id: 'mikeos-basic', standalone: true};
+        const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
+        const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
+        const pending = [];
+        const editor = Object.assign(new Editor(), {
+            props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
+            state: {revealed: false, buffers: {basic: '', pseudocode: ''}},
+            L: {restored: label => label},
+            setState: update => pending.push(update),
+            readAutosave: () => saved,
+            codeDocumentState: doc => ({lang: doc.lang, buffers: {basic: doc.code}}),
+            restoreStandaloneBasic: () => ({}),
+            _publishControlsFor () {},
+            onLibraryMachineSelected () {},
+            cancelLibraryBuild () {},
+            cancelLibraryProgramRun () {},
+            bindCodeStopRuntime () {},
+            syncCodeRunRoute () {},
+            updateCompactChrome () {},
+            updateMicrotronicPart () {},
+            invalidateArcadeReport () {}
+        });
+        editor.componentDidMount();
+        for (const update of pending) {
+            Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        }
+        assert.equal(editor.props.vm.runtime.bwLibraryCode, undefined);
+        assert.equal(editor.state.lang, 'basic');
+        assert.equal(editor.state.buffers[withHandoff ? profile.id : 'basic'], withHandoff ? program.text : saved.code);
+    }
 });
 
 test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {

@@ -23,6 +23,7 @@ import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import downloadBlob from '../../lib/download-blob.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
 import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
+import {runTaliRecovery} from '../../lib/bw-machines/tali-recovery.js';
 import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {add6502ControllerDevices} from '../../lib/bw-debug/6502-controller-devices.js';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
@@ -406,8 +407,13 @@ class DebugPanel extends React.Component {
         // (i8086-chips-wiring) still sees the canonical destructure unchanged.
         const {riscvImage, riscvEcallTraps} = e.detail || {};
         const {launchControl} = e.detail || {};
-        const ownsLaunch = () => !launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
-            (!launchControl.isCurrent || launchControl.isCurrent()));
+        const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
+        // The boot runner releases its launch-control reference at attachment.
+        const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
+        const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
+        const ownsLaunch = () => !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
+            (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
+                (!launchControl.isCurrent || launchControl.isCurrent())));
         const cancelLaunch = () => {
             e.detail?.bootCompletion?.cancel?.();
             return false;
@@ -623,7 +629,7 @@ class DebugPanel extends React.Component {
                 focusController: nextKind !== 'i8086'});
             if (nextKind === 'i8086') this._showPcController();
         }
-        this._mountGuestTerminal(runner, runner.state(), !screen);
+        this._mountGuestTerminal(runner, runner.state(), !screen || Boolean(worksheet), Boolean(worksheet));
         // A declared keyboard widget (source:'keyIn') steers the machine: its
         // keys are drained and fed runner.keyIn (design §4.5, the input side of
         // the screen mirror). Only when the machine can actually take keys.
@@ -643,6 +649,10 @@ class DebugPanel extends React.Component {
             typeof window !== 'undefined' &&
             typeof window.bwPlayMachineAudio === 'function') {
             window.bwPlayMachineAudio({audioFn: () => runner.audio()});
+        }
+        if (worksheet) {
+            const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner && ownsLaunch();
+            if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
         }
         return true;
     }
@@ -1324,9 +1334,9 @@ class DebugPanel extends React.Component {
         if (sendConsoleLine(runner, line)) this.setState({serialInput: ''});
     }
 
-    _mountGuestTerminal (runner, ui, preferController = true) {
+    _mountGuestTerminal (runner, ui, preferController = true, focusOnOpen = false) {
         if (runner.blinkOutputOnly || ['cp1', 'cardiac'].includes(this.state.kind)) return;
-        if ((this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
+        if ((!focusOnOpen && this._guestTerminal?.runner === runner && this._guestTerminal.raw === runner.terminal) ||
             typeof window.bwMirrorMachineTerminal !== 'function' ||
             !['ready', 'running', 'paused', 'stepping'].includes(ui.phase)) return;
         const raw = runner.terminal;
@@ -1343,6 +1353,7 @@ class DebugPanel extends React.Component {
         let text = getText(ui);
         const session = {
             raw,
+            focusOnOpen,
             title: raw ? `Terminal ${raw.cols}×${raw.rows}`
                 : runner.terminalName || runner.i8086MediaIo?.terminalName || (pc ? 'PC serial' : this.state.kind === 'eater6502' ? 'ACIA' : 'Serial'),
             help: this.tx(raw?.kind === 'xv6' ? 'xv6TerminalHint' :

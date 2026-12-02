@@ -216,10 +216,12 @@ const definitions = {
         label: {fe: 'fe (Lisp)', forth: 'Forth', tcl: 'Tcl'}[language],
         editor: (_device, context) => retroRows(context).length > 0, routes: retroRows
     }])),
-    ...Object.fromEntries(Object.entries(DOS_SOURCE_LANGUAGES).map(([language, machine]) => [language, {
-        label: language === 'sql' ? 'SQL' : 'Logo', editor: device => device === machine,
-        routes: ({device}) => device === machine ? [run('guest-program', 'Machine library program', 'guest')] : []
-    }])),
+    sql: {label: 'SQL', inApp: true, editor: device => device === DOS_SOURCE_LANGUAGES.sql,
+        routes: ({device, remoteImages}) => !device ? [run('sqlite-in-app', 'SQLite in app', 'browser')] :
+            device === DOS_SOURCE_LANGUAGES.sql ? [run('sqlite-dos', 'SQLite on FreeDOS', 'guest', remoteImages)] : []},
+    logo: {label: 'Logo', editor: device => device === DOS_SOURCE_LANGUAGES.logo,
+        routes: ({device}) => device === DOS_SOURCE_LANGUAGES.logo ?
+            [run('guest-program', 'Machine library program', 'guest')] : []},
     nqc: {label: 'NQC', inApp: true, editor: device => device === 'rcx',
         routes: ({device}) => !device || device === 'rcx' ? [run('robot-lab-rcx', 'Robot Lab · RCX')] : []},
     cp1: {label: 'CP1', editor: device => device === 'kosmos-cp1',
