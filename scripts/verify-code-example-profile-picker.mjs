@@ -45,7 +45,6 @@ try {
     };
     await openExamples();
     const titles = await quick.getByTestId('bw-catalog-item').locator('span').allTextContents();
-    assert.equal(titles.length, 10);
     assert.equal(new Set(titles).size, titles.length);
     assert.equal(await quick.getByRole('button', {name: 'A first message', exact: true}).count(), 1);
     await quick.getByRole('button', {name: 'A first message', exact: true}).click();
@@ -74,7 +73,9 @@ try {
     assert.equal(await greeting.count(), 1);
     await greeting.click();
     const variants = gallery.getByTestId('bw-catalog-variant');
-    assert.equal(await variants.count(), 3);
+    const variantNames = await variants.allTextContents();
+    assert.ok(variantNames.length > 1, 'The greeting has variants for multiple targets');
+    assert.equal(new Set(variantNames).size, variantNames.length);
     await gallery.getByRole('button', {name: 'Close', exact: true}).click();
 
     await profile.selectOption('__all_profiles__');

@@ -50,6 +50,14 @@ test('all 28 routes resolve their 20 app media contracts without a copied payloa
     }
 });
 
+test('Sopwith qualification uses the desktop downloader’s pinned original archive', async () => {
+    const sourceFile = 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json';
+    const registry = await readFile(path.join(root, sourceFile));
+    assert.deepEqual(await mediaPin('sopwith'), {
+        ...JSON.parse(registry).sopwith, sourceFile, sourceSha256: hash(registry)
+    });
+});
+
 test('the media stager writes only byte-complete hash-matching original input and never overwrites', async t => {
     const directory = await temp(t), bytes = Buffer.from('actual checked fixture bytes');
     const pin = {url: 'https://example.invalid/original.zip', size: bytes.length, sha256: hash(bytes)};
@@ -211,7 +219,7 @@ const checkCodeCaller = source => {
     }
     const block = source.split('      - name: Drive the Code editor routes with the qualified WASM payload\n');
     assert.equal(block.length, 2);
-    const body = block[1].split('      - name: Retain production qualification evidence\n')[0];
+    const body = block[1].split(/^      - /m, 1)[0];
     assert.match(body, /!cancelled\(\) && steps\.build_editor\.outcome == 'success'/);
     assert.match(body, /timeout-minutes: 8/);
     assert.match(body, /node scripts\/verify-code-editor-routes\.mjs http:\/\/127\.0\.0\.1:8619\/ 2>&1 \| tee artifacts\/crispbasic-production\/editor-routes\.log/);

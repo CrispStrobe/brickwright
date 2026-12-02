@@ -7,7 +7,7 @@ import test from 'node:test';
 
 import {attributePseudocodeImporter, P21_EMITTED_FLOOR_BYTES} from
     '../scripts/lib/p21-pseudocode-attribution.mjs';
-import {openCodeActions, closeCodeActions, openSpikeArena} from '../scripts/lib-code-actions.mjs';
+import {openCodeActions, closeCodeActions, openSpikeArena, openCodeDebugger, selectCodeLanguage} from '../scripts/lib-code-actions.mjs';
 
 const read = filename => readFileSync(new URL(`../${filename}`, import.meta.url), 'utf8');
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -60,35 +60,74 @@ test('Code actions wait for the lazy importer before opening its menu', async ()
     assert.deepEqual(calls, [['waitFor', 'attached'], ['click'], ['open']]);
 });
 
-test('SPIKE Arena is opened through the current Code actions popup', async () => {
-    const calls = [];
-    const panel = {
-        waitFor: async ({state}) => calls.push(state),
-        getByTestId: id => {
-            assert.equal(id, 'bw-open-spike-arena-menu');
-            return {click: async () => calls.push('arena')};
-        }
-    };
-    const trigger = {
-        count: async () => 1,
-        getAttribute: async () => 'false',
-        click: async () => calls.push('open')
-    };
-    const page = {
-        locator: selector => {
-            assert.equal(selector, '[data-testid="bw-code-actions"]');
-            return {waitFor: async ({state}) => calls.push(state)};
-        },
-        getByTestId: id => {
-            if (id === 'bw-code-actions-trigger') return trigger;
-            assert.equal(id, 'bw-code-actions-menu');
-            return panel;
-        }
-    };
+for (const [label, actionId, openAction] of [
+    ['SPIKE Arena', 'bw-open-spike-arena-menu', openSpikeArena],
+    ['Debugger', 'bw-open-circuit-debugger-menu', openCodeDebugger]
+]) {
+    test(`${label} is opened through the current Code actions popup`, async () => {
+        const calls = [];
+        const panel = {
+            waitFor: async ({state}) => calls.push(state),
+            getByTestId: id => {
+                assert.equal(id, actionId);
+                return {click: async () => calls.push('action')};
+            }
+        };
+        const trigger = {
+            count: async () => 1,
+            getAttribute: async () => 'false',
+            click: async () => calls.push('open')
+        };
+        const page = {
+            locator: selector => {
+                assert.equal(selector, '[data-testid="bw-code-actions"]');
+                return {waitFor: async ({state}) => calls.push(state)};
+            },
+            getByTestId: id => {
+                if (id === 'bw-code-actions-trigger') return trigger;
+                assert.equal(id, 'bw-code-actions-menu');
+                return panel;
+            }
+        };
 
-    await openSpikeArena(page);
-    assert.deepEqual(calls, ['attached', 'open', 'visible', 'arena']);
-});
+        await openAction(page);
+        assert.deepEqual(calls, ['attached', 'open', 'visible', 'action']);
+    });
+}
+
+for (const inline of [true, false]) {
+    test(`ASM is selected through the ${inline ? 'visible tab' : 'language menu'}`, async () => {
+        const calls = [];
+        const roleMatches = (role, options, expectedRole) => {
+            assert.equal(role, expectedRole);
+            assert.deepEqual(options, {name: '🔩 ASM', exact: true});
+        };
+        const row = {
+            waitFor: async () => calls.push('row ready'),
+            getByRole: (role, options) => {
+                roleMatches(role, options, 'button');
+                return {isVisible: async () => inline, click: async () => calls.push('tab')};
+            },
+            getByTestId: id => {
+                assert.equal(id, 'bw-lang-more');
+                return {click: async () => calls.push('open languages')};
+            }
+        };
+        const menu = {
+            isVisible: async () => false,
+            getByRole: (role, options) => {
+                roleMatches(role, options, 'menuitem');
+                return {click: async () => calls.push('menu item')};
+            }
+        };
+        await selectCodeLanguage({getByTestId: id => {
+            if (id === 'bw-lang-row') return row;
+            assert.equal(id, 'bw-lang-more-menu');
+            return menu;
+        }}, '🔩 ASM');
+        assert.deepEqual(calls, inline ? ['row ready', 'tab'] : ['row ready', 'open languages', 'menu item']);
+    });
+}
 
 test('current Code popup waits for attachment and opens/closes idempotently', async () => {
     const calls = [];

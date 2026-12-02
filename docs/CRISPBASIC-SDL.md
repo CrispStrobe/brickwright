@@ -1,5 +1,22 @@
 # CrispBASIC graphics in Controller
 
+On Scratch Stage, select **CrispBASIC · SDL (Controller)** in Code. Use
+**… → Open compiled Wasm…** to open an application built by the CrispBASIC
+compiler for `wasm32-wasi` or `wasm32-brickwright`. On an isolated web build,
+press **Start** in Controller to stream output into the full SDL renderer.
+**Stop** cancels the Wasm worker. A finished drawing stays visible until the
+display is replaced or closed.
+
+On platforms without cross-origin isolation, compiled applications that emit
+VDU bytes can use the existing Controller VDU display. Applications that
+require SDL graphics queries need the isolated viewer.
+
+```sh
+node packages/crisp-basic/bin/crispbasic.mjs compile \
+  packages/crisp-basic/examples/compiler/live-graphics.bas \
+  --target wasm32-wasi -o live-graphics.wasm
+```
+
 In **Code**, select **Scratch Stage**, open BASIC, and choose
 **CrispBASIC · SDL (Controller)**. Open **Draw a fan with SDL** for a sample
 listing. **Run** opens Controller Widgets. **Stop** cancels the active run.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, waitForProjectRead} from './lib-code-actions.mjs';
+import {openCodeActions as openCodeMenu, closeCodeActions as closeCodeMenu, waitForProjectRead, waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import {pixelControl} from './lib-pixel-controls.mjs';
 /** Visible Pixel publication → persistent resource picker → editable Blocks → playback/export.
  * VM/Blockly access observes only. MakeCode interchange proves behaviour, not rich timeline/UUID retention.
@@ -90,7 +90,7 @@ const apply=async()=>{
         const button=document.querySelector('button[title^="Compile this"]');
         return vm.runtime.getTargetForStage()?.id!==id&&button&&!button.disabled;
     },prior);
-    await page.getByText('Blocks loaded.',{exact:true}).waitFor({state:'visible'});
+    await waitForBlocksLoaded(page);
     await page.waitForFunction(()=>{
         const vm=window.__brickwrightStore.getState().scratchGui.vm;
         return vm.extensionManager.isExtensionLoaded('arcade')&&typeof vm.runtime._primitives.arcade_runImageAnimation==='function';
@@ -405,7 +405,7 @@ try{
         assert.equal(await editor().innerText(),priorCode);assert.deepEqual(await resource(),priorResources);
         report.journey.push('malformed companion file import names the error and preserves the loaded VM, Code and published resources');
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'animation-export.mkcd',mimeType:'application/octet-stream',buffer:bytes});
-        await page.getByText(/Imported the Arcade game.*animation-export\.mkcd/).first().waitFor({state:'visible'});
+        await waitForArcadeImport(page, /Imported the Arcade game.*animation-export\.mkcd/);
         await closeCodeMenu(page);
         assert.ok((await editor().innerText()).includes(`arcade animation fresh frames resource "${published.id}"`));
         await apply();
@@ -663,7 +663,7 @@ try{
             assert.ok(run.serial.some(row=>String(row.text).trim()==='4'),`${route}: duplicated library bindings run in original PXT`);
         }
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(duplicateHex);
-        await page.getByText(/Imported the Arcade game.*animation-duplicate-libraries\.mkcd/).first().waitFor({state:'visible'});
+        await waitForArcadeImport(page, /Imported the Arcade game.*animation-duplicate-libraries\.mkcd/);
         await closeCodeMenu(page);
         await apply();
         assert.deepEqual((await resource()).map(row=>row.id).sort(),[published.id,copyId].sort());
@@ -678,7 +678,7 @@ try{
         await openCode();await openCodeMenu(page);
         await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles({name:'wide-animation.hex',mimeType:'application/octet-stream',
             buffer:Buffer.from(makeCodeSourceHex(wideFiles,{target:'arcade',name:'Wide animation'}))});
-        await page.getByText(/Imported the Arcade game.*wide-animation\.hex/).first().waitFor({state:'visible'});
+        await waitForArcadeImport(page, /Imported the Arcade game.*wide-animation\.hex/);
         await apply();
         const wideBefore=(await resource())[0];assert.equal(wideBefore.width,161);assert.equal(wideBefore.height,121);
         assert.deepEqual(wideBefore.frames.map(frame=>frame.pixels),wideFrames.map(frame=>frame.pixels));
