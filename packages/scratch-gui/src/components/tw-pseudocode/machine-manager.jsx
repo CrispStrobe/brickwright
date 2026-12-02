@@ -40,9 +40,12 @@ import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machi
 import {kim1CpmProfiles, loadKim1CpmMedia, createKim1CpmTerminal} from '../../lib/bw-machines/kim1-cpm65.js';
 import {lessonMachines, lessonT} from '../../lib/bw-machines/lessons.js';
 
+const taliRecoveryWorksheet = 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c/projects/tali-forth-65c02/samples/recovery.fs';
+
 const T = {
     en: {
         wiredFirmware: 'Wired firmware',
+        taliRecoveryWorksheet: 'Recovery worksheet',
         ambHelp: 'The built-in manual opens in Controller. Use Tab, Enter and Esc to navigate.',
         ambBook: 'AMB book (optional)',
         localXt: 'Boot a local 8086 floppy',
@@ -109,6 +112,7 @@ const T = {
         nativeBlocks: 'Native blocks (experimental)', nativeSaved: 'Execution setting saved.'
     },
     de: {
+        taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         wiredFirmware: 'Firmware für die Schaltung',
         ambHelp: 'Das Handbuch öffnet sich im Controller. Navigiere mit Tab, Enter und Esc.',
         ambBook: 'AMB-Buch (optional)',
@@ -893,6 +897,11 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             rowAttributes={{'data-machine-media': item.id}}
                                             info={<>
                                                 {item.summary && <div>{item.summary}</div>}
+                                                {item.id === 'tali-forth-65c02' && <div>
+                                                    <a href={taliRecoveryWorksheet} target="_blank" rel="noopener noreferrer">
+                                                        {t('taliRecoveryWorksheet')}
+                                                    </a>
+                                                </div>}
                                                 {autoGuest && <div>{t('autoGuest')}{webGuest && <> <a href={item.id === 'dojs-dos' ? dojsMediaProject : guestMediaProject}
                                                     target="_blank" rel="noopener noreferrer">Media Lab</a></>}</div>}
                                                 {item.freedosGuest && <div>{t(item.freedosHelp)}{' '}
