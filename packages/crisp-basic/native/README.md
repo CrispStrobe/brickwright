@@ -38,8 +38,10 @@ receipt includes the architecture, selected sources and binary SHA-256; the
 runtime tests inspect the executable's ELF machine identity and execute the
 same structured-language, I/O, error and lifecycle suite on both CI runners.
 Linux on an ARM64 Raspberry Pi is covered by the architecture build; bare-metal
-Pico firmware, ARMv6/soft-float, RISC-V, macOS and Windows native hosts are
-separate ports. [CPU-EMULATION.md](../CPU-EMULATION.md) covers ARMv7/AArch64
+Pico firmware, ARMv6/soft-float, RISC-V, and macOS/Windows headless process
+hosts are outside this backend. Native macOS ARM64/x64 and Windows x64 full
+SDL application packages use the separate builder described in
+[SDL-BUNDLING.md](../SDL-BUNDLING.md). [CPU-EMULATION.md](../CPU-EMULATION.md) covers ARMv7/AArch64
 cross builds and qualification using QEMU user-mode CPU execution.
 
 ## Process protocol, version 1

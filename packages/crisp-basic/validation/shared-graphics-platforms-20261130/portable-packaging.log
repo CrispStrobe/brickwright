@@ -1,0 +1,25 @@
+✔ runtime containment follows POSIX and Windows drive/UNC path boundaries (1.102004ms)
+✔ full SDL page embeds bytes, escapes source and title, and preserves notices (20.95938ms)
+✔ runtime integrity and required BBCSDL notice are enforced (29.829158ms)
+✔ virtual resource paths reject traversal, reserved roots and collisions (39.09708ms)
+✔ atomic output never replaces an existing file or any aliased input accidentally (10.323904ms)
+✔ runtime receipt paths cannot escape their pack through traversal or symlinks (4.33769ms)
+✔ Windows native artifacts require the host PE machine, class and executable flag (2.456021ms)
+✔ generated MinGW C selects C99 stdio before any header and refuses a disabled formatter (154.994326ms)
+✔ Windows default suffix and program.exe staging both preserve the original source (215.996202ms)
+✔ native platform preserves every standard-input/output byte including Ctrl-Z and CR/LF (59.255183ms)
+✔ native TIME advances independently from the deterministic logical-pin clock (102.973133ms)
+✔ VDU replay snapshots all byte values and embeds its independent identity receipt (28.316915ms)
+✔ empty and partial-command captures remain byte-exact resources (10.587274ms)
+✔ bounded byte-only input and explicit replay options reject unsuitable contracts (1.283773ms)
+✔ replay refuses to replace its original capture or symlink and hard-link aliases (15.241674ms)
+✔ CLI packages raw files and emits a parseable replay receipt (7.241144ms)
+✔ CLI errors preserve inputs and reject oversized files before packaging (4.84359ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 670.498246

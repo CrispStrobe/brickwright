@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "backend": "bbcsdl-native",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "buildMode": "core-only",
+  "standardLibrariesComplete": false,
+  "platform": "linux",
+  "architecture": "x64",
+  "target": "linux-x64",
+  "buildHost": "linux-x64",
+  "crossCompiled": false,
+  "compilerFlags": [],
+  "assemblerSource": "src/bbasmb_x86_64.c",
+  "dataSource": "src/bbdata_x86_64.nas",
+  "compiler": "gcc (Debian 14.2.0-19) 14.2.0",
+  "assembler": "NASM version 2.16.01",
+  "binarySha256": "6661abad219e1f6d13a927f37cf1c04454e4dd046f48205c615160c19d875187"
+}

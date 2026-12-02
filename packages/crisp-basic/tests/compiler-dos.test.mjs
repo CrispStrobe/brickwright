@@ -66,7 +66,8 @@ test('real direct 8086 MZ executes signed arithmetic, arrays, formatting and exa
     const source = 'DIM a%(5)\na%()=0\na%()=0,a%(0),a%(1)\nFOR i%=0 TO DIM(a%(),1)\na%(i%)=i%*i%\nNEXT\n' +
         's%=0\nFOR i%=0 TO 5\ns%+=\\\n\\a%(i%)\nNEXT\n' +
         'PRINT "CrispBASIC DOS"\nPRINT ;SUM a%();",";-17 DIV 5;",";-17 MOD 5\n' +
-        'PRINT ;2147483647;",";-2147483648\nPRINT ;1<<30;",";-1>>>1\nEND\n';
+        'PRINT ;2147483647;",";-2147483648\nPRINT ;1<<30;",";-1>>>1\n' +
+        'PRINT "FMT";SPC2;TAB(8);"x";TAB(2);"y";TAB(65,66);COUNT\nEND\n';
     await writeFile(sourcePath, compileSource(source, {target: 'msdos'}).c);
     const built = await buildCompiledC({sourcePath, target: 'msdos', output, cc: ack});
     assert.equal(built.status, 'built');
@@ -74,5 +75,5 @@ test('real direct 8086 MZ executes signed arithmetic, arrays, formatting and exa
     validateDosMz(await readFile(output));
     const run = spawnSync(emulator, [output], {encoding: 'utf8', timeout: 30000});
     assert.equal(run.status, 0, run.stderr);
-    assert.equal(run.stdout, 'CrispBASIC DOS\r\n55,-3,-2\r\n2.14748365E9,-2.14748365E9\r\n1.07374182E9,2.14748365E9\r\n');
+    assert.equal(run.stdout, 'CrispBASIC DOS\r\n55,-3,-2\r\n2.14748365E9,-2.14748365E9\r\n1.07374182E9,2.14748365E9\r\nFMT     x\r\n  y\x1fAB3\r\n');
 });

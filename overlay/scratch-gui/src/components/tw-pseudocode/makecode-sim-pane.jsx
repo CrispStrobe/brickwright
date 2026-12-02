@@ -76,6 +76,7 @@ class MakeCodeSimPane extends React.Component {
         this.state = {program: null, hostReady: false, running: false, serial: '', error: null, runId: 0, pins: 0};
         this.inputs = new Map();        // pin name -> analog?  (pins the program reads)
         this._frame = React.createRef();
+        this.outputs = new Map();
         this.onLoad = this.onLoad.bind(this);
         this.onMessage = this.onMessage.bind(this);
         this.restart = this.restart.bind(this);
@@ -84,6 +85,7 @@ class MakeCodeSimPane extends React.Component {
 
     componentDidMount () {
         window.addEventListener('bw-makecode-load', this.onLoad);
+        window.addEventListener('bw-makecode-unload', this.onUnload);
         window.addEventListener('message', this.onMessage);
         this.inputTimer = setInterval(() => this.sampleInputs(), 50);
         const pending = window.__bwMakeCodePending;
@@ -92,31 +94,56 @@ class MakeCodeSimPane extends React.Component {
 
     componentWillUnmount () {
         window.removeEventListener('bw-makecode-load', this.onLoad);
+        window.removeEventListener('bw-makecode-unload', this.onUnload);
         window.removeEventListener('message', this.onMessage);
         clearInterval(this.inputTimer);
+        this._program = null;
+        this.releasePins();
     }
 
     onLoad (event) {
         if (event && event.detail) this.take(event.detail);
     }
 
+    ownsProgram (program) {
+        return Boolean(program && (!program.codeRoute || program.codeRoute === this.props.vm?.runtime?.bwCodeRunRoute));
+    }
+
+    onUnload = event => {
+        if (event.detail !== this._program) return;
+        this._program = null;
+        this.stop();
+        this.releasePins();
+        this.setState({program: null, serial: '', error: null, running: false, hostReady: false, pins: 0});
+    };
+
     take (program) {
-        window.__bwMakeCodePending = null;
-        // Several boards of one project: their own pane, which frames one
-        // simulator per board and relays radio between them.
-        if (Array.isArray(program.boards)) {
-            this.setState(state => ({program, serial: '', error: null, running: false, hostReady: false,
-                runId: state.runId + 1}));
-            return;
+        if (window.__bwMakeCodePending === program) delete window.__bwMakeCodePending;
+        if (!this.ownsProgram(program)) return;
+        this._program = program;
+        this.releasePins();
+        this.setState(state => {
+            if (this._program !== program || !this.ownsProgram(program)) return null;
+            // Keep the frame only while the same Code route still owns it.
+            const sameHost = state.program?.target === program.target &&
+                state.program?.codeRoute === program.codeRoute;
+            return {program, serial: '', error: null, running: false, pins: 0,
+                hostReady: sameHost && state.hostReady, runId: state.runId + Number(!sameHost)};
+        }, () => {
+            if (this._program === program && this.ownsProgram(program) && this.state.hostReady) {
+                this.post({type: 'bw-makecode-run', js: program.js});
+            }
+        });
+    }
+
+    releasePins () {
+        this.inputs.clear();
+        for (const [board, names] of this.outputs) {
+            for (const name of names) {
+                try { board.setPin(name, 'input', false); } catch { /* the old board may already be disposed */ }
+            }
         }
-        const sameTarget = this.state.program && this.state.program.target === program.target;
-        // A different target is a different host page: the frame reloads and
-        // announces itself again. The same target reuses the loaded simulator.
-        this.setState(state => ({
-            program, serial: '', error: null, running: false,
-            hostReady: sameTarget ? state.hostReady : false,
-            runId: state.runId + 1
-        }), () => { if (this.state.hostReady) this.post({type: 'bw-makecode-run', js: program.js}); });
+        this.outputs.clear();
     }
 
     post (msg) {
@@ -126,7 +153,8 @@ class MakeCodeSimPane extends React.Component {
 
     onMessage (event) {
         const frame = this._frame.current;
-        if (!frame || event.source !== frame.contentWindow) return;
+        if (this.state.program !== this._program || !this.ownsProgram(this._program) ||
+            !frame || event.source !== frame.contentWindow) return;
         const m = event.data || {};
         if (m.type === 'bw-makecode-host-ready') {
             this.setState({hostReady: true});
@@ -159,12 +187,17 @@ class MakeCodeSimPane extends React.Component {
                 if (!board) continue;
                 try {
                     driveMakeCodeOutput(board, name, p);
+                    if (!this.outputs.has(board)) this.outputs.set(board, new Set());
+                    this.outputs.get(board).add(name);
                     driven++;
                 } catch (e) { /* no such terminal on this circuit's board part */ }
             } else {
                 this.inputs.set(name, !!p.analog);
                 if (board) {
-                    try { board.setPin(name, 'input', false); } catch (e) { /* not wired */ }
+                    try {
+                        board.setPin(name, 'input', false);
+                        this.outputs.get(board)?.delete(name);
+                    } catch { /* not wired */ }
                 }
             }
         }
@@ -174,7 +207,7 @@ class MakeCodeSimPane extends React.Component {
     /** What the circuit puts on the pins the program reads, back into the simulator. */
     sampleInputs () {
         const board = this.board();
-        if (!board || !this.inputs.size) return;
+        if (!this.ownsProgram(this._program) || !board || !this.inputs.size) return;
         const values = {};
         for (const [name, analog] of this.inputs) {
             try {
@@ -187,7 +220,7 @@ class MakeCodeSimPane extends React.Component {
     }
 
     restart () {
-        if (!this.state.program) return;
+        if (this.state.program !== this._program || !this.ownsProgram(this._program)) return;
         this.setState({serial: '', error: null});
         this.post({type: 'bw-makecode-run', js: this.state.program.js});
     }
@@ -211,7 +244,9 @@ class MakeCodeSimPane extends React.Component {
         if (Array.isArray(program.boards)) {
             return (
                 <MakeCodeMultiPane
+                    key={this.state.runId}
                     program={program}
+                    isCurrent={() => program === this._program && this.ownsProgram(program)}
                     labels={{
                         error: msg => t(locale, 'mc.error', {msg}),
                         loading: t(locale, 'mc.loading'),
@@ -243,7 +278,7 @@ class MakeCodeSimPane extends React.Component {
                         {t(locale, 'mc.restart')}</button>
                 </div>
                 <iframe
-                    key={program.target}
+                    key={this.state.runId}
                     ref={this._frame}
                     title={t(locale, `mc.title.${program.target}`)}
                     data-testid="bw-makecode-frame"

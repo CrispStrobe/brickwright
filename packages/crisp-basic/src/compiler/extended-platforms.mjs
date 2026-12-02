@@ -93,6 +93,19 @@ static int cb_platform_getchar(void) { fflush(stdout); return fgetc(stdin); }
 static uint32_t cb_platform_time_cs(void) {
     return (uint32_t)((cb_wasi_now_ns() - cb_wasi_started_ns) / UINT64_C(10000000));
 }
+#ifdef CB_GRAPHICS_HOST
+/* Optional two-way display ABI. Ordinary console applications introduce no
+ * graphics import. The host request follows every earlier stdio/VDU byte. */
+__attribute__((import_module("crispbasic_graphics"), import_name("request")))
+extern int32_t cb_graphics_request(int32_t operation, const int32_t *args,
+    int32_t arg_count, int32_t *results, int32_t result_count);
+static void cb_platform_graphics_request(int32_t operation, const int32_t *args,
+    int32_t arg_count, int32_t *results, int32_t result_count) {
+    if (fflush(stdout)) cb_fail("cannot flush output before graphics request");
+    if (cb_graphics_request(operation, args, arg_count, results, result_count))
+        cb_fail("graphics host rejected request");
+}
+#endif
 `;
 
 const wasiConsole = String.raw`

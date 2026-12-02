@@ -2,47 +2,30 @@
 // Real AVR and standalone WASI builds; no host-executable fallback.
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {access, copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, stat} from 'node:fs/promises';
-import {constants as fsConstants} from 'node:fs';
+import {copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, stat} from 'node:fs/promises';
 import path from 'node:path';
+import {isEmscriptenCommand, resolveNativeTool, resolveToolCommand} from './toolchain-command.mjs';
 
-const definitions = [
-    {id: 'arduino-nano', aliases: ['nano', 'arduino_nano'], toolchain: 'avr-gcc', format: 'ihex',
-        mcu: 'atmega328p', flashLimitBytes: 30720, staticRamLimitBytes: 1536, reservedStackBytes: 512},
-    {id: 'arduino-mega', aliases: ['mega', 'mega2560', 'atmega2560'], toolchain: 'avr-gcc', format: 'ihex',
-        mcu: 'atmega2560', flashLimitBytes: 253952, staticRamLimitBytes: 7168, reservedStackBytes: 1024},
-    {id: 'atmega168p', aliases: [], toolchain: 'avr-gcc', format: 'ihex',
-        mcu: 'atmega168p', flashLimitBytes: 16384, staticRamLimitBytes: 512, reservedStackBytes: 512},
-    {id: 'wasm32-wasi', aliases: ['wasi'], toolchain: 'wasi-sdk-or-emscripten', format: 'wasm'},
-    {id: 'wasm32-brickwright', aliases: ['wasm-brickwright'], toolchain: 'wasi-sdk-or-emscripten', format: 'wasm'}
-].map(entry => Object.freeze({...entry, aliases: Object.freeze(entry.aliases), backend: 'c99', numericProfile: 'binary64'}));
-
-export function listExtendedCompilerTargets() { return [...definitions]; }
-export function resolveExtendedCompilerTarget(name) {
-    if (typeof name !== 'string') return null;
-    const key = name.toLowerCase();
-    return definitions.find(entry => entry.id === key || entry.aliases.includes(key)) || null;
-}
+import {listExtendedCompilerTargets, resolveExtendedCompilerTarget} from './compiler-target-catalog.mjs';
+import {inspectCompiledWasmDeclarations} from './compiled-wasm.mjs';
+export {listExtendedCompilerTargets, resolveExtendedCompilerTarget};
 
 class ExtendedBuildError extends Error {
     constructor(code, message, details = {}) { super(message); this.name = 'CompilerBuildError'; this.code = code; Object.assign(this, details); }
 }
 
-const executablePath = value => value && /[\\/]/.test(value) ? path.resolve(value) : value;
 async function linkerPath(value, BuildError) {
     if (!value) return null;
-    const candidates = /[\\/]/.test(value) ? [path.resolve(value)]
-        : (process.env.PATH || '').split(path.delimiter).map(directory => path.resolve(directory || '.', value));
-    for (const candidate of candidates) {
-        try { await access(candidate, fsConstants.X_OK); return candidate; } catch { /* try next PATH directory */ }
-    }
-    throw new BuildError('toolchain-unavailable', `WebAssembly linker ${value} is not executable or not on PATH`);
+    try { return resolveNativeTool(value); }
+    catch (error) { throw new BuildError('toolchain-unavailable', error.message); }
 }
 const companion = output => path.join(path.dirname(output), `${path.parse(output).name}.elf`);
 
 async function runTool(executable, args, {cwd, timeoutMs, signal}, commands, BuildError) {
     if (typeof executable !== 'string' || !executable || executable.includes('\0')) throw new TypeError('Compiler executable must be a nonempty executable name or path');
-    const command = {executable, args: [...args]};
+    let command;
+    try { command = resolveToolCommand(executable, args); }
+    catch (error) { throw new BuildError('toolchain-unavailable', error.message); }
     commands.push(command);
     return new Promise((resolve, reject) => {
         let done = false, stdout = '', stderr = '', bytes = 0, timer;
@@ -52,7 +35,7 @@ async function runTool(executable, args, {cwd, timeoutMs, signal}, commands, Bui
             error ? reject(error) : resolve(result);
         };
         let child;
-        try { child = spawn(executable, args, {cwd, stdio: ['ignore', 'pipe', 'pipe'], signal, shell: false}); }
+        try { child = spawn(command.executable, command.args, {cwd, stdio: ['ignore', 'pipe', 'pipe'], signal, shell: false}); }
         catch (error) { finish(new BuildError('toolchain-unavailable', `${executable}: ${error.message}`, {command})); return; }
         timer = setTimeout(() => {
             child.kill('SIGKILL');
@@ -120,7 +103,8 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
     for (const item of imports) {
         const allowed = item.kind === 'function' &&
             ((item.module === 'wasi_snapshot_preview1' && wasiImports.has(item.name)) ||
-             (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)));
+             (target === 'wasm32-brickwright' && item.module === 'crispbasic' && brickwrightImports.has(item.name)) ||
+             (item.module === 'crispbasic_graphics' && item.name === 'request'));
         if (!allowed) throw new Error(`Unsupported WebAssembly import ${item.module}.${item.name}`);
     }
     const exports = WebAssembly.Module.exports(module);
@@ -153,6 +137,7 @@ export function verifyCompiledWasm(bytes, target, memoryBytes = 16 * 1024 * 1024
         cursor = end;
     }
     if (!memoryFound) throw new Error('WebAssembly command must own its fixed linear memory');
+    inspectCompiledWasmDeclarations(view, memoryBytes);
     return {imports, memoryBytes};
 }
 
@@ -197,7 +182,7 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
     // Always isolate intermediates, including when a caller retains a build directory.
     const work = await mkdtemp(path.join(stagingRoot, '.crispbasic-build-'));
     const commands = [], artifacts = [], runOptions = {cwd: work, timeoutMs, signal};
-    const run = (executable, args) => runTool(executablePath(executable), args, runOptions, commands, BuildError);
+    const run = (executable, args) => runTool(executable, args, runOptions, commands, BuildError);
     let resources, abi;
     try {
         await copyFile(source, path.join(work, 'program.c'));
@@ -226,7 +211,7 @@ export async function buildExtendedCompiledC({sourcePath, target: targetName, ou
             artifacts.push(await publish(path.join(work, 'program.hex'), destination, 'ihex'), await publish(path.join(work, 'program.elf'), companion(destination), 'elf'));
         } else {
             const compiler = cc || process.env.WASI_CC || (wasiSdkPath && path.join(wasiSdkPath, 'bin', 'clang')) || process.env.EMCC || 'emcc';
-            const emscripten = /(?:^|[\\/])emcc(?:\.py|\.bat)?$/.test(compiler);
+            const emscripten = isEmscriptenCommand(compiler);
             const flags = ['-std=c99', '-Os', '-ffunction-sections', '-fdata-sections'];
             if (emscripten) flags.push('-sSTANDALONE_WASM=1', '-sALLOW_MEMORY_GROWTH=0', '-sABORTING_MALLOC=0',
                 `-sINITIAL_MEMORY=${memoryBytes}`, `-sSTACK_SIZE=${stackBytes}`, '-sERROR_ON_UNDEFINED_SYMBOLS=0', '-sWARN_ON_UNDEFINED_SYMBOLS=0');

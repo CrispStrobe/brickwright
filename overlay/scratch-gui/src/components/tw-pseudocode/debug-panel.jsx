@@ -22,6 +22,8 @@ import {createRunnerOwnership} from '../../lib/bw-debug/runner-ownership.js';
 import {confirmAsync, promptAsync} from '../../lib/native-dialog.js';
 import downloadBlob from '../../lib/download-blob.js';
 import {createRawHddDownload} from '../../lib/bw-machines/raw-hdd-download.js';
+import {runLiveSqlite} from '../../lib/bw-machines/sqlite-live.js';
+import {exportSqliteWorksheet} from '../../lib/bw-machines/sqlite-dos.js';
 import {add6502ControllerDevices} from '../../lib/bw-debug/6502-controller-devices.js';
 import {CONSOLE_6502_CHANGED, isConsoleMonitor, sendConsoleLine} from '../../lib/bw-debug/console-6502.js';
 
@@ -417,7 +419,7 @@ class DebugPanel extends React.Component {
         // Its post-boot snapshot (the lesson's default Run), likewise.
         const {linuxSnapshot} = e.detail || {};
         const {nativeBlocks, machinePreset, i80386Media, machineConfig6502, machineConfig8086} = e.detail || {};
-        const {i8086Assembly, i80386HddGeometry} = e.detail || {};
+        const {i8086Assembly, i8086Bios, i80386HddGeometry} = e.detail || {};
         const {dosArgs, dosFiles, dosVariant, x86Variant, spectrum, dosFastStart, cpmLaunch, cpmFiles, picoWakeOnPrompt, picoBasicConsole, picoBasicCommands, picoFlashStorage} = e.detail || {};
         if (!bytes && !riscvImage) return;
         if (!ownsLaunch()) return cancelLaunch();
@@ -489,7 +491,9 @@ class DebugPanel extends React.Component {
             machineConfig8086,
             name: name || null,
             nativeBlocks: kind === 'i80386' && nativeBlocks === true,
-            machinePreset: kind === 'i80386' || kind === 'z80' ? machinePreset || null : null,
+            machinePreset: kind === 'i80386' || kind === 'z80' ||
+                (kind === 'i8086' && machinePreset === 'PCXT8086_FIRMWARE') ? machinePreset || null : null,
+            i8086Bios: kind === 'i8086' && slotId === 'floppy' ? i8086Bios || null : null,
             i80386Media: kind === 'i80386' ? i80386Media || null : null,
             i80386HddGeometry: kind === 'i80386' ? i80386HddGeometry || null : null,
             machineConfig6502: kind === 'eater6502' ? machineConfig6502 || null : null,
@@ -586,6 +590,25 @@ class DebugPanel extends React.Component {
         if (io) this._installPcController(runner, {displayName: screen?.name,
             blinkLed: e.detail.wiredExample === true});
         const hasBbcKeyboard = machineConfig6502?.chips?.some(chip => chip.kind === 'bbcvideo');
+        let captureFloppy = runner.captureFloppy;
+        if (nextKind === 'i80386' && declaredScreen?.name === 'SQLite · VGA' &&
+            declaredScreen.config?.floppyExportFile === 'LAB.DB' && typeof runner.keyIn === 'function') {
+            const runtime = this.props.vm?.runtime;
+            if (runtime) {
+                const session = this._sqliteSession = {runtime, source: null, run: async (source, isCurrent) => {
+                    await runLiveSqlite(runner, source, {
+                        isCurrent: () => runtime.bwSqliteSession === session &&
+                            this.props.vm?.runtime === runtime && this._runnerPromise === owner && isCurrent()
+                    });
+                    if (runtime.bwSqliteSession === session && isCurrent()) session.source = source;
+                }};
+                runtime.bwSqliteSession = session;
+                if (captureFloppy) captureFloppy = () => {
+                    const image = runner.captureFloppy();
+                    return session.source == null ? image : exportSqliteWorksheet(image, session.source);
+                };
+            }
+        }
         if (screen && typeof runner.video === 'function' &&
             typeof window !== 'undefined' &&
             typeof window.bwMirrorMachineVideo === 'function') {
@@ -596,7 +619,7 @@ class DebugPanel extends React.Component {
                 serialInFn: machinePreset === 'CPM64K_TMS9918' || hasBbcKeyboard || io?.dosKeyboard
                     ? byte => runner.sendSerial(byte) : null,
                 mouseInFn: typeof runner.mouseIn === 'function' ? event => runner.mouseIn(event) : null,
-                captureFloppy: runner.captureFloppy,
+                captureFloppy,
                 focusController: nextKind !== 'i8086'});
             if (nextKind === 'i8086') this._showPcController();
         }
@@ -1073,6 +1096,9 @@ class DebugPanel extends React.Component {
      *  creation is async (a chunk import), so a plain state check races —
      *  two concurrent runner() calls once produced two live machines. */
     _teardownRunner () {
+        const sql = this._sqliteSession;
+        if (sql && sql.runtime.bwSqliteSession === sql) delete sql.runtime.bwSqliteSession;
+        this._sqliteSession = null;
         const p = this._runnerPromise;
         this._runnerPromise = null;
         this._runnerOwnership.release();

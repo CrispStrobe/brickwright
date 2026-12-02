@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 import * as documentApi from '../overlay/scratch-gui/src/lib/code-source-document.js';
 import * as profileApi from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import * as ackApi from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
@@ -12,10 +13,69 @@ import * as compilerApi from '../overlay/scratch-gui/src/lib/crispbasic-compiler
 import {compileSource} from '../packages/crisp-basic/src/compiler/index.mjs';
 import * as portableApi from '../overlay/scratch-gui/src/lib/sb3-creator-crispbasic-mode.js';
 import {createCrispBasicEditorHarness} from '../scripts/lib/crispbasic-editor-harness.mjs';
+import {createCrispBasicBrowserServer} from '../scripts/lib/crispbasic-browser-server.mjs';
 
 const editorSource = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
     import.meta.url), 'utf8');
 const generated = createCrispBasicEditorHarness(editorSource);
+
+async function browserServer(t) {
+    const gui = fileURLToPath(new URL('../overlay/scratch-gui/src/', import.meta.url));
+    const source = fileURLToPath(new URL('../packages/crisp-basic/', import.meta.url));
+    const server = createCrispBasicBrowserServer({html: '<main>qualification</main>', dynamic: new Map(),
+        gui, boardSource: source, runtimeAssets: source, compilerAssets: source});
+    t.after(async () => {
+        server.closeAllConnections();
+        await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    });
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, '127.0.0.1', resolve);
+    });
+    return new URL(`http://127.0.0.1:${server.address().port}/`);
+}
+
+test('the browser server delivers actual ACK validator imports at their resolved module URLs', async t => {
+    const origin = await browserServer(t);
+    const ackUrl = new URL('/test-gui/lib/bw-lang/ack.js', origin);
+    const ack = await fetch(ackUrl);
+    assert.equal(ack.status, 200);
+    const ackSource = await ack.text();
+    assert.equal(ackSource, readFileSync(new URL('../overlay/scratch-gui/src/lib/bw-lang/ack.js', import.meta.url), 'utf8'));
+    const imports = [...ackSource.matchAll(/from ['"]([^'"]*\/static\/[^'"]+)['"]/g)].map(match => match[1]);
+    assert.equal(imports.length, 2, 'exercise both current production runtime validators');
+    for (const specifier of imports) {
+        const url = new URL(specifier, ackUrl);
+        const expected = readFileSync(new URL(specifier,
+            new URL('../overlay/scratch-gui/src/lib/bw-lang/ack.js', import.meta.url)));
+        const response = await fetch(url);
+        assert.equal(response.status, 200, `production import ${url.pathname} must load`);
+        assert.equal(response.headers.get('content-type'), 'text/javascript');
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected);
+        const head = await fetch(url, {method: 'HEAD'});
+        assert.equal(head.status, 200);
+        assert.equal(await head.text(), '');
+    }
+});
+
+test('the browser server preserves prefixed packages and refuses unrelated static assets or traversal', async t => {
+    const origin = await browserServer(t);
+    for (const [pathname, file] of [
+        ['/workbench/static/crispbasic/browser.mjs', '../packages/crisp-basic/browser.mjs'],
+        ['/workbench/static/crispbasic-compiler/src/compiler/index.mjs', '../packages/crisp-basic/src/compiler/index.mjs']
+    ]) {
+        const response = await fetch(new URL(pathname, origin));
+        assert.equal(response.status, 200);
+        assert.equal(await response.text(), readFileSync(new URL(file, import.meta.url), 'utf8'));
+    }
+    for (const pathname of ['/static/ack-em22/missing.mjs', '/static/ack-em22/stage-em-int.mjs',
+        '/static/ack-emvm/emvm.wasm', '/static/other/runtime.mjs']) {
+        assert.equal((await fetch(new URL(pathname, origin))).status, 404);
+    }
+    assert.equal((await fetch(new URL('/static/ack-em22/runtime.mjs', origin), {method: 'POST'})).status, 405);
+    assert.equal((await fetch(new URL('/test-gui/lib/%2e%2e%2f%2e%2e%2fpackage.json', origin))).status, 403);
+});
 
 function shell (source = generated, compiler = compilerApi, {batched = false} = {}) {
     // Rendering and actual workers remain covered by verify-crispbasic-browser.
@@ -89,6 +149,35 @@ function initialRenderBindings (editor, source = generated) {
     // profile expression or requiring a JSX compiler in this Node-only gate.
     return new Function(source.slice(body, end) + '\nreturn {guestBasic, basicInBrowser, basicMicrobitSource, showBasicVdu};').call(editor);
 }
+
+test('the BASIC-only render keeps terminal, input and diagnostics outside the Arduboy notice', () => {
+    const output = generated.slice(generated.indexOf('        return <main>'));
+    assert.match(output, /showBasicVdu/);
+    assert.match(output, /bw-crispbasic-input-form/);
+    assert.match(output, /bw-crispbasic-diagnostic/);
+    assert.match(output, /this\.state\.output != null/);
+    assert.doesNotMatch(output, /arduboySourceMismatch|bw-code-source-target-mismatch/);
+});
+
+test('unmount aborts both source-owned library operations in the generated BASIC shell', () => {
+    const editor = shell();
+    const libraryBuild = new AbortController();
+    const libraryRun = new AbortController();
+    editor._libraryBuild = libraryBuild;
+    editor._libraryProgramRun = libraryRun;
+    const window = globalThis.window;
+    try {
+        globalThis.window = new EventTarget();
+        editor.componentWillUnmount();
+        assert.equal(libraryBuild.signal.aborted, true);
+        assert.equal(libraryRun.signal.aborted, true);
+        assert.equal(editor._libraryBuild, null);
+        assert.equal(editor._libraryProgramRun, null);
+    } finally {
+        if (window === undefined) delete globalThis.window;
+        else globalThis.window = window;
+    }
+});
 
 test('the browser render initializes the actual guest BASIC profile used by its Run control', () => {
     const editor = shell();

@@ -639,7 +639,7 @@ test('GW-BASIC opens a pinned 720 KiB PC/XT floppy with a Controller display', a
 test('Code runs the GW-BASIC profile and discards an obsolete floppy download', async () => {
     const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
         import.meta.url), 'utf8');
-    const methods = ['selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
+    const methods = ['async selectBasicProfile (id) {', 'setGenOpt (patch, {quiet = false} = {}) {',
         'async runBasic () {', 'async runGuestBasic (source, profile) {']
         .map(signature => codeEditorMethod(source, signature)).join('\n');
     const calls = [];
@@ -699,4 +699,34 @@ test('Code runs the GW-BASIC profile and discards an obsolete floppy download', 
     await obsolete;
     assert.deepEqual(calls, ['10 PRINT 140', 'controller']);
     assert.equal(editor.state.busy, false);
+});
+
+test('CP/M Workbench catalog boots the shared disk shell and preserves the separate Sieve Code entry', async t => {
+    const item = libraryMedia.find(entry => entry.id === 'cpm-workbench');
+    assert.equal(item.machine, 'z80');
+    assert.equal(item.controllerConsole, true);
+    assert.equal(libraryMedia.find(entry => entry.id === 'cpm-software').code.path, 'src/sieve.c');
+    const base = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/cpm-software/`;
+    const bytes = Uint8Array.of(0xc9);
+    const sha256 = await sha256Hex(bytes);
+    t.mock.method(globalThis, 'fetch', async url => {
+        if (String(url) === base + 'workbench.brickwright-media.json') return Response.json({
+            title: item.title, machine: item.machine, license: item.license, boot: true,
+            program: {kind: 'cpm', name: 'HELLO.COM'},
+            slots: {cpmsys: {url: 'hello.com', sha256}},
+            mount: {'SIEVE.COM': {url: 'sieve.com', sha256}, 'GUIDE.TXT': {url: 'guide.txt', sha256}}
+        });
+        assert.ok(['hello.com', 'sieve.com', 'guide.txt'].some(file => String(url) === base + file), String(url));
+        return new Response(bytes);
+    });
+
+    const config = await openLibraryMedia(item);
+    const {detail} = await runMachineConfig(config, {controllerConsole: item.controllerConsole, dispatch () {}});
+    assert.equal(detail.profile, 'cpm-system');
+    assert.equal(detail.name, 'HELLO.COM');
+    assert.equal(detail.cpmLaunch, undefined);
+    assert.equal(detail.machineView, 'controller');
+    assert.deepEqual(Object.keys(detail.cpmFiles).sort(), ['GUIDE.TXT', 'SIEVE.COM']);
+    bytes[0] = 0xff;
+    await assert.rejects(runMachineConfig(config, {dispatch: assert.fail}), /sha256 mismatch/);
 });

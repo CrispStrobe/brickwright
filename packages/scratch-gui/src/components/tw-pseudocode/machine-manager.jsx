@@ -228,7 +228,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onRunAceKim}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -994,7 +994,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
                                                             ]);
                                                             signal.throwIfAborted();
-                                                            return await onRun(config, {code, signal});
+                                                            return await onRun(config, {code, signal, controllerConsole: item.controllerConsole});
                                                         } catch (error) {
                                                             if (build.signal.aborted) return false;
                                                             throw error;
@@ -1040,6 +1040,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     style={{maxWidth: 175}} disabled={launching !== null}
                                                     onChange={event => setCpmFile(event.target.files?.[0] || null)} />
                                             </label>
+                                            {onOpenKim1Code && (cpmFile || (cpmCanDownload &&
+                                                cpmProfile.hosted.url.endsWith('-development.zip'))) &&
+                                                <button type="button" style={btn} disabled={launching !== null}
+                                                    data-testid="bw-cpm65-open-code" title={kim('cpmOpenCodeHint')}
+                                                    onClick={() => launch('kim1-cpm65-code', async () => {
+                                                        await onOpenKim1Code(signal =>
+                                                            loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, signal));
+                                                        return true;
+                                                    })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
                                                 onClick={() => launch('kim1-cpm65', async () => {
                                                     const request = new AbortController();

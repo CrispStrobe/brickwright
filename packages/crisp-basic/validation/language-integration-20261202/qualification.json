@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "8f4f0dd2714d889068d2ee456dceac66e230f876",
+  "implementationTree": "d8a8219d788fe3e4cfe350b0d10aaad245b55362",
+  "documentationCommit": "0104905aaf1e98600998f12eaa76a2e6897cf59b",
+  "sourceIdentityNote": "Tests ran before API publication of the implementation commit; every listed exercised source digest matches that published implementation exactly.",
+  "sourceFingerprints": {
+    "src/compiler/index.mjs": "16eb57191a3ca2346de06faba46d88929bc627f4cb20621bea92a3a248654ad9",
+    "src/compiler/runtime.mjs": "e8ab13dd07de44180ed1dfdae1f36d7d5f705fbf9fc6a0a1a0a8347f858d86f6",
+    "src/compiler/compact.mjs": "27e0ccd7ca9e392f99253af71356493f1fcf66689e9cf9137b4ffdd1d6887b1c",
+    "src/source.mjs": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0",
+    "src/native-session.mjs": "dcf62af67eb3b26a8fa5c4589efb610ab64c8899d76a01bec171df53e56d439a",
+    "src/wasm-session.mjs": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b",
+    "src/wasm-worker.mjs": "46ad82ccacec126ad17ab196f2a5aa2688031d33e29afb346ebb3dc1cd6f675c",
+    "tests/compiler-regression-helpers.mjs": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e",
+    "tests/compiler-parity-runner.mjs": "9c017fe2274d5de2f60680804b5e63cd96bd32a498ba8cf66a9c53db23fe71f6",
+    "tests/compiler-struct-cases.mjs": "59780e4a01d83c80a418d74bfcc7eefd9f970375ba1c74b7dfcc7da0eceb2a8d",
+    "tests/compiler-struct-core.test.mjs": "8bf5d428c020ed0a24dbe18714901f649b2a11cf66c8829076ccdeb78710654b",
+    "tests/compiler-struct.test.mjs": "e9886cf870d312306f7a72bf468bd28cf71e24ac14ab4e815b0e6fd549df6001",
+    "tests/compiler-struct-wasm.test.mjs": "886c166263c77b14cb971d0e40fa4531aac660c7f7817f23b4b14acc30b9589d",
+    "tests/compiler-input-prompt-cases.mjs": "40fc15e8646f2247117cb111effb9029a27e5b53c84b8178f27be63af3894a52",
+    "tests/compiler-input-prompts-core.test.mjs": "31fd1031fe70a9499eb0ea68dc6066262fe86051dc209afda7355b4d8efd0c91",
+    "tests/compiler-input-prompts.test.mjs": "97d5188530763316e2f1fd1e54e1714544f5e2ed02340606d45f06926f8c2dd3",
+    "tests/compiler-input-prompts-wasm.test.mjs": "7c51d75bdb3d63453cdb3421d59d12d2481c8363b390f19c8df9cdf53a1c74c7",
+    "tests/compiler-continuation-cases.mjs": "d417c312a27d3fbd7dee3436f4943c28480f4385c956b5a7fc241ba8f4752c72",
+    "tests/compiler-continuation-core.test.mjs": "3c7e3de0eaa4427cd2bbd02d7984686a13d625e8566679f47cdb15eec5938e62",
+    "tests/compiler-continuation.test.mjs": "5266b5f198ec7210f956cd5d199744d0dc212e04488c55427ad73fe9d3793992",
+    "tests/compiler-continuation-wasm.test.mjs": "a9a6fa3db1088d0c942f5cd7c2e9ae9e2d5c5062a655c165589107fbc2d4b655"
+  },
+  "tools": {
+    "node": "v24.22.3",
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "checks": [
+    {
+      "command": "node --test tests/compiler-struct-core.test.mjs tests/compiler-input-prompts-core.test.mjs tests/compiler-input-prompts-wasm.test.mjs",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "log": "focused.log"
+    },
+    {
+      "command": "node --test tests/compiler-input-prompts.test.mjs tests/compiler-struct.test.mjs tests/compiler-struct-wasm.test.mjs tests/compiler-continuation-core.test.mjs tests/compiler-continuation.test.mjs tests/compiler-continuation-wasm.test.mjs",
+      "passed": 202,
+      "failed": 0,
+      "skipped": 0,
+      "log": "adjacent.log"
+    }
+  ],
+  "refusalCases": {
+    "statements": 11,
+    "compilerTargets": 34,
+    "filename": "struct-context.bas",
+    "physicalLine": 2,
+    "basicLine": 90,
+    "sourceMappedAssertions": 374
+  },
+  "limitations": [
+    "Generated native/binary64 C executed locally against reused native and WASM interpreter references.",
+    "No fresh interpreter rebuild, newly generated WASM artifact execution, cross-host execution or physical hardware qualification is claimed.",
+    "Native reference is core-only with incomplete standard libraries; all exercised sources are self-contained.",
+    "ASan/UBSan checks used detect_leaks=0; the existing allocation counters checked retained ownership plateaus independently.",
+    "Final integration still requires the complete current-head hosted gate."
+  ]
+}

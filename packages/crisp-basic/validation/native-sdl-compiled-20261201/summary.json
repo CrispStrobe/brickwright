@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "remoteImplementationCommit": "76179a04966dc101d776dbd8846386d208bc2017",
+  "identicalLocalCommit": "2a31b1ce85515e765ae2a4e35774585c894471b2",
+  "tree": "b47f785149c7c2d708ec2ce5a660484fb335f2c4",
+  "tests": [
+    {
+      "name": "source-suite-final.log",
+      "passed": 381,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "f42340c946af2dfdbdc8dd284b230ac6679c0ad8f82379dd74c15aba68ec9384"
+    },
+    {
+      "name": "compiler-suite.log",
+      "passed": 427,
+      "failed": 0,
+      "skipped": 35,
+      "sha256": "fb40443b7f5f6d2c26f97ebd4b8fee3302331db9af269d275b9067235981e08a"
+    },
+    {
+      "name": "native-parity.log",
+      "passed": 813,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "8509ad9d075380d2e46274be7a8ab0a3ba45ce5c6c49e566b4179bec4cf23510"
+    },
+    {
+      "name": "wasm-parity.log",
+      "passed": 719,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "19c270be358612c0b12899d7dd26747df93391bc25f6b77df2f4b5cda855abbb"
+    },
+    {
+      "name": "native-sdl-full.log",
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "7eb0783051f18032a777c777c2a6bf0d7153ae033af70603be45d52578f14dbf"
+    },
+    {
+      "name": "workflow-tests-final.log",
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "302695d1fe0cf49762780bdb088ea4d6b62225b6f5c8191ca697c8c582dcb043"
+    },
+    {
+      "name": "cli-native-graphics.log",
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "sha256": "f2c313c2a1601dfd38cefeb45c8909ee52119436c9cb2b166ce374308af1d96a"
+    }
+  ],
+  "corpus": {
+    "prepared": 97,
+    "emitted": 340,
+    "expectedRefusals": 48,
+    "interpreterExecutions": 156,
+    "unavailableNativePinReferences": 38,
+    "compiledExecutions": 170,
+    "exactComparisons": 154,
+    "failures": 0
+  },
+  "countsOverlap": true,
+  "hostedQualification": "pending",
+  "platform": "linux-x64",
+  "limitations": [
+    "Windows native descriptor transport is refused.",
+    "Linux ARM64 and macOS x64/ARM64 hosted gates are required, not established by local tests.",
+    "ASan/UBSan ran with detect_leaks=0; LeakSanitizer cannot operate under this executor ptrace setup.",
+    "The real SDL GET path is tested through blocked dispatch, cancellation and timeout; successful injected-key completion is not qualified.",
+    "Software rendering and dummy audio do not qualify physical devices.",
+    "Native SDL runtime hashing/packaging/signing precede its readiness timeout."
+  ]
+}

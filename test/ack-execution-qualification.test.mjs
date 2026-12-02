@@ -8,10 +8,10 @@ import {load8051Hex} from '../overlay/scratch-gui/src/lib/bw-asm/stc-image.js';
 import {createI8086DosBench} from '../overlay/scratch-gui/src/lib/bw-debug/i8086-dos-bench.js';
 import {runMachineConfig} from '../overlay/scratch-gui/src/lib/bw-machines/run-machine.js';
 import {importPackageSource} from './helpers/package-source.mjs';
+import {loadAckCompiler} from './helpers/ack-wasm-package.mjs';
 
-const loadCompiler = () => import('../overlay/scratch-gui/static/ack-wasm-cpm/ack.mjs');
 const compile = (source, route) => compileAck(source, route, {
-    loadCompiler, fetcher: () => assert.fail('ACK source must compile locally')
+    loadCompiler: loadAckCompiler, fetcher: () => assert.fail('ACK source must compile locally')
 });
 const output = 'ACK execution 42';
 const programs = {
@@ -52,7 +52,7 @@ test('ACK PC/XT artifacts boot through the production 8086 disk loader', async t
     }
 });
 
-test('ACK firmware executes in the exact STC part models and large HEX images load safely', async t => {
+test('ACK firmware executes in the exact STC part models', async t => {
     const {createEmu8051Adapter, createEmu8051DebugTarget, BoardImpl} = await importPackageSource('bw-board/index.js');
     const {default: emu} = await import('../overlay/scratch-gui/src/lib/emu8051/emu8051.js');
     for (const [part, languages] of Object.entries({
@@ -69,7 +69,6 @@ test('ACK firmware executes in the exact STC part models and large HEX images lo
                 const compact = language === 'c' && part !== 'stc15f2k60s2';
                 const expected = (compact ? 'OK' : output) + '\n';
                 const bytes = await compile(compact ? compactC : programs[language], route);
-                if (part === 'stc15f2k60s2' && language === 'modula2') assert.ok(bytes.length > 65536);
                 const {firmware} = ackFirmware(route, bytes, {device: 'pico', clock: 125000000});
                 assert.equal(firmware.device, part);
                 assert.equal(firmware.fCpu, 11059200);

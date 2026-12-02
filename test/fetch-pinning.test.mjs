@@ -843,16 +843,9 @@ const CENSUS = [
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js',
         kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${spiMediaRevision}/projects/kim1-cpm65/spi-minimal.zip',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${revision}/projects/kim1-cpm65/${drive}-development.zip',
         class: 'sha-const',
-        why: 'The hosted CP/M-65 SPI archive uses an immutable revision, verified size and verified SHA-256.'
-    },
-    {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${floppyMediaRevision}/projects/kim1-cpm65/',
-        class: 'sha-const',
-        why: 'The Corsham and K-1013 CP/M-65 archives use immutable URLs and verified lengths and SHA-256.'
+        why: 'All three CP/M-65 development archives use full revision constants and per-drive size and SHA-256 checks.'
     },
     ...[720, 1200].map(size => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js',
@@ -930,6 +923,20 @@ const CENSUS = [
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${entry.revision}/projects/mikeos-at/mikeos-4.7-minimal.flp',
         class: 'source-link',
         why: 'The test asserts the pinned download URL through a fetch mock.'
+    },
+    {
+        file: 'test/machine-library-launch.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/cpm-software/',
+        class: 'source-link',
+        why: 'The test checks the pinned CP/M Workbench URLs and replies with mock manifest and disk contents.'
+    },
+    {
+        file: 'test/xv6-machine.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/xv6-x86/brickwright-media.json',
+        class: 'source-link',
+        why: 'The test checks the pinned xv6 manifest URL and supplies the manifest through a fetch mock.'
     },
     {
         file: 'scripts/verify-machine-video-boot.mjs',
@@ -1026,13 +1033,6 @@ const CENSUS = [
            + 'unpacked or mounted. A moved tag or replaced asset fails closed.'
     },
     {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${corshamDevelopmentRevision}/projects/kim1-cpm65/corsham-development.zip',
-        class: 'sha-const',
-        why: 'The Corsham development archive is tied to a full commit and a reviewed file digest.'
-    },
-    {
         file: 'test/minix17-machines.test.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/minix-1.7/',
@@ -1083,9 +1083,9 @@ const SHA_CONSTANTS = [
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const dojsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const toolsRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/guest-downloads.js', /const freedosBootRevision = '([^']+)'/],
-    ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const spiMediaRevision = '([^']+)'/],
-    ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const floppyMediaRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const developmentRevision = '([^']+)'/],
     ['overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js', /const corshamDevelopmentRevision = '([^']+)'/],
+    ['overlay/scratch-gui/src/lib/bw-machines/library-media.js', /const glabiosFirmware = .*revision: '([^']+)'/],
     ['scripts/verify-native-downloads-e2e.mjs', /'([0-9a-zA-Z]+)\/riscv32-linux\/Image'/],
     ['scripts/build-bbcsdl-reference.sh', /^BBCSDL_COMMIT=([0-9a-zA-Z]+)/m]
 ];

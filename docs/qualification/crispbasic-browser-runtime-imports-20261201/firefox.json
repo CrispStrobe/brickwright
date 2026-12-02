@@ -1,0 +1,208 @@
+{
+  "browser": "Firefox 153.0",
+  "pageErrors": [],
+  "result": {
+    "basic": "basic",
+    "em22": "EM22 console",
+    "emvm": "EMVM console",
+    "models": [
+      "em22",
+      "em24",
+      "em44"
+    ],
+    "validatorTypes": [
+      "function",
+      "function"
+    ],
+    "target": "native",
+    "interpreterEmbedded": false,
+    "hasMain": true,
+    "diagnostics": []
+  },
+  "responses": [
+    {
+      "path": "/workbench/",
+      "status": 200
+    },
+    {
+      "path": "/test-gui/lib/bw-lang/ack.js",
+      "status": 200
+    },
+    {
+      "path": "/test-gui/lib/bw-lang/ack-packaged-profiles.js",
+      "status": 200
+    },
+    {
+      "path": "/static/ack-em22/runtime.mjs",
+      "status": 200
+    },
+    {
+      "path": "/static/ack-emvm/runtime.mjs",
+      "status": 200
+    },
+    {
+      "path": "/test-gui/lib/bw-asm/stc-image.js",
+      "status": 200
+    },
+    {
+      "path": "/test-gui/lib/bw-lang/ack-source-profile.js",
+      "status": 200
+    },
+    {
+      "path": "/test-gui/lib/distribution-policy.js",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/index.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/source.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/platform.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/compact-platforms.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/compact.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/runtime.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/extended-platforms.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/freestanding-platforms.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/sdk-platform.mjs",
+      "status": 200
+    },
+    {
+      "path": "/workbench/static/crispbasic-compiler/src/compiler/sdk-boards.json",
+      "status": 200
+    }
+  ],
+  "status": "passed",
+  "scope": "actual browser ES module imports and source-to-C compiler; not full GUI/SDL/guest execution",
+  "implementationCommit": "470e01d544c04f5d02a3625e682ed0492210a6ec",
+  "implementationTree": "91d65f850a9204f5c2faab587fbee71d1f5db1b8",
+  "supplierCommit": "f835e719ca5ee2c7172282a8a498fa6426acf119",
+  "compilerLockCommit": "f835e719ca5ee2c7172282a8a498fa6426acf119",
+  "sourceFiles": {
+    "scripts/lib/crispbasic-browser-server.mjs": {
+      "bytes": 2809,
+      "sha256": "0d2758d9da3d8aeef25f06ed3e11d4bf87d57dde793887b8fb6787e1b85eeb05"
+    },
+    "scripts/verify-crispbasic-browser.mjs": {
+      "bytes": 27006,
+      "sha256": "a5b9143ef634036026aa1d0f38510f9d1ca8d6a8717d5809591dd2d3fb69865e"
+    },
+    "test/crispbasic-browser-harness.test.mjs": {
+      "bytes": 22523,
+      "sha256": "ac28b35ba779042da455e37c53a9435e7c3568ae9e757f9494abd26ec0b0e0f8"
+    },
+    "overlay/scratch-gui/src/lib/bw-lang/ack.js": {
+      "bytes": 15091,
+      "sha256": "479946867cbf542ce833d8c2d560dd87849eee56e4e02bb67da8916caa022e14"
+    },
+    "overlay/scratch-gui/src/lib/bw-lang/ack-packaged-profiles.js": {
+      "bytes": 3508,
+      "sha256": "54d1bcd95abe99ecd09406cef12eef8795a5bd0a2a0fb8e948ae738acbc9553c"
+    },
+    "overlay/scratch-gui/static/ack-em22/runtime.mjs": {
+      "bytes": 3438,
+      "sha256": "b4789783e37e940fd4d1ca9c9d2ae93bd86309ceb55e0d9ebdaa8bee0bc3073b"
+    },
+    "overlay/scratch-gui/static/ack-emvm/runtime.mjs": {
+      "bytes": 2011,
+      "sha256": "5deb30d6efe1d418f452d013cfcfb5d64cef42fbc662fbbc6862669b6608d5e6"
+    },
+    "overlay/scratch-gui/src/lib/bw-asm/stc-image.js": {
+      "bytes": 3796,
+      "sha256": "f39879ee993dab7443f9f4fa9c473b85cfdba734eab84b4ee5c4c18bf4ad62a7"
+    },
+    "overlay/scratch-gui/src/lib/bw-lang/ack-source-profile.js": {
+      "bytes": 8234,
+      "sha256": "00ca15baef6e5128599880f7d2e6979b95d5a368d70e55ec085de2268ef879d6"
+    },
+    "overlay/scratch-gui/src/lib/distribution-policy.js": {
+      "bytes": 1589,
+      "sha256": "cfa6a8c9974c9446136c39e222d8272e8fe3b4f13670dd9d843cf8fde614624b"
+    },
+    "packages/crisp-basic/src/compiler/index.mjs": {
+      "bytes": 168485,
+      "sha256": "0c3e372cdc2e02f76a4ae38c210ee6f8918bb8287fbc1d12edc62e100c799c7d"
+    },
+    "packages/crisp-basic/src/source.mjs": {
+      "bytes": 6903,
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    "packages/crisp-basic/src/compiler/platform.mjs": {
+      "bytes": 12103,
+      "sha256": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14"
+    },
+    "packages/crisp-basic/src/compiler/compact-platforms.mjs": {
+      "bytes": 11752,
+      "sha256": "ae363f5ed726e6dafe4b03d7455c374a30c8ea6fd0a961e1bb321d5e9e357ab9"
+    },
+    "packages/crisp-basic/src/compiler/compact.mjs": {
+      "bytes": 32379,
+      "sha256": "27e0ccd7ca9e392f99253af71356493f1fcf66689e9cf9137b4ffdd1d6887b1c"
+    },
+    "packages/crisp-basic/src/compiler/runtime.mjs": {
+      "bytes": 81644,
+      "sha256": "eeed4f1ef4d66c2e0ef0a3b1ceb9ffc6cb9517cba85c22c3e86eae2e98e5550a"
+    },
+    "packages/crisp-basic/src/compiler/extended-platforms.mjs": {
+      "bytes": 8475,
+      "sha256": "197a8a25b7596660d6c3221ce9b78d986d2ae35758ec17377cc349792b8272ba"
+    },
+    "packages/crisp-basic/src/compiler/freestanding-platforms.mjs": {
+      "bytes": 3263,
+      "sha256": "8f9708d78bce238327ce3f2d2d510739f49b76c5a750ef4c307380b925a53484"
+    },
+    "packages/crisp-basic/src/compiler/sdk-platform.mjs": {
+      "bytes": 4306,
+      "sha256": "7a115271d481174e6b73bd0358b3e76a1c14029751292355b7377f576420c1fe"
+    },
+    "packages/crisp-basic/src/compiler/sdk-boards.json": {
+      "bytes": 8125,
+      "sha256": "ed8d7f0e1059b1bf1c8daaeefe1c6e4b57f060bea3f65af1ac6ba4a5452ba40d"
+    }
+  },
+  "httpBaseline": {
+    "sourceCommit": "e529507670cd9614d7a725aadf72d068d0c0481c",
+    "actualOriginalHandlerResponses": [
+      {
+        "path": "/static/ack-em22/runtime.mjs",
+        "status": 404
+      },
+      {
+        "path": "/static/ack-emvm/runtime.mjs",
+        "status": 404
+      }
+    ]
+  },
+  "nodeSuite": {
+    "command": "node --test test/crispbasic-browser-harness.test.mjs",
+    "passed": 25,
+    "failed": 0,
+    "skipped": 0
+  },
+  "limitations": [
+    "Browser probe uses the actual shared qualification HTTP handler with a minimal HTML page; it does not mount the full production GUI or the extracted React shell.",
+    "The compiler is the vendored, pinned source served below the actual compiler URL prefix. No compiled native or WASM guest was executed in this probe.",
+    "The full existing Chromium worker, runtime and production workflow remains a separate gate."
+  ]
+}

@@ -109,6 +109,15 @@ static void cb_text(const char *text, unsigned int length) {
     while (length--) cb_put((unsigned char)*text++);
 }
 static void cb_newline(void) { cb_put(13); cb_put(10); }
+static void cb_print_spaces(cb_int count) {
+    while (count > 0) { cb_put(' '); --count; }
+}
+static void cb_print_tab(cb_int column) {
+    cb_uint target = (cb_uint)column, padding;
+    if (cb_column > target) cb_newline();
+    padding = target - cb_column;
+    if (padding <= (cb_uint)CB_MAX) cb_print_spaces((cb_int)padding);
+}
 static void cb_print_number(cb_int value, unsigned int width, int hex) {
     char reversed[10], rendered[16];
     unsigned int count, length, index, last;
@@ -156,6 +165,7 @@ class CompactGenerator {
         Object.assign(this, {prepared, parser, main, target});
         this.variables = new Map(); this.arrays = new Map(); this.lines = []; this.declarations = [];
         this.serial = 0; this.indent = 1; this.loops = []; this.inlineFalse = null;
+        this.lineEntries = new Set(); this.usedLines = new Set(); this.gosubReturns = []; this.hasGosub = false;
     }
     error(message, node, code = 'target-profile') {
         this.parser.error(`portable-integer profile: ${message}`, node?.t || node, code);
@@ -205,6 +215,18 @@ class CompactGenerator {
         if (node.kind === 'variable') {
             this.validateName(node);
             if (node.indices === null && !this.variables.has(node.name)) this.variables.set(node.name, `cb_v${this.variables.size}`);
+        }
+        if (node.lineEntry !== undefined && !node.multilineDef) this.lineEntries.add(node.lineEntry);
+        for (const key of ['elseLineEntry', 'endifLineEntry', 'nextLineEntry', 'endwhileLineEntry', 'untilLineEntry', 'endcaseLineEntry'])
+            if (node[key] !== undefined) this.lineEntries.add(node[key]);
+        if (node.kind === 'goto' || node.kind === 'gosub' || (node.kind === 'gosub-return' && node.target)) {
+            if (node.kind !== 'goto') this.hasGosub = true;
+            this.usedLines.add(this.compactTargetLine(node.target, true));
+        } else if (node.kind === 'gosub-return') {
+            this.hasGosub = true;
+        } else if (node.kind === 'on-jump') {
+            if (node.mode === 'gosub') this.hasGosub = true;
+            for (const target of node.targets) this.usedLines.add(this.compactTargetLine(target, true));
         }
         for (const [key, value] of Object.entries(node)) if (key !== 't') {
             if (Array.isArray(value)) for (const item of value) this.discover(item);
@@ -264,6 +286,7 @@ class CompactGenerator {
         else if (node.kind === 'number') this.error('fractional or exponent literals require a real-number profile', node, 'target-precision');
         else if (node.kind === 'constant' && node.value === 'COUNT') value = '(cb_int)cb_column';
         else if (node.kind === 'array-query' || node.kind === 'array-reduce') {
+            if (node.name === 'MOD') this.error('MOD array norm requires a numeric profile with real-number support', node, 'target-precision');
             const array = this.arrays.get(node.variable.name);
             if (!array) this.error(`array ${node.variable.name} needs a static DIM declaration`, node.variable);
             if (node.name === 'SUMLEN') this.error('SUMLEN requires string arrays outside the compact integer subset', node);
@@ -313,9 +336,30 @@ class CompactGenerator {
         this.emit(`${output} = ${value};`);
         return output;
     }
+    emitLineLabel(lineEntry) {
+        if (lineEntry !== undefined && this.usedLines.has(lineEntry)) this.emit(`cb_l${lineEntry}: ;`);
+    }
+    compactTargetLine(targetNode, deferCheck = false) {
+        const value = this.constant(targetNode);
+        if (value === null) this.error('dynamic GOTO/GOSUB targets require the full C99 profile', targetNode);
+        const num = Number(BigInt.asIntN(32, value));
+        if (!deferCheck && !this.lineEntries.has(num)) this.error(`target BASIC line ${num} does not exist`, targetNode, 'no-such-line');
+        return num;
+    }
+    emitCompactGosub(targetNode) {
+        const num = this.compactTargetLine(targetNode);
+        const id = this.gosubReturns.length + 1;
+        const label = `cb_r${id}`;
+        this.gosubReturns.push(label);
+        this.emit('if (cb_gd >= 32u) cb_fail("GOSUB stack overflow");');
+        this.emit(`cb_gs[cb_gd++] = ${id}u;`);
+        this.emit(`goto cb_l${num};`);
+        this.emit(`${label}: ;`);
+    }
     block(statements) { for (const statement of statements) this.statement(statement); }
     statement(statement) {
         const s = statement;
+        this.emitLineLabel(s.lineEntry);
         this.emit(`cb_line = ${s.t.line}UL;`);
         switch (s.kind) {
             case 'noop': return;
@@ -343,6 +387,9 @@ class CompactGenerator {
                 }
                 return;
             }
+            case 'array-expression-assign':
+                this.error('whole-array copies, arithmetic and compound assignment require the C99 runtime', s, 'unsupported-array-expression');
+                return;
             case 'dim':
                 for (const variable of s.variables) {
                     const array = this.arrays.get(variable.name), index = this.fresh('clear', 'unsigned int');
@@ -359,6 +406,12 @@ class CompactGenerator {
                     else if (item.kind === 'comma') { width = 10; hex = false; this.emit("while (cb_column % 10u) cb_put(' ');"); }
                     else if (item.kind === 'hex') hex = true;
                     else if (item.kind === 'newline') this.emit('cb_newline();');
+                    else if (item.kind === 'spaces') this.emit(`cb_print_spaces(${this.expression(item.args[0])});`);
+                    else if (item.kind === 'tab') {
+                        const args = item.args.map(argument => this.expression(argument));
+                        if (args.length === 1) this.emit(`cb_print_tab(${args[0]});`);
+                        else this.emit(`cb_putchar(31); cb_putchar((unsigned char)${args[0]}); cb_putchar((unsigned char)${args[1]});`);
+                    }
                     else if (item.kind === 'value' && item.value.kind === 'string') this.emit(`cb_text(${cstring(item.value.value)}, ${item.value.value.length}u);`);
                     else if (item.kind === 'value') this.emit(`cb_print_number(${this.expression(item.value)}, ${width}u, ${hex ? 1 : 0});`);
                     else this.error('unsupported PRINT item', s);
@@ -366,11 +419,45 @@ class CompactGenerator {
                 if (s.items.at(-1)?.kind !== 'semicolon') this.emit('cb_newline();');
                 return;
             }
+            case 'on-error':
+            case 'on-error-off':
+            case 'local-error':
+            case 'restore-error':
+            case 'report':
+                this.error('ON ERROR handling requires the full C99 profile', s);
+                return;
+            case 'on-proc':
+                this.error('computed PROC dispatch requires the full C99 profile', s);
+                return;
+            case 'goto':
+                this.emit(`goto cb_l${this.compactTargetLine(s.target)};`); return;
+            case 'gosub':
+                this.emitCompactGosub(s.target); return;
+            case 'gosub-return':
+                this.emit('if (!cb_gd) cb_fail("Not in a subroutine");');
+                if (s.target) { this.emit('--cb_gd;'); this.emit(`goto cb_l${this.compactTargetLine(s.target)};`); }
+                else this.emit('goto cb_gret;');
+                return;
+            case 'on-jump': {
+                const index = this.expression(s.selector);
+                this.emit(`switch (${index}) {`); ++this.indent;
+                s.targets.forEach((target, branch) => {
+                    this.emit(`case ${branch + 1}:`); ++this.indent;
+                    if (s.mode === 'goto') this.emit(`goto cb_l${this.compactTargetLine(target)};`);
+                    else { this.emitCompactGosub(target); this.emit('break;'); }
+                    --this.indent;
+                });
+                this.emit('default:'); ++this.indent;
+                if (s.hasElse) this.emit(`goto ${this.inlineFalse};`);
+                else this.emit('cb_fail("ON range");');
+                --this.indent; --this.indent; this.emit('}');
+                return;
+            }
             case 'if': {
                 const condition = this.expression(s.condition);
                 this.emit(`if (${s.physicalEmptyThen ? '1' : condition}) {`); ++this.indent; this.block(s.yes); --this.indent;
-                if (s.no.length) { this.emit('} else {'); ++this.indent; this.block(s.no); --this.indent; }
-                this.emit('}'); return;
+                if (s.no.length) { this.emit('} else {'); ++this.indent; this.emitLineLabel(s.elseLineEntry); this.block(s.no); --this.indent; }
+                this.emit('}'); this.emitLineLabel(s.endifLineEntry); return;
             }
             case 'inline-if': {
                 const done = this.label('inline_end'), previous = this.inlineFalse;
@@ -392,6 +479,7 @@ class CompactGenerator {
                 this.emit(`${end} = ${this.expression(s.end)};`); this.emit(`${step} = ${this.expression(s.step)};`);
                 const loop = {kind: 'for', variable: s.variable.name, label: this.label('exit_for'), used: false};
                 this.emit('for (;;) {'); ++this.indent; this.loops.push(loop); this.block(s.body); this.loops.pop();
+                this.emitLineLabel(s.nextLineEntry);
                 this.emit(`cb_line = ${s.nextLine}UL;`);
                 this.emit(`*(${variable}) = cb_add(*(${variable}), ${step});`);
                 this.emit(`if (${step} < 0 ? *(${variable}) < ${end} : *(${variable}) > ${end}) break;`);
@@ -403,7 +491,8 @@ class CompactGenerator {
                 this.emit('for (;;) {'); ++this.indent;
                 if (s.kind === 'while') { this.emit(`cb_line = ${s.t.line}UL;`); this.emit(`if (!${this.expression(s.condition)}) break;`); }
                 this.loops.push(loop); this.block(s.body); this.loops.pop();
-                if (s.kind === 'repeat') { this.emit(`cb_line = ${s.untilLine}UL;`); this.emit(`if (${this.expression(s.condition)}) break;`); }
+                if (s.kind === 'repeat') { this.emitLineLabel(s.untilLineEntry); this.emit(`cb_line = ${s.untilLine}UL;`); this.emit(`if (${this.expression(s.condition)}) break;`); }
+                else this.emitLineLabel(s.endwhileLineEntry);
                 --this.indent; this.emit('}'); if (loop.used) this.emit(`${loop.label}: ;`); return;
             }
             case 'exit': {
@@ -426,6 +515,7 @@ class CompactGenerator {
                     --this.indent; this.emit('}'); --this.indent; this.emit('}');
                 }
                 if (s.otherwise.length) { this.emit(`if (!${matched}) {`); ++this.indent; this.block(s.otherwise); --this.indent; this.emit('}'); }
+                this.emitLineLabel(s.endcaseLineEntry);
                 return;
             }
             case 'vdu-bytes':
@@ -437,11 +527,23 @@ class CompactGenerator {
         }
     }
     build() {
+        if (this.parser.hasStructs) this.error('structures require the full C99 profile', this.main[0]);
         if (this.parser.definitions.length) this.error('user PROC/FN definitions require the full C99 profile', this.parser.definitions[0]);
         for (const node of this.main) this.discover(node);
         const staticBytes = this.variables.size * 4 + [...this.arrays.values()].reduce((sum, array) => sum + array.count * 4 + 1, 0);
         if (staticBytes > 32768) this.error('static variables and arrays exceed the 32768-byte portable address budget', this.main[0], 'target-capacity');
         this.block(this.main);
+        if (this.hasGosub) {
+            this.declarations.unshift('unsigned int cb_gs[32];', 'unsigned int cb_gd;');
+            this.lines.unshift('    cb_gd = 0u;');
+            this.emit('if (0) {'); ++this.indent;
+            this.emit('cb_gret: ;');
+            this.emit('if (!cb_gd) cb_fail("Not in a subroutine");');
+            this.emit('switch (cb_gs[--cb_gd]) {'); ++this.indent;
+            this.gosubReturns.forEach((label, index) => this.emit(`case ${index + 1}u: goto ${label};`));
+            this.emit('default: cb_fail("Not in a subroutine");');
+            --this.indent; this.emit('}'); --this.indent; this.emit('}');
+        }
         const declarations = [...this.variables.values()].map(name => `static cb_int ${name};`);
         for (const array of this.arrays.values()) {
             declarations.push(`static cb_int ${array.name}[${array.count}];`, `static unsigned char ${array.name}_d;`);

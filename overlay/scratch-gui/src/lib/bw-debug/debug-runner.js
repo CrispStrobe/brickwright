@@ -3709,13 +3709,21 @@ export function createDebugRunner({ vm, compilerUrl = 'https://stc-compiler.verc
         const virtualHardware = bootMedia?.i8086Hardware === 'virtual' || (!bootMedia && !machineConfig);
         if (bootMedia && (bootMedia.slot === 'floppy' || bootMedia.profile === 'floppy-os')) {
             setStatus('attaching', S('boot.media', {name: bootMedia.name || S('noun.floppy')}));
-            const { PCXT8086 } =
+            const {PCXT8086, PCXT8086_FIRMWARE} =
                 await import(/* webpackChunkName: "bw-board" */ 'bw-board/i8086-machine.js');
             const img = await resolveMediaImage(bootMedia);
-            const res = await fetch(new URL('static/roms/i8086-xt-bios.bin', document.baseURI).href);
-            if (!res.ok) throw new Error(`Failed to load i8086-xt-bios.bin: HTTP ${res.status}`);
-            const bios = new Uint8Array(await res.arrayBuffer());
-            targetOpts.config = PCXT8086;
+            let bios = bootMedia.i8086Bios;
+            if (bootMedia.machinePreset === 'PCXT8086_FIRMWARE') {
+                if (!PCXT8086_FIRMWARE || bios?.length !== 8192) {
+                    throw new Error('The external XT profile requires a supported board and an 8 KiB BIOS.');
+                }
+                targetOpts.config = PCXT8086_FIRMWARE;
+            } else {
+                const res = await fetch(new URL('static/roms/i8086-xt-bios.bin', document.baseURI).href);
+                if (!res.ok) throw new Error(`Failed to load i8086-xt-bios.bin: HTTP ${res.status}`);
+                bios = new Uint8Array(await res.arrayBuffer());
+                targetOpts.config = PCXT8086;
+            }
             targetOpts.rom = bios;
             targetOpts.romAt = 0x100000 - bios.length;
             floppyBoot = { bytes: img.bytes,

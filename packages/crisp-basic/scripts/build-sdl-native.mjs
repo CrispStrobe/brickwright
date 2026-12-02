@@ -7,10 +7,12 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patchSDLSource} from '../sdl/patch-upstream.mjs';
 import {hostNativeTarget, nativeTarget, verifyNativeBinary} from './native-targets.mjs';
+if (process.platform !== 'linux') {
+    await import('./build-sdl-desktop.mjs');
+} else {
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const target = nativeTarget(process.env.CRISP_BASIC_TARGET || hostNativeTarget());
 const cross = target.name !== hostNativeTarget();
-if (process.platform !== 'linux') throw new Error('Full SDL native builds require Linux');
 if (cross && !process.env.CC) throw new Error('Set CC explicitly when cross-compiling the full SDL host');
 const work = join(root, '.build/sdl/native', target.name), output = join(work, 'runtime');
 const checkout = resolve(process.env.CRISP_BASIC_UPSTREAM || join(root, '.build/BBCSDL'));
@@ -94,3 +96,5 @@ const receipt = {
 };
 writeFileSync(join(output, 'runtime.json'), JSON.stringify(receipt, null, 2) + '\n');
 console.log('Built full SDL runtime pack ' + output);
+
+}

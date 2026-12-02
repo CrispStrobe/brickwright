@@ -70,35 +70,101 @@ boundaries are retained: `CLSx`, `RND2` and `ENDvalue` are valid variable names;
 | Variables | Default numeric variables, double variables ending in `#`, 32-bit integer variables ending in `%`, 8-bit unsigned byte variables ending in `&`, and strings ending in `$`. Identifiers may contain letters, digits, `_`, and `` ` `` (starting with a letter, `_`, or `` ` ``). Extended-profile native programs also accept `%%` integer variables. |
 | Expressions | Arithmetic, signed `DIV`/`MOD`, exponentiation, comparisons (`=`, `==`, `<>`, `><`, `<`, `>`, `<=`, `=<`, `>=`, `=>`), `AND`/`OR`/`EOR`/`NOT`, and shifts (`<<`, `>>`, `>>>`). Comparisons and shifts share BBCSDL's non-chaining relational precedence level below `+`/`-`, and string expressions terminate before non-concatenation arithmetic operators (so `PRINT "a"-1` prints two items). Operands are evaluated in source order. True is `-1`; false is `0`. |
 | Assignment | `=`, `+=`, `-=`, `*=`, `/=`, `^=`, `AND=`, `DIV=`, `EOR=`, `MOD=`, `OR=` (for strings, `=` and `+=`) and optional `LET`. Scalar assignment targets are created initialized to zero/empty before RHS evaluation (`getput` semantics). Numeric conversion and overflow checks follow the target interpreter rather than relying on C signed overflow. |
-| Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, rank/upper-bound queries, numeric/string `SUM` and string-byte `SUMLEN` are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
-| Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar parameters and named whole-array reference parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
+| Arrays | `DIM` with inclusive upper bounds and one or more dimensions; numeric, integer, byte and string elements; computed subscripts; runtime dimension and bounds checks. Whole-array scalar fills, comma-separated initializer lists, C99 copies/arithmetic/compound assignments, rank/upper-bound queries, numeric/string `SUM`, string-byte `SUMLEN` and C99 numeric `MOD` norms are supported within the grammar below. Repeating DIM with the same shape retains existing elements. Bounds and indices use checked integer conversion and signed-32 narrowing; each index is checked before evaluating later indices. |
+| Procedures/functions | `DEF PROCname(...)`, `PROCname(...)`, `ENDPROC`, `DEF FNname(...)`, single-line `= expression` results, inline statement bodies, multiline functions, recursion, scalar value and `RETURN` parameters, and named whole-array reference and `RETURN` parameters (`PROC`/`FN` names may also start with a digit or `` ` ``). Zero-argument calls may omit parentheses. |
 | Local scope | Scalar `LOCAL` and `LOCAL array%()` followed by `DIM`. Parameters and locals have BBC BASIC's dynamic scope, with saved bindings restored on return. Parameter bindings are captured before argument side effects. A LOCAL array allocation belongs to the executing `DIM` frame, including when a nested function dimensions an inherited LOCAL name. |
 | Conditionals | Single-line `IF ... [THEN] ... [ELSE ...]` (matching BBCSDL physical-line `ELSE` chaining and empty `:` clauses), block `IF ... THEN` / `ELSE` / `ENDIF`, and `CASE ... OF` with comma-separated `WHEN` values, optional `OTHERWISE`, and `ENDCASE`. `IF`, `WHILE` and `UNTIL` convert numeric conditions via checked integer conversion (`expri()`). |
+| Computed procedure dispatch | `ON index PROCfirst(...),PROCsecond(...) [ELSE statements]` on C99 targets. The signed-32 selector is one-based; only the selected call captures bindings and evaluates arguments. An out-of-range selector takes the physical-line `ELSE`, or raises error 40 (`ON range`) if none immediately follows the call list. |
 | Loops | `FOR ... TO ... STEP ... NEXT`, `WHILE ... ENDWHILE`, `REPEAT ... UNTIL`, and `EXIT FOR [var]`/`WHILE`/`REPEAT`. A `NEXT` list can close matching nested loops. `FOR` captures typed bounds and step on entry, preserves post-test entry behavior, and compares the incremented value before storage conversion. |
-| Output | `PRINT`, semicolon/comma separators, apostrophe newlines and hexadecimal `~`. Numeric fields, CRLF, Latin-1 and embedded NUL string bytes are preserved. `@%` starts at `&90A` and controls field width, general/exponential/fixed precision, decimal commas and the high-byte `STR$` opt-in. A nested `PRINT` inside a function retains its caller's field width; `LOCAL @%` restores the control on return. |
-| Input | `INPUT`, a leading literal prompt, comma-separated targets, numeric/string input and `INPUT LINE`. Quoted fields support doubled quotes. |
+| Output | `PRINT`, `SPC primary` / `SPC(...)`, `TAB(x)` / `TAB(x,y)`, semicolon/comma separators, apostrophe newlines and hexadecimal `~`. Numeric fields, CRLF, Latin-1 and embedded NUL string bytes are preserved. `@%` starts at `&90A` and controls field width, general/exponential/fixed precision, decimal commas and the high-byte `STR$` opt-in. A nested `PRINT` inside a function retains its caller's field width; `LOCAL @%` restores the control on return. |
+| Structures | Scalar/string members, nested structures and array members, prototype and inline structure arrays, whole-structure copy and `SWAP`, structure and whole structure-array reference parameters, `LOCAL` bindings, and whole structure-array rank/bound queries on C99 targets. Raw addresses/layout are refused. |
+| Input | `INPUT` and `INPUT LINE` with multiple literal prompt segments, apostrophe newlines, comma/semicolon-separated destinations and numeric/string fields. Quoted fields support doubled quotes. |
 | Data | Line-initial `DATA`, typed `READ`, bare `RESTORE` and absolute line expressions. String reads preserve unquoted spaces, quoted commas and empty items. Numeric reads evaluate ASCII expressions and variables when read, through generated C and the qualified numeric runtime. Exhaustion, missing lines and numeric errors retain source-line diagnostics. |
 | Strings | `ASC`, `CHR$`, `LEN`, `LEFT$`, `RIGHT$`, `MID$`, `STRING$`, `INSTR`, `STR$`, hexadecimal `STR$~`, and `VAL`. Strings carry an explicit byte length. |
 | Maths | `ABS`, `ACS`, `ASN`, `ATN`, `COS`, `DEG`, `EXP`, `INT`, `LN`, `LOG`, `PI`, `RAD`, `SGN`, `SIN`, `SQR`, `TAN`, and `RND`. Seeded random sequences can be compared deterministically. |
 | Time/termination | Read/write numeric `TIME` in centiseconds, `END`, `QUIT` and explicit `ERROR`. Unhandled runtime errors terminate with a line diagnostic. |
+| Interactive graphics (both WASM targets) | `POINT`/`TINT`, `GET`/`GET$`, `INKEY`/`INKEY$`, `MOUSE`, `WAIT`, `SOUND` and `ENVELOPE` through an explicit typed graphics host; exact forms and target boundaries below. |
 | Portable pins | `PROCpinMode`, `PROCdigitalWrite`, `PROCdigitalToggle`, `FNdigitalRead`, `PROCdelay` and `FNmillis`. |
 
 
 `WIDTH` controls logical line wrapping for text output; `WIDTH` and `COUNT`
-can be read as numeric values. Raw `VDU`, `MODE`, `CLS`, `CLG`, `OFF`, `GCOL`,
+can be read as numeric values. Raw `VDU`, `MODE`, `CLS`, `CLG`, `OFF`, `COLOUR`
+(`COLOR`), `GCOL`,
 `ORIGIN`, `MOVE [BY]`, `DRAW [BY]`, `FILL [BY]`, `PLOT [BY]`, `LINE`,
 `CIRCLE [FILL]`, `ELLIPSE [FILL]` and `RECTANGLE [FILL|SWAP] [... TO ...]` emit
 their BBCSDL byte sequences without text wrapping or advancing `COUNT`; `MODE`
 and `CLS` reset `COUNT`. These commands do not add an independent graphical
-renderer to generated programs. `GCOL` accepts one or two arguments. Empty `VDU`
+renderer to generated programs. The [shared SDL interface](GRAPHICS.md)
+renders captured or live output through the same full SDL host used by
+interpreter bundles. Both WASM compiler targets additionally support ordered
+interactive requests through that host.
+`GCOL` accepts one or two arguments. `COLOUR n` selects the text colour;
+`COLOUR n,p` maps a logical palette entry; `COLOUR n,r,g,b` defines an RGB
+palette entry. `COLOR` accepts the same three forms. Arguments are evaluated
+and converted once, in source order, before any command bytes are emitted;
+each byte retains its low eight bits. A failed later argument emits no partial
+colour command. The compact integer profile continues to refuse these graphics
+commands. Empty `VDU`
 is a source error; BBCSDL's optional commas and trailing comma, semicolon and
 vertical-bar forms remain accepted.
 
+On `wasm32-wasi` and `wasm32-brickwright`, `POINT(x,y)`, `TINT(x,y)`, `GET`,
+`GET$`, `INKEY n`, `INKEY$(n)`, `MOUSE x,y,b`, `MOUSE ON [n]`, `MOUSE OFF`,
+`MOUSE TO x,y`, `WAIT [n]`, `SOUND c,a,p,d`, `SOUND OFF`, and fourteen-argument
+`ENVELOPE` use the [compiled graphics ABI](docs/compiled-graphics-abi.md).
+`POS`, `VPOS`, screen `GET(x,y)` / `GET$(x,y)` and `WIDTH(string$)` use its
+revision-2 query operations. Native C99 accepts the same forms only with the
+boolean option `{allowNativeGraphics: true}` or CLI `--allow-native-graphics`.
+That option is refused for WASM, cross targets and the compact integer profile;
+it does not alter the graphics capabilities already available on WASM.
+Each request flushes previous output and receives its result before execution
+continues. `MOUSE` samples before assigning its destinations sequentially.
+Without a compatible target and explicit host, this syntax is diagnosed as
+`unsupported-graphics-target`. Native applications require a separate
+Linux/macOS pipe host; directly launching an opted-in graphics executable
+without one fails at its first graphics request. The
+[native SDL runner](GRAPHICS.md#live-native-compiled-applications) connects
+that executable to the pinned renderer, with ordered binary output and queries.
+Graphics host availability does not change ordinary `INPUT` or file contracts.
+
 Within `PRINT`, a comma restores the numeric field width and retains the final
-newline, while a final semicolon suppresses it. Hexadecimal mode introduced by
-`~` lasts across adjacent expressions and apostrophe newlines, permits string
-items, and is reset by a semicolon or comma. `STR$~` retains its separate numeric
-conversion rules. These forms are covered by native and WASM differential tests.
+newline, while a final semicolon suppresses it. `SPC primary` prints a positive
+signed-32 count of spaces; zero and negative counts print nothing. Parentheses
+allow a complete expression, while `SPC n+1` prints `n` spaces and then the
+separate numeric item `+1`. `SPC` retains BBC's non-delimited keyword rule, so
+`SPCn%` has the same meaning as `SPC n%`.
+
+`TAB(x)` pads from the current `COUNT`, starting a new line if the unsigned-32
+target column is lower. The padding difference is then interpreted as signed-32
+and emitted once; `WIDTH` wrapping does not restart the padding calculation.
+`TAB(x,y)` converts both arguments in source order before emitting raw
+`VDU 31,x,y` bytes. Those bytes bypass `COUNT` and `WIDTH`, including coordinate
+bytes that happen to be carriage return or another printable character.
+`COUNT` uses 32-bit storage on every C99 target, including AVR. Both tabulation
+forms and spacing also work in the compact C89 profile within its existing
+checked signed-integer expression subset.
+
+Trailing `SPC` and `TAB` items **retain** the final CRLF unless followed by a
+semicolon. Hexadecimal mode introduced by `~` lasts across adjacent expressions,
+spacing, tabulation and apostrophe newlines, permits string items, and is reset
+by a semicolon or comma. Spacing and tabulation retain the active numeric field
+width. Bare `TAB` without an adjacent `(` remains a scalar variable. `SPC` and
+`TAB(...)` are formatting items, not general expression functions; their use
+outside `PRINT`, including `SPC` and `TAB(...)` in `INPUT` prompts,
+receives a mapped refusal. `STR$~` retains its separate numeric conversion
+rules. These forms are covered by native and WASM differential tests.
+
+`INPUT` can interleave literal prompts, apostrophe newlines and destinations:
+`INPUT "Width";w%," Height";h%`. A literal or newline suppresses the question
+mark until a comma or semicolon immediately after that item enables it again.
+A comma or semicolon after a destination preserves the current question mode:
+`INPUT "X"a%;b%` reads both values without inserting `? `, while
+`INPUT "X";a%;b%` enables it for each fresh input line. Comma-delimited fields
+already buffered from one input line remain available across later prompts;
+emitting another prompt does not discard them or force a new read.
+`INPUT LINE` uses the same prompt rules and requires string destinations.
+At least one destination is required. Prompt expressions, `SPC`, `TAB(...)`,
+and a trailing destination separator remain outside the implemented grammar.
 
 Byte variables and array elements ending in `&` first use the target's checked
 signed-32 assignment conversion, then retain the low eight bits. Values outside
@@ -118,10 +184,11 @@ Unspecified elements in a list retain their values. This includes numeric,
 integer, byte, string and multidimensional arrays, and arrays declared `LOCAL`.
 The compact C89 profile supports the same forms for its static signed32 arrays.
 
-The first initializer is one scalar primary: a literal, variable, built-in,
-unary primary, or parenthesized expression. Parentheses are required around a
-user FN call or arithmetic/string expression in this first position. Later
-comma-separated values use ordinary scalar expressions. For example:
+Parentheses evaluate a complete scalar expression before storing its result
+in the destination element type. A user FN call at the start of an array
+operand must be parenthesized; BBCSDL's initial variable lookup otherwise
+does not recognize that call. Later comma-separated values use ordinary
+scalar expressions. For example:
 
 ```basic
 DIM values%(2)
@@ -132,20 +199,95 @@ values%() = (2.5 * 2.5)
 REM Each integer element is now 6.
 ```
 
-Unparenthesized array arithmetic is deliberately refused: in BBCSDL,
-`values%() = 2.5 * 2.5` has different conversion behavior from the
-parenthesized scalar expression. Whole-array copies, array-valued expressions,
-compound whole-array assignments remain outside the
-compiled subset.
+C99 also supports copies (`a() = b()`), arithmetic expressions containing
+named whole arrays and scalar operands, and compound assignment (`a() += b()`,
+`a() *= 2`, and the numeric compound operators in the table). Numeric source
+and destination element types may differ. Source arrays must have the same
+total element count as the destination, but may have different ranks or
+bounds. Strings support copies, `+` concatenation and `+=`; copying between
+numeric and string arrays is a runtime type error. Compact C89 retains scalar
+fills and scalar lists; whole-array copies, arithmetic, dot products and
+compound assignment require C99.
 
-The target descriptor is captured before the RHS. Every fitting list value is
-evaluated and converted in order before any element is written, so aliases and
-functions observe the old array until the list is complete. A conversion error
-stops before later expressions. An overlong list commits the fitting prefix,
-then reports the excess comma's physical line without evaluating that extra
-expression. C99 staging uses checked heap storage; compact C89 uses scalar
-temporaries and retains its no-heap contract. These temporaries contribute to
-a program's memory needs in addition to its declared array storage.
+C99 matrix dot products use `out() = left().right()` and may also be the
+right-hand side of a compound assignment. Both operands must be named numeric
+arrays of the same element type, with one or two dimensions and matching
+inner dimensions. A one-dimensional left operand acts as a row vector; a
+one-dimensional right operand acts as a column vector. The destination must
+have the product's total element count, but its rank, bounds and numeric
+element type may differ. Results follow storage order, with the last subscript
+varying fastest, and each completed dot sum is converted to the destination
+type using the usual checked numeric stores. Thus a vector dot product may
+write into `DIM out(0)`, `DIM out(0,0)` or another single-element array.
+Wrong element counts, string arrays, mismatched operand types and operands
+with more than two dimensions are runtime type errors. A dot product must
+start the array expression; chained, nested or later dot products remain
+explicitly refused.
+
+Array operations run from left to right, storing each intermediate result in
+the destination element type. Scalar operands use the normal scalar
+precedence above their preceding array operator. This makes `b() + 2 * 3`
+add six to each element, while `b() + c() * 3` adds the arrays and then
+multiplies the staged elements by three. The first scalar operand may contain
+powers; parentheses are required to make an entire scalar expression one
+operand. For an integer destination, `values%() = 2.5 * 2.5` first stores two,
+then multiplies by 2.5 and stores five. `values%() = (2.5 * 2.5)` stores six.
+Byte and legacy-real destinations likewise apply their usual storage
+conversion after each operation. A leading minus before a named array is
+supported. A parenthesized whole array, unary plus before an array, and an
+array inside an ordinary scalar subexpression are refused.
+
+The target descriptor is captured before the RHS. RHS operands and every
+fitting list value are evaluated and converted in order before any destination
+element is written. Self-aliasing is therefore safe. A scalar operand is
+evaluated once, and any function side effects affect later operand reads.
+Compound assignment applies the staged RHS to the destination's values at
+the final commit, including changes made by RHS functions. Shared storage
+references retain the original destination even if a function swaps global
+array bindings.
+
+An expression may be followed by a comma-separated scalar list; the list
+replaces successive staged elements starting at index one, and only that
+prefix is committed. For example, with three elements initially set to nine,
+`a%() = b%(), 8` copies `b%(0)`, writes eight, and retains the final nine.
+A conversion error stops before later expressions. An overlong list commits
+the fitting prefix, then reports the excess comma's physical line without
+evaluating that extra expression. C99 staging uses checked heap storage;
+compact C89 uses scalar temporaries and retains its no-heap contract. These
+temporaries contribute to a program's memory needs in addition to its declared
+array storage.
+
+### Computed procedure selection
+
+```basic
+choice%=2
+ON choice% PROCshow("red"),PROCshow("blue") ELSE PRINT "outside list"
+END
+DEF PROCshow(word$)
+PRINT word$
+ENDPROC
+```
+
+This prints `blue`. The selector is evaluated and converted once before any
+procedure arguments are evaluated. Every entry uses a full `PROCname`; all
+names and argument counts are checked statically, including unselected entries.
+Calls with arguments require adjacent, nonempty parentheses; zero-argument
+calls omit parentheses. Named array references and scalar `RETURN` parameters
+keep the same capture, dynamic-scope and ownership rules as ordinary calls.
+Unselected argument functions, array accesses and parameter captures never run.
+
+The fallback follows BBC BASIC's physical-line rules. A selected call skips an
+immediate `ELSE` and its remaining line; an out-of-range index enters it. An
+inline `IF` and an `ON` on the same line share the next physical `ELSE`, and an
+`IF` inside the fallback can advance to a subsequent `ELSE`. A colon ends the
+call list: a selected call continues after that colon, while an out-of-range
+index raises error 40 even if an `ELSE` appears later on that line.
+
+This is generated C99 control flow, with no runtime parser or function-pointer
+lookup. All 21 C99 targets support it; compact C89 retains its explicit
+procedure boundary. `ON ... GOTO`, `ON ... GOSUB`, error/event traps, bare `ON`,
+indirect procedure calls and continued `ON` statements remain outside this
+increment. Use the interpreter for those forms.
 
 ### Array queries and reductions
 
@@ -192,12 +334,68 @@ and Latin-1 bytes count normally. Numeric `SUMLEN` is a type error. String
 reductions require C99; the compact profile retains its existing exclusion of
 dynamic string arrays.
 
-All three operations require a whole, named array operand. Array-valued
-expressions, slices and copies remain outside this subset.
+`MOD array()` or `MOD(array())` returns the Euclidean norm: the square root
+of the sum of squared numeric elements in storage order. It retains the
+profile's scalar integer overflow promotion and floating-point arithmetic.
+String arrays are a runtime type error. The norm requires a C99 real-number
+profile; compact C89 reports an explicit precision diagnostic.
+
+These queries and reductions require a whole, named array operand. Array
+expressions and slices within a reduction remain outside this subset.
 String reduction totals above `INT32_MAX` receive an explicit
 runtime diagnostic; this avoids the reference implementation's unqualified
 signed-length overflow. String concatenation additionally checks the target's
 address-space and allocation limits before copying any bytes.
+
+### Persistent private bindings
+
+`PRIVATE` accepts comma-separated scalar names and whole arrays (`PRIVATE
+count%, text$, values%()`) inside a C99 `DEF PROC` or `DEF FN` body. Each
+individual declaration site keeps its own zero/empty initial state across
+calls while preserving the caller's same-named variables. A private array
+uses `PRIVATE values%()` followed by `DIM values%(...)`; its allocation and
+contents persist across calls, including when a nested procedure performs the
+`DIM`. The named scalar and array with the same spelling remain distinct.
+
+PRIVATE state has dynamic scope. Nested helpers see the active binding, and
+recursive execution of the same PRIVATE statement skips that declaration
+entirely, so it shares the active value instead of reinitializing or replacing
+it. A different PRIVATE statement has separate persistent state. On return,
+body LOCALs restore first, all private results are staged and copied back in
+reverse order, and then the original caller bindings are restored. This also
+applies to early `ENDPROC` and function results, duplicate private names, and
+PRIVATE declarations that shadow scalar RETURN formals. String and array
+references remain owned throughout these operations.
+
+As in the pinned interpreter, declaring PRIVATE directly in an active FOR,
+WHILE or REPEAT frame produces a source-line runtime error. A nested procedure
+called from a loop has its own call frame and may declare PRIVATE. Selected
+CASE branches permit PRIVATE. The declaration is forbidden outside a function
+or procedure. Array-element declarations and inline array dimensions are
+explicit compiler refusals; PRIVATE does not perform DIM itself. Whole-array
+SWAP and reentrant string-slice expressions retain the same conservative
+lifetime boundaries as LOCAL bindings. Compact targets retain their existing
+user PROC/FN refusal, and binary64 retains its wide-integer-storage boundary.
+
+### Definition placement
+
+A complete single-line function definition (`DEF FNname(...) = expression`)
+may precede executable code or appear between top-level statements. The `DEF`
+keyword must begin its physical source line (indentation is allowed), and the
+result expression must end that line. BBC BASIC skips the `DEF` record during
+ordinary execution; the function remains available to both earlier and later
+calls. A colon and further statements after a reachable single-line definition
+are explicitly refused rather than executed as main-program code.
+
+Multiline `DEF PROC` and `DEF FN` definitions must follow an unconditional
+top-level `END`, `QUIT`, or `ERROR code, message`. A conditional termination
+does not establish this boundary. Reachable multiline definitions retain the
+`definition-fallthrough` diagnostic: BBC BASIC would skip only the header and
+execute the following body outside its call frame. Definitions embedded after
+another statement on the same line receive `definition-placement`, because
+BBC BASIC's definition search cannot discover them. `STOP` retains its existing
+explicit refusal. Compact targets continue to refuse all user `PROC`/`FN`
+definitions.
 
 ### Array-reference procedure and function parameters
 
@@ -225,7 +423,7 @@ DEF FNtotal(values%())=SUM values%()
 This prints `12:abc!`. An array argument shares element storage with its
 caller, including its dimensions and bounds; passing it does not copy its
 elements. Two formals receiving the same array see each other's writes.
-Element assignment, element `SWAP`, whole-array fills and initializer lists,
+Element assignment, element `SWAP`, whole-array fills, initializer lists and expressions,
 `DIM` queries, `SUM`, and `SUMLEN` work through those aliases. Multidimensional
 and LOCAL arrays may be forwarded through nested and recursive calls.
 
@@ -253,14 +451,153 @@ active. Returned scalar string values retain their own ownership and survive
 the array's release. Generated C uses checked references to shared storage
 for saved bindings and staged array arguments, so recursive aliases and
 argument-time allocation neither double-free storage nor lose its last owner.
-Programs without array parameters keep their existing array allocation layout.
+Programs without array parameters, PRIVATE bindings, RETURN parameters or whole-array expressions keep their existing array allocation layout. Whole-array expression staging uses the same checked storage references.
 
 Array actuals must be plain named whole arrays. Array-valued expressions,
 slices, an extra parenthesized wrapper, scalar/element actuals for array
-formals, `RETURN` parameters, whole-array `SWAP` involving any formal-array
+formals, whole-array `SWAP` involving any formal-array
 name, and duplicate formals in the same scalar/array namespace are explicitly
 outside this subset. Compact C89 retains its existing exclusion of all user
 `PROC`/`FN` definitions; it does not claim array-reference parameter support.
+
+### Structure arrays and reference parameters
+
+C99 targets accept inline declarations such as `DIM points{(2) x%, tag$}` and
+prototype declarations such as `DIM points{(2)} = Point{}`. Bounds are inclusive;
+the last subscript varies fastest in multidimensional arrays. Individual
+members use `points{(i%)}.x%` and `points{(i%)}.tag$`. String members retain owned
+storage across copying, local scope and array release.
+
+A whole structure-array parameter is written `items{()}` in both a `PROC`/`FN`
+definition and its call. The actual must be a named, dimensioned structure
+array. It shares the resolved array's elements, so writes through the formal
+remain visible through other aliases. Scalar structure references (`item{}`)
+and whole structure-array references (`items{()}`) are separate bindings.
+
+```basic
+DIM points{(2) x%, tag$}
+PROCfill(points{()})
+PRINT ;DIM(points{()});":";DIM(points{()},1)
+PRINT ;points{(2)}.x%;":";points{(2)}.tag$
+END
+DEF PROCfill(items{()})
+LOCAL i%
+FOR i%=0 TO DIM(items{()},1)
+  items{(i%)}.x%=i%*10
+  items{(i%)}.tag$="p"+STR$(i%)
+NEXT
+ENDPROC
+```
+
+This prints `1:2` and `20:p2`. `DIM(items{()})` returns rank and
+`DIM(items{()},axis)` returns an inclusive upper bound. The axis comma must
+immediately follow `}`; whitespace after the comma is allowed. The compiler
+resolves the binding before evaluating the axis and preserves that array's
+shape across any axis-function side effects. An unknown binding raises
+`No such variable`; a known undimensioned binding raises `Bad use of array`.
+Invalid axes preserve the reference's integer conversion and `Bad subscript`
+error behavior.
+
+`LOCAL items{()}` saves the caller's binding and creates an undimensioned local
+binding. A subsequent `DIM` can allocate a different shape; returning restores
+the saved binding. Calls evaluate actuals from left to right and bind formals
+in reverse order. A trapped failure during argument evaluation or binding
+releases staged ownership while retaining the side effects and partial
+bindings that BBCSDL exposes. Successfully bound calls restore their saved
+formal bindings on return or scoped error unwinding.
+
+`PRIVATE items{()}`, `RETURN items{()}`, whole structure-array expressions and
+an empty subscript used as a member base are explicitly refused. `DIM(item{})`
+raw layout queries and pointer/indirection operations remain outside the
+compiler boundary. Compact C89 refuses structures with a source diagnostic;
+support on C99 targets does not imply that every array size fits each MCU.
+
+### Whole-array RETURN parameters
+
+C99 `PROC` and `FN` definitions accept `RETURN array%()` formals with named
+whole-array actuals of exactly the same element type. An ordinary array
+parameter shares element storage but only changes its own descriptor when
+`DIM` creates a new array. A RETURN array also copies its final descriptor
+back, allowing a procedure or function to create a previously undimensioned
+caller array:
+
+```basic
+PROCmake(values%())
+PRINT ;values%(0)
+END
+DEF PROCmake(RETURN result%())
+DIM result%(0)
+result%(0)=7
+ENDPROC
+```
+
+The caller descriptor and its current storage are captured before evaluating
+later arguments. An unseen caller name is created with a null binding. A bare,
+undimensioned LOCAL array marker raises `Bad use of array` before later
+argument effects; a dimensioned LOCAL array is valid. Body LOCAL and PRIVATE
+bindings restore before results are collected. All returned scalars and array
+descriptors are staged before reverse-order copyback, so crossed names,
+duplicate actuals and recursive forwarding preserve their BBC BASIC behavior.
+Same-named formal snapshots cannot overwrite a returned caller descriptor.
+Array storage uses checked shared references, and returned string values keep
+their own ownership across descriptor restoration and release.
+
+Only plain adjacent `name()` actuals are accepted. Mismatched element types
+receive `unsupported-return-array-type`: BBC BASIC can reinterpret their raw
+layout through this syntax, which is outside the typed compiled contract.
+Scalar actuals, array elements, extra parenthesized wrappers, slices, and
+array-valued expressions remain refused as whole-array RETURN destinations.
+The existing scoped whole-array SWAP and compact PROC/FN boundaries still apply.
+
+### Scalar RETURN parameters
+
+C99 procedures and functions accept `RETURN` before a scalar formal name.
+The corresponding actual must be an unparenthesized scalar variable or a
+single array element. Numeric storage types may differ; string and numeric
+arguments must remain in their respective families.
+
+```basic
+n%=3
+s$="go"
+PROCupdate(n%,s$)
+PRINT ;n%;":";s$
+END
+DEF PROCupdate(RETURN number%,RETURN text$)
+number%+=5
+text$+="!"
+ENDPROC
+```
+
+This prints `8:go!`. Each argument's destination and input value are captured
+from left to right before binding the formal names. A previously undefined
+scalar actual is created with its usual zero or empty-string value. Array
+subscripts are evaluated once, with the usual early bounds checks; a later
+argument's `SWAP` does not redirect an already captured element destination.
+
+Changes to a formal are copied back on normal return. First, body `LOCAL`
+bindings are restored; then all returning values are retained before any
+destination is written. Destinations are updated in reverse parameter order.
+If two RETURN arguments name the same destination, the first parameter's
+value is therefore the final value. Same-name and crossed caller/formal names
+preserve copy-back instead of overwriting it with their saved bindings.
+Nested and recursive calls retain these dynamic-scope rules.
+
+Numeric conversion into the formal happens when binding the arguments, and
+conversion into the caller's storage happens at return. An overflow during
+copy-back reports the physical `ENDPROC` or FN-result line and stops later
+copy-back operations. A string/numeric argument mismatch stops during argument
+evaluation, before later side effects. FN result values and staged strings
+retain their ownership through local restoration and copy-back.
+
+Whole-array RETURN, expression or parenthesized actuals, `TIME` destinations,
+and duplicate formal names remain explicit refusals. Argument functions that
+write a scalar string formal's name are also refused for a call containing
+RETURN parameters: the reference's saved string descriptors have
+pointer-sensitive behavior that this increment does not qualify. Ordinary
+calls without RETURN retain their existing acceptance. Compact C89 continues
+to refuse user PROC/FN definitions.
+
+### String slice assignments
 
 In a one-argument assignment, `LEFT$(s$)` replaces at most one less than the
 target's complete length, and `RIGHT$(s$)` replaces at most one character.
@@ -372,11 +709,59 @@ or library loading, native `CALL`/`USR`, `SYS`, `OSCLI`, or star OS commands. It
 does not replace these with no-ops or interpreter calls. The full source is
 checked, including unreachable statements.
 
-File I/O is refused on every compiler target with the `unsupported-file-io`
-diagnostic at its original source line. This includes `OPENIN`, `OPENOUT`,
-`OPENUP`, `BGET#`, `BPUT#`, `PRINT#`, `INPUT#`, `CLOSE#`, `PTR#` reads and
-assignments, `EXT#` and `EOF#`. Console `PRINT` and `INPUT` remain supported;
-use the interpreter or a full native bundle for programs that need files.
+File I/O is refused by default on every compiler target with the
+`unsupported-file-io` diagnostic at its original source line. This includes
+`OPENIN`, `OPENOUT`, `OPENUP`, `BGET#`, `BPUT#`, `GET$#`, `PRINT#`, `INPUT#`,
+`CLOSE#`, `PTR#` reads and assignments, `EXT#` and `EOF#`. Console `PRINT` and
+`INPUT` remain supported. The `compileSource` API can explicitly enable managed
+regular-file byte streams with `{target: 'native', allowFileIO: true}` in either
+the `native-bbcsdl` or `binary64` numeric profile. `allowFileIO` must be a boolean;
+strings such as `"false"` are rejected. The compile CLI exposes the same opt-in
+as a bare `--allow-file-io` flag for native C99 builds and C emission:
+
+```sh
+crispbasic compile program.bas --allow-file-io
+crispbasic compile program.bas --allow-file-io --emit-c
+```
+
+The CLI and API refuse file I/O by default. Runtime execution, bundling and
+target discovery do not accept this compile-only flag. Both WASM targets,
+all cross targets and the compact integer profile remain refused:
+their standard hosts have no qualified filesystem contract. Generating C is not
+evidence that a WASM filesystem or a cross-target file runtime exists.
+
+The opt-in native byte-stream surface is `OPENIN`, `OPENOUT`, `OPENUP`, `CLOSE#`,
+`BGET#`, `BPUT#`, `GET$#`, `PTR#` reads/assignments, `EXT#`, and `EOF#`. It uses
+BBCSDL's eight managed regular-file channels (5 through 12). File operations
+consume one primary expression for the channel: write `BPUT#(f%+1),65` or
+`CLOSE#(f%+1)` when channel arithmetic is needed. Unparenthesized channel
+arithmetic in these statements is refused at its source location. EOF byte reads
+return zero without advancing the pointer; line reads consume one CR or LF, so
+a CRLF pair contains an empty second line. Buffered writes preserve the native
+256-byte boundaries and visibility to other open channels. `CLOSE#`, `CLOSE#0`,
+and explicit `END` flush pending output; `QUIT`, unhandled errors, and natural
+source fallthrough leave the pending window unpublished. File errors preserve
+the applicable BBC error numbers and argument-evaluation order.
+
+This is host filesystem access, not a filesystem sandbox. Plain regular-file
+paths and symlinks to regular files are supported; device streams, raw native
+`FILE*` handles, quoted/control-byte paths, offsets beyond the host's `long`
+range, real `BPUT#` values outside the signed 64-bit range, and further
+operations on a channel after a failed buffered write are
+explicit runtime boundaries. Such unsupported operations exit with a source-line
+diagnostic and cannot be caught by `ON ERROR`; `CLOSE` remains available to
+clean up a failed channel. The native file-type checks inspect both the path
+and the opened descriptor. Local qualification compares Linux native execution,
+both numeric profiles, file bytes, error recovery, and temporary-allocation
+counts; platform-native hosted checks remain a separate qualification gate.
+
+`PRINT#` and `INPUT#` remain refused with `unsupported-file-io` even after
+opting in: the compiled implementation must not publish a private record
+format as BBC BASIC. BBCSDL stores five-byte numeric records and CR-terminated
+strings; a successful read-back by the same compiled program does not prove
+compatibility. Record support requires exact file bytes, cross-reader and
+cross-writer execution, and file-cache/error-path qualification. Use the
+interpreter or a full native bundle for those record operations.
 
 This boundary follows an observed compatibility failure in the attempted
 native extension: BBCSDL's default records use five-byte numeric values and
@@ -390,22 +775,23 @@ They are not passing qualification for this compiler. The interpreter and
 bundler file routes retain their existing behavior.
 
 Other syntax outside the table also receives a source diagnostic. Current
-examples include `GOTO`/`GOSUB`, `ON ERROR`, file/graphics/
-sound operations, interpreter formatting-system variables, whole-array
-expressions and `RETURN` parameters. `STOP` is refused because its interpreter
+examples include file operations, unsupported graphics forms,
+and interpreter formatting-system variables. `STOP` is refused because its interpreter
 diagnostic behavior differs from plain program termination; use `END` where
-normal termination is intended. `INPUT` forms with multiple embedded prompt
-segments are outside the supported input grammar.
+normal termination is intended. `SPC` / `TAB(...)` formatting in `INPUT`
+remains outside the supported input grammar.
 
 Conventional paired backslash continuations are supported in assignments,
-`PRINT` and `PROC` calls. The outgoing backslash must be the final character of
-its physical line, and the next source record must begin with a backslash
+`PRINT`, `DIM` declarations and `PROC` calls. The outgoing backslash must be
+the final character of its physical line, and the next source record must begin with a backslash
 (indentation before that marker is allowed). Operands, parenthesized
 expressions, array indices and call arguments can span these records:
 
 ```basic
 message$ = "first part " + \
   \ "second part"
+DIM values%(2), \
+  \ other%(3)
 PRINT message$; \
   \ "!"
 END
@@ -421,12 +807,12 @@ after their arguments.
 
 Continuation support remains deliberately bounded. Control statements and
 definitions (`IF`/`ELSE`, loops, `CASE`, `DEF`, and related forms), `INPUT`,
-`DIM`, `LOCAL`, `READ`, `RESTORE`, `DATA` and `REM` cannot share a continued
+`LOCAL`, `READ`, `RESTORE`, `DATA` and `REM` cannot share a continued
 logical line. Ordinary continued assignments and output are allowed inside
 otherwise uncontinued loop, conditional and procedure bodies. Trailing spaces
 or text after an active backslash, unpaired markers, split compound operators,
-incomplete decimal exponents, a name separated from its opening parenthesis,
-and `LET` separated from its target receive source-position
+incomplete decimal exponents, a name separated from its opening parenthesis
+or brace, and `LET` separated from its target receive source-position
 diagnostics. These forms can have different physical-record behavior in the
 interpreter; in particular, a skipped IF branch does not see an ELSE on a
 continuation record. Backslashes inside strings, comments and literal DATA

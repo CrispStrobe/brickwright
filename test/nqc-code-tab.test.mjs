@@ -47,13 +47,10 @@ test('nqc is registered everywhere a tab has to be, not just in the tab row', ()
         'a hand-written buffer list is back: a tab missing from it is silently emptied when another tab is edited');
 });
 
-test('the tab is offered when the RCX extension is loaded, and not otherwise', () => {
-    // The RCX has no DEVICE line — it is reached through an extension — so
-    // the usual `currentDevice() === 'x'` test does not apply.
-    assert.match(importer, /this\.rcxLoaded\(\) \|\| \(this\.state\.buffers\.nqc \|\| ''\)\.trim\(\)/);
-    assert.match(importer, /rcxLoaded \(\) \{/);
-    // And it must not throw during render on a host with no extension manager.
-    assert.match(importer.slice(importer.indexOf('rcxLoaded () {')), /catch \(e\) \{\s*return false;/);
+test('NQC can be added in-app and the primary run sends the authored program to the virtual RCX', () => {
+    assert.match(importer, /\['nqc', 'NQC', 'NQC · LEGO RCX'\]/);
+    assert.match(scopeAfter(importer, 'visibleOptionalLangs ()'), /l === 'nqc' && this\.rcxLoaded\(\)/);
+    assert.match(importer, /id: 'robot-lab-rcx'[\s\S]*?detail: \{example: 'rcx-bumper-car\.ldr', source: this\.activeCode\(\)\}/);
 });
 
 test('NQC is one-way but editable, which the old rule could not express', () => {

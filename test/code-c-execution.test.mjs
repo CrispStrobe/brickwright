@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {createDebugSession, createDebugTarget} from 'bw-board';
+import {loadCircuitModel} from '../scripts/lib/polarity-oracle.mjs';
+import {hardwareCodeExamples} from '../overlay/scratch-gui/src/lib/code-example-hardware.js';
+import {showDebuggerOnStage} from '../overlay/scratch-gui/src/lib/bw-debug/show-debugger-on-stage.js';
 import {readStdioC} from '../overlay/scratch-gui/src/lib/sb3-creator-c-stdio.js';
 import {directCProfile} from '../overlay/scratch-gui/src/lib/bw-matrix/code-languages.js';
 import {codeEditorMethod} from './helpers/code-document-editor.mjs';
@@ -11,14 +17,18 @@ import {stcAssemblyFirmware, stcRunFor} from '../overlay/scratch-gui/src/lib/bw-
 
 const editorSource = readFileSync(new URL(
     '../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['directCExecutionTarget () {', 'async runDirectC () {']
+const methods = ['directCExecutionTarget () {', 'async runDirectC () {',
+    "beginCodeCBuild (readSource = () => this.state.buffers.c || '') {",
+    'beginCodeBuild (readSource, {running = false} = {}) {']
     .map(signature => codeEditorMethod(editorSource, signature)).join('\n');
 
 const fixture = ({source, device = null, remote = true, compile = () => assert.fail('unexpected stage build'),
     hostedCompileC = () => assert.fail('unexpected native build')}) => {
+    const events = [];
+    const window = {dispatchEvent: event => events.push(event)};
     const Editor = new Function('asmTargetForDevice', 'armRunFor', 'stcRunFor', 'stcAssemblyFirmware',
-        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', `return class {${methods}}`)(
-        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile);
+        'remoteToolchainsAllowed', 'pickLocale', 'DEVICE_BY_ID', 'directCProfile', 'showDebuggerOnStage', 'window', `return class {${methods}}`)(
+        asmTargetForDevice, armRunFor, stcRunFor, stcAssemblyFirmware, () => remote, locale => locale, {}, directCProfile, showDebuggerOnStage, window);
     const editor = new Editor();
     let starts = 0;
     const launched = [];
@@ -30,10 +40,16 @@ const fixture = ({source, device = null, remote = true, compile = () => assert.f
         activeCode: () => editor.state.buffers.c,
         codeDevice: () => device,
         currentStc: () => ({clock: 11059200}),
-        deliverAssembly: detail => launched.push(detail),
+        arduboySourceMismatch: () => false,
+        leaveCardiac: () => events.push('CARDIAC cleanup'),
+        deliverAssembly: detail => {
+            launched.push(detail);
+            events.push('firmware delivered');
+            editor.setState({busy: false});
+        },
         compile, hostedCompileC
     });
-    return {editor, starts: () => starts, launched};
+    return {editor, starts: () => starts, launched, events};
 };
 
 const stageSource = '/* @bw-program */\nstatic void s0_when_flag_clicked(void)\n{\n scratch_say(bw_str("42"));\n}\n';
@@ -122,4 +138,48 @@ test('an unavailable compiler policy or stale source does not launch a hardware 
     await superseded.editor.runDirectC();
     assert.deepEqual(superseded.launched, []);
     assert.equal(superseded.editor.state.busy, false);
+});
+
+test('STM32 C opens the debugger and gives it the exact image that lights the example’s seated PA5 LED', async () => {
+    const example = hardwareCodeExamples.find(item => item.id === 'stm32f030-starter-pa5');
+    const rom = JSON.parse(readFileSync(new URL('./fixtures/stm32-pa5-c.json', import.meta.url)));
+    assert.equal(createHash('sha256').update(example.source).digest('hex'), rom.sourceSha256);
+    assert.equal(example.runProfile, 'bw-run-direct-c');
+    const f = fixture({source: example.source, device: example.machine, hostedCompileC: async (code, target, format) => {
+        assert.deepEqual([code, target, format], [example.source, rom.target, rom.format]);
+        return {base64: rom.base64};
+    }});
+    await f.editor.runDirectC();
+    assert.deepEqual(f.events.map(event => event.detail ? [event.detail.key, event.detail.value] : event), [
+        'CARDIAC cleanup', ['bw-right-pane-hidden', '0'], ['bw-stage-circuit', '1'], ['bw-debug-dock', 'right'], 'firmware delivered'
+    ]);
+    const [{firmware, kind}] = f.launched;
+    const root = fileURLToPath(new URL('../', import.meta.url));
+    const {Circuit} = await loadCircuitModel(root);
+    const circuit = Circuit.fromJSON(JSON.parse(readFileSync(new URL(`../overlay/scratch-gui/static/code-examples/${example.circuitPath}`, import.meta.url))));
+    assert.equal(circuit.netlistError, null);
+    assert.equal(circuit.getPart('LED_led1').seat.boardId, 'bb1');
+    assert.equal(circuit.getPart('stm321').seat.leadMap.pa5, 'e12');
+    circuit.setPower(true);
+    const board = circuit.board;
+    assert.equal(board.ledBrightness('LED_led1'), 0);
+    const {target, adapter} = await createDebugTarget(kind, {board, program: firmware.bytes, symbols: null});
+    createDebugSession(target, {onChange() {}}).start();
+    for (let frame = 0; frame < 8; frame++) adapter.advanceNs(5_000_000);
+    assert.ok(board.ledBrightness('LED_led1') > 0.1);
+});
+
+test('a late direct C build cannot deliver STM32 firmware or clear a newer build’s status', async () => {
+    const pending = Promise.withResolvers();
+    const f = fixture({source: 'int main(void) {}', device: 'stm32f030', hostedCompileC: () => pending.promise});
+    const run = f.editor.runDirectC();
+    f.editor._codeRunRoute = {};
+    f.editor._codeBuild = {};
+    f.editor.state.status = 'New work';
+    pending.resolve({base64: 'AAEC'});
+    await run;
+    assert.deepEqual(f.launched, []);
+    assert.deepEqual(f.events, []);
+    assert.equal(f.editor.state.busy, true);
+    assert.equal(f.editor.state.status, 'New work');
 });

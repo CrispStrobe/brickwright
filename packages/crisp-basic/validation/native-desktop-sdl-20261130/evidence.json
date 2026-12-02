@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "5329ff0c589b5e98553d4eb4f38914a86e662799",
+  "implementationTree": "e1119feb808232afcc9a53508c2b12db6ac38046",
+  "scope": "Linux native execution and Windows x64 cross-build; no macOS or Windows native execution claimed",
+  "files": {
+    "desktop-contract-tests.log": {
+      "bytes": 2479,
+      "sha256": "b08b3ed51a7a61a5ce239e634338b357a1237b9d86aa8f7e354bb2d71ec6384d"
+    },
+    "linux-x64-build.log": {
+      "bytes": 11879,
+      "sha256": "d3fc385ff6f54c2838c13b047af45a46869ce9e51e9056f451ef06f893b0f8ec"
+    },
+    "linux-x64-execution.json": {
+      "bytes": 18133,
+      "sha256": "c9fb98175843b42af0b31d1432e1913668667310782c0ff8093c11f9438a46c1"
+    },
+    "linux-x64-program-output.json": {
+      "bytes": 5811,
+      "sha256": "4e43f567133ccb5919718cba3806cb069085c34eb1fc346f8d3014276c34a044"
+    },
+    "linux-x64-runtime.json": {
+      "bytes": 25616,
+      "sha256": "0bc78eed15b490c9ae2186b2115f08d5896beb8684f9444d09e2e0e7e1fea766"
+    },
+    "native-sdl-tests.log": {
+      "bytes": 4008,
+      "sha256": "b063ea5a540571d9dc5696134cf7e45c1fdce9e98bd3ced48cf919c8222529bf"
+    },
+    "windows-x64-cross-build.log": {
+      "bytes": 9884,
+      "sha256": "b4c5ceda79ba06774344086323eb35c65b0fbd12daca18608f2f977681e06e29"
+    },
+    "windows-x64-runtime.json": {
+      "bytes": 27032,
+      "sha256": "517027506c1f849f82fa3932dc0713b2b3cba697162f6826b81e7ea68a252d9f"
+    }
+  }
+}

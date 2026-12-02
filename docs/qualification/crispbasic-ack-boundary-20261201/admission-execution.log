@@ -1,0 +1,30 @@
+(node:12) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-lang/ack.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ separate ACK BASIC and CrispBASIC C89 routes execute their declared CP/M anchors (3290.748658ms)
+✔ legal ACK PROC-prefixed arrays and ON selectors execute after profile admission (5372.5908ms)
+ℹ array assignment: 21179 bytes; SHA-256 3ae5dae5bdc8b4029eb6a31223c789b42b93fe93a5d4c188d26c750644595389; stdout "ARRAY\r\n"
+ℹ THEN matrix assignment: 21342 bytes; SHA-256 460410e8b6da2e5307f45a66ccf14915b965cb181e6a67ed9140e73e4edc8854; stdout "MATRIX\r\n"
+ℹ ON selector: 21289 bytes; SHA-256 206284ef93009e15d5778785034577943e2e43ceb53e7b8b590cef5de83ac75a; stdout "ON ARRAY NAME\r\n"
+ℹ compact ON selector: 21289 bytes; SHA-256 cdf34341bc882de182b6335eb2713358c75d0b6a9ec38f11429af976dd44a171; stdout "COMPACT ON\r\n"
+(node:13) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///tmp/crispbasic-downstream-boundary/overlay/scratch-gui/src/lib/bw-lang/ack.js is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /tmp/crispbasic-downstream-boundary/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ BBC procedure, graphics and portable runtime errors retain physical and BASIC locations (6.179964ms)
+✔ comments, DATA, quoted text and ACK variable names do not become BBC constructs (0.768783ms)
+✔ ACK single-expression DEF FN remains accepted, including user-owned names matching a helper (0.465411ms)
+✔ ACK array assignments and ON selectors keep ordinary PROC and VDU variable names (0.520882ms)
+✔ BBC procedure and VDU calls remain diagnosed beside expressions and ELSE dispatch (0.525378ms)
+✔ generated CrispBASIC C99 cannot enter ACK through either compiler transport (1.186784ms)
+✔ only the explicitly qualified compact CP/M-8080 C handoff reaches ACK (1.016556ms)
+✔ actual CrispBASIC output retains its C99 or compact C89 profile at the ACK boundary (17.590342ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8822.53569
