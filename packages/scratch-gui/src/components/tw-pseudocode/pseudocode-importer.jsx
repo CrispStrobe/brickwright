@@ -11336,7 +11336,8 @@ ${document.code}` : document.code;
                         {!guestAsm && !guestBasic && !dojs && !isDosSourceLanguage(this.state.lang) && this.state.lang === this.state.libraryProgram?.language && (
                             <button data-code-action="run" type="button" style={actionBtn} onClick={this.runLibraryProgram}
                                 disabled={this.state.busy} title={this.state.libraryProgram.compilerTarget === 'i8086-smallc'
-                                    ? this.L.smallCRunHint : this.L.cpmRunHint}
+                                    ? this.L.smallCRunHint : this.state.libraryProgram.rebuild
+                                        ? this.state.libraryProgram.title : this.L.cpmRunHint}
                                 data-testid={menu ? 'bw-library-code-run-menu' : 'bw-library-code-run'}>
                                 {menu ? <Icon name="run" /> : '▶ '}{this.state.libraryProgram.title}
                             </button>

@@ -14,6 +14,7 @@ import {createRelayRoomMachine, frotzDosZip, relayRoomProject, relayRoomRevision
 import {gwBasicProfile} from '../bw-matrix/code-languages.js';
 import {gwBasicCode} from './gwbasic-dos.js';
 import {mikeosBasicCode} from './mikeos-basic.js';
+import {elksDesmetCode} from './elks-desmet-c.js';
 import {createTinyasmMachine, readTinyasmCode, tinyasmDownloadUrl, tinyasmLicenseUrl} from './tinyasm-dos.js';
 import {ambProjectUrl, ambReaderUrl, createAmbMachine} from './amb-dos.js';
 import {createUhexMachine, uhexDownloadUrl, uhexProjectUrl} from './uhex-dos.js';
@@ -53,6 +54,7 @@ const mediaInfo = makeT({
         taliRecoveryWorksheet: 'Recovery worksheet',
         ackPascal: 'Prints the primes first. The DOS service then reports a file-close error.',
         dosForth: 'In Controller, enter : SQUARE DUP * ; and then 7 SQUARE . on separate lines.',
+        elksDesmet: 'Prepare the work floppy with the Media Lab instructions and select it here. Run opens the sample in C. Edits compile on ELKS and results appear in Controller.',
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
@@ -73,6 +75,7 @@ const mediaInfo = makeT({
         taliRecoveryWorksheet: 'Übung zur Fehlerbehebung',
         ackPascal: 'Gibt zuerst die Primzahlen aus. Danach meldet der DOS-Dienst einen Fehler beim Schließen der Datei.',
         dosForth: 'Gib im Controller : SQUARE DUP * ; und danach 7 SQUARE . in zwei Zeilen ein.',
+        elksDesmet: 'Erstelle die Arbeitsdiskette nach der Anleitung im Media Lab und wähle sie hier aus. Starten öffnet das Beispiel im C-Tab. ELKS kompiliert Änderungen und zeigt das Ergebnis im Controller.',
         smallC: 'Kompiliere, assembliere und linke C im DOS-Gast. Bearbeite das Beispiel im C-Tab. Die Ausgabe erscheint im Controller.',
         ubasic: 'Öffne das Beispiel in BAS. Bearbeite das Programm und starte es erneut, um die neue Ausgabe im Controller zu sehen.'}
 });
@@ -85,6 +88,7 @@ export function localizedMedia (item, locale) {
 }
 
 // Reviewed manifest references only. Program bytes stay in media-lab.
+const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
 const mediaDirectory = item => new URL(`https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision || MEDIA_REVISION}/projects/${item.project || item.id}/`);
@@ -183,6 +187,15 @@ export const libraryMedia = [
     {id: 'ubasic-dos', title: 'uBASIC (DOS)', machine: 'i8086', license: 'BSD-3-Clause',
         infoKey: 'ubasic',
         code: {language: 'basic', path: 'samples/demo.bas', dosSourceName: 'PROG.BAS'}},
+    {id: 'elks-desmet-c', title: 'DeSmet C on ELKS', machine: 'i8086', infoKey: 'elksDesmet',
+        license: 'GPL-2.0 ELKS · GPL-2.0-or-later DeSmet tools', licenseFile: 'README.md',
+        revision: elksDesmetRevision, codeFromFloppy: elksDesmetCode,
+        localFloppy: {
+            name: 'Prepared DeSmet work floppy',
+            url: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${elksDesmetRevision}/projects/elks-desmet-c/README.md`,
+            cylinders: 80, sectors: 18,
+            sha256: 'a63c4bdf81cc5d300cbf4ebb17a3a41fa4d718e013d4fcbd3977ce22555e1264'
+        }},
     {id: 'small-c', title: 'Small-C 2.5 (DOS)', machine: 'i8086', license: 'LicenseRef-Public-Domain',
         licenseFile: 'PUBLIC-DOMAIN.txt', infoKey: 'smallC', revision: '925c5b12902867b3cd6c87b2450a7183c9db8848',
         code: {language: 'c', path: 'samples/demo.c', compilerTarget: 'i8086-smallc'}},
