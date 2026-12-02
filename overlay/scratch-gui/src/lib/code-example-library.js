@@ -1,6 +1,8 @@
 import stage from './code-example-stage.js';
 import retro from './code-example-retro.js';
 import ackFrontends from './code-example-ack-frontends.js';
+import ackPdp11 from './code-example-ack-pdp11.js';
+import ack8052 from './code-example-ack-8052.js';
 import ackEm from './code-example-ack-em.js';
 import hardware from './code-example-hardware.js';
 import {CAD_ROBOT_EXAMPLES} from './bw-cad-robot-catalog.js';
@@ -71,7 +73,7 @@ export function groupCodeExamples (examples, getTitle) {
 }
 
 export const examplesForCode = [
-    ...stage, ...retro, ...ackFrontends, ...ackEm, ...hardware,
+    ...stage, ...retro, ...ackFrontends, ...ackEm, ...ack8052, ...ackPdp11, ...hardware,
     ...(process.env.BW_ENABLE_CAD ? CAD_ROBOT_EXAMPLES.map(example => ({
         id: example.id, key: `cad:${example.id}`, title: example.name, language: 'pseudocode',
         surfaces: ['cad', 'circuit', 'robots'], origin: 'cad'

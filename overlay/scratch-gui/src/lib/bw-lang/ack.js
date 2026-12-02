@@ -2,7 +2,9 @@
 import {ackWasmArtifactProfiles, ackWasmLanguagesByTarget, ackWasmSupportsTargets} from './ack-packaged-profiles.js';
 import {ACK_EM_MAX_IMAGE_BYTES, ACK_EM_MODELS, validateAckEmImage} from '../../../static/ack-em22/runtime.mjs';
 import {EMVM_MAX_IMAGE_BYTES, validateEmvmImage} from '../../../static/ack-emvm/runtime.mjs';
-import {stcAssemblyFirmware} from '../bw-asm/stc-image.js';
+import {PDP11_DEVICE, PDP11_LABEL, PDP11_PROGRAM_MAX_BYTES, validatePdp11Program} from './ack-pdp11.js';
+import {ACK_8052_DEVICE, ACK_8052_LABEL} from './ack-8052.js';
+import {stcAssemblyFirmware, validate8051Hex} from '../bw-asm/stc-image.js';
 import {assertAckSourceProfile} from './ack-source-profile.js';
 import {remoteMachineImagesAllowed, remoteToolchainsAllowed} from '../distribution-policy.js';
 
@@ -36,6 +38,10 @@ export const ACK_PLATFORMS = Object.freeze({
         maxBytes: 1024 * 1024, execution: 'Musashi · Linux ELF console'},
     msdos386: {device: 'i80386', label: 'FreeDOS 386 (DPMI)', format: 'exe', execution: 'DPMI .EXE', guest: true},
     pc86: {device: 'i8086', label: 'PC/XT boot floppy', format: 'img', execution: 'Bootable floppy'},
+    pdpv7: {device: PDP11_DEVICE, label: PDP11_LABEL, format: 'out', maxBytes: PDP11_PROGRAM_MAX_BYTES,
+        languages: ['c', 'pascal', 'modula2', 'basic'], execution: 'Open SIMH · RL02 guest console', requiresMachine: true},
+    mcs51: {device: ACK_8052_DEVICE, label: ACK_8052_LABEL, format: 'ihx',
+        execution: 'Standard 8052 UART console', requiresMachine: true, languages: ['c', 'pascal', 'modula2', 'basic']},
     stc12: stcPlatform('stc12c5a60s2', 'STC12C5A60S2 (limited RAM)', 60 * 1024, ['c', 'pascal']),
     stc15: stcPlatform('stc15f2k60s2', 'STC15F2K60S2 (limited RAM)', 60 * 1024),
     stc15w: stcPlatform('stc15w408as', 'STC15W408AS (compact C)', 8185, ['c']),
@@ -132,6 +138,7 @@ export const ackRouteAvailable = (lang, device, platform) =>
     ackAvailableRoutes(lang, device).some(route => route.device === device && (!platform || route.platform === platform));
 
 export const ackInAppRoutes = lang => ackAvailableRoutes(lang)
+    .filter(route => !route.requiresMachine)
     .sort((left, right) => Number(ackUsesPackagedCompiler(right)) - Number(ackUsesPackagedCompiler(left)));
 
 const base64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
@@ -190,7 +197,9 @@ export async function compileAck (source, route, options = {}) {
             if (format === 'exe' && (artifact.length < 64 || artifact[0] !== 0x4d || artifact[1] !== 0x5a)) {
                 throw new Error('ACK returned an invalid DOS executable.');
             }
-            if (format === 'ihx') ackFirmware(expected, artifact);
+            if (platform === 'pdpv7') validatePdp11Program(artifact);
+            if (platform === 'mcs51') validate8051Hex(new TextDecoder().decode(artifact));
+            else if (format === 'ihx') ackFirmware(expected, artifact);
             return artifact;
         } finally {
             compiler.dispose();

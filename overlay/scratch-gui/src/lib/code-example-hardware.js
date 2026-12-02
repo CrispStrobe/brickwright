@@ -135,7 +135,7 @@ int main(void) {
     REG32(0x48000000) = (REG32(0x48000000) & ~(3UL << 10)) | (1UL << 10);
     REG32(0x48000018) = 1UL << 5;   /* GPIOA_BSRR sets PA5 high. */
     for (;;) {}
-}`, 'circuit', {circuitPath: 'stm32f030-pa5-c/circuit.json', runProfile: 'bw-run-direct-c'}]
+}`, 'circuit', {circuitPath: 'stm32f030-pa5-c.json', runProfile: 'bw-run-direct-c'}]
     ]),
     ...set('c', 'arduboy', {routes: ['arduino']}, arduboy),
     ...set('micropython', 'microbit', {routes: ['microbit-python-simulator', 'microbit-hardware']}, microbit),

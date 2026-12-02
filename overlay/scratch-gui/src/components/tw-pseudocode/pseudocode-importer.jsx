@@ -49,7 +49,7 @@ import {basicProfileFor, basicProfilesFor, basicProfileChoices, basicProfileComp
     codeProfileLanguages, codeProfileMachines, codeProfileMachineOptions, codeLanguageRoutes,
     directCProfile, asmBenchLabel, javascriptProfiles, retroCodeTarget} from '../../lib/bw-matrix/code-languages.js';
 import {libraryMedia, loadLibraryFloppy, loadPicoBasicFirmware, openLibraryMedia} from '../../lib/bw-machines/library-media.js';
-import {runMachineConfig} from '../../lib/bw-machines/run-machine.js';
+import {runCpmForth, runMachineConfig} from '../../lib/bw-machines/run-machine.js';
 import {resolveGuestDownloads} from '../../lib/bw-machines/guest-downloads.js';
 import {logoStarter, readBerkeleyLogoCode} from '../../lib/bw-machines/berkeley-logo.js';
 import {recordProjectEdit} from '../../lib/bw-undo-coordinator.js';
@@ -58,6 +58,8 @@ import {planCircuitMachineSwitch} from '../../lib/circuit-machine-switch.js';
 import {ACK_SOURCE_LANGUAGES, ackRouteAvailable, ackRouteFor, ackInAppRoutes, ackAvailableRoutes, ackArtifactExportRoutes, ackArtifactFormat, ackProfileLabel, compileAck, ackMachineConfig,
     ackDiskImage, ackFirmware, ackActionPrefix, ackUsesPackagedCompiler, isAckEm, isAckSourceLanguage} from '../../lib/bw-lang/ack.js';
 import {runAckEmWorker} from '../../lib/bw-lang/ack-em-console.js';
+import {PDP11_DEVICE, PDP11_KIT_URL, readPdp11Disk, runAckPdp11} from '../../lib/bw-lang/ack-pdp11.js';
+import {ACK_8052_DEVICE, runAck8052Worker} from '../../lib/bw-lang/ack-8052.js';
 import {runLinux68kWorker} from '../../lib/bw-lang/musashi.js';
 import {cowgolCompilerAvailable, cowgolTargetForDevice, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS} from '../../lib/bw-lang/cowgol-compile.js';
 import {picoBasicProfileCommands, picoBasicConsoleSpec} from '../../lib/bw-machines/pico-basic-source.js';
@@ -342,6 +344,8 @@ const L10N = {
         basicUbasicFailed: (m) => `The uBASIC (on DOS) route could not run: ${m}`,
         feRunning: 'Running your fe (Lisp) on the libre fe interpreter on the DOS bench…',
         feFailed: (m) => `The fe (Lisp on DOS) route could not run: ${m}`,
+        forthCpmRunning: 'Starting zForth on CP/M…',
+        forthCpmFailed: m => `Could not run zForth on CP/M: ${m}`,
         forthRunning: 'Running your Forth on zForth, a libre interpreter, on the DOS bench…',
         forthFailed: (m) => `The Forth (zForth on DOS) route could not run: ${m}`,
         tclRunning: 'Running your Tcl on Jim Tcl, a libre interpreter, on the DOS bench…',
@@ -751,6 +755,8 @@ const L10N = {
         basicUbasicFailed: (m) => `Die uBASIC-(auf-DOS)-Route lief nicht: ${m}`,
         feRunning: 'Führe dein fe (Lisp) mit dem freien fe-Interpreter auf der DOS-Werkbank aus…',
         feFailed: (m) => `Die fe-(Lisp-auf-DOS)-Route lief nicht: ${m}`,
+        forthCpmRunning: 'Starte zForth unter CP/M…',
+        forthCpmFailed: m => `zForth unter CP/M konnte nicht ausgeführt werden: ${m}`,
         forthRunning: 'Führe dein Forth mit dem freien zForth-Interpreter auf der DOS-Werkbank aus…',
         forthFailed: (m) => `Die Forth-(zForth-auf-DOS)-Route lief nicht: ${m}`,
         tclRunning: 'Führe dein Tcl mit dem freien Jim-Tcl-Interpreter auf der DOS-Werkbank aus…',
@@ -1139,7 +1145,7 @@ const CODE_ACCEPT = [...new Set(Object.values(CODE_FILES).map(f => `.${f.ext}`))
 // user is actually working in, and it is never emptied by that rule.
 // Code-tab languages most people never need: they stay out of the language row
 // until chosen from its "+" menu (remembered per browser), opened, or written in.
-const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS, or any board via blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
+const BW_OPTIONAL_LANGS = [['fe', 'λ fe', 'Lisp (fe: DOS, or any board via blocks)'], ['tcl', '○ Tcl', 'Tcl (Jim: DOS, or any board via blocks)'], ['forth', '🔺 Forth', 'Forth (zForth: DOS or CP/M, or via Blocks)'], ['cowgol', '🐄 Cowgol', 'Cowgol'],
     ['pascal', 'Pascal', 'ACK Pascal'], ['modula2', 'Modula-2', 'ACK Modula-2'], ['ack-basic', 'ACK BAS', 'ACK BASIC'],
     ['fortran', 'Fortran', 'ACK Fortran'], ['occam', 'Occam', 'ACK Occam'], ['algol68', 'Algol 68S', 'ACK Algol 68S'], ['logo', 'Logo', 'Berkeley Logo (DOS)']];
 const BW_EXTRA_LANGS_KEY = 'bw-code-extra-languages';
@@ -1597,14 +1603,17 @@ class PseudocodeImporter extends React.Component {
 
     runHostedLogo = async () => {
         const source = this.activeCode();
-        if (this.state.lang !== 'logo' || this.state.busy || !source.trim() || !remoteMachineImagesAllowed()) return;
+        if (this.state.lang !== 'logo' || this.codeDevice() !== 'i8086' || this.state.busy || this.state.running ||
+            !source.trim() || !remoteMachineImagesAllowed()) return;
         const vm = this.props.vm;
         const codeRoute = this._codeRunRoute;
-        const build = new AbortController();
-        const {signal} = build;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const matchesSource = () => this.state.lang === 'logo' && this.activeCode() === source;
+        const build = {signal, matchesSource, stopOnCodeStop: true, abort: () => controller.abort()};
         this._libraryBuild = build;
         const isCurrent = () => !this._unmounted && !signal.aborted && this.props.vm === vm &&
-            this._codeRunRoute === codeRoute && this.state.lang === 'logo' && this.activeCode() === source;
+            this._codeRunRoute === codeRoute && this.codeDevice() === 'i8086' && matchesSource();
         this.setState({busy: true, status: '', output: null});
         try {
             const [floppy] = await resolveGuestDownloads('berkeley-logo-dos', [], {signal, web: true});
@@ -5940,6 +5949,33 @@ ${pseudo}`;
         });
     }
 
+    async runForthOnCpm () {
+        const source = this.activeCode();
+        if (this.state.running || this.state.busy || !source.trim() || !remoteMachineImagesAllowed() ||
+            this.codeDevice() !== 'z80' || this.state.lang !== 'forth') return;
+        const codeRoute = this._codeRunRoute;
+        const item = libraryMedia.find(entry => entry.id === 'forth-cpm');
+        const controller = new AbortController();
+        const {signal} = controller;
+        const build = {stopOnCodeStop: true, signal, abort: () => controller.abort(),
+            matchesSource: () => this.activeCode() === source};
+        this._libraryBuild = build;
+        const current = () => !this._unmounted && !signal.aborted && this._codeRunRoute === codeRoute &&
+            this.state.lang === 'forth' && this.codeDevice() === 'z80' && build.matchesSource();
+        this.setState({busy: true, status: this.L.forthCpmRunning, output: null});
+        try {
+            const config = await openLibraryMedia(item, {signal});
+            if (!current()) return;
+            await runCpmForth(config, source, {signal, isCurrent: current, codeRoute,
+                awaitBoot: true, controllerConsole: true});
+            if (current()) this.setState({status: ''});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.forthCpmFailed(error.message)});
+        } finally {
+            this.finishLibraryBuild(build, current);
+        }
+    }
+
     runForthOnDosInterp (code) {
         // DOS Forth's pin! writes to 0x378 + pin. The Controller GPIO strip
         // uses the same event interface as the FPGA tab.
@@ -6094,7 +6130,7 @@ ${pseudo}`;
         }
         this.setState({machineModeOverride: false, pythonProfileOverride: false});
         if (incompatible && device !== 'kosmos-cp1') {
-            return this.setDevice(device || null, {freshLanguage: device === 'i80386' ? 'c' : 'pseudocode'});
+            return this.setDevice(device || null, {freshLanguage: ['i80386', ACK_8052_DEVICE, PDP11_DEVICE].includes(device) ? 'c' : 'pseudocode'});
         }
         return this.setDevice(device);
     }
@@ -6122,8 +6158,8 @@ ${pseudo}`;
     }
 
     codeDevice () {
-        if (this.state.lang === 'logo') return 'i8086';
-        return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget || this.currentDevice();
+        return (this.state.lang === 'asm' && this.state.asmRunDevice) || this.state.libraryTarget ||
+            this.currentDevice() || (this.state.lang === 'logo' ? 'i8086' : null);
     }
 
     // Target belongs to the authored document, including while its Pseudo view
@@ -7103,7 +7139,8 @@ ${pseudo}`;
     }
 
     stopCodeRun () {
-        if (this._libraryBuild?.ackRun) this.cancelLibraryBuild();
+        this._pdp11DiskRequest = null;
+        if (this._libraryBuild?.stopOnCodeStop) this.cancelLibraryBuild();
         if (this._retroBasicRun) this.disposeCodeRun();
         if (this._picoSimRequest || this._picoSimStop) this.stopPicoSim();
         if (this._picoBasicHardware) {
@@ -7115,6 +7152,7 @@ ${pseudo}`;
     }
 
     disposeCodeRun () {
+        this._pdp11DiskRequest = null;
         this._ackConsoleUnmirror?.();
         const sdl = this._crispSdlRun;
         this._crispSdlRun = null;
@@ -7786,6 +7824,30 @@ ${pseudo}`;
         </dialog>, document.body);
     }
 
+    choosePdp11Disk () {
+        this._pdp11DiskRequest = {selection: this._codeRunRoute, buffers: this.state.buffers};
+        this.pdp11DiskPicker?.click();
+    }
+
+    async loadPdp11Disk (file) {
+        const request = this._pdp11DiskRequest;
+        if (!request) return;
+        const current = () => !this._unmounted && this._pdp11DiskRequest === request &&
+            this._codeRunRoute === request.selection && this.state.buffers === request.buffers &&
+            this.codeDevice() === PDP11_DEVICE;
+        try {
+            if (!file || !current()) return;
+            const disk = await readPdp11Disk(file);
+            if (!current()) return;
+            this._pdp11Disk = disk;
+            this.setState({pdp11DiskLoaded: true, status: ''});
+        } catch (error) {
+            if (current()) this.setState({status: this.L.stError(error.message)});
+        } finally {
+            if (this._pdp11DiskRequest === request) this._pdp11DiskRequest = null;
+        }
+    }
+
     async runAck (download = false, compilerDevice = this.codeDevice(), platform) {
         const {lang} = this.state;
         const device = this.codeDevice();
@@ -7797,6 +7859,12 @@ ${pseudo}`;
             (download && !device && compilerDevice === null ?
                 ackArtifactExportRoutes(lang).find(candidate => candidate.platform === platform) : null);
         if (!route) return;
+        if (!download && route.platform === 'pdpv7' && !this._pdp11Disk) {
+            this.setState({status: /^de/i.test(this.props.locale || '') ?
+                'Lade unix_v7_rl.dsk über „UNIX-V7-Abbild laden“.' :
+                'Load unix_v7_rl.dsk with “Load UNIX V7 disk” before running.'});
+            return;
+        }
         if (!download) this._ackConsoleUnmirror?.();
         const selection = this._codeRunRoute;
         const vm = this.props.vm;
@@ -7804,7 +7872,7 @@ ${pseudo}`;
         const controller = new AbortController();
         const matchesSource = (state = this.state) => this.props.vm === vm && state.buffers === buffers &&
             state.lang === lang;
-        const build = {ackRun: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
+        const build = {stopOnCodeStop: !download, signal: controller.signal, abort: () => controller.abort(), matchesSource};
         this._libraryBuild = build;
         const current = (state = this.state) => !this._unmounted && !build.signal.aborted &&
             this._codeRunRoute === selection && this.codeDevice() === device && matchesSource(state);
@@ -7822,7 +7890,7 @@ ${pseudo}`;
             const image = format === 'img' ? ackDiskImage(bytes) : bytes;
             if (download) {
                 await downloadBlob(`ack-${route.platform}.${format}`, new Blob([image], {type: 'application/octet-stream'}));
-            } else if (route.platform === 'linux68k' || isAckEm(route.platform)) {
+            } else if (['mcs51', 'linux68k', 'pdpv7'].includes(route.platform) || isAckEm(route.platform)) {
                 await this.runAckConsole(route, image, build.signal, current);
             } else if (route.guest) {
                 this.setState({status: `ACK · ${route.label}: preparing FreeDOS…`});
@@ -7874,14 +7942,19 @@ ${pseudo}`;
         this.setState({status: route.label});
         try {
             let status;
-            if (route.platform === 'linux68k') {
+            if (route.platform === 'pdpv7') {
+                const {stdout, exitCode} = await runAckPdp11(this._pdp11Disk, image, {signal});
+                publish(stdout);
+                status = exitCode;
+            } else if (route.platform === 'linux68k') {
                 const {stdout, stderr, exitCode} = await runLinux68kWorker(image, {signal});
                 publish(stdout);
                 publish(stderr);
                 status = exitCode;
             } else {
-                status = await runAckEmWorker(route.platform, image, {signal,
-                    onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))});
+                const options = {signal, onOutput: bytes => publish(decoder.decode(bytes, {stream: true}))};
+                status = await (route.platform === 'mcs51' ? runAck8052Worker(image, options) :
+                    runAckEmWorker(route.platform, image, options));
                 publish(decoder.decode());
             }
             if (!current()) return;
@@ -8999,8 +9072,7 @@ ${document.code}` : document.code;
             asmTargetForDevice(this.currentDevice()) === 'i8086';
     }
 
-    // fe, Tcl and Forth interpreters exist only as DOS programs. On any other
-    // board the program runs as its blocks, which the debugger builds as C.
+    // The Blocks route lets supported hardware run the program through its normal debugger.
     async runViaBlocksOnDevice () {
         await this.compile();
         if (this.state.conversionReport?.preserved) showCircuitDebugger();
@@ -9622,7 +9694,8 @@ ${document.code}` : document.code;
                 return;
             }
             if (example.circuitPath) {
-                const response = await fetch(`examples/${example.circuitPath}`, {signal: request.controller.signal});
+                const response = await fetch(`static/code-examples/${example.circuitPath}`,
+                    {signal: request.controller.signal});
                 if (!isCurrent()) return;
                 if (!response.ok) throw new Error(`Circuit HTTP ${response.status}`);
                 const data = await response.json();
@@ -10031,6 +10104,15 @@ ${document.code}` : document.code;
                             trigger?.focus();
                         }}>×</button>
                 </div>
+                {this.codeDevice() === PDP11_DEVICE && <section>
+                    <p>{local(
+                        'Extract unix_v7_rl.dsk from the UNIX V7 kit ZIP and select it with “Load UNIX V7 disk”. Run shows output in Controller when the program exits.',
+                        'Entpacke unix_v7_rl.dsk aus der ZIP-Datei des UNIX-V7-Pakets und wähle es über „UNIX-V7-Abbild laden“. Nach dem Lauf erscheint die Ausgabe im Controller.'
+                    )}</p>
+                    <a href={PDP11_KIT_URL} target="_blank" rel="noopener noreferrer">
+                        {local('UNIX V7 RL02 kit', 'UNIX-V7-RL02-Paket')}
+                    </a>
+                </section>}
                 {codeNotices.length > 0 && <section aria-label={local('Notices', 'Meldungen')}
                     data-testid="bw-code-notices" style={{display: 'grid', gap: 5}}>
                     <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
@@ -10910,7 +10992,7 @@ ${document.code}` : document.code;
                                 ▶ {this.L.run} {pythonProfile ? `Python · ${pythonProfileLabel}` : dojs ? 'DOjS' : 'JavaScript'}
                             </button>
                         ) : null}
-                        {this.state.codeSessionRunning || this._libraryBuild?.ackRun ? (
+                        {this.state.codeSessionRunning || this._libraryBuild?.stopOnCodeStop ? (
                             <button data-code-action="stop" type="button" onClick={this._onStopCodeRun}
                                 data-testid={menu ? "bw-code-stop-menu" : "bw-code-stop"} style={actionBtn}>
                                 ■ {this.L.stop}
@@ -11111,6 +11193,13 @@ ${document.code}` : document.code;
                                 {this.L.runFeRiscv}
                             </button>
                         ) : null}
+                        {this.state.lang === 'forth' && codeDevice === 'z80' && remoteMachineImagesAllowed() && this.activeCode().trim() ? (
+                            <button type="button" data-code-action="run" data-code-action-id="forth-cpm"
+                                onClick={() => this.runForthOnCpm()} disabled={this.state.running || this.state.busy}
+                                style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}>
+                                ▶ Forth · CP/M
+                            </button>
+                        ) : null}
                         {this.state.lang === 'forth' && retroTarget === 'dos' && this.activeCode().trim() ? (
                             <button data-code-action="run" onClick={() => this.runForthOnDosInterp()} disabled={this.state.running}
                                 style={{...actionBtn, background: 'linear-gradient(135deg,#37b24d,#2f9e44)'}}
@@ -11162,9 +11251,9 @@ ${document.code}` : document.code;
                                     (german ? 'Assemblieren' : 'Assemble') : this.L.assembleAndRun.replace(/^🔩\s*/, '')}
                             </button>
                         </>}
-                        {this.state.lang === 'logo' && this.state.libraryProgram?.language !== 'logo' && (
+                        {this.state.lang === 'logo' && codeDevice === 'i8086' && this.state.libraryProgram?.language !== 'logo' && (
                             <button data-code-action="run" type="button" onClick={this.runHostedLogo} style={actionBtn}
-                                disabled={this.state.busy || !this.activeCode().trim() || !remoteMachineImagesAllowed()}
+                                disabled={this.state.busy || this.state.running || !this.activeCode().trim() || !remoteMachineImagesAllowed()}
                                 data-testid={menu ? 'bw-code-logo-run-menu' : 'bw-code-logo-run'}>
                                 <Icon name="run" />{this.L.runLogo}
                             </button>
@@ -11691,6 +11780,13 @@ ${document.code}` : document.code;
                     this._committedCodeRun = node ? {language, device: codeDevice, choice: actionChoice(runChoiceKey, primary.run)} : null;
                 }}
                 data-code-operation-status={this.state.status || undefined} data-code-editor-maximized={max || undefined}>
+                {codeDevice === PDP11_DEVICE && <input type="file" hidden accept=".dsk"
+                    data-testid="bw-pdp11-disk-file" ref={input => { this.pdp11DiskPicker = input; }}
+                    onChange={event => {
+                        const file = event.target.files[0];
+                        event.target.value = '';
+                        this.loadPdp11Disk(file);
+                    }} />}
                 <style>{`
                     [data-code-language-tab] [data-code-language-icon] {display:none}
                     @container bw-code-toolbar (max-width: 940px) {
@@ -11752,6 +11848,14 @@ ${document.code}` : document.code;
                 {this.state.showMatrix && !max && this.renderMatrixPanel()}
 
                 {!profileInMenu && profileOptions}
+                {codeDevice === PDP11_DEVICE && <button type="button" data-testid="bw-pdp11-load-disk"
+                    onClick={() => this.choosePdp11Disk()} disabled={this.state.busy || this.state.running}
+                    style={actionBtn}>
+                    {this.state.pdp11DiskLoaded ? (german ? 'UNIX-V7-Abbild wechseln' : 'Change UNIX V7 disk') :
+                        (german ? 'UNIX-V7-Abbild laden' : 'Load UNIX V7 disk')}
+                </button>}
+                {codeDevice === PDP11_DEVICE && this.state.pdp11DiskLoaded &&
+                    <span data-testid="bw-pdp11-disk-loaded">unix_v7_rl.dsk</span>}
                 {this.state.lang === 'basic' && this.state.basicWarnings.length ? (
                     <ul style={{margin: '4px 0', padding: '8px 12px 8px 28px', fontSize: 12, color: '#92400e',
                         background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, flexShrink: 0}}
