@@ -75,6 +75,12 @@ export function standaloneBasicDrafts (buffers) {
 }
 
 const run = (id, label, kind = 'simulator', available = true) => ({id, label, kind, available});
+export function compiledWasmDisplayFor (language, device, basicProfile) {
+    if (device) return null;
+    if (language === 'cowgol') return 'console';
+    return language === 'basic' && basicProfile === 'crispbasic-sdl' ? 'graphics' : null;
+}
+
 const sourceTargets = new Map(crispBasicSourceTargets.flatMap(route => route.devices.map(device => [device, route])));
 const basicLabels = {
     bbc: 'BBC BASIC (Z80)', ms: '6502 BASIC', i8086: '8086 BASIC (native)',
@@ -96,6 +102,9 @@ const profileRowsForBasic = ({device, remoteImages}) => {
     const target = device ? sourceTargets.get(device) : crispBasicSourceTargets[0];
     if (target) rows.push(run(`source:${target.id}`, `${target.compact ? 'C89' : 'C99'} source · ${target.label}`, 'export'));
     if (crispBasicCpmAvailable(device)) rows.push(run('crispbasic-cpm', 'CrispBASIC · CP/M (8080)'));
+    if (compiledWasmDisplayFor('basic', device, 'crispbasic-sdl')) {
+        rows.push(run('crispbasic-wasm-file', 'CrispBASIC · Wasm graphics', 'artifact'));
+    }
     return rows;
 };
 
@@ -105,8 +114,10 @@ const ackRows = ({language, device, remoteImages}) => (device ? ackAvailableRout
 
 const cowgolRows = ({device}) => {
     const ids = device ? COWGOL_MACHINES[device]?.targets || [] : COWGOL_IN_APP_TARGETS;
-    return ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
+    const rows = ids.filter(device ? cowgolCompilerAvailable : cowgolInAppAvailable).map(id => run(id,
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
+    if (compiledWasmDisplayFor('cowgol', device)) rows.push(run('cowgol-wasi-file', 'Cowgol · WASI console', 'artifact'));
+    return rows;
 };
 
 const retroRows = ({language, device, riscvHosted, remoteImages}) => {
