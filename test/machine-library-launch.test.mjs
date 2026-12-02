@@ -399,6 +399,43 @@ test('MikeOS downloads the reviewed disk and uses the original media when suppli
     await assert.rejects(loadLibraryFloppy(entry), /sha256 mismatch/);
 });
 
+test('Floppy Bird opens the pinned publisher floppy on the functional 386 with Controller video', async t => {
+    const item = libraryMedia.find(row => row.id === 'floppybird');
+    const {localFloppy} = item;
+    assert.equal(item.machine, 'i80386');
+    assert.equal(item.license, 'MIT');
+    const revision = '5c8f3d1fd6e5d8243240d49428bfad36ba95b909';
+    const link = new URL(localFloppy.file);
+    assert.equal(link.hostname, 'raw.githubusercontent.com');
+    assert.equal(link.pathname, `/icebreaker/floppybird/${revision}/build/iso/floppybird.img`);
+    assert.equal(libraryLicenseUrl(item), `https://github.com/icebreaker/floppybird/blob/${revision}/LICENSE`);
+    assert.equal(localFloppy.sha256, '5db1b469e25e9eda7b8c0f666d6b655bab083c85618a9453ee72f1201cca840f');
+    assert.match(localizedMedia(item, 'en').summary, /Space to start/);
+
+    const image = new Uint8Array(1474560);
+    image[510] = 0x55;
+    image[511] = 0xaa;
+    const fixture = {...item, localFloppy: {...localFloppy, sha256: await sha256Hex(image)}};
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        assert.equal(url, link.href);
+        return new Response(image);
+    });
+    for (const local of [undefined, new Blob([image])]) {
+        const {config, fetcher} = await loadLibraryFloppy(fixture, local);
+        const result = await runMachineConfig(config, {fetcher, dispatch (detail) {
+            assert.equal(detail.kind, 'i80386');
+            assert.equal(detail.machinePreset, 'freedos-vga');
+            assert.equal(detail.slotId, 'floppy');
+            assert.equal(detail.widgets[0].source, 'video');
+            assert.deepEqual(detail.bytes, image);
+        }});
+        assert.equal(result.mode, 'functional');
+    }
+    assert.equal(fetch.mock.callCount(), 1);
+    await assert.rejects(loadLibraryFloppy(item), /sha256 mismatch/);
+    await assert.rejects(loadLibraryFloppy(item, new Blob([image])), /checksum differs/);
+});
+
 test('MS-DOS 4.00 downloads the correct floppy and dispatches it for each machine', async t => {
     const cases = [
         {id: 'ms-dos-4.00', file: 'msdos40.img', kind: 'i8086', preset: 'PCXT8086', cylinders: 40, sectors: 9},
