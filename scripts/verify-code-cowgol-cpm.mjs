@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeInfo, selectCodeLanguage} from './lib-code-actions.mjs';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const url = process.argv[2];
 assert.ok(url, 'Pass the URL of the assembled Brickwright frontend');
 const browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH});
 const errors = [];
 
-async function runExample (machine, profileId, lesson, expected) {
+async function runExample (machine, profileId, lesson, expected, {verifyNavigation = false} = {}) {
     const page = await browser.newPage({viewport: {width: 1650, height: 1050}, locale: 'en-US', serviceWorkers: 'block'});
     page.setDefaultTimeout(45000);
     await page.addInitScript(() => localStorage.setItem('bw-starter-v1-complete', '1'));
@@ -37,6 +38,28 @@ async function runExample (machine, profileId, lesson, expected) {
         assert.equal(await machinePicker.inputValue(), machine);
         assert.equal(await profile.inputValue(), profileId);
         console.log(`${machine || 'Scratch stage'} · ${profileId} ran “${lesson}” and printed ${expected}.`);
+        if (verifyNavigation) {
+            const editor = page.locator('.cm-content');
+            const python = page.locator('[data-code-language-tab="python"][aria-pressed="true"]');
+            await selectCodeLanguage(page, '🐍 Py');
+            await python.waitFor();
+            await output.waitFor({state: 'detached'});
+            assert.equal(await machinePicker.inputValue(), machine);
+            assert.equal((await editor.innerText()).trim(), '');
+            const help = await openCodeInfo(page);
+            await help.getByText('Conversion report: Cowgol → Python', {exact: true}).waitFor();
+            await help.getByText(/integer quotient/i).waitFor();
+            await help.getByRole('button', {name: 'Close Code help'}).click();
+
+            await typeIntoEditor(page, 'print("Python draft")');
+            await selectCodeLanguage(page, '🐄 Cowgol');
+            await editor.getByText(/celsius.*9.*5.*32/).waitFor();
+            assert.equal(await profile.inputValue(), profileId);
+            await selectCodeLanguage(page, '🐍 Py');
+            await python.waitFor();
+            await editor.getByText(/Python draft/).waitFor();
+            console.log('After CP/M execution, a refused conversion still opens Python and preserves both drafts.');
+        }
     } finally {
         await page.close();
     }
@@ -44,7 +67,7 @@ async function runExample (machine, profileId, lesson, expected) {
 
 try {
     for (const [machine, id] of [['', 'bw-cowgol-in-app-z80-cpm'], ['z80', 'bw-cowgol-native-run']]) {
-        await runExample(machine, id, 'Convert Celsius to Fahrenheit', '14');
+        await runExample(machine, id, 'Convert Celsius to Fahrenheit', '14', {verifyNavigation: !machine});
     }
     for (const [machine, id] of [['', 'bw-cowgol-in-app-i8080-cpm'], ['z80', 'cowgol-cpm-8080']]) {
         await runExample(machine, id, 'Choose a response', 'below limit');

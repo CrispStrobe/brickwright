@@ -13,7 +13,7 @@ import test from 'node:test';
 import {packageCrispBasicCompiler} from '../scripts/package-crispbasic-compiler.mjs';
 import {prepareCompiledBasic} from '../overlay/scratch-gui/src/lib/crispbasic-compiler.js';
 import {balancedFrom} from './helpers/js-scope.mjs';
-import {selectCodeLanguage} from '../scripts/lib-code-actions.mjs';
+import {openCodeActions, selectCodeLanguage} from '../scripts/lib-code-actions.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const source = readFileSync(join(root, 'scripts/verify-crispbasic-production.mjs'), 'utf8');
@@ -40,7 +40,30 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     let authored = '', lang = 'pseudocode', device = '', profile = 'bbc', generated = '', status = '';
     let fileMenu = false, codeActionsMenu = false, pendingDownload;
     const window = {__brickwrightStore: {getState: () => ({scratchGui: {vm: {toJSON: () => project}}})}};
+    const compileBasic = async () => {
+        assert.equal(codeActionsMenu, true, 'the Code actions menu must open before Compile BASIC');
+        assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99');
+        codeActionsMenu = false;
+        events.push('click:Compile BASIC');
+        // The driver's simulated control boundary still executes the
+        // real adapter and exact locked compiler package.
+        const compiled = await prepareCompiledBasic({source: authored, device,
+            filename: 'editor.bas', baseURL: pathToFileURL(staged + '/').href});
+        generated = generatedOverride ?? compiled.c;
+        for (const name of Object.keys(manifest.files).filter(isCompilerAsset)) {
+            if (name === missingModule) { omittedModules.push(name); continue; }
+            const bytes = await readFile(join(staged, name));
+            const response = {url: () => `${origin}/workbench/static/crispbasic-compiler/${name}`,
+                ok: () => true, body: async () => name === corruptModule ? Buffer.concat([bytes, Buffer.from('\n')]) : bytes};
+            for (const callback of responses) callback(response);
+        }
+        lang = 'c'; status = 'C99 source is ready. The original BASIC is retained.';
+    };
     const page = {
+        locator(selector) {
+            assert.equal(selector, '[data-testid="bw-code-actions"]');
+            return {async waitFor(options) { assert.equal(options.state, 'attached'); }};
+        },
         on(name, callback) { assert.equal(name, 'response'); responses.push(callback); },
         getByTestId(id) {
             if (id === 'bw-device-select') return {
@@ -51,30 +74,28 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
                 async selectOption(value) { events.push(`profile:${value}`); profile = value; },
                 async inputValue() { return profile; }
             };
-            if (id === 'bw-code-actions-trigger') return {async click() {
-                assert.equal(lang, 'basic');
-                codeActionsMenu = !codeActionsMenu;
-                events.push(`menu:${codeActionsMenu ? 'open' : 'close'}`);
-            }};
-            if (id === 'bw-basic-compile-menu') return {async click() {
-                assert.equal(codeActionsMenu, true, 'the Code actions menu must open before Compile BASIC');
-                assert.equal(lang, 'basic'); assert.equal(profile, 'bbc-c99');
-                codeActionsMenu = false;
-                events.push('click:Compile BASIC');
-                // The driver's simulated control boundary still executes the
-                // real adapter and exact locked compiler package.
-                const compiled = await prepareCompiledBasic({source: authored, device,
-                    filename: 'editor.bas', baseURL: pathToFileURL(staged + '/').href});
-                generated = generatedOverride ?? compiled.c;
-                for (const name of Object.keys(manifest.files).filter(isCompilerAsset)) {
-                    if (name === missingModule) { omittedModules.push(name); continue; }
-                    const bytes = await readFile(join(staged, name));
-                    const response = {url: () => `${origin}/workbench/static/crispbasic-compiler/${name}`,
-                        ok: () => true, body: async () => name === corruptModule ? Buffer.concat([bytes, Buffer.from('\n')]) : bytes};
-                    for (const callback of responses) callback(response);
+            if (id === 'bw-code-actions-trigger') return {
+                async count() { return 1; },
+                async getAttribute(name) {
+                    assert.equal(name, 'aria-expanded');
+                    return String(codeActionsMenu);
+                },
+                async click() {
+                    assert.equal(lang, 'basic');
+                    codeActionsMenu = !codeActionsMenu;
+                    events.push(`menu:${codeActionsMenu ? 'open' : 'close'}`);
                 }
-                lang = 'c'; status = 'C99 source is ready. The original BASIC is retained.';
-            }};
+            };
+            if (id === 'bw-code-actions-menu') return {
+                async waitFor(options) {
+                    assert.equal(options.state, 'visible');
+                    assert.equal(codeActionsMenu, true);
+                },
+                getByTestId(control) {
+                    assert.equal(control, 'bw-basic-compile-menu');
+                    return {click: compileBasic};
+                }
+            };
             if (id === 'bw-crispbasic-diagnostic') return {async count() { return 0; }};
             if (id === 'bw-lang-row') return {
                 async waitFor() {},
@@ -109,15 +130,24 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
         async evaluate(callback) { return new Function('window', `return (${callback.toString()})();`)(window); },
         async screenshot({path, fullPage}) { assert.equal(fullPage, true); assert.ok(path.endsWith('compiled-basic-retained.png')); }
     };
-    const codeTab = async (_page, options) => { assert.equal(_page, page); assert.deepEqual(options, {basic: false}); };
-    const openCodeFile = async (_page, name, text) => {
-        assert.equal(_page, page); assert.equal(name, 'compile-basic.bas'); authored = text; lang = 'basic';
+    const codeTab = async (_page, options) => {
+        assert.equal(_page, page);
+        assert.equal(options, undefined);
+        lang = 'basic';
+    };
+    const editSource = async (_page, text) => {
+        assert.equal(_page, page);
+        assert.equal(lang, 'basic');
+        assert.equal(device, 'arduino-uno');
+        assert.match(text, /^REM original BASIC stays editable/m);
+        events.push('edit:BASIC');
+        authored = text;
     };
     const waitForCodeStatus = async (_page, expected) => {
         assert.equal(_page, page); assert.match(status, expected, 'the public Compile BASIC click must complete first');
     };
     const bindings = {assert, createHash, readFile, resolve, pathToFileURL, root, build, artifacts, origin,
-        codeTab, openCodeFile, selectCodeLanguage, waitForCodeStatus};
+        codeTab, editSource, openCodeActions, selectCodeLanguage, waitForCodeStatus};
     const run = new Function(...Object.keys(bindings), `${script}\nreturn compileBasicInEditor;`)(...Object.values(bindings));
     return {run: () => run(page, evidence, record), events, omittedModules, record, manifest};
 }
@@ -131,7 +161,7 @@ test('Compile BASIC is the mandatory fifteenth complete-editor production scenar
 test('the public compiler proof checks all loaded locked bytes, complete C download and retained BASIC', async t => {
     const f = await fixture(t);
     await f.run();
-    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'menu:open',
+    assert.deepEqual(f.events, ['device:arduino-uno', 'profile:bbc-c99', 'edit:BASIC', 'menu:open',
         'click:Compile BASIC', 'save:.c', 'tab:BASIC', 'save:.bas']);
     assert.equal(f.record.compiler.commit, f.manifest.source.commit);
     assert.deepEqual(f.record.compiler.modules.map(entry => entry.path).sort(),
@@ -141,7 +171,7 @@ test('the public compiler proof checks all loaded locked bytes, complete C downl
 });
 
 test('the production proof refuses an omitted public compiler click', async t => {
-    const needle = "    await page.getByTestId('bw-basic-compile-menu').click();\n";
+    const needle = "    await page.getByTestId('bw-code-actions-menu').getByTestId('bw-basic-compile-menu').click();\n";
     assert.equal(method.split(needle).length, 2);
     const f = await fixture(t, {script: method.replace(needle, '')});
     await assert.rejects(f.run(), /public Compile BASIC click must complete first/);
@@ -149,8 +179,8 @@ test('the production proof refuses an omitted public compiler click', async t =>
 
 for (const name of ['omitted', 'late']) {
     test(`the production proof refuses an ${name === 'omitted' ? 'omitted' : 'out-of-order'} Code actions menu click`, async t => {
-        const open = "    await page.getByTestId('bw-code-actions-trigger').click();\n";
-        const compile = "    await page.getByTestId('bw-basic-compile-menu').click();\n";
+        const open = "    await openCodeActions(page);\n";
+        const compile = "    await page.getByTestId('bw-code-actions-menu').getByTestId('bw-basic-compile-menu').click();\n";
         assert.equal(method.split(open + compile).length, 2);
         const f = await fixture(t, {script: method.replace(open + compile,
             name === 'omitted' ? compile : compile + open)});
