@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The canonical JSON supplies both browser ESM entries and its tracked mirror.
+import {existsSync, realpathSync} from 'node:fs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -52,7 +53,8 @@ export async function syncInventoryModules ({root = DEFAULT_ROOT, check = false}
     return {checked: outputs.length, updated: check ? [] : stale.map(([name]) => name)};
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const entry = process.argv[1];
+if (entry && existsSync(entry) && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) {
     const args = process.argv.slice(2);
     if (args.some(arg => arg !== '--check')) {
         throw new Error('Usage: generate-runtime-package-inventory.mjs [--check]');
