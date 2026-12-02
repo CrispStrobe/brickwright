@@ -932,6 +932,13 @@ const CENSUS = [
         why: 'The test asserts the pinned download URL through a fetch mock.'
     },
     {
+        file: 'test/machine-library-launch.test.mjs',
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${item.revision}/projects/cpm-software/',
+        class: 'source-link',
+        why: 'The test checks the pinned CP/M Workbench URLs and replies with mock manifest and disk contents.'
+    },
+    {
         file: 'scripts/verify-machine-video-boot.mjs',
         kind: 'raw',
         text: 'raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/*/projects/elks/fd1440-fat.img',
