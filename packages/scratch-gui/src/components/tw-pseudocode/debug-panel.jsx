@@ -409,10 +409,11 @@ class DebugPanel extends React.Component {
         const {launchControl} = e.detail || {};
         const worksheet = kind === 'eater6502' && e.detail?.taliRecovery;
         // The boot runner releases its launch-control reference at attachment.
-        const worksheetSignal = worksheet ? launchControl?.signal : null;
-        const worksheetOwner = worksheet ? launchControl?.isCurrent : null;
-        const ownsLaunch = () => !launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
-            (!launchControl.isCurrent || launchControl.isCurrent()));
+        const worksheetSignal = worksheet ? e.detail.taliRecoverySignal || launchControl?.signal : null;
+        const worksheetOwner = worksheet ? e.detail.taliRecoveryIsCurrent || launchControl?.isCurrent : null;
+        const ownsLaunch = () => !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) &&
+            (!launchControl || (!launchControl.cancelled && !launchControl.signal?.aborted &&
+                (!launchControl.isCurrent || launchControl.isCurrent())));
         const cancelLaunch = () => {
             e.detail?.bootCompletion?.cancel?.();
             return false;
@@ -650,8 +651,7 @@ class DebugPanel extends React.Component {
             window.bwPlayMachineAudio({audioFn: () => runner.audio()});
         }
         if (worksheet) {
-            const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner &&
-                !worksheetSignal?.aborted && (!worksheetOwner || worksheetOwner()) && ownsLaunch();
+            const isCurrent = () => this._lastMediaDetail === e.detail && this._runnerPromise === owner && ownsLaunch();
             if (!await runTaliRecovery(runner, worksheet, isCurrent)) return discardLaunch();
         }
         return true;

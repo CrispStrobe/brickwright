@@ -73,6 +73,7 @@ const T = {
         circuitExamples: 'Circuit examples', runOnCircuit: 'Run on circuit',
         runTaliRecovery: 'Run recovery worksheet',
         editTaliRecovery: 'Edit worksheet in Code',
+        runTaliRecoveryWired: 'Run worksheet on circuit',
         local386: 'Local 386 media',
         localDos: 'Boot a local DOSBox HDD',
         localDosInfo: 'Select a raw hard-disk image. An optional DOSBox configuration supplies the 386 CPU and disk geometry. Its imgmount filename must match the image.',
@@ -142,6 +143,7 @@ const T = {
         circuitExamples: 'Schaltungsbeispiele', runOnCircuit: 'Auf Schaltung starten',
         runTaliRecovery: 'Übungsblatt starten',
         editTaliRecovery: 'Übungsblatt in Code bearbeiten',
+        runTaliRecoveryWired: 'Übungsblatt auf Schaltung starten',
         local386: 'Lokale 386-Medien',
         localDos: 'Lokales DOSBox-Festplattenabbild starten',
         localDosInfo: 'Wähle ein Rohabbild der Festplatte. Eine optionale DOSBox-Konfiguration legt die 386-CPU und die Geometrie fest. Der Dateiname im imgmount-Befehl muss zum Abbild passen.',
@@ -553,7 +555,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
         const circuitFirmware = await loadFirmware(signal);
         signal.throwIfAborted();
-        return onOpenExample(example, false, {circuitFirmware});
+        return onOpenExample(example, false, {circuitFirmware,
+            ...(circuitFirmware.taliRecovery && {isCurrent: () => !signal.aborted})});
     });
     const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
         const ref = lesson.config.slots.rom;
@@ -561,12 +564,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         return {slotId: 'rom', kind: lesson.config.machine, bytes,
             name: ref.url.split('/').pop(), machineView: 'controller'};
     });
-    const runWiredMedia = item => launchWired(item.id, item.wiredExample, async signal => {
-        const config = await openLibraryMedia(item, {signal});
+    const runWiredMedia = (item, worksheet = false) => launchWired(item.id, item.wiredExample, async signal => {
+        const [config, taliRecovery] = await Promise.all([
+            openLibraryMedia(item, {signal}), worksheet && readTaliRecovery(item, signal)
+        ]);
         const {bootMedia, machineConfig, widgets} = await activateConfig(config, {signal});
         return {
             slotId: bootMedia.slot, kind: config.machine, bytes: bootMedia.bytes, name: bootMedia.name,
-            machineView: 'controller', widgets, circuitVideo6502: machineConfig
+            machineView: 'controller', widgets, circuitVideo6502: machineConfig,
+            ...(worksheet && {taliRecovery, taliRecoverySignal: signal})
         };
     });
     const dup = async id => { try { await store.duplicate(id); setStatus(t('duped')); await refresh(); } catch (e) { setStatus(e.message); } };
@@ -1038,6 +1044,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
                                                         data-testid="bw-mm-media-wired"
                                                         onClick={() => runWiredMedia(item)}>{t('runOnCircuit')}</button>}
+                                                {group.path !== 'functional' && canOpenExample && item.wiredExample && item.taliRecovery &&
+                                                    <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}
+                                                        data-testid="bw-mm-tali-recovery-wired"
+                                                        onClick={() => runWiredMedia(item, true)}>{t('runTaliRecoveryWired')}</button>}
                                             </>}>
                                             {!autoGuest && fileInputs}
                                         </MachineEntry>;
