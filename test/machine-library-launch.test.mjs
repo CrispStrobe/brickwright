@@ -137,13 +137,15 @@ test('Zmiy requires the XT FreeDOS boot image and the local game archive', async
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(1228800)])), /720k/);
 });
 
-test('Sudoku86 uses the AT floppy and links to the original game and PS/2 driver source', async () => {
+test('Sudoku86 supports a local AT floppy, game and PS/2 mouse driver', async () => {
     const item = libraryMedia.find(item => item.id === 'sudoku86');
     assert.equal(item.machine, 'i80386');
     assert.equal(item.license, 'BSD-2-Clause');
     assert.match(item.guestPackage.url, /v1[.]0[.]3/);
     assert.equal(item.supportSource.title, 'CuteMouse');
-    assert.ok(!item.guestPackage.localOnly);
+    assert.equal(item.guestPackage.localOnly, true);
+    assert.equal(item.guestFile.required, true);
+    assert.equal(item.guestFile.optionalWithDownloads, true);
     await assert.rejects(item.freedosGuest(new Blob([new Uint8Array(720 * 1024)])), /120m/);
 });
 

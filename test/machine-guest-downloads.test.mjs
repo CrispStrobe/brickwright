@@ -118,6 +118,27 @@ test('offline MicroWeb and Zmiy use the correct floppy and pinned archives on de
     }
 });
 
+test('Sudoku86 downloads the pinned FreeDOS repack and honors all three local inputs', async () => {
+    const profile = 'sudoku86';
+    assert.equal(canDownloadGuest(profile), true);
+    assert.equal(canDownloadGuestOnWeb(profile), false);
+    assert.match(new URL(artifacts.sudoku86.url).pathname, /repositories\/1\.4\/games\/sudoku86\.zip$/);
+    const [boot, game, mouse] = ['boot', 'game', 'mouse'].map(name => new Blob([name]));
+    const allLocal = [boot, game, mouse];
+    assert.deepEqual(await resolveGuestDownloads(profile, allLocal, {artifacts, invoke: assert.fail}), allLocal);
+    assert.deepEqual(await resolveGuestDownloads(profile, [null, game, mouse], {web: true, invoke: assert.fail}),
+        [null, game, mouse]);
+    for (const [expected, overrides] of [
+        ['freedos1200', [null, game, mouse]], ['sudoku86', [boot, null, mouse]], ['cutemouse', [boot, game]]
+    ]) {
+        await assert.rejects(resolveGuestDownloads(profile, overrides, {artifacts, invoke (command, args) {
+            assert.equal(command, 'download_machine_media');
+            assert.deepEqual(args, {artifactId: expected});
+            return new Uint8Array(artifacts[expected].size);
+        }}), new RegExp(`Download checksum differs for ${expected}`));
+    }
+});
+
 test('applications which already fetch publisher media need only the hosted boot floppy', async t => {
     const local = new Blob(['boot override']);
     const fetch = t.mock.method(globalThis, 'fetch', async url => {
