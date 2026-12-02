@@ -7,9 +7,50 @@ import {join} from 'node:path';
 import {CompileError, compileSource} from '../src/compiler/index.mjs';
 import {listCompilerTargets} from '../src/compiler-targets.mjs';
 import {workspace} from './compiler-regression-helpers.mjs';
-import {onErrorRestoreCases, onErrorScopeCases} from './compiler-on-error-cases.mjs';
+import {onErrorCases, onErrorRestoreCases, onErrorScopeCases} from './compiler-on-error-cases.mjs';
+import {errorLineCases} from './compiler-error-line-cases.mjs';
 
 const smoke = '10 ON ERROR PRINT ERR;" ";REPORT$ : END\n20 ERROR 100, "ok"\n';
+
+test('continued caught errors preserve all C99 target and compact refusal boundaries', () => {
+    const source = onErrorCases[0].source;
+    for (const target of listCompilerTargets()) {
+        if (target.numericProfile === 'portable-integer') {
+            assert.throws(() => compileSource(source, {target: target.id, filename: 'continued-error.bas'}), error =>
+                error instanceof CompileError && error.code === 'target-profile' && error.line === 1);
+        } else {
+            const result = compileSource(source, {target: target.id});
+            assert.equal(result.metadata.target, target.id);
+            assert.deepEqual(result.sourceMap, {10: 1, 20: 2, 70: 4, 80: 5, 90: 6});
+        }
+    }
+});
+
+for (const numericProfile of ['native-bbcsdl', 'binary64']) {
+    test(`caught continuation and DATA source locations execute under UBSan: ${numericProfile}`, async t => {
+        const names = new Set(['div-lookahead-record', 'exponent-before-lookahead',
+            'callee-error-record', 'mid-type-before-later-side-effect',
+            'read-numeric-data-type', 'read-exhaustion-restores', 'read-success-second-target',
+            'array-initializer-comma-before-continuation', 'array-initializer-comma-after-continuation']);
+        const fixtures = [onErrorCases[0], ...errorLineCases.filter(fixture =>
+            names.has(fixture.name.split(': ')[1]))];
+        assert.equal(fixtures.length, names.size + 1);
+        for (const fixture of fixtures) {
+            const dir = await workspace(t), file = join(dir, 'locations.c'), bin = join(dir, 'locations');
+            await writeFile(file, compileSource(fixture.source, {numericProfile}).c);
+            const built = spawnSync(process.env.CRISP_BASIC_C99_CC || 'gcc',
+                ['-std=c99', '-pedantic-errors', '-O1', '-fsanitize=undefined', '-fno-sanitize-recover=all',
+                    file, '-lm', '-o', bin], {encoding: 'utf8', timeout: 30000});
+            assert.ifError(built.error);
+            assert.equal(built.status, 0, built.stderr);
+            const run = spawnSync(bin, [], {timeout: 5000});
+            assert.ifError(run.error);
+            assert.equal(run.status, 0, fixture.name + ': ' + run.stderr.toString());
+            assert.equal(run.stdout.toString('latin1'), fixture.output, fixture.name);
+            assert.equal(run.stderr.length, 0, run.stderr.toString());
+        }
+    });
+}
 
 test('ON ERROR emits on all 21 C99 targets and explicitly refuses all 13 compact targets', () => {
     for (const target of listCompilerTargets()) {

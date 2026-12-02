@@ -3,8 +3,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {build, execute, workspace} from './compiler-regression-helpers.mjs';
+import {errorLineCases} from './compiler-error-line-cases.mjs';
 
 export const onErrorCases = [
+    {
+        // Exact counterexample preserved by the independent #64 review,
+        // including its blank physical record and distinct BASIC numbers.
+        name: 'continued DIV preserves the exact debugger-review ERL counterexample',
+        source: '10 ON ERROR GOTO 80\n20 x%=1 DIV\\\n\n70 \\0\n80 PRINT ;ERR;":";ERL\n90 END\n',
+        output: '18:70\r\n'
+    },
     {
         name: 'global ON ERROR captures ERR, ERL, REPORT$, and REPORT for division by zero',
         source: [
@@ -631,15 +639,17 @@ export const onErrorUncaughtCases = [
     }
 ];
 
-export function registerCompilerOnError({name, createSession, numericProfile = 'native-bbcsdl'}) {
-    for (const fixture of [...onErrorCases, ...onErrorScopeCases]) {
+export function registerCompilerOnError({name, createSession, numericProfile = 'native-bbcsdl', armv7Native = false}) {
+    for (const fixture of [...onErrorCases, ...onErrorScopeCases, ...errorLineCases]) {
         test(`compiler ON ERROR / BBCSDL ${name}: ${fixture.name}`, async t => {
             const session = createSession();
             t.after(() => session.dispose());
             const reference = await session.run(fixture.source, {filename: 'on-error.bas'});
             assert.equal(reference.status, 'completed', JSON.stringify(reference));
-            if (fixture.output !== undefined)
-                assert.deepEqual(Buffer.from(reference.output), Buffer.from(fixture.output));
+            const expected = armv7Native && fixture.nativeArmv7Output !== undefined
+                ? fixture.nativeArmv7Output : fixture.output;
+            if (expected !== undefined)
+                assert.deepEqual(Buffer.from(reference.output), Buffer.from(expected));
             const compiled = await execute(await build(await workspace(t), fixture.source, [], numericProfile));
             assert.equal(compiled.status, 0, compiled.stderr.toString());
             assert.deepEqual(compiled.stdout, Buffer.from(reference.output));
