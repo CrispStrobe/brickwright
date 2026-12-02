@@ -8352,7 +8352,7 @@ ${document.code}` : document.code;
 
     compiledWasmDisplay () {
         const language = this.state.lang;
-        return compiledWasmDisplayFor(language, this.codeDevice(), language === 'basic' ? this.selectedBasicProfile() : null);
+        return compiledWasmDisplayFor(language, this.codeDevice(), language === 'basic' ? this.selectedBasicProfile()?.id : null);
     }
 
     pickCompiledWasmApplication = () => {
