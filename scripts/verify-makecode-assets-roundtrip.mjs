@@ -4,6 +4,7 @@
  * Uses real file import, asset controls and Save; editor/VM state is observed only.
  */
 import assert from 'node:assert/strict';
+import {waitForArcadeImport, waitForBlocksLoaded} from './lib-code-actions.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -96,11 +97,11 @@ try {
         if (process.env.BW_EXPECT_GUI_BUNDLE) assert.ok(report.brickwrightScripts.some(src => src.endsWith(process.env.BW_EXPECT_GUI_BUNDLE)));
         await bw.getByRole('tab', {name: 'Code', exact: true}).click();
         await bw.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(edited.file);
-        await bw.getByText(/Imported the Arcade game.*original-assets-edited-download/).first().waitFor({state: 'visible'});
+        await waitForArcadeImport(bw, /Imported the Arcade game.*original-assets-edited-download/);
         const stage = await bw.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id);
         await bw.getByRole('button', {name: /To blocks/}).first().click();
         await bw.waitForFunction(id => window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage()?.id && window.__brickwrightStore.getState().scratchGui.vm.runtime.getTargetForStage().id !== id, stage);
-        await bw.getByText('Blocks loaded.', {exact: true}).waitFor({state: 'visible'});
+        await waitForBlocksLoaded(bw);
         const installed = await bw.evaluate(() => [...window.__brickwrightStore.getState().scratchGui.vm.runtime.bwArcadeAnimationResources.values()]
             .map(row => ({id: row.id, name: row.name, interval: row.frames[0].durationMs, pixels: Array.from(row.frames[0].pixels)})));
         const returned = installed.find(row => row.name === 'Native Edited');assert.ok(returned);

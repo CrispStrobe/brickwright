@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {openCodeDebugger} from './lib-code-actions.mjs';
 import {chromium} from 'playwright';
 
 const url = process.argv[2];
@@ -18,7 +19,7 @@ try {
             });
             await page.goto(url, {waitUntil: 'domcontentloaded'});
             await page.getByRole('tab', {name: 'Code', exact: true}).click();
-            await page.getByTestId('bw-open-circuit-debugger').click();
+            await openCodeDebugger(page);
             const panel = page.locator('[data-debug-panel]:visible');
             await panel.locator('[data-debug-target-controls] select:not(#bw-debug-speed)').first().selectOption(kind);
             await panel.locator('[data-debug-run]').click();

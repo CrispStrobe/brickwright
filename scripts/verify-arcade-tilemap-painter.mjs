@@ -22,7 +22,7 @@ import {extname, join, normalize, resolve, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {createHash} from 'node:crypto';
-import {openCodeActions} from './lib-code-actions.mjs';
+import {openCodeActions, waitForArcadeImport} from './lib-code-actions.mjs';
 import {observeTilemapInstallations} from './lib/arcade-tilemap-installations.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -422,8 +422,7 @@ try {
     // maps as a multiset because export/import intentionally regenerates IDs.
     await openCodeActions(page);
     await page.getByTestId('bw-open-file').locator('input[type=file]').setInputFiles(mkcdPath);
-    await page.getByText(/Imported the Arcade game.*painted-levels\.mkcd/).first()
-        .waitFor({state: 'visible', timeout: 60000});
+    await waitForArcadeImport(page, /Imported the Arcade game.*painted-levels\.mkcd/, {timeout: 60000});
     await page.getByRole('button', {name: /To blocks|Zu Blöcken/i}).first().click();
     const reimported = await waitFor(readLevels, refs => refs.length === beforeReload.length, 60000);
     check('MakeCode file reimport preserves every saved level including wall and art edits',

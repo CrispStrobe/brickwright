@@ -16,6 +16,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {dirname, extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {selectRightPaneView} from './lib/right-pane-view.mjs';
 import {selectCodeLanguage} from './lib-code-actions.mjs';
 import {isHostedCompilerRequest} from './lib/offline-compiler-policy.mjs';
 
@@ -253,12 +254,7 @@ try {
     null, {timeout: 5000, polling: 'raf'});
     record('closing 8255 PC0 makes the program drive PA0..PA3 high', true);
 
-    const rightPane = page.getByTestId('bw-right-pane-view');
-    const showRightPane = async label => {
-        if (await rightPane.isVisible()) await rightPane.selectOption({label});
-        else await page.getByRole('button', {name: label, exact: true}).click();
-    };
-    await showRightPane('Debugger');
+    await selectRightPaneView(page, 'Debugger');
     const debuggerPC0 = page.locator('[data-testid^="bw-switch-"][data-testid$="-c-0"]:visible');
     await debuggerPC0.waitFor();
     record('Debugger reads the PC0 switch closed in Controller',
@@ -266,7 +262,7 @@ try {
     record('Debugger disables switches on the programmed 8255 output port',
         await page.locator('[data-testid^="bw-switch-"][data-testid$="-a-0"]:visible').isDisabled());
     await debuggerPC0.click();
-    await showRightPane('Controller');
+    await selectRightPaneView(page, 'Controller');
     await surface.selectOption('widgets');
     await pc0.waitFor();
     record('Controller reads the PC0 switch opened in Debugger',
