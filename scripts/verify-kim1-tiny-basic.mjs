@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {typeIntoEditor} from './lib/type-into-editor.mjs';
 
 const [url] = process.argv.slice(2);
 assert.ok(url, 'Pass the production app URL.');
@@ -53,6 +54,18 @@ try {
     await command('RUN', /TOTAL49[\r\n]+>\s*$/);
     await page.getByTitle('Stop', {exact: true}).click();
     await terminal.waitFor({state: 'hidden'});
+    await page.getByTestId('bw-file-menu-trigger').click();
+    await page.getByRole('menuitem', {name: 'Machines…', exact: true}).click();
+    await dialog.getByRole('searchbox', {name: 'Search firmware'}).fill('Tiny BASIC for KIM-1');
+    await row.getByRole('button', {name: 'Edit Total in Code', exact: true}).click();
+    await dialog.waitFor({state: 'hidden'});
+    await typeIntoEditor(page, '10 LET A=7\n20 PRINT "TOTAL";A*7\n30 END\n');
+    await page.getByTestId('bw-basic-run').click();
+    await output.filter({hasText: /TOTAL49[\r\n]+>\s*$/}).waitFor();
+    await typeIntoEditor(page, '10 INPUT A\n20 PRINT "TOTAL";A*7\n30 END\n');
+    await page.getByTitle('Go', {exact: true}).click();
+    await output.filter({hasText: /[\r\n][?]\s*$/}).waitFor();
+    await command('8', /TOTAL56[\r\n]+>\s*$/);
     assert.deepEqual(errors, []);
     console.log('Tiny BASIC downloaded directly, ran arithmetic, handled numeric INPUT, ran and edited the Total example, and stopped.');
 } finally {

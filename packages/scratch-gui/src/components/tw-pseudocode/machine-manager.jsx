@@ -33,7 +33,7 @@ import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activat
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, openLibraryXv6, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, openLibraryXv6, readKim1LibraryTape, readKim1TinyBasicSample, readLibraryCode, readMediaManifest
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -232,7 +232,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onOpenKim1BasicCode, onRunAceKim}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -1014,6 +1014,21 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                         data-testid="bw-mm-kim1-tiny-basic-sample"
                                                         onClick={() => launchWithMedia(item.id, signal => runKim1Basic(item, signal, true))}>
                                                         {kim('tinyBasicRunSample')}
+                                                    </button>}
+                                                {item.kim1BasicSample && onOpenKim1BasicCode &&
+                                                    <button type="button" style={btn} disabled={launching !== null}
+                                                        data-testid="bw-mm-kim1-tiny-basic-edit"
+                                                        onClick={() => launchWithMedia(item.id, async signal => {
+                                                            const text = await readKim1TinyBasicSample(item, signal);
+                                                            signal.throwIfAborted();
+                                                            onOpenKim1BasicCode({
+                                                                title: item.title,
+                                                                text,
+                                                                rebuild: (source, runSignal) =>
+                                                                    createLibraryKim1TinyBasic(item, locale, runSignal, {source})
+                                                            });
+                                                        })}>
+                                                        {kim('tinyBasicEditSample')}
                                                     </button>}
                                                 {group.path !== 'functional' && canOpenExample && item.wiredExample &&
                                                     <button type="button" style={btn} disabled={launching !== null || lessonBusy !== null}

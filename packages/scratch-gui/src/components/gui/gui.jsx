@@ -1115,6 +1115,25 @@ const GUIComponent = props => {
                     return started;
                 }}
                 onRunKim1Tty={startKim1Terminal}
+                onOpenKim1BasicCode={({title, text, rebuild}) => {
+                    const program = {
+                        language: 'basic', machine: 'kim1', title, text, rebuild,
+                        basicProfile: {id: 'kim1-tiny-basic', device: 'kim1', dialect: 'tiny-basic', standalone: true},
+                        run: async (source, {signal, isCurrent, publishTerminal}) => {
+                            const session = await rebuild(source, signal);
+                            if (!isCurrent()) {
+                                session.dispose();
+                                return;
+                            }
+                            publishTerminal(() => startKim1Terminal(session));
+                            session.send('RUN');
+                        }
+                    };
+                    delete vm.runtime.bwLibraryMachineSelection;
+                    vm.runtime.bwLibraryCode = program;
+                    window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
+                    props.onActivateTab(CODE_TAB_INDEX);
+                }}
                 onOpenKim1Code={loadMedia => {
                     const program = {
                         language: 'asm', machine: 'kim1', compilerTarget: 'kim1-cpm65',

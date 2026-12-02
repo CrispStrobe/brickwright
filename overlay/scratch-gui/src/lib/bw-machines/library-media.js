@@ -544,17 +544,21 @@ export function parseKim1TinyBasicListing (text, locale = 'en') {
     return lines;
 }
 
-export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {runSample = false} = {}) {
+export async function readKim1TinyBasicSample (item, signal) {
+    const {file, revision, sha256} = item.kim1BasicSample;
+    const url = new URL(file, mediaDirectory({...item, revision})).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return new TextDecoder().decode(bytes);
+}
+
+export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {runSample = false, source} = {}) {
     signal?.throwIfAborted();
     const {file, sha256, size} = item.kim1Basic;
     const url = new URL(file, mediaDirectory(item)).href;
-    const sample = runSample && item.kim1BasicSample;
     const [{bytes}, listing] = await Promise.all([
         defaultImageFetcher({url, sha256}, {signal}),
-        sample && defaultImageFetcher({
-            url: new URL(sample.file, mediaDirectory({...item, revision: sample.revision})).href,
-            sha256: sample.sha256
-        }, {signal})
+        runSample ? readKim1TinyBasicSample(item, signal) : source
     ]);
     signal?.throwIfAborted();
     if (bytes.length !== size) throw new Error('Tiny BASIC image has an unexpected size.');
@@ -621,9 +625,8 @@ export async function createLibraryKim1TinyBasic (item, locale = 'en', signal, {
             throw error;
         }
     };
-    if (!listing) return newSession();
-    const lines = parseKim1TinyBasicListing(new TextDecoder().decode(listing.bytes), locale);
-    return prepareListing(lines, signal, true);
+    if (listing === undefined) return newSession();
+    return prepareListing(parseKim1TinyBasicListing(listing, locale), signal, runSample);
 }
 
 export async function readKim1LibraryTape (item, {signal} = {}) {
