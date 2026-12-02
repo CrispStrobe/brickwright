@@ -29,7 +29,7 @@ import {kim1T} from './kim1-l10n.js';
 import downloadBlob from '../download-blob.js';
 import {aceKimMedia} from './ace-kim-library.js';
 import {makeT} from '../bw-i18n.js';
-import {activateConfig, defaultImageFetcher} from './activate.js';
+import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
 import {fromMediaManifest} from './importers.js';
 import {validateMachineConfig} from './machine-config.js';
 import {readLibraryFloppy} from './local-floppy.js';
@@ -37,7 +37,7 @@ import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
     en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
-        edrDos: 'Use the Controller screen to enter VER, DIR or TYPE at the A drive prompt.',
+        edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
         mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
         mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
@@ -58,7 +58,7 @@ const mediaInfo = makeT({
         smallC: 'Build C with the guest compiler, assembler and linker. Edit the sample in C and run it again. Output appears in Controller.',
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
-        edrDos: 'Am Prompt von Laufwerk A im Controller VER, DIR oder TYPE eingeben.',
+        edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
         mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
         mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
@@ -145,6 +145,12 @@ const edrDos = {
         file: 'edrdos_20260309_image.zip', hostedArchive: true,
         nativeArtifact: 'edrdos20260309', cylinders: 80, sectors: 18,
         sha256: '24112f637f9a588795d194e2c3b9aa66116781e6a9601d9ff2c0dc7a715631ce',
+        async verifySaved (bytes) {
+            const bootSectorHash = 'c6d0320adaad9dded557d9d534a4d0a4d9759bdf50f2618cacd646259b7eefa0';
+            if (await sha256Hex(bytes.subarray(0, 512)) !== bootSectorHash) {
+                throw new Error('Choose a saved EDR-DOS 20260309 floppy. The boot sector differs.');
+            }
+        },
         archive: {size: 112706, sha256: '9476b59dc44c2418257f085211eb2b714b9dd74dc100dad6473952dd69d338fd',
             member: 'edrdos.img'}
     }
