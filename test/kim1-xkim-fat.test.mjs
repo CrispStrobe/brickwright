@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {sha256Hex} from '../overlay/scratch-gui/src/lib/bw-machines/activate.js';
 import {prepareElksBasic} from '../overlay/scratch-gui/src/lib/bw-machines/elks-basic.js';
 import {elksDesmetCode} from '../overlay/scratch-gui/src/lib/bw-machines/elks-desmet-c.js';
 import {gwBasicCode} from '../overlay/scratch-gui/src/lib/bw-machines/gwbasic-dos.js';
-import {pcXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
+import {pcXtFloppy, readLibraryFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
 import {readXkimMedia} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim.js';
 
@@ -292,4 +293,40 @@ test('DeSmet C stages current Code source on a new XT floppy and preserves guest
     assert.throws(() => code.rebuild('int never;', cancelled.signal), {name: 'AbortError'});
     const missing = pcXtFloppy({title: 'DeSmet C on ELKS', bytes, cylinders: 80, sectors: 18});
     assert.throws(() => elksDesmetCode(missing), /missing DEMO.C/);
+});
+
+test('saved-media validation only applies to an opted-in raw floppy and uses the caller signal', async () => {
+    const original = new Uint8Array(1440 * 1024);
+    const changed = original.slice();
+    changed[0] = 7;
+    const controller = new AbortController();
+    const seen = [];
+    const item = {title: 'Work disk', machine: 'i8086', localFloppy: {
+        name: 'work floppy', cylinders: 80, sectors: 18, sha256: await sha256Hex(original)
+    }};
+    const program = {...item, localFloppy: {...item.localFloppy, verifySaved (bytes, signal) {
+        seen.push([bytes[0], signal]);
+        if (bytes[0] !== 7) throw new Error('Rejected saved disk');
+    }}};
+    await readLibraryFloppy(new Blob([original]), program, controller.signal);
+    await assert.rejects(readLibraryFloppy(new Blob([changed]), item), /checksum differs/);
+    await assert.rejects(readLibraryFloppy(new Blob([changed.slice(1)]), program), /1440 KiB/);
+    const accepted = await readLibraryFloppy(new Blob([changed]), program, controller.signal);
+    assert.deepEqual(seen, [[7, controller.signal]]);
+    assert.deepEqual(accepted.fetcher(accepted.config.slots.floppy).bytes, changed);
+
+    const {default: JSZip} = await import('jszip');
+    const zip = new JSZip();
+    zip.file('boot.img', changed);
+    const archive = await zip.generateAsync({type: 'uint8array', compression: 'DEFLATE'});
+    const archived = {...program, localFloppy: {...program.localFloppy,
+        archive: {size: archive.length, sha256: await sha256Hex(archive), member: 'boot.img'}}};
+    await assert.rejects(readLibraryFloppy(new Blob([archive]), archived), /checksum differs/);
+    assert.equal(seen.length, 1);
+
+    changed[0] = 9;
+    await assert.rejects(readLibraryFloppy(new Blob([changed]), program), /Rejected saved disk/);
+    controller.abort();
+    await assert.rejects(readLibraryFloppy(new Blob([changed]), program, controller.signal), {name: 'AbortError'});
+    assert.equal(seen.length, 2);
 });
