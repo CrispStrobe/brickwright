@@ -2964,3 +2964,19 @@ The compact integer console uses ACK's
 The source revision and build hashes are recorded in
 `overlay/scratch-gui/static/ack-emvm/manifest.json`. The same directory includes
 the ACK copyright and license in `ACK-Copyright.txt`.
+
+### Generic 8052 UART bench
+
+The Code console uses the [emu8051-stc fork](https://github.com/CrispStrobe/emu8051-stc)
+with the 32 KiB XDATA configuration patch in `scripts/patches/emu8052-console.patch`.
+Its source revision, build hashes, and MIT license ship in
+`overlay/scratch-gui/static/emu8052/`.
+
+### Open SIMH PDP-11 UNIX V7 console
+
+The console bundles the Open SIMH PDP-11 WebAssembly build from
+[package 88815e0](https://github.com/CrispStrobe/simh/tree/88815e0a9658974c76a9c02d2d250f74f4120736/dist/pdp11),
+built from revision `8eb3e20b4ce734842f2d7f4f189f4cc1c33f1528`.
+The source revision, licenses, source notices, and file hashes ship in
+`overlay/scratch-gui/static/pdp11/`. The UNIX V7 kit is supplied as local
+media by the user.

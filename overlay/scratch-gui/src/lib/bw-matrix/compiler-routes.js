@@ -32,7 +32,7 @@ const ack = Object.entries(ACK_PLATFORMS).flatMap(([platform, machine]) =>
             execution: ['cpm', 'msdos86'].includes(platform) ? `${machine.label} console` : machine.label};
         return machine.device ? [
             {...info, machine: machine.label, device: machine.device, execution: machine.execution},
-            stage
+            ...(machine.requiresMachine ? [] : [stage])
         ] : [stage];
     })
 );

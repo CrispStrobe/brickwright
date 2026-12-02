@@ -1,4 +1,6 @@
 import {cell, deviceById, DEVICES, LANGUAGES, STATUS} from './capabilities.js';
+import {PDP11_DEVICE} from '../bw-lang/ack-pdp11.js';
+import {ACK_8052_DEVICE} from '../bw-lang/ack-8052.js';
 import {ackAvailableRoutes, ackInAppRoutes, ackProfileLabel, ACK_SOURCE_LANGUAGES} from '../bw-lang/ack.js';
 import {cowgolCompilerAvailable, cowgolInAppAvailable, COWGOL_IN_APP_TARGETS, COWGOL_MACHINES} from '../bw-lang/cowgol-compile.js';
 
@@ -107,7 +109,10 @@ const cowgolRows = ({device}) => {
         id === 'z80-cpm' ? 'Cowgol · CP/M (Z80)' : id === 'i8080-cpm' ? 'Cowgol · CP/M (8080)' : `Cowgol · ${id}`));
 };
 
-const retroRows = ({language, device, riscvHosted}) => {
+const retroRows = ({language, device, riscvHosted, remoteImages}) => {
+    if (language === 'forth' && device === 'z80') {
+        return [run('forth-cpm', 'Forth · CP/M', 'guest', remoteImages)];
+    }
     const target = retroCodeTarget(device, riscvHosted);
     return target ? [run(target, `${language} · ${target === 'dos' ? 'DOS' : 'RISC-V'}`)] : [];
 };
@@ -236,6 +241,7 @@ const profileContext = (language, device, {
 } = {}) => ({language, device, remoteImages, riscvHosted, remoteToolchains, usbAvailable});
 
 export function codeLanguageAvailable (lang, device, options) {
+    if (device === ACK_8052_DEVICE || device === PDP11_DEVICE) return ackAvailableRoutes(lang, device).length > 0;
     if (Object.hasOwn(trainerLanguages, device)) return lang === trainerLanguages[device] ||
         (device === 'kosmos-cp1' && lang === 'pseudocode');
     const profile = definitions[lang];

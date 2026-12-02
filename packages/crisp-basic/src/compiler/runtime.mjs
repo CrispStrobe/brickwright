@@ -980,6 +980,28 @@ static void cb_array_expression_array(const cb_array *array,cb_var *values,const
     if(array->count!=rhs->count||(array->kind==2)!=(rhs->kind==2))cb_fail("type mismatch in array expression");
     for(i=0;i<array->count;i++)cb_array_expression_modify(&values[i],cb_get(&rhs->items[i]),operation);
 }
+static void cb_array_expression_dot(const cb_array *dst,cb_var *values,const cb_array *lhs,const cb_array *rhs) {
+    size_t ra,ca,rb,cb,i,j,k;
+    if(lhs->kind==2||rhs->kind==2||dst->kind==2||lhs->kind!=rhs->kind||dst->kind!=lhs->kind)
+        cb_fail("type mismatch in matrix dot product");
+    if((lhs->dimensions!=1&&lhs->dimensions!=2)||(rhs->dimensions!=1&&rhs->dimensions!=2))
+        cb_fail("type mismatch in matrix dot product");
+    ra=lhs->dimensions==2?lhs->bounds[0]:1;
+    ca=lhs->dimensions==2?lhs->bounds[1]:lhs->bounds[0];
+    rb=rhs->bounds[0];
+    cb=rhs->dimensions==2?rhs->bounds[1]:1;
+    if(ca!=rb)cb_fail("type mismatch in matrix dot product");
+    if(lhs->dimensions==2&&rhs->dimensions==2){if(dst->dimensions!=2||dst->bounds[0]!=ra||dst->bounds[1]!=cb)cb_fail("type mismatch in matrix dot product");}
+    else if(lhs->dimensions==2){if(dst->dimensions!=1||dst->bounds[0]!=ra)cb_fail("type mismatch in matrix dot product");}
+    else if(rhs->dimensions==2){if(dst->dimensions!=1||dst->bounds[0]!=cb)cb_fail("type mismatch in matrix dot product");}
+    else{if(dst->dimensions!=1||dst->bounds[0]!=1)cb_fail("type mismatch in matrix dot product");}
+    for(i=0;i<ra;i++)for(j=0;j<cb;j++) {
+        cb_value acc=cb_integer_value(0);
+        for(k=0;k<ca;k++)
+            acc=cb_binary("+",acc,cb_binary("*",cb_get(&lhs->items[i*ca+k]),cb_get(&rhs->items[k*cb+j])));
+        cb_set(&values[i*cb+j],acc);
+    }
+}
 static void cb_array_expression_finish(cb_array *array,cb_var *values,uint64_t supplied,const char *operation) {
     size_t i,count=supplied<array->count?supplied:array->count;
     for(i=0;i<count;i++)cb_array_expression_modify(&array->items[i],cb_get(&values[i]),operation);

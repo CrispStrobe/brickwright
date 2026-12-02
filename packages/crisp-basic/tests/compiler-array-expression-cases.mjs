@@ -106,8 +106,27 @@ export const arrayExpressionErrors = [
     {name: 'continued source array lookup fails on its own physical record', source: source(
         'DIM a%(1)', 'PRINT "before"', 'a%()=missing%()\\', '\\+1', 'END'), line: 3, code: 26},
     {name: 'continued overflow follows lookahead to the next physical record', source: source(
-        'DIM a%(1)', 'PRINT "before"', 'a%()=2147483647+1\\', '\\+2', 'END'), line: 4, code: 20}
+        'DIM a%(1)', 'PRINT "before"', 'a%()=2147483647+1\\', '\\+2', 'END'), line: 4, code: 20},
+    {name: 'matrix dot product refuses mismatched numeric element types', source: source(
+        'DIM a%(1,1),b(1,1),c(1,1)', 'PRINT "before"', 'c()=a%().b()', 'END'), line: 3, code: 6},
+    {name: 'matrix dot product refuses mismatched inner dimensions', source: source(
+        'DIM a%(1,2),b%(1,1),c%(1,1)', 'PRINT "before"', 'c%()=a%().b%()', 'END'), line: 3, code: 6}
 ];
+
+arrayExpressionCases.push(
+    {name: 'matrix dot product supports 2D×2D, 2D×1D, 1D×2D, and 1D×1D shapes', source: source(
+        'DIM a%(1,2),b%(2,1),c%(1,1),v%(2),r1%(1),u%(1),r2%(2),w%(2),s%(0)',
+        'a%()=1,2,3,4,5,6 : b%()=7,8,9,10,11,12 : v%()=10,20,30 : u%()=2,3 : w%()=4,5,6',
+        'c%()=a%().b%() : r1%()=a%().v%() : r2%()=u%().a%() : s%()=v%().w%()',
+        'PRINT ;c%(0,0);"|";c%(0,1);"|";c%(1,0);"|";c%(1,1);"|";r1%(0);"|";r1%(1);"|";r2%(0);"|";r2%(1);"|";r2%(2);"|";s%(0)',
+        'END'), output: '58|64|139|154|140|320|14|19|24|320\r\n'},
+    {name: 'matrix dot product stages self-aliasing and supports compound assignment', source: source(
+        'DIM a%(1,1),b%(1,1),c%(1,1)',
+        'a%()=1,2,3,4 : b%()=1,0,0,1 : c%()=10,10,10,10',
+        'a%()=a%().a%() : c%()+=a%().b%()',
+        'PRINT ;a%(0,0);"|";a%(0,1);"|";a%(1,0);"|";a%(1,1);"|";c%(0,0);"|";c%(1,1)',
+        'END'), output: '7|10|15|22|17|32\r\n'}
+);
 
 export function registerArrayExpressions({name, createSession, numericProfile, binary64Arithmetic = numericProfile === 'binary64'}) {
     for (const original of [...arrayExpressionCases, ...arrayExpressionErrors]
