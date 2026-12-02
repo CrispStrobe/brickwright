@@ -206,7 +206,7 @@ const definitions = {
         label: language === 'sql' ? 'SQL' : 'Logo', editor: device => device === machine,
         routes: ({device}) => device === machine ? [run('guest-program', 'Machine library program', 'guest')] : []
     }])),
-    nqc: {label: 'NQC', editor: device => device === 'rcx',
+    nqc: {label: 'NQC', inApp: true, editor: device => device === 'rcx',
         routes: ({device}) => !device || device === 'rcx' ? [run('robot-lab-rcx', 'Robot Lab · RCX')] : []},
     cp1: {label: 'CP1', editor: device => device === 'kosmos-cp1',
         routes: ({device}) => device === 'kosmos-cp1' ? [run('cp1', 'CP1 trainer')] : []},
