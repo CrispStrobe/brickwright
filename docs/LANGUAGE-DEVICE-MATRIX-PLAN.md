@@ -87,7 +87,10 @@ The optional compiler service uses the fork's `scripts/compile-wasm.py`
 at `cd3a20cebc4872c85c71d78d320f0c012e2d08e0`. It compiles through the C
 backend and Emscripten, validates the application imports and fixed memory,
 and reports the compiler commit and SDK version. The local round trip was
-verified with Emscripten 6.0.2-git.
+verified with Emscripten 6.0.2-git. The dedicated Linux systemd service
+also compiled and executed both profiles with Emscripten 3.1.25 on the
+VPS. It warms a private SDK cache during startup and accepts one build
+at a time.
 
 In a local compiler-service checkout, set `COWGOL_WASM_SOURCE` to that
 clean Cowgol checkout and start the service with `python3 -m uvicorn app:app
@@ -102,8 +105,9 @@ Run `scripts/verify-code-cowgol-applications.mjs` with the web preview URL
 and compile endpoint. It selects and runs both source examples, checks exact
 console output and pixels, compares downloaded bytes against the service
 response, reopens both artifacts, checks a compiler diagnostic, and stops a
-pending build. The public service still needs a qualified SDK installation
-before its builds can enable the two profiles by default.
+pending build. The VPS service listens on loopback. The public build
+can enable these profiles once its Brickwright HTTPS compiler endpoint
+forwards to the VPS service.
 
 ---
 
