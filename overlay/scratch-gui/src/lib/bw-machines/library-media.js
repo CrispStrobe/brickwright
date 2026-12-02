@@ -39,8 +39,8 @@ import {PICOBB_FLASH} from './pico-basic-flash.js';
 const mediaInfo = makeT({
     en: {cpmWorkbench: 'At A> in Controller, try DIR, TYPE GUIDE.TXT, HELLO or SIEVE. A fresh launch restores drive A.',
         edrDos: 'Try VER, DIR or TYPE in Controller. Use Save image to keep your work. To reopen it, select the saved floppy under this info button and click Run.',
-        mikeosBasic: 'Edit the sample in BAS, run it, and answer its prompt in Controller.',
-        mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo.',
+        mikeosBasic: 'Edit and run BASIC in Code, then answer its prompt in Controller. Save image exports your floppy. Select it here and run to reopen its BASIC source.',
+        mikeos: 'In Controller, choose Cancel for the command line and try DIR or LINES. Press Esc to leave the graphics demo. To reopen your work, select a floppy exported with Save image here and run it.',
         pdos86: 'Click the Controller screen for keyboard input. Wait for the PCOMM prompt, then try DIR or TYPE README.TXT. Boot can take about three minutes. Use the 80386 entry for file writes.',
         gwBasic: 'Edit the numbered sample in BAS and run it. The program and the interactive Ok prompt appear in Controller.',
         msdos40: 'Click the Controller screen for keyboard input. At A>, try VER or DIR.',
@@ -61,8 +61,8 @@ const mediaInfo = makeT({
         ubasic: 'Open the sample in BAS. Edit the program and run it again to see the new output in Controller.'},
     de: {cpmWorkbench: 'Gib bei A> im Controller DIR, TYPE GUIDE.TXT, HELLO oder SIEVE ein. Ein Neustart stellt Laufwerk A wieder her.',
         edrDos: 'Probiere im Controller VER, DIR oder TYPE. Speichere deine Arbeit mit „Abbild speichern“. Wähle zum Öffnen die gespeicherte Diskette hier aus und klicke auf „Starten“.',
-        mikeosBasic: 'Bearbeite das Beispiel im BAS-Tab und beantworte nach dem Start die Eingabe im Controller.',
-        mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo.',
+        mikeosBasic: 'Bearbeite und starte BASIC im Code-Tab. Antworte dann im Controller. Exportiere die Diskette mit „Abbild speichern“. Wähle sie hier aus und starte sie, um den BASIC-Quelltext wieder zu öffnen.',
+        mikeos: 'Wähle im Controller Cancel für die Kommandozeile und probiere DIR oder LINES. Esc beendet die Grafikdemo. Wähle hier ein mit „Abbild speichern“ exportiertes Diskettenabbild und starte es, um deine Arbeit wieder zu öffnen.',
         pdos86: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Warte auf die PCOMM-Eingabeaufforderung und probiere DIR oder TYPE README.TXT. Der Start kann etwa drei Minuten dauern. Zum Schreiben von Dateien verwende den 80386-Eintrag.',
         gwBasic: 'Bearbeite das nummerierte Beispiel in BAS und führe es aus. Das Programm und die interaktive Ok-Eingabe erscheinen im Controller.',
         msdos40: 'Klicke für die Tastatureingabe auf den Controller-Bildschirm. Probiere VER oder DIR bei A>.',
@@ -168,6 +168,12 @@ const mikeos = {id: 'mikeos-4.7', title: 'MikeOS 4.7', machine: 'i80386', licens
         localFloppy: {name: 'MikeOS ZIP or mikeos.flp', url: 'https://mikeos.sourceforge.net/mikeos-4.7.0.zip',
             file: 'mikeos-4.7-minimal.flp', hostedSha256: 'c83c27fcdcffa295454a4c2b6a07e85aabb8b6d43a940cf8a8e4f46564dc6dd5',
             cylinders: 80, sectors: 18, sha256: 'e48ff6be7482589deeb190c2fd7cc265f180cfa98595bf42980efdb0cd94a9c0',
+            verifySaved: async bytes => {
+                const bootSectorHash = 'bee4238b85fe3fe63efa4e9c7c1d819df366cf721bd746401d2c62e3fb829d81';
+                if (await sha256Hex(bytes.subarray(0, 512)) !== bootSectorHash) {
+                    throw new Error('Choose a saved MikeOS 4.7 floppy. The boot sector differs.');
+                }
+            },
             archive: {size: 787400, sha256: 'c7490936c527213a1413595f2b5005fc32a6af77f231aa1dcd17579f055da1f2',
                 member: 'mikeos-4.7.0/disk_images/mikeos.flp'}}};
 

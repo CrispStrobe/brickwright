@@ -373,7 +373,7 @@ test('MikeOS accepts the pinned 1440 KiB floppy and its pinned release ZIP on th
         assert.deepEqual(config.slots.floppy.geometry, {cylinders: 80, heads: 2, sectors: 18, bytesPerSector: 512});
         assert.deepEqual(fetcher(config.slots.floppy).bytes, bytes);
     }
-    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /checksum differs/);
+    await assert.rejects(readLibraryFloppy(new Blob([bytes]), entry), /boot sector differs/);
     await assert.rejects(readLibraryFloppy(new Blob([new Uint8Array(archived.length)]), sample), /ZIP checksum differs/);
 });
 
@@ -493,10 +493,7 @@ test('MikeOS BASIC uses a session-only 386 profile and normalizes its source to 
     assert.throws(() => mikeosBasicSource('END '.repeat(2049)), /8 KiB/);
     assert.throws(() => mikeosBasicSource('   '), /nonempty/);
     assert.throws(() => mikeosBasicSource('PRINT "Grüße"'), /plain ASCII/);
-    const code = lesson.codeFromFloppy({config: {slots: {floppy: {}}}, fetcher: () => ({bytes: new Uint8Array()})});
-    const abort = new AbortController();
-    abort.abort();
-    assert.throws(() => code.rebuild(code.text, abort.signal), {name: 'AbortError'});
+    assert.throws(() => mikeosBasicSource('X'.repeat(8192)), /including its final newline/);
 });
 
 test('lDebug is a local 386 guest with the original TinyASM branch program', async () => {
@@ -666,6 +663,49 @@ test('DeSmet C rejects unrelated stock media and unrelated saved floppies', asyn
     await assert.rejects(loadLibraryFloppy(item, null, undefined, undefined, [badFloppy]), /fd1440-fat.img checksum/);
     await assert.rejects(loadLibraryFloppy(item, badFloppy, undefined, undefined, [badFloppy]), /boot sector differs/,
         'a selected work disk overrides the original release images');
+});
+
+test('a Machines BASIC listing survives the first lazy Code mount with an older autosave', () => {
+    const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx',
+        import.meta.url), 'utf8');
+    const setup = codeEditorMethod(source, 'componentDidMount () {')
+        .split('        // If a device is already set')[0];
+    const handoff = codeEditorMethod(source, 'openLibraryCode = event => {');
+    const Editor = new Function('window', 'registerEditorMenuActions', 'isDosSourceLanguage', 'LANG_LABEL',
+        `return class {${setup}}
+${handoff};}`)(
+        {addEventListener () {}}, () => () => {}, () => false, {});
+    for (const withHandoff of [true, false]) {
+        const profile = {id: 'mikeos-basic', standalone: true};
+        const program = {language: 'basic', machine: 'i80386', basicProfile: profile, text: 'PRINT 54\nEND\n'};
+        const saved = {lang: 'basic', code: 'PRINT 42\nEND\n'};
+        const pending = [];
+        const editor = Object.assign(new Editor(), {
+            props: {vm: {runtime: {on () {}, ...(withHandoff && {bwLibraryCode: program})}}},
+            state: {revealed: false, buffers: {basic: '', pseudocode: ''}},
+            L: {restored: label => label},
+            setState: update => pending.push(update),
+            readAutosave: () => saved,
+            codeDocumentState: doc => ({lang: doc.lang, buffers: {basic: doc.code}}),
+            restoreStandaloneBasic: () => ({}),
+            _publishControlsFor () {},
+            onLibraryMachineSelected () {},
+            cancelLibraryBuild () {},
+            cancelLibraryProgramRun () {},
+            bindCodeStopRuntime () {},
+            syncCodeRunRoute () {},
+            updateCompactChrome () {},
+            updateMicrotronicPart () {},
+            invalidateArcadeReport () {}
+        });
+        editor.componentDidMount();
+        for (const update of pending) {
+            Object.assign(editor.state, typeof update === 'function' ? update(editor.state) : update);
+        }
+        assert.equal(editor.props.vm.runtime.bwLibraryCode, undefined);
+        assert.equal(editor.state.lang, 'basic');
+        assert.equal(editor.state.buffers[withHandoff ? profile.id : 'basic'], withHandoff ? program.text : saved.code);
+    }
 });
 
 test('opening DeSmet C from Arduboy retargets the document and keeps Run on the mounted guest', async () => {
