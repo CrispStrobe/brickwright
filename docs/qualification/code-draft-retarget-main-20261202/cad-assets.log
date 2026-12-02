@@ -1,0 +1,2 @@
+PASS final app preserves all 846 CAD SDK file digests (1c216663a28a7bc8adea8999a01be0555be8ec28)
+PASS all 22 built robot projects match the source manifest and content hashes

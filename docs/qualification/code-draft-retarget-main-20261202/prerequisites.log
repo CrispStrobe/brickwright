@@ -1,0 +1,28 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> package:broker-proof-pins:check
+> node scripts/package-native-broker-proof-pins.mjs --check
+
+native broker proof package is current: 2 aliases, 109b38c17406
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> package:broker-assets:check
+> node scripts/package-native-broker-assets.mjs --check
+
+native broker host and worker assets are current
+ok       overlay/scratch-gui/src/components/tw-pseudocode/fpga-tab.jsx
+ok       overlay/scratch-gui/src/components/tw-pseudocode/fpga-gate-builder-rf.jsx
+ok       overlay/scratch-gui/src/components/tw-pseudocode/fpga-challenges.jsx
+
+3 flagged file(s) parse. They are compiled by no build, so this is the only check.
+✔ production webpack preserves all compiler files and its manifest byte for byte (566.925346ms)
+✔ omitting compiler byte preservation reproduces the emitted-source integrity failure (293.947338ms)
+✔ compiler preservation stays scoped and both shipping webpack configurations agree (1.124516ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1126.874186
