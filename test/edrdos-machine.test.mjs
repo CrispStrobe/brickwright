@@ -18,6 +18,7 @@ test('XT and AT share one reviewed publisher ZIP for native and browser launches
         assert.match(libraryLicenseUrl(entry), /\/projects\/edr-dos\/README\.md$/);
         assert.equal(file, 'edrdos_20260309_image.zip');
         assert.equal(hostedArchive, true);
+        assert.equal(typeof entry.localFloppy.verifySaved, 'function');
         assert.match(entry.revision, /^[0-9a-f]{40}$/);
         assert.equal(cylinders * 2 * sectors * 512, 1474560);
         const artifact = artifacts[nativeArtifact];
@@ -99,4 +100,19 @@ test('web Run verifies the hosted EDR-DOS ZIP and honors local input and cancell
     controller.abort();
     await assert.rejects(loadLibraryFloppy(item, null, controller.signal), {name: 'AbortError'});
     assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('saved floppy selection stays local and refuses a different boot sector or disk size', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', assert.fail);
+    for (const entry of entries) {
+        const invoke = t.mock.fn(assert.fail);
+        const desktop = {invoke, artifacts};
+        await assert.rejects(loadLibraryFloppy(entry, new Blob([disk]), undefined, desktop), /boot sector differs/);
+        await assert.rejects(loadLibraryFloppy(entry, new Blob([disk.subarray(0, 737280)]), undefined, desktop),
+            /Choose the original/);
+        const signal = AbortSignal.abort();
+        await assert.rejects(loadLibraryFloppy(entry, new Blob([disk]), signal, desktop), {name: 'AbortError'});
+        assert.equal(invoke.mock.callCount(), 0);
+    }
+    assert.equal(fetch.mock.callCount(), 0);
 });
