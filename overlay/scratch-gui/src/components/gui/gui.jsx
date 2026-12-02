@@ -1,4 +1,5 @@
 import {addAceKimFace} from '../../lib/controller-machine-faces.js';
+import {kim1T} from '../../lib/bw-machines/kim1-l10n.js';
 import {attachVmDiagnostics} from '../../lib/bw-diagnostic-log.js';
 import '../../lib/bw-color-mode.css';
 import classNames from 'classnames';
@@ -1056,6 +1057,18 @@ const GUIComponent = props => {
         window.addEventListener('bw-open-machine-manager', open);
         return () => window.removeEventListener('bw-open-machine-manager', open);
     }, []);
+    const startKim1Terminal = session => {
+        props.vm.stopAll();
+        window.bwStopMachineVideo?.();
+        const unmirror = window.bwMirrorMachineTerminal(session, true);
+        ownedControllerSession.current = () => {
+            session.dispose();
+            unmirror();
+        };
+        window.dispatchEvent(new CustomEvent('bw-settings-change',
+            {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
+        session.start();
+    };
     const machineManagerModal = showMachines ? (
         <React.Suspense fallback={null}>
             <MachineManager store={getMachineStore()} locale={props.intl.locale} preferredMachine={showMachines.kind}
@@ -1090,17 +1103,32 @@ const GUIComponent = props => {
                     }
                     return started;
                 }}
-                onRunKim1Tty={session => {
-                    props.vm.stopAll();
-                    window.bwStopMachineVideo?.();
-                    const unmirror = window.bwMirrorMachineTerminal(session, true);
-                    ownedControllerSession.current = () => {
-                        session.dispose();
-                        unmirror();
+                onRunKim1Tty={startKim1Terminal}
+                onOpenKim1Code={loadMedia => {
+                    const program = {
+                        language: 'asm', machine: 'kim1', compilerTarget: 'kim1-cpm65',
+                        text: 'start:\n    lda #88\n    ldy #2\n    jsr start - 3\n    rts\n',
+                        title: kim1T(props.intl.locale, 'cpmTitle'),
+                        run: async (source, {signal, isCurrent = () => true} = {}) => {
+                            const {createKim1CpmAsmTerminal} = await import('../../lib/bw-machines/kim1-cpm65-asm.js');
+                            signal?.throwIfAborted();
+                            if (!isCurrent()) return;
+                            const media = await loadMedia(signal);
+                            signal?.throwIfAborted();
+                            if (!isCurrent()) return;
+                            const session = await createKim1CpmAsmTerminal(media, source, props.intl.locale);
+                            if (signal?.aborted || !isCurrent()) {
+                                session.dispose();
+                                signal?.throwIfAborted();
+                                return;
+                            }
+                            startKim1Terminal(session);
+                        }
                     };
-                    window.dispatchEvent(new CustomEvent('bw-settings-change',
-                        {detail: {key: 'bw-right-pane-hidden', value: '0'}}));
-                    session.start();
+                    delete vm.runtime.bwLibraryMachineSelection;
+                    vm.runtime.bwLibraryCode = program;
+                    window.dispatchEvent(new CustomEvent('bw-library-code', {detail: program}));
+                    props.onActivateTab(CODE_TAB_INDEX);
                 }}
                 onRunAceKim={machine => {
                     props.vm.stopAll();

@@ -33,7 +33,7 @@ import {activateConfig, defaultImageFetcher} from '../../lib/bw-machines/activat
 import {remoteMachineImagesAllowed} from '../../lib/distribution-policy.js';
 import {CIRCUIT_LIBRARY_MACHINES, libraryCircuitPrograms} from '../../lib/bw-machines/library-circuits.js';
 import {
-    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, readKim1LibraryTape, readLibraryCode, readMediaManifest
+    createLibraryKim1TinyBasic, libraryMedia, libraryLicenseUrl, loadLibraryFloppy, localizedMedia, openLibraryMedia, openLibraryXv6, readKim1LibraryTape, readLibraryCode, readMediaManifest
 } from '../../lib/bw-machines/library-media.js';
 import {aceKimLicenses, createLibraryAceKim} from '../../lib/bw-machines/ace-kim-library.js';
 import {createXkimTerminal, readXkimMedia, XKIM_SOURCE} from '../../lib/bw-machines/kim1-xkim.js';
@@ -64,6 +64,8 @@ const T = {
         gifsicleHelp: 'Controller builds DEMO.GIF with two frame delays. Use Save image to keep it.',
         cwsdpmiPackage: 'CWSDPMI ZIP',
         wdeHelp: 'Inspect and edit the sample FAT12 volume in Controller. F7 saves the current sector.',
+        relayRoomPackage: 'Relay Room lesson ZIP',
+        relayRoomHelp: 'In Controller, type TAKE JUMPER, NORTH, then PUT JUMPER IN RELAY. SAVE creates a Quetzal file. Quit Frotz before using Save image.',
         ldebugHelp: 'In Controller, type G 103 to break at CMP, T to step, and G to finish. Q returns to DOS.',
         uhexHelp: 'In Controller, edit the bytes in SAMPLE.BIN and press Alt+S to save. Press Esc to close uHex, then click Save image.',
         path: 'Execution path', allPaths: 'All paths', functionalPath: 'Functional (fast)', circuitPath: 'Circuits',
@@ -81,6 +83,7 @@ const T = {
         bootFreeDos: 'Boot FreeDOS VGA',
         freedosMedia: 'FreeDOS media',
         localFloppyOverride: 'Local image (optional)',
+        xv6Restore: 'Reopen saved filesystem (optional)',
         autoGuest: 'Run downloads the verified boot disk and program files. Choose local files here to override those downloads.',
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
@@ -128,6 +131,8 @@ const T = {
         gifsicleHelp: 'Im Controller entsteht DEMO.GIF mit zwei Bildlaufzeiten. Speichere anschließend das Abbild.',
         cwsdpmiPackage: 'CWSDPMI ZIP',
         wdeHelp: 'Im Controller kannst du das FAT12-Beispielabbild untersuchen und bearbeiten. F7 speichert den aktuellen Sektor.',
+        relayRoomPackage: 'Relay Room Übungs-ZIP',
+        relayRoomHelp: 'Gib im Controller TAKE JUMPER, NORTH und PUT JUMPER IN RELAY ein. SAVE schreibt eine Quetzal-Datei. Beende Frotz, bevor du das Abbild speicherst.',
         ldebugHelp: 'Gib im Controller G 103 für den Haltepunkt bei CMP, T für einen Schritt und G zum Fortsetzen ein. Q kehrt zu DOS zurück.',
         uhexHelp: 'Bearbeite SAMPLE.BIN im Controller und speichere mit Alt+S. Beende uHex mit Esc und wähle Abbild speichern.',
         path: 'Ausführungspfad', allPaths: 'Alle Pfade', functionalPath: 'Funktional (schnell)', circuitPath: 'Schaltungen',
@@ -145,6 +150,7 @@ const T = {
         bootFreeDos: 'FreeDOS VGA starten',
         freedosMedia: 'FreeDOS-Medium',
         localFloppyOverride: 'Lokales Abbild (optional)',
+        xv6Restore: 'Gespeichertes Dateisystem öffnen (optional)',
         autoGuest: 'Starten lädt die geprüfte Startdiskette und Programmdateien. Hier kannst du stattdessen lokale Dateien wählen.',
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
@@ -226,7 +232,7 @@ function MachineEntry({title, info, infoPrefix, actions, children, rowAttributes
     );
 }
 
-export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onRunAceKim}) {
+export default function MachineManager({store, onRun, onClose, locale, preferredMachine, wiredPresets, onOpenExample, onRunKim1Tty, onOpenKim1Code, onRunAceKim}) {
     // WHERE THE SCREEN IS, not where the page is. `inset: 0` covers the LAYOUT
     // viewport, which this app floors at 1024px wide — so on a 430pt phone the
     // modal centred at x=512 and its buttons sat off the side of the screen.
@@ -864,6 +870,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                             setGuestMedia(current => ({...current, [item.id]: selected}));
                                                         }} />
                                                 </label>}
+                                                {item.xv6 && <label style={fieldsStyle}>
+                                                    {t('xv6Restore')}{' '}
+                                                    <input type="file" accept=".img" data-testid="bw-mm-xv6-filesystem"
+                                                        disabled={launching !== null}
+                                                        onChange={event => {
+                                                            const file = event.target.files?.[0] || null;
+                                                            setGuestMedia(current => ({...current, [item.id]: file}));
+                                                        }} />
+                                                </label>}
                                                 {item.guestPackage && <label style={fieldsStyle}>{item.guestPackage.title}{' '}
                                                     <input type="file" accept=".zip" data-testid="bw-mm-freedos-guest-package"
                                                         disabled={launching !== null}
@@ -975,11 +990,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return await onRun(config, {code, fetcher, signal: build.signal});
                                                             }
                                                             const {signal} = build;
+                                                            if (item.xv6) {
+                                                                const {config, fetcher} = await openLibraryXv6(item, guestMedia[item.id], signal);
+                                                                return await onRun(config, {fetcher, signal});
+                                                            }
                                                             const [config, code] = await Promise.all([
                                                                 openLibraryMedia(item, {signal}), readLibraryCode(item, {signal})
                                                             ]);
                                                             signal.throwIfAborted();
-                                                            return await onRun(config, {code, signal});
+                                                            return await onRun(config, {code, signal, controllerConsole: item.controllerConsole});
                                                         } catch (error) {
                                                             if (build.signal.aborted) return false;
                                                             throw error;
@@ -1025,6 +1044,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     style={{maxWidth: 175}} disabled={launching !== null}
                                                     onChange={event => setCpmFile(event.target.files?.[0] || null)} />
                                             </label>
+                                            {onOpenKim1Code && (cpmFile || (cpmCanDownload &&
+                                                cpmProfile.hosted.url.endsWith('-development.zip'))) &&
+                                                <button type="button" style={btn} disabled={launching !== null}
+                                                    data-testid="bw-cpm65-open-code" title={kim('cpmOpenCodeHint')}
+                                                    onClick={() => launch('kim1-cpm65-code', async () => {
+                                                        await onOpenKim1Code(signal =>
+                                                            loadKim1CpmMedia(cpmProfile.id, cpmFile, locale, signal));
+                                                        return true;
+                                                    })}>{kim('cpmOpenCode')}</button>}
                                             <button type="button" style={btn} disabled={launching !== null || (!cpmFile && !cpmCanDownload)}
                                                 onClick={() => launch('kim1-cpm65', async () => {
                                                     const request = new AbortController();
