@@ -13,7 +13,7 @@ import {measurementModelContext} from '../overlay/scratch-gui/src/lib/bw-sim/mea
 import {simLabRecordFromText, readSimLabStorage, isStorableName, SIM_LAB_STORAGE_KEY} from '../overlay/scratch-gui/src/lib/bw-sim/model/sim-lab-persist.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/sim-lab-pane.jsx', import.meta.url), 'utf8');
-const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()'];
+const signatures = ['rememberMeasurementHistory ()', 'currentRecord ()', 'onBundleCollect (event)', 'async onBundleLoaded (event)', 'async openStored ()', 'endChallenge ()'];
 const methods = signatures.map(signature => `${signature} ${balancedAfter(source, `    ${signature} {`, '{', '}')}`).join(',\n');
 const api = Function('createMeasurementRecorder', 'measurementModelContext', 'simLabRecordFromText', 'readSimLabStorage', 'isStorableName',
     'SIM_LAB_STORAGE_KEY', 'MODEL_TITLE', 'modelKey', 'refuseSimLabSave', 'clearSimLabSaveFailure', 'simLabSaveFailure', 'restoreControlPair', `return {${methods}}`)(createMeasurementRecorder, measurementModelContext,
@@ -29,6 +29,16 @@ const pane = () => {
         setState (update, callback) { Object.assign(this.state, typeof update === 'function' ? update(this.state) : update); callback?.(); }};
     return p;
 };
+test('a project opened during Robot Lab Build setup restores in Simulate mode', async () => {
+    const p = pane();
+    p.state.mode = 'build';
+    p.teardownEditor = () => {};
+    let restoredMode;
+    p.openStored = async () => { restoredMode = p.state.mode; };
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+    assert.equal(restoredMode, 'simulate');
+});
+
 const browser = async callback => {
     const original = Object.fromEntries(['localStorage', 'window', 'CustomEvent'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
     const values = new Map();
@@ -69,6 +79,51 @@ test('actual project-load hook clears previous histories even when a vanilla pro
         assert.equal(opened, 1); assert.equal(p.measurementModels.size, 0); assert.equal(p.measurementExperiments.size, 0);
         assert.equal(p.measurementContext, null); assert.equal(p.measurementRecording.snapshot().active, false);
         assert.deepEqual(p.measurementRecording.snapshot().runs, []);
+    }
+});
+test('switching projects dismisses the previous model’s building instructions before restoring', async () => {
+    for (const outcome of ['loaded', 'legacy']) {
+        const p = pane();
+        p.state.instructions = p.session.model;
+        p.openStored = async () => { assert.equal(p.state.instructions, null); };
+        await p.onBundleLoaded({detail: {outcome: 'failed'}});
+        assert.equal(p.state.instructions, p.session.model);
+        await p.onBundleLoaded({detail: {outcome}});
+        assert.equal(p.state.instructions, null);
+    }
+});
+test('a loaded project dismisses the previous project’s gallery and lesson', async () => {
+    const p = pane();
+    p.state.examplesOpen = true;
+    p.state.lessonKey = 'previous.ldr';
+    p.openStored = async () => {
+        assert.equal(p.state.examplesOpen, false);
+        assert.equal(p.state.lessonKey, null);
+    };
+    await p.onBundleLoaded({detail: {outcome: 'failed'}});
+    assert.equal(p.state.examplesOpen, true);
+    assert.equal(p.state.lessonKey, 'previous.ldr');
+    await p.onBundleLoaded({detail: {outcome: 'loaded'}});
+    assert.equal(p.state.examplesOpen, false);
+    assert.equal(p.state.lessonKey, null);
+});
+test('a project switch cancels the previous challenge before restoring its model', async () => {
+    for (const outcome of ['loaded', 'legacy']) {
+        const p = pane();
+        Object.assign(p.state, {challenge: 'oval-lap', challengesOpen: true, challengeResult: {status: 'running'}});
+        p.challengeStart = {};
+        p.challengeRun = {};
+        p.openStored = async () => {
+            assert.equal(p.state.challenge, null);
+            assert.equal(p.state.challengesOpen, false);
+            assert.equal(p.state.challengeResult, null);
+            assert.equal(p.challengeStart, null);
+            assert.equal(p.challengeRun, null);
+        };
+        await p.onBundleLoaded({detail: {outcome: 'failed'}});
+        assert.equal(p.state.challenge, 'oval-lap');
+        assert.ok(p.challengeRun);
+        await p.onBundleLoaded({detail: {outcome}});
     }
 });
 test('actual stored-open hook forwards admitted history and legacy projects open without it', async () => browser(async values => {
@@ -129,13 +184,15 @@ test('project metadata keeps recorded missing-target gaps as gaps through save a
     const row = restored.snapshot().runs[0].samples[0].readings[0];
     assert.equal(row.available, false); assert.equal(row.value, null); assert.equal(row.reason, 'missing-target');
 });
-test('a superseded stored-model load cannot publish an old save failure into the new model', async () => browser(async values => {
+for (const stage of ['selection', 'installation']) test(`a new model ${stage} suppresses an old Robot Lab save notice`, async () => browser(async values => {
     const p = pane(); values.set(SIM_LAB_STORAGE_KEY, JSON.stringify(p.currentRecord()));
     refuseSimLabSave('Old model could not be saved');
     let release;
     p.openText = () => { p.loadToken = {}; return new Promise(resolve => { release = resolve; }); };
     const pending = p.openStored();
-    p.loadToken = {}; p.state.message = 'New model'; release(); await pending;
+    if (stage === 'selection') p.shippedRequest = new AbortController();
+    else p.loadToken = {};
+    p.state.message = 'New model'; release(); await pending;
     assert.equal(p.state.message, 'New model'); assert.equal(p.measurementSaveError, null);
 }));
 

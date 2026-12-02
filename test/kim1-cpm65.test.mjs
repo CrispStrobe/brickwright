@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
+import JSZip from 'jszip';
 import {kim1CpmProfiles, loadKim1CpmMedia, readKim1CpmArchive} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-cpm65.js';
 
 test('CP/M-65 declares a separate pinned upstream archive and device for each drive', () => {
@@ -28,7 +30,7 @@ test('each drive has pinned hosted media and a selected local file takes precede
     const fetch = t.mock.method(globalThis, 'fetch', () => {
         throw new Error('unexpected download');
     });
-    const names = ['spi-minimal.zip', 'corsham-minimal.zip', 'k1013-minimal.zip'];
+    const names = ['spi-development.zip', 'corsham-development.zip', 'k1013-development.zip'];
     for (const [index, profile] of kim1CpmProfiles.entries()) {
         const url = new URL(profile.hosted.url);
         assert.match(url.pathname, /^\/CrispStrobe\/brickwright-media-lab\/[a-f0-9]{40}\/projects\/kim1-cpm65\//);
@@ -36,6 +38,49 @@ test('each drive has pinned hosted media and a selected local file takes precede
         assert.match(profile.hosted.sha256, /^[a-f0-9]{64}$/);
         await assert.rejects(loadKim1CpmMedia(profile.id, new Blob(['bad ZIP'])), /pinned upstream ZIP/);
     }
+    assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('all drives require their pinned development archives and reject same-size corrupt downloads', async t => {
+    const expected = [
+        {size: 58177, bootImage: 33554432, revision: 'ffa863cf74fc249268796fd646d61e5aba4e5c71'},
+        {size: 25985, bootImage: 512512, revision: 'a497e3b36938e9e273fe95ad3ce61df5d0534522'},
+        {size: 25557, bootImage: 34479, revision: 'ffa863cf74fc249268796fd646d61e5aba4e5c71'}
+    ];
+    const fetch = t.mock.method(globalThis, 'fetch', async url => {
+        const profile = kim1CpmProfiles.find(entry => entry.hosted.url === url);
+        assert.ok(profile);
+        return new Response(new Uint8Array(profile.hosted.size));
+    });
+    for (const [index, profile] of kim1CpmProfiles.entries()) {
+        const {size, bootImage, revision} = expected[index];
+        assert.equal(profile.hosted.size, size);
+        assert.equal(profile.hosted.diskSize ?? profile.diskSize, bootImage);
+        assert.ok(new URL(profile.hosted.url).pathname.includes('/' + revision + '/'));
+        await assert.rejects(loadKim1CpmMedia(profile.id), /sha256 mismatch/);
+        const invalidLocalZip = new Blob([new Uint8Array(size)]);
+        await assert.rejects(loadKim1CpmMedia(profile.id, invalidLocalZip), /checksum differs/);
+    }
+    assert.equal(fetch.mock.callCount(), 3);
+});
+
+test('a pinned local K-1013 development ZIP uses the development image length', async t => {
+    const profile = kim1CpmProfiles.find(entry => entry.id === 'k1013');
+    const original = profile.hosted;
+    const tape = 'T'.repeat(profile.tapeSize);
+    const disk = new Uint8Array(original.diskSize).fill(0xe5);
+    const zip = new JSZip();
+    zip.file(profile.tape, tape);
+    zip.file(profile.disk, disk);
+    const bytes = await zip.generateAsync({type: 'nodebuffer'});
+
+    profile.hosted = {...original, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex')};
+    t.after(() => { profile.hosted = original; });
+    const fetch = t.mock.method(globalThis, 'fetch', () => assert.fail('no download is needed'));
+    const media = await loadKim1CpmMedia(profile.id, new Blob([bytes]));
+    assert.equal(media.profile, profile);
+    assert.equal(media.program, tape);
+    assert.deepEqual(media.disk, disk);
     assert.equal(fetch.mock.callCount(), 0);
 });
 

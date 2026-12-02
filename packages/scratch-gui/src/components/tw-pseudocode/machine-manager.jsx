@@ -85,6 +85,7 @@ const T = {
         guestDownloadFailed: 'Download failed. Open ⓘ to use local files. ',
         localMediaOverride: 'optional local override',
         autoGuestBoot: 'Run downloads the FreeDOS boot floppy if you leave its field empty.',
+        nativeFloppy: 'Run downloads the verified publisher ZIP. You can also use a local copy.',
         autoFloppy: 'Run downloads the verified image from Media Lab. You can also use a local copy.',
         berkeleyLogoHelp: 'Edit the square in Code and choose Run Logo. The turtle draws in Controller.',
         sopwithHelp: 'Click the Controller screen. X and Z adjust throttle. Comma and slash pitch up and down. The DOS binary contains a separately licensed Microsoft runtime.',
@@ -148,6 +149,7 @@ const T = {
         guestDownloadFailed: 'Download fehlgeschlagen. Öffne ⓘ, um lokale Dateien zu verwenden. ',
         localMediaOverride: 'optionale lokale Datei',
         autoGuestBoot: 'Wenn das Diskettenfeld leer bleibt, lädt Starten die FreeDOS-Startdiskette herunter.',
+        nativeFloppy: 'Starten lädt die geprüfte ZIP-Datei des Herausgebers. Du kannst auch eine lokale Kopie verwenden.',
         autoFloppy: 'Starten lädt das geprüfte Abbild aus dem Media Lab. Du kannst auch eine lokale Kopie verwenden.',
         berkeleyLogoHelp: 'Bearbeite das Quadrat im Code-Tab und wähle Logo ausführen. Die Turtle zeichnet im Controller.',
         sopwithHelp: 'Klicke auf den Controller-Bildschirm. X und Z regeln den Schub. Komma und Schrägstrich steuern die Neigung. Die DOS-Datei enthält eine separat lizenzierte Microsoft-Laufzeitbibliothek.',
@@ -277,6 +279,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [launching, setLaunching] = React.useState(null);
     const [status, setStatus] = React.useState('');
     const [text, setText] = React.useState('');
+    const textRequest = React.useRef(null);
+    React.useEffect(() => () => textRequest.current?.abort(), []);
     const [localDisk, setLocalDisk] = React.useState(null);
     const [xtFloppy, setXtFloppy] = React.useState(null);
     const [localNativeBlocks, setLocalNativeBlocks] = React.useState(false);
@@ -287,27 +291,42 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const [guestFiles, setGuestFiles] = React.useState({});
     const mediaLaunch = React.useRef(null);
     React.useEffect(() => () => mediaLaunch.current?.abort(), []);
-    const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false});
+    const dosPackageOwner = React.useRef({mounted:true,epoch:{},file:null,busy:false,request:null});
     React.useEffect(() => {
         const owner = dosPackageOwner.current; owner.mounted = true;
-        return () => {owner.mounted = false; owner.epoch = {};};
+        return () => {
+            owner.mounted = false;
+            owner.epoch = {};
+            owner.request?.abort();
+        };
     }, []);
     const [freeMedia, setFreeMedia] = React.useState({});
     const [freeNativeBlocks, setFreeNativeBlocks] = React.useState(false);
     const t = k => tr(locale, k);
     const kim = key => kim1T(locale, key);
 
+    const listRequest = React.useRef(null);
     const refresh = React.useCallback(async () => {
-        try { setMachines(await store.list()); }
-        catch (e) { setStatus(`${e.message}`); }
+        const request = {};
+        listRequest.current = request;
+        try {
+            const updatedMachines = await store.list();
+            if (listRequest.current === request) setMachines(updatedMachines);
+        } catch (error) {
+            if (listRequest.current === request) setStatus(error.message);
+        }
     }, [store]);
 
-    React.useEffect(() => { refresh(); }, [refresh]);
+    React.useEffect(() => {
+        refresh();
+        return () => { listRequest.current = null; };
+    }, [refresh]);
 
     const invalidateDosPackage = () => {
         const owner = dosPackageOwner.current;
         const pending = owner.busy;
         owner.epoch = {}; owner.busy = false;
+        owner.request?.abort();
         if (owner.mounted) {
             setDosPackageBusy(false);
             if (pending) setStatus('DOS package cancelled by another action');
@@ -315,20 +334,34 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     };
     const closeManager = event => {
         invalidateDosPackage();
+        textRequest.current?.abort();
         mediaLaunch.current?.abort();
         controllerRequest.current = null;
         if (onClose) onClose(event);
     };
     const run = async (cfg, opts) => {
+        const request = new AbortController();
+        mediaLaunch.current = request;
+        const {signal} = request;
+        setLaunching(cfg.id);
         try {
-            const result = await onRun?.(cfg, opts);
+            const result = await onRun?.(cfg, {...opts, signal});
+            if (signal.aborted || result === false || result?.mode === 'cancelled') return;
             if (result?.mode === 'wired') {
                 if (!onOpenExample) throw new Error('Circuit editor unavailable');
                 const id = result.activated.circuit.ref.replace(/^circuits\//, '');
-                if (await onOpenExample(id, false) === false) return;
+                if (await onOpenExample(id, false) === false || signal.aborted) return;
             }
-            if (onClose) onClose();
-        } catch (e) { setStatus(e.message); }
+        } catch (error) {
+            if (!signal.aborted) setStatus(error.message);
+            return;
+        } finally {
+            if (mediaLaunch.current === request) {
+                mediaLaunch.current = null;
+                setLaunching(null);
+            }
+        }
+        onClose?.();
     };
     const runLocal = async () => {
         try {
@@ -337,15 +370,15 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const cfg = localDosboxMachine({confText,
                 fileName: localDisk.name, byteLength: localDisk.size,
                 nativeBlocks: localNativeBlocks});
-            const bytes = new Uint8Array(await localDisk.arrayBuffer());
-            await run(cfg, {fetcher: ref => ref.url === 'local-media:disk'
-                ? Promise.resolve({bytes}) : defaultImageFetcher(ref)});
+            await run(cfg, {fetcher: async (ref, options) => ref.url === 'local-media:disk'
+                ? {bytes: new Uint8Array(await localDisk.arrayBuffer())} : defaultImageFetcher(ref, options)});
         } catch (e) { setStatus(e.message); }
     };
     const selectDosPackage = file => {
         const owner = dosPackageOwner.current;
         if (!owner.mounted) return;
         owner.epoch = {}; owner.file = file; owner.busy = false;
+        owner.request?.abort();
         setDosPackageFile(file); setDosPackageBusy(false);
         setStatus(file ? `Selected DOS package: ${file.name}` : '');
     };
@@ -353,6 +386,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         const owner = dosPackageOwner.current, file = owner.file, epoch = owner.epoch;
         if (!owner.mounted || owner.busy || !file) return;
         const current = () => owner.mounted && owner.epoch === epoch && owner.file === file;
+        const request = new AbortController();
+        owner.request = request;
         owner.busy = true; setDosPackageBusy(true);
         setStatus('Checking bounded STORED DOS package…');
         try {
@@ -364,26 +399,28 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const selected = localDosPackage(entries);
             setStatus(`DOS package: ${selected.selectedConfig} → ${selected.selectedImage}`);
             if (typeof onRun !== 'function') throw new Error('DOS package: machine runner unavailable');
-            await onRun(selected.config, {fetcher: async ref => {
+            const result = await onRun(selected.config, {signal: request.signal, fetcher: async ref => {
                 if (!current()) throw new Error('DOS package selection changed');
                 if (ref.url !== 'local-media:disk') throw new Error('DOS package: no unselected media or network fallback');
                 return {bytes:selected.bytes};
             }});
-            if (!current()) return;
-            if (onClose) onClose();
+            if (!current() || result === false || result?.mode === 'cancelled') return;
         } catch (error) {
             if (current()) setStatus(error.message || String(error));
+            return;
         } finally {
+            if (owner.request === request) owner.request = null;
             if (current()) {owner.busy = false; setDosPackageBusy(false);}
         }
+        onClose?.();
     };
     const runBios = async () => {
         try {
             const cfg = localAtBiosMachine(freeMedia);
-            await run(cfg, {fetcher: async ref => {
+            await run(cfg, {fetcher: async (ref, options) => {
                 const file = ref.url === 'local-media:bios' ? freeMedia.bios :
                     ref.url === 'local-media:vga-rom' ? freeMedia.vgaRom : null;
-                return file ? {bytes: new Uint8Array(await file.arrayBuffer())} : defaultImageFetcher(ref);
+                return file ? {bytes: new Uint8Array(await file.arrayBuffer())} : defaultImageFetcher(ref, options);
             }});
         } catch (error) { setStatus(error.message); }
     };
@@ -394,27 +431,31 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
     const runFree386 = () => launch('freedos-vga', async () => {
         const build = new AbortController();
         mediaLaunch.current = build;
+        const {signal} = build;
         try {
             const media = {...freeMedia};
             if (!media.hdd && !media.floppy && mediaAllowed) {
-                media.floppy = await downloadFreedosFloppy('120m', build.signal);
+                media.floppy = await downloadFreedosFloppy('120m', signal);
             }
+            signal.throwIfAborted();
             const cfg = localFreedosVgaMachine({...media, nativeBlocks: freeNativeBlocks});
             const files = {};
             for (const slot of ['hdd', 'floppy', 'bios', 'vgaRom']) {
-                if (media[slot]) files[slot === 'vgaRom' ? 'vga-rom' : slot] =
-                    new Uint8Array(await media[slot].arrayBuffer());
+                if (!media[slot]) continue;
+                const bytes = await media[slot].arrayBuffer();
+                signal.throwIfAborted();
+                files[slot === 'vgaRom' ? 'vga-rom' : slot] = new Uint8Array(bytes);
             }
-            build.signal.throwIfAborted();
-            return await onRun(cfg, {signal: build.signal, fetcher: ref => {
+            const result = await onRun(cfg, {signal, fetcher: ref => {
                 const slot = ref.url.slice('local-media:'.length);
                 if (!Object.prototype.hasOwnProperty.call(files, slot)) {
                     throw new Error(`no selected ${slot} media`);
                 }
                 return Promise.resolve({bytes: files[slot]});
             }});
+            return signal.aborted || result?.mode === 'cancelled' ? false : result;
         } catch (error) {
-            if (build.signal.aborted) return false;
+            if (signal.aborted) return false;
             throw error;
         } finally {
             if (mediaLaunch.current === build) mediaLaunch.current = null;
@@ -484,18 +525,13 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             }
         }
     };
-    const runWiredLesson = lesson => launch(lesson.config.id, async () => {
+    const launchWithMedia = (id, action) => launch(id, async () => {
         const request = new AbortController();
         mediaLaunch.current = request;
         const {signal} = request;
         try {
-            const ref = lesson.config.slots.rom;
-            const {bytes} = await defaultImageFetcher(ref, {signal});
-            signal.throwIfAborted();
-            return await onOpenExample(lesson.wiredExample, false, {circuitFirmware: {
-                slotId: 'rom', kind: lesson.config.machine, bytes,
-                name: ref.url.split('/').pop(), machineView: 'controller'
-            }});
+            const result = await action(signal);
+            return signal.aborted ? false : result;
         } catch (error) {
             if (signal.aborted) return false;
             throw error;
@@ -503,16 +539,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             if (mediaLaunch.current === request) mediaLaunch.current = null;
         }
     });
-    const runWiredMedia = item => launch(item.id, async () => {
-        const request = {};
-        controllerRequest.current = request;
-        const config = await openLibraryMedia(item);
-        const {bootMedia, machineConfig, widgets} = await activateConfig(config);
-        if (controllerRequest.current !== request) return false;
-        return onOpenExample(item.wiredExample, false, {circuitFirmware: {
+    const launchWired = (id, example, loadFirmware) => launchWithMedia(id, async signal => {
+        const circuitFirmware = await loadFirmware(signal);
+        signal.throwIfAborted();
+        return onOpenExample(example, false, {circuitFirmware});
+    });
+    const runWiredLesson = lesson => launchWired(lesson.config.id, lesson.wiredExample, async signal => {
+        const ref = lesson.config.slots.rom;
+        const {bytes} = await defaultImageFetcher(ref, {signal});
+        return {slotId: 'rom', kind: lesson.config.machine, bytes,
+            name: ref.url.split('/').pop(), machineView: 'controller'};
+    });
+    const runWiredMedia = item => launchWired(item.id, item.wiredExample, async signal => {
+        const config = await openLibraryMedia(item, {signal});
+        const {bootMedia, machineConfig, widgets} = await activateConfig(config, {signal});
+        return {
             slotId: bootMedia.slot, kind: config.machine, bytes: bootMedia.bytes, name: bootMedia.name,
             machineView: 'controller', widgets, circuitVideo6502: machineConfig
-        }});
+        };
     });
     const dup = async id => { try { await store.duplicate(id); setStatus(t('duped')); await refresh(); } catch (e) { setStatus(e.message); } };
     const del = async id => { try { await store.remove(id); setStatus(t('removed')); await refresh(); } catch (e) { setStatus(e.message); } };
@@ -524,10 +568,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
         } catch (e) { setStatus(e.message); }
     };
 
-    const doImport = async () => {
+    const runTextAction = async (action, errorPrefix = '') => {
+        textRequest.current?.abort();
+        const request = new AbortController();
+        textRequest.current = request;
+        const {signal} = request;
+        try {
+            await action(signal);
+        } catch (error) {
+            if (!signal.aborted) setStatus(errorPrefix + error.message);
+        } finally {
+            if (textRequest.current === request) textRequest.current = null;
+        }
+    };
+
+    const doImport = () => {
         const src = text.trim();
         if (!src) return;
-        try {
+        return runTextAction(async signal => {
             let cfg;
             if (/^https:\/\//i.test(src)) {
                 if (!remoteMachineImagesAllowed()) throw new Error('Remote machine images are disabled in this build.');
@@ -535,7 +593,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                 if (!url.pathname.endsWith('/brickwright-media.json') || url.username || url.password) {
                     throw new Error('Use an HTTPS URL for a brickwright-media.json manifest.');
                 }
-                cfg = fromMediaManifest(await readMediaManifest(url), {source: url.href, baseUrl: new URL('.', url).href});
+                const manifest = await readMediaManifest(url, {signal});
+                signal.throwIfAborted();
+                cfg = fromMediaManifest(manifest, {source: url.href, baseUrl: new URL('.', url).href});
             } else if (/\[(dosbox|cpu|autoexec)\]/i.test(src)) {
                 cfg = fromDosboxConf(src);
             } else {
@@ -548,15 +608,24 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
             const v = validateMachineConfig(cfg);
             if (!v.ok) { setStatus(t('badImport') + v.errors.join('; ')); return; }
             await store.put(cfg);
+            signal.throwIfAborted();
             setOpenGroups(current => ({...current, [cfg.machine]: true}));
             setText(''); setStatus(t('imported')); await refresh();
-        } catch (e) { setStatus(t('badImport') + e.message); }
+        }, t('badImport'));
     };
 
-    const doExport = async () => {
-        try { setText(JSON.stringify(await store.export(), null, 2)); setStatus(t('exported')); }
-        catch (e) { setStatus(e.message); }
-    };
+    const doExport = () => runTextAction(async signal => {
+        const exported = await store.export();
+        signal.throwIfAborted();
+        setText(JSON.stringify(exported, null, 2));
+        setStatus(t('exported'));
+    });
+
+    const readLocalConf = file => runTextAction(async signal => {
+        const config = await file.text();
+        signal.throwIfAborted();
+        setText(config);
+    });
 
     const stop = e => e.stopPropagation();
     const availableGraphics = graphics8086Presets.filter(([title]) =>
@@ -679,15 +748,18 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     {group.bios && <MachineEntry title="386 AT BIOS" infoPrefix={infoPrefix}
                                         info="Start the virtual 386 with the bundled BIOS and no boot disk."
                                         actions={<button type="button" style={primary} data-testid="bw-mm-at-bios-run"
+                                            disabled={launching !== null || lessonBusy !== null}
                                             onClick={runBios}>Start 386</button>} />}
                                     {group.graphics && <MachineEntry
                                         title={/^de/i.test(locale) ? 'Grafiktest' : 'Graphics test'} actions={
                                             <button type="button" style={primary} data-testid={`bw-mm-8086-${group.graphics[1]}`}
+                                                disabled={launching !== null || lessonBusy !== null}
                                                 onClick={() => runVirtual8086(...group.graphics)}>{t('run')}</button>
                                         } />}
                                     {group.virtual.map(([label, name, profile]) =>
                                         <MachineEntry key={name} title={label} actions={
                                             <button type="button" style={primary} data-testid={`bw-mm-8086-${name}`}
+                                                disabled={launching !== null || lessonBusy !== null}
                                                 onClick={() => runVirtual8086(label, name, profile)}>{t('run')}</button>
                                         } />)}
                                     {group.presets.length > 0 && <section aria-label={t('wiredFirmware')} data-testid="bw-mm-wired-presets">
@@ -747,7 +819,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {title} · {modeBadge(m.executionMode)}
                                                 {m.cpu?.variant ? ` · ${m.cpu.variant}` : ''}
                                             </>} actions={<>
-                                                <button onClick={() => {invalidateDosPackage(); return run(m);}} style={primary} data-testid="bw-mm-run">{t('run')}</button>
+                                                <button disabled={launching !== null || lessonBusy !== null}
+                                                    onClick={() => {invalidateDosPackage(); return run(m);}} style={primary} data-testid="bw-mm-run">{t('run')}</button>
                                                 <button onClick={() => dup(m.id)} style={btn}>{t('dup')}</button>
                                                 <button onClick={() => del(m.id)} style={{...btn, color: '#b91c1c'}}>{t('del')}</button>
                                             </>}>
@@ -763,7 +836,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                         {group.media.map(item => {
                                             const inputs = item.guestFiles || (item.guestFile ? [item.guestFile] : []);
                                             const selectedFiles = inputs.map(input => guestFiles[`${item.id}/${input.testId}`]);
-                                            const autoFloppy = Boolean(mediaAllowed && item.localFloppy?.file);
+                                            const nativeFloppy = mediaAllowed && nativeGuestDownloads && Boolean(item.localFloppy?.nativeArtifact);
+                                            const autoFloppy = nativeFloppy || Boolean(mediaAllowed && item.localFloppy?.file);
                                             const webGuest = mediaAllowed && canDownloadGuestOnWeb(item.id);
                                             const autoGuest = webGuest || (nativeGuestDownloads && canDownloadGuest(item.id));
                                             const autoGuestBoot = Boolean(mediaAllowed && item.freedosGuest && !autoGuest);
@@ -809,7 +883,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 {item.freedosGuest && <div>{t(item.freedosHelp)}{' '}
                                                     <a href={freedosFloppyZipUrl} target="_blank" rel="noopener noreferrer">FreeDOS 1.4</a>
                                                 </div>}
-                                                {autoFloppy && <div>{t('autoFloppy')}</div>}
+                                                {autoFloppy && <div>{t(nativeFloppy ? 'nativeFloppy' : 'autoFloppy')}</div>}
                                                 {autoGuestBoot && <div>{t('autoGuestBoot')}</div>}
                                                 {item.localFloppy && <div>
                                                     <a href={item.localFloppy.url} target="_blank" rel="noopener noreferrer">{item.localFloppy.name}</a>
@@ -842,21 +916,20 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 {detail: {run: item.benchmark}}));
                                                             return true;
                                                         }
-                                                        if (item.aceKim) {
-                                                            const request = {};
-                                                            controllerRequest.current = request;
-                                                            const machine = await createLibraryAceKim(locale);
-                                                            if (controllerRequest.current !== request) return false;
-                                                            onRunAceKim(machine);
-                                                            return true;
-                                                        }
-                                                        if (item.kim1Tape) {
-                                                            const kim1Tape = await readKim1LibraryTape(item);
-                                                            return onOpenExample('kim1-wired-io', false, {kim1Tape});
-                                                        }
                                                         const build = new AbortController();
                                                         mediaLaunch.current = build;
                                                         try {
+                                                            if (item.aceKim) {
+                                                                const machine = await createLibraryAceKim(locale, {signal: build.signal});
+                                                                build.signal.throwIfAborted();
+                                                                onRunAceKim(machine);
+                                                                return true;
+                                                            }
+                                                            if (item.kim1Tape) {
+                                                                const kim1Tape = await readKim1LibraryTape(item, {signal: build.signal});
+                                                                build.signal.throwIfAborted();
+                                                                return await onOpenExample('kim1-wired-io', false, {kim1Tape});
+                                                            }
                                                             if (item.kim1Basic) {
                                                                 const session = await createLibraryKim1TinyBasic(item, locale, build.signal);
                                                                 if (build.signal.aborted) {
@@ -867,7 +940,8 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                                 return true;
                                                             }
                                                             if (item.localFloppy) {
-                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal);
+                                                                const download = nativeFloppy ? {invoke: window.__TAURI__.core.invoke, artifacts: guestArtifacts} : undefined;
+                                                                let media = await loadLibraryFloppy(item, guestMedia[item.id], build.signal, download);
                                                                 const code = item.codeFromFloppy?.(media);
                                                                 if (code) media = await code.rebuild(code.text, build.signal);
                                                                 return await onRun(media.config, {code, fetcher: media.fetcher, signal: build.signal});
@@ -1013,20 +1087,28 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                             </select>
                                             <button type="button" style={btn} disabled={launching !== null || !xkimRom}
                                                 onClick={() => launch('kim1-xkim', async () => {
-                                                    const request = {};
-                                                    controllerRequest.current = request;
                                                     if (xkimMediaKind === 'fat' && !xkimMedia[0]) throw new Error(kim('xkimChooseImage'));
-                                                    const media = await readXkimMedia(
-                                                        xkimRom, xkimMediaKind === 'files' ? xkimMedia : [], xkimMediaKind === 'fat' ? xkimMedia[0] : null, locale
-                                                    );
-                                                    if (controllerRequest.current !== request) return false;
-                                                    const session = await createXkimTerminal({...media, timerLine: xkimTimerLine, locale});
-                                                    if (controllerRequest.current !== request) {
-                                                        session.dispose();
-                                                        return false;
+                                                    const request = new AbortController();
+                                                    mediaLaunch.current = request;
+                                                    const {signal} = request;
+                                                    try {
+                                                        const files = xkimMediaKind === 'files' ? xkimMedia : [];
+                                                        const image = xkimMediaKind === 'fat' ? xkimMedia[0] : null;
+                                                        const media = await readXkimMedia(xkimRom, files, image, locale, {signal});
+                                                        signal.throwIfAborted();
+                                                        const session = await createXkimTerminal({...media, timerLine: xkimTimerLine, locale});
+                                                        if (signal.aborted) {
+                                                            session.dispose();
+                                                            return false;
+                                                        }
+                                                        onRunKim1Tty(session);
+                                                        return true;
+                                                    } catch (error) {
+                                                        if (signal.aborted) return false;
+                                                        throw error;
+                                                    } finally {
+                                                        if (mediaLaunch.current === request) mediaLaunch.current = null;
                                                     }
-                                                    onRunKim1Tty(session);
-                                                    return true;
                                                 })}>{t('run')}</button>
                                         </>} />}
                                     {group.examples.length > 0 && <div data-testid="bw-mm-circuit-programs">
@@ -1042,20 +1124,25 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                     {group.localXt && <MachineEntry title={t('localXt')} infoPrefix={infoPrefix}
                                         info={t('localXtInfo')}
                                         actions={<button type="button" style={primary}
-                                            data-testid="bw-mm-local-xt-run" disabled={!xtFloppy || launching !== null || !onRun}
-                                            onClick={() => launch('local-xt', async () => {
-                                                const {config, fetcher} = await readLocalXtFloppy(xtFloppy);
-                                                return onRun(config, {fetcher});
+                                            data-testid="bw-mm-local-xt-run"
+                                            disabled={!xtFloppy || launching !== null || lessonBusy !== null || !onRun}
+                                            onClick={() => launchWithMedia('local-xt', async signal => {
+                                                const {config, fetcher} = await readLocalXtFloppy(xtFloppy, signal);
+                                                signal.throwIfAborted();
+                                                const result = await onRun(config, {fetcher, signal});
+                                                return result?.mode === 'cancelled' ? false : result;
                                             })}>{t('bootDisk')}</button>}>
                                         <label style={fieldsStyle}>{t('floppy')}{' '}
                                             <input type="file" accept=".img,.ima,.dsk" data-testid="bw-mm-local-xt-floppy"
+                                                disabled={launching !== null}
                                                 onChange={e => setXtFloppy(e.target.files?.[0] || null)} />
                                         </label>
                                     </MachineEntry>}
                                     {group.local && <div data-testid="bw-mm-local-386" aria-label={t('local386')}>
                                         <MachineEntry title={t('localDos')} infoPrefix={infoPrefix}
                                             info={t('localDosInfo')}
-                                            actions={<button onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
+                                            actions={<button disabled={launching !== null || lessonBusy !== null}
+                                                onClick={() => {invalidateDosPackage(); return runLocal();}} style={primary}
                                                 data-testid="bw-mm-local-run">{t('bootDisk')}</button>}>
                                             <div style={fieldsStyle}>
                                                 <label>{t('diskImage')}{' '}
@@ -1064,9 +1151,9 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                 </label>
                                                 <label>DOSBox .conf{' '}
                                                     <input type="file" accept=".conf,.txt" data-testid="bw-mm-local-conf"
-                                                        onChange={async e => {
+                                                        onChange={e => {
                                                             const file = e.target.files?.[0];
-                                                            if (file) setText(await file.text());
+                                                            if (file) return readLocalConf(file);
                                                         }} />
                                                 </label>
                                                 <label>
@@ -1095,6 +1182,7 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
                                                     disabled={launching !== null || (!mediaAllowed && !freeMedia.hdd && !freeMedia.floppy)}
                                                     data-testid="bw-mm-free386-run">{t('bootFreeDos')}</button>
                                                 {(freeMedia.bios || freeMedia.vgaRom) && <button type="button" style={btn}
+                                                    disabled={launching !== null || lessonBusy !== null}
                                                     onClick={runBios}>{t('bootBios')}</button>}
                                             </>}>
                                             <div style={fieldsStyle}>
@@ -1128,7 +1216,10 @@ export default function MachineManager({store, onRun, onClose, locale, preferred
 
                 <div style={{borderTop: '1px solid #e2e8f0', padding: '8px 16px'}}>
                     <textarea aria-label={showLocal386 ? t('importL') : 'Import a manifest URL or machine JSON'}
-                        rows={1} value={text} onChange={e => setText(e.target.value)}
+                        rows={1} value={text} onChange={e => {
+                            textRequest.current?.abort();
+                            setText(e.target.value);
+                        }}
                         placeholder={showLocal386 ? t('importL') : 'Paste a manifest URL or machine JSON'} data-testid="bw-mm-import-text"
                         style={{width: '100%', minHeight: 32, maxHeight: 140, marginTop: 2, fontFamily: 'monospace',
                             fontSize: 11, borderRadius: 6, border: '1px solid #cbd5e1', padding: 6,

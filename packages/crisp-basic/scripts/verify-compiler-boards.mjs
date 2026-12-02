@@ -15,7 +15,7 @@ import {createSimulationHost} from '../src/simulation-host.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const fixtureNames = ['pins', 'console', 'decimal', 'overflow', 'formatted-data', 'input', 'arrays', 'array-queries', 'array-parameters'];
+const fixtureNames = ['pins', 'console', 'decimal', 'overflow', 'formatted-data', 'input', 'arrays', 'array-queries', 'array-parameters', 'return-parameters'];
 const inputSteps = Object.freeze([
     Object.freeze({prompt: 'name: ', input: 'Ada\r\n'}),
     Object.freeze({prompt: 'pair: ', input: '7,1.25\r\n'}),

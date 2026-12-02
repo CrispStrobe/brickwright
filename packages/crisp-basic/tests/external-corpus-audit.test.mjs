@@ -91,7 +91,7 @@ test('external manifests select exact tracked paths and refuse ambiguous or miss
 test('a complete synthetic Git census records refusals, exclusions, source hashes and incremental receipts', async () => {
     const root = await createRepository({
         'ok.bas': 'PRINT 1\nEND\n', 'text.bbc': 'PRINT "text file"\nEND\n',
-        'unsupported.bas': 'GOTO 10\n', 'invalid.bas': Buffer.from([0xc3, 0x28]),
+        'unsupported.bas': 'TRACE ON\n', 'invalid.bas': Buffer.from([0xc3, 0x28]),
         'mixed.bas': '10 PRINT 1\nEND\n', 'binary.bbc': russell,
         'riscos/program,ffb': acorn, 'extra/example.txt': 'PRINT 2\nEND\n', 'notes.txt': 'Excluded prose\n'
     });
@@ -138,6 +138,44 @@ test('curated execution has mandatory native and WASM prerequisites', async () =
     assert.match(report.failures[0].message, /requires --build-native, --native-executable and --wasm-module/);
     assert.equal(report.totals.exactComparisons, 0);
     assert.equal(JSON.parse(await readFile(path.join(root, '.build/crispbasic-external-audit.json'))).status, 'failed');
+});
+
+test('optional WASM census distinguishes interactive graphics acceptance from execution', async () => {
+    const root = await createRepository({
+        'console.bas': 'PRINT 42\nEND\n',
+        'graphics.bas': 'PRINT POINT(0,0)\nEND\n',
+        'unsupported.bas': 'GOTO 10\n',
+        'binary.bbc': russell
+    });
+    const defaults = await audit({root});
+    assert.deepEqual(defaults.census.profiles, ['native', 'binary64', 'pico', 'arduino-uno']);
+    const report = await audit({root, includeWasm: true});
+    assert.equal(report.status, 'passed', JSON.stringify(report.failures));
+    assert.deepEqual(report.census.profiles, [...defaults.census.profiles, 'wasm32-wasi', 'wasm32-brickwright']);
+    const graphics = report.fixtures.find(f => f.path === 'graphics.bas');
+    for (const profile of defaults.census.profiles) {
+        assert.equal(graphics.compiler[profile].status, 'refused');
+        assert.equal(graphics.compiler[profile].diagnostic.code, 'unsupported-graphics-target');
+    }
+    for (const profile of ['wasm32-wasi', 'wasm32-brickwright']) {
+        const result = graphics.compiler[profile];
+        assert.equal(result.status, 'emitted');
+        assert.equal(result.target, profile);
+        assert.equal(result.numericProfile, 'binary64');
+        assert.match(result.generatedC.sha256, /^[0-9a-f]{64}$/);
+        assert.deepEqual(result.validation, {status: 'emit-only', firmware: 'not-built', execution: 'not-run'});
+        assert.equal(result.build, undefined);
+        assert.equal(report.fixtures.find(f => f.path === 'unsupported.bas').compiler[profile].status, 'refused');
+        assert.equal(report.fixtures.find(f => f.path === 'binary.bbc').compiler[profile].status, 'excluded');
+    }
+    assert.equal(report.totals.nativeBuilds, 0);
+    assert.equal(report.totals.exactComparisons, 0);
+    assert.equal(report.totals.emitted, 8);
+    assert.equal(report.totals.refused, 10);
+    assert.equal(report.totals.excluded, 6);
+    const invalid = await audit({root, includeWasm: 'true'});
+    assert.equal(invalid.status, 'failed');
+    assert.match(invalid.failures[0].message, /includeWasm must be a boolean/);
 });
 
 test('an audit report cannot replace a tracked source file', async () => {

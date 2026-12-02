@@ -1,0 +1,140 @@
+{
+  "metadataSources": [
+    "https://archive.ubuntu.com/ubuntu/dists/noble/main/binary-amd64/Packages.xz",
+    "https://archive.ubuntu.com/ubuntu/dists/noble-updates/main/binary-amd64/Packages.xz",
+    "https://archive.ubuntu.com/ubuntu/dists/noble-updates/universe/binary-amd64/Packages.xz"
+  ],
+  "verification": "Every downloaded .deb matched its SHA-256 from the HTTPS Ubuntu package metadata before extraction. No package install scripts were run; dpkg-deb -x extracted into a user-owned scratch prefix.",
+  "packages": [
+    {
+      "Package": "qemu-user-static",
+      "Version": "1:8.2.2+ds-0ubuntu1.18",
+      "Architecture": "amd64",
+      "Filename": "pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1.18_amd64.deb",
+      "Size": "14709858",
+      "SHA256": "5bb397f66063efa349f6fd5cb3b68cd96f29edd0994e4ba5115cf0859a716bf0",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1.18_amd64.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user-static_8.2.2+ds-0ubuntu1.18_amd64.deb"
+    },
+    {
+      "Package": "gcc-13-aarch64-linux-gnu",
+      "Version": "13.3.0-6ubuntu2~24.04.1cross1",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/gcc-13-cross/gcc-13-aarch64-linux-gnu_13.3.0-6ubuntu2~24.04.1cross1_amd64.deb",
+      "Size": "21069414",
+      "SHA256": "154d549389d13010bc0ef2e89c7870e22c4193afa69335f8e57c5fc891e75578",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-13-cross/gcc-13-aarch64-linux-gnu_13.3.0-6ubuntu2~24.04.1cross1_amd64.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13-cross/gcc-13-aarch64-linux-gnu_13.3.0-6ubuntu2~24.04.1cross1_amd64.deb"
+    },
+    {
+      "Package": "cpp-13-aarch64-linux-gnu",
+      "Version": "13.3.0-6ubuntu2~24.04.1cross1",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/gcc-13-cross/cpp-13-aarch64-linux-gnu_13.3.0-6ubuntu2~24.04.1cross1_amd64.deb",
+      "Size": "10752882",
+      "SHA256": "6aafe2a7820e497263d871519326dc3e5bcecc0583cc49852c05abda8c1d2e55",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-13-cross/cpp-13-aarch64-linux-gnu_13.3.0-6ubuntu2~24.04.1cross1_amd64.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13-cross/cpp-13-aarch64-linux-gnu_13.3.0-6ubuntu2~24.04.1cross1_amd64.deb"
+    },
+    {
+      "Package": "libgcc-13-dev-arm64-cross",
+      "Version": "13.3.0-6ubuntu2~24.04.1cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-13-cross/libgcc-13-dev-arm64-cross_13.3.0-6ubuntu2~24.04.1cross1_all.deb",
+      "Size": "2616044",
+      "SHA256": "eda9d79e18170fd46ee0ed62aa391f52bfe8c1a336d53162f2e1c0a675af548f",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-13-cross/libgcc-13-dev-arm64-cross_13.3.0-6ubuntu2~24.04.1cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13-cross/libgcc-13-dev-arm64-cross_13.3.0-6ubuntu2~24.04.1cross1_all.deb"
+    },
+    {
+      "Package": "binutils-aarch64-linux-gnu",
+      "Version": "2.42-4ubuntu2.11",
+      "Architecture": "amd64",
+      "Filename": "pool/main/b/binutils/binutils-aarch64-linux-gnu_2.42-4ubuntu2.11_amd64.deb",
+      "Size": "3711828",
+      "SHA256": "f545dc75df4b24ddc9bcd41e650d08fb6dd26bfbc08604cde3be2e7a04c3b8ef",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.42-4ubuntu2.11_amd64.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.42-4ubuntu2.11_amd64.deb"
+    },
+    {
+      "Package": "libc6-arm64-cross",
+      "Version": "2.39-0ubuntu8cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/c/cross-toolchain-base/libc6-arm64-cross_2.39-0ubuntu8cross1_all.deb",
+      "Size": "1197434",
+      "SHA256": "76547cb8a4d7f057e23dcade45a17fc0f3d5c2fa0d3ff125bca56f7c4ecd7a07",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/c/cross-toolchain-base/libc6-arm64-cross_2.39-0ubuntu8cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/c/cross-toolchain-base/libc6-arm64-cross_2.39-0ubuntu8cross1_all.deb"
+    },
+    {
+      "Package": "libc6-dev-arm64-cross",
+      "Version": "2.39-0ubuntu8cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/c/cross-toolchain-base/libc6-dev-arm64-cross_2.39-0ubuntu8cross1_all.deb",
+      "Size": "1628660",
+      "SHA256": "04c6956de42669a53e620ad04a32475ea0bd4325808c227bf5ba52498f0d3f90",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/c/cross-toolchain-base/libc6-dev-arm64-cross_2.39-0ubuntu8cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/c/cross-toolchain-base/libc6-dev-arm64-cross_2.39-0ubuntu8cross1_all.deb"
+    },
+    {
+      "Package": "libasan8-arm64-cross",
+      "Version": "14.2.0-4ubuntu2~24.04.1cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/libasan8-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "Size": "523626",
+      "SHA256": "7e65c44cda6a9c3be17f5042fe1f0e403d9c959797f3d876345a9c66310724d3",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-14-cross/libasan8-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14-cross/libasan8-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb"
+    },
+    {
+      "Package": "libubsan1-arm64-cross",
+      "Version": "14.2.0-4ubuntu2~24.04.1cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/libubsan1-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "Size": "218622",
+      "SHA256": "1a5b3c11901ba5a65b8cadec57ca1af1b567df5bbe7d88d36b2da774fb939a48",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-14-cross/libubsan1-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14-cross/libubsan1-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb"
+    },
+    {
+      "Package": "libgcc-s1-arm64-cross",
+      "Version": "14.2.0-4ubuntu2~24.04.1cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/libgcc-s1-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "Size": "61860",
+      "SHA256": "be13b35e1c56c4158817e668f442a363db6f4e13b2ffed1ef6cf91df9961e35d",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-14-cross/libgcc-s1-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14-cross/libgcc-s1-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb"
+    },
+    {
+      "Package": "libstdc++6-arm64-cross",
+      "Version": "14.2.0-4ubuntu2~24.04.1cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/g/gcc-14-cross/libstdc++6-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "Size": "658562",
+      "SHA256": "5b9168ad31befddb46fe1b6af88aa90bec0fc63c0abfb4f9c68c2cfcc2acda95",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/g/gcc-14-cross/libstdc++6-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14-cross/libstdc++6-arm64-cross_14.2.0-4ubuntu2~24.04.1cross1_all.deb"
+    },
+    {
+      "Package": "linux-libc-dev-arm64-cross",
+      "Version": "6.8.0-25.25cross1",
+      "Architecture": "all",
+      "Filename": "pool/main/c/cross-toolchain-base/linux-libc-dev-arm64-cross_6.8.0-25.25cross1_all.deb",
+      "Size": "1374680",
+      "SHA256": "6a5a00b8ba8de66862e05493def87a5cbbb23b949601e45a5e3cbde56505cb6b",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/main/c/cross-toolchain-base/linux-libc-dev-arm64-cross_6.8.0-25.25cross1_all.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/main/c/cross-toolchain-base/linux-libc-dev-arm64-cross_6.8.0-25.25cross1_all.deb"
+    },
+    {
+      "Package": "qemu-user",
+      "Version": "1:8.2.2+ds-0ubuntu1.18",
+      "Architecture": "amd64",
+      "Filename": "pool/universe/q/qemu/qemu-user_8.2.2+ds-0ubuntu1.18_amd64.deb",
+      "Size": "9634742",
+      "SHA256": "9655f3e7e50af597e1b845822c47af9231f9f1bcb8c99e586db9da775d70c041",
+      "downloadURL": "https://mirrors.edge.kernel.org/ubuntu/pool/universe/q/qemu/qemu-user_8.2.2+ds-0ubuntu1.18_amd64.deb",
+      "upstreamURL": "https://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-user_8.2.2+ds-0ubuntu1.18_amd64.deb"
+    }
+  ]
+}

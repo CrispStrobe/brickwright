@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "status": "local-checks-passed-hosted-qualification-pending",
+  "implementationRevision": "98da521bf0cc91a80fb38127bc12a806dde362df",
+  "finalWorkflowRevision": "562a1c1ed8fb099c80e7870ff33fabd89f338f52",
+  "environment": {
+    "platform": "linux",
+    "architecture": "x64",
+    "node": "v24.22.3",
+    "compiler": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "checks": [
+    {
+      "command": "npm test",
+      "revision": "98da521bf0cc91a80fb38127bc12a806dde362df",
+      "passed": 254,
+      "failed": 0,
+      "skipped": 0,
+      "log": "source.log"
+    },
+    {
+      "command": "npm run test:compiler",
+      "revision": "98da521bf0cc91a80fb38127bc12a806dde362df",
+      "passed": 255,
+      "failed": 0,
+      "skipped": 36,
+      "log": "compiler.log"
+    },
+    {
+      "command": "node --test .github/tests/*.test.mjs",
+      "revision": "562a1c1ed8fb099c80e7870ff33fabd89f338f52",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "log": "workflow-policy.log"
+    },
+    {
+      "command": "node .github/scripts/check-vendor-export.mjs",
+      "revision": "98da521bf0cc91a80fb38127bc12a806dde362df",
+      "exitCode": 0,
+      "verifiedFiles": 590,
+      "log": "vendor-export.log"
+    },
+    {
+      "command": "node --test tests/compiler-native-artifacts.test.mjs",
+      "revision": "98da521bf0cc91a80fb38127bc12a806dde362df",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "log": "native-format-tests.log"
+    },
+    {
+      "command": "independent real-GCC executable format probe",
+      "revision": "98da521bf0cc91a80fb38127bc12a806dde362df",
+      "acceptedAndExecuted": 4,
+      "correctlyRefused": 2,
+      "receipt": "native-format-qualification.json"
+    }
+  ],
+  "limitations": [
+    "Optional cross-toolchain and interpreter-dependent compiler tests skipped locally; they remain mandatory in the corresponding hosted jobs.",
+    "The vendor export reran the same 254 source tests; counts must not be added as independent tests.",
+    "The four RP2040 SRAM CPU tests require hosted ARM GCC and rp2040js 1.3.3; local policy and artifact-preservation checks do not substitute for them.",
+    "Recorded native binary hashes identify observed temporary artifacts; native binaries are not included in this archive."
+  ],
+  "files": [
+    {
+      "path": "compiler.log",
+      "bytes": 29250,
+      "sha256": "13e57b14ace801f0ba58710d4ad6d7c8b04a0829f8a86427555e883f4f69e4b0"
+    },
+    {
+      "path": "independent-native-formats.mjs",
+      "bytes": 3212,
+      "sha256": "d6ac2082548986023ed682d76f5fa78d431f48e1bda3c09e4f84d3342ab42c38"
+    },
+    {
+      "path": "native-format-qualification.json",
+      "bytes": 5785,
+      "sha256": "7c7b3ebfd6352705a9a6ff4e5c5dd245d451a58b4ac5c995adcaf161530aa773"
+    },
+    {
+      "path": "native-format-tests.log",
+      "bytes": 1361,
+      "sha256": "21a0b8652d5d79abf2ecb4e1e72daf0010377d4bb98514f59c25e894e37633f5"
+    },
+    {
+      "path": "source.log",
+      "bytes": 23619,
+      "sha256": "241e5d54ae87454ce9491d708110915e5108e7eedbb74ad8adfce08ff9231767"
+    },
+    {
+      "path": "vendor-export.log",
+      "bytes": 23557,
+      "sha256": "236b23cf1a59743231a9ee2e6d61e20370c007b75f86a5a1463b2156cb80cb1a"
+    },
+    {
+      "path": "workflow-policy.log",
+      "bytes": 1683,
+      "sha256": "a9bb7c91a7a4929c7497dc9721a88079bccaae65ac6636f239886257ab7e4942"
+    }
+  ]
+}

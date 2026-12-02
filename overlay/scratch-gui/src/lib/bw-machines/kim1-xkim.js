@@ -10,7 +10,8 @@ import {
 
 export const XKIM_SOURCE = 'https://github.com/CorshamTech/xKIM/tree/0ce44974504514563e86cdf84ac8a9848b8bcdb5';
 
-export async function readXkimMedia (romFile, files, diskImage, locale = 'en') {
+export async function readXkimMedia (romFile, files, diskImage, locale = 'en', {signal} = {}) {
+    signal?.throwIfAborted();
     if (romFile?.size !== 8192) throw new Error(kim1T(locale, 'xkimRomSize'));
     if (diskImage && files.length) throw new Error(kim1T(locale, 'xkimMediaChoice'));
     if (diskImage?.size > XKIM_FAT_IMAGE_LIMIT) throw new Error(kim1T(locale, 'xkimImageLimit'));
@@ -26,11 +27,14 @@ export async function readXkimMedia (romFile, files, diskImage, locale = 'en') {
         names.add(name);
     }
     const rom = new Uint8Array(await romFile.arrayBuffer());
+    signal?.throwIfAborted();
     if (diskImage) {
         const source = new Uint8Array(await diskImage.arrayBuffer());
+        signal?.throwIfAborted();
         return {rom, files: readXkimFatImage(source), diskImage: {name: diskImage.name, source}};
     }
     const mounted = await Promise.all(files.map(async file => ({name: file.name, bytes: new Uint8Array(await file.arrayBuffer())})));
+    signal?.throwIfAborted();
     return {rom, files: mounted};
 }
 

@@ -134,14 +134,14 @@ test('real exporter output reaches the existing report with exact reasons and ex
 });
 
 test('revision, VM replacement, disposal and later requests reject only stale report publication',()=>{
-    const {out}=refused();for(const mutate of [c=>c.invalidateArcadeReport(),c=>{c.props.vm={};},c=>{c._unmounted=true;},c=>c.beginArcadeReport()]){
+    const {out}=refused();for(const mutate of [c=>c.invalidateArcadeReport(),c=>{c.props.vm={};},c=>{c._codeRunRoute={};},c=>{c._unmounted=true;},c=>c.beginArcadeReport()]){
         const c=context(),request=c.beginArcadeReport();mutate(c);c.publishArcadeReport(request,out,'export','stale');assert.equal(c.state.conversionReport,null);
     }
     const c=context(),old=c.beginArcadeReport();c.publishArcadeReport(old,out,'export','first');c.invalidateArcadeReport();assert.equal(c.state.conversionReport,null);
     const clean=exported('let result=1+2;').out,request=c.beginArcadeReport();c.publishArcadeReport(request,clean,'export','fresh');
     assert.deepEqual(c.state.conversionReport.unsupported,[]);assert.deepEqual(c.state.conversionReport.details,[]);
     // React may apply the state updater after this method returns.
-    for(const change of [ctx=>ctx.invalidateArcadeReport(),ctx=>{ctx.props.vm={};},ctx=>{ctx._unmounted=true;},ctx=>ctx.beginArcadeReport()]){
+    for(const change of [ctx=>ctx.invalidateArcadeReport(),ctx=>{ctx.props.vm={};},ctx=>{ctx._codeRunRoute={};},ctx=>{ctx._unmounted=true;},ctx=>ctx.beginArcadeReport()]){
         const ctx=context(),queue=[];ctx.setState=update=>queue.push(update);
         const token=ctx.beginArcadeReport();ctx.publishArcadeReport(token,out,'export','deferred');assert.equal(queue.length,1);
         change(ctx);const update=queue[0](ctx.state);assert.equal(update,null);assert.equal(ctx.state.conversionReport,null);

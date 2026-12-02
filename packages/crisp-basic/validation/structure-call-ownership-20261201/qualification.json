@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "6515685aa3bdad53e979741842653b99f3869cd4",
+  "implementationTree": "4040669feeb6bd392dbe50424cbb89a3773944fa",
+  "baselineCommit": "e4b79b7cefc32601d0e80d5e5f48721d2c0a040b",
+  "baselineTree": "48da552c7e1cda7bc6819f42af6090b1c4656ada",
+  "environment": {
+    "node": "v24.22.3",
+    "cc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "results": {
+    "focused": {
+      "tests": 99,
+      "pass": 99,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "atCommit": "6515685aa3bdad53e979741842653b99f3869cd4",
+      "log": "focused.log",
+      "command": "node --test tests/compiler-struct-core.test.mjs tests/compiler-struct.test.mjs tests/compiler-struct-wasm.test.mjs"
+    },
+    "adjacent": {
+      "tests": 239,
+      "pass": 239,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "atCommit": "6515685aa3bdad53e979741842653b99f3869cd4",
+      "log": "adjacent.log",
+      "command": "node --test tests/compiler-array-parameter-core.test.mjs tests/compiler-array-parameter.test.mjs tests/compiler-array-parameter-wasm.test.mjs tests/compiler-return-parameter-core.test.mjs tests/compiler-return-parameter.test.mjs tests/compiler-return-parameter-wasm.test.mjs tests/compiler-on-error-core.test.mjs tests/compiler-on-error.test.mjs tests/compiler-on-error-wasm.test.mjs"
+    },
+    "sourceBaseline": {
+      "tests": 369,
+      "pass": 369,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "atCommit": "e4b79b7cefc32601d0e80d5e5f48721d2c0a040b",
+      "log": "baseline-source.log",
+      "command": "npm test"
+    },
+    "staticCorpusBaseline": {
+      "atCommit": "e4b79b7cefc32601d0e80d5e5f48721d2c0a040b",
+      "totals": {
+        "prepared": 97,
+        "emitted": 340,
+        "expectedRefusals": 48,
+        "interpreterExecutions": 0,
+        "unavailableNativePinReferences": 0,
+        "compiledExecutions": 0,
+        "exactComparisons": 0,
+        "failures": 0
+      },
+      "log": "baseline-corpus.log",
+      "report": "baseline-corpus.json",
+      "command": "node scripts/audit-corpus.mjs --static --output .build/staged-argument-corpus"
+    },
+    "allTargets": {
+      "atCommit": "6515685aa3bdad53e979741842653b99f3869cd4",
+      "emitted": 21,
+      "expectedCompactRefusals": 13,
+      "report": "target-emission.json",
+      "scope": "C source emission only, not artifact builds or execution"
+    },
+    "compiler": {
+      "tests": 405,
+      "pass": 371,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 34,
+      "atCommit": "6515685aa3bdad53e979741842653b99f3869cd4",
+      "log": "compiler.log",
+      "command": "npm run test:compiler"
+    }
+  },
+  "limitations": [
+    "Final focused and adjacent suites execute host C in native-bbcsdl/binary64 profiles against native and WASM interpreter references.",
+    "No fresh interpreter build, generated-WASM build/execution, physical-device execution, or hosted qualification is claimed.",
+    "Source/static-corpus baseline results precede the final partial-binding correction; they retain their actual commit/tree.",
+    "LeakSanitizer is disabled; ASan/UBSan and an independent allocation counter check seven fixtures at 1 and 25 repetitions in both numeric profiles.",
+    "General calls without structure-array formals are outside this narrow pending-ownership repair."
+  ],
+  "publishedEquivalentCommit": "2cdea0682275675cd11feceaabb5b273134ce822",
+  "publicationIdentity": "Published and tested local commits have identical tree 4040669feeb6bd392dbe50424cbb89a3773944fa and parent e4b79b7cefc32601d0e80d5e5f48721d2c0a040b.",
+  "independentReview": {
+    "executions": 12,
+    "cases": 6,
+    "numericProfiles": [
+      "native-bbcsdl",
+      "binary64"
+    ],
+    "instrumentation": [
+      "ASan",
+      "UBSan"
+    ],
+    "reference": "pinned native BBCSDL",
+    "notes": "review-notes.md",
+    "recordKind": "Retrospective notes; no retained raw execution log or per-probe hashes."
+  }
+}

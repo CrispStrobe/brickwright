@@ -6567,10 +6567,18 @@ const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});r
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('forward Boot waits for actual MachineManager asynchronous conf state, without blocking File selection',async()=>{
-    const inputHandler=between(manager,'const file = e.target.files?.[0];','}} />');
+    const confInput = between(manager, 'data-testid="bw-mm-local-conf"', '</label>');
+    const inputHandler = between(confInput, 'const file = e.target.files?.[0];', '}} />');
+    const textAction = between(manager, 'const runTextAction =', '\n\n    const doImport');
+    const readConf = between(manager, 'const readLocalConf =', '\n\n    const stop =');
     let rendered='',pending='',bootText=null,changed,release;
-    const scope=vm.createContext({assert,Buffer,setText:value=>{pending=value;},document:{querySelector:()=>({value:rendered})}});
-    vm.runInContext(`const actualConfChange=async e=>{${inputHandler}};${extract('forwardLocalMedia')}`,scope);
+    const scope = vm.createContext({
+        assert, Buffer, AbortController, textRequest: {current: null},
+        setStatus: message => assert.fail(message),
+        setText: value => {pending = value;},
+        document: {querySelector: () => ({value: rendered})}
+    });
+    vm.runInContext(`${textAction}\n${readConf}\nconst actualConfChange = async e => {${inputHandler}};\n${extract('forwardLocalMedia')}`, scope);
     const page={
         getByTestId:name=>({
             setInputFiles:async input=>{

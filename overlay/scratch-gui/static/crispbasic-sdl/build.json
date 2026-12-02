@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "hostABI": 1,
+  "format": "crispbasic-sdl-web-runtime",
+  "backend": "bbcsdl-sdl-wasm",
+  "upstreamCommit": "6c302988ee2a08c5f9a65fa3eb8e76bcacc6079f",
+  "compiler": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 3.1.64 (a1fe3902bf73a3802eae0357d273d0e37ea79898)",
+  "compilerCommand": {
+    "executable": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/emcc",
+    "args": []
+  },
+  "toolCommands": {
+    "emcc": {
+      "executable": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/emcc",
+      "args": []
+    },
+    "embuilder": {
+      "executable": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/embuilder",
+      "args": []
+    },
+    "em-config": {
+      "executable": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/em-config",
+      "args": []
+    }
+  },
+  "toolInputs": [
+    {
+      "path": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/emcc",
+      "sha256": "b0c9551f9155fa9c028efa24591acdfd30f02f32fb247cf9266f5f0f2ede7589"
+    },
+    {
+      "path": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/embuilder",
+      "sha256": "454d81415b5c9b22a76ac4207fe7a4bd99e7d01c491df9d00a9664075e5a1efb"
+    },
+    {
+      "path": "/home/runner/work/crispbasic/crispbasic/.build/emsdk/upstream/emscripten/em-config",
+      "sha256": "454d81415b5c9b22a76ac4207fe7a4bd99e7d01c491df9d00a9664075e5a1efb"
+    }
+  ],
+  "toolchain": {
+    "version": "3.1.64",
+    "commit": "a1fe3902bf73a3802eae0357d273d0e37ea79898",
+    "repository": "https://github.com/emscripten-core/emscripten",
+    "installerRepository": "https://github.com/emscripten-core/emsdk",
+    "installerCommit": "a7c808831a666cc903fedb906c171a718cd97341",
+    "notices": [
+      {
+        "source": "LICENSE",
+        "path": "wasm/licenses/EMSCRIPTEN-LICENSE.txt",
+        "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+      },
+      {
+        "source": "AUTHORS",
+        "path": "wasm/licenses/EMSCRIPTEN-AUTHORS.txt",
+        "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+      },
+      {
+        "source": "system/lib/libc/musl/COPYRIGHT",
+        "path": "wasm/licenses/MUSL-COPYRIGHT.txt",
+        "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+      },
+      {
+        "source": "system/lib/compiler-rt/LICENSE.TXT",
+        "path": "wasm/licenses/COMPILER-RT-LICENSE.txt",
+        "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+      },
+      {
+        "source": "license comments from system/lib/libc/musl/src/math and system/lib/dlmalloc.c",
+        "path": "wasm/licenses/LIBC-SOURCE-NOTICES.txt",
+        "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+      }
+    ]
+  },
+  "settings": [
+    "-O2",
+    "-pthread",
+    "-sUSE_SDL=2",
+    "-sUSE_SDL_TTF=2",
+    "-sUSE_SDL_NET=2",
+    "-Wno-pthreads-mem-growth",
+    "-sMODULARIZE=1",
+    "-sEXPORT_NAME=createCrispBasicSDL",
+    "-sENVIRONMENT=web,worker",
+    "-sPTHREAD_POOL_SIZE=2",
+    "-sALLOW_MEMORY_GROWTH=1",
+    "-sINITIAL_MEMORY=134217728",
+    "-sMAXIMUM_MEMORY=1073741824",
+    "-sSTACK_SIZE=5242880",
+    "-sASSERTIONS=1",
+    "-sEXPORTED_RUNTIME_METHODS=[\"FS\",\"ENV\",\"HEAPU8\",\"PThread\"]",
+    "-sEXPORTED_FUNCTIONS=[\"_main\",\"_crisp_sdl_output\",\"_crisp_sdl_output_length\",\"_crisp_sdl_output_overflow\",\"_crisp_sdl_finished\",\"_crisp_sdl_exit_code\",\"_crisp_sdl_startup_failed\",\"_crisp_sdl_write_key\",\"_crisp_sdl_stop\",\"_crisp_sdl_dispose\",\"_crisp_sdl_stream_buffer\",\"_crisp_sdl_stream_capacity\",\"_crisp_sdl_stream_is_ready\",\"_crisp_sdl_stream_write\",\"_crisp_sdl_stream_close\",\"_crisp_sdl_request_buffer\",\"_crisp_sdl_request_state\",\"_crisp_sdl_request_submit\"]",
+    "-lidbfs.js"
+  ],
+  "memoryFlags": [
+    "-fno-delete-null-pointer-checks"
+  ],
+  "sourceInputs": [
+    {
+      "path": "src/bbmain.c",
+      "sha256": "722d61f845d3fe49fda8d8fedfd1c600d17e6a905cd822d6ceaa31da6a46f390"
+    },
+    {
+      "path": "src/bbexec.c",
+      "sha256": "b15e0841d5bb8211016455427340c4fbbecc962136668e251481efa669d722d2"
+    },
+    {
+      "path": "src/bbeval.c",
+      "sha256": "a70c5ef7b4f1763d3bda9ea9bcf5ed971a41573235cd63897fd9b29f13f8cdfb"
+    },
+    {
+      "path": "src/bbcmos.c",
+      "sha256": "e5cf8f4009f0b62ffcf6370cc63947be9ebf10fa4ee5741ef7587d23ba68b406"
+    },
+    {
+      "path": "src/bbccli.c",
+      "sha256": "4e9d24dec62c616609dfbf41b85ab77659a22e8f941a63b3b4c710d248828fc2"
+    },
+    {
+      "path": "src/bbcvdu.c",
+      "sha256": "4104a4086ef65261e21bf9c2ad32d15547859dfa6d50c702ea2edd383c5cb085"
+    },
+    {
+      "path": "src/bbcvtx.c",
+      "sha256": "a75516e4c67152bba8bad5978eed3f2ef5e455b404da8d1997e56403229c089b"
+    },
+    {
+      "path": "src/flood.c",
+      "sha256": "ad343be3fe530c4802e54923243fdc99fee45d34bbc51f42edfabac0b4e7dc8f"
+    },
+    {
+      "path": "src/sort.c",
+      "sha256": "89c921df33df5455dcd46ce6e3afa1bb803897683fd0a5f5d1ae46afa51da105"
+    },
+    {
+      "path": "src/bbdata_wasm32.c",
+      "sha256": "0d898c11aec987c73fc70fec7945f15fa229691052667a74e635a8ea6c9fb162"
+    },
+    {
+      "path": "src/bbcsdl.c",
+      "sha256": "70a852f1a4816eab8b120e9def7cfe40f89355ca62faa554f05cd92cf480ed13"
+    },
+    {
+      "path": "src/bbasmb_wasm32.c",
+      "sha256": "13753da062f9b39b4b81df13fdcea2f1594b091160df40b400237a3553d4b694"
+    },
+    {
+      "path": "src/SDL2_gfxPrimitives.c",
+      "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5"
+    },
+    {
+      "path": "src/SDL2_rotozoom.c",
+      "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7"
+    },
+    {
+      "path": "include/SDL2_gfxPrimitives.h",
+      "sha256": "9672af33715cd47a5c7bc6e5ff24df986dface43e11ad338eaf63f95342afedc"
+    },
+    {
+      "path": "include/SDL2_gfxPrimitives_font.h",
+      "sha256": "563802eb958d1f5292c604388195aac033b10ffcec399f6dedf86b1cfb6690d8"
+    },
+    {
+      "path": "include/SDL2_rotozoom.h",
+      "sha256": "a2e7e498bdf73142044476103c2da0f8ea78a31e877aed93e3dd7a65c18bf8db"
+    },
+    {
+      "path": "include/SDL_stbimage.h",
+      "sha256": "1773e6ba734859b296e4da8f6f0781e5ea29c54491dce73296df5a9caf6f0168"
+    },
+    {
+      "path": "include/stb_image.h",
+      "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c"
+    },
+    {
+      "path": "include/dr_mp3.h",
+      "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83"
+    },
+    {
+      "path": "include/version.h",
+      "sha256": "b92b5c623228270938a4a05ad0ca4051ad25adc883965e2228d3667d5d404b4d"
+    },
+    {
+      "path": "bin/wasm/BBC.h",
+      "sha256": "d7dc4db3822262488b66df829206dc79027cc74558dd52fe00e632f65773a249"
+    },
+    {
+      "path": "bin/wasm/bbcsdl.h",
+      "sha256": "ff4be4ddcc4d30f81f32827224bca450c217e8fe7f61eadd4777219807653e62"
+    },
+    {
+      "path": "licence.txt",
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+    }
+  ],
+  "localSourceInputs": [
+    {
+      "path": "scripts/build-sdl-web.mjs",
+      "sha256": "6c4c15cf6c5666a8c702a84bcad538c163d481cab27aa7fb2c4bbe012a91f811"
+    },
+    {
+      "path": "sdl/upstream.lock.json",
+      "sha256": "4da430ee083d3c22de53e92efc50beed1983ad5421f479e69903630034261d69"
+    },
+    {
+      "path": "sdl/patch-upstream.mjs",
+      "sha256": "4a4882a18bcf5a0c8b774ece38afa0236ce7e2dccfbcfd2e670fa8fa5ddf3673"
+    },
+    {
+      "path": "sdl/patch-web.mjs",
+      "sha256": "8c42c9b4f5120a0780d645d377df78031ae8af67cfe03b58a55448f00ca74ac4"
+    },
+    {
+      "path": "sdl/source-loader.h",
+      "sha256": "ac0daf2cfb03c4c73fef05f89f0e73c64be45dfd0fb0773675b2e9775363c773"
+    },
+    {
+      "path": "sdl/web-host.c",
+      "sha256": "165657ba4f728187851d0a057372cc4f56044e55b56802fa45c9372652318e60"
+    },
+    {
+      "path": "sdl/vdu-stream.h",
+      "sha256": "5a0e2caa3ca1fd14a8333045833a0ebafc7ce6870f8fc1bcf74009cf265f38f9"
+    },
+    {
+      "path": "src/toolchain-command.mjs",
+      "sha256": "f9ad202dde95cad8e01afeab3f162e817daaa9ca0b610ee3c949cf36d74f9b93"
+    },
+    {
+      "path": "wasm/toolchain.lock.json",
+      "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+    },
+    {
+      "path": "wasm/licenses/EMSCRIPTEN-LICENSE.txt",
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    {
+      "path": "wasm/licenses/EMSCRIPTEN-AUTHORS.txt",
+      "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+    },
+    {
+      "path": "wasm/licenses/MUSL-COPYRIGHT.txt",
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "path": "wasm/licenses/COMPILER-RT-LICENSE.txt",
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    {
+      "path": "wasm/licenses/LIBC-SOURCE-NOTICES.txt",
+      "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+    }
+  ],
+  "module": "crispbasic-sdl.js",
+  "wasm": "crispbasic-sdl.wasm",
+  "files": [
+    {
+      "path": "crispbasic-sdl.js",
+      "bytes": 290869,
+      "sha256": "85d10f75a9df93cd3db3fdeba3df1de9ee819f85ce203abf9022d16e15753b03"
+    },
+    {
+      "path": "crispbasic-sdl.wasm",
+      "bytes": 2204311,
+      "sha256": "4bef01d63dcb6d998f258d46f0629098467f169a6cf51ebedbbce6f60f4a6917"
+    },
+    {
+      "path": "licenses/0-CrispBASIC.txt",
+      "bytes": 1520,
+      "sha256": "ed121de3496066a2ddc8c11b30b48142165ab84bdb066fee351392ecaccf36ad"
+    },
+    {
+      "path": "licenses/1-BBCSDL.txt",
+      "bytes": 891,
+      "sha256": "9fc925116006848e6a28fac091b6cfd498e1cad42d36da03901af4fdb9638ce1"
+    },
+    {
+      "path": "licenses/2-EMSCRIPTEN-LICENSE.txt.txt",
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    {
+      "path": "licenses/3-EMSCRIPTEN-AUTHORS.txt.txt",
+      "bytes": 28933,
+      "sha256": "56f7df65203d4858dac19cafe3a84a8c49abaff56b67d32d2d463d5fef6e440b"
+    },
+    {
+      "path": "licenses/4-MUSL-COPYRIGHT.txt.txt",
+      "bytes": 6204,
+      "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+    },
+    {
+      "path": "licenses/5-COMPILER-RT-LICENSE.txt.txt",
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    {
+      "path": "licenses/6-LIBC-SOURCE-NOTICES.txt.txt",
+      "bytes": 44123,
+      "sha256": "c3d34474a05af8ffa34329409bee4f082b7d754ebc32cbd33402672ee1a6dc1b"
+    },
+    {
+      "path": "licenses/7-SDL2.txt",
+      "bytes": 884,
+      "sha256": "9928507f684c1965d07f2b6ef4b4723d5efc2f6b4ab731f743a413c51c319927"
+    },
+    {
+      "path": "licenses/8-SDL2_ttf.txt",
+      "bytes": 878,
+      "sha256": "1852c8549e3d154687197d46abababd3e8faae035f19991b2ca850fa3a43ad57"
+    },
+    {
+      "path": "licenses/9-SDL2_net.txt",
+      "bytes": 1003,
+      "sha256": "b235497af93fbcb56462dd4622af3c6ebac6e11cc83aa616a1d8327cb78efcbd"
+    },
+    {
+      "path": "licenses/10-FreeType.txt",
+      "bytes": 6741,
+      "sha256": "f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8"
+    },
+    {
+      "path": "licenses/11-HarfBuzz.txt",
+      "bytes": 1829,
+      "sha256": "4345e1735f8bc6d812fed5180cabb5a5e88a4109d332652f2a45c13cfa5ee692"
+    },
+    {
+      "path": "licenses/12-zlib.txt",
+      "bytes": 1002,
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+    },
+    {
+      "path": "licenses/13-stb_image.h_source_notices.txt",
+      "bytes": 279537,
+      "sha256": "014f53d9ea4e5804a94ca38e59c3929c69dd81c25a5678a15abb2770eb05fb6c"
+    },
+    {
+      "path": "licenses/14-dr_mp3.h_source_notices.txt",
+      "bytes": 144339,
+      "sha256": "caacf31d77ccf57288531398d64f55409ad530446308bccb7d0fdc2c96782c83"
+    },
+    {
+      "path": "licenses/15-SDL2_gfxPrimitives.c_source_notices.txt",
+      "bytes": 139996,
+      "sha256": "d1a82878ad09c7af32b2b3767f23c56e719ac2943d99c8e1513bcbdc5af463e5"
+    },
+    {
+      "path": "licenses/16-SDL2_rotozoom.c_source_notices.txt",
+      "bytes": 42710,
+      "sha256": "daf7b8effebd1b47663ea03d20d14c60f2a9f151eed033a749314d5758dab6a7"
+    }
+  ],
+  "notices": [
+    {
+      "name": "CrispBASIC",
+      "path": "licenses/0-CrispBASIC.txt"
+    },
+    {
+      "name": "BBCSDL",
+      "path": "licenses/1-BBCSDL.txt"
+    },
+    {
+      "name": "EMSCRIPTEN-LICENSE.txt",
+      "path": "licenses/2-EMSCRIPTEN-LICENSE.txt.txt"
+    },
+    {
+      "name": "EMSCRIPTEN-AUTHORS.txt",
+      "path": "licenses/3-EMSCRIPTEN-AUTHORS.txt.txt"
+    },
+    {
+      "name": "MUSL-COPYRIGHT.txt",
+      "path": "licenses/4-MUSL-COPYRIGHT.txt.txt"
+    },
+    {
+      "name": "COMPILER-RT-LICENSE.txt",
+      "path": "licenses/5-COMPILER-RT-LICENSE.txt.txt"
+    },
+    {
+      "name": "LIBC-SOURCE-NOTICES.txt",
+      "path": "licenses/6-LIBC-SOURCE-NOTICES.txt.txt"
+    },
+    {
+      "name": "SDL2",
+      "path": "licenses/7-SDL2.txt"
+    },
+    {
+      "name": "SDL2_ttf",
+      "path": "licenses/8-SDL2_ttf.txt"
+    },
+    {
+      "name": "SDL2_net",
+      "path": "licenses/9-SDL2_net.txt"
+    },
+    {
+      "name": "FreeType",
+      "path": "licenses/10-FreeType.txt"
+    },
+    {
+      "name": "HarfBuzz",
+      "path": "licenses/11-HarfBuzz.txt"
+    },
+    {
+      "name": "zlib",
+      "path": "licenses/12-zlib.txt"
+    },
+    {
+      "name": "stb_image.h source notices",
+      "path": "licenses/13-stb_image.h_source_notices.txt"
+    },
+    {
+      "name": "dr_mp3.h source notices",
+      "path": "licenses/14-dr_mp3.h_source_notices.txt"
+    },
+    {
+      "name": "SDL2_gfxPrimitives.c source notices",
+      "path": "licenses/15-SDL2_gfxPrimitives.c_source_notices.txt"
+    },
+    {
+      "name": "SDL2_rotozoom.c source notices",
+      "path": "licenses/16-SDL2_rotozoom.c_source_notices.txt"
+    }
+  ],
+  "assets": [],
+  "capabilities": {
+    "graphics": true,
+    "sound": true,
+    "filesystem": "browser-virtual",
+    "sys": "upstream-wasm-wrapper-table",
+    "assembler": false,
+    "box2d": false,
+    "sharedMemory": true,
+    "requiresCrossOriginIsolation": true,
+    "vduStream": {
+      "version": 1,
+      "queueBytes": 65536,
+      "bytePreserving": true,
+      "readback": true
+    },
+    "compiledGraphics": {
+      "version": 1,
+      "operations": 12,
+      "maxArguments": 14,
+      "maxResults": 3,
+      "ordered": true
+    }
+  },
+  "limitations": [
+    "Upstream BBCSDL WebAssembly does not provide machine-code inline assembly, CALL or USR.",
+    "Box2D231.o is not in the pinned upstream source tree; its SYS export is unavailable and fails explicitly.",
+    "Operating system APIs and files are browser-local; native shared objects cannot be loaded.",
+    "Fonts, BASIC libraries and application data are explicit bundle assets."
+  ]
+}

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import {hddBeforeConfControl} from './reviewed-i80386-conf-control.mjs';
 
 export const reusableCompilerNames = Object.freeze(['crispbasic', 'ack-z80-cpm', 'basic-oracle']);
 const callFollowers = Object.freeze({crispbasic: 'push', 'ack-z80-cpm': 'workflow_dispatch', 'basic-oracle': 'workflow_dispatch'});
@@ -42,6 +43,7 @@ const controlBridge = '    workflow = compilerWorkflowBeforeReusableGroup(name, 
 const afterControl = beforeControl + controlBridge;
 export const hddBeforeReusableCompilerControl = (file, source) => {
     if (file !== controlPath) return source;
+    source = hddBeforeConfControl(file, source);
     assert.equal(source.split(controlImport).length, 2, 'one exact reviewed compiler group import');
     assert.equal(source.split(controlBridge).length, 2, 'one exact reviewed compiler group preprocessing statement');
     assert.equal(source.split(afterControl).length, 2, 'one exact reviewed compiler group bridge');

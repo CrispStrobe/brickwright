@@ -1,0 +1,78 @@
+{
+  "format": "crispbasic-corrected-consumer-adoption",
+  "version": 1,
+  "supplierCommit": "944b88cc20b0e32944dd66f010fce2d395cec4c1",
+  "supplierTree": "ce9400d9578710b80895956d70e28199deff3509",
+  "supplierPullRequest": "https://github.com/CrispStrobe/crispbasic/pull/53",
+  "supplierQualification": "https://github.com/CrispStrobe/crispbasic/commit/acc9c9e51dac847d5ab63b23165028341e206217",
+  "supplierHostedJobsPassed": 26,
+  "exportedFilesAndModes": 853,
+  "excludesOnly": [
+    ".github/",
+    "tools/"
+  ],
+  "compilerLockEntries": 11,
+  "packagedRuntimeAssets": 40,
+  "packagedCompilerAssets": 11,
+  "preservedMain": "88094eada1c9e6d91f618781c2d73d5222e3d5b0",
+  "preservedEditorHead": "b39135740134d03eade275c56fae0a8ccde31e80",
+  "preservedHttpRepairHead": "44c4200a238668eef41a46b2a7324b620f7d7698",
+  "runtimeArtifact": {
+    "run": 46819929451,
+    "artifact": 15576811482,
+    "zipBytes": 123171,
+    "zipSha256": "9ca6bb6dc53655c5b9366bbc36500bfbfbde3982987e2d7049f16ff7aa4bed4e",
+    "zipCrc": "passed",
+    "strictPackagerInputAndLicenseChecks": "passed",
+    "claim": "Reused the qualified hosted PR53 interpreter build after exact input validation, not a new local Emscripten build."
+  },
+  "qualification": {
+    "focusedCompilerAndPackager": {
+      "tests": 17,
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integration": {
+      "tests": 480,
+      "passed": 474,
+      "failed": 0,
+      "skipped": 6,
+      "skipScope": "Only optional PicoBB firmware controls; exact supplier identity executed and passed."
+    },
+    "dotDestination": {
+      "generatedCExecution": "Actual GCC, exact stdout \"18\\r\\n\"",
+      "previousSupplier": "8353c95b4faad6765332f9aaf2a93e8ca8860235",
+      "previousFailure": "BASIC line 3: type mismatch in matrix dot product"
+    },
+    "finalBrowserProductionAndHosted": "Pending on this corrected consumer candidate; no earlier result is extended to the new compiler pin."
+  },
+  "evidence": {
+    "compiler-and-packager.log": {
+      "bytes": 2199,
+      "sha256": "61a1602d006a9b39e90b045e33d2655973a20ad7d31f7669ea201635d0d2b445"
+    },
+    "integration.log": {
+      "bytes": 54806,
+      "sha256": "74d13950ccbbe6c6dc8b95ab87de4ba5cea704600cc0d84ffb01dc3c96ce87fd"
+    },
+    "previous-pin-dot-refusal.log": {
+      "bytes": 1431,
+      "sha256": "99444c5cc6e80021a3939991790d8c3d9cbb1c089bfdbf884a6174736762c36b"
+    }
+  },
+  "diagnosticPathNormalization": {
+    "compiler-and-packager.log": {
+      "originalSha256": "5b5932e8ba78c97babb6aaa1d3bfb0ec85a3d52adb87c21b1141166f61bceca4",
+      "normalization": "Only the absolute checkout path is replaced with <owned-checkout>; outcomes, diagnostics and timings are unchanged."
+    },
+    "integration.log": {
+      "originalSha256": "bb8aa852337e558fbe45c5544b0d42f55de96adcdc028657217249d4b7d09086",
+      "normalization": "Only the absolute checkout path is replaced with <owned-checkout>; outcomes, diagnostics and timings are unchanged."
+    },
+    "previous-pin-dot-refusal.log": {
+      "originalSha256": "9f7c6dcb9a953124730fcef2de6137785e3665329a4e90b71b8411424be6a023",
+      "normalization": "Only the absolute checkout path is replaced with <owned-checkout>; outcomes, diagnostics and timings are unchanged."
+    }
+  }
+}

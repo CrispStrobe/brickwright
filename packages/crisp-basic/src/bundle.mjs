@@ -10,13 +10,14 @@ import {WASM_CAPABILITIES} from './wasm-capabilities.mjs';
 import {hostNativeTarget, nativeTarget, verifyNativeBinary} from '../scripts/native-targets.mjs';
 import {renderBundlePage} from './bundle-page.mjs';
 import {bundleSDL} from './bundle-sdl.mjs';
+import {hostSDLTarget, SDL_NATIVE_TARGETS} from '../scripts/sdl-native-targets.mjs';
 import {bundleSDLWeb} from './bundle-sdl-web.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const MAGIC = Buffer.from('CRISPBASICBNDL1\0', 'ascii');
 const HOST_ABI = Buffer.from('CRISPBASIC-BUNDLE-HOST-V1', 'ascii');
 const MAX_SOURCE_BYTES = 4 * 1024 * 1024;
-export const BUNDLE_TARGETS = Object.freeze(['linux-x64', 'linux-arm64', 'linux-armv7', 'web']);
+export const BUNDLE_TARGETS = Object.freeze([...SDL_NATIVE_TARGETS, 'web']);
 export const BUNDLE_PROFILES = Object.freeze(['sdl', 'headless']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -66,7 +67,7 @@ async function atomicOutput(path, bytes, executable, overwrite) {
  * profile: packaging cannot add SDL graphics/sound or browser OS access.
  */
 export async function bundle(source, {
-    filename = 'main.bas', output, target = hostNativeTarget(), runtime, modulePath, wasmPath,
+    filename = 'main.bas', output, target = hostSDLTarget(), runtime, modulePath, wasmPath,
     title = basename(filename), overwrite = false, profile = 'sdl', runtimePack, assets = []
 } = {}) {
     if (!BUNDLE_TARGETS.includes(target)) throw new Error(`Unsupported bundle target ${target}; choose ${BUNDLE_TARGETS.join(', ')}`);

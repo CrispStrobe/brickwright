@@ -73,13 +73,13 @@ export async function resolveNetlist(vm, stc, inferNetlist, waitMs = 2500) {
         // nets directly; authored circuits carry wires, whose connected
         // components ARE the nets (union-find).
         const stash = (typeof window !== 'undefined') && window.__bwExampleBench;
-        if (stash && stash.benchPath) {
+        if (stash && stash.benchPath && stash.isCurrent?.() !== false) {
             try {
-                const res = await fetch(`examples/${stash.benchPath}`);
+                const res = await fetch(`examples/${stash.benchPath}`, {signal: stash.signal});
                 if (res.ok) {
                     const data = await res.json();
                     const built = netlistFromCircuitFile(data);
-                    if (built) {
+                    if (built && window.__bwExampleBench === stash && stash.isCurrent?.() !== false) {
                         announceBoardSource(vm, 'example', stash.exampleId);
                         return built;
                     }

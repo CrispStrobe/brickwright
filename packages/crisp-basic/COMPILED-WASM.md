@@ -1,0 +1,299 @@
+# Compiled WASM applications in browsers and Node
+
+CrispBASIC exposes its independent BASIC-to-C compiler and all **34 canonical
+compiler targets** to browser code. It also supplies a portable execution host
+for applications built as `wasm32-wasi` or `wasm32-brickwright`. The host runs
+the compiled application's machine code; it does not embed the BASIC
+interpreter or Node's WASI implementation.
+
+| Stage | Browser API | What it produces |
+| --- | --- | --- |
+| Target discovery | `listCompilerTargets`, `resolveCompilerTarget` | The shared 34-target catalog, aliases, formats and numeric profiles |
+| BASIC compilation | `compileSource` | Independent C99 or compact C89 source and metadata |
+| C compilation and linking | External documented toolchain | WASM, host application, firmware or historical-system application |
+| WASM application execution | `runCompiledWasm` or `createCompiledWasmSession` | Exact console bytes, exit status, optional logical GPIO trace and interactive graphics requests |
+
+The browser compiler emits C for every registered target. Final C compilation
+and linking still require the appropriate GCC, Clang, SDK, ACK, SDCC, cc65 or
+FCC toolchain. This API does not provide browser builds of those toolchains.
+See [COMPILATION-TARGETS.md](COMPILATION-TARGETS.md) for all application routes
+and their language and hardware contracts.
+
+## Browser compilation and discovery
+
+```js
+import {
+    compileSource, listCompilerTargets, resolveCompilerTarget
+} from './browser.mjs';
+
+const target = resolveCompilerTarget('wasi');
+const generated = compileSource('PRINT "hello"\nEND\n', {
+    target: target.id,
+    filename: 'hello.bas'
+});
+console.log(generated.c, generated.metadata);
+console.log(listCompilerTargets());
+```
+
+The portable catalog does not infer a native build host from a browser's user
+agent. Its `native` extension is empty; `listCompilerTargets({platform:
+'win32'})` or `resolveCompilerTarget('native', {platform: 'win32'})` explicitly
+selects `.exe`. The existing Node builder at `./compiler/targets` continues to
+use `process.platform`. Browser callers can import the pure catalog through
+the package's `./compiler/catalog` export.
+
+The thirteen compact targets retain `portable-integer`; the other targets
+retain their documented C99 numeric profile. Discovering a target does not
+expand that profile's language or memory limits.
+
+## Produce an application
+
+Use the existing CLI with Emscripten or a WASI SDK:
+
+```sh
+crispbasic compile hello.bas --target wasm32-wasi -o hello.wasm
+crispbasic compile gpio.bas --target wasm32-brickwright -o gpio.wasm
+```
+
+`wasm32-wasi` supplies console input/output and time. `wasm32-brickwright`
+additionally imports the six typed functions `pin_mode`, `digital_write`,
+`digital_read`, `digital_toggle`, `delay` and `millis` from the `crispbasic`
+namespace when the application uses them. Both application targets use fixed
+16 MiB linear memory and a 64 KiB stack by default. Existing native/firmware
+build receipts and their separate build-only classification are unchanged.
+
+Both targets may additionally import `crispbasic_graphics.request` when using
+interactive display/input/timing/sound syntax. This requires an explicit
+`onGraphics` provider. Ordinary VDU-only and console applications retain their
+existing imports. The [graphics ABI](docs/compiled-graphics-abi.md) defines
+every admitted operation and its exact `i32` argument/result contract.
+
+## Run in a disposable worker
+
+Workers provide an external execution deadline, including for a BASIC loop
+that never writes output or calls a host function. Each invocation gets a
+fresh worker, WASM instance, memory, input position and standard descriptors.
+
+```js
+import {createCompiledWasmSession} from './browser.mjs';
+
+const response = await fetch('./hello.wasm');
+if (!response.ok) throw new Error('Cannot load application');
+const wasm = new Uint8Array(await response.arrayBuffer());
+const session = createCompiledWasmSession({timeoutMs: 5000});
+try {
+    const result = await session.run(wasm, {input: 'Ada\n'});
+    console.log(result.exitCode, result.stdout, result.stderr, result.text);
+} finally {
+    await session.dispose();
+}
+```
+
+The same session API works in Node, using `worker_threads`. Its state is
+`idle`, `running` or `disposed`. A second simultaneous `run` on the same
+session rejects with `busy`; separate sessions may execute concurrently.
+`cancel()` requests termination and returns whether a running invocation was
+cancelled. `reset()` cancels an active invocation and waits for cleanup;
+`dispose()` also prevents future runs. Every returned run promise settles
+after its worker has been terminated.
+
+An individual run accepts `timeoutMs` and an `AbortSignal`:
+
+```js
+const controller = new AbortController();
+const running = session.run(wasm, {
+    input: Uint8Array.of(0, 128, 255, 10),
+    timeoutMs: 2000,
+    signal: controller.signal
+});
+controller.abort();
+await running; // rejects with CompiledWasmError, code "cancelled"
+```
+
+`runCompiledWasmInWorker(wasm, options)` is the one-call convenience API; it
+creates and disposes its own session. Package consumers can import worker
+APIs from `./compiled-wasm/session`.
+
+Keep `src/compiled-wasm-worker.mjs` and its relative module dependencies
+available when serving or bundling the package. `workerURL` can select an
+explicit trusted module-worker asset. Ordinary buffered execution needs no
+cross-origin isolation or `SharedArrayBuffer`. Optional live worker output
+callbacks require shared memory for backpressure, and therefore browser
+cross-origin isolation. Native ES modules, WebAssembly, BigInt,
+structured cloning and the compiler's JSON-module imports must be supported.
+
+## Live output and the shared SDL display
+
+Both hosts accept optional `onStdout(bytes)` and `onStderr(bytes)` callbacks.
+Each receives a fresh byte snapshot in the application's write order. The
+normal execution result still retains the complete admitted output. Changing
+a callback's bytes does not modify that result.
+
+Direct execution requires synchronous callbacks. Returning a Promise rejects
+with `async-output`, because an ordinary synchronous WASM import cannot await
+the browser's event loop. Worker callbacks may be asynchronous:
+
+```js
+const result = await session.run(wasm, {
+    onStdout: bytes => display.write(bytes),
+    onGraphics: (operation, args, context) => display.request(operation, args, context),
+    onStderr: bytes => console.error(new TextDecoder('windows-1252').decode(bytes))
+});
+await display.close();
+```
+
+Here `display` is the [shared SDL stream](GRAPHICS.md). It feeds the pinned
+BBCSDL decoder while the original compiled application is running. The
+browser worker waits for each consumer to finish before proceeding; only
+one output chunk of at most 64 KiB is outstanding. Waiting happens inside
+the producer worker, so the browser main thread can render the display.
+
+The host validates callback types before startup, copies callback identities
+before asynchronous work, checks message order, and preserves output budgets.
+A rejected consumer is an `output-callback` failure with its diagnostic and
+the output prefix already delivered. Cancellation or the external deadline
+can terminate a producer waiting on a consumer. These errors retain delivered
+bytes, but cannot recover data still in the application's C stdio buffer.
+
+Output becomes observable when the program's standard I/O implementation
+flushes it. Interactive graphics requests flush all preceding C stdout,
+wait for prior SDL commands, and return their results to the worker before
+the program continues. This supports `POINT`/`TINT`, keyboard and mouse
+queries, `WAIT`, `SOUND` and `ENVELOPE`. Ordinary `INPUT` keeps its finite-input
+contract. Browser scheduling still determines frame and audio latency.
+
+## Direct execution and result contract
+
+`runCompiledWasm(wasm, options)` runs directly on the caller's thread and has
+no Node or DOM dependency. It is suitable inside an existing owned worker or
+for finite applications. During synchronous WASM execution, a timer on that
+same thread cannot interrupt a tight loop; use a session for a hard deadline.
+
+Both APIs accept bytes (`Uint8Array`, other array views or `ArrayBuffer`) or a
+precompiled `WebAssembly.Module`. Byte inputs are copied before asynchronous
+startup; caller buffers are never transferred or detached. For bytes, the
+host validates the admitted imports and their signatures, command entry and
+declared memory limits before instantiation. A precompiled Module is a
+caller-validated artifact: JavaScript reflection hides its declared function
+types and memory maximum. Import/export shape and memory size are still
+checked at execution boundaries. Pass bytes when pre-instantiation admission
+checks are required.
+
+Successful command execution returns:
+
+```js
+{
+    exitCode: 0,
+    stdout: new Uint8Array(),
+    stderr: new Uint8Array(),
+    text: '',                  // exact Latin-1 representation of stdout
+    memoryBytes: 16777216
+}
+```
+
+A normal `proc_exit` with a nonzero unsigned 32-bit value also returns this
+record. A WASM trap, invalid import, host failure or resource limit rejects
+`CompiledWasmError`, with a `code`, message and captured `stdout`/`stderr`
+bytes. Worker timeout and cancellation cannot recover bytes still buffered
+inside a worker when it is terminated. No partial output is invented.
+
+| Option | Default and contract |
+| --- | --- |
+| `input` | Empty finite input; Latin-1 string or copied `Uint8Array`, at most 16 MiB. Exhaustion is EOF. |
+| `args` / `env` | Empty; explicit UTF-8 argument/environment data, at most 1 MiB combined and 1,024 entries each. No ambient environment is inherited. |
+| `maxOutputBytes` | 1 MiB combined stdout/stderr; configurable from zero through 64 MiB. A failure retains the accepted prefix. |
+| `onStdout` / `onStderr` | Optional byte-snapshot consumers. Synchronous in the direct host; optionally asynchronous with bounded backpressure in a worker. |
+| `onGraphics` | Optional typed graphics request callback. Receives `(operation, args)` and returns an exact array of signed 32-bit results; a worker callback may be asynchronous and receives `{signal}` as its third argument. |
+| `maxGraphicsRequests` | Defaults to 100,000; an integer from 1 through 1,000,000. Independent of output and simulation budgets. |
+| `maxMemoryBytes` | 64 MiB host ceiling; a multiple of 64 KiB through 2 GiB. Generated applications still declare their fixed 16 MiB memory. |
+| `simulation` | Optional `{target, fixture}` descriptor; creates and disposes fresh logical board state for each run. |
+| `simulationHost` | Optional caller-owned synchronous host for direct execution only. It is neither reset nor disposed by the runner. |
+| `maxSimulationRequests` | A bounded host-call budget, also constrained by a descriptor fixture's `maxRequests`. |
+
+Input is finite and supplied before execution. The compiled host does not
+offer the interpreter's asynchronous interactive INPUT continuation. Its
+closed WASI preview1 surface includes standard streams, arguments,
+environment and clocks; it opens no filesystem, sockets or process services.
+Unsupported imports fail before the application starts. Standard descriptors
+are nonseekable; invalid descriptors, pointers and I/O vectors produce the
+documented WASI errors. All vector bounds are checked before I/O effects.
+
+## Logical board execution
+
+The compiled Brickwright route connects to the same **18 named logical
+profiles** as the interpreter. For example:
+
+```js
+const result = await session.run(gpioWasm, {
+    simulation: {
+        target: 'pico',
+        fixture: {
+            pins: ['GP25', 'GP2'],
+            maxTimeMs: 100,
+            maxRequests: 32,
+            inputs: [
+                {pin: 'GP2', value: 0, atMs: 25},
+                {pin: 'GP2', value: null, atMs: 30}
+            ]
+        }
+    }
+});
+console.log(result.simulationTimeMs, result.simulationTrace);
+```
+
+The descriptor validates the board's actual admitted logical pads and fixture
+limits. Each run starts from zero time and fresh pin state. Returning a
+Promise from a direct simulation callback is an error: compiled imports are
+synchronous. Callback-based electrical adapters must therefore supply their
+synchronous behavior inside the worker/thread running the application.
+
+Profiles represent logical digital GPIO and deterministic simulation time.
+They are separate from compiled firmware targets, CPU emulators, circuit
+physics and physical hardware. Logical `stm32` is STM32F030; the firmware
+compiler's `stm32` target is STM32F103C8. See
+[BOARD-TARGETS.md](BOARD-TARGETS.md) for the exact profile inventory.
+
+VDU bytes remain available in `stdout`. They can be streamed through the
+[live SDL display or captured for replay](GRAPHICS.md). The optional
+`onGraphics` provider supplies display readback, keyboard/mouse state, waits
+and sound independently of logical GPIO. A Brickwright logical `DELAY` still
+advances its simulation clock; graphics `WAIT` uses the selected display host.
+Neither interface implies physical hardware or additional board peripherals.
+
+## Reproduce qualification
+
+```sh
+npm run test:compiled-wasm
+npm run verify:compiled-wasm
+npm run test:compiled-wasm:browser
+npm run test:compiler:graphics
+npm run test:sdl-interaction:browser
+```
+
+The application verifier builds 28 real modules: five console fixtures for
+both targets, plus one independently anchored GPIO/input/time fixture for
+each of the 18 logical profiles. It compares ten console executions with
+Node's independent WASI host, checks fixed expected bytes and complete board
+traces, and executes each application twice in both production direct and
+worker hosts. The browser verifier repeats those 112 executions in each of
+Chromium, Firefox and Linux WebKit, and checks browser C generation against
+Node for all 34 compiler targets. Linux WebKit is separate from the macOS
+Safari application and iOS. Independent
+small WASM fixtures test malformed ABI, bounds, EOF, limits, traps and worker
+cancellation. These counts describe the verifier's contract; observed passing
+results and source/artifact hashes are retained in its JSON receipts.
+
+To execute the exact saved modules on another supported Node host without a
+C toolchain, copy `.build/compiled-wasm-applications/` and run:
+
+```sh
+node scripts/verify-compiled-wasm.mjs --reuse
+```
+
+Reuse validates the original BASIC and generated C against the current
+compiler, verifies artifact hashes, and repeats all execution checks. CI
+requires these runs on the five portable macOS/Windows/ARM64 hosts, fresh
+Emscripten application builds on Linux and Windows, and an independent Clang
+WASI build in direct-target qualification. See
+[PLATFORM-SUPPORT.md](PLATFORM-SUPPORT.md) and the committed validation report
+for observed qualification and remaining host/device boundaries.

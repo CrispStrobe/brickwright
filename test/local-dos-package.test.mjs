@@ -164,7 +164,41 @@ test('actual chooser through existing activation/dispatch resolves exactly its d
     assert.equal(events[0].kind,'i80386');assert.equal(events[0].slotId,'hdd');
     assert.deepEqual(events[0].geometry,{cylinders:1,heads:4,sectors:17});assert.deepEqual(Buffer.from(events[0].bytes),boot);
     assert.equal(events[0].nativeBlocks,false);
+    c.dispose();
+    assert.equal(events[0].launchControl.signal.aborted, false, 'closing after a successful handoff lets attachment finish');
 });
+
+for (const mode of ['selection', 'unmount']) {
+    test(`DOS package ${mode} cancels a boot after the disk has been resolved`, async () => {
+        const ready = deferred();
+        const finish = deferred();
+        const events = [];
+        let signal;
+        const c = chooser((config, options) => {
+            signal = options.signal;
+            return runMachineConfig(config, {
+                ...options,
+                fetcher: async ref => {
+                    const media = await options.fetcher(ref);
+                    ready.resolve();
+                    await finish.promise;
+                    return media;
+                },
+                dispatch: detail => events.push(detail)
+            });
+        });
+        c.selectDosPackage(file(archive().bytes));
+        const pending = c.runDosPackage();
+        await ready.promise;
+        if (mode === 'selection') c.selectDosPackage(file(archive().bytes));
+        else c.dispose();
+        finish.resolve();
+        await pending;
+        assert.equal(events.length, 0);
+        assert.equal(signal?.aborted, true);
+        assert.equal(c.closed.length, 0);
+    });
+}
 
 // Cross-action tests evaluate the actual JSX callback expressions and actual
 // existing raw/free/library/lesson handlers, not a duplicate package guard.
@@ -172,10 +206,12 @@ function crossChooser (phase = 'file') {
     const packageGate=deferred(), otherGate=deferred(), extractionGate=deferred(), extractionEntered=deferred(), updates=[],calls=[],closes=[];
     const owner={current:{mounted:true,epoch:{},file:null,busy:false}},controllerRequest={current:{}};
     const first=manager.indexOf('    const run = async'),last=manager.indexOf('    // A LESSON',first);
+    const launchStart=manager.indexOf('    const launch = async'),launchEnd=manager.indexOf('    const [lessonBusy',launchStart);
+    assert.ok(launchStart>=0&&launchEnd>launchStart);
     const lessonStart=manager.indexOf('    const runLesson = async'),lessonEnd=manager.indexOf('\n    };',lessonStart)+7;
-    const rawExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
-    const savedExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\} data-testid="bw-mm-run"/)?.[1];
-    const freeExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*\n\s*data-testid="bw-mm-free386-run"/)?.[1];
+    const rawExpression=manager.match(/onClick=\{(.+)\} style=\{primary\}\s+data-testid="bw-mm-local-run"/)?.[1];
+    const savedExpression=manager.match(/onClick=\{(.+)\} style=\{primary\} data-testid="bw-mm-run"/)?.[1];
+    const freeExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*(?:disabled=\{[^}]+\}\s*)?data-testid="bw-mm-free386-run"/)?.[1];
     const lessonExpression=manager.match(/<button onClick=\{(.+)\} style=\{primary\}\s*\n\s*disabled=\{lessonBusy/)?.[1];
     const closeExpression=manager.match(/<button onClick=\{(.+)\} style=\{btn\} data-testid="bw-mm-close"/)?.[1];
     assert.ok(rawExpression&&savedExpression&&freeExpression&&lessonExpression&&closeExpression);
@@ -183,10 +219,13 @@ function crossChooser (phase = 'file') {
     // rewriting it. In V1 neither exists and actual close callback is direct.
     const prefixStart=manager.indexOf('    const invalidateDosPackage =');
     const prefix=prefixStart>=0?manager.slice(prefixStart,first):'';
-    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
-        dosPackageOwner:owner,controllerRequest,setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
+    const api=new Function('deps',`const {dosPackageOwner,controllerRequest,textRequest,mediaLaunch,setLaunching,setDosPackageFile,setDosPackageBusy,setStatus,readDosPackageZip,localDosPackage,DOS_PACKAGE_LIMITS,onRun,onClose,localDosboxMachine,localDisk,localNativeBlocks,text,freeMedia,freeNativeBlocks,localFreedosVgaMachine,defaultImageFetcher,setLessonBusy,lessonT,locale,m,lesson}=deps;${prefix}${manager.slice(first,last)}${manager.slice(launchStart,launchEnd)}${manager.slice(lessonStart,lessonEnd)};return {selectDosPackage,runDosPackage,raw:${rawExpression},saved:${savedExpression},free:${freeExpression},lesson:${lessonExpression},close:${closeExpression}};`)({
+        dosPackageOwner:owner,controllerRequest,textRequest:{current:null},mediaLaunch:{current:null},setLaunching(){},setDosPackageFile(){},setDosPackageBusy(){},setStatus:value=>updates.push(value),
         readDosPackageZip:async bytes=>{const entries=await readDosPackageZip(bytes);if(phase==='extraction'){extractionEntered.resolve();await extractionGate.promise;}return entries;},localDosPackage,DOS_PACKAGE_LIMITS:{rawBytes:16*1024*1024},
-        onRun:async cfg=>calls.push(cfg),onClose:()=>closes.push(true),
+        onRun:async (cfg,options)=>{
+            if(cfg.kind==='raw') await options.fetcher({url:'local-media:disk'});
+            calls.push(cfg);
+        },onClose:()=>closes.push(true),
         localDosboxMachine:(...args)=>({kind:'raw',args}),localDisk:{name:'owned.img',size:34816,arrayBuffer:()=>otherGate.promise},localNativeBlocks:false,text:'',
         freeMedia:{floppy:{arrayBuffer:()=>otherGate.promise}},freeNativeBlocks:false,localFreedosVgaMachine:()=>({kind:'free'}),defaultImageFetcher:()=>{throw Error('no fallback');},
         setLessonBusy(){},lessonT:()=>'',locale:'en',m:{kind:'saved'},lesson:{config:{kind:'lesson'}}

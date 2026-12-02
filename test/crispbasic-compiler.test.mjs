@@ -10,7 +10,8 @@ import {listCompilerTargets} from '../packages/crisp-basic/src/compiler-targets.
 import {createCodeDocument} from '../overlay/scratch-gui/src/lib/code-source-document.js';
 
 const source = readFileSync(new URL('../overlay/scratch-gui/src/components/tw-pseudocode/pseudocode-importer.jsx', import.meta.url), 'utf8');
-const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
+const methods = ['async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {',
+    'syncCodeRunRoute () {', 'activeCode () {', 'crispBasicDiagnostic (error, filename) {']
     .map(signature => codeEditorMethod(source, signature)).join('\n');
 const c = '/* CrispBASIC C99 target: arduino-uno */\nint main(void) { return 0; }\n';
 
@@ -18,19 +19,22 @@ function fixture(compile) {
     const Editor = codeDocumentEditorClass(source, methods, {prepareCompiledBasic: compile});
     const editor = new Editor();
     const basic = '10 PRINT "untouched"\n';
-    editor.props = {vm: {runtime: {}}};
+    editor.props = {vm: {runtime: {}}, isVisible: false};
     editor.L = {basicC99Compiling: 'compiling', basicC99Ready: 'ready', basicC99Pico: 'SDK required'};
     editor.state = {lang: 'basic', basicProfile: 'bbc', basicEngine: 'crispbasic', basicFilename: 'lesson.bas',
         basicGenerationFailed: false, basicResetting: false, running: false, busy: false,
         basicLineNumbers: false, libraryTarget: null, authoredSources: {}, driverMode: 'shim', asyncMode: false, eventsMode: false,
         buffers: {basic}, codeDocument: createCodeDocument({lang: 'basic', code: basic,
             target: 'arduino-uno', generationOptions: {basicProfile: 'bbc', basicLineNumbers: false}})};
-    editor.setState = update => {
+    editor.setState = (update, done) => {
         const patch = typeof update === 'function' ? update(editor.state) : update;
         if (patch) Object.assign(editor.state, patch);
+        editor.syncCodeRunRoute();
+        done?.();
     };
     editor.highlights = [];
     editor.setHighlightedLine = line => editor.highlights.push(line);
+    editor.syncCodeRunRoute();
     return editor;
 }
 
@@ -46,7 +50,18 @@ test('Compile BASIC passes the exact editor text to C99 and retains the authored
     assert.equal(editor.state.buffers.basic, before.code);
     assert.equal(editor.state.buffers.c, c);
     assert.equal(editor.state.codeDocument.projections.c.sourceRevision, before.revision);
+    assert.equal(editor.state.status, 'ready', 'entering the generated C view must preserve its completion feedback');
     assert.equal(editor.state.busy, false);
+});
+
+test('switching a C profile still clears feedback from the previous route', () => {
+    const editor = fixture(async () => ({c, target: 'arduino-uno'}));
+    editor.setState({lang: 'c'});
+    editor.setState({status: 'old C result'});
+    assert.equal(editor.state.status, 'old C result');
+    editor.setState({'run:c:arduino-uno': 'another-c-profile'});
+    assert.equal(editor.state.status, '');
+    assert.equal(editor.props.vm.runtime.bwCodeRunRoute.profile, 'another-c-profile');
 });
 
 test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and machine', async () => {
@@ -56,9 +71,9 @@ test('micro:bit BASIC downloads SDK C source and keeps the BASIC editor and mach
         request = options;
         return {c: sdkSource, target: 'microbit-v2'};
     });
-    editor.state.codeDocument = createCodeDocument({
+    editor.setState({codeDocument: createCodeDocument({
         lang: 'basic', code: editor.state.buffers.basic, target: 'microbit'
-    });
+    })});
     const document = editor.state.codeDocument;
     let download;
     editor.saveBlob = (...args) => { download = args; };

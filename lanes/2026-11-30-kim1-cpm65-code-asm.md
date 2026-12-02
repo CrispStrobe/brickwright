@@ -16,3 +16,7 @@ proof ran edited multi-block source on SPI SD, Corsham and K-1013 and
 verified that an assembler error stopped execution while preserving DIR.
 The Machines and Code JSX were parsed locally. Hosted qualification and
 the rendered UI check are pending.
+
+The refreshed branch uses the shared Code run ownership and cancellation.
+Regression coverage exercises the starter and edited buffers, disposal after
+a draft change, and Stop during the media load.

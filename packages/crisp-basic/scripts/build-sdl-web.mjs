@@ -7,6 +7,7 @@ import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patchSDLSource} from '../sdl/patch-upstream.mjs';
 import {patchSDLWebSource} from '../sdl/patch-web.mjs';
+import {resolveNativeTool, resolveToolCommand} from '../src/toolchain-command.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = join(root, '.build');
@@ -14,12 +15,13 @@ const work = resolve(process.env.CRISP_BASIC_SDL_WEB_OUTPUT || join(build, 'sdl-
 const checkout = resolve(process.env.CRISP_BASIC_UPSTREAM || join(build, 'BBCSDL'));
 const lock = JSON.parse(readFileSync(join(root, 'sdl/upstream.lock.json'), 'utf8')).bbcSDL;
 const toolchain = JSON.parse(readFileSync(join(root, 'wasm/toolchain.lock.json'), 'utf8')).emscripten;
-const command = process.env.EMCC || 'emcc';
-const emcc = command.includes('/') ? resolve(command) : command;
+const emcc = process.env.EMCC || 'emcc';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const localSourceInputs = [
     'scripts/build-sdl-web.mjs', 'sdl/upstream.lock.json', 'sdl/patch-upstream.mjs',
-    'sdl/patch-web.mjs', 'sdl/source-loader.h', 'sdl/web-host.c'
+    'sdl/patch-web.mjs', 'sdl/source-loader.h', 'sdl/web-host.c', 'sdl/vdu-stream.h',
+    'src/toolchain-command.mjs', 'wasm/toolchain.lock.json', 'LICENSE',
+    ...toolchain.notices.map(notice => notice.path)
 ].map(path => ({path, sha256: digest(readFileSync(join(root, path)))}));
 
 for (const folder of [work, join(work, 'src'), join(work, 'include'), join(work, 'licenses'), join(build, 'tmp')]) {
@@ -29,9 +31,26 @@ const env = {...process.env, TMPDIR: join(build, 'tmp')};
 const run = (program, args, options = {}) => execFileSync(program, args, {
     cwd: work, env, stdio: 'inherit', ...options
 });
-let compiler;
-try { compiler = run(emcc, ['--version'], {stdio: 'pipe'}).toString().split('\n')[0]; }
-catch { throw new Error('Install Emscripten 3.1.64, or set EMCC to its emcc executable.'); }
+let compiler, compilerCommand, builderCommand, configCommand;
+const runTool = (command, args, options = {}) => run(command.executable, [...command.args, ...args], options);
+const runCompiler = (args, options = {}) => runTool(compilerCommand, args, options);
+try {
+    compilerCommand = resolveToolCommand(emcc, [], {env});
+    compilerCommand.executable = resolveNativeTool(compilerCommand.executable, {env});
+    // On Windows the resolved command is native Python plus emcc.py (and
+    // optionally py.exe's -3). Resolve utility siblings from that actual SDK,
+    // including when EMCC was discovered through PATH or uses backslashes.
+    const entryPoint = compilerCommand.args.at(-1) || compilerCommand.executable;
+    builderCommand = resolveToolCommand(join(dirname(entryPoint), 'embuilder'), [], {env});
+    configCommand = resolveToolCommand(join(dirname(entryPoint), 'em-config'), [], {env});
+    compiler = runCompiler(['--version'], {stdio: 'pipe'}).toString().split('\n')[0];
+} catch (error) {
+    throw new Error('Install Emscripten 3.1.64, or set EMCC to its emcc executable. ' + error.message);
+}
+const toolCommands = {emcc: compilerCommand, embuilder: builderCommand, 'em-config': configCommand};
+const toolInputs = [...new Set(Object.values(toolCommands).flatMap(command =>
+    [command.executable, ...command.args.filter(value => /\.py$/i.test(value))]))]
+    .map(path => ({path, sha256: digest(readFileSync(path))}));
 if (!compiler.includes(' ' + toolchain.version + ' ')) {
     throw new Error(`SDL web builds are qualified with Emscripten ${toolchain.version}; found ${compiler}.`);
 }
@@ -78,8 +97,7 @@ for (const path of selected) {
 
 // Build these ports before linking. SDL_ttf's nested port dependency otherwise
 // attempts to reacquire Emscripten 3.1.64's cache lock on a fresh installation.
-const sibling = name => emcc.includes('/') ? join(dirname(emcc), name) : name;
-run(sibling('embuilder'), ['build', 'sdl2-mt', 'sdl2_net', 'sdl2_ttf']);
+runTool(builderCommand, ['build', 'sdl2-mt', 'sdl2_net', 'sdl2_ttf']);
 const memoryFlags = ['-fno-delete-null-pointer-checks'];
 const common = ['-O2', '-Wall', '-Wno-pthreads-mem-growth', ...memoryFlags, '-pthread',
     '-sUSE_SDL=2', '-sUSE_SDL_TTF=2', '-sUSE_SDL_NET=2',
@@ -87,11 +105,11 @@ const common = ['-O2', '-Wall', '-Wno-pthreads-mem-growth', ...memoryFlags, '-pt
 const objects = [];
 for (const name of sourceNames) {
     const object = join(work, name + '.o');
-    run(emcc, [...common, '-c', join(work, 'src', name + '.c'), '-o', object]);
+    runCompiler([...common, '-c', join(work, 'src', name + '.c'), '-o', object]);
     objects.push(object);
 }
 const hostObject = join(work, 'web-host.o');
-run(emcc, [...common, '-c', join(root, 'sdl/web-host.c'), '-o', hostObject]);
+runCompiler([...common, '-c', join(root, 'sdl/web-host.c'), '-o', hostObject]);
 objects.push(hostObject);
 const settings = [
     '-O2', '-pthread', '-sUSE_SDL=2', '-sUSE_SDL_TTF=2', '-sUSE_SDL_NET=2',
@@ -99,12 +117,12 @@ const settings = [
     '-sENVIRONMENT=web,worker', '-sPTHREAD_POOL_SIZE=2', '-sALLOW_MEMORY_GROWTH=1',
     '-sINITIAL_MEMORY=134217728', '-sMAXIMUM_MEMORY=1073741824', '-sSTACK_SIZE=5242880',
     '-sASSERTIONS=1', '-sEXPORTED_RUNTIME_METHODS=["FS","ENV","HEAPU8","PThread"]',
-    '-sEXPORTED_FUNCTIONS=["_main","_crisp_sdl_output","_crisp_sdl_output_length","_crisp_sdl_output_overflow","_crisp_sdl_finished","_crisp_sdl_exit_code","_crisp_sdl_startup_failed","_crisp_sdl_write_key","_crisp_sdl_stop"]',
+    '-sEXPORTED_FUNCTIONS=["_main","_crisp_sdl_output","_crisp_sdl_output_length","_crisp_sdl_output_overflow","_crisp_sdl_finished","_crisp_sdl_exit_code","_crisp_sdl_startup_failed","_crisp_sdl_write_key","_crisp_sdl_stop","_crisp_sdl_dispose","_crisp_sdl_stream_buffer","_crisp_sdl_stream_capacity","_crisp_sdl_stream_is_ready","_crisp_sdl_stream_write","_crisp_sdl_stream_close","_crisp_sdl_request_buffer","_crisp_sdl_request_state","_crisp_sdl_request_submit","_crisp_sdl_request_revision","_crisp_sdl_request_bytes_buffer","_crisp_sdl_request_bytes_capacity"]',
     '-lidbfs.js'
 ];
-run(emcc, [...objects, ...settings, '-o', join(work, 'crispbasic-sdl.js')]);
+runCompiler([...objects, ...settings, '-o', join(work, 'crispbasic-sdl.js')]);
 
-const cache = run(sibling('em-config'), ['CACHE'], {stdio: 'pipe'}).toString().trim();
+const cache = runTool(configCommand, ['CACHE'], {stdio: 'pipe'}).toString().trim();
 const noticeSources = [
     {name: 'CrispBASIC', bytes: readFileSync(join(root, 'LICENSE'))},
     {name: 'BBCSDL', bytes: originalFiles.get('licence.txt')},
@@ -134,14 +152,23 @@ for (const input of localSourceInputs) {
         throw new Error('Local SDL web input changed during compilation: ' + input.path);
     }
 }
+for (const input of toolInputs) {
+    if (digest(readFileSync(input.path)) !== input.sha256) {
+        throw new Error('SDL web tool entry point changed during compilation: ' + input.path);
+    }
+}
 writeFileSync(join(work, 'build.json'), JSON.stringify({
     schemaVersion: 1, hostABI: 1, format: 'crispbasic-sdl-web-runtime', backend: 'bbcsdl-sdl-wasm',
-    upstreamCommit: lock.commit, compiler, toolchain, settings, memoryFlags,
+    upstreamCommit: lock.commit, compiler, compilerCommand, toolCommands, toolInputs,
+    toolchain, settings, memoryFlags,
     sourceInputs: verified, localSourceInputs, module: 'crispbasic-sdl.js', wasm: 'crispbasic-sdl.wasm',
     files, notices, assets: [],
     capabilities: {
         graphics: true, sound: true, filesystem: 'browser-virtual', sys: 'upstream-wasm-wrapper-table',
-        assembler: false, box2d: false, sharedMemory: true, requiresCrossOriginIsolation: true
+        assembler: false, box2d: false, sharedMemory: true, requiresCrossOriginIsolation: true,
+        vduStream: {version: 1, queueBytes: 65536, bytePreserving: true, readback: true},
+        compiledGraphics: {version: 1, revision: 2, operations: 16, maxArguments: 14,
+            maxTextBytes: 65536, maxResults: 3, ordered: true}
     },
     limitations: [
         'Upstream BBCSDL WebAssembly does not provide machine-code inline assembly, CALL or USR.',

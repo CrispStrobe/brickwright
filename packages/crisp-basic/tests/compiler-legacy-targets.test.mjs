@@ -66,6 +66,7 @@ IF state%(index%) PRINT ;index%;",";
 NEXT
 PRINT
 PRINT ;DIM(state%());",";DIM(state%(),1);",";SUM state%()
+PRINT "FMT";SPC2;TAB(8);"x";TAB(2);"y";TAB(65,66);COUNT
 END
 `;
 
@@ -73,7 +74,7 @@ for (const target of targets) test(`${target} directly compiles and executes arr
     if (!targetReady(t, target)) return;
     const dir = await directory(t), built = await build(dir, doors, target);
     const run = execute(target, built.output);
-    assert.equal(run.status, 0); assert.equal(run.stdout, '1,4,9,16,25,36,49,64,81,100,\r\n1,100,-10\r\n');
+    assert.equal(run.status, 0); assert.equal(run.stdout, '1,4,9,16,25,36,49,64,81,100,\r\n1,100,-10\r\nFMT     x\r\n  y\x1fAB3\r\n');
     if (target === 'ataritos') {
         assert.ok(built.result.resources.relocationCount > 0);
         assert.equal(execute(target, built.output, '0x25100').stdout, run.stdout);

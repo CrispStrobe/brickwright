@@ -52,9 +52,9 @@ try {
 
     if (hosted) await row.getByLabel('CP/M-65 ZIP').setInputFiles([]);
     const drives = [
-        ['sdcard', 'SPI SD', 'spi-minimal.zip'],
-        ['sdshield', 'Corsham DSK', 'corsham-minimal.zip'],
-        ['k1013', 'K-1013', 'k1013-minimal.zip']
+        ['sdcard', 'SPI SD', 'spi-development.zip'],
+        ['sdshield', 'Corsham DSK', 'corsham-development.zip'],
+        ['k1013', 'K-1013', 'k1013-development.zip']
     ];
     for (const [id, label, hostedFile] of drives) {
         await row.getByLabel('CP/M-65 drive').selectOption(id);
@@ -78,6 +78,8 @@ try {
             await terminal.getByRole('button', {name: 'Exit full screen', exact: true}).click();
         }
         if (hosted) {
+            await command('DIR ASM.COM', /A>DIR ASM\.COM[\s\S]*ASM +COM[\s\S]*A>\s*$/i);
+            await command('DIR BEDIT.COM', /A>DIR BEDIT\.COM[\s\S]*BEDIT +COM[\s\S]*A>\s*$/i);
             await command('TYPE HELLO.ASM', /A>TYPE HELLO[.]ASM[\s\S]*Hello, world![\s\S]*A>\s*$/i);
             await command('REN NOTES.ASM=HELLO.ASM', /A>REN NOTES[.]ASM=HELLO[.]ASM[\s\S]*A>\s*$/i);
             const [download] = await Promise.all([

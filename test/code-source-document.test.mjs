@@ -66,6 +66,28 @@ test('editing Python keeps the selected device after the pseudocode projection d
     assert.deepEqual(edited.projections, {});
 });
 
+test('independent authored dialect drafts survive source edits and fresh restore without retaining stale generated views', () => {
+    const bbc = createCodeDocument({lang: 'basic', code: 'PRINT "BBC"'});
+    const ack = addCodeProjection(bbc, {lang: 'ack-basic', code: '10 PRINT "ACK"', sourceRevision: 1,
+        options: {inAppDraft: true}});
+    const generated = addCodeProjection(ack, {lang: 'python', code: 'print("BBC")', sourceRevision: 1});
+    const mainEdit = editCodeDocument(generated, {lang: 'basic', code: 'PRINT "BBC edit"'});
+    assert.equal(mainEdit.projections.python, undefined);
+    assert.equal(mainEdit.projections['ack-basic'].code, '10 PRINT "ACK"');
+    assert.equal(mainEdit.projections['ack-basic'].sourceRevision, 2);
+    const draftEdit = editCodeDocument(mainEdit, {lang: 'ack-basic', code: '10 PRINT "ACK edit"'});
+    assert.equal(draftEdit.lang, 'basic');
+    assert.equal(draftEdit.code, 'PRINT "BBC edit"');
+    assert.equal(draftEdit.revision, 3);
+    assert.equal(draftEdit.selectedLang, 'ack-basic');
+    assert.equal(addCodeProjection(draftEdit, {lang: 'python', code: 'obsolete', sourceRevision: 2}), draftEdit);
+    const restored = restoreCodeDocumentState(readCodeDocument(JSON.parse(serializeCodeDocument(draftEdit))));
+    assert.equal(restored.lang, 'ack-basic');
+    assert.equal(restored.buffers.basic, 'PRINT "BBC edit"');
+    assert.equal(restored.buffers['ack-basic'], '10 PRINT "ACK edit"');
+    assert.equal(restored.buffers.python, '');
+});
+
 test('explicit no-device state is durable even if older source still contains a DEVICE line', () => {
     const document = createCodeDocument({lang: 'pseudocode', code: source, target: null});
     assert.equal(readCodeDocument(JSON.parse(serializeCodeDocument(document))).target, null);
@@ -74,6 +96,62 @@ test('explicit no-device state is durable even if older source still contains a 
     const changed = editCodeDocument(document, {lang: 'pseudocode', code: 'DEVICE NANO\n'});
     assert.equal(changed.target, 'nano');
     assert.equal(editCodeDocument(changed, {lang: 'pseudocode', code: 'say "no device"'}).target, null);
+});
+
+for (const lang of ['basic', 'ack-basic', 'python']) {
+    test(`retargeting an independent ${lang} draft retains authored bytes and expires generated views`, () => {
+        const primary = 'say "primary source"\r\n';
+        const drafts = {basic: 'PRINT "BBC"\r\n', 'ack-basic': '10 PRINT "ACK"\n', python: 'print("Python")\n'};
+        let document = createCodeDocument({lang: 'pseudocode', code: primary, target: null});
+        for (const [id, code] of Object.entries(drafts)) {
+            document = addCodeProjection(document, {lang: id, code, sourceRevision: document.revision,
+                options: {inAppDraft: true}});
+        }
+        document = addCodeProjection(document, {lang: 'c', code: 'old target C', sourceRevision: document.revision});
+        const targeted = editCodeDocument(document, {lang, code: drafts[lang], target: 'PICO', runtime: 'selected-runtime'});
+        assert.equal(targeted.target, 'pico');
+        assert.equal(targeted.lang, 'pseudocode');
+        assert.equal(targeted.code, primary);
+        assert.equal(targeted.selectedLang, lang);
+        assert.equal(targeted.runtime, 'selected-runtime');
+        assert.deepEqual(Object.keys(targeted.projections).sort(), Object.keys(drafts).sort());
+        const restored = restoreCodeDocumentState(readCodeDocument(JSON.parse(serializeCodeDocument(targeted))));
+        assert.equal(restored.codeTarget, 'pico');
+        assert.equal(restored.buffers.pseudocode, primary);
+        for (const [id, code] of Object.entries(drafts)) {
+            assert.equal(restored.buffers[id], code);
+            assert.equal(targeted.projections[id].sourceRevision, targeted.revision);
+        }
+        assert.equal(restored.buffers.c, '');
+        assert.equal(document.projections.c.code, 'old target C', 'retargeting must not mutate the prior undo snapshot');
+        const inApp = editCodeDocument(targeted, {lang, code: drafts[lang], target: null, runtime: null});
+        assert.equal(inApp.target, null);
+        assert.equal(inApp.code, primary);
+        assert.equal(inApp.projections[lang].code, drafts[lang]);
+        assert.equal(readCodeDocument(JSON.parse(serializeCodeDocument(inApp))).target, null);
+    });
+}
+
+test('independent draft edits preserve an unchanged normalized target and its generated views', () => {
+    let document = createCodeDocument({lang: 'basic', code: 'PRINT "primary"', target: 'pico'});
+    document = addCodeProjection(document, {lang: 'python', code: 'print("draft")', sourceRevision: 1,
+        options: {inAppDraft: true}});
+    document = addCodeProjection(document, {lang: 'c', code: 'current target C', sourceRevision: 1});
+    document = selectCodeDocumentLanguage(document, 'python', {runtime: 'pico-micropython'});
+    for (const target of [undefined, 'PICO']) {
+        const edited = editCodeDocument(document, {lang: 'python', code: 'print("edited")', target});
+        assert.equal(edited.target, 'pico');
+        assert.equal(edited.projections.c.code, 'current target C');
+        assert.equal(edited.projections.c.sourceRevision, edited.revision);
+        assert.equal(edited.projections.python.code, 'print("edited")');
+        assert.equal(edited.code, document.code);
+        assert.equal(edited.runtime, 'pico-micropython');
+    }
+    for (const runtime of [null, 'explicit-runtime']) {
+        assert.equal(editCodeDocument(document, {lang: 'python', code: 'print("draft")', runtime}).runtime, runtime);
+    }
+    assert.throws(() => editCodeDocument(document, {lang: 'python', code: 'print("draft")', target: 'bad target'}),
+        /target must be a device identifier or null/);
 });
 
 test('edit/revert rejects a delayed projection from the earlier identical source', () => {

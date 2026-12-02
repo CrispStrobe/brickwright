@@ -13,8 +13,8 @@ function extract(source, start, end) {
 // production methods, including the profile/draft and unmount dependencies.
 export function extractCrispBasicEditorMethods(sourceText) {
     return [
-        ['    async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {', '    async runCrispBasic (code) {'],
-        ['    async runCrispBasic (code) {', '    // Fetch examples/index.json once'],
+        ['    async compileCrispBasic ({runOnBoard = false, chooseTarget = false} = {}) {', '    async runCrispBasic ('],
+        ['    async runCrispBasic (', '    // Fetch examples/index.json once'],
         ['    componentWillUnmount () {', '    // Current-locale string table'],
         ['    activeCode () {', '    // Lazily import the compiler'],
         // Editing and teardown consult this production ownership predicate.
@@ -40,6 +40,8 @@ export function createCrispBasicEditorHarness(sourceText) {
     const methods = extractCrispBasicEditorMethods(sourceText) +
         extract(sourceText, '    codeRuntimeFor (lang, target) {', '    authoredCodeState (') +
         extract(sourceText, '    withRetainedDrafts (', '    restoreStandaloneBasic (') +
+        extract(sourceText, '    cancelLibraryBuild () {', '    finishLibraryBuild (') +
+        extract(sourceText, '    cancelLibraryProgramRun () {', '    runActiveCode = ') +
         extract(sourceText, '    genOpts (lang = this.state.lang) {', '    // The portable pin library is a preference');
     const controls = extract(sourceText,
         "                        {this.state.lang === 'basic' && !this.selectedBasicProfile()?.compiled && this.activeCode().trim() ? (",
@@ -47,7 +49,15 @@ export function createCrispBasicEditorHarness(sourceText) {
     const circuitControls = extract(sourceText,
         '                {this.usesCrispBasicInterpreter(basicProfile) && <>',
         '                {!this.standaloneBasicProfile() && <label');
-    const output = extract(sourceText, '                {/* VDU terminal for BBC BASIC', '                {this.state.codeRunLabel ? (');
+    const diagnosticStart = "                {this.state.lang === 'basic' && this.state.basicDiagnostic ? (";
+    const diagnosticEnd = '                ) : null}';
+    const terminal = extract(sourceText, '                {/* VDU terminal for BBC BASIC', diagnosticStart);
+    const diagnostic = extract(sourceText, diagnosticStart, diagnosticEnd) + diagnosticEnd;
+    const textOutput = extract(sourceText, '                {this.state.output != null && !showBasicVdu ? (',
+        '                {this.state.codeRunLabel ? (');
+    const output = [terminal, diagnostic, textOutput].join('\n');
+    const browserBasic = extract(sourceText, '        const basicInBrowser = ', '\n');
+    const microbitBasic = extract(sourceText, '        const basicMicrobitSource = ', '\n');
     const guestBasicProfile = extract(sourceText, '        const guestBasic = ', '\n');
     const basicVduVisibility = extract(sourceText, '        const showBasicVdu = ', '        const codeInput = ');
     return `
@@ -56,6 +66,7 @@ import {createRoot} from 'react-dom/client';
 import {createCrispBasicRunner} from '/adapter.js';
 import {prepareCompiledBasic, basicCompilerTarget, crispBasicAvrAvailable, crispBasicCpmAvailable} from '/test-gui/lib/crispbasic-compiler.js';
 import {ACK_SOURCE_LANGUAGES} from '/test-gui/lib/bw-lang/ack.js';
+import {recordDiagnostic} from '/test-gui/lib/bw-diagnostic-log.js';
 import VduTerminal from '/terminal.js';
 import {basicProfileFor, basicProfilesFor, basicProfileChoices, hiddenCodeDrafts, standaloneBasicDrafts}
     from '/test-gui/lib/bw-matrix/code-languages.js';
@@ -99,9 +110,11 @@ ${methods}
         const menu = false;
         const picoBasicMachine = null, german = false;
         ${guestBasicProfile}
+        const codeDevice = this.codeDevice();
+${browserBasic}
+${microbitBasic}
 ${basicVduVisibility}
         const basicProfile = this.selectedBasicProfile();
-        const codeDevice = this.codeDevice();
         const compilerActionDisabled = this.state.busy || this.state.running || !this.activeCode().trim();
         return <main>
             <h1>CrispBASIC editor integration qualification</h1>

@@ -808,6 +808,13 @@ const CENSUS = [
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'release',
+        text: 'github.com/SvarDOS/edrdos/releases/download/v20260309/edrdos_20260309_image.zip',
+        class: 'content-hash',
+        why: 'The desktop allowlist verifies the exact publisher ZIP before the floppy loader verifies the extracted image.'
+    },
+    {
+        file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+        kind: 'release',
         text: 'github.com/SuperIlu/DOjS/releases/download/v1.140/dojs-1.14.0.zip',
         class: 'content-hash',
         why: 'The desktop downloads the release only after a Machines Run action and checks its size and SHA-256.'

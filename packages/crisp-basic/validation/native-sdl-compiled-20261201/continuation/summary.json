@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "implementationCommit": "c1a6039647df50a49165a73ea750ad8acba26875",
+  "implementationTree": "1ae4be6c8a57cd64b10b910578766cd671cbbb7a",
+  "baseMain": "ae996ea436a5882d36578718f61e5b86c68e9c1c",
+  "fileIOPrerequisite": "d2c2e2333faab2cbabeafa2a5cd57126b4e63fa9",
+  "suites": {
+    "source": {
+      "tests": 381,
+      "pass": 381,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "compiler": {
+      "tests": 466,
+      "pass": 431,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 35,
+      "todo": 0
+    },
+    "native-sdl": {
+      "tests": 12,
+      "pass": 12,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "workflow": {
+      "tests": 29,
+      "pass": 29,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    }
+  },
+  "sourceInputs": {
+    "src/compiled-native-graphics-host.mjs": "e56aa2ddeccbdf57364823dc854ee750e5054e9684878ef9d5b1c2a53ff8d10e",
+    "src/native-sdl-graphics.mjs": "1a9753360439495c9af5b57df02c906fdc673bac51d2aba0075c5669433ff34e",
+    "src/run-compiled-native-sdl.mjs": "7b0f9fea000727db381e68707d56d18bfcb5c6b77cde4cf90aea7dfb7c8d43bf",
+    "src/compiler/index.mjs": "5b589a99f97da3e3dbc3dc66d7a6087c7f2a4d8a5ac84e611a32b4b836a13bae",
+    "src/compiler/runtime.mjs": "a898b1b421a827cb30b20302cb69a5819a479f15c7132bbc4c930fccd13455c1",
+    "src/compiler/platform.mjs": "a05895ca844553a8ff718f79f6684fee2151c1a2896a1c87e23167e5e2999cfd",
+    "package.json": "ba9a66d8782641f6f83a20870c43610ce4f5c09c20d04316b5c0956563623726",
+    "tests/compiler-native-graphics-host.test.mjs": "e0736353081ed048549dabc50c92d0ffb9704b130d0e2a418f20e13c6b0f9f49",
+    "tests/compiler-file-io-native.test.mjs": "0895ea6051a8de9ba51bd7ee7557ac305e9e696af2e86ef42618f99f30546a33",
+    "tests/compiler-file-io-sanitizer.test.mjs": "a1545e1594dd3647a26d2274a6ebc77372f72235c4450b5b08da607d5123b9a6",
+    "tests/fixtures/compiler-file-io.mjs": "748ac2c56af04590e84466dce42786bbe07790cfd849df065a801c6ec8ef10b9"
+  },
+  "limits": [
+    "Local Linux x64 software-rendered SDL execution; current-head hosted Linux ARM64/macOS and other selected gates remain required.",
+    "Compiler skips are 34 unavailable optional toolchains and one Windows-only transport refusal check.",
+    "Native and WASM reference artifacts and the full SDL runtime pack are verified reused artifacts.",
+    "No fresh full differential/compiler corpus run is claimed for this transport/test-only delta; prior results retain their original source identities."
+  ]
+}

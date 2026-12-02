@@ -177,6 +177,14 @@ export const codeExampleStage = [
             return entry(example, 'basic', source, machine, 'simulator', {profile, ...(engine ? {engine} : {})});
         })
     ]),
+    entry({id: 'draw-colour-fan', title: {en: 'Draw a fan with SDL', de: 'Einen Fächer mit SDL zeichnen'}}, 'basic',
+        numbered(`MODE 1
+FOR N%=0 TO 420 STEP 35
+GCOL 0,1+(N% DIV 35) MOD 3
+MOVE 290,210
+DRAW 80+N%,340
+NEXT N%
+END`), null, 'stage', {profile: 'crispbasic-sdl'}),
     ...canvas.map(example => entry(example, 'pseudocode', example.source || sprite(example.body))),
     ...circuit.flatMap(example => [
         entry(example, 'pseudocode', example.pseudocode, 'pico', 'circuit'),

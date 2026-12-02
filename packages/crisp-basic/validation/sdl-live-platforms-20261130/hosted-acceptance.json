@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "repository": "CrispStrobe/crispbasic",
+  "pullRequest": 27,
+  "statusAtEvidenceCapture": "hosted-qualification-pending",
+  "requiredJobCount": 37,
+  "workflows": {
+    "ci.yml": [
+      "source",
+      "imported-history",
+      "board-targets",
+      "Native x64",
+      "Native arm64",
+      "wasm",
+      "Portable CLI ubuntu-24.04-arm",
+      "Portable CLI macos-15",
+      "Portable CLI macos-15-intel",
+      "Portable CLI windows-2025",
+      "Portable CLI windows-11-arm",
+      "Native compiled C on macOS arm64",
+      "Native compiled C on macOS x64",
+      "Native compiled C on Windows x64",
+      "Compiled BASIC on arduino-uno",
+      "Compiled BASIC on pico"
+    ],
+    "cpu-emulation.yml": [
+      "linux-armv7 on cortex-a7",
+      "linux-arm64 on cortex-a53"
+    ],
+    "sdl-bundles.yml": [
+      "Full SDL linux-x64",
+      "Full SDL linux-arm64",
+      "Full SDL ARMv7 CPU execution",
+      "Full SDL single offline HTML page"
+    ],
+    "direct-targets.yml": [
+      "riscv32",
+      "wasm",
+      "sdk (microbit-v2)",
+      "sdk (esp8266)",
+      "sdk (stm32)",
+      "sdk (pybadge)",
+      "sdk (esp32)",
+      "sdk (esp32-c3)",
+      "sdk (esp32-s3)",
+      "linux (lx386, i686-linux-gnu, qemu-i386)",
+      "linux (lxthumb2, arm-linux-gnueabihf, qemu-arm)",
+      "linux (lxppc, powerpc-linux-gnu, qemu-ppc)",
+      "linux (lx68k, m68k-linux-gnu, qemu-m68k)"
+    ],
+    "compact-targets.yml": [
+      "compact"
+    ],
+    "windows-wasm.yml": [
+      "Windows x64 builds and executes WebAssembly"
+    ]
+  },
+  "requiredStepSuccess": [
+    {
+      "workflow": "ci.yml",
+      "job": "wasm",
+      "steps": [
+        "Build and verify portable compiled WASM applications for both targets and every logical board",
+        "Verify real browser workers and offline single-file bundles"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "jobPrefix": "Portable CLI ",
+      "steps": [
+        "Require compiled application host and worker contract tests on this host",
+        "Execute both compiled WASM targets and all eighteen logical profiles on this host"
+      ]
+    },
+    {
+      "workflow": "ci.yml",
+      "job": "Compiled BASIC on pico",
+      "steps": [
+        "Require actual RP2040 SRAM compilation and CPU execution"
+      ]
+    },
+    {
+      "workflow": "direct-targets.yml",
+      "job": "wasm",
+      "steps": [
+        "Require independent Clang WASI applications through production direct and worker hosts"
+      ]
+    },
+    {
+      "workflow": "windows-wasm.yml",
+      "job": "Windows x64 builds and executes WebAssembly",
+      "steps": [
+        "Require production compiled application host and worker contracts",
+        "Execute production compiled application hosts and every logical board profile",
+        "Build the full SDL WebAssembly host through all three Windows Python entry points",
+        "Verify the full SDL build, tool provenance, input freshness and retained notices"
+      ]
+    },
+    {
+      "workflow": "sdl-bundles.yml",
+      "job": "Full SDL single offline HTML page",
+      "steps": [
+        "Install the pinned SDK and all three real browser engines",
+        "Start an actual software audio sink for browser PCM qualification",
+        "Build the complete graphical WASM host",
+        "Verify packaging boundaries and actual isolated browser execution"
+      ]
+    }
+  ],
+  "mergePolicy": {
+    "base": "main",
+    "predecessorPullRequest": 26,
+    "requireReady": true,
+    "requireCurrentHead": true,
+    "requireAllJobsCompletedSuccess": true,
+    "requireReviewRulesSatisfied": true,
+    "rejectConclusions": [
+      "failure",
+      "cancelled",
+      "skipped",
+      "neutral",
+      "timed_out",
+      "action_required",
+      "stale"
+    ],
+    "verifyMergeTree": true,
+    "expectedHeadGuard": true,
+    "forcePush": false,
+    "changeRepositorySettings": false,
+    "mergeIntoTemporaryBase": false
+  },
+  "notes": [
+    "The inherited ci.yml WASM browser and all five portable host gates remain required; source and worker suites now include streaming callback contracts.",
+    "The SDL browser gate requires all 15 offline and 6 live tests per engine, full-canvas RGBA equality, actual nonzero SDL PCM, binary stream equality, pre-completion display and actual runtime cleanup. No skipped browser qualifies.",
+    "The Windows SDL step must freshly build the complete graphical WASM runtime, resolve all three SDK commands without a shell, and verify artifact/input/command provenance and retained notices. It is build evidence, not native Windows SDL or browser rendering evidence.",
+    "An aggregate workflow success with skipped required jobs is insufficient. Paginate jobs/runs as necessary and use the latest full qualification attempt at the actual current PR head.",
+    "Retarget PR27 from work/wasm-platforms-20261130 to main only after PR26 integrates. Reconcile and requalify any source/base change before merging.",
+    "PR25 integrated at 319489e7342999bb2afad7742005f55435de5694 after its own 37-job qualification; that does not qualify this continuation.",
+    "Private corpus PR7 remains under its separate existing integration task; no corpus content is included here."
+  ],
+  "requiredBrowserEvidence": {
+    "engines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "offlineTestsPerEngine": 15,
+    "liveTestsPerEngine": 6,
+    "allTestsPassed": true,
+    "freshPinnedRuntime": "Emscripten 3.1.64",
+    "sameRuntimeAcrossEngines": true,
+    "fullCanvasRgbaComparison": true,
+    "realNonzeroAudioPcm": true,
+    "producerRendersBeforeCompletion": true,
+    "exactByteTransport": true,
+    "realWorkerAndSdlResourceCleanup": true,
+    "retainedSourceAndArtifactHashes": true
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "commit": "6515685aa3bdad53e979741842653b99f3869cd4",
+  "tree": "4040669feeb6bd392dbe50424cbb89a3773944fa",
+  "files": [
+    {
+      "path": "src/compiler/index.mjs",
+      "bytes": 184813,
+      "sha256": "14a26feb7fcb84dc9ddd1844654f375a4492f74f6aef18b4e28613b298382cfc"
+    },
+    {
+      "path": "src/compiler/runtime.mjs",
+      "bytes": 94475,
+      "sha256": "e8ab13dd07de44180ed1dfdae1f36d7d5f705fbf9fc6a0a1a0a8347f858d86f6"
+    },
+    {
+      "path": "src/compiler/compact.mjs",
+      "bytes": 32379,
+      "sha256": "27e0ccd7ca9e392f99253af71356493f1fcf66689e9cf9137b4ffdd1d6887b1c"
+    },
+    {
+      "path": "src/compiler/platform.mjs",
+      "bytes": 12103,
+      "sha256": "f5e13cd2e344826b4820316754492b6b50c60285bf1be9ab97a9598adbc5bf14"
+    },
+    {
+      "path": "src/compiler-targets.mjs",
+      "bytes": 19046,
+      "sha256": "bee45b12fe86f770af567f0d17cc3f3c9c77bd722549474d1dd62f3fc6b99a8f"
+    },
+    {
+      "path": "src/source.mjs",
+      "bytes": 6903,
+      "sha256": "852790802d37e2a9a0c2d7e62deb99e0107e1e76b94f66fc20ffc4d148fc32e0"
+    },
+    {
+      "path": "src/native-session.mjs",
+      "bytes": 18389,
+      "sha256": "dcf62af67eb3b26a8fa5c4589efb610ab64c8899d76a01bec171df53e56d439a"
+    },
+    {
+      "path": "src/wasm-session.mjs",
+      "bytes": 23917,
+      "sha256": "891a5f1775827ddb75aca80840c1686034ff58ee52c180553eafe3d491662c3b"
+    },
+    {
+      "path": "tests/compiler-struct-cases.mjs",
+      "bytes": 17797,
+      "sha256": "59780e4a01d83c80a418d74bfcc7eefd9f970375ba1c74b7dfcc7da0eceb2a8d"
+    },
+    {
+      "path": "tests/compiler-struct-core.test.mjs",
+      "bytes": 6639,
+      "sha256": "9c018c0d8a36ac69323bf98575b140df22eff39084ffb1187424c3d31fd75c34"
+    },
+    {
+      "path": "tests/compiler-struct.test.mjs",
+      "bytes": 331,
+      "sha256": "e9886cf870d312306f7a72bf468bd28cf71e24ac14ab4e815b0e6fd549df6001"
+    },
+    {
+      "path": "tests/compiler-struct-wasm.test.mjs",
+      "bytes": 280,
+      "sha256": "886c166263c77b14cb971d0e40fa4531aac660c7f7817f23b4b14acc30b9589d"
+    },
+    {
+      "path": "tests/compiler-regression-helpers.mjs",
+      "bytes": 1392,
+      "sha256": "d05e252a85e45ed080c5887302e9abb3e2f7b8c386f443e323b4d84f4efe022e"
+    },
+    {
+      "path": "tests/native-test-target.mjs",
+      "bytes": 1297,
+      "sha256": "9427a70a74308f4031fa808a3c8207816046b90e595fc3f7d758804ea5554fce"
+    },
+    {
+      "path": "package.json",
+      "bytes": 8595,
+      "sha256": "c8b1cf58fab49ecc500173c3f42caa1d74e6f1c1c4f7c932afb979d95277ebdb"
+    },
+    {
+      "path": "upstream.lock.json",
+      "bytes": 2407,
+      "sha256": "d43e383babe40a615710a8867ed7524375dc57f1d6b4587f404e9a36d6940f35"
+    },
+    {
+      "path": "wasm/toolchain.lock.json",
+      "bytes": 1411,
+      "sha256": "dd32df49ba277e7f3a27705fa9ae830a28fd7bfb84bdefe8d5f1a0821bf9c2ef"
+    },
+    {
+      "path": "wasm/build-inputs.mjs",
+      "bytes": 662,
+      "sha256": "3b84778f44fe62b58268a9d23fa57c65eca281dd46f526e410da4b4a26d5ea2e"
+    }
+  ]
+}

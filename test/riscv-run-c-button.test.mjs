@@ -12,7 +12,7 @@ const src = readFileSync(new URL(
 
 test('the Code tab offers a ▶ Run C on RISC-V button + a route chooser, for the riscv32 device', () => {
     assert.match(src, /data-testid=\{menu \? "bw-run-c-riscv-menu" : "bw-run-c-riscv"\}/, 'the C tab has a ▶ for RISC-V');
-    assert.match(src, /asmTargetForDevice\(this\.currentDevice\(\)\) === 'riscv32'/,
+    assert.match(src, /hasCProfile\('shecc'\) \? \(/,
         'the button appears only for the riscv32 target');
     assert.match(src, /onClick=\{\(\) => this\.runCOnRiscv\(\)\}/, 'it is wired to the handler');
     // the user picks browser (wasm subset) vs server (hosted full C)

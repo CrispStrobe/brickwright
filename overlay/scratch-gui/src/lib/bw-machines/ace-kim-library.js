@@ -12,17 +12,19 @@ const firmware = [
 ];
 export const aceKimLicenses = firmware.map(({label, license}) => ({label, url: new URL(license, directory).href}));
 
-export async function readAceKimFirmware (locale = 'en') {
+export async function readAceKimFirmware (locale = 'en', {signal} = {}) {
     const slots = await Promise.all(firmware.map(async ({slot, file, size, sha256}) => {
-        const {bytes} = await defaultImageFetcher({url: new URL(file, directory).href, sha256});
+        const {bytes} = await defaultImageFetcher({url: new URL(file, directory).href, sha256}, {signal});
         if (bytes.length !== size) throw new Error(kim1T(locale, 'aceRomSize', {slot}));
         return [slot, bytes];
     }));
     return Object.fromEntries(slots);
 }
 
-export async function createLibraryAceKim (locale = 'en') {
-    const roms = await readAceKimFirmware(locale);
+export async function createLibraryAceKim (locale = 'en', {signal} = {}) {
+    const roms = await readAceKimFirmware(locale, {signal});
+    signal?.throwIfAborted();
     const {AceKimMachine} = await import(/* webpackChunkName: "bw-ace-kim" */ 'bw-board/ace-kim-machine.js');
+    signal?.throwIfAborted();
     return new AceKimMachine(roms);
 }

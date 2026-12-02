@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileSpikeUsbLine, runSpikeUsbBridge, FriendlyRepl} from '../overlay/scratch-gui/src/lib/spike-usb-stream.js';
+import {openTransport} from '../overlay/scratch-gui/src/lib/pico-tauri-transport.js';
+import {compileSpikeUsbLine, runSpikeUsbBridge, runSpikeUsbDirect, FriendlyRepl} from '../overlay/scratch-gui/src/lib/spike-usb-stream.js';
 
 test('USB identification times out even when the serial read never settles', {timeout: 1000}, async () => {
     const repl = new FriendlyRepl({read: () => new Promise(() => {})});
@@ -89,5 +90,95 @@ test('SPIKE USB browser bridge still returns a normal reply', async () => {
         assert.equal(result.ports.A, 48);
     } finally {
         globalThis.fetch = previous;
+    }
+});
+
+test('SPIKE browser bridge forwards cancellation without misreporting a timeout', async () => {
+    const previous = globalThis.fetch;
+    const controller = new AbortController();
+    const reason = new Error('Code route changed');
+    let requestSignal;
+    globalThis.fetch = (_url, {signal}) => new Promise((_resolve, reject) => {
+        requestSignal = signal;
+        signal.addEventListener('abort', () => reject(signal.reason), {once: true});
+    });
+    try {
+        const run = assert.rejects(runSpikeUsbBridge('', 'http://mac.local:8765', 'test-token',
+            {signal: controller.signal}), error => error === reason);
+        controller.abort(reason);
+        await run;
+        assert.equal(requestSignal.aborted, true);
+    } finally {
+        globalThis.fetch = previous;
+    }
+});
+
+test('SPIKE direct abort stops issuing listing commands and still releases the motor and port', async () => {
+    const previous = globalThis.window;
+    const controller = new AbortController();
+    const commands = [];
+    let closes = 0;
+    let reply = '';
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, opts) => {
+        if (method === 'pico_serial_list') return ['/dev/cu.usbmodem1'];
+        if (method === 'pico_serial_open') return;
+        if (method === 'pico_serial_close') { closes++; return; }
+        if (method === 'pico_serial_read') return reply;
+        assert.equal(method, 'pico_serial_write');
+        commands.push(opts.data);
+        reply = 'command\r\n>>> ';
+        if (opts.data.includes('BW_USB_READY')) reply = 'command\r\nBW_USB_READY\r\n>>> ';
+        if (opts.data.includes('FIRMWARE')) reply = 'command\r\nFIRMWARE 3.2.36\r\n>>> ';
+        const port = /PORT ([A-F])/.exec(opts.data)?.[1];
+        if (port) reply = `command\r\nPORT ${port} ${port === 'A' ? '75' : 'None'}\r\n>>> `;
+        if (opts.data.includes('.pwm(')) controller.abort();
+    }}}};
+    try {
+        const lines = [];
+        await assert.rejects(runSpikeUsbDirect('start motor A forward\ndisplay text "stale"', {
+            signal: controller.signal, onLine: line => lines.push(line)
+        }), {name: 'AbortError'});
+        assert.deepEqual(lines, []);
+        assert.ok(commands.some(command => command.includes('hub.port.A.motor.float()')));
+        assert.ok(!commands.some(command => command.includes('hub.display.show')));
+        assert.equal(closes, 1);
+    } finally {
+        globalThis.window = previous;
+    }
+});
+
+test('native serial waits for pending I/O and closes before giving the handle to a newer Code run', async () => {
+    const previous = globalThis.window;
+    const calls = [];
+    let finishRead;
+    const reading = new Promise(resolve => { finishRead = resolve; });
+    globalThis.window = {__TAURI__: {core: {invoke: async (method, opts) => {
+        calls.push([method, opts?.path]);
+        if (method === 'pico_serial_read') return reading;
+    }}}};
+    try {
+        const old = await openTransport('old');
+        const read = old.read();
+        const controller = new AbortController();
+        const cancelled = assert.rejects(openTransport('cancelled', undefined, {signal: controller.signal}), {name: 'AbortError'});
+        controller.abort();
+        const next = openTransport('next');
+        const closing = old.close();
+        assert.equal(old.close(), closing);
+        await assert.rejects(old.write('stale'), /closed/);
+        assert.deepEqual(calls, [['pico_serial_open', 'old'], ['pico_serial_read', undefined]]);
+        finishRead('old data');
+        assert.equal(await read, 'old data');
+        await closing;
+        await cancelled;
+        const active = await next;
+        await old.close();
+        assert.deepEqual(calls, [
+            ['pico_serial_open', 'old'], ['pico_serial_read', undefined],
+            ['pico_serial_close', undefined], ['pico_serial_open', 'next']
+        ]);
+        await active.close();
+    } finally {
+        globalThis.window = previous;
     }
 });

@@ -17,6 +17,7 @@
  *      every place a language has to be registered — asserted on the source,
  *      as nqc-code-tab.test.mjs does, since the component cannot be mounted here.
  */
+import {ACK_SOURCE_LANGUAGES} from '../overlay/scratch-gui/src/lib/bw-lang/ack.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -404,7 +405,8 @@ test('the importer treats fe and Tcl as two-way languages everywhere one must be
     // Read the actual registrations: newer languages may follow these entries.
     // Their position in the set/object does not decide whether they are wired.
     const twoWay = new Set(new Function(`return ${balancedAfter(importer, 'const TWO_WAY = new Set(')};`)());
-    const labels = new Function(`return (${scopeAfter(importer, 'const LANG_LABEL =')});`)();
+    const labels = new Function('ACK_SOURCE_LANGUAGES',
+        `return (${scopeAfter(importer, 'const LANG_LABEL =')});`)(ACK_SOURCE_LANGUAGES);
     assert.equal(labels.nqc, 'NQC', 'nqc must retain its LANG_LABEL');
     for (const [lang, label] of Object.entries({fe: 'fe (Lisp)', tcl: 'Tcl', forth: 'Forth'})) {
         assert.equal(twoWay.has(lang), true, `${lang} must be registered in TWO_WAY`);

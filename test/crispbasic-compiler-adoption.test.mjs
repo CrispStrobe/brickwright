@@ -28,7 +28,7 @@ async function actualCompiler(t) {
     })};
 }
 
-async function executeGeneratedC(fixture, source, filename, {gccEnv = process.env} = {}) {
+async function executeGeneratedC(fixture, source, filename, {gccEnv = process.env, input: stdin = ''} = {}) {
     const compiled = await fixture.compile(source, filename);
     assert.equal(compiled.target, 'native');
     assert.equal(compiled.metadata.interpreterEmbedded, false);
@@ -38,7 +38,7 @@ async function executeGeneratedC(fixture, source, filename, {gccEnv = process.en
     // gate-shapes-allow: missing/nonzero GCC controls below prove refusal; this external C99 oracle's host version remains unpinned.
     execFileSync('gcc', ['-std=c99', '-O0', input, '-lm', '-o', output],
         {encoding: 'utf8', stdio: 'pipe', timeout: 30000, env: gccEnv});
-    const result = spawnSync(output, [], {encoding: 'utf8', timeout: 3000});
+    const result = spawnSync(output, [], {encoding: 'utf8', timeout: 3000, input: stdin});
     assert.equal(result.error, undefined);
     assert.equal(result.signal, null);
     assert.equal(result.status, 0, result.stderr);
@@ -64,6 +64,80 @@ test('the real compiler adapter preserves the mixed-result boundary diagnostic a
         '40 DEF FNmixed$(n%)\n50 IF n% THEN ="a"\n60 =5\n';
     await assert.rejects(fixture.compile(source, 'mixed-result-boundary.bas'), error => {
         assert.equal(error.code, 'ambiguous-function-boundary');
+        assert.equal(error.line, 2);
+        assert.equal(error.basicLine, 20);
+        return true;
+    });
+});
+
+test('the packaged compiler preserves PRINT tabulation and the current column', async t => {
+    const fixture = await actualCompiler(t);
+    const source = 'PRINT "ab";TAB(2);"c";TAB(1);"d";TAB(4);"e"\nEND\n';
+    assert.equal(await executeGeneratedC(fixture, source, 'print-tabulation.bas'), 'abc\r\n d  e\r\n');
+});
+
+test('the packaged compiler catches a user error in the program handler', async t => {
+    const fixture = await actualCompiler(t);
+    const source = 'ON ERROR PRINT REPORT$ : END\nERROR 100, "deliberate"\n';
+    assert.equal(await executeGeneratedC(fixture, source, 'error-handler.bas'), 'deliberate\r\n');
+});
+
+test('the packaged compiler executes matrix and matrix-vector products', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM a%(1,2),b%(2,1),c%(1,1),v%(2),r%(1)',
+        'a%()=1,2,3,4,5,6 : b%()=7,8,9,10,11,12 : v%()=10,20,30',
+        'c%()=a%().b%() : r%()=a%().v%()',
+        'PRINT ;c%(0,0);"|";c%(1,1);"|";r%(0);"|";r%(1)',
+        'END',
+        ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'matrix-products.bas'), '58|154|140|320\r\n');
+});
+
+test('the packaged compiler handles a matrix product written back to its input', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM a%(1,1)',
+        'a%()=1,2,3,4 : a%()=a%().a%()',
+        'PRINT ;a%(0,0);"|";a%(0,1);"|";a%(1,0);"|";a%(1,1)',
+        'END',
+        ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'in-place-matrix-product.bas'), '7|10|15|22\r\n');
+});
+
+test('the packaged compiler writes a vector dot product into a one-element matrix', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM left%(2),right%(2),out%(0,0)',
+        'left%()=2:right%()=3',
+        'out%()=left%().right%()',
+        'PRINT ;out%(0,0)',
+        'END',
+        ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'vector-dot-matrix-destination.bas'), '18\r\n');
+});
+
+test('the adopted compiler composes continued DIM, structure-array parameters and shared INPUT prompts', async t => {
+    const fixture = await actualCompiler(t);
+    const source = [
+        'DIM rows{(1) qty%,\\', '\\tag$}',
+        'PROCread(rows{()})',
+        'PRINT ;DIM(rows{()});":";rows{(1)}.qty%;":";rows{(1)}.tag$',
+        'END', 'DEF PROCread(items{()})',
+        'INPUT "Qty";items{(1)}.qty%," Tag"items{(1)}.tag$', 'ENDPROC', ''
+    ].join('\n');
+    assert.equal(await executeGeneratedC(fixture, source, 'combined-supplier.bas', {input: '12,blue\n'}),
+        'Qty? \r\n Tag1:12:blue\r\n');
+});
+
+test('the adopted compiler maps invalid whole structure-array expressions back to authored source', async t => {
+    const fixture = await actualCompiler(t);
+    await assert.rejects(fixture.compile(
+        '10 DIM rows{(1) value%}\n20 PRINT rows{()}\n30 END\n', 'invalid-structure-expression.bas'), error => {
+        assert.equal(error.code, 'forbidden-feature');
         assert.equal(error.line, 2);
         assert.equal(error.basicLine, 20);
         return true;

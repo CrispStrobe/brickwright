@@ -15,16 +15,21 @@ const cursor = () => new Terminal({cols: 80, rows: 24, scrollback: 0, allowPropo
 // Compiled BASIC builds its own firmware through the C toolchain. Only the
 // interpreter profiles have reviewed downloadable UART firmware to qualify.
 const selectFirmwareProfiles = profiles => profiles.filter(profile => profile.media && !profile.compiled);
-const firmwareProfiles = selectFirmwareProfiles(basicProfilesFor('pico'));
+const hardwareProfiles = selectFirmwareProfiles(basicProfilesFor('pico'));
+// PicoBB also runs the CrispBASIC library. Qualify its firmware once.
+const firmwareProfiles = hardwareProfiles.filter((profile, index) =>
+    hardwareProfiles.findIndex(other => other.media === profile.media) === index);
 
-test('Pico firmware qualification includes all three interpreters and excludes compiled BASIC', () => {
-    assert.deepEqual(firmwareProfiles.map(({id, dialect, media}) => ({id, dialect, media})), [
-        {id: 'pico-bbcbasic', dialect: 'bbc', media: 'picobb-rp2040'},
-        {id: 'pico-piccolo', dialect: 'piccolo', media: 'piccolobasic-rp2040'},
-        {id: 'pico-stefan', dialect: 'stefan', media: 'stefan-basic-rp2040'}
+test('Pico firmware qualification covers four profiles on three interpreter images', () => {
+    assert.deepEqual(hardwareProfiles.map(({id, dialect, media, library}) => ({id, dialect, media, library})), [
+        {id: 'pico-bbcbasic', dialect: 'bbc', media: 'picobb-rp2040', library: undefined},
+        {id: 'pico-piccolo', dialect: 'piccolo', media: 'piccolobasic-rp2040', library: undefined},
+        {id: 'pico-stefan', dialect: 'stefan', media: 'stefan-basic-rp2040', library: undefined},
+        {id: 'pico-crispbasic', dialect: 'bbc', media: 'picobb-rp2040', library: 'crispbasic'}
     ]);
+    assert.equal(firmwareProfiles.length, 3);
     const compiled = {id: 'bbc-c99', device: 'pico', dialect: 'bbc', compiled: true};
-    assert.deepEqual(selectFirmwareProfiles([...firmwareProfiles, compiled]), firmwareProfiles,
+    assert.deepEqual(selectFirmwareProfiles([...hardwareProfiles, compiled]), hardwareProfiles,
         'compiled profiles must not enter either firmware downloads or UART boots');
 });
 

@@ -1,0 +1,20 @@
+✔ native SDL wrapper rejects conflicting lifetime ownership before starting a renderer (1.19308ms)
+✔ native SDL wrapper runs a real compiled application twice with fresh renderer state (875.355251ms)
+✔ full native SDL matches all fixed text/cursor/binary WIDTH fixtures and independent BASIC (1422.280083ms)
+✔ real native compiled graphics matches independent full SDL bytes with readback/input/timing/audio (1452.134201ms)
+✔ pending bottom-right cursor wrap survives separate VDU chunks and graphics queries (849.687111ms)
+✔ WIDTH owns its typed subview and invalid requests leave the display usable (424.370232ms)
+✔ output reservations, pending queue bytes and request limits remain bounded (353.067379ms)
+✔ blocked real GET times out and disposal reaps the renderer and removes its files (263.763785ms)
+✔ cancelling queued work releases an earlier blocked GET immediately (158.255185ms)
+✔ caller lifetime cancellation and failed display startup clean up every child (182.123096ms)
+✔ an unsolicited successful renderer exit cannot masquerade as graceful provider shutdown (146.077586ms)
+✔ wrong upstream pins and corrupt pack bytes are refused before renderer admission (25.20999ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5386.575308

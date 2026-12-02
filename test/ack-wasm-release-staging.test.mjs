@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import assert from 'node:assert/strict';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import test from 'node:test';
+import {extractAckRelease} from '../scripts/package-ack-wasm.mjs';
+
+const revision = 'a'.repeat(40);
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+
+async function releaseFixture (t, {zipEntry = 'worker.mjs', receiptRevision = revision,
+    alteredPayload = false} = {}) {
+    const directory = await mkdtemp(join(tmpdir(), 'ack-release-fixture-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    const release = join(directory, 'release');
+    await mkdir(release);
+    const script = new URL('../scripts/package-ack-wasm.mjs', import.meta.url);
+    const app = join(directory, 'overlay/scratch-gui');
+    const bundle = join(app, 'static/ack-wasm-cpm');
+    const profile = join(app, 'src/lib/bw-lang/ack-packaged-profiles.js');
+    const source = {revision, dirty: false, repository: 'https://github.com/CrispStrobe/ack'};
+    const payload = 'test worker';
+    const manifest = {source, files: [{path: 'worker.mjs', bytes: payload.length, sha256: digest(payload)}],
+        capabilities: {targets: ['cpm'], languages: ['c'], targetDetails: {
+            cpm: {languages: ['c'], label: 'CP/M (Intel 8080)', extension: '.com', maxArtifactBytes: 65536}
+        }}};
+    const manifestText = JSON.stringify(manifest);
+    await writeFile(join(release, 'manifest.json'), manifestText);
+    execFileSync('python3', ['-c', `
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], 'w') as archive:
+    archive.writestr('manifest.json', sys.argv[2])
+    archive.writestr(sys.argv[3], sys.argv[4])
+`, join(release, 'ack-wasm.zip'), manifestText, zipEntry, alteredPayload ? 'bad worker!' : payload]);
+    const archive = await readFile(join(release, 'ack-wasm.zip'));
+    const receipt = JSON.stringify({source: {...source, revision: receiptRevision},
+        manifestSha256: digest(manifestText), archive: {size: archive.length, bytes: archive.length, sha256: digest(archive)}});
+    await writeFile(join(release, 'build-receipt.json'), receipt);
+    await writeFile(join(release, 'SHA256SUMS'), `${digest(archive)}  ack-wasm.zip\n` +
+        `${digest(manifestText)}  manifest.json\n${digest(receipt)}  build-receipt.json\n`);
+    await mkdir(bundle, {recursive: true});
+    await mkdir(join(app, 'src/lib/bw-lang'), {recursive: true});
+    await mkdir(join(directory, 'scripts'));
+    await copyFile(script, join(directory, 'scripts/package-ack-wasm.mjs'));
+    await writeFile(join(bundle, 'previous.txt'), 'previous');
+    const stage = () => spawnSync(process.execPath, [join(directory, 'scripts/package-ack-wasm.mjs'),
+        '--stage-release', release, revision], {encoding: 'utf8'});
+    return {directory, release, bundle, profile, manifest, payload, stage};
+}
+
+test('an intact ACK release installs its package and updates the generated profiles together', async t => {
+    const {bundle, profile, payload, stage} = await releaseFixture(t);
+    const result = stage();
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual((await readdir(bundle)).sort(), ['manifest.json', 'worker.mjs']);
+    assert.equal(await readFile(join(bundle, 'worker.mjs'), 'utf8'), payload);
+    const profiles = await readFile(profile, 'utf8');
+    assert.match(profiles, /"cpm":\["c"\]/);
+    assert.ok(profiles.includes('"cpm":{"label":"CP/M (Intel 8080)","extension":".com","maxBytes":65536}'));
+});
+
+test('release staging restores the previous package if profile publication fails', async t => {
+    const {bundle, profile, stage} = await releaseFixture(t);
+    await mkdir(profile);
+    assert.notEqual(stage().status, 0);
+    assert.deepEqual(await readdir(bundle), ['previous.txt']);
+});
+
+test('the release receipt must identify the same source as the package manifest', async t => {
+    const {directory, release} = await releaseFixture(t, {receiptRevision: 'b'.repeat(40)});
+    await assert.rejects(extractAckRelease(release, revision, join(directory, 'extracted')), /revision/);
+});
+
+test('an otherwise checksummed ZIP cannot extract an unexpected entry', async t => {
+    const {directory, release} = await releaseFixture(t, {zipEntry: '../worker.mjs'});
+    await assert.rejects(extractAckRelease(release, revision, join(directory, 'extracted')), /Unexpected ACK Wasm ZIP entries/);
+    assert.equal((await readdir(directory)).includes('worker.mjs'), false);
+});
+
+test('the extracted payload must still match the per-file hash in the manifest', async t => {
+    const {bundle, stage} = await releaseFixture(t, {alteredPayload: true});
+    assert.notEqual(stage().status, 0);
+    assert.deepEqual(await readdir(bundle), ['previous.txt']);
+});

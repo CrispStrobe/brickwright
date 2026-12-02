@@ -19,7 +19,7 @@ export const visibleExampleModels = (models, includeExperimental = false) =>
     models.filter(entry => !entry.experimental || entry.simulationChecked === true || includeExperimental);
 
 /** Pure filtering for the model gallery. Metadata stays separate from the model registry. */
-export const filterModelExamples = (models, details, {query = '', topic = '', size = '', locale = 'en'} = {}) => {
+export const filterModelExamples = (models, details, {query = '', topic = '', size = ''} = {}) => {
     const terms = normalizeExampleSearch(query).split(/\s+/).filter(Boolean);
     return models.filter(entry => {
         const key = entry.id || entry.file;
@@ -28,8 +28,8 @@ export const filterModelExamples = (models, details, {query = '', topic = '', si
         if (size === 'large' && d.pieces <= 50) return false;
         if (size === 'small' && d.pieces > 50) return false;
         if (!terms.length) return true;
-        const words = [entry.title[locale] || entry.title.en, d.description[locale] || d.description.en,
-            EXAMPLE_TOPICS[d.topic]?.[locale], ...d.hubs, d.author, key, ...Object.values(d.mechanism || {}), ...(d.keywords || [])].join(' ');
+        const words = [...Object.values(entry.title), ...Object.values(d.description), ...Object.values(EXAMPLE_TOPICS[d.topic] || {}),
+            ...d.hubs, d.author, key, entry.file, ...Object.values(d.mechanism || {}), ...(d.keywords || [])].join(' ');
         const searchable = normalizeExampleSearch(words);
         return terms.every(term => searchable.includes(term));
     });
