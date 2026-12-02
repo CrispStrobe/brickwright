@@ -38,7 +38,7 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
     const events = [], responses = [], omittedModules = [], record = {};
     const evidence = {requests: [], otherEngines: [], workers: []};
     let authored = '', lang = 'pseudocode', device = '', profile = 'bbc', generated = '', status = '';
-    let fileMenu = false, codeActionsMenu = false, pendingDownload;
+    let requestedDevice, fileMenu = false, codeActionsMenu = false, pendingDownload;
     const window = {__brickwrightStore: {getState: () => ({scratchGui: {vm: {toJSON: () => project}}})}};
     const compileBasic = async () => {
         assert.equal(codeActionsMenu, true, 'the Code actions menu must open before Compile BASIC');
@@ -67,8 +67,18 @@ async function fixture(t, {script = method, missingModule = null, corruptModule 
         on(name, callback) { assert.equal(name, 'response'); responses.push(callback); },
         getByTestId(id) {
             if (id === 'bw-device-select') return {
-                async selectOption(value) { events.push(`device:${value}`); device = value; },
-                async inputValue() { return device; }
+                async selectOption(value) {
+                    events.push(`device:${value}`);
+                    requestedDevice = value;
+                },
+                locator(selector) {
+                    assert.equal(selector, 'option[value=arduino-uno]:checked');
+                    return {async waitFor(options) {
+                        assert.equal(options.state, 'attached');
+                        assert.equal(requestedDevice, 'arduino-uno');
+                        device = requestedDevice;
+                    }};
+                }
             };
             if (id === 'bw-basic-profile') return {
                 async selectOption(value) { events.push(`profile:${value}`); profile = value; },

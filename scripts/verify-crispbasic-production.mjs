@@ -1075,7 +1075,7 @@ async function compileBasicInEditor (page, evidence, record) {
     // A machine switch can clear a listing owned by a different BASIC profile.
     const device = page.getByTestId('bw-device-select');
     await device.selectOption('arduino-uno');
-    assert.equal(await device.inputValue(), 'arduino-uno');
+    await device.locator('option[value=arduino-uno]:checked').waitFor({state: 'attached'});
     const profile = page.getByTestId('bw-basic-profile');
     await profile.selectOption('bbc-c99');
     assert.equal(await profile.inputValue(), 'bbc-c99');
