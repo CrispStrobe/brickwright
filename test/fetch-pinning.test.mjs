@@ -814,6 +814,22 @@ const CENSUS = [
         class: 'content-hash',
         why: 'The desktop allowlist verifies the exact publisher ZIP before the floppy loader verifies the extracted image.'
     },
+    ...['fd1440-fat.img', 'hd32-fat.img'].flatMap(name => [
+        {
+            file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
+            kind: 'release',
+            text: `github.com/ghaerr/elks/releases/download/v0.9.2/${name}`,
+            class: 'content-hash',
+            why: 'The desktop downloader verifies each original ELKS image by byte count and SHA-256.'
+        },
+        {
+            file: 'overlay/scratch-gui/src/lib/bw-machines/elks-desmet-c.js',
+            kind: 'release',
+            text: `github.com/ghaerr/elks/releases/download/v0.9.2/${name}`,
+            class: 'source-link',
+            why: 'Manual publisher link. The local builder hashes each image before assembling the work disk.'
+        }
+    ]),
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'release',
