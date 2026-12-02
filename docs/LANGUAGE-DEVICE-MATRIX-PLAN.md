@@ -76,11 +76,12 @@ and 108 routes without a candidate source. The inventory includes physical
 and externally supplied routes beyond the live simulator probes.
 
 The offline Cowgol CP/M pack is pinned to fork revision
-`303f8ea80d27953764f274d5ff1ae907d2779431`. Its 37 payload files matched the
-previous pack byte for byte. The source change adds native Amiga CP/M image
-production. That output still needs a Brickwright machine and execution
-check before it can appear as a runnable profile.
-[Supplier CP/M qualification](https://github.com/CrispStrobe/cowgol/actions/runs/46917694310) ·
+`49974bcf2b52a7917818cc7dc4e35a8bc33a50b6`. All 37 vendored payload files
+match the previous pack byte for byte. The supplier's default package now
+contains only the owned compiler and assembler tools. Native Amiga CP/M images
+still need a Brickwright machine and execution check before they can appear as
+a runnable profile.
+[Supplier CP/M build](https://github.com/CrispStrobe/cowgol/actions/runs/46955144148) ·
 [Amiga CP/M image producer](https://github.com/CrispStrobe/cowgol/pull/48)
 
 The CrispBASIC runtime and locked compiler retain their verified source
