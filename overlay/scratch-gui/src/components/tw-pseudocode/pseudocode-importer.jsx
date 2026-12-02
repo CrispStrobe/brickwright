@@ -1553,9 +1553,9 @@ class PseudocodeImporter extends React.Component {
         this.cancelLibraryProgramRun();
         const runtime = this.props.vm?.runtime;
         if (runtime?.bwLibraryCode === program) delete runtime.bwLibraryCode;
-        const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65';
-        const authored = program.language === 'c' && program.rebuild
-            ? this.authoredCodeState('c', program.text, program.machine) : null;
+        const virtualOnly = program.machine === 'i80386' || program.compilerTarget === 'kim1-cpm65' || program.taliWorksheet;
+        const authored = (program.language === 'c' && program.rebuild) || program.taliWorksheet
+            ? this.authoredCodeState(program.language, program.text, program.machine) : null;
         this.setState(state => ({
             ...authored,
             lang: program.language, libraryProgram: program, picoBasicMachine: null,
@@ -1792,7 +1792,8 @@ class PseudocodeImporter extends React.Component {
         window.addEventListener('bw-code-machine-selected', this.onLibraryMachineSelected);
         window.addEventListener('bw-run-active-code', this.runActiveCode);
         this.onLibraryMachineSelected({detail: this.props.vm?.runtime?.bwLibraryMachineSelection});
-        this.openLibraryCode({detail: this.props.vm?.runtime?.bwLibraryCode});
+        const parkedLibraryCode = this.props.vm?.runtime?.bwLibraryCode;
+        this.openLibraryCode({detail: parkedLibraryCode});
         window.addEventListener('bw-read-blocks-into-code', this.fromBlocks);
         this._unregisterCodeMenu = registerEditorMenuActions('code', () => this.codeMenuActions());
         window.addEventListener('bw-microbit-run-request', this._onMicrobitRunRequest);
@@ -1837,9 +1838,9 @@ class PseudocodeImporter extends React.Component {
             consumedParkedSource = this._onProjectChanged();
         }
         // Bring back whatever was in the editor when the tab was last closed.
-        // Only when EVERY buffer is empty: an example loaded through the
-        // Circuit tab (above) or a restored project must win over the autosave.
-        if (!consumedParkedSource && !Object.values(this.state.buffers).some(b => b && b.trim())) {
+        // A source handed off from Machines or Circuit can still be queued
+        // when this mount reads the buffers. Restore autosave only without a handoff.
+        if (!consumedParkedSource && !Object.values(this.state.buffers).some(b => b && b.trim()) && !parkedLibraryCode) {
             const saved = this.readAutosave();
             if (saved) {
                 this._publishControlsFor(saved.code);
@@ -6144,6 +6145,7 @@ ${pseudo}`;
                 ((!device || device === DOS_SOURCE_LANGUAGES[lang]) && Boolean(this.state.buffers[lang]?.trim()));
         }
         if (libraryProgram?.basicProfile && lang === 'basic') return true;
+        if (libraryProgram?.taliWorksheet && lang === 'forth') return true;
         if (libraryProgram?.assembler === 'tpasm' && lang === 'asm') return true;
         if (libraryProgram?.interpreter === 'dojs' && lang === 'javascript') return true;
         return this.codeModeSupported(lang, this.codeDevice());

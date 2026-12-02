@@ -33,6 +33,7 @@ import {activateConfig, defaultImageFetcher, sha256Hex} from './activate.js';
 import {fromMediaManifest} from './importers.js';
 import {validateMachineConfig} from './machine-config.js';
 import {readLibraryFloppy} from './local-floppy.js';
+import {parseTaliRecovery} from './tali-recovery.js';
 import {PICOBB_FLASH} from './pico-basic-flash.js';
 
 const mediaInfo = makeT({
@@ -92,6 +93,7 @@ export function localizedMedia (item, locale) {
 // Reviewed manifest references only. Program bytes stay in media-lab.
 const floppyBirdRevision = '5c8f3d1fd6e5d8243240d49428bfad36ba95b909';
 const floppyBirdImage = `https://raw.githubusercontent.com/icebreaker/floppybird/${floppyBirdRevision}/build/iso/floppybird.img`;
+const taliRecoveryRevision = '8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c';
 const elksDesmetRevision = '590a17a09bc9f6878952d1a3f66e1494914858e7';
 const kim1TinyBasicRevision = 'cceb7b34277a7d189129321f930a70baf2d9f951';
 const MEDIA_REVISION = '081bd4156797cf8b14b9ceef7245ff9e100577e5';
@@ -347,7 +349,8 @@ export const libraryMedia = [
     {id: 'tali-forth-65c02', title: 'Tali Forth 2 with framebuffer', machine: 'eater6502',
         license: 'LicenseRef-Public-Domain', licenseFile: 'LICENSE.upstream', infoKey: 'tali65c02',
         supportSource: {titleKey: 'taliRecoveryWorksheet',
-            url: 'https://github.com/CrispStrobe/brickwright-media-lab/blob/8bb4288034e4ceeb0a7ace60c368d0fc5ac9170c/projects/tali-forth-65c02/samples/recovery.fs'},
+            url: `https://github.com/CrispStrobe/brickwright-media-lab/blob/${taliRecoveryRevision}/projects/tali-forth-65c02/samples/recovery.fs`},
+        taliRecovery: {file: 'samples/recovery.fs', sha256: '5d8b3fabd04036041166745c757c01a00223f80c204d07df5c51de8262b40c87'},
         wiredExample: 'eater6502-bench',
         revision: '5e54caab98d7ca6f641d7cc3e21f2ebdab937400',
         romHash: '81c331f6afcd7f7049dbf51e65d839d0a483ef0699697586819bbeff95e74703'},
@@ -490,6 +493,18 @@ async function resolveLibraryMedia (item, {signal} = {}) {
     const verdict = validateMachineConfig(config);
     if (!verdict.ok) throw new Error(verdict.errors.join('; '));
     return {config, manifest};
+}
+
+export async function readTaliRecoverySource (item, signal) {
+    const {file, sha256} = item.taliRecovery;
+    const url = new URL(file, mediaDirectory({...item, revision: taliRecoveryRevision})).href;
+    const {bytes} = await defaultImageFetcher({url, sha256}, {signal});
+    signal?.throwIfAborted();
+    return new TextDecoder().decode(bytes);
+}
+
+export async function readTaliRecovery (item, signal) {
+    return parseTaliRecovery(await readTaliRecoverySource(item, signal));
 }
 
 export async function openLibraryMedia (item, options) {
