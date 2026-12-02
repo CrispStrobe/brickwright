@@ -10,7 +10,7 @@ import {dirname, extname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import test, {after, before} from 'node:test';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {selectCodeLanguage} from './lib-code-actions.mjs';
+import {openCodeActions, selectCodeLanguage} from './lib-code-actions.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = resolve(root, process.env.CRISP_BASIC_GUI_BUILD || 'packages/scratch-gui/build');
@@ -1070,20 +1070,22 @@ async function compileBasicInEditor (page, evidence, record) {
     page.on('response', response => {
         if (response.url().includes('/static/crispbasic-compiler/')) responses.push(response);
     });
-    await codeTab(page, {basic: false});
-    const authored = 'REM original BASIC stays editable\nPRINT "PRODUCTION C99"\nEND\n';
-    await openCodeFile(page, 'compile-basic.bas', authored);
+    await codeTab(page);
+    // Choose the owning machine and compiler before authoring the source.
+    // A machine switch can clear a listing owned by a different BASIC profile.
     const device = page.getByTestId('bw-device-select');
     await device.selectOption('arduino-uno');
     assert.equal(await device.inputValue(), 'arduino-uno');
     const profile = page.getByTestId('bw-basic-profile');
     await profile.selectOption('bbc-c99');
     assert.equal(await profile.inputValue(), 'bbc-c99');
-    assert.equal(responses.length, 0, 'opening BASIC or selecting its compiler fetched compiler code');
+    const authored = 'REM original BASIC stays editable\nPRINT "PRODUCTION C99"\nEND\n';
+    await editSource(page, authored);
+    assert.equal(responses.length, 0, 'editing BASIC or selecting its compiler fetched compiler code');
     const project = await page.evaluate(() => window.__brickwrightStore.getState().scratchGui.vm.toJSON());
 
-    await page.getByTestId('bw-code-actions-trigger').click();
-    await page.getByTestId('bw-basic-compile-menu').click();
+    await openCodeActions(page);
+    await page.getByTestId('bw-code-actions-menu').getByTestId('bw-basic-compile-menu').click();
     await waitForCodeStatus(page, /^C99 source is ready\./);
     assert.equal(await page.getByTestId('bw-crispbasic-diagnostic').count(), 0);
     const lock = JSON.parse(await readFile(resolve(root, 'crispbasic-compiler.lock.json'), 'utf8'));
