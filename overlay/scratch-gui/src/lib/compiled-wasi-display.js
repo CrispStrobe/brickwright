@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {vduLatin1} from './crispbasic-runner.js';
 
-const loadRuntime = () => import(/* webpackIgnore: true */
-    new URL('static/crispbasic/browser.mjs', document.baseURI).href);
+const createWorker = () => new Worker(new URL('static/crispbasic-sdl/wasi-display-worker.mjs', document.baseURI),
+    {type: 'module', name: 'Brickwright Wasm application'});
 
 export function mountCompiledWasiDisplay (application, {vdu, onFinish,
-    mount = window.bwMountCodeDisplay, load = loadRuntime}) {
+    mount = window.bwMountCodeDisplay, launch = createWorker}) {
     const display = mount?.({vdu, console: !vdu, output: ''});
     if (!display) throw new Error('The Controller display is unavailable.');
-    const abort = new AbortController();
+    let worker, timer;
     const stdout = new TextDecoder();
     const stderr = new TextDecoder();
     let active = true;
@@ -25,29 +25,47 @@ export function mountCompiledWasiDisplay (application, {vdu, onFinish,
     const finish = message => {
         if (!active) return;
         active = false;
+        clearTimeout(timer);
+        worker?.terminate();
         onFinish(message);
     };
-    void Promise.resolve().then(load).then(async ({createCompiledWasmSession}) => {
-        if (abort.signal.aborted) return;
-        const worker = createCompiledWasmSession({timeoutMs: 30000});
+    queueMicrotask(() => {
+        if (!active) return;
         try {
-            const result = await worker.run(application, {
-                signal: abort.signal,
-                maxOutputBytes: 1024 * 1024,
-                onStdout: bytes => append(vdu ? vduLatin1(bytes) : stdout.decode(bytes, {stream: true})),
-                onStderr: bytes => append(stderr.decode(bytes, {stream: true}), vdu)
-            });
-            if (!vdu) append(stdout.decode());
-            append(stderr.decode(), vdu);
-            finish(errors.trim() || `Wasm application finished (exit ${result.exitCode}).`);
-        } finally {
-            await worker.dispose();
+            worker = launch();
+            worker.onmessage = ({data}) => {
+                if (!active) return;
+                switch (data.type) {
+                case 'stdout':
+                    append(vdu ? vduLatin1(data.bytes) : stdout.decode(data.bytes, {stream: true}));
+                    break;
+                case 'stderr':
+                    append(stderr.decode(data.bytes, {stream: true}), vdu);
+                    break;
+                case 'done':
+                    if (!vdu) append(stdout.decode());
+                    append(stderr.decode(), vdu);
+                    finish(errors.trim() || `Wasm application finished (exit ${data.exitCode}).`);
+                    break;
+                case 'error':
+                    finish(data.message);
+                    break;
+                }
+            };
+            worker.onerror = event => {
+                event.preventDefault();
+                finish(event.message || 'The Wasm application worker failed.');
+            };
+            worker.onmessageerror = () => finish('Could not read the Wasm application worker output.');
+            timer = setTimeout(() => finish('Wasm application exceeded 30 seconds.'), 30000);
+            worker.postMessage(application);
+        } catch (error) {
+            finish(error.message);
         }
-    }).catch(error => finish(error.message));
+    });
 
     return {
         stop () {
-            abort.abort();
             finish('Wasm application stopped.');
         },
         dispose () {
