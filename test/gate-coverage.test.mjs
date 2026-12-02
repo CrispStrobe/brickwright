@@ -70,6 +70,10 @@ const KNOWN_UNWIRED = {
         + "Requires a served editor, Chromium and the original user-supplied UNIX V7 RL02 disk. "
         + "Run `node scripts/verify-code-ack-pdp11.mjs <served-editor-url> <unix_v7_rl.dsk>`. "
         + "See docs/ACK-EXECUTION-QUALIFICATION.md.",
+    'verify-logo-cga.mjs': 'manual/local: runs the published Berkeley Logo program on the XT BIOS and checks the edited CGA drawing. '
+        + 'Requires BW_BOARD_DIR and the pinned FreeDOS download.',
+    'verify-sqlite-live.mjs': 'manual/local: boots the pinned SQLite DOS media and checks the live guest update, query and worksheet export. '
+        + 'Requires the four published Media Lab downloads and the installed bw-board package.',
     'verify-code-arduboy-python.mjs': "manual/local: Arduboy conversion, language/menu behavior and inline Python execution. "
         + "Requires served editor and Chromium (BW_BROWSER_ENGINE=webkit selects WebKit). "
         + "Evidence: docs/WORKBENCH-OWNER-ROADMAP.md:128. "
