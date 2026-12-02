@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import {openSpikeArena} from '../lib-code-actions.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile, writeFile, stat} from 'node:fs/promises';
@@ -102,7 +103,7 @@ export const effortHistoryInteractions = async (page, {shotsDir, restoreProject,
 
     // The arena handover really unmounts the persistent Robot Lab tab.
     await page.getByRole('tab', {name: 'Code', exact: true}).click();
-    await page.getByTestId('bw-open-spike-arena').click();
+    await openSpikeArena(page);
     await page.getByTestId('bw-spike-simulator-use-arena').click();
     await page.waitForFunction(() => !window.__bwSimLab);
     await openRobotLabTab(page); await ready(page);

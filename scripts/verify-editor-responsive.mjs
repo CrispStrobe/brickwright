@@ -70,8 +70,10 @@ try {
         code: 'DEVICE SPIKE\nWHEN flag clicked:\n  set motor speed A 30\n  start motor A forward\n',
         source: 'responsive-editor-proof'
     }})));
-    await page.getByTestId('bw-open-spike-arena').waitFor();
-    await page.getByRole('button', {name: /To blocks/}).click();
+    await openCodeMenu(page);
+    const codeMenu = page.getByTestId('bw-code-actions-menu');
+    await codeMenu.getByTestId('bw-open-spike-arena-menu').waitFor();
+    await codeMenu.getByRole('button', {name: /To blocks/}).click();
     await openCodeInfo(page);
     await page.getByTestId('bw-conversion-report').waitFor({timeout: 60000});
     await page.waitForFunction(() => document.querySelector('[data-testid="bw-code-status"]')?.textContent.includes('Blocks loaded.'),

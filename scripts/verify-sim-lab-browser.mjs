@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {openSpikeArena} from './lib-code-actions.mjs';
 import {physicsAddonInteractions,addonLesson} from './lib/sim-lab-physics-addons-gate.mjs';
 import {resonanceInteractions, resonanceLesson} from './lib/sim-lab-resonance-gate.mjs';
 import {screenshotFontControls} from './lib/sim-lab-font-capture-gate.mjs';
@@ -341,7 +342,7 @@ const openSimLab = async (page, {noWebgl = false, typed = false, program = PROGR
     }
     if (via === 'arena') {
         // The arena (right pane) offers the Robot Lab; it opens in its own tab and the arena stands aside.
-        await page.getByTestId('bw-open-spike-arena').click();
+        await openSpikeArena(page);
         await page.getByTestId('bw-spike-simulator').waitFor({timeout: 60000});
         await page.getByTestId('bw-spike-simulator-open-robot-lab').click();
     } else {
