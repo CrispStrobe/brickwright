@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {prepareElksBasic} from '../overlay/scratch-gui/src/lib/bw-machines/elks-basic.js';
+import {elksDesmetCode} from '../overlay/scratch-gui/src/lib/bw-machines/elks-desmet-c.js';
 import {gwBasicCode} from '../overlay/scratch-gui/src/lib/bw-machines/gwbasic-dos.js';
 import {pcXtFloppy} from '../overlay/scratch-gui/src/lib/bw-machines/local-floppy.js';
 import {readDosFloppyFiles, writeDosFloppyFiles, readXkimFatImage, writeXkimFatImage, XKIM_FAT_IMAGE_LIMIT} from '../overlay/scratch-gui/src/lib/bw-machines/kim1-xkim-fat.js';
@@ -260,4 +261,35 @@ test('ELKS BASIC prepares and reopens a lesson floppy while preserving guest fil
     assert.throws(() => lesson.code.rebuild(lesson.code.text, AbortSignal.abort()), {name: 'AbortError'});
     await assert.rejects(prepareElksBasic(config, new Blob([stock])), /saved from the ELKS BASIC lesson/);
     await assert.rejects(prepareElksBasic(config, new Blob(['wrong size'])), /ELKS BASIC lesson floppy/);
+});
+
+test('DeSmet C stages current Code source on a new XT floppy and preserves guest files', () => {
+    const {bytes} = makeFat(12);
+    const files = [
+        {name: 'DEMO.C', bytes: encoder.encode('int demo;\n')},
+        {name: 'C88', bytes: Uint8Array.of(1, 2, 3)},
+        {name: 'BWBUILD', bytes: encoder.encode('c88 demo.c PW\n')}
+    ];
+    const disk = writeDosFloppyFiles(bytes, files);
+    const media = pcXtFloppy({title: 'DeSmet C on ELKS', bytes: disk, cylinders: 80, sectors: 18});
+    const code = elksDesmetCode(media);
+    assert.equal(code.language, 'c');
+    assert.equal(code.machine, 'i8086');
+    assert.equal(code.text, 'int demo;\n');
+    const changed = code.rebuild('int edited;\r\nint second;');
+    assert.equal(changed.config, media.config);
+    const read = image => new Map(readDosFloppyFiles(image).map(file => [file.name, file.bytes]));
+    const edited = read(changed.fetcher(changed.config.slots.floppy).bytes);
+    assert.deepEqual(edited.get('DEMO.C'), encoder.encode('int edited;\nint second;\n'));
+    for (const {name, bytes: original} of files.slice(1)) assert.deepEqual(edited.get(name), original);
+    assert.deepEqual(read(disk).get('DEMO.C'), files[0].bytes);
+    const again = code.rebuild('int another;\n');
+    assert.deepEqual(read(again.fetcher(again.config.slots.floppy).bytes).get('DEMO.C'), encoder.encode('int another;\n'));
+    assert.throws(() => code.rebuild('   '), /nonempty plain ASCII/);
+    assert.throws(() => code.rebuild('char café;'), /plain ASCII/);
+    const cancelled = new AbortController();
+    cancelled.abort();
+    assert.throws(() => code.rebuild('int never;', cancelled.signal), {name: 'AbortError'});
+    const missing = pcXtFloppy({title: 'DeSmet C on ELKS', bytes, cylinders: 80, sectors: 18});
+    assert.throws(() => elksDesmetCode(missing), /missing DEMO.C/);
 });

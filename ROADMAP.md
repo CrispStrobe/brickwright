@@ -127,6 +127,14 @@ The [workbench owner roadmap](docs/WORKBENCH-OWNER-ROADMAP.md) tracks the machin
   assets first. Add native engines and standalone SQL parsers only for a
   specific workload that needs them.
 
+## ELKS C workbench
+
+- DeSmet C uses the Media Lab work floppy in Machines → 8086. Edit the
+  sample in Code and run it inside ELKS with output in Controller.
+- Identify the exact source revision for the publisher compiler tools and
+  reproduce their binaries before offering a downloadable prepared image.
+  Qualify the standard library and add a reopen path for edited work floppies.
+
 ## Languages across Simulator and silicon — 2026-11-28
 
 See the [current audit and execution sequence](PLAN.md#language-execution-across-simulator-and-silicon--2026-11-28),
