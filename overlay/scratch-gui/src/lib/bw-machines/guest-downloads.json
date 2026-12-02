@@ -9,6 +9,11 @@
         "size": 737280,
         "sha256": "d1b2f735daab1adc838653c3cf4cae442d7be0f86b546da178728f3046f9eb93"
     },
+    "sopwith": {
+        "url": "https://raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/swauth.zip",
+        "size": 41262,
+        "sha256": "e8a147911e3f0a1ed70e7914a4a48837a4f42ac3ae99d3c0c5d3a49eafcf6035"
+    },
     "frotz255": {
         "url": "https://www.ifarchive.org/if-archive/infocom/interpreters/frotz/frotz255.zip",
         "size": 75550,

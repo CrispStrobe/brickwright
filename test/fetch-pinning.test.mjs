@@ -884,6 +884,13 @@ const CENSUS = [
         class: 'content-hash',
         why: 'Use the same pinned 1.2 MiB boot floppy in the desktop downloader and the browser.'
     },
+    ...['js', 'json'].map(extension => ({
+        file: `overlay/scratch-gui/src/lib/bw-machines/guest-downloads.${extension}`,
+        kind: 'raw',
+        text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/swauth.zip',
+        class: 'content-hash',
+        why: 'Use the author release from the pinned upstream tree and verify its size and SHA-256 before building the guest disk.'
+    })),
     ...['wde', 'ldebug', 'gifsicle'].map(tool => ({
         file: 'overlay/scratch-gui/src/lib/bw-machines/guest-downloads.json',
         kind: 'raw',
@@ -932,13 +939,6 @@ const CENSUS = [
         text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3.zip',
         class: 'content-hash',
         why: 'The upstream release archive is fetched at this immutable commit and verified against its SHA-256.'
-    },
-    {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/sopwith.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/',
-        class: 'source-link',
-        why: 'Publisher link for the manually imported original DOS binaries.'
     },
     {
         file: 'test/machine-library-launch.test.mjs',
@@ -1028,13 +1028,6 @@ const CENSUS = [
         text: 'raw.githubusercontent.com/shanecoughlan/OpenGEM/ac06b1a3fec3f3e8defcaaf7ea0338c38c3cef46/binary/OPENGEM7-RC3.zip',
         class: 'sha-const',
         why: 'The OpenGEM archive has a fixed repository commit and a reviewed SHA-256 checked before guest setup.'
-    },
-    {
-        file: 'overlay/scratch-gui/src/lib/bw-machines/sopwith.js',
-        kind: 'raw',
-        text: 'raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/',
-        class: 'sha-const',
-        why: 'The archive and source links share an immutable tree. Guest setup also verifies the uploaded DOS archive.'
     },
     {
         file: 'overlay/scratch-gui/src/lib/bw-machines/tpasm-dos.js',

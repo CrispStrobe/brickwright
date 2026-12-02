@@ -3,6 +3,7 @@ import {defaultImageFetcher, sha256Hex} from './activate.js';
 
 const guestDownloads = {
     'relay-room-dos': ['freedos720', 'frotz255'],
+    'sopwith-dos': ['freedos14', 'sopwith'],
     'berkeley-logo-dos': ['freedos14'],
     'alice-pascal': ['freedos14'],
     opengem: ['freedos14'],
@@ -27,6 +28,8 @@ export const guestMediaProject = `https://github.com/CrispStrobe/brickwright-med
 export const dojsMediaProject = `https://github.com/CrispStrobe/brickwright-media-lab/tree/${dojsRevision}/projects/dojs-dos`;
 const toolsBase = `https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/${toolsRevision}/projects/dos-guest-media/tools/`;
 export const guestWebMedia = {
+    sopwith: {url: 'https://raw.githubusercontent.com/fragglet/sdl-sopwith/5f39d553386a1fefa1d5f2fd75c9591826e74fe3/original-files/swauth.zip',
+        size: 41262, sha256: 'e8a147911e3f0a1ed70e7914a4a48837a4f42ac3ae99d3c0c5d3a49eafcf6035'},
     imgedit: {url: 'https://raw.githubusercontent.com/CrispStrobe/brickwright-media-lab/bc9ae6b01598cce3eef4472a316cce98f7262e01/projects/imgedit-dos/imgedit.zip',
         size: 192882, sha256: '5bde6fa30f2922f0b7a31c946839f502f5234815584e376f6b5af0c9c026f9a3'},
     frotz255: {url: 'https://www.ifarchive.org/if-archive/infocom/interpreters/frotz/frotz255.zip',

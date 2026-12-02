@@ -251,7 +251,7 @@ test('Berkeley Logo opens editable 8086 source and validates it before preparing
     await assert.rejects(code.rebuild('print 42'), /120m/);
 });
 
-test('Sopwith uses a locally supplied original ZIP and the XT 1.2 MB boot disk', async () => {
+test('Sopwith offers the original ZIP as a local override and uses the XT 1.2 MB boot disk', async () => {
     const item = libraryMedia.find(item => item.id === 'sopwith-dos');
     assert.equal(item.machine, 'i8086');
     assert.equal(item.license, 'GPL-2.0-or-later');
