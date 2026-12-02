@@ -9,13 +9,18 @@ const t = makeT({
 const button = {background: '#374151', color: '#fff', border: 0, borderRadius: 4,
     padding: '4px 9px', cursor: 'pointer', whiteSpace: 'nowrap'};
 
-export default function MachineScreenHeader({title, help, isFullScreen, onToggleFullScreen, onExportFiles, exportFileName, onExportImage, exportImageLabel, exportBusy, locale = browserLocale()}) {
+export default function MachineScreenHeader({title, help, isFullScreen, onToggleFullScreen, onExportFiles, exportFileName, onExportImage, exportImageLabel, onImportFile, importFileLabel, exportBusy, locale = browserLocale()}) {
     const [helpOpen, setHelpOpen] = React.useState(false);
     return (
         <header style={{position: 'relative', display: 'flex', alignItems: 'center', gap: 4,
             padding: '4px 8px', background: '#111827', color: '#cbd5e1', fontSize: 12}}>
             <span style={{flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap'}}>{title}</span>
+            {onImportFile && (
+                <button type="button" style={button} disabled={exportBusy} onClick={onImportFile}>
+                    {importFileLabel}
+                </button>
+            )}
             {onExportFiles && (
                 <button type="button" style={button} disabled={exportBusy} onClick={onExportFiles}>
                     {exportFileName || t(locale, 'exportFiles')}
